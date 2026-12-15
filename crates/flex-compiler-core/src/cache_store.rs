@@ -1,0 +1,347 @@
+//! Persistent per-unit cache (slice 1): on-disk `generate` results
+//! keyed by a fingerprint of every input `generate` can observe.
+//!
+//! Port analogue of the reference incremental store
+//! (`flex2.compiler.PersistenceStore`, `PersistenceStore.java:75`):
+//! Java persists whole `CompilationUnit`s in one monolithic
+//! `<output>.cache` file gated by format versions
+//! (`PersistenceStore.java:78-79`, read gate `:1017-1021`) and SWC
+//! checksums (`Mxmlc.java:191-255` load, `:349-393` save). This slice
+//! persists one entry per unit under an opt-in directory instead;
+//! the monolithic Java file format is not implemented (see
+//! `docs/workflow/incremental.md`).
+//!
+//! Reuse rule: a unit's `generate` is skipped only when the full key
+//! matches — source content (plus referenced-file contents), public
+//! signature, pre-`generate` unit state, symbol table, driver knobs,
+//! and the caller-supplied adapter-options fingerprint. Verdicts
+//! mirror `validateCompilationUnits` (`CompilerAPI.java:1851`): an
+//! unchanged unit is `Fresh`, a content-changed unit whose signature
+//! is stable is `UpdatedStableSignature` (itself recompiled, its
+//! dependents' keys unchanged because their external-class/symbol
+//! inputs did not move), anything else is `Updated`.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use crate::cache::Freshness;
+use crate::cache_hash::{Hash64, signature_hash, symbols_hash, unit_state_hash};
+use crate::cache_payload::UnitPayload;
+use crate::cache_refs::{resolve_reference, scan_literals};
+use crate::{CompilationUnit, CompileConfig, CompilerSlot, Source, SymbolTable, mime};
+
+/// Counters for one compile run with the cache enabled.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct CacheStats {
+    /// Units whose `generate` was skipped via a verified hit.
+    pub hits: u64,
+    /// Content-changed units with a stable signature (recompiled
+    /// alone; dependents keep hitting).
+    pub stable_signature_updates: u64,
+    /// Cache misses that recompiled (new, changed-signature, corrupt
+    /// or option-changed units).
+    pub updates: u64,
+    /// Entries written to disk this run.
+    pub stores: u64,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct IndexEntry {
+    key: u64,
+    content_hash: u64,
+    signature_hash: u64,
+}
+
+/// The pre-`generate` fingerprint of one unit, carried across the
+/// `generate` call so the post-state can be stored under the same key.
+#[derive(Debug, Clone)]
+pub(crate) struct PendingUnit {
+    source_name: String,
+    key: u64,
+    content_hash: u64,
+    signature_hash: u64,
+    verdict: Freshness,
+}
+
+/// Persistent per-unit cache rooted at one directory.
+#[derive(Debug)]
+pub struct PersistentCache {
+    dir: PathBuf,
+    options_hash: u64,
+    config_hash: u64,
+    index: HashMap<String, IndexEntry>,
+    stats: CacheStats,
+}
+
+impl PersistentCache {
+    /// Open (creating if needed) the cache under `dir`. Any I/O
+    /// failure disables the cache (`None`) and the compile proceeds
+    /// clean — the reference logs the load failure and rebuilds
+    /// (`Mxmlc.java:240-255`).
+    #[must_use]
+    pub fn open(dir: &Path, config: &CompileConfig) -> Option<Self> {
+        std::fs::create_dir_all(dir.join("entries")).ok()?;
+        let mut hash = Hash64::new("flex-cache-options-v1");
+        hash.text(&config.incremental_options);
+        let options_hash = hash.finish();
+        let mut hash = Hash64::new("flex-cache-config-v1");
+        hash.boolean(config.conservative);
+        hash.boolean(config.strict);
+        hash.count(u64::from(config.factor));
+        let config_hash = hash.finish();
+        let mut cache = PersistentCache {
+            dir: dir.to_path_buf(),
+            options_hash,
+            config_hash,
+            index: HashMap::new(),
+            stats: CacheStats::default(),
+        };
+        cache.load_index();
+        Some(cache)
+    }
+
+    #[must_use]
+    pub fn stats(&self) -> CacheStats {
+        self.stats
+    }
+
+    fn entry_path(&self, key: u64) -> PathBuf {
+        self.dir.join("entries").join(format!("{key:016x}.bin"))
+    }
+
+    fn index_path(&self) -> PathBuf {
+        self.dir.join("index.v1")
+    }
+
+    fn load_index(&mut self) {
+        let Ok(text) = std::fs::read_to_string(self.index_path()) else {
+            return;
+        };
+        for line in text.lines() {
+            let fields: Vec<&str> = line.split('\t').collect();
+            if fields.len() != 4 {
+                continue;
+            }
+            let parse = |raw: &str| u64::from_str_radix(raw, 16).ok();
+            if let (Some(key), Some(content_hash), Some(signature)) =
+                (parse(fields[1]), parse(fields[2]), parse(fields[3]))
+            {
+                self.index.insert(
+                    unescape_name(fields[0]),
+                    IndexEntry {
+                        key,
+                        content_hash,
+                        signature_hash: signature,
+                    },
+                );
+            }
+        }
+    }
+
+    fn save_index(&self) {
+        let mut lines: Vec<String> = self
+            .index
+            .iter()
+            .map(|(name, entry)| {
+                format!(
+                    "{}\t{:016x}\t{:016x}\t{:016x}",
+                    escape_name(name),
+                    entry.key,
+                    entry.content_hash,
+                    entry.signature_hash
+                )
+            })
+            .collect();
+        lines.sort();
+        let body = lines.join("\n");
+        write_atomic(&self.index_path(), body.as_bytes());
+    }
+
+    /// Fingerprint one unit at `generate` entry. `None` when the
+    /// source text cannot be loaded (the live `generate` will surface
+    /// the same error the clean pipeline does).
+    pub(crate) fn begin_generate(
+        &mut self,
+        source: &Source,
+        unit: &CompilationUnit,
+        symbols: &SymbolTable,
+        slot: CompilerSlot,
+        compiler_name: &str,
+    ) -> Option<PendingUnit> {
+        let content_hash = content_fingerprint(source)?;
+        let signature = signature_hash(unit);
+        let mut hash = Hash64::new("flex-unit-key-v1");
+        hash.count(self.options_hash);
+        hash.count(self.config_hash);
+        hash.text(&format!("{slot:?}"));
+        hash.text(compiler_name);
+        hash.text(&source.name);
+        hash.text(&source.mime);
+        hash.text(&source.owner);
+        hash.boolean(source.is_internal);
+        hash.boolean(source.is_root);
+        hash.boolean(source.is_debuggable);
+        hash.text(&format!("{:?}", source.generated_kind));
+        hash.boolean(source.debug_file_verbatim);
+        hash.opt_text(source.relative_path.as_ref());
+        // `content_hash` already frames the source bytes and every
+        // referenced file's bytes (see `content_fingerprint`).
+        hash.count(content_hash);
+        hash.count(signature);
+        hash.count(unit_state_hash(unit));
+        hash.count(symbols_hash(symbols));
+        let key = hash.finish();
+        let verdict = self.verdict_for(&source.name, content_hash, signature);
+        Some(PendingUnit {
+            source_name: source.name.clone(),
+            key,
+            content_hash,
+            signature_hash: signature,
+            verdict,
+        })
+    }
+
+    fn verdict_for(&self, name: &str, content_hash: u64, signature: u64) -> Freshness {
+        let Some(entry) = self.index.get(name) else {
+            return Freshness::Updated;
+        };
+        if entry.content_hash == content_hash {
+            Freshness::Fresh
+        } else if entry.signature_hash == signature {
+            Freshness::UpdatedStableSignature
+        } else {
+            Freshness::Updated
+        }
+    }
+
+    /// Try to replay a stored `generate` onto `unit`. A hit requires
+    /// the entry file to decode and its header hashes to match the
+    /// pending key exactly; anything else is a miss (and, for a
+    /// previously seen source, a verdict-counted update).
+    pub(crate) fn try_restore(
+        &mut self,
+        pending: &PendingUnit,
+        unit: &mut CompilationUnit,
+    ) -> bool {
+        let stored = std::fs::read(self.entry_path(pending.key))
+            .ok()
+            .and_then(|bytes| UnitPayload::decode(&bytes));
+        if let Some((key, content_hash, signature, payload)) = stored
+            && key == pending.key
+            && content_hash == pending.content_hash
+            && signature == pending.signature_hash
+        {
+            payload.restore(unit);
+            self.stats.hits += 1;
+            self.index.insert(
+                pending.source_name.clone(),
+                IndexEntry {
+                    key: pending.key,
+                    content_hash: pending.content_hash,
+                    signature_hash: pending.signature_hash,
+                },
+            );
+            return true;
+        }
+        match pending.verdict {
+            Freshness::UpdatedStableSignature => self.stats.stable_signature_updates += 1,
+            // `Fresh` here means the index remembered this content but
+            // the entry is gone/corrupt or the key moved (options,
+            // cross-unit inputs): still an update, not a stable one.
+            Freshness::Fresh | Freshness::Updated => self.stats.updates += 1,
+        }
+        false
+    }
+
+    /// Persist the post-`generate` unit under the pending key.
+    pub(crate) fn store(&mut self, pending: &PendingUnit, unit: &CompilationUnit) {
+        let Some(payload) = UnitPayload::capture(unit) else {
+            return;
+        };
+        let bytes = payload.encode(pending.key, pending.content_hash, pending.signature_hash);
+        if write_atomic(&self.entry_path(pending.key), &bytes) {
+            self.stats.stores += 1;
+        }
+        self.index.insert(
+            pending.source_name.clone(),
+            IndexEntry {
+                key: pending.key,
+                content_hash: pending.content_hash,
+                signature_hash: pending.signature_hash,
+            },
+        );
+        self.save_index();
+    }
+}
+
+/// Atomic write: tmp sibling + rename, so a killed compile never
+/// leaves a half-written entry or index behind.
+fn write_atomic(path: &Path, bytes: &[u8]) -> bool {
+    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    if std::fs::write(&tmp, bytes).is_err() {
+        return false;
+    }
+    std::fs::rename(&tmp, path).is_ok()
+}
+
+fn escape_name(name: &str) -> String {
+    name.replace('\\', "\\\\")
+        .replace('\t', "\\t")
+        .replace('\n', "\\n")
+}
+
+fn unescape_name(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            match chars.next() {
+                Some('t') => out.push('\t'),
+                Some('n') => out.push('\n'),
+                Some(other) => out.push(other),
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// Content fingerprint: the source bytes plus the contents of every
+/// file the source text references by literal (`include "..."`,
+/// `source="..."`, `url(...)`) — the files `generate` reads beyond
+/// the source itself (include expansion, `[Embed]` assets, external
+/// model/style payloads). Unresolvable or missing references frame
+/// as absent, so deleting one changes the fingerprint (and the live
+/// `generate` then errors exactly as a clean compile would).
+fn content_fingerprint(source: &Source) -> Option<u64> {
+    let mut hash = Hash64::new("flex-unit-content-v1");
+    if source.mime == mime::ABC {
+        let path = source
+            .file_path
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(&source.name));
+        let bytes = std::fs::read(&path).ok()?;
+        hash.framed(&bytes);
+        return Some(hash.finish());
+    }
+    let text = source.load_text().ok()?;
+    hash.framed(text.as_bytes());
+    for literal in scan_literals(&text) {
+        hash.text(&literal);
+        if literal.contains("://") {
+            hash.feed(&[0]);
+            continue;
+        }
+        let resolved = resolve_reference(source, &literal);
+        match std::fs::read(&resolved) {
+            Ok(bytes) => {
+                hash.feed(&[1]);
+                hash.framed(&bytes);
+            }
+            Err(_) => hash.feed(&[0]),
+        }
+    }
+    Some(hash.finish())
+}

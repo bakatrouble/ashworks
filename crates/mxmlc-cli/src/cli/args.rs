@@ -254,6 +254,9 @@ pub(crate) struct Args {
     #[arg(long = "diagnostics-output", value_name = "filename")]
     pub(crate) diagnostics_output: Option<PathBuf>,
 
+    /// Persistent per-unit cache (see `cache_args`).
+    #[command(flatten)]
+    pub(crate) incremental: super::cache_args::CacheArgs,
     /// Generate debuggable SWFs (Java `-compiler.debug`).
     #[arg(long = "debug", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) debug: Option<bool>,

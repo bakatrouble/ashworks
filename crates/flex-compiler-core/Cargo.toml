@@ -21,6 +21,7 @@ flex-xfl = { workspace = true }
 swf = { workspace = true }
 
 [dev-dependencies]
+abc = { workspace = true }
 zip = { workspace = true }
 
 [lints]

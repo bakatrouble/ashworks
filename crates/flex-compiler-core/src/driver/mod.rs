@@ -1,6 +1,7 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
 mod bundles;
+mod cache_hook;
 pub mod next_source;
 mod resolve;
 mod unit_setup;
@@ -40,6 +41,8 @@ pub struct Driver<'a> {
     pub extensions: Vec<&'a dyn PreCompileExtension>,
     pub errors: Vec<CompileError>,
     stop_requested: bool,
+    /// Persistent per-unit cache (slice 1), when configured + openable.
+    cache: Option<crate::PersistentCache>,
 }
 
 impl<'a> Driver<'a> {
@@ -60,6 +63,7 @@ impl<'a> Driver<'a> {
         benchmark: &'a mut dyn Benchmark,
         extensions: Vec<&'a dyn PreCompileExtension>,
     ) -> Self {
+        let cache = cache_hook::open_cache(&config);
         Driver {
             config,
             compilers,
@@ -67,6 +71,7 @@ impl<'a> Driver<'a> {
             extensions,
             errors: Vec::new(),
             stop_requested: false,
+            cache,
         }
     }
 
@@ -313,6 +318,18 @@ impl<'a> Driver<'a> {
             crate::unit::mark_first_interface_dep(units, unit_idx);
             pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
         }
+        // Persistent per-unit cache (slice 1): gate at generate
+        // entry (after the fills above); a hit replays stored effects.
+        let gate = self.cache_gate(stage, source, &mut units[unit_idx], symbols);
+        if matches!(gate, Some(cache_hook::Gate::Hit)) {
+            units[unit_idx].workflow.set(stage);
+            self.mark_source(stage, &source.name);
+            return Ok(());
+        }
+        let pending = match gate {
+            Some(cache_hook::Gate::Miss(p)) => Some(p),
+            _ => None,
+        };
         let unit = &mut units[unit_idx];
         let step = |unit: &mut CompilationUnit, symbols: &mut SymbolTable| match stage {
             Stage::Preprocess => compiler.preprocess(source),
@@ -331,7 +348,10 @@ impl<'a> Driver<'a> {
             | Stage::ResolveExpression => Ok(()),
         };
         step(unit, symbols).map_err(|e| self.wrap_error(e, stage, source))?;
-        unit.workflow.set(stage);
+        if let Some(p) = &pending {
+            cache_hook::store_after(&mut self.cache, p, &units[unit_idx]);
+        }
+        units[unit_idx].workflow.set(stage);
         self.mark_source(stage, &source.name);
         Ok(())
     }

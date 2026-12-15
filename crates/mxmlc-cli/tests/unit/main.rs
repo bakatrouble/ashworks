@@ -20,6 +20,7 @@ mod cli_reference;
 mod compat_wire;
 mod component_warn;
 mod drive_post;
+mod incremental_cache;
 mod keep_generated;
 mod link_external_config;
 mod link_swc;

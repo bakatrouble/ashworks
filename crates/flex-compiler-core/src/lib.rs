@@ -17,6 +17,11 @@ pub mod abc_emit;
 pub mod adapters;
 mod api;
 mod cache;
+mod cache_codec;
+mod cache_hash;
+mod cache_payload;
+mod cache_refs;
+mod cache_store;
 pub mod codegen;
 mod config;
 mod driver;
@@ -39,6 +44,7 @@ pub use api::{
     PreLink, RecordingBenchmark, Stage, SubCompiler, mime,
 };
 pub use cache::{Freshness, IncrementalCache};
+pub use cache_store::{CacheStats, PersistentCache};
 pub use codegen::PreLinkConfig;
 pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
 pub use driver::next_source::{MAX_BUDGET, calculate_budget, select_targets};

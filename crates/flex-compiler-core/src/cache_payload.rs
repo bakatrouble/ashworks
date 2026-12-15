@@ -1,0 +1,146 @@
+//! Per-unit cache payload: the persisted post-`generate` unit
+//! delta (ABC bytes plus every field a sub-compiler's `generate`
+//! may mutate) and its capture/restore. Encoding lives in
+//! `cache_codec`; hashing in `cache_hash`; the store in
+//! `cache_store`. Format and reuse rules: docs/workflow/incremental.md.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::{CompilationUnit, GeneratedKind, UnitAsset, UnitEmbed, UnitEmbedClass};
+
+/// The persisted effects of one unit's `generate` (see module docs).
+#[derive(Debug, Clone)]
+pub(crate) struct UnitPayload {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) generated_text: Option<String>,
+    pub(crate) diagnostics: Vec<String>,
+    pub(crate) context_attrs: Vec<(String, String)>,
+    pub(crate) has_asc_context: bool,
+    pub(crate) definitions: Vec<String>,
+    pub(crate) defined_classes: Vec<(String, String)>,
+    pub(crate) dependencies: Vec<String>,
+    pub(crate) dependency_kinds: Vec<String>,
+    pub(crate) referenced_names: Vec<String>,
+    pub(crate) placeholders: Vec<String>,
+    pub(crate) interface_first_dep: bool,
+    pub(crate) implements_interfaces: Vec<String>,
+    pub(crate) implements_entry_ordinal: u64,
+    pub(crate) mixins: Vec<String>,
+    pub(crate) extra_classes: Vec<String>,
+    pub(crate) resource_bundle_history: Vec<String>,
+    pub(crate) resource_bundles: Vec<String>,
+    pub(crate) embeds: Vec<UnitEmbed>,
+    pub(crate) embed_classes: Vec<UnitEmbedClass>,
+    pub(crate) assets: Vec<UnitAsset>,
+}
+
+pub(crate) fn kind_code(kind: GeneratedKind) -> u8 {
+    match kind {
+        GeneratedKind::None => 0,
+        GeneratedKind::FlexInit => 1,
+        GeneratedKind::Styles => 2,
+        GeneratedKind::BundleInfo => 3,
+        GeneratedKind::SystemManagerLoader => 4,
+        GeneratedKind::ModuleFactoryLoader => 5,
+        GeneratedKind::WatcherSetup => 6,
+        GeneratedKind::EmbedAsset => 7,
+        GeneratedKind::CssEmbedAsset => 8,
+        GeneratedKind::FontEmbedAsset => 9,
+        GeneratedKind::OtherGenerated => 10,
+        GeneratedKind::FrameworkVersion => 11,
+    }
+}
+
+pub(crate) fn kind_from_code(code: u8) -> Option<GeneratedKind> {
+    Some(match code {
+        0 => GeneratedKind::None,
+        1 => GeneratedKind::FlexInit,
+        2 => GeneratedKind::Styles,
+        3 => GeneratedKind::BundleInfo,
+        4 => GeneratedKind::SystemManagerLoader,
+        5 => GeneratedKind::ModuleFactoryLoader,
+        6 => GeneratedKind::WatcherSetup,
+        7 => GeneratedKind::EmbedAsset,
+        8 => GeneratedKind::CssEmbedAsset,
+        9 => GeneratedKind::FontEmbedAsset,
+        10 => GeneratedKind::OtherGenerated,
+        11 => GeneratedKind::FrameworkVersion,
+        _ => return None,
+    })
+}
+
+impl UnitPayload {
+    /// Snapshot `unit` after a successful `generate`; `None` when the
+    /// unit carries no bytes (nothing sound to reuse).
+    pub(crate) fn capture(unit: &CompilationUnit) -> Option<Self> {
+        let mut attrs: Vec<(String, String)> = unit
+            .context
+            .attributes
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        attrs.sort();
+        let mut referenced: Vec<String> = unit.referenced_names.iter().cloned().collect();
+        referenced.sort();
+        Some(UnitPayload {
+            bytes: unit.bytes.clone()?,
+            generated_text: unit.generated_text.clone(),
+            diagnostics: unit.diagnostics.clone(),
+            context_attrs: attrs,
+            has_asc_context: unit.context.has_asc_context,
+            definitions: unit.definitions.clone(),
+            defined_classes: unit.defined_classes.clone(),
+            dependencies: unit.dependencies.clone(),
+            dependency_kinds: unit.dependency_kinds.clone(),
+            referenced_names: referenced,
+            placeholders: unit.placeholders.clone(),
+            interface_first_dep: unit.interface_first_dep,
+            implements_interfaces: unit.implements_interfaces.clone(),
+            implements_entry_ordinal: u64::try_from(unit.implements_entry_ordinal).unwrap_or(0),
+            mixins: unit.mixins.clone(),
+            extra_classes: unit.extra_classes.clone(),
+            resource_bundle_history: unit.resource_bundle_history.clone(),
+            resource_bundles: unit.resource_bundles.clone(),
+            embeds: unit.embeds.clone(),
+            embed_classes: unit.embed_classes.clone(),
+            assets: unit.assets.clone(),
+        })
+    }
+
+    /// Replay the captured `generate` effects onto a live unit whose
+    /// pre-`generate` stages already ran.
+    pub(crate) fn restore(&self, unit: &mut CompilationUnit) {
+        unit.bytes = Some(self.bytes.clone());
+        unit.generated_text.clone_from(&self.generated_text);
+        unit.diagnostics.clone_from(&self.diagnostics);
+        unit.context.attributes = self
+            .context_attrs
+            .iter()
+            .cloned()
+            .collect::<HashMap<_, _>>();
+        unit.context.has_asc_context = self.has_asc_context;
+        unit.definitions.clone_from(&self.definitions);
+        unit.defined_classes.clone_from(&self.defined_classes);
+        unit.dependencies.clone_from(&self.dependencies);
+        unit.dependency_kinds.clone_from(&self.dependency_kinds);
+        unit.referenced_names = self
+            .referenced_names
+            .iter()
+            .cloned()
+            .collect::<HashSet<_>>();
+        unit.placeholders.clone_from(&self.placeholders);
+        unit.interface_first_dep = self.interface_first_dep;
+        unit.implements_interfaces
+            .clone_from(&self.implements_interfaces);
+        unit.implements_entry_ordinal =
+            usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
+        unit.mixins.clone_from(&self.mixins);
+        unit.extra_classes.clone_from(&self.extra_classes);
+        unit.resource_bundle_history
+            .clone_from(&self.resource_bundle_history);
+        unit.resource_bundles.clone_from(&self.resource_bundles);
+        unit.embeds.clone_from(&self.embeds);
+        unit.embed_classes.clone_from(&self.embed_classes);
+        unit.assets.clone_from(&self.assets);
+    }
+}

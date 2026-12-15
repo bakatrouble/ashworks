@@ -100,6 +100,16 @@ pub(crate) fn run_driver(
     let swc_adapter = SwcAdapter::new();
     let mut benchmark = NullBenchmark;
     let mut symbols = symbols;
+    // Persistent per-unit cache (slice 1): opt-in via
+    // `--incremental-cache-dir`; `None` keeps the clean pipeline.
+    let (cache_dir, cache_options) = super::cache_wire::cache_settings(
+        request,
+        strict,
+        &defines,
+        keep_generated,
+        &locales,
+        &source_path,
+    );
 
     let mut pre_link = match libpath {
         Some(libpath) => DependencyPreLink::new(source_path).with_swc(libpath),
@@ -111,6 +121,8 @@ pub(crate) fn run_driver(
     let driver_config = CompileConfig {
         conservative: false,
         strict,
+        incremental_cache_dir: cache_dir,
+        incremental_options: cache_options,
         ..CompileConfig::default()
     };
     let mut driver = Driver::new(

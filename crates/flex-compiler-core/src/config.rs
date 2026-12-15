@@ -1,5 +1,7 @@
 //! Driver knobs and failure modes (`CompilerConfiguration` slice + `CompilerAPI` errors).
 
+use std::path::PathBuf;
+
 use crate::Stage;
 
 /// Driver knobs relevant to scheduling. Mirrors the subset of
@@ -18,6 +20,15 @@ pub struct CompileConfig {
     /// `compiler.memory-usage-factor`, default 1000): divides source sizes
     /// in `CompilerAPI.calculateBudget` (`:1050-1062`).
     pub factor: u32,
+    /// Opt-in persistent per-unit cache directory (slice 1, see
+    /// `docs/workflow/incremental.md`). `None` (the default) disables
+    /// the cache entirely: compiles behave exactly as before.
+    pub incremental_cache_dir: Option<PathBuf>,
+    /// Caller-supplied fingerprint of the adapter-affecting options
+    /// the driver cannot see (defines, debug/optimize, locales,
+    /// source-path, ...). Hashed into every cache key; empty means
+    /// "no adapter options beyond the driver knobs above".
+    pub incremental_options: String,
 }
 
 impl Default for CompileConfig {
@@ -28,6 +39,8 @@ impl Default for CompileConfig {
             benchmark_details: 0,
             max_errors: 100,
             factor: 1000,
+            incremental_cache_dir: None,
+            incremental_options: String::new(),
         }
     }
 }
