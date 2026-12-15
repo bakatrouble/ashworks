@@ -20,6 +20,7 @@ use super::{Codegen, GenError};
 mod children;
 mod events;
 mod render;
+mod text_runs;
 
 impl Codegen<'_> {
     /// Full `_documentDescriptor_` declaration lines (without indent).

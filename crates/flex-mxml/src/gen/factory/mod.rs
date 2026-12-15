@@ -1,11 +1,10 @@
 //! Spark factory path: `_Class_TagN_c()` / `_i()` supporting functions.
 //!
 //! Ports the `ClassDef.vm` `definitionIterator` emission: every
-//! component value becomes a private function returning a fully wired
-//! `temp`, with `temp.document`, `temp.id`, member assignment, and
-//! `BindingManager.executeBindings` for `_i` (id'd or endpoint)
-//! functions. `TagN` numbers count every node in walk order, including
-//! inline arrays that never get a function (like the reference).
+//! component value becomes a private function returning a wired
+//! `temp` (`document`, `id`, member assignment, and
+//! `BindingManager.executeBindings` for `_i`). `TagN` numbers count
+//! every node in walk order, including inline arrays without one.
 
 use crate::dom::{Attribute, Node, Tag};
 

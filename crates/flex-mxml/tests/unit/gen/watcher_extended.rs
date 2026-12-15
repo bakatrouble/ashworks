@@ -28,7 +28,7 @@ impl ComponentModel for ExtendedModel {
             q,
             "spark.components.Group"
                 | "spark.components.Label"
-                | "mx.controls.CurrencyFormatter"
+                | "mx.formatters.CurrencyFormatter"
                 | "flash.globalization.NationalDigitsType"
         )
     }
@@ -50,7 +50,7 @@ impl ComponentModel for ExtendedModel {
                     },
                 );
             }
-            "mx.controls.CurrencyFormatter" => {
+            "mx.formatters.CurrencyFormatter" => {
                 info.properties.insert(
                     "digitsType".into(),
                     PropertyInfo {

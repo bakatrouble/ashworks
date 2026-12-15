@@ -91,6 +91,7 @@ fn merge_method_member(info: &mut ComponentInfo, member: &super::abc_parse::Memb
 /// `[PercentProxy]`).
 #[allow(
     clippy::cognitive_complexity,
+    clippy::too_many_lines,
     reason = "one fold per metadata kind (members, styles, effects, excludes, default, events, deprecation, flags)"
 )]
 fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
