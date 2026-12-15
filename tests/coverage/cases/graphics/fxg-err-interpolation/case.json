@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-interpolation",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: unknown gradient interpolationMethod at version 2.0 drives DOMParserHelper.parseInterpolationMethod exception branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

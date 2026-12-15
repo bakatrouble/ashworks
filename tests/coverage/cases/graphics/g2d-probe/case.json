@@ -1,0 +1,7 @@
+{
+  "id": "g2d-probe",
+  "tool": "javac-probe",
+  "helper": "G2DProbe.java",
+  "tool_args": [],
+  "note": "Direct AWT-to-SWF graphics exercise: SpriteGraphics2D/AbstractGraphics2D/GraphicContext draw/fill, text, images, transforms, clips, paints/strokes, gradients, bounds, clone and the DefineShape/FillStyle/Shape builder paths they drive. Coverage only."
+}

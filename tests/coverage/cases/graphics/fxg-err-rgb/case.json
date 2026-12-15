@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-rgb",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: malformed hex color drives DOMParserHelper.parseRGB regex-mismatch exception branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

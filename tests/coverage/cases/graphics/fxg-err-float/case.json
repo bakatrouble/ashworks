@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-float",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: malformed ColorMatrixFilter values token drives DOMParserHelper.parseFloat exception branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

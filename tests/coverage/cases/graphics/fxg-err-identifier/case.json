@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-identifier",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: invalid Definition name at version 2.0 drives DOMParserHelper.parseIdentifier exception branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

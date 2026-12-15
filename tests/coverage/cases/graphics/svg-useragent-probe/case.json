@@ -1,0 +1,7 @@
+{
+  "id": "svg-useragent-probe",
+  "tool": "javac-probe",
+  "helper": "SvgProbe.java",
+  "tool_args": [],
+  "note": "Direct SpriteTranscoder probe: UserAgent/hints/script-security/extension/display methods, transcode() non-SVG branch and createDocumentFactory(), which stock SVG embedding does not exercise. Coverage only."
+}

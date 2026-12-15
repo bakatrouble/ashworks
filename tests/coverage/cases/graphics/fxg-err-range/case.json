@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-range",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: out-of-range alpha at version 2.0 drives DOMParserHelper.parseDouble OutOfRangeValue exception (non-future-version branch). Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

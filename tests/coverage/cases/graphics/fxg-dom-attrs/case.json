@@ -1,0 +1,7 @@
+{
+  "id": "fxg-dom-attrs",
+  "tool": "mxmlc",
+  "note": "FXG 2.0 graphic-content attributes and child nodes: x/y/rotation/scaleX/scaleY/alpha/visible/id, every blendMode enum, maskType clip/alpha/luminosity, luminosityClip/invert, filter/mask/matrix/colorTransform children and createGraphicContext paths. Coverage only.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

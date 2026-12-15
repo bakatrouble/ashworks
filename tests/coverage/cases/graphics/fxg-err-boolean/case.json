@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-boolean",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: invalid boolean attribute drives DOMParserHelper.parseBoolean exception branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

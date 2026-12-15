@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.1" xmlns="http://ns.adobe.com/fxg/2008">
+  <!-- Warning/default branches execute before the intentionally fatal Definition below. -->
+  <Rect x="1e400" width="20" height="20" alpha="2" blendMode="bogus" maskType="bogus"
+        rotation="400" scaleX="-2">
+    <fill>
+      <LinearGradient spreadMethod="bogus" interpolationMethod="bogus">
+        <GradientEntry color="#FF0000" ratio="2"/>
+        <GradientEntry color="#0000FF" ratio="0.5"/>
+      </LinearGradient>
+    </fill>
+    <stroke><SolidColorStroke weight="-5" miterLimit="-2"/></stroke>
+    <filters><BlurFilter quality="9"/></filters>
+  </Rect>
+  <Rect width="8" height="8">
+    <fill><BitmapFill source="@Embed('pixel.png')" fillMode="bogus"/></fill>
+  </Rect>
+  <Rect width="8" height="8">
+    <fill><BitmapFill source="@Embed('pixel.png')" fillMode="repeat"/></fill>
+  </Rect>
+  <Rect width="8" height="8">
+    <fill><BitmapFill source="@Embed('pixel.png')" fillMode="scale"/></fill>
+  </Rect>
+  <Rect width="8" height="8"><fill><SolidColor color="#123456"/></fill></Rect>
+  <!-- Defaults the name to null, then fails downstream Definition validation. -->
+  <Library>
+    <Definition name="1bad">
+      <Rect width="10" height="10"><fill><SolidColor color="#000000"/></fill></Rect>
+    </Definition>
+  </Library>
+</Graphic>

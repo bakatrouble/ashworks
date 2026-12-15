@@ -1,0 +1,7 @@
+{
+  "id": "fxg-dom-future",
+  "tool": "mxmlc",
+  "note": "FXG version 2.1 (later than the 2.0 compiler): out-of-range alpha/coordinates/gradient ratio/stroke weight/quality and bogus enum values hit DOMParserHelper default-value warning branches plus GraphicContentNode.parseBlendMode unknown-value branch. The defaulted null Definition name then fails downstream validation (expected exit 1); all warning branches execute first. Coverage only.",
+  "main": "Host.mxml",
+  "extra_args": []
+}
