@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <RichText x="0" y="0" width="360" height="220" fontFamily="Arial" fontSize="13">
+    <content>
+      <div>
+        <linkActiveFormat><TextLayoutFormat color="#FF0000" fontWeight="bold" fontStyle="italic" textDecoration="underline"/></linkActiveFormat>
+        <linkHoverFormat><TextLayoutFormat color="#00FF00" fontWeight="normal"/></linkHoverFormat>
+        <linkNormalFormat><TextLayoutFormat color="#0000FF" fontStyle="normal"/></linkNormalFormat>
+        <p>
+          <linkActiveFormat><TextLayoutFormat color="#111111"/></linkActiveFormat>
+          <linkHoverFormat><TextLayoutFormat color="#222222"/></linkHoverFormat>
+          <linkNormalFormat><TextLayoutFormat color="#333333"/></linkNormalFormat>
+          <span fontSize="15" fontStyle="italic" fontWeight="bold" kerning="on">styled</span>
+          <a href="http://example.com">
+            <linkActiveFormat><TextLayoutFormat color="#AA0000"/></linkActiveFormat>
+            <linkHoverFormat><TextLayoutFormat color="#00AA00"/></linkHoverFormat>
+            <linkNormalFormat><TextLayoutFormat color="#0000AA"/></linkNormalFormat>
+            link text
+          </a>
+          <tcy>
+            <linkActiveFormat><TextLayoutFormat color="#AABBCC"/></linkActiveFormat>
+            <linkHoverFormat><TextLayoutFormat color="#DDEEFF"/></linkHoverFormat>
+            <linkNormalFormat><TextLayoutFormat color="#123456"/></linkNormalFormat>
+            vertical
+          </tcy>
+          <br/><tab/>tail
+        </p>
+      </div>
+    </content>
+  </RichText>
+</Graphic>

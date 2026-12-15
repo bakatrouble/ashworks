@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-leaf-attrs",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 2.0 RichText leaf-node character attributes not reached by the earlier RichText cases: fontFamily/lineHeight/lineThrough/textAlpha/whiteSpaceCollapse on span, backgroundAlpha=inherit and backgroundColor=transparent|inherit, baselineShift superscript/subscript enums, all TextHelper enum parsers, tracking and textRotation on span/p/a/tcy; Graphic scaleGrid/view/maskType/luminosity attributes. Coverage only."
+}

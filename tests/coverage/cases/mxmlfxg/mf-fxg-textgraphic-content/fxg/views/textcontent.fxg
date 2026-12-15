@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="1.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <TextGraphic x="0" y="0" width="260" height="90" fontFamily="Helvetica" fontSize="12">
+    <content>
+      <p fontFamily="Arial" fontSize="14" kerning="on" lineBreak="explicit"
+         whiteSpaceCollapse="preserve" textAlpha="0.8" tracking="2"
+         textAlign="center" textAlignLast="right" textIndent="4"
+         marginLeft="2" marginRight="2" marginTop="1" marginBottom="1"
+         direction="rtl" blockProgression="rl" lineHeight="18">
+        First <span fontFamily="Courier" fontSize="11" fontStyle="italic"
+              fontWeight="bold" textDecoration="underline" kerning="off"
+              whiteSpaceCollapse="collapse" lineBreak="toFit"
+              color="#ABCDEF" textAlpha="0.6"
+              >styled</span> and <br/> more
+      </p>
+      <p whiteSpaceCollapse="preserve" lineBreak="toFit" textAlign="justify">
+        Second paragraph <span fontStyle="normal" fontWeight="normal">plain</span>
+      </p>
+    </content>
+  </TextGraphic>
+</Graphic>

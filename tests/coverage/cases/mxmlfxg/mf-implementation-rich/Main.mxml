@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+    xmlns:s="library://ns.adobe.com/flex/spark"
+    xmlns:mx="library://ns.adobe.com/flex/mx"
+    creationComplete="init()">
+  <fx:Metadata>
+    [Event(name="custom", type="flash.events.Event")]
+    [Style(name="myAccentColor", type="uint", format="Color")]
+  </fx:Metadata>
+  <fx:Script><![CDATA[
+    [Bindable] public var labelText:String = "hello";
+    [Bindable] public var count:int = 1;
+    public function init():void {}
+  ]]></fx:Script>
+  <fx:Style>
+    .custom { color: #336699; fontSize: 14; }
+    @media (min-width: 400px) { .custom { fontWeight: bold; } }
+  </fx:Style>
+  <s:states>
+    <s:State name="normal"/>
+    <s:State name="hover" stateGroups="interactive"/>
+    <s:State name="selected" stateGroups="interactive"/>
+  </s:states>
+  <fx:Declarations>
+    <s:Animate id="fade" target="{panel}" duration="200"/>
+    <fx:Component id="renderer">
+      <s:ItemRenderer>
+        <s:Label text="{data.label}"/>
+      </s:ItemRenderer>
+    </fx:Component>
+  </fx:Declarations>
+  <s:Panel id="panel" title="{labelText}" width="200" height="100">
+    <s:layout><s:VerticalLayout/></s:layout>
+    <s:Label text="count {count}" includeIn="hover"/>
+    <s:Button label="Go" excludeFrom="selected" click="init()"/>
+    <s:List itemRenderer="{renderer}"/>
+  </s:Panel>
+  <s:transitions>
+    <s:Transition fromState="normal" toState="hover">
+      <s:Animate target="{panel}" duration="100"/>
+    </s:Transition>
+  </s:transitions>
+</s:Application>

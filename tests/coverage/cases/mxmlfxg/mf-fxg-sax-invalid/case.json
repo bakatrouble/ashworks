@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-sax-invalid",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG SAX error paths: unknown element, unknown namespace, invalid attribute values in RichText/Graphic nodes. Exercises FXGSAXScanner.startElement/createNode/endElement error branches and FXGException throw sites (expected non-zero). Coverage only."
+}

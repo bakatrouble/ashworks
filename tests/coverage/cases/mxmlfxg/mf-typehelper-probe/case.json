@@ -1,0 +1,7 @@
+{
+  "id": "mf-typehelper-probe",
+  "tool": "javac-probe",
+  "helper": "TypeHelperProbe.java",
+  "main_class": "com.adobe.internal.fxg.swf.TypeHelperProbe",
+  "note": "Direct TypeHelper exercise: rect, radialGradientMatrix/linearGradientMatrix (node-matrix branch, angle normalization, tx/ty single-sided, scale clamp), bitmapFillMatrix (matrix branch, v2 SCALE and negative rotation), cxFormWithAlpha, gradientRatio, colorARGB, fixed, fixed8. Coverage only."
+}

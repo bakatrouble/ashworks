@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008"
+    scaleGridLeft="1" scaleGridTop="2" scaleGridRight="3" scaleGridBottom="4"
+    viewWidth="200" viewHeight="100" maskType="alpha"
+    luminosityClip="true" luminosityInvert="true">
+  <RichText x="0" y="0" width="400" height="220" fontFamily="Arial" fontSize="12">
+    <content>
+      <div>
+        <p>
+          <span fontFamily="Courier" fontSize="11" lineHeight="120%"
+                lineThrough="true" textAlpha="0.75" whiteSpaceCollapse="collapse"
+                backgroundAlpha="inherit" backgroundColor="transparent"
+                baselineShift="superscript" breakOpportunity="any"
+                digitCase="oldStyle" digitWidth="tabular"
+                dominantBaseline="roman" alignmentBaseline="ascent"
+                ligatureLevel="exotic" locale="fr_FR"
+                typographicCase="uppercase" trackingLeft="1" trackingRight="2"
+                textRotation="rotate90">all attributes</span>
+          <span baselineShift="subscript" backgroundColor="inherit"
+                backgroundAlpha="0.5" fontStyle="italic" fontWeight="bold"
+                kerning="auto" textDecoration="underline">enum alternates</span>
+          <a href="http://example.com" baselineShift="superscript"
+             backgroundColor="transparent" digitCase="default"
+             textRotation="rotate270">link</a>
+          <tcy baselineShift="subscript" backgroundColor="inherit"
+               typographicCase="capsToSmallCaps">vertical</tcy>
+        </p>
+      </div>
+    </content>
+  </RichText>
+</Graphic>

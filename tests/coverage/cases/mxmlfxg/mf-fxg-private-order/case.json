@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-private-order",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG with a visible element following Private: FXGSAXScanner.validatePrivateElement PrivateElementNotLast error path (expected non-zero). Coverage only."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-gradient-matrices",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG gradient/bitmap fill matrices: LinearGradient and RadialGradient with matrix children and with rotation/scale attributes, BitmapFill with matrix child and scale/clip fill modes; drives TypeHelper.linearGradientMatrix/radialGradientMatrix/bitmapFillMatrix through the real transcode path. Coverage only."
+}

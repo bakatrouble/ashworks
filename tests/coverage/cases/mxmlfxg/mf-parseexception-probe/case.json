@@ -1,0 +1,7 @@
+{
+  "id": "mf-parseexception-probe",
+  "tool": "javac-probe",
+  "helper": "ParseExceptionProbe.java",
+  "main_class": "flex2.compiler.mxml.ParseExceptionProbe",
+  "note": "Generated JavaCC ParseException: add_escapes over all special characters (backspace/tab/newline/formfeed/return/quotes/backslash), plus the no-arg, String and Token/expectedTokenSequences/tokenImage constructors. Coverage only."
+}

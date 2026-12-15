@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-private-nested",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG with Private nested inside a Group: FXGSAXScanner.validatePrivateElement PrivateElementNotChildOfGraphic error path (expected non-zero). Coverage only."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-richtext-blocks",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 2.0 RichText block/paragraph/image nodes: div padding/column/firstBaselineOffset auto+enum, p indents/tabs/justification/leadingModel, img width/height with auto and percent (ImgNode.getNumberPercentAuto). Coverage only."
+}

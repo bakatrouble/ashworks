@@ -1,0 +1,7 @@
+{
+  "id": "mf-mxmlscanner-probe",
+  "tool": "javac-probe",
+  "helper": "MxmlScannerProbe.java",
+  "main_class": "flex2.compiler.mxml.dom.MxmlScannerProbe",
+  "note": "Direct MxmlScanner exercise: tokenize a crafted MXML stream with comments/CDATA/namespaces/PI, drive SAX ContentHandler callbacks (start/end element, characters, PI, prefix mapping, warning/error/fatalError), and reflect into CDATAHandler.comment for the asdoc <!--- ... /** ... */ path. Coverage only."
+}

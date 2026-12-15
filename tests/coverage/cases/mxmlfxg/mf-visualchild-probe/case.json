@@ -1,0 +1,7 @@
+{
+  "id": "mf-visualchild-probe",
+  "tool": "javac-probe",
+  "helper": "VisualChildProbe.java",
+  "main_class": "flex2.compiler.mxml.rep.init.VisualChildProbe",
+  "note": "Direct VisualChildInitializer exercise for the legacy Halo repeater path stock mxmlc does not reach: extractName, generateChildRepeaters/generateThen/generateElse, getAssignExpr and generateAssignExpr with a synthetic repeater model allocated under JaCoCo. Coverage only."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-private-duplicate",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG with two Private elements: FXGSAXScanner.validatePrivateElement multiple-occurrences error path (expected non-zero). Coverage only."
+}

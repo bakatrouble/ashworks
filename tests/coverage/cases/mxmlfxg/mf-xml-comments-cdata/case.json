@@ -1,0 +1,9 @@
+{
+  "id": "mf-xml-comments-cdata",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-source-path+=."
+  ],
+  "note": "MXML scanner paths: top-level and nested XML comments, CDATA with special characters, namespaced attributes, processing instructions, entity references and mixed text; drives MxmlScanner.getNextToken/startElement/characters and AnalyzerAdapter.getTextContent with comments enabled. Coverage only."
+}
