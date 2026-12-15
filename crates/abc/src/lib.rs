@@ -24,7 +24,7 @@ pub use emitter::{
 pub use merge::{
     DEFAULT_KEEP_METADATA, MergeError, MergeOptions, default_keep_metadata, merge_abcs,
 };
-pub use optimizer::OptimizeConfig;
+pub use optimizer::{IrError, OptimizeConfig, OptimizeReport};
 pub use reader::{Error, Reader, Writer};
 pub use verify::{VerifyError, VerifyReport, verify_abc, verify_body};
 

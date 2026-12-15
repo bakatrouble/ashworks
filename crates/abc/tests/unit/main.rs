@@ -49,6 +49,8 @@ mod merge_real;
 mod merge_support;
 mod operands;
 mod optimizer;
+mod optimizer_ir;
+mod optimizer_ir_file;
 mod probe_decimal;
 mod probe_numbers;
 mod reader;
