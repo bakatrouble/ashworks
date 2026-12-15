@@ -6,6 +6,7 @@ mod grammar_errors;
 mod grammar_scan;
 mod parse;
 mod probe_adapt;
+mod probe_longtail;
 mod probe_swfmodel;
 mod prolog_kind;
 mod skin;

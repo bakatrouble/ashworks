@@ -7,6 +7,8 @@
 )]
 
 mod limits;
+mod probe_longtail;
+mod probe_longtail_tags;
 mod probe_resid;
 mod probe_swfmodel;
 mod probe_swfmodel_buttons;

@@ -23,6 +23,7 @@ mod method_calls;
 mod pipeline;
 mod probe_as3type;
 mod probe_genext;
+mod probe_longtail;
 mod rewrite;
 mod signature;
 mod signature_asc;

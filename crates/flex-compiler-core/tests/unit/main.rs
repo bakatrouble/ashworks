@@ -56,6 +56,7 @@ mod probe_as3type;
 mod probe_bigres;
 mod probe_i18n;
 mod probe_logger;
+mod probe_longtail;
 mod probe_manifest;
 mod probe_resid;
 mod probe_webtier;
