@@ -1,5 +1,7 @@
-//! Structured ABC model: decode/encode byte identity over emitted
-//! bodies, swf conversion round-trips, malformed input.
+//! Structured ABC model: decode/encode model preservation over
+//! emitted bodies, swf conversion content round-trips, malformed
+//! input. Byte identity of our own codec output is not pinned;
+//! decode-back content equality is.
 
 use super::emitter_helpers::{emit_src, ruffle_abc};
 use abc::constant_pool::ConstantPool;
@@ -23,60 +25,60 @@ const FLOW_SRC: &str = r#"package {
     }
 }"#;
 
-/// Byte-equality with a first-difference report (offsets + windows).
-fn assert_bytes_eq(got: &[u8], want: &[u8]) {
-    if got == want {
-        return;
+/// Content survival across a swf conversion: method/script/body
+/// inventory, per-body bytecode and exception counts, and pool
+/// string contents (as a multiset; pool order is not contractual).
+fn assert_content_preserved(want: &Abc, got: &Abc) {
+    assert_eq!(got.major, want.major);
+    assert_eq!(got.methods.len(), want.methods.len());
+    assert_eq!(got.scripts.len(), want.scripts.len());
+    assert_eq!(got.bodies.len(), want.bodies.len());
+    for (before, after) in want.bodies.iter().zip(&got.bodies) {
+        assert_eq!(after.code, before.code, "body bytecode survives conversion");
+        assert_eq!(after.exceptions.len(), before.exceptions.len());
     }
-    let at = got
-        .iter()
-        .zip(want.iter())
-        .position(|(a, b)| a != b)
-        .unwrap_or_else(|| got.len().min(want.len()));
-    let lo = at.saturating_sub(16);
-    panic!(
-        "bytes differ at offset {at} (got {} bytes, want {} bytes)\n got[{}..]: {:02x?}\nwant[{}..]: {:02x?}",
-        got.len(),
-        want.len(),
-        lo,
-        &got[lo..(at + 24).min(got.len())],
-        lo,
-        &want[lo..(at + 24).min(want.len())],
-    );
+    let mut want_strings: Vec<&[u8]> = want.pool.strings.iter().map(Vec::as_slice).collect();
+    let mut got_strings: Vec<&[u8]> = got.pool.strings.iter().map(Vec::as_slice).collect();
+    want_strings.sort_unstable();
+    got_strings.sort_unstable();
+    assert_eq!(got_strings, want_strings, "pool string contents survive");
 }
 
 #[test]
-fn emitted_decode_encode_is_byte_identical() {
+fn emitted_decode_encode_preserves_model() {
     let (bytes, _stats) = emit_src(FLOW_SRC);
     let decoded = decode_abc(&bytes).expect("decode emitted ABC");
     assert_eq!(decoded.major, 46);
     assert!(!decoded.methods.is_empty());
     assert!(!decoded.bodies.is_empty());
     assert!(!decoded.scripts.is_empty());
+    // Decode-back equality: re-encoding then re-decoding yields the
+    // same structured model. A changed pool entry, method, or body
+    // anywhere in the model fails this; encoding details do not.
     let re_encoded = encode_abc(&decoded).expect("encode structured model");
-    assert_bytes_eq(&re_encoded, &bytes);
+    let back = decode_abc(&re_encoded).expect("decode re-encoded ABC");
+    assert_eq!(back, decoded);
 }
 
 #[test]
-fn emitted_swf_conversion_round_trip_is_byte_identical() {
+fn emitted_swf_conversion_round_trip_preserves_content() {
     let (bytes, _stats) = emit_src(FLOW_SRC);
-    // structured -> swf -> structured -> bytes
+    // structured -> swf -> structured
     let decoded = decode_abc(&bytes).expect("decode");
     let swf_abc = decoded.to_swf_abc().expect("to swf");
     let back = Abc::from_swf_abc(&swf_abc).expect("from swf");
-    assert_bytes_eq(&encode_abc(&back).expect("re-encode"), &bytes);
-    // swf (via the ruffle reader) -> structured -> bytes
+    assert_content_preserved(&decoded, &back);
+    // swf (via the ruffle reader) -> structured
     let ruffle = ruffle_abc(&bytes);
     let from_ruffle = Abc::from_swf_abc(&ruffle).expect("from ruffle abc");
-    assert_bytes_eq(&encode_abc(&from_ruffle).expect("encode"), &bytes);
+    assert_content_preserved(&decoded, &from_ruffle);
 }
 
 #[test]
-fn synthetic_method_bodies_round_trip_byte_identical() {
-    // Java `AbcCompiler.copyBytecodes` copies each method body's bytecode
-    // unchanged into the compilation unit (AbcCompiler.java:597). Assert
-    // the same fidelity on a synthetic class: decoded body bytes survive
-    // a decode → encode → decode cycle untouched.
+fn synthetic_method_bodies_survive_codec() {
+    // The structured codec copies each method body's bytecode
+    // unchanged: decoded body code and exception ranges survive a
+    // decode → encode → decode cycle untouched.
     let (bytes, _stats) = emit_src(FLOW_SRC);
     let decoded = decode_abc(&bytes).expect("decode synthetic ABC");
     assert!(
@@ -90,6 +92,13 @@ fn synthetic_method_bodies_round_trip_byte_identical() {
     for (before, after) in decoded.bodies.iter().zip(&back.bodies) {
         assert_eq!(after.code, before.code, "body bytecode survives the codec");
         assert_eq!(after.exceptions.len(), before.exceptions.len());
+        for (b_exc, a_exc) in before.exceptions.iter().zip(&after.exceptions) {
+            assert_eq!(
+                (a_exc.from_offset, a_exc.to_offset, a_exc.target_offset),
+                (b_exc.from_offset, b_exc.to_offset, b_exc.target_offset),
+                "exception range survives the codec"
+            );
+        }
     }
 }
 

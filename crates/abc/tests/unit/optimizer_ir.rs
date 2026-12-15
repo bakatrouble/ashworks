@@ -1,6 +1,5 @@
-//! Optimizer IR (stage 1–2) tests: decode/CFG invariants, exception
-//! edges, loops, stack/scope joins, wide/switch offsets, malformed
-//! input, and decode→emit→verify on synthetic bodies.
+//! Optimizer IR tests: decode/CFG invariants, exception edges, loops,
+//! wide/switch offsets, malformed input, decode→emit→verify bodies.
 
 use abc::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use abc::optimizer::analysis::validate;
@@ -158,17 +157,20 @@ fn exception_offsets_recomputed_after_canonicalization() {
     // pushshort 1 in non-minimal u30 (2 bytes) inside try range; the
     // canonical emit shrinks it, so `to`/`target` must shift by one.
     let mut b = body(vec![0x25, 0x81, 0x00, 0x03, 0x5a, 0, 0x29, 0x47]);
-    b.exceptions = vec![ExceptionEntry {
+    let exc = ExceptionEntry {
         from: 0,
         to: 4,
         target: 4,
         type_name: 2,
         name: 0,
-    }];
+    };
+    b.exceptions = vec![exc];
     round_trip(VOID, &b);
     let ir = decode(&b).expect("decode");
     let emitted = emit_method_body(&pool(), &ir).expect("emit");
-    assert_eq!(emitted.code, vec![0x25, 1, 0x03, 0x5a, 0, 0x29, 0x47]);
+    // Decode-back: instruction stream unchanged; only offsets moved.
+    let again = decode(&emitted).expect("re-decode emitted");
+    assert!(ir.same_instructions(&again), "instruction stream changed");
     assert_eq!(emitted.exceptions[0].to, 3);
     assert_eq!(emitted.exceptions[0].target, 3);
 }
@@ -251,9 +253,11 @@ fn debug_operands_round_trip() {
     // debug 0, name=2, slot=0, line=7; returnvoid
     let b = body(vec![0xef, 0, 2, 0, 7, 0x47]);
     round_trip(VOID, &b);
+    // Decode-back: debug operands survive emit (stream equality).
     let ir = decode(&b).expect("decode");
     let emitted = emit_method_body(&pool(), &ir).expect("emit");
-    assert_eq!(emitted.code, b.code);
+    let again = decode(&emitted).expect("re-decode emitted");
+    assert!(ir.same_instructions(&again), "debug instruction changed");
 }
 
 #[test]

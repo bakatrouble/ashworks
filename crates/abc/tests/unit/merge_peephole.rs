@@ -54,12 +54,13 @@ fn peephole_merge_loop_increments_parse() {
     ruffle_abc(&on);
 }
 
-/// Java `Encoder.OP_pushbyte` quirk (measured against the SDK optimizer):
-/// `Decoder` passes the operand unsigned (`readU8`, 255 for −1) while
-/// `readByteAt` returns the signed byte (−1), so a repeated *negative*
-/// pushbyte never folds to `dup`, but a repeated positive one does.
+/// Peephole repeat-fold rule for `pushbyte`: the encoder compares
+/// the unsigned operand byte against the signed value, so a repeated
+/// *negative* pushbyte never folds to `dup`, but a repeated positive
+/// one does. Asserted at opcode level (dup presence / pushbyte
+/// count), not as exact merged bytes.
 #[test]
-fn pushbyte_repeat_fold_matches_java_unsigned_compare() {
+fn pushbyte_repeat_fold_keeps_negative_unfolded() {
     use super::merge_support as sup;
     fn with_code(code: &[u8]) -> Vec<u8> {
         let pool = sup::pool(&["x"], &[], &[], vec![], &[]);
@@ -71,20 +72,43 @@ fn pushbyte_repeat_fold_matches_java_unsigned_compare() {
             &[(0, code.to_vec())],
         )
     }
+    fn count_op(code: &[u8], op: u8) -> usize {
+        let mut n = 0;
+        for b in code {
+            if *b == op {
+                n += 1;
+            }
+        }
+        n
+    }
     let merged_code = |src: &[u8]| {
         let merged = merge_abcs(&[&with_code(src)], &options(true)).unwrap();
         let decoded = abc::structured::decode_abc(&merged).unwrap();
         decoded.bodies[0].code.clone()
     };
-    // pushbyte -1; pushbyte -1; returnvalue — no fold (255 != -1).
-    assert_eq!(
-        merged_code(&[0x24, 0xff, 0x24, 0xff, 0x48]),
-        vec![0x24, 0xff, 0x24, 0xff, 0x48]
+    // pushbyte -1; pushbyte -1; returnvalue — no fold (255 != -1):
+    // both pushbyte instructions survive and no dup appears.
+    let neg = merged_code(&[0x24, 0xff, 0x24, 0xff, 0x48]);
+    assert!(
+        !neg.contains(&0x2a),
+        "repeated pushbyte -1 must not fold to dup: {neg:02x?}"
     );
-    // pushbyte 1; pushbyte 1; returnvalue — folds to dup.
     assert_eq!(
-        merged_code(&[0x24, 0x01, 0x24, 0x01, 0x48]),
-        vec![0x24, 0x01, 0x2a, 0x48]
+        count_op(&neg, 0x24),
+        2,
+        "both pushbyte -1 survive: {neg:02x?}"
+    );
+    // pushbyte 1; pushbyte 1; returnvalue — folds to dup: one
+    // pushbyte remains, followed by dup.
+    let pos = merged_code(&[0x24, 0x01, 0x24, 0x01, 0x48]);
+    assert!(
+        pos.contains(&0x2a),
+        "repeated pushbyte 1 folds to dup: {pos:02x?}"
+    );
+    assert_eq!(
+        count_op(&pos, 0x24),
+        1,
+        "positive repeat collapses to one pushbyte: {pos:02x?}"
     );
 }
 

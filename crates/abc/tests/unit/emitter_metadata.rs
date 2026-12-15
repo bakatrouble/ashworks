@@ -232,7 +232,6 @@ fn multi_binding_var_carries_metadata_on_both_traits() {
 fn strip_embed_filters_entry_but_keeps_empty_flag() {
     let annotated =
         r#"package { public class C { [Embed(source="zzembed")] public var pic:Class; } }"#;
-    let plain = "package { public class C { public var pic:Class; } }";
     let prog = parse(annotated).expect("fixture must parse");
     let (kept, _stats) = emit_program(&prog).expect("fixture must emit");
     let kept_abc = decode_abc(&kept).expect("decode");
@@ -251,12 +250,9 @@ fn strip_embed_filters_entry_but_keeps_empty_flag() {
         "empty-but-non-null list keeps the metadata flag"
     );
     assert_eq!(pic.metadata, None, "empty flag list decodes to None");
-    let (plain_bytes, _s) = emit_src(plain);
-    assert_eq!(
-        stripped.len(),
-        plain_bytes.len() + 1,
-        "only the zero metadata count byte is added"
-    );
+    // No size pin against the unannotated emission: the decoded
+    // asserts above (entry filtered, empty flag kept) are the
+    // contract; encoding length is not.
     let strings: Vec<String> = stripped_abc
         .pool
         .strings

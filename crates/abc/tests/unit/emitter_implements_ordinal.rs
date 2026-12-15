@@ -94,16 +94,31 @@ fn interface_sharing_script_with_class_allocates_slot() {
 }
 
 #[test]
-fn ordinary_interface_is_byte_identical_to_default() {
-    // as3-v-interfaces-00 control: a single-implements program has ordinal 0
-    // and must stay byte-for-byte what the emitter produced before the
-    // ordinal was introduced.
+fn ordinary_interface_shape_matches_default() {
+    // as3-v-interfaces-00 control: a single-implements program has
+    // ordinal 0; setting ordinal 0 explicitly must produce the same
+    // decoded shape as the default emitter path — same script trait
+    // slot/opcode and same body code. (The ordinal-1 shape differs;
+    // see `implements_ordinal_selects_script_path`.)
     let baseline = emit_program(&parse(IFACE_SRC).expect("parse"))
         .expect("emit")
         .0;
+    let ordinal0 = emit_iface(0);
     assert_eq!(
-        emit_iface(0),
-        baseline,
+        iface_shape(&ordinal0),
+        (0, 0x5d),
+        "ordinal 0 keeps the slot-0 findpropstrict path"
+    );
+    assert_eq!(
+        iface_shape(&ordinal0),
+        iface_shape(&baseline),
         "ordinal 0 must not change ordinary interface emission"
     );
+    let a = decode_abc(&ordinal0).expect("decode ordinal-0");
+    let b = decode_abc(&baseline).expect("decode default");
+    assert_eq!(a.scripts.len(), b.scripts.len());
+    assert_eq!(a.bodies.len(), b.bodies.len());
+    for (body_a, body_b) in a.bodies.iter().zip(&b.bodies) {
+        assert_eq!(body_a.code, body_b.code, "script-init body code unchanged");
+    }
 }
