@@ -35,6 +35,8 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "compiler.source-path",
     "link-report",
     "size-report",
+    "diagnostics-format",
+    "diagnostics-output",
     "target-player",
     "locale",
     "compiler.locale",
@@ -171,6 +173,19 @@ pub(crate) struct ClapArgs {
     #[arg(long = "size-report", value_name = "filename")]
     size_report: Option<String>,
 
+    /// Diagnostics format: `text` (default), `json` or `sarif`
+    /// (Rust-port extension shared with `mxmlc`).
+    #[arg(
+        long = "diagnostics-format",
+        value_name = "format",
+        value_parser = clap::builder::PossibleValuesParser::new(["text", "json", "sarif"])
+    )]
+    diagnostics_format: Option<String>,
+
+    /// Structured diagnostics destination file (default stdout).
+    #[arg(long = "diagnostics-output", value_name = "filename")]
+    diagnostics_output: Option<String>,
+
     /// Target player version (Java `-target-player`).
     #[arg(long = "target-player", value_name = "version")]
     target_player: Option<String>,
@@ -264,6 +279,8 @@ impl ClapArgs {
             flexlib: self.flexlib,
             configname: self.configname,
             load_config: self.load_config,
+            diagnostics_format: self.diagnostics_format,
+            diagnostics_output: self.diagnostics_output,
             version: self.version.unwrap_or(false),
             help: self.help.unwrap_or(false),
         }

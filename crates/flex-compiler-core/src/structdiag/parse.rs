@@ -1,0 +1,132 @@
+//! Text-header parser: captured stderr text → [`DiagnosticRecord`]s.
+//!
+//! The CLIs' typed diagnostics are flattened to reference text before
+//! they reach the writer (e.g. `CompileError::ReportedDiagnostics`
+//! bodies), so the structured collector parses the exact header grammar
+//! those renderers emit — the `ConsoleLogger` shapes in
+//! `adapters/report.rs` (`{path}: Error:`, `{path}({line}): Error:`,
+//! `{path}({line}): col: {col} Error:`, the `: Warning:` colon variant,
+//! bare `Error:`), `asc-frontend`'s `CheckDiagnostic` shapes
+//! (`validate/mod.rs`), and the CLI's own `{source}: Error:` lines
+//! (`flex-config` `CompatError::to_reference_line`, `command line: …`).
+//!
+//! Rules (syntactic only — message text is never inspected):
+//! * A diagnostic starts at a line carrying the ` Error: ` /
+//!   ` Warning: ` token (or starting `Error: ` / `Warning: `); the
+//!   token is the severity — the same classification the exit-code
+//!   rule counts (`Error:` lines) and `DiagKind` renders.
+//! * The prefix before the token is parsed as `{path}`, `{path}({line})`,
+//!   or `{path}({line}): col: {col}` (each with an optional trailing
+//!   `:`); anything else is kept verbatim as the file (pseudo-sources
+//!   like `command line` included). No prefix → no file.
+//! * The message is the rest of the header line. Excerpt/caret lines
+//!   of multi-line blocks carry no header token in the covered
+//!   renderers and are skipped; a source line that itself matched the
+//!   full header grammar would be misread — accepted, documented in
+//!   `docs/workflow/structured-diagnostics.md`.
+//! * `code` is always `None` here: by the time text reaches the CLI
+//!   writer the typed codes (`AscCode`, `DiagKind`) have been flattened
+//!   away. Typed conversions live on [`DiagnosticRecord`].
+
+use super::{DiagnosticRecord, Severity};
+
+/// Parse every diagnostic header in captured stderr text, in order.
+#[must_use]
+pub fn parse_text_diagnostics(text: &str) -> Vec<DiagnosticRecord> {
+    let mut records = Vec::new();
+    for line in text.lines() {
+        if let Some(record) = parse_header(line) {
+            records.push(record);
+        }
+    }
+    records
+}
+
+/// One header line → record, or `None` when the line is not a header.
+fn parse_header(line: &str) -> Option<DiagnosticRecord> {
+    let (severity, prefix, message) = split_severity(line)?;
+    let (file, line_no, column) = parse_prefix(prefix);
+    Some(DiagnosticRecord {
+        file,
+        line: line_no,
+        column,
+        severity,
+        message: message.to_string(),
+        code: None,
+        target: None,
+    })
+}
+
+/// Split a header line into (severity, prefix before the level token,
+/// message after it). Handles bare `Error: msg` lines and a trailing
+/// `Error:` with an empty message.
+fn split_severity(line: &str) -> Option<(Severity, &str, &str)> {
+    for (token, severity) in [
+        ("Error: ", Severity::Error),
+        ("Warning: ", Severity::Warning),
+    ] {
+        if let Some(rest) = line.strip_prefix(token) {
+            return Some((severity, "", rest));
+        }
+    }
+    let mut best: Option<(usize, Severity, usize)> = None;
+    for (token, severity) in [
+        (" Error: ", Severity::Error),
+        (" Warning: ", Severity::Warning),
+    ] {
+        if let Some(at) = line.find(token)
+            && best.is_none_or(|(pos, _, _)| at < pos)
+        {
+            best = Some((at, severity, at + token.len()));
+        }
+    }
+    if let Some((at, severity, msg_at)) = best {
+        return Some((severity, &line[..at], &line[msg_at..]));
+    }
+    for (token, severity) in [
+        (" Error:", Severity::Error),
+        (" Warning:", Severity::Warning),
+    ] {
+        if let Some(prefix) = line.strip_suffix(token) {
+            return Some((severity, prefix, ""));
+        }
+    }
+    None
+}
+
+/// Parse the header prefix: `{path}`, `{path}({line})`, or
+/// `{path}({line}): col: {col}` (optional trailing `:` on the whole
+/// prefix, as in the colon-warning shape).
+fn parse_prefix(prefix: &str) -> (Option<String>, Option<u32>, Option<u32>) {
+    let trimmed = prefix.trim_end();
+    let trimmed = trimmed.strip_suffix(':').unwrap_or(trimmed).trim_end();
+    if trimmed.is_empty() {
+        return (None, None, None);
+    }
+    // `{path}({line}): col: {col}` — column tail first.
+    if let Some((head, col_text)) = trimmed.rsplit_once(": col: ")
+        && let Ok(column) = col_text.trim().parse::<u32>()
+        && column > 0
+        && let Some((file, line)) = parse_positioned(head)
+    {
+        return (file, line, Some(column));
+    }
+    if let Some((file, line)) = parse_positioned(trimmed) {
+        return (file, line, None);
+    }
+    (Some(trimmed.to_string()), None, None)
+}
+
+/// `{path}({digits})` at the very end of `head` → (path, line).
+/// Line 0 maps to `None` (no renderer emits it positioned).
+fn parse_positioned(head: &str) -> Option<(Option<String>, Option<u32>)> {
+    let inner = head.strip_suffix(')')?;
+    let open = inner.rfind('(')?;
+    let digits = &inner[open + 1..];
+    let line: u32 = digits.parse().ok()?;
+    let path = &inner[..open];
+    Some((
+        (!path.is_empty()).then(|| path.to_string()),
+        (line > 0).then_some(line),
+    ))
+}

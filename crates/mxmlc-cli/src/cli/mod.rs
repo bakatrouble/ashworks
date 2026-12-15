@@ -53,6 +53,7 @@ pub mod drive_keep_config;
 pub mod drive_post;
 pub mod driver;
 pub(crate) mod dump_config;
+pub mod early_exit;
 pub mod framework;
 pub mod help;
 pub mod layer;

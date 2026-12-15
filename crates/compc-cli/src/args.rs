@@ -57,6 +57,11 @@ pub struct CompcArgs {
     pub flexlib: Option<String>,
     pub configname: Option<String>,
     pub load_config: Vec<String>,
+    /// Structured diagnostics format (`text`/`json`/`sarif`, Rust-port
+    /// extension shared with `mxmlc`; `None` means text).
+    pub diagnostics_format: Option<String>,
+    /// Structured diagnostics destination file (default stdout).
+    pub diagnostics_output: Option<String>,
     pub version: bool,
     pub help: bool,
 }

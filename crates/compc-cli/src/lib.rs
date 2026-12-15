@@ -41,8 +41,31 @@ pub fn run(
         let _ = write!(stdout, "{}", help::start_message());
         return ExitCode::SUCCESS;
     }
-    let tokens = config::token_context(&args);
-    let Ok(config) = config::resolve(&args, &tokens, stdout, stderr) else {
+    // Structured diagnostics: same capture seam as `mxmlc` (stderr is
+    // the one collection point; text mode never wraps the writer).
+    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
+        args.diagnostics_format.as_deref(),
+    );
+    flex_compiler_core::structdiag::run_structured(
+        format,
+        "compc",
+        env!("CARGO_PKG_VERSION"),
+        args.diagnostics_output.as_deref().map(std::path::Path::new),
+        stdout,
+        stderr,
+        |out, err| run_parsed(&args, out, err),
+    )
+}
+
+/// Post-parse body, split out of [`run`] so structured mode can wrap
+/// `stderr` once.
+fn run_parsed(
+    args: &args::CompcArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let tokens = config::token_context(args);
+    let Ok(config) = config::resolve(args, &tokens, stdout, stderr) else {
         let _ = write!(stdout, "{}", help::start_message());
         let _ = write!(stderr, "{}", help::HELP_SUFFIX);
         return ExitCode::from(1);
@@ -57,27 +80,27 @@ pub fn run(
         );
         return ExitCode::from(1);
     }
-    let resolved = match roots::resolve(&args) {
+    let resolved = match roots::resolve(args) {
         Ok(resolved) => resolved,
         Err(error) => return error.emit(stdout, stderr),
     };
     if let Err(error) = roots::check_icons(&resolved) {
         return error.emit(stdout, stderr);
     }
-    if let Err(error) = roots::check_resource_bundles(&args, &config.locales) {
+    if let Err(error) = roots::check_resource_bundles(args, &config.locales) {
         return error.emit(stdout, stderr);
     }
     let output_raw = args.output.as_deref().unwrap_or_default();
-    if let Some(report) = output::bad_link_report(&args) {
+    if let Some(report) = output::bad_link_report(args) {
         output::emit_link_report_failure(output_raw, &report, stderr);
         return ExitCode::from(1);
     }
-    if output::output_tmp_unwritable(&args) {
-        output::emit_bad_output(&args, stderr);
+    if output::output_tmp_unwritable(args) {
+        output::emit_bad_output(args, stderr);
         return ExitCode::SUCCESS;
     }
     // Library compile/export (SWC directory or archive).
-    match library::build(&args, &config, &resolved, stdout, stderr) {
+    match library::build(args, &config, &resolved, stdout, stderr) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             let _ = writeln!(stderr, "Error: {message}");

@@ -17,6 +17,8 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "swf-version",
     "dump-config",
     "link-report",
+    "diagnostics-format",
+    "diagnostics-output",
     "debug",
     "optimize",
     "strict",
@@ -247,6 +249,18 @@ pub(crate) struct Args {
     /// writes (see `docs/workflow/check-mode.md`).
     #[arg(long = "check", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) check: Option<bool>,
+
+    /// Diagnostics format (Rust-port extension): `text` (default),
+    /// `json` (flex-diagnostics/1) or `sarif`; exit codes unchanged.
+    #[arg(
+        long = "diagnostics-format",
+        value_name = "format",
+        value_parser = clap::builder::PossibleValuesParser::new(["text", "json", "sarif"])
+    )]
+    pub(crate) diagnostics_format: Option<String>,
+    /// Structured diagnostics file (default stdout; json/sarif only).
+    #[arg(long = "diagnostics-output", value_name = "filename")]
+    pub(crate) diagnostics_output: Option<PathBuf>,
 
     /// Generate debuggable SWFs (Java `-compiler.debug`).
     #[arg(long = "debug", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]

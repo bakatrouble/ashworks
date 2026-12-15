@@ -26,6 +26,7 @@ pub mod prelink;
 pub mod resolve;
 mod resolve_state;
 mod source;
+pub mod structdiag;
 mod unit;
 mod workflow;
 

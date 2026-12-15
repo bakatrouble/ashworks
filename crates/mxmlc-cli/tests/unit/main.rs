@@ -46,4 +46,5 @@ mod staging_locale_rules;
 mod staging_paths;
 mod staging_pull;
 mod staging_source_properties;
+mod structdiag_cli;
 mod xfl_target;

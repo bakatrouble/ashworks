@@ -18,3 +18,4 @@ mod namespace_roots;
 mod order;
 mod output;
 mod roots;
+mod structdiag;

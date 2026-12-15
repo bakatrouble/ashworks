@@ -7,7 +7,7 @@ use clap::Parser as _;
 
 use super::args::{Args, normalize_java_flags};
 use super::compile::{CompileRequest, compile_target};
-use super::help::version_string;
+use super::early_exit::early_exit;
 use super::layer::{resolve_config, token_context};
 use super::{extract_dup_var, extract_unknown_var, is_interspersed};
 use flex_config::{FlexConfig, TokenContext};
@@ -89,51 +89,6 @@ fn parse_cli_args(
             Err(ExitCode::from(1))
         }
     }
-}
-
-/// Collect bare `-help word` values clap may have placed in file_specs
-/// (space form): anything after `-help` that is not a flag is a keyword.
-fn collect_help_keywords(raw: &[String], pos: usize, keywords: &mut Vec<String>) {
-    for extra in &raw[pos + 1..] {
-        if extra.starts_with('+') {
-            break;
-        }
-        // `-debug` is keyword `debug` (leading dashes stripped
-        // like `Mxmlc.processHelp`); a new `-flag=value` option
-        // ends the keyword run.
-        if extra.starts_with('-') {
-            if extra.contains('=') {
-                break;
-            }
-            let stripped = extra.trim_start_matches('-');
-            if stripped.is_empty() {
-                break;
-            }
-            keywords.push(stripped.to_string());
-            continue;
-        }
-        keywords.push(extra.clone());
-    }
-}
-
-/// `-help [keywords]` / `-version` early exits (`Mxmlc.processHelp`).
-/// Returns `Some(code)` when the driver should stop.
-fn early_exit(parsed: &Args, raw: &[String], stdout: &mut dyn std::fmt::Write) -> Option<ExitCode> {
-    if !parsed.help.is_empty() || raw.iter().any(|a| a == "-help" || a == "--help") {
-        let mut keywords: Vec<String> = parsed.help.clone();
-        if keywords.is_empty()
-            && let Some(pos) = raw.iter().position(|a| a == "-help" || a == "--help")
-        {
-            collect_help_keywords(raw, pos, &mut keywords);
-        }
-        let _ = write!(stdout, "{}", super::help::render_help(&keywords));
-        return Some(ExitCode::SUCCESS);
-    }
-    if parsed.version {
-        let _ = write!(stdout, "{}", version_string());
-        return Some(ExitCode::SUCCESS);
-    }
-    None
 }
 
 /// Resolved driver config plus the validated target list (one entry
@@ -300,21 +255,47 @@ pub(crate) fn run_inner(
         return code;
     }
     let tokens = token_context(&parsed, custom_tokens);
+    // Structured diagnostics: the pipeline's stderr writer is the one
+    // collection point; capture it in json/sarif modes (text mode
+    // never wraps), render once at the end, keep the text exit code.
+    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
+        parsed.diagnostics_format.as_deref(),
+    );
+    flex_compiler_core::structdiag::run_structured(
+        format,
+        "mxmlc",
+        env!("CARGO_PKG_VERSION"),
+        parsed.diagnostics_output.as_deref(),
+        stdout,
+        stderr,
+        |out, err| run_after_parse(&parsed, raw, &tokens, out, err),
+    )
+}
+
+/// Post-parse driver body (config load → compile), split out of
+/// [`run_inner`] so structured mode can wrap `stderr` once.
+fn run_after_parse(
+    parsed: &Args,
+    raw: &[String],
+    tokens: &TokenContext,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
     let (config, config_texts, config_paths, targets) =
-        match load_driver_config(&parsed, &tokens, raw, stdout, stderr) {
+        match load_driver_config(parsed, tokens, raw, stdout, stderr) {
             Ok(loaded) => loaded,
             Err(code) => return code,
         };
     // Early CLI/config commit validation (reference `processConfiguration`
     // order): `Loading` is already on stdout, so failures add `StartMessage`
     // there and `{source}: Error: {body}` + the help suffix on stderr.
-    if let Err(line) = super::validate::validate_cli(&parsed, &config, &config_texts) {
+    if let Err(line) = super::validate::validate_cli(parsed, &config, &config_texts) {
         let _ = write!(stdout, "{}", super::help::start_message());
         let _ = writeln!(stderr, "{line}");
         let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
         return ExitCode::from(1);
     }
-    if let Some(line) = super::validate_stage::include_library_error(&parsed) {
+    if let Some(line) = super::validate_stage::include_library_error(parsed) {
         let _ = write!(stdout, "{}", super::help::start_message());
         let _ = writeln!(stderr, "{line}");
         let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
@@ -361,8 +342,8 @@ pub(crate) fn run_inner(
         &CompileRequest {
             target,
             config: &config,
-            tokens: &tokens,
-            args: &parsed,
+            tokens,
+            args: parsed,
             config_texts: &config_texts,
             config_paths: &config_paths,
             link_report: parsed.link_report.as_deref(),
