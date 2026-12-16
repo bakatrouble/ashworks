@@ -13,6 +13,7 @@
 pub mod cli;
 pub mod error;
 pub mod format;
+pub(crate) mod format_genco;
 pub mod lint;
 pub(crate) mod lint_ast;
 pub(crate) mod lint_checks;
@@ -25,5 +26,5 @@ pub mod spacing;
 pub mod trivia;
 
 pub use error::FormatError;
-pub use format::{FormatOptions, format_source, is_formatted};
+pub use format::{FormatOptions, format_source, format_source_legacy, is_formatted};
 pub use lint::{Diagnostic, LintOptions, ParseFailure, RuleId, lint_source};

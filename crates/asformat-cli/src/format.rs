@@ -64,6 +64,12 @@ impl Default for FormatOptions {
 /// Format one AS3 compilation unit. Fails with the first lex/parse
 /// diagnostic when the input does not parse; never returns a partial
 /// or guessed formatting.
+///
+/// Rendering goes through the genco lowering (`format_genco`),
+/// which replicates this module's emit decisions onto
+/// `genco_as3::Tokens`; any genco render failure falls back to
+/// the legacy string writer ([`format_source_legacy`]), whose
+/// output the lowering is differential-tested against.
 pub fn format_source(src: &str, opts: &FormatOptions) -> Result<String, FormatError> {
     // Gate on the driver's single-error pipeline first: `parse`
     // maps lex diagnostics to `ParseError` (see
@@ -72,9 +78,29 @@ pub fn format_source(src: &str, opts: &FormatOptions) -> Result<String, FormatEr
     // strict tokenize below also succeeds.
     parse(src)?;
     let toks = tokenize(src)?;
+    match crate::format_genco::render_genco(src, &toks, opts) {
+        Ok(rendered) => Ok(rendered),
+        Err(_) => format_legacy(src, &toks, opts),
+    }
+}
+
+/// The pre-genco token-stream formatter (string writer), kept as
+/// the fallback for [`format_source`] and the differential oracle
+/// for the genco lowering.
+pub fn format_source_legacy(src: &str, opts: &FormatOptions) -> Result<String, FormatError> {
+    parse(src)?;
+    let toks = tokenize(src)?;
+    format_legacy(src, &toks, opts)
+}
+
+fn format_legacy(
+    src: &str,
+    toks: &[asc_frontend::lexer::Token],
+    opts: &FormatOptions,
+) -> Result<String, FormatError> {
     let mut fmt = Formatter::new(opts);
     let mut prev_end = 0usize;
-    for tok in &toks {
+    for tok in toks {
         if matches!(tok.kind, TokenKind::Eof) {
             break;
         }

@@ -83,6 +83,7 @@ zip = "9"
 abc = { path = "crates/abc" }
 genco-as3 = { path = "crates/genco-as3" }
 genco-xml = { path = "crates/genco-xml" }
+genco-as3 = { path = "crates/genco-as3" }
 asc-frontend = { path = "crates/asc-frontend" }
 asformat-cli = { path = "crates/asformat-cli" }
 flex-as3 = { path = "crates/flex-as3" }
