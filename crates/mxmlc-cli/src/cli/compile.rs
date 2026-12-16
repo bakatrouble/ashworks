@@ -97,15 +97,23 @@ pub(crate) fn compile_target(
         // Sentinel 6 (stage-time config-commit error): `StartMessage` on
         // stdout, exit 1 (reference `processConfigurationException` tail).
         Err(code) if code == ExitCode::from(6) => {
+            // Config-commit failures predate benchmark creation in
+            // Java (`Mxmlc.java:112-123`): no benchmark lines at all.
             let _ = write!(stdout, "{}", super::help::start_message());
             let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
             return ExitCode::from(1);
         }
-        Err(code) => return code,
+        Err(code) => {
+            bench_error_tail(&mut *bench, stdout, true, !request.args.is_check_mode());
+            return code;
+        }
     };
     let driven = match drive::run_driver(staged, request, &text, stdout, stderr, &mut *bench) {
         Ok(driven) => driven,
-        Err(code) => return code,
+        Err(code) => {
+            bench_error_tail(&mut *bench, stdout, true, !request.args.is_check_mode());
+            return code;
+        }
     };
     // `-benchmark` Files line (`OutputTime(sources.size())`: staged roots
     // plus the fixed playerglobal/factory/theme sources Java compiles
@@ -144,8 +152,42 @@ pub(crate) fn compile_target(
         if let Some(line) = bench.memory_line() {
             let _ = writeln!(stdout, "{line}");
         }
+    } else if !check {
+        // Java finally (`Mxmlc.java:446-457`): on errors the
+        // postcompile timer is not stopped, but total/memory print.
+        // Pending lines are discarded, not emitted: the only
+        // un-drained mark here is assemble's pre-`assemble_movie`
+        // `Linking...`, which Java never logs when generate fails.
+        bench_error_tail(&mut *bench, stdout, false, true);
     }
     code
+}
+
+/// Error-path benchmark tail (Java `Mxmlc.java:448-457` finally):
+/// optionally emit pending marks, then total/memory. Disabled
+/// benchmark (`NullBenchmark`) makes every line a no-op.
+/// `include_total` is false in `--check` mode (port-only tail
+/// suppression, slice 11).
+fn bench_error_tail(
+    bench: &mut dyn flex_compiler_core::Benchmark,
+    stdout: &mut dyn std::fmt::Write,
+    emit_pending: bool,
+    include_total: bool,
+) {
+    let pending = bench.drain_lines();
+    if emit_pending {
+        for line in pending {
+            let _ = writeln!(stdout, "{line}");
+        }
+    }
+    if include_total {
+        if let Some(line) = bench.total_line() {
+            let _ = writeln!(stdout, "{line}");
+        }
+        if let Some(line) = bench.memory_line() {
+            let _ = writeln!(stdout, "{line}");
+        }
+    }
 }
 
 /// `NS::name,value` define pairs in any config namespace

@@ -271,6 +271,39 @@ fn driver_details_verbose_includes_source_lines() {
 }
 
 #[test]
+fn driver_details_verbose_includes_batch_boundary_marks() {
+    // Java batch2 boundary marks (`CompilerAPI.java:404-431`): the
+    // empty-source `start` then `init units` BatchTime lines lead
+    // the per-source marks at details > 4, and never appear at 1.
+    let lines = compile_with(CompileConfig {
+        benchmark_details: 5,
+        ..CompileConfig::default()
+    });
+    let start = lines
+        .iter()
+        .position(|l| l.starts_with("Compiling , phase start... "))
+        .unwrap_or_else(|| panic!("start mark missing: {lines:?}"));
+    let init = lines
+        .iter()
+        .position(|l| l.starts_with("Compiling , phase init units... "))
+        .unwrap_or_else(|| panic!("init units mark missing: {lines:?}"));
+    assert!(start < init, "start precedes init units: {lines:?}");
+    let first_source = lines
+        .iter()
+        .position(|l| l.starts_with("Compiling Main.as, phase "))
+        .expect("per-source lines present");
+    assert!(init < first_source, "boundaries lead per-source: {lines:?}");
+    let coarse = compile_with(CompileConfig {
+        benchmark_details: 1,
+        ..CompileConfig::default()
+    });
+    assert!(
+        coarse.iter().all(|l| !l.starts_with("Compiling , phase ")),
+        "details=1 has no boundary marks: {coarse:?}"
+    );
+}
+
+#[test]
 fn driver_details_zero_emits_no_lines() {
     let lines = compile_with(CompileConfig::default());
     assert!(lines.is_empty(), "disabled details emit nothing: {lines:?}");

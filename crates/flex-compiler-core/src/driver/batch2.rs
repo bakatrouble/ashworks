@@ -25,6 +25,14 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        // Batch-boundary marks (`CompilerAPI.java:404-431`, details
+        // >4, batch2 only): `start` at entry, then `init units` once
+        // the unit list stands ready (the port initializes units in
+        // `batch` before dispatch, so this span is ~0 by structure).
+        if self.config.benchmark_details > 4 {
+            self.benchmark.mark_total("Compiling , phase start...");
+            self.benchmark.mark_total("Compiling , phase init units...");
+        }
         // Error continuation (`CompilerAPI.java:445-595`): a unit's
         // stage error records and stalls only that unit (excluded
         // from later waves); peers keep advancing until the waves

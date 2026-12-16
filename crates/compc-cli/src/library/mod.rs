@@ -158,11 +158,11 @@ fn unit_catalog_script(unit: &Unit) -> flex_swc::CatalogScript {
     }
 }
 
-/// Build the library and write the configured output.
-#[allow(
-    clippy::too_many_lines,
-    reason = "linear library pipeline (catalog → payloads → export → benchmark tail) split only by the stage helpers it calls"
-)]
+/// Build the library and write the configured output. On error the
+/// Java finally tail still prints (`Compc.java:136-144`: no
+/// postcompile stop when errors exist, total/memory always when a
+/// benchmark was created); `--check` keeps its port-only tail
+/// suppression.
 pub fn build(
     args: &CompcArgs,
     config: &Config,
@@ -171,6 +171,26 @@ pub fn build(
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
     let mut session = bench_wire::BenchSession::new(config.benchmark);
+    let result = build_inner(args, config, roots, stdout, stderr, session.bench());
+    if result.is_err() && !args.is_check_mode() {
+        bench_wire::finish_error_tail(session.bench(), stdout);
+    }
+    result
+}
+
+/// Build the library and write the configured output.
+#[allow(
+    clippy::too_many_lines,
+    reason = "linear library pipeline (catalog → payloads → export → benchmark tail) split only by the stage helpers it calls"
+)]
+fn build_inner(
+    args: &CompcArgs,
+    config: &Config,
+    roots: &Roots,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    bench: &mut dyn flex_compiler_core::Benchmark,
+) -> Result<(), String> {
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
     for swc in &args.include_libraries {
@@ -224,11 +244,11 @@ pub fn build(
         &mut units,
         stdout,
         stderr,
-        session.bench(),
+        bench,
     );
     // Java `startTime(POSTCOMPILE)` after `compile` (`Compc.java:370`),
     // before `SwcAPI.exportSwc`.
-    session.bench().start_timed("postcompile");
+    bench.start_timed("postcompile");
 
     let inputs: Vec<UnitDefs> = units
         .iter()
@@ -277,10 +297,8 @@ pub fn build(
         // Java `benchmark("Exporting " + location + "...")` inside
         // `SwcAPI.exportSwc` (`SwcAPI.java:350`); printed before the
         // output progress line `write_output` emits.
-        session
-            .bench()
-            .mark_plain(&format!("Exporting {output}..."));
-        bench_wire::drain_to(session.bench(), stdout);
+        bench.mark_plain(&format!("Exporting {output}..."));
+        bench_wire::drain_to(bench, stdout);
         export::write_output(
             args,
             output,
@@ -295,7 +313,7 @@ pub fn build(
         )?;
         export::write_placeholder(args.link_report.as_deref(), "<report>\n</report>\n");
         export::write_placeholder(args.size_report.as_deref(), "");
-        bench_wire::finish_tail(session.bench(), stdout);
+        bench_wire::finish_tail(bench, stdout);
     }
     Ok(())
 }
