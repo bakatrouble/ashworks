@@ -36,50 +36,37 @@
 //!   an unknown ancestor keeps the check silent;
 //! - `with` bodies and nested-closure `this` stay silent;
 //!   increment/decrement operands are a different diagnostic
-//!   (`ConstantEvaluator.java:1495-1500`) and never reach here.
+//!   (`ConstantEvaluator.java:1495-1500`) and never reach here —
+//!   on a const member the increment path is silent in the
+//!   reference too (the GET slot is a `VariableSlot`, `:1497`),
+//!   and the port records no store use for it either;
+//! - const data slots report `kError_AssignmentToConstVar`
+//!   (1049) instead: the SET slot *is* the const slot, checked
+//!   before the read-only branch (`:969-971`, ahead of
+//!   `:973-1004`). `Class`-/`Function`-typed consts take the
+//!   earlier defined-class/defined-function branches
+//!   (`:935-967`) and never reach the const-var branch, so they
+//!   stay silent here (the assignment-to-function residual);
+//! - class-form receivers (`String.length = …`) additionally
+//!   resolve through the `Function` class traits: class objects
+//!   are functions, and `length` is a const slot there
+//!   (reference-probed), while instance traits of the named
+//!   class itself stay invisible through the class form
+//!   (`Holder.K = …` is possibly-undefined in the reference).
 
+use super::assign_const::trait_const_store;
+use super::assign_lookup::getter_only_shape;
 use super::core::{Receiver, Resolver, Use, type_head};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use crate::diag::AscCode;
 use crate::type_lattice::{is_any, short_name};
-use crate::typed::{ClassCatalog, MemberDetail, NsKind};
-use std::collections::HashSet;
-
-/// Trait evidence for one member name over a class chain.
-struct TraitLookup {
-    /// Applicable details (matching staticness and namespace),
-    /// most-derived class first.
-    details: Vec<MemberDetail>,
-    /// Short name of the first class contributing a getter-only
-    /// detail (the inaccessible-property message's static type).
-    defining: Option<String>,
-    /// Every base-class link resolved. Interfaces are best-effort:
-    /// a class must implement them itself, so a missing interface
-    /// view cannot hide a setter slot the base chain lacks.
-    complete: bool,
-}
-
-/// One class-chain link's traits and parents.
-struct TraitLink {
-    details: Vec<MemberDetail>,
-    base: Option<String>,
-    interfaces: Vec<String>,
-    is_dynamic: bool,
-    short: String,
-}
+use crate::typed::{ClassCatalog, MemberDetail};
 
 /// Receiver types whose member slots the reference resolves
 /// dynamically (`Object`, `XML`, `XMLList`): assignments through
 /// them never report read-only.
 fn is_dynamic_type(ty: &str) -> bool {
     matches!(type_head(ty), "Object" | "XML" | "XMLList")
-}
-
-/// A detail that reads but never writes: a getter with no setter,
-/// method, or data slot (`MemberDetail` shape of an ABC Getter
-/// trait, `abc_sig.rs` in flex-compiler-core).
-fn getter_only_shape(detail: &MemberDetail) -> bool {
-    detail.has_get && !detail.has_set && !detail.has_method && !detail.is_data
 }
 
 fn trait_getter_only(details: &[MemberDetail]) -> bool {
@@ -104,10 +91,34 @@ impl Resolver {
         let Some((ty, is_static)) = self.receiver_base_type(receiver, use_, classes) else {
             return;
         };
-        if is_dynamic_type(&ty) {
+        // Instance receivers on dynamic heads resolve slots
+        // dynamically; a *class-form* receiver (`Object.length`)
+        // still resolves static slots (and the `Function`
+        // fallback below), so the bail is instance-only.
+        if !is_static && is_dynamic_type(&ty) {
             return;
         }
         let lookup = self.lookup_traits(&ty, &use_.path, is_static, use_.scope, use_.file, classes);
+        // Const slots report before the read-only branch
+        // (`ConstantEvaluator.java:969-971` ahead of `:973-1004`):
+        // the SET slot lookup finds the const slot itself.
+        if lookup.complete && trait_const_store(&lookup.details) {
+            self.push_const_assign(use_);
+            return;
+        }
+        if is_static && lookup.complete {
+            // Class objects are functions: a name with no static
+            // slot on the named class resolves through the
+            // `Function` class traits (`Function.length` /
+            // `String.length` const slots, reference-probed).
+            let fallback = self.lookup_traits(
+                "Function", &use_.path, false, use_.scope, use_.file, classes,
+            );
+            if fallback.complete && trait_const_store(&fallback.details) {
+                self.push_const_assign(use_);
+                return;
+            }
+        }
         if !lookup.complete || !trait_getter_only(&lookup.details) {
             return;
         }
@@ -229,6 +240,14 @@ impl Resolver {
                 let (bscope, kind) = self.binding_scope_of(*scope, name)?;
                 match kind {
                     BindingKind::Class | BindingKind::Interface => Some((name.clone(), true)),
+                    // Playerglobal builtin class heads (`Number.MAX_VALUE`,
+                    // `String.length`): the catalog is the only witness
+                    // that the builtin name is a class at all.
+                    BindingKind::Builtin => {
+                        let pkg = self.scopes[scope.0].package.clone();
+                        classes?.resolve_class(pkg.as_deref(), name)?;
+                        Some((name.clone(), true))
+                    }
                     BindingKind::Var | BindingKind::Const | BindingKind::Param => {
                         let ty = self.decl_types.get(&(bscope, name.clone()))?;
                         let head = type_head(ty).to_string();
@@ -260,132 +279,4 @@ impl Resolver {
             }
         }
     }
-
-    /// Applicable trait details for `name` on `ty`'s chain.
-    /// The walk mirrors `chain_has_or_unknown` (same-file links
-    /// first, then the shared tables), but completeness is strict
-    /// for base links: a setter may live in an unseen ancestor
-    /// (split accessors), so an unresolved base keeps the caller
-    /// silent instead of diagnosing read-only.
-    fn lookup_traits(
-        &self,
-        ty: &str,
-        name: &str,
-        is_static: bool,
-        scope: ScopeId,
-        file: usize,
-        classes: Option<&dyn ClassCatalog>,
-    ) -> TraitLookup {
-        let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
-        let mut lookup = TraitLookup {
-            details: Vec::new(),
-            defining: None,
-            complete: true,
-        };
-        let Some(first) = self.trait_link(ty, scope, file, classes) else {
-            lookup.complete = false;
-            return lookup;
-        };
-        if first.is_dynamic {
-            lookup.complete = false;
-            return lookup;
-        }
-        let mut stack: Vec<(TraitLink, bool)> = vec![(first, true)];
-        let mut seen: HashSet<String> = HashSet::from([type_head(ty).to_string()]);
-        let mut steps = 0;
-        while let Some((link, required)) = stack.pop() {
-            steps += 1;
-            if steps > 256 {
-                lookup.complete = false;
-                break;
-            }
-            for detail in &link.details {
-                if detail.name == name
-                    && detail.is_static == is_static
-                    && trait_ns_applicable(detail, &pkg)
-                {
-                    if lookup.defining.is_none() && getter_only_shape(detail) {
-                        lookup.defining = Some(link.short.clone());
-                    }
-                    lookup.details.push(detail.clone());
-                }
-            }
-            let mut parents: Vec<(String, bool)> = link
-                .interfaces
-                .iter()
-                .map(|iface| (iface.clone(), false))
-                .collect();
-            if let Some(base) = &link.base {
-                parents.push((base.clone(), required));
-            }
-            for (parent, parent_required) in parents {
-                let head = type_head(&parent).to_string();
-                if !seen.insert(head.clone()) {
-                    continue;
-                }
-                match self.trait_link(&head, scope, file, classes) {
-                    Some(next) => stack.push((next, parent_required)),
-                    None => {
-                        if parent_required {
-                            lookup.complete = false;
-                        }
-                    }
-                }
-            }
-        }
-        lookup
-    }
-
-    /// One chain link by type head: same-file definition first
-    /// (file-trusted, like `local_link`), then the shared tables.
-    fn trait_link(
-        &self,
-        head: &str,
-        scope: ScopeId,
-        file: usize,
-        classes: Option<&dyn ClassCatalog>,
-    ) -> Option<TraitLink> {
-        let short = short_name(head).to_string();
-        if let Some(info) = self.find_class_in_file(&short, scope, file) {
-            let mut interfaces = info.interfaces.clone();
-            interfaces.extend(info.bases.iter().cloned());
-            return Some(TraitLink {
-                details: info.member_details.clone(),
-                base: info.base.clone(),
-                interfaces,
-                is_dynamic: info.is_dynamic,
-                short,
-            });
-        }
-        let classes = classes?;
-        let (hint, simple) = match head.rfind(['.', ':']) {
-            Some(i) => (
-                Some(head[..i].trim_end_matches(['.', ':']).to_string()),
-                short.clone(),
-            ),
-            None => (self.scopes[scope.0].package.clone(), short.clone()),
-        };
-        let view = classes.resolve_class(hint.as_deref(), &simple)?;
-        Some(TraitLink {
-            details: view.member_details,
-            base: view.base,
-            interfaces: view.interfaces,
-            is_dynamic: false,
-            short,
-        })
-    }
-}
-
-/// Namespace applicability for an unqualified assignment: public
-/// traits always apply, internal traits apply inside their own
-/// package, and detail rows without recorded namespaces (hermetic
-/// fixtures) stay applicable. Private/protected/custom traits are
-/// not reachable through a plain-name store from here.
-fn trait_ns_applicable(detail: &MemberDetail, pkg: &str) -> bool {
-    detail.namespaces.is_empty()
-        || detail.namespaces.iter().any(|ns| {
-            ns.kind == NsKind::Public
-                || ns.uri.is_empty()
-                || (ns.kind == NsKind::Internal && ns.uri == pkg)
-        })
 }

@@ -19,6 +19,7 @@ mod digest;
 mod factory;
 mod incremental_cache;
 mod jobs;
+mod jobs_multiroots;
 mod namespace_roots;
 mod order;
 mod output;

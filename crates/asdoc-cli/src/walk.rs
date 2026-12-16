@@ -8,8 +8,8 @@ use std::collections::{HashMap, HashSet};
 use asc_frontend::ast::{PackageItem, Program, Stmt};
 
 use crate::memberdecl::{DeclAccess, DeclKind, MemberDecl};
-use crate::sigrefs::{push_definition, sig_refs, type_refs};
-use crate::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface};
+use crate::sigrefs::{push_definition, sig_refs};
+use crate::surface::{ClassInfo, Surface};
 
 #[must_use]
 pub fn analyze_surface(src: &str, program: &Program) -> Surface {
@@ -115,7 +115,7 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                         attrs_offset: var.span.offset,
                         access: DeclAccess::Public,
                     });
-                    visit_binding(
+                    crate::fielddefault::visit_binding(
                         src,
                         "",
                         &imports,
@@ -123,6 +123,7 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                         binding,
                         Some(class),
                         &mut surface,
+                        false,
                     );
                 }
             }
@@ -219,10 +220,16 @@ fn script_function(
 
 impl Surface {
     /// Shift every diagnostic offset (MXML script → file).
+    /// Offset 0 is the positionless synthetic singleton (the
+    /// reference's omitted-`trace` empty statement, Java
+    /// `EmptyStatementNode`): it is not script-relative, so it
+    /// stays 0 (rendered `(−1)` for MXML, see `diag`).
     pub(crate) fn shift(&mut self, base: usize) {
         for reference in &mut self.refs {
             for (offset, _) in &mut reference.diagnostics {
-                *offset = offset.saturating_add(base);
+                if *offset != 0 {
+                    *offset = offset.saturating_add(base);
+                }
             }
             if let Some(check) = &mut reference.member_check {
                 for (_, offset, _) in &mut check.chain {
@@ -298,7 +305,16 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
             for binding in &var.bindings {
                 crate::conflict::top_var_binding(surface, &binding.name, binding.span.offset);
                 push_definition(surface, pkg, &binding.name, &var.attrs);
-                visit_binding(src, pkg, imports, var.is_const, binding, None, surface);
+                crate::fielddefault::visit_binding(
+                    src,
+                    pkg,
+                    imports,
+                    var.is_const,
+                    binding,
+                    None,
+                    surface,
+                    true,
+                );
             }
         }
         Stmt::NamespaceDef {
@@ -310,46 +326,5 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
             push_definition(surface, pkg, name, attrs);
         }
         _ => {}
-    }
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
-)]
-pub(crate) fn visit_binding(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    is_const: bool,
-    binding: &asc_frontend::ast::VarBinding,
-    class: Option<&ClassInfo>,
-    surface: &mut Surface,
-) {
-    crate::lint::binding_warnings(surface, is_const, binding, false);
-    let ty = binding.ty.as_ref();
-    let init = binding.init.as_ref();
-    if let Some(ty) = ty {
-        type_refs(
-            src,
-            pkg,
-            imports,
-            ty,
-            RefStage::Field,
-            RefKind::Type,
-            surface,
-        );
-    }
-    if let Some(init) = init {
-        let locals: HashSet<String> = HashSet::new();
-        let local_types: HashMap<String, String> = HashMap::new();
-        let scope = crate::news::ExprScope {
-            locals: &locals,
-            local_types: &local_types,
-            class,
-            suppress_values: false,
-            rest_collided: None,
-        };
-        crate::news::collect_news(src, pkg, imports, init, NewCtx::FieldInit, &scope, surface);
     }
 }

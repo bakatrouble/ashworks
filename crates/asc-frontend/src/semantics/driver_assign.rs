@@ -44,6 +44,15 @@ impl Resolver {
                 self.push_read_only(use_);
                 return;
             }
+            // Inherited const member (`K = …` in a subclass): no
+            // binding names it at collection (the defining class
+            // binds its own consts, diagnosed there), so the
+            // inherited slot check happens here
+            // (`ConstantEvaluator.java:969-971`).
+            if self.bare_assign_const(use_, &class, classes) {
+                self.push_const_assign(use_);
+                return;
+            }
             if self.bare_member_found(use_, &class, classes) {
                 return;
             }

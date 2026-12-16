@@ -32,12 +32,14 @@
 mod collect;
 mod console;
 mod emit;
+mod emit_par;
 mod finalize;
 mod flex_movie;
 mod inner;
 mod java_hash;
 mod prepare;
 mod prepare_par;
+mod prepare_partition;
 mod rsl;
 mod sprites;
 mod topo;
@@ -47,6 +49,7 @@ mod types;
 pub use collect::{CollectError, EmbedSpec, collect_embed_assets, fxg_text_wrapper_names};
 pub use console::link_console;
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
+pub use emit_par::emit_asset_tags_with_jobs;
 pub use finalize::{
     css_embed_asset_order, cursor_embed_class_name, finalize_asset_tags,
     finalize_asset_tags_partitioned, fxg_top_ids, swc_binary_asset_map, swc_contains_entry,

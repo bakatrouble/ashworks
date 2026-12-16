@@ -17,6 +17,7 @@ mod cli_diagnostics;
 mod cli_flags;
 mod cli_probe_config;
 mod cli_reference;
+mod collect_parallel;
 mod compat_wire;
 mod component_warn;
 mod config_env_merge;

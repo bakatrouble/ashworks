@@ -184,7 +184,7 @@ pub(crate) fn walk_stmt(
         | Stmt::For { .. }
         | Stmt::ForIn { .. }
         | Stmt::Switch { .. } => {
-            crate::precollect::walk_control(
+            crate::controlwalk::walk_control(
                 src,
                 pkg,
                 imports,

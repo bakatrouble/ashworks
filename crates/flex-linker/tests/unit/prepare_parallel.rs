@@ -13,7 +13,7 @@ use flex_linker::{
     AssetKind, EmbedAsset, emit_asset_tags, prepare_assets, prepare_assets_with_jobs,
 };
 
-const PIXEL_PNG: &[u8] = &[
+pub(super) const PIXEL_PNG: &[u8] = &[
     137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0,
     0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 0,
     5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
@@ -23,13 +23,13 @@ const VIEW: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.
 viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" \
 height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";
 
-const SVG_RECT: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" \
+pub(super) const SVG_RECT: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" \
 height=\"50\"><rect x=\"5\" y=\"5\" width=\"20\" height=\"20\" fill=\"#00FF00\"/></svg>";
 
 const SVG_CIRCLE: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" \
 height=\"50\"><circle cx=\"25\" cy=\"25\" r=\"10\" fill=\"#0000FF\"/></svg>";
 
-fn sdk_font() -> Vec<u8> {
+pub(super) fn sdk_font() -> Vec<u8> {
     let path: PathBuf = [
         env!("CARGO_MANIFEST_DIR"),
         "..",
@@ -42,7 +42,7 @@ fn sdk_font() -> Vec<u8> {
     std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 
-fn jpeg_bytes() -> Vec<u8> {
+pub(super) fn jpeg_bytes() -> Vec<u8> {
     flex_media::transcode_jpeg3(PIXEL_PNG, 80)
         .expect("jpeg fixture")
         .jpeg_data
@@ -60,7 +60,7 @@ fn mp3_bytes() -> Vec<u8> {
     bytes
 }
 
-fn font_asset(class: &str, alias: Option<&str>, bytes: Vec<u8>) -> EmbedAsset {
+pub(super) fn font_asset(class: &str, alias: Option<&str>, bytes: Vec<u8>) -> EmbedAsset {
     EmbedAsset::new(
         class,
         AssetKind::Font {
@@ -158,7 +158,7 @@ fn rich_assets() -> Vec<EmbedAsset> {
     ]
 }
 
-fn emitted_debug(
+pub(super) fn emitted_debug(
     assets: &[EmbedAsset],
     prepared: &[flex_linker::PreparedAsset],
     font_names: &[String],
@@ -191,7 +191,7 @@ fn emitted_debug(
     )
 }
 
-fn err_string(
+pub(super) fn err_string(
     result: Result<(Vec<flex_linker::PreparedAsset>, Vec<String>), flex_linker::LinkError>,
 ) -> String {
     match result {
