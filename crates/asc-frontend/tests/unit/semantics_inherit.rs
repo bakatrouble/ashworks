@@ -223,6 +223,7 @@ fn detail(
         is_data: false,
         param_types: Vec::new(),
         value_type: None,
+        init_null: false,
     }
 }
 

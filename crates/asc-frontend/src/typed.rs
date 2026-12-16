@@ -206,13 +206,13 @@ pub struct MemberDetail {
     /// accessor: a getter+setter pair shares the get+set shape of a
     /// slot, so kind checks key on this (`FlowAnalyzer.java:3787`).
     pub is_data: bool,
-    /// Declared parameter types for method/function traits, in
-    /// printed (dotted) form; `*` for untyped/`*`/rest parameters.
-    /// Empty for fields and getters.
+    /// Declared parameter types (dotted); empty for fields/getters.
     pub param_types: Vec<String>,
     /// Declared value type for field/const/getter traits (printed
     /// form), or return type for methods; `None` when unrecorded.
     pub value_type: Option<String>,
+    /// Const trait initialized with literal `null` (`:935-967` gate).
+    pub init_null: bool,
 }
 
 /// One class/interface entry visible across units: the shape member checks

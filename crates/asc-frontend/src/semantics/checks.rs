@@ -100,29 +100,6 @@ impl Resolver {
         }
     }
 
-    /// Error when assigning to a `const` binding.
-    pub(crate) fn check_const_assign(
-        &mut self,
-        file: usize,
-        scope: ScopeId,
-        name: &str,
-        span: Span,
-    ) {
-        let is_const = matches!(
-            self.binding_scope_of(scope, name),
-            Some((_, BindingKind::Const))
-        );
-        if is_const {
-            self.diagnostics.push(Diagnostic {
-                path: self.files[file].clone(),
-                message: "Illegal assignment to a variable specified as constant.".to_string(),
-                span,
-                severity: Severity::Error,
-                code: AscCode::AssignmentToConstVar,
-            });
-        }
-    }
-
     /// Warn on a top-level `=` in a loop/branch condition (one warning per
     /// condition, parens transparent).
     pub(crate) fn check_assign_in_cond(&mut self, file: usize, scope: ScopeId, cond: &Expr) {
@@ -245,7 +222,11 @@ impl Resolver {
             // Qualified value paths never diagnose (dependencies only).
             // Member assignment targets are decided by
             // `check_assign_member_use` before this path.
-            UseKind::QualifiedLoad | UseKind::AssignMember | UseKind::LoadMember => return,
+            UseKind::QualifiedLoad
+            | UseKind::AssignMember
+            | UseKind::LoadMember
+            | UseKind::SuperExpression
+            | UseKind::SuperStatement => return,
             // Assignment targets are decided by
             // `check_assign_target_use` before this path; phrasing
             // kept identical if ever routed here.

@@ -340,12 +340,13 @@ fn render_script_diagnostics(
             asc_frontend::diag::AscCode::PropertyIsReadOnly
                 | asc_frontend::diag::AscCode::InaccessiblePropertyReference
                 | asc_frontend::diag::AscCode::AssignmentToConstVar
+                | asc_frontend::diag::AscCode::AssignmentToDefinedFunction
+                | asc_frontend::diag::AscCode::AssignmentToDefinedClass
                 | asc_frontend::diag::AscCode::StrictUndefinedProperty
                 | asc_frontend::diag::AscCode::UndefinedMethod
                 | asc_frontend::diag::AscCode::InaccessibleMethodReference
         ) {
-            // Generated-only stores/loads (two-way reverses, binding
-            // sources): reported at the owning element line through the
+            // Generated-only stores/loads: owning element line via the
             // compile-only line map (`AbstractSyntaxTreeLogAdapter.java:88-119`).
             let Ok(gen_line_u32) = u32::try_from(gen_line) else {
                 continue;

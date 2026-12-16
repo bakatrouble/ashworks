@@ -291,6 +291,10 @@ pub(crate) fn member_details_of(
                     is_data: true,
                     param_types: Vec::new(),
                     value_type: b.ty.as_ref().map(crate::ast::TypeExpression::qualified),
+                    init_null: v.is_const
+                        && b.init
+                            .as_ref()
+                            .is_some_and(|init| matches!(init.kind, crate::ast::ExprKind::Null)),
                 })
                 .collect()
         }
@@ -311,6 +315,7 @@ pub(crate) fn member_details_of(
                     .return_type
                     .as_ref()
                     .map(crate::ast::TypeExpression::qualified),
+                init_null: false,
             }]
         }),
         _ => Vec::new(),

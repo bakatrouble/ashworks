@@ -25,11 +25,8 @@ impl Resolver {
         let mut seen_here = HashSet::new();
         self.collect_def_namespaces(file, scope, &v.attrs, v.span);
         for b in &v.bindings {
-            // `LintEvaluator.evaluate(VariableBindingNode)` warns in
-            // source order: the no-type warning (`kWarning_NoTypeDecl`,
-            // `LintEvaluator.java:1785-1786`) precedes the
-            // missing-namespace warning (`kWarning_MissingNamespaceDecl`,
-            // `:1828`) on the same binding.
+            // Warning order per binding: no-type (1009) before
+            // missing-namespace (1085) — `LintEvaluator.java:1785,1828`.
             // `LintEvaluator` id 1009: every untyped `var` binding warns
             // (`node.variable.no_anno`), in `for`/`for each` headers too.
             if b.ty.is_none() {
@@ -67,14 +64,13 @@ impl Resolver {
                 self.collect_type(file, scope, ty, UseKind::Type);
             }
             if let Some(init) = &b.init {
+                if v.is_const && matches!(init.kind, ExprKind::Null) {
+                    self.note_const_null_decl(file, target, b, init);
+                }
                 self.collect_expr(file, scope, init);
                 // Class-member initializers evaluate twice in the
-                // reference (`ConstantEvaluator.java:2636` + `:3611`):
-                // record the range for finish-time duplication, keyed
-                // by the enclosing `var` statement's offset (the
-                // `VariableDefinitionNode` duplication unit). Locals
-                // (`ActivationBuilder` slots) skip the binding
-                // evaluation (`ConstantEvaluator.java:2627-2629`).
+                // reference (`:2636` + `:3611`): record the range for
+                // finish-time duplication (locals skip it, `:2627`).
                 if self.scopes[target.0].kind == ScopeKind::Class {
                     self.member_init_ranges.push((
                         file,
@@ -96,11 +92,14 @@ impl Resolver {
     }
 
     /// Function declarations: bindings, params, body.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one walk over binding/params/body mirroring the reference function evaluation"
+    )]
     fn collect_function(&mut self, file: usize, scope: ScopeId, f: &FunctionDef) {
         if let Some(name) = &f.name {
             let target = self.hoist_scope(scope);
-            // Constructors default to public: no warning
-            // (`LintEvaluator.java:1866-1869`).
+            // Constructors default to public: no warning (`:1866`).
             let is_ctor = self.enclosing.last().is_some_and(|c| c.name == *name);
             if !is_ctor {
                 self.warn_missing_namespace_decl(
@@ -139,6 +138,10 @@ impl Resolver {
             symbols.functions.insert(name.clone(), f.span);
         }
         let fn_scope = self.push_scope(ScopeKind::Function, scope, None, file);
+        self.fn_ctxs.push(super::super_context::FnCtx::for_def(
+            f,
+            self.enclosing.last().map(|ctx| ctx.name.as_str()),
+        ));
         for p in &f.sig.params {
             // Typed rest parameters must be `Array`
             // (`ConstantEvaluator` `PreprocessDefinitionTypeInfo` for
@@ -186,9 +189,7 @@ impl Resolver {
                 self.narrow_flow(fn_scope, &p.name, inferred);
             }
         }
-        // Missing return-type annotation (`LintEvaluator.java:2026`):
-        // after the parameter warnings (signature traversal order),
-        // constructors exempt.
+        // Missing return-type annotation (`LintEvaluator.java:2026`).
         let is_ctor = f
             .name
             .as_ref()
@@ -214,6 +215,7 @@ impl Resolver {
         }
         self.check_missing_return(file, f);
         self.fn_returns.pop();
+        self.fn_ctxs.pop();
     }
 
     /// `namespace` definitions: bind plus table entry.
@@ -377,10 +379,8 @@ impl Resolver {
                     file,
                 });
             }
-            Stmt::SuperCall { args, .. } => {
-                for a in args {
-                    self.collect_expr(file, scope, a);
-                }
+            Stmt::SuperCall { args, span } => {
+                self.collect_super_stmt(file, scope, *span, args);
             }
             Stmt::With { target, body } => {
                 self.collect_expr(file, scope, target);

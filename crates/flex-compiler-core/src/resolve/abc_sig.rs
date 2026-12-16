@@ -88,6 +88,15 @@ pub(crate) fn merge_trait_detail(
 ) {
     use asc_frontend::typed::MemberDetail;
     use swf::avm2::types::TraitKind;
+    // A const trait whose ABC default value is the null constant
+    // (`ConstantEvaluator.java:935-967` defined-class/function gate).
+    let init_null = matches!(
+        kind,
+        TraitKind::Const {
+            value: Some(swf::avm2::types::DefaultValue::Null),
+            ..
+        }
+    );
     let (has_get, has_set, has_method, is_const, is_data) = match kind {
         TraitKind::Slot { .. } => (true, true, false, false, true),
         TraitKind::Const { .. } => (true, false, false, true, true),
@@ -112,6 +121,7 @@ pub(crate) fn merge_trait_detail(
         existing.has_set |= has_set;
         existing.has_method |= has_method;
         existing.is_const |= is_const;
+        existing.init_null |= init_null;
         if (is_method_trait || existing.param_types.is_empty()) && !param_types.is_empty() {
             existing.param_types.clone_from(&param_types);
         }
@@ -130,6 +140,7 @@ pub(crate) fn merge_trait_detail(
             is_data,
             param_types,
             value_type,
+            init_null,
         });
     }
 }

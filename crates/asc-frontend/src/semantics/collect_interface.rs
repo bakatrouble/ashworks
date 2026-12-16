@@ -71,6 +71,7 @@ impl Resolver {
                             .return_type
                             .as_ref()
                             .map(crate::ast::TypeExpression::qualified),
+                        init_null: false,
                     });
                 }
                 for p in &sig.params {

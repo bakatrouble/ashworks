@@ -72,6 +72,7 @@ pub mod multi_names;
 pub mod namespaces;
 pub mod receiver;
 pub mod scope;
+pub mod super_context;
 pub mod symbols;
 pub mod util;
 pub mod validate;
