@@ -1,6 +1,6 @@
 //! `flex-lsp`: a stdio Language Server for ActionScript 3 and
 //! MXML (lifecycle, document sync, diagnostics, and — for
-//! ActionScript — hover and go-to-definition).
+//! ActionScript — hover, go-to-definition, and find-references).
 //!
 //! The binary speaks the LSP base protocol over stdio
 //! ([`framing`]). ActionScript diagnostics come from the
@@ -8,10 +8,11 @@
 //! MXML diagnostics from the `flex-mxml` parser. All source
 //! diagnostics are normalized through `flex-compiler-core`'s
 //! structured-diagnostics records before they become
-//! `textDocument/publishDiagnostics` notifications. Hover and
-//! definition resolve through the `asc-frontend` resolver
-//! ([`nav`]); completion and the remaining feature requests are
-//! not implemented yet — those requests answer `null`. See
+//! `textDocument/publishDiagnostics` notifications. Hover,
+//! definition, and references resolve through the `asc-frontend`
+//! resolver ([`nav`]); completion and the remaining feature
+//! requests are not implemented yet — those requests answer
+//! `null`. See
 //! `docs/workflow/lsp.md` for the protocol surface, the
 //! position-mapping rules, and the follow-up map.
 

@@ -1,7 +1,7 @@
-//! `textDocument/hover` and `textDocument/definition` for
-//! ActionScript documents.
+//! `textDocument/hover`, `textDocument/definition`, and
+//! `textDocument/references` for ActionScript documents.
 //!
-//! Both requests share one lookup: the cursor's UTF-16 position is
+//! All three requests share one lookup: the cursor's UTF-16 position is
 //! converted to a byte offset ([`crate::positions`]), every open
 //! `.as` document is parsed and fed to an `asc-frontend`
 //! [`asc_frontend::semantics::Resolver`], and
@@ -16,7 +16,10 @@
 //! the AST node in the declaring file (falling back to the hit's
 //! kind/name/declared type when the node is not found). Definition
 //! returns the declaration's name-token range in its file, which
-//! may be another open document. External (SWC/playerglobal)
+//! may be another open document. References ([`references`])
+//! invert the lookup: every same-spelled identifier token in the
+//! open documents that `symbol_at` resolves to the same
+//! declaration. External (SWC/playerglobal)
 //! symbols are not resolved in this slice: an unresolved import
 //! resolves to the import statement itself (see `symbol_at`).
 
@@ -31,6 +34,7 @@ use crate::documents::{Document, DocumentKind, DocumentStore};
 use crate::positions::{self, LspPosition};
 
 mod format;
+mod references;
 
 use format::{
     attrs_prefix, fallback, format_class, format_function, format_interface, format_params,
@@ -68,6 +72,18 @@ fn lookup<'a>(
     docs: &'a DocumentStore,
     position: LspPosition,
 ) -> Option<(SymbolHit, Vec<Parsed<'a>>)> {
+    let (_, hit, parsed) = lookup_with_resolver(doc, docs, position)?;
+    Some((hit, parsed))
+}
+
+/// Like [`lookup`], but keeps the resolver: references verifies
+/// every candidate occurrence against the same resolver that
+/// produced the seed hit.
+fn lookup_with_resolver<'a>(
+    doc: &Document,
+    docs: &'a DocumentStore,
+    position: LspPosition,
+) -> Option<(Resolver, SymbolHit, Vec<Parsed<'a>>)> {
     if doc.kind() != DocumentKind::ActionScript {
         return None;
     }
@@ -79,7 +95,7 @@ fn lookup<'a>(
     }
     // The declaring file must be among the parsed open documents.
     parsed.iter().find(|p| p.doc.path == hit.file)?;
-    Some((hit, parsed))
+    Some((resolver, hit, parsed))
 }
 
 /// The declaring parsed document for `hit`.
@@ -126,6 +142,18 @@ pub(crate) fn definition(
         "uri": target.doc.uri,
         "range": span_range(&target.doc.text, hit.span),
     }))
+}
+
+/// `textDocument/references`: every verified occurrence of the
+/// name at the cursor across the open documents, or `null` when
+/// nothing resolves there (see [`references::references`]).
+pub(crate) fn references(
+    doc: &Document,
+    docs: &DocumentStore,
+    position: LspPosition,
+    include_declaration: bool,
+) -> Option<Value> {
+    references::references(doc, docs, position, include_declaration)
 }
 
 /// Signature text from the AST declaration whose name span equals

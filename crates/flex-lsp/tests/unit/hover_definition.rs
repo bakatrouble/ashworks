@@ -283,18 +283,19 @@ fn unknown_positions_answer_null() {
 }
 
 #[test]
-fn completion_and_references_still_answer_null() {
+fn completion_still_answers_null() {
     let (line, character) = pos_of(MAIN_SRC, "count", 1);
-    let output = session(&[
-        text_position_request(10, "textDocument/completion", MAIN_URI, line, character),
-        text_position_request(11, "textDocument/references", MAIN_URI, line, character),
-    ]);
-    for id in [10, 11] {
-        assert!(
-            result_for(&output, id).expect("result present").is_null(),
-            "id {id} must answer null"
-        );
-    }
+    let output = session(&[text_position_request(
+        10,
+        "textDocument/completion",
+        MAIN_URI,
+        line,
+        character,
+    )]);
+    assert!(
+        result_for(&output, 10).expect("result present").is_null(),
+        "completion must answer null"
+    );
 }
 
 #[test]

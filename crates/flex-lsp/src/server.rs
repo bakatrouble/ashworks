@@ -8,7 +8,7 @@
 //! `0` when `shutdown` was received, `1` otherwise (end-of-stream
 //! without `exit` keeps the same rule, so a shutdown followed by
 //! EOF also exits `0`). Requests after `shutdown` are answered
-//! `-32600`. `hover`/`definition` resolve through the
+//! `-32600`. `hover`/`definition`/`references` resolve through the
 //! `asc-frontend` resolver ([`crate::nav`]); every other feature
 //! request (`completion`, …) and every unknown request is answered
 //! with a spec-shaped `null` result rather than an error, so
@@ -150,7 +150,11 @@ impl Server {
                 let result = self.navigate(method, params);
                 send_result(writer, id, &result)
             }
-            // Every other request (completion/references/…) still
+            "textDocument/references" => {
+                let result = self.references(params);
+                send_result(writer, id, &result)
+            }
+            // Every other request (completion/…) still
             // gets a null result in this slice.
             _ => send_result(writer, id, &Value::Null),
         }
@@ -182,6 +186,37 @@ impl Server {
             crate::nav::definition(document, &self.documents, position)
         };
         found.unwrap_or(Value::Null)
+    }
+
+    /// Resolve a `textDocument/references` request; `null` when
+    /// the params do not name an open document position or
+    /// nothing resolves there. `context.includeDeclaration`
+    /// defaults to `true` when absent (the LSP default shape
+    /// always sends it; absent means "do not opt out").
+    fn references(&self, params: &Value) -> Value {
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|doc| doc.get("uri"))
+            .and_then(Value::as_str)
+        else {
+            return Value::Null;
+        };
+        let Some(position) = params
+            .get("position")
+            .and_then(crate::documents::parse_position)
+        else {
+            return Value::Null;
+        };
+        let Some(document) = self.documents.get(uri) else {
+            return Value::Null;
+        };
+        let include_declaration = params
+            .get("context")
+            .and_then(|ctx| ctx.get("includeDeclaration"))
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        crate::nav::references(document, &self.documents, position, include_declaration)
+            .unwrap_or(Value::Null)
     }
 
     fn handle_notification(
@@ -301,13 +336,14 @@ impl Server {
 /// The `initialize` result: incremental sync with open/close,
 /// UTF-16 positions (the LSP default, always used here), and —
 /// since slice 2 — hover and definition over open ActionScript
-/// documents.
+/// documents, plus find-references since slice 3.
 fn initialize_result() -> Value {
     json!({
         "capabilities": {
             "textDocumentSync": {"openClose": true, "change": 2},
             "hoverProvider": true,
             "definitionProvider": true,
+            "referencesProvider": true,
         },
         "serverInfo": {
             "name": SERVER_NAME,

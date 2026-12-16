@@ -21,6 +21,7 @@ fn happy_path_exits_zero_after_shutdown() {
     let sync = &init["capabilities"]["textDocumentSync"];
     assert_eq!(sync["openClose"], true);
     assert_eq!(sync["change"], 2, "incremental sync advertised");
+    assert_eq!(init["capabilities"]["referencesProvider"], true);
 
     assert!(result_for(&output, 2).expect("shutdown result").is_null());
 }

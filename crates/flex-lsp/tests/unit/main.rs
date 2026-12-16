@@ -15,3 +15,4 @@ mod harness;
 mod hover_definition;
 mod lifecycle;
 mod positions;
+mod references;
