@@ -187,6 +187,46 @@ fn show_binding_warnings_false_silences_segment_warnings() {
 }
 
 #[test]
+fn abstract_service_dynamic_receiver_segments_compile() {
+    // `mx.rpc.AbstractService` is a dynamic class
+    // (`AbstractService.as:90`): operation/`lastResult` segments
+    // resolve dynamically, so the through-a-reference errors stay
+    // silent (`ConstantEvaluator.java:556` `!base.isDynamic()`),
+    // while the plain (non-bindable) var warns only.
+    let Some(flex) = flexlib() else {
+        eprintln!("SKIP binding_chains: no FLEX_HOME");
+        return;
+    };
+    let text = app(r#"<fx:Script><![CDATA[
+        import mx.rpc.AbstractService;
+        [Bindable] private var svc:AbstractService;
+        ]]></fx:Script><s:Label text="{svc.lastResult}"/><s:Label text="{svc.getFoo.lastResult.data}"/><s:Label text="{svc.nosuch}"/>"#);
+    compile_mxml(&flex, &text).expect("dynamic AbstractService segments compile");
+}
+
+#[test]
+fn sealed_receiver_undefined_segment_still_errors() {
+    // Control for the dynamic gate above: the same shape on a
+    // sealed receiver still errors. (`HTTPService` cannot serve:
+    // it extends the dynamic `AbstractService`.)
+    let Some(flex) = flexlib() else {
+        eprintln!("SKIP binding_chains: no FLEX_HOME");
+        return;
+    };
+    let text = app(r#"<fx:Script><![CDATA[
+        import spark.components.Label;
+        [Bindable] private var lab2:Label;
+        ]]></fx:Script><s:Label text="{lab2.nosuch}"/>"#);
+    let err = compile_mxml(&flex, &text).expect_err("nosuch is not a Label member");
+    assert!(
+        err.contains(
+            "Error: Access of possibly undefined property nosuch through a reference with static type spark.components:Label."
+        ),
+        "{err}"
+    );
+}
+
+#[test]
 fn fx_binding_destination_undefined_property_errors() {
     let Some(flex) = flexlib() else {
         eprintln!("SKIP binding_chains: no FLEX_HOME");

@@ -284,6 +284,18 @@ pub(crate) fn display_type(qname: &str) -> String {
     }
 }
 
+/// Whether the catalog view for `owner` is a dynamic class
+/// (`ConstantEvaluator.java:556` gates the through-a-reference
+/// errors on `!base.isDynamic()`; e.g. `mx.rpc.AbstractService`,
+/// `AbstractService.as:90` `public dynamic class`). Declared
+/// segments on a dynamic owner still type-walk (their declared
+/// types type the next segment); only a *missing* segment on a
+/// dynamic owner stays silent.
+fn owner_is_dynamic(owner: &str, tables: &crate::resolve::AbcMemberTables<'_>) -> bool {
+    use asc_frontend::typed::ClassCatalog;
+    tables.class_view(owner).is_some_and(|view| view.is_dynamic)
+}
+
 /// The first undefined chain segment's diagnostic message, if the
 /// root's static type is known to the catalog and a step is missing
 /// on it (Java ASC `FlowAnalyzer` over the generated binding code).
@@ -311,6 +323,8 @@ pub(crate) fn chain_typing_error(
                     current = prop.type_name.clone().map(|t| t.replace(':', "."));
                 } else if info.methods.contains(name) {
                     return None;
+                } else if owner_is_dynamic(&owner, tables) {
+                    return None;
                 } else {
                     return Some(format!(
                         "Access of possibly undefined property {name} through a reference \
@@ -328,6 +342,8 @@ pub(crate) fn chain_typing_error(
                         .map(|t| t.replace(':', "."));
                 } else if let Some(prop) = info.properties.get(name) {
                     current = prop.type_name.clone().map(|t| t.replace(':', "."));
+                } else if owner_is_dynamic(&owner, tables) {
+                    return None;
                 } else {
                     return Some(format!(
                         "Call to a possibly undefined method {name} through a reference \
