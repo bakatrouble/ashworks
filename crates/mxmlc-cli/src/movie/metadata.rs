@@ -174,9 +174,13 @@ fn set_localized(map: &mut Localized, lang: &str, text: &str) {
 }
 
 /// `dc:title` / `dc:description`: a lone `x-default` renders plain; any
-/// other map renders an `rdf:Alt` list (Java iterates its `HashMap`, we
-/// keep `x-default` first then sort by language so output is
-/// deterministic).
+/// other map renders an `rdf:Alt` list. Java iterates a `HashMap`
+/// (`MetadataConfiguration.java:72-77` / `:88-94`, `localizedTitles` /
+/// `localizedDescriptions` are `HashMap<String,String>`), so `rdf:li`
+/// order has no Java contract; XMP/RDF `Alt` is a language alternative
+/// container selected by `xml:lang`. We emit in insertion order
+/// (`x-default` first by construction) and the comparator masks
+/// `rdf:Alt` li ordering (`RDF-ALT-ORDER`).
 fn push_localized(out: &mut String, tag: &str, values: &Localized) {
     if values.is_empty() {
         return;
@@ -188,18 +192,11 @@ fn push_localized(out: &mut String, tag: &str, values: &Localized) {
     out.push('<');
     out.push_str(tag);
     out.push_str("><rdf:Alt>");
-    let mut sorted = values.clone();
-    sorted.sort_by(|a, b| {
-        let default_rank = |lang: &str| usize::from(lang != "x-default");
-        default_rank(&a.0)
-            .cmp(&default_rank(&b.0))
-            .then(a.0.cmp(&b.0))
-    });
-    for (lang, text) in sorted {
+    for (lang, text) in values {
         out.push_str("<rdf:li xml:lang='");
-        out.push_str(&lang);
+        out.push_str(lang);
         out.push_str("'>");
-        out.push_str(&escape(&text));
+        out.push_str(&escape(text));
         out.push_str("</rdf:li>");
     }
     out.push_str("</rdf:Alt></");
