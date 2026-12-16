@@ -3,9 +3,9 @@
 //! mask content. Java places the definition sprite once
 //! (`placeObjectInstance`, `FXG2SWFTranscoder.java:739-759`);
 //! the port's inline lowering has no single placement to clip,
-//! so these forms wrap the definition content in a fresh
-//! sprite per instance (behaviorally equivalent; Java reuses
-//! one definition sprite across instances).
+//! so these forms wrap the definition content in a sprite —
+//! memoized per definition + grid context on `FxgCx` (fu14),
+//! matching Java's reuse.
 
 use super::super::classify::{FxgGate, parse_f32};
 use super::super::filters::{has_filters, leaf_filters};
@@ -18,25 +18,47 @@ use super::{FxgGroup, FxgPiece, FxgScalingGrid, FxgTarget};
 use std::collections::HashMap;
 
 /// Wrap definition-instance content in its own sprite. Returns
-/// the group index.
+/// the group index. Repeated wraps of the same definition (in
+/// the same grid context) reuse the first sprite, mirroring
+/// Java's one definition sprite per definition
+/// (`placeObjectInstance` `:743-752`); different grid contexts
+/// build separate sprites, matching the inline path's
+/// context-dependent content.
 pub(super) fn wrap_instance_children(
+    name: &str,
     children: &[FxgNode],
     defs: &HashMap<String, Vec<FxgNode>>,
     cx: &mut FxgCx,
     nest: u8,
     grid: Option<FxgScalingGrid>,
 ) -> Result<usize, String> {
+    let key = match grid {
+        Some(g) => format!(
+            "{name}|{}:{}:{}:{}",
+            g.0.to_bits(),
+            g.1.to_bits(),
+            g.2.to_bits(),
+            g.3.to_bits()
+        ),
+        None => name.to_string(),
+    };
+    if let Some(index) = cx.instance_sprites.get(&key) {
+        return Ok(*index);
+    }
     // Java `definition()` (`:761-779`) places the single
     // definition group's children directly into the definition
     // sprite (group transform/alpha compose into their
     // contexts); unwrap that group instead of nesting a sprite.
-    let (content, parent, parent_alpha) = match children {
+    let (content, parent, parent_alpha, scaling_grid) = match children {
         [group] if group.name == "Group" => (
             group.children.as_slice(),
             Transform::from_attrs(&group.attrs),
             super::super::classify::parse_f32(group.attr("alpha"), 1.0),
+            // Java `definition()` carries the groupDefinition's
+            // scale grid onto the definition sprite (`:773-777`).
+            super::scaling_grid_of(group),
         ),
-        _ => (children, Transform::default(), 1.0),
+        _ => (children, Transform::default(), 1.0, None),
     };
     let mut sub = Stage::default();
     for child in content {
@@ -55,9 +77,10 @@ pub(super) fn wrap_instance_children(
     let index = cx.groups.len();
     cx.groups.push(FxgGroup {
         placements: sub.placements,
-        scaling_grid: None,
+        scaling_grid,
     });
     cx.order.push(FxgPiece::Group(index));
+    cx.instance_sprites.insert(key, index);
     Ok(index)
 }
 
@@ -78,7 +101,7 @@ pub(super) fn emit_instance_mask_content(
     nest: u8,
     grid: Option<FxgScalingGrid>,
 ) -> Result<(), String> {
-    let index = wrap_instance_children(children, defs, cx, nest, grid)?;
+    let index = wrap_instance_children(&instance.name, children, defs, cx, nest, grid)?;
     let t = parent.then(&Transform::from_attrs(&instance.attrs));
     let invisible = instance.attr("visible") == Some("false");
     let cxform = leaf_color_transform(instance, 1.0, invisible);
@@ -134,7 +157,7 @@ pub(super) fn emit_masked_instance(
         emit_mask_into(content, &t, defs, cx, target, nest + 1, grid, 1)?;
     }
     let inner_filters = if mask_ok { None } else { filters.clone() };
-    let index = wrap_instance_children(children, defs, cx, nest, grid)?;
+    let index = wrap_instance_children(&node.name, children, defs, cx, nest, grid)?;
     target.push_cx(
         FxgTarget::Group(index),
         &t,

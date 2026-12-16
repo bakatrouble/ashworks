@@ -41,6 +41,11 @@ pub(super) struct FxgCx {
     /// The current node's filters were hoisted to a masked
     /// group's `MaskFilter` sprite; suppress direct carry.
     pub(super) suppress_filters: bool,
+    /// Wrapped definition-instance sprites by `(definition
+    /// name, inherited scale-grid context)` (Java
+    /// `placeObjectInstance` reuses one definition sprite,
+    /// `FXG2SWFTranscoder.java:739-759`). One transcode only.
+    pub(super) instance_sprites: std::collections::HashMap<String, usize>,
 }
 
 impl FxgCx {
@@ -57,6 +62,7 @@ impl FxgCx {
             file_version_v1: false,
             in_mask: false,
             suppress_filters: false,
+            instance_sprites: std::collections::HashMap::new(),
         }
     }
 
