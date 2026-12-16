@@ -214,15 +214,29 @@ fn number_edge_forms() {
         ("0777", vec![num("0777")]),
         ("08", vec![num("08")]),
         ("0b101", vec![num("0"), ident("b101")]),
+        ("0o17", vec![num("0"), ident("o17")]),
+        ("00x12", vec![num("00"), ident("x12")]),
         ("1_000", vec![num("1"), ident("_000")]),
         ("123abc", vec![num("123"), ident("abc")]),
         ("1f", vec![num("1"), ident("f")]),
         ("0x1Fu", vec![num("0x1F"), ident("u")]),
         ("0XdeadBEEF", vec![num("0XdeadBEEF")]),
+        // Hex digits stop at the dot; the fraction is a new number.
+        // No hex-float `p` exponent and no suffix letters either.
+        ("0x1.5", vec![num("0x1"), num(".5")]),
+        ("0x1.5e3", vec![num("0x1"), num(".5e3")]),
+        ("0x1p3", vec![num("0x1"), ident("p3")]),
+        ("1.e+5", vec![num("1.e+5")]),
+        ("1E5", vec![num("1E5")]),
+        (".5e-2", vec![num(".5e-2")]),
         // One fractional part: a second dot starts the next number.
         ("1.5.6", vec![num("1.5"), num(".6")]),
+        ("1.5e2.3", vec![num("1.5e2"), num(".3")]),
         ("1..2", vec![num("1."), num(".2")]),
         ("1...2", vec![num("1."), DotDot, num("2")]),
+        // A Unicode letter after a number starts a new identifier.
+        ("1\u{e9}", vec![num("1"), ident("\u{e9}")]),
+        ("0x1\u{e9}", vec![num("0x1"), ident("\u{e9}")]),
         // The dot after `1` belongs to the number, not a member access.
         (
             "x = 1.toString();",
@@ -258,6 +272,17 @@ fn bare_hex_prefix_is_error_at_the_zero() {
     assert_eq!(toks[0].kind, ident("x"));
     assert_eq!(errs.len(), 1);
     assert_eq!((errs[0].offset, errs[0].line, errs[0].column), (0, 1, 1));
+    // The skipped `0` leaves the rest of the would-be literal intact.
+    for (src, tail) in [("0xZ9", "xZ9"), ("0x_1", "x_1")] {
+        let (toks, errs) = asc_frontend::lexer::tokenize_all(src);
+        assert_eq!(toks[0].kind, ident(tail), "{src}");
+        assert_eq!(errs.len(), 1, "{src}");
+        assert_eq!(
+            (errs[0].offset, errs[0].line, errs[0].column),
+            (0, 1, 1),
+            "{src}"
+        );
+    }
 }
 
 #[test]
@@ -283,6 +308,19 @@ fn punctuation_maximal_munch() {
         ("+++", vec![PlusPlus, Plus]),
         ("&&=", vec![AmpAmp, Assign]),
         (">==", vec![GtEq, Assign]),
+        // No `**=`, `||=`, `..=` or `->` compound in the token set: the
+        // longest real operator wins and the tail lexes separately.
+        ("**=", vec![Star, StarAssign]),
+        ("&==", vec![AmpAssign, Assign]),
+        ("||=", vec![PipePipe, Assign]),
+        ("..=", vec![DotDot, Assign]),
+        ("->", vec![Minus, Gt]),
+        ("<=>", vec![LtEq, Gt]),
+        (">>==", vec![ShrAssign, Assign]),
+        ("....5", vec![DotDotDot, num(".5")]),
+        (".....", vec![DotDotDot, DotDot]),
+        // After an identifier `<` is relational, so `<<=` is one token.
+        ("a<<=b", vec![ident("a"), ShlAssign, ident("b")]),
     ] {
         assert_eq!(kinds(src), want, "{src}");
     }

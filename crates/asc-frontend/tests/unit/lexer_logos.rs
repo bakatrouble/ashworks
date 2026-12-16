@@ -176,6 +176,113 @@ fn error_positions_and_recovery_streams() {
 }
 
 #[test]
+fn unicode_identifier_classes_beyond_the_obvious() {
+    // Alphabetic (Lu/Ll/Lo and the Nl/Other_Alphabetic classes) starts an
+    // identifier in every script the probe sweep covered; the manual
+    // rescan in `cursor.rs` keeps the Rust table authoritative.
+    for src in [
+        "\u{2160}",
+        "a\u{2160}",
+        "\u{b5}x",
+        "\u{ff21}\u{ff22}",
+        "\u{1e9e}",
+        "a\u{1e9e}",
+        "\u{212a}abc",
+        "\u{aa}",
+        "a\u{aa}d",
+    ] {
+        let toks = tokenize(src).unwrap_or_else(|e| panic!("{src:?}: {e}"));
+        assert!(
+            matches!(&toks[0].kind, TokenKind::Ident(s) if s == src),
+            "{src:?} should lex as one identifier, got {:?}",
+            toks[0].kind
+        );
+    }
+    // Astral letter (Deseret, Lu) as a start char.
+    assert_eq!(kinds("\u{10400}abc"), vec![ident("\u{10400}abc")]);
+    // Non-ASCII digits (Nd), joiners (Cf), connector punctuation (Pc)
+    // and emoji (So) are not identifier parts: bare error at the char,
+    // with byte offsets but char columns.
+    for (src, offset, column) in [
+        ("\u{1d7d8}", 0, 1),
+        ("a\u{1d7d8}b", 1, 2),
+        ("a\u{200c}b", 1, 2),
+        ("\u{203f}a", 0, 1),
+        ("\u{1f600}abc", 0, 1),
+        ("a\u{1f600}b", 1, 2),
+    ] {
+        let err = tokenize(src).unwrap_err();
+        assert_eq!(
+            (err.offset, err.line, err.column, err.message.as_str()),
+            (offset, 1, column, "Syntax error."),
+            "{src:?}"
+        );
+    }
+}
+
+#[test]
+fn error_positions_multiline_and_multibyte() {
+    // Error line/column track the real source position; offsets are bytes.
+    for (src, offset, line, column) in [
+        ("a\n#", 2, 2, 1),
+        ("ab\n\n#", 4, 3, 1),
+        ("a \u{20ac}", 2, 1, 3),
+        ("\u{e9} #", 3, 1, 3),
+        ("\u{4e2d} # x", 4, 1, 3),
+    ] {
+        let err = tokenize(src).unwrap_err();
+        assert_eq!(
+            (err.offset, err.line, err.column, err.message.as_str()),
+            (offset, line, column, "Syntax error."),
+            "{src:?}"
+        );
+    }
+    // Recovery continues on the next line after skipping the bad char.
+    let (toks, errs) = asc_frontend::lexer::tokenize_all("a\n#\nb");
+    assert_eq!(
+        toks.iter().map(|t| t.kind.clone()).collect::<Vec<_>>(),
+        vec![ident("a"), ident("b"), TokenKind::Eof]
+    );
+    assert!(toks[1].newline_before);
+    assert_eq!((toks[1].span.line, toks[1].span.column), (3, 1));
+    assert_eq!(
+        errs.iter()
+            .map(|e| (e.offset, e.line, e.column))
+            .collect::<Vec<_>>(),
+        vec![(2, 2, 1)]
+    );
+}
+
+#[test]
+fn slash_contexts_return_paren_and_call() {
+    // Regex opens after `return` and `(`; division stays division after
+    // an identifier in the same shapes.
+    let toks = tokenize("return /a/g;").unwrap();
+    assert!(matches!(
+        &toks[1].kind,
+        TokenKind::Regex { pattern, flags } if pattern == "a" && flags == "g"
+    ));
+    let toks = tokenize("( /a/ )").unwrap();
+    assert!(matches!(&toks[1].kind, TokenKind::Regex { .. }));
+    assert!(kinds("return a / b;").contains(&TokenKind::Slash));
+    let ks = kinds("f(/re/, 1 / 2)");
+    assert!(ks.iter().any(|k| matches!(k, TokenKind::Regex { .. })));
+    assert!(ks.contains(&TokenKind::Slash));
+    assert!(kinds("x = a /= 2;").contains(&TokenKind::SlashAssign));
+}
+
+#[test]
+fn comment_tail_shapes() {
+    // A line comment runs to EOF; a lone `/*/` never closes.
+    assert_eq!(kinds("a//tail"), vec![ident("a")]);
+    assert_eq!(kinds("//only"), Vec::<TokenKind>::new());
+    assert_eq!(kinds("a/**//**/b"), vec![ident("a"), ident("b")]);
+    let err = tokenize("a /*/ b").unwrap_err();
+    assert_eq!(err.message, "/* found without matching */ .");
+    assert_eq!((err.offset, err.line, err.column), (2, 1, 3));
+}
+
+#[test]
 fn eof_span_quirks() {
     // End of input is always (last line + 1, column 1) without a trailing
     // newline, and the scanner's own line/column after one.
