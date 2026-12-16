@@ -25,6 +25,8 @@
 //! resolves to the import statement itself (see `symbol_at`).
 //! `documentSymbol`/`workspace/symbol` ([`document_symbols`])
 //! need no lookup: they enumerate open documents' ASTs directly.
+//! `completion` resolves its receiver through the same lookup
+//! and lists members from those ASTs (see [`completion`]).
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, PackageItem, Param, Program,
@@ -36,6 +38,7 @@ use serde_json::{Value, json};
 use crate::documents::{Document, DocumentKind, DocumentStore};
 use crate::positions::{self, LspPosition};
 
+mod completion;
 mod document_symbols;
 mod format;
 mod references;
@@ -176,6 +179,24 @@ pub(crate) fn workspace_symbols(docs: &DocumentStore, params: &Value) -> Option<
     Some(Value::Array(document_symbols::workspace_symbols(
         docs, query,
     )))
+}
+
+/// `textDocument/completion` (member contexts only, see
+/// [`completion::completion`]); `None` (answered `null`) when
+/// `context.triggerCharacter` is present and is not `"."`, or
+/// the params do not name an open document position.
+pub(crate) fn completion(docs: &DocumentStore, params: &Value) -> Option<Value> {
+    if let Some(trigger) = params
+        .get("context")
+        .and_then(|ctx| ctx.get("triggerCharacter"))
+        .and_then(Value::as_str)
+        && trigger != "."
+    {
+        return None;
+    }
+    let (uri, position) = crate::documents::text_position(params)?;
+    let doc = docs.get(&uri)?;
+    completion::completion(doc, docs, position)
 }
 
 /// Signature text from the AST declaration whose name span equals

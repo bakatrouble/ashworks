@@ -65,7 +65,7 @@ use super::format::format_return;
 
 use ranges::{bases_detail, brace_end, flatten, nonempty, sig_end, symbol, var_end};
 
-mod ranges;
+pub(crate) mod ranges;
 
 /// `textDocument/documentSymbol` result for one document:
 /// hierarchical when `hierarchical` is set, flat otherwise;

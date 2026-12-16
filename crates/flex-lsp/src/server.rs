@@ -8,10 +8,8 @@
 //! `0` when `shutdown` was received, `1` otherwise (end-of-stream
 //! without `exit` keeps the same rule, so a shutdown followed by
 //! EOF also exits `0`). Requests after `shutdown` are answered
-//! `-32600`. `hover`/`definition`/`references` resolve through the
-//! `asc-frontend` resolver and `documentSymbol` enumerates the
-//! document AST directly ([`crate::nav`]); every other feature
-//! request (`completion`, …) and every unknown request is answered
+//! `-32600`. Feature requests resolve/enumerate via
+//! [`crate::nav`]; every other (and unknown) request is answered
 //! with a spec-shaped `null` result rather than an error, so
 //! clients degrade quietly.
 
@@ -167,6 +165,10 @@ impl Server {
             "workspace/symbol" => {
                 let result =
                     crate::nav::workspace_symbols(&self.documents, params).unwrap_or(Value::Null);
+                send_result(writer, id, &result)
+            }
+            "textDocument/completion" => {
+                let result = crate::nav::completion(&self.documents, params).unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
             // Every other request (completion/…) still
@@ -342,11 +344,9 @@ impl Server {
     }
 }
 
-/// The `initialize` result: incremental sync with open/close,
-/// UTF-16 positions (the LSP default, always used here), and —
-/// since slice 2 — hover and definition over open ActionScript
-/// documents, plus references (slice 3), document symbols
-/// (slice 4), and workspace symbols (slice 5).
+/// The `initialize` result: incremental sync, UTF-16 positions
+/// (the LSP default, always used here), and the feature
+/// providers added since slice 2 (see `docs/workflow/lsp.md`).
 fn initialize_result() -> Value {
     json!({
         "capabilities": {
@@ -356,6 +356,7 @@ fn initialize_result() -> Value {
             "referencesProvider": true,
             "documentSymbolProvider": true,
             "workspaceSymbolProvider": {"resolveProvider": false},
+            "completionProvider": {"triggerCharacters": ["."], "resolveProvider": false},
         },
         "serverInfo": {
             "name": SERVER_NAME,

@@ -146,7 +146,7 @@ pub(super) fn keyword_before(tokens: &[Token], kind: &TokenKind, before: usize) 
 
 /// End offset of the brace block whose opening `{` is the
 /// first one at or after `from`, matched over real tokens.
-pub(super) fn brace_end(tokens: &[Token], from: usize) -> Option<usize> {
+pub(crate) fn brace_end(tokens: &[Token], from: usize) -> Option<usize> {
     let mut depth = 0usize;
     for token in tokens {
         if token.span.offset < from && depth == 0 {

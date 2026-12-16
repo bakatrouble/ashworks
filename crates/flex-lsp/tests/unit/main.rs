@@ -9,6 +9,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod completion;
 mod diagnostics_sync;
 mod document_symbol;
 mod framing;
