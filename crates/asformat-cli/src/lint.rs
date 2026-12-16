@@ -396,8 +396,10 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
         comments,
         opts,
         &suppressions,
-        &mut out,
-        None,
+        lint_ast::LintSinks {
+            out: &mut out,
+            semi: None,
+        },
     );
     out.sort_by(|a, b| {
         a.offset

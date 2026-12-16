@@ -57,6 +57,13 @@ impl Ctx {
     }
 }
 
+/// Diagnostic + formatter semicolon-site output sinks for
+/// one `lint_ast` walk (FU16 sinks are `None` on lint path).
+pub(crate) struct LintSinks<'a> {
+    pub out: &'a mut Vec<Diagnostic>,
+    pub semi: Option<(&'a mut Vec<usize>, &'a mut Vec<usize>)>,
+}
+
 /// Walk a parsed program, appending findings from the enabled
 /// AST-shape rules.
 pub(crate) fn lint_ast(
@@ -66,13 +73,13 @@ pub(crate) fn lint_ast(
     comments: Vec<crate::lint_comments::CommentInfo>,
     opts: &LintOptions,
     suppressions: &Suppressions,
-    out: &mut Vec<Diagnostic>,
-    semi_sinks: Option<(&mut Vec<usize>, &mut Vec<usize>)>,
+    sinks: LintSinks<'_>,
 ) {
+    let LintSinks { out, semi } = sinks;
     // Package/import hooks run before the walker borrows `out`.
     lint_naming::check_package_head(program, toks, opts, out, suppressions);
     let (brace_match, empty_braces) = brace_pairs(toks);
-    let (semi_missing, semi_explicit) = match semi_sinks {
+    let (semi_missing, semi_explicit) = match semi {
         Some((missing, explicit)) => (Some(missing), Some(explicit)),
         None => (None, None),
     };
@@ -149,20 +156,13 @@ pub(crate) struct AstLinter<'a> {
     pub(crate) opts: &'a LintOptions,
     pub(crate) suppressions: &'a Suppressions,
     pub(crate) out: &'a mut Vec<Diagnostic>,
-    /// Directly inside a class body (field-name scope test).
-    pub(crate) in_class: bool,
-    /// Lexically enclosing class name (constructor detection).
-    pub(crate) class_name: Option<String>,
-    /// Direct member variables of the enclosing class.
-    pub(crate) class_fields: Vec<String>,
-    /// Nearest enclosing constructor name, if any.
-    pub(crate) ctor_name: Option<String>,
-    /// Enclosing-function depth (0 = top/class level).
-    pub(crate) function_depth: usize,
-    /// Current package name (`Some("")`/None at top level).
-    pub(crate) package_name: Option<String>,
-    /// Extracted comments (missing-asdoc attachment tests).
-    pub(crate) comments: Vec<crate::lint_comments::CommentInfo>,
+    pub(crate) in_class: bool,               // directly inside a class body
+    pub(crate) class_name: Option<String>,   // enclosing class (ctor detection)
+    pub(crate) class_fields: Vec<String>,    // direct members (shadows-field)
+    pub(crate) ctor_name: Option<String>,    // enclosing constructor, if any
+    pub(crate) function_depth: usize,        // 0 = top/class level
+    pub(crate) package_name: Option<String>, // `Some("")`/None at top level
+    pub(crate) comments: Vec<crate::lint_comments::CommentInfo>, // asdoc attachment
     /// RBrace offset -> LBrace span.
     pub(crate) brace_match: HashMap<usize, Span>,
     /// Token-adjacent empty brace pairs in source order.

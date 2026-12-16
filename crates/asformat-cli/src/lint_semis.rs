@@ -344,8 +344,10 @@ pub(crate) fn semicolon_sites(
         comments,
         &opts,
         &suppressions,
-        &mut scratch,
-        Some((&mut missing, &mut explicit)),
+        crate::lint_ast::LintSinks {
+            out: &mut scratch,
+            semi: Some((&mut missing, &mut explicit)),
+        },
     );
     (missing, explicit)
 }
