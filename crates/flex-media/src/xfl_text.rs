@@ -178,6 +178,16 @@ impl<'a> Lowerer<'a> {
         font_id: u16,
         initial: &'a str,
     ) -> Option<u16> {
+        // Field attrs (FFDec classic export vocabulary):
+        // malformed maxCharacters gates before allocation.
+        let max_length = match data.raw_attrs.get("maxCharacters") {
+            None => None,
+            Some(raw) => Some(raw.trim().parse::<u16>().ok()?),
+        };
+        let variable_name = data
+            .raw_attrs
+            .get("variableName")
+            .map_or("", String::as_str);
         let id = self.alloc()?;
         let height = match (run.size, run.bitmap_size) {
             (Some(size), _) => swf::Twips::new((size * 20.0).round() as i32),
@@ -227,9 +237,9 @@ impl<'a> Lowerer<'a> {
             .with_font_id(font_id, height)
             .with_color(Some(color))
             .with_layout(Some(layout))
-            .with_variable_name(swf::SwfStr::from_utf8_str(""))
+            .with_variable_name(swf::SwfStr::from_utf8_str(variable_name))
             .with_initial_text(Some(swf::SwfStr::from_utf8_str(initial)))
-            .with_max_length(None)
+            .with_max_length(max_length)
             .with_is_read_only(true)
             .with_is_selectable(!not_selectable)
             .with_is_multiline(multiline)

@@ -145,10 +145,28 @@ fn convert_paragraph(
     Some(runs)
 }
 
-pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
-    if attr(node, "variableName").is_some_and(|v| !v.is_empty()) {
-        return None;
+/// Field mapping for the converted payload: dynamic
+/// policies (readSelect/readWrite) convert over the
+/// same cascade runs; multiline carries as classic
+/// `lineType`, maxChars as classic `maxCharacters`
+/// (classic dynamic equivalents, FFDec export
+/// vocabulary); variableName rides the node raw attrs.
+/// readOnly (incl. absent = XSD default) stays static.
+fn field_attrs(node: Node, object: Node) -> (bool, RawAttrs) {
+    let dynamic = matches!(attr(object, "editPolicy"), Some("readSelect" | "readWrite"));
+    let mut raw = raw_attrs(node);
+    if dynamic && attr(object, "multiline") == Some("true") {
+        raw.insert("lineType".to_string(), "multiline".to_string());
     }
+    if let Some(max) = attr(object, "maxChars") {
+        raw.insert("maxCharacters".to_string(), max.trim().to_string());
+    }
+    (dynamic, raw)
+}
+
+pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
+    // variableName (DOMTLFText node attr) carries through
+    // raw_attrs to the classic field attr (see below).
     let fonts: HashSet<String> = {
         let mut set = HashSet::new();
         if let Some(fonts_node) = child(node, "tlfFonts") {
@@ -217,11 +235,12 @@ pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
     if runs.is_empty() {
         return None;
     }
+    let (dynamic, raw) = field_attrs(node, object);
     Some(TextData {
-        dynamic: false,
+        dynamic,
         width: (right - left) as f64 / 20.0,
         height: (bottom - top) as f64 / 20.0,
         runs,
-        raw_attrs: raw_attrs(node),
+        raw_attrs: raw,
     })
 }

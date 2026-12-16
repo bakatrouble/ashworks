@@ -11,6 +11,7 @@ mod morph_hints;
 mod publish_settings;
 mod stored_morph;
 mod text_run;
+mod tlf_dynamic;
 mod xfl;
 mod xfl_blend;
 mod xfl_component;

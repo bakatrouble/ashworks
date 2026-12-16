@@ -121,3 +121,120 @@ fn multi_run_library_unbold_emits_both_variants() {
     assert!(html.contains("<b>5</b></font>"), "{html}");
     assert!(html.contains(">7</font>"), "{html}");
 }
+
+fn tlf_parsed_element(
+    name: &str,
+    node_attrs: &str,
+    object_attrs: &str,
+) -> flex_xfl::TimelineElement {
+    let dir = std::env::temp_dir().join(format!("flex-media-tlf-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let doc = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
+ <timelines><DOMTimeline name="Main"><layers>
+  <DOMLayer name="L"><frames><DOMFrame index="0"><elements>
+   <DOMTLFText left="0" top="0" right="800" bottom="400" {node_attrs}>
+    <tlfFonts><TLFFont platformName="_sans" psName="_sans"/></tlfFonts>
+    <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="_sans" fontSize="12"><p><span>Hi</span></p></TextFlow></tlfTextObject></markup>
+   </DOMTLFText>
+  </elements></DOMFrame></frames></DOMLayer>
+ </layers></DOMTimeline></timelines>
+</DOMDocument>"#
+    );
+    std::fs::write(dir.join("DOMDocument.xml"), doc).unwrap();
+    let pkg = flex_xfl::XflPackage::open(&dir).unwrap();
+    let parsed = pkg.parse_document().unwrap();
+    let element = parsed.timelines[0].layers[0].frames[0].elements[0].clone();
+    let _ = std::fs::remove_dir_all(&dir);
+    element
+}
+
+fn edit_flags(edit: &swf::EditText<'_>) -> (bool, bool, bool, bool, Vec<u8>, Option<u16>) {
+    (
+        edit.is_multiline(),
+        edit.is_word_wrap(),
+        edit.is_read_only(),
+        edit.is_selectable(),
+        edit.variable_name().as_bytes().to_vec(),
+        edit.max_length(),
+    )
+}
+
+#[test]
+fn classic_dynamic_variable_name_and_max_length_carry() {
+    // FFDec classic export writes variableName/maxCharacters
+    // from the SWF tag; the publish inverse carries them.
+    let mut element = text_element(true, "Hi", "_sans", 40.0, 20.0);
+    element
+        .text
+        .as_mut()
+        .unwrap()
+        .raw_attrs
+        .insert("variableName".to_string(), "myVar".to_string());
+    element
+        .text
+        .as_mut()
+        .unwrap()
+        .raw_attrs
+        .insert("maxCharacters".to_string(), "7".to_string());
+    let symbol = symbol_with_text("DynVar", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let edit = super::xfl_text::edit_text(&lowerer);
+    assert_eq!(edit.variable_name().as_bytes(), b"myVar");
+    assert_eq!(edit.max_length(), Some(7));
+
+    // Malformed maxCharacters gates loudly.
+    let mut element = text_element(true, "Hi", "_sans", 40.0, 20.0);
+    element
+        .text
+        .as_mut()
+        .unwrap()
+        .raw_attrs
+        .insert("maxCharacters".to_string(), "abc".to_string());
+    let symbol = symbol_with_text("DynVarBad", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+}
+
+#[test]
+fn tlf_readwrite_flags_match_classic_dynamic() {
+    // TLF readWrite+multiline+variableName+maxChars lowers
+    // to the identical flag tuple as the classic dynamic
+    // equivalent (DOMDynamicText lineType/variableName/
+    // maxCharacters) — TLF knob mapping is identity.
+    let tlf_element = tlf_parsed_element(
+        "dyn-rw",
+        r#"variableName="myVar""#,
+        r#"type="Point" editPolicy="readWrite" multiline="true" maxChars="7""#,
+    );
+    assert!(tlf_element.text.as_ref().unwrap().dynamic);
+    let symbol = symbol_with_text("TlfRw", tlf_element);
+    let symbols = vec![symbol];
+    let mut tlf_lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        tlf_lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "TLF readWrite lowers"
+    );
+    let tlf_flags = edit_flags(&super::xfl_text::edit_text(&tlf_lowerer));
+
+    let mut classic = text_element(true, "Hi", "_sans", 40.0, 20.0);
+    let raw = &mut classic.text.as_mut().unwrap().raw_attrs;
+    raw.remove("isSelectable");
+    raw.insert("variableName".to_string(), "myVar".to_string());
+    raw.insert("maxCharacters".to_string(), "7".to_string());
+    let symbol = symbol_with_text("ClassicDyn", classic);
+    let symbols = vec![symbol];
+    let mut classic_lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(classic_lowerer.symbol_sprite(&symbols[0]).is_some());
+    let classic_flags = edit_flags(&super::xfl_text::edit_text(&classic_lowerer));
+    assert_eq!(tlf_flags, classic_flags);
+    assert_eq!(
+        tlf_flags,
+        (true, true, true, true, b"myVar".to_vec(), Some(7))
+    );
+}

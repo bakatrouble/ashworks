@@ -213,14 +213,29 @@ pub(crate) fn object_gates(obj: Node) -> Option<()> {
         }
     }
     if !matches!(attr(obj, "type"), None | Some("Point" | "Paragraph"))
-        || !matches!(attr(obj, "editPolicy"), None | Some("readOnly"))
+        || !matches!(
+            attr(obj, "editPolicy"),
+            None | Some("readOnly" | "readSelect" | "readWrite")
+        )
     {
         return None;
     }
-    // multiline=true is field semantics on Point objects;
-    // Paragraph-type readOnly multiline is static text.
-    if (attr(obj, "multiline") == Some("true") && attr(obj, "type") != Some("Paragraph"))
-        || attr(obj, "maxChars").is_some()
+    // Dynamic policies (readSelect/readWrite, SDK
+    // `EditingMode`) convert to dynamic fields, where
+    // multiline is field semantics on any container
+    // type. On the static path, multiline=true lands
+    // only as Paragraph static multiline (Point static
+    // multiline gates, as before).
+    let dynamic = matches!(attr(obj, "editPolicy"), Some("readSelect" | "readWrite"));
+    if attr(obj, "multiline") == Some("true") && !dynamic && attr(obj, "type") != Some("Paragraph")
+    {
+        return None;
+    }
+    // maxChars (xs:nonNegativeInteger) carries to the
+    // classic maxCharacters field attr; malformed or
+    // out-of-u16-range values gate here.
+    if let Some(v) = attr(obj, "maxChars")
+        && v.trim().parse::<u16>().is_err()
     {
         return None;
     }

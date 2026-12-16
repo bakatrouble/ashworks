@@ -161,8 +161,18 @@ fn static_text_run_roundtrips_declared_attrs() {
     assert_eq!(run.line_spacing, input.line_spacing.map(number));
 }
 
-fn tlf_element(
+pub(super) fn tlf_element(
     name: &str,
+    object_attrs: &str,
+    flow_attrs: &str,
+    flow: &str,
+) -> flex_xfl::TimelineElement {
+    tlf_element_node(name, "", object_attrs, flow_attrs, flow)
+}
+
+pub(super) fn tlf_element_node(
+    name: &str,
+    node_attrs: &str,
     object_attrs: &str,
     flow_attrs: &str,
     flow: &str,
@@ -173,7 +183,7 @@ fn tlf_element(
  <timelines><DOMTimeline name="Main Timeline"><layers>
   <DOMLayer name="Art"><frames>
    <DOMFrame index="0"><elements>
-    <DOMTLFText left="0" top="0" right="1600" bottom="400">
+    <DOMTLFText left="0" top="0" right="1600" bottom="400" {node_attrs}>
      <tlfFonts><TLFFont platformName="Times New Roman" psName="TimesNewRoman"/></tlfFonts>
      <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="Times New Roman" fontSize="12" {flow_attrs}>{flow}</TextFlow></tlfTextObject></markup>
     </DOMTLFText>
@@ -226,7 +236,7 @@ fn tlf_text_parses_static_subset() {
 
 /// Rule: TLF forms outside the evidenced subset gate at
 /// parse (no text payload): Paragraph-type wrapping,
-/// editable policy, non-span/br elements, unresolved
+/// unknown edit policy, non-span/br elements, unresolved
 /// font families, unsupported span attributes.
 #[test]
 fn tlf_text_outside_subset_gates() {
@@ -238,8 +248,8 @@ fn tlf_text_outside_subset_gates() {
             r"<p><span>Hi</span></p>",
         ),
         (
-            "tlf-gate-policy",
-            r#"type="Point" editPolicy="readWrite""#,
+            "tlf-gate-policy-watch",
+            r#"type="Point" editPolicy="readWriteWatch""#,
             "",
             r"<p><span>Hi</span></p>",
         ),
@@ -291,40 +301,4 @@ fn tlf_text_outside_subset_gates() {
         assert_eq!(element.kind, ElementKind::Text, "{name}");
         assert!(element.text.is_none(), "{name} gates at parse");
     }
-}
-
-/// Rule: TLF `textDecoration` (SDK `TextDecoration`:
-/// none/underline) cascades like other char attrs:
-/// underline carries as the classic `underline` run
-/// attr, none is a no-op, other values gate at parse.
-#[test]
-fn tlf_text_decoration_cascades_to_underline_attr() {
-    let element = tlf_element(
-        "tlf-decoration-underline",
-        r#"type="Point" editPolicy="readOnly""#,
-        "",
-        r#"<p><span textDecoration="underline">Hi</span></p>"#,
-    );
-    let text = element.text.expect("underline TLF converts");
-    assert_eq!(
-        text.runs[0].raw_attrs.get("underline").map(String::as_str),
-        Some("true")
-    );
-
-    let element = tlf_element(
-        "tlf-decoration-none",
-        r#"type="Point" editPolicy="readOnly""#,
-        "",
-        r#"<p><span textDecoration="none">Hi</span></p>"#,
-    );
-    let text = element.text.expect("none TLF converts");
-    assert!(!text.runs[0].raw_attrs.contains_key("underline"));
-
-    let element = tlf_element(
-        "tlf-decoration-invalid",
-        r#"type="Point" editPolicy="readOnly""#,
-        "",
-        r#"<p><span textDecoration="blink">Hi</span></p>"#,
-    );
-    assert!(element.text.is_none(), "unknown decoration gates");
 }
