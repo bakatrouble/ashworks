@@ -1,14 +1,13 @@
-//! Classic motion-tween lowering (`tweenType="motion"` spans on
-//! symbol instances): intermediate frames interpolate the
-//! decomposed matrix (tx, ty, sx, sy, rotation) and color
-//! channels between the span keyframes under one shared eased
-//! progress `p = t - (acceleration/100)*t*(1-t)`, rotation on
-//! the shortest path. The model is pinned by FFDec's
-//! `ClassicTweenDetector` (verified against Flash-published
-//! SWFs; XFL `acceleration` has the opposite sign to SWF ease).
-//! Modern `motion object` spans, classic/shape tweens,
-//! non-symbol elements, reflection/skew keyframes and identity
-//! or placement-attr changes across a span gate loudly.
+//! Tween lowering: `tweenType="motion"` spans on symbol
+//! instances interpolate decomposed matrix/color channels;
+//! `shape`/`classic` spans on shapes/groups morph identical-
+//! structure outlines point-wise (Flash bakes per-frame shapes;
+//! FFDec `MorphShapeTween` requires equal curve counts/kinds).
+//! Both share eased progress `p = t - (acceleration/100)*t*(1-t)`
+//! (FFDec `ClassicTweenDetector`: XFL acceleration negates SWF
+//! ease). Modern `motion object` spans, mismatched structures,
+//! hints, reflection/skew symbol keys and identity changes
+//! across a span gate loudly.
 #![allow(
     clippy::cast_precision_loss,
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
@@ -61,7 +60,7 @@ fn same(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-12
 }
 
-fn lerp(start: f64, end: f64, p: f64) -> f64 {
+pub(crate) fn lerp(start: f64, end: f64, p: f64) -> f64 {
     start + (end - start) * p
 }
 
@@ -154,7 +153,8 @@ pub(crate) fn tween_interpolation<'x>(
     frame: &Frame,
     frame_index: usize,
 ) -> Option<(&'x Frame, f64)> {
-    if frame.tween_type.as_deref() != Some("motion") || frame_index <= frame.index {
+    let kind = frame.tween_type.as_deref();
+    if !matches!(kind, Some("motion" | "shape" | "classic")) || frame_index <= frame.index {
         return None;
     }
     let end_index = frame.index + frame.duration as usize;
@@ -182,22 +182,28 @@ pub(crate) fn placed_element<'x>(
     }
 }
 
-/// Synthetic element for an intermediate span frame: the start
-/// element with interpolated matrix/color (leaked, like the
-/// dynamic-text initial HTML; bounded by span frames).
+/// Synthetic element for an intermediate span frame (leaked,
+/// like the dynamic-text initial HTML; bounded by span frames):
+/// symbol instances interpolate matrix/color; shapes/groups
+/// morph their outlines point-wise.
 pub(crate) fn interpolated_element(
     start: &TimelineElement,
     end: &TimelineElement,
     progress: f64,
 ) -> Option<&'static TimelineElement> {
-    let mut element = start.clone();
-    element.matrix = Some(interpolate_matrix(
-        &start.matrix.unwrap_or_default(),
-        &end.matrix.unwrap_or_default(),
-        progress,
-    )?);
-    element.color = interpolate_color(start.color.as_ref(), end.color.as_ref(), progress);
-    Some(Box::leak(Box::new(element)))
+    if start.kind == ElementKind::SymbolInstance {
+        let mut element = start.clone();
+        element.matrix = Some(interpolate_matrix(
+            &start.matrix.unwrap_or_default(),
+            &end.matrix.unwrap_or_default(),
+            progress,
+        )?);
+        element.color = interpolate_color(start.color.as_ref(), end.color.as_ref(), progress);
+        return Some(Box::leak(Box::new(element)));
+    }
+    Some(Box::leak(Box::new(crate::xfl_morph::morph_element(
+        start, end, progress,
+    )?)))
 }
 
 fn validate_pair(
@@ -238,23 +244,32 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
     if frame.elements.len() != end.elements.len() {
         return None;
     }
+    let morph = frame.tween_type.as_deref() != Some("motion");
+    if morph && (frame.has_morph_hints || end.has_morph_hints) {
+        return None;
+    }
     let scale_attr = frame.raw_attrs.get("motionTweenScale").map(String::as_str);
     let rotate_attr = frame.raw_attrs.get("motionTweenRotate").map(String::as_str);
     for (start, end_element) in frame.elements.iter().zip(&end.elements) {
-        validate_pair(start, end_element, scale_attr, rotate_attr)?;
+        if morph {
+            crate::xfl_morph::validate_morph_pair(start, end_element)?;
+        } else {
+            validate_pair(start, end_element, scale_attr, rotate_attr)?;
+        }
     }
     Some(())
 }
 
-/// Validate every tween in the flattened layers: `motion` spans
-/// must be well-formed symbol-instance tweens; `none`/absent is
-/// a plain frame; any other authored kind gates.
+/// Validate every tween in the flattened layers: `motion`
+/// spans must be well-formed symbol-instance tweens,
+/// `shape`/`classic` spans well-formed morphs; `none`/absent
+/// is a plain frame; any other authored kind gates.
 pub(crate) fn validate_tweens(layers: &[&Layer]) -> Option<()> {
     for layer in layers {
         for frame in &layer.frames {
             match frame.tween_type.as_deref() {
                 None | Some("none") => {}
-                Some("motion") => validate_span(layer, frame)?,
+                Some("motion" | "shape" | "classic") => validate_span(layer, frame)?,
                 Some(_) => return None,
             }
         }

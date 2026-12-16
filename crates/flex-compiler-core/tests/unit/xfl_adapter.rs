@@ -81,6 +81,7 @@ fn scripted_document() -> flex_xfl::DomDocument {
         label: None,
         script: Some("var breathInv:int = 0;\nstop();".to_string()),
         sound_envelope: vec![],
+        has_morph_hints: false,
         elements: vec![shape_element(Some("stats")), shape_element(None)],
         raw_attrs: std::collections::BTreeMap::new(),
     };
