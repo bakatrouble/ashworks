@@ -111,6 +111,38 @@ fn publish_strict_override(
     }
 }
 
+/// Authored OmitTraceActions override from the publish
+/// profile: outer `None` = already-reported gate; inner
+/// `None` = unauthored (caller keeps today's omission).
+#[allow(
+    clippy::option_option,
+    reason = "outer None = reported gate; inner None = unauthored"
+)]
+fn publish_omit_trace_override(
+    package: &xfl::XflPackage,
+    target: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<Option<bool>> {
+    match package.parse_publish_settings() {
+        Ok(Some(settings)) => {
+            if let Some(omit) = flex_media::publish_omit_trace(&settings) {
+                Some(omit)
+            } else {
+                let _ = writeln!(
+                    stderr,
+                    "{target}: Error: unsupported publish header settings"
+                );
+                None
+            }
+        }
+        Ok(None) => Some(None),
+        Err(_) => {
+            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+            None
+        }
+    }
+}
+
 /// Open an XFL package, lower its document and hand the symbol/document
 /// registration records plus staged `DefineSprite` defs to the timeline
 /// consumer. The document ABC becomes the single app frame's primary ABC;
@@ -134,6 +166,14 @@ pub(crate) fn compile_xfl_target(
     let Some(strict_override) = publish_strict_override(&package, target, stderr) else {
         return ExitCode::from(1);
     };
+    // OmitTraceActions from the publish profile: authored
+    // true enables the proven-global trace strip in timeline
+    // generation (malformed authored text gates loudly here
+    // as in tag lowering); absent/false leave today's
+    // emission untouched.
+    let Some(omit_trace_override) = publish_omit_trace_override(&package, target, stderr) else {
+        return ExitCode::from(1);
+    };
     let mut opts = EmitOptions {
         debug: request.config.compiler.debug.value,
         // `MetaDataEvaluator(debug, !optimize)` (`As3Compiler.java:678-679`).
@@ -149,6 +189,10 @@ pub(crate) fn compile_xfl_target(
     };
     if let Some(strict) = strict_override {
         opts.strict = strict;
+    }
+    if omit_trace_override == Some(true) {
+        opts.omit_trace_statements = true;
+        opts.omit_trace_authored = true;
     }
     let Some((mut tags, classes)) = xfl::lower_document(&document, &symbols, &package, &opts, None)
     else {

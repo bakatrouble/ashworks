@@ -68,8 +68,8 @@ pub struct PublishFlashProps {
     /// JPEG publish quality (0..=100); invalid authored text
     /// stays `None` here (the raw map keeps it; lowering gates).
     pub quality: Option<u8>,
-    /// `<OmitTraceActions>1</OmitTraceActions>`.
-    pub omit_trace_actions: bool,
+    /// `<OmitTraceActions>` (adapter-owned downstream).
+    pub omit_trace_actions: Option<bool>,
     /// `<OverrideSounds>1</OverrideSounds>`.
     pub override_sounds: bool,
     /// `<CompressMovie>` (header-owned downstream).
@@ -128,7 +128,7 @@ fn parse_flash(section: Node) -> PublishFlashProps {
     let raw = value_map(section);
     PublishFlashProps {
         quality: quality_value(&raw),
-        omit_trace_actions: bool_value(&raw, "OmitTraceActions") == Some(true),
+        omit_trace_actions: bool_value(&raw, "OmitTraceActions"),
         override_sounds: bool_value(&raw, "OverrideSounds") == Some(true),
         compress_movie: bool_value(&raw, "CompressMovie"),
         compression_type: bool_value(&raw, "CompressionType"),

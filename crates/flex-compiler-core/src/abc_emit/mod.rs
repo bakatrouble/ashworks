@@ -110,6 +110,13 @@ pub struct EmitOptions {
     /// 1444-1457`, default true): combined with `debug` at emission
     /// (`SymbolTable.java:230`: `omitTrace = !debug && omitTraceStatements`).
     pub omit_trace_statements: bool,
+    /// XFL publish `OmitTraceActions=1` authored (timeline
+    /// generation only): strip bare statement `trace(...)`
+    /// calls only where no same-named binding can shadow the
+    /// global builtin (see `trace_omit`); emission then runs
+    /// with the name-based omission off so preserved calls
+    /// survive. Unauthored compiles keep today's behavior.
+    pub omit_trace_authored: bool,
 }
 
 impl Default for EmitOptions {
@@ -131,6 +138,7 @@ impl Default for EmitOptions {
             emit_source_name: None,
             embed_css_asset: false,
             omit_trace_statements: true,
+            omit_trace_authored: false,
         }
     }
 }
@@ -267,6 +275,8 @@ mod candidates;
 pub mod chains;
 mod document_timeline;
 pub mod timeline;
+mod trace_blocks;
+mod trace_omit;
 
 pub use candidates::order_player_versions;
 pub use chains::{

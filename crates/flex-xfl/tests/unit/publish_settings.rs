@@ -79,7 +79,7 @@ fn publish_settings_parse_typed_and_raw() {
 
 fn assert_default_flash(flash: &flex_xfl::PublishFlashProps) {
     assert_eq!(flash.quality, Some(65));
-    assert!(!flash.omit_trace_actions);
+    assert_eq!(flash.omit_trace_actions, Some(false));
     assert!(!flash.override_sounds);
     assert_eq!(flash.compress_movie, Some(true));
     assert_eq!(flash.compression_type, Some(false));

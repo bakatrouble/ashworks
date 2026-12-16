@@ -38,17 +38,18 @@ pub fn emit_document_timeline_class(
     ordered.sort_by_key(|frame| frame.frame_index);
     let imports = collect_imports(&ordered)?;
     let (members, frame_bodies) = collect_document_members(&ordered)?;
-    let program = build_document_program(
+    let mut program = build_document_program(
         document_package,
         &imports,
         instance_slots,
         &members,
         &frame_bodies,
     );
+    let effective = super::trace_omit::prepare_timeline_program(&mut program, opts);
     super::emit_program_abc_with_placeholders_opts(
         &program,
         std::collections::HashSet::new(),
-        opts,
+        &effective,
         Some("MainTimeline"),
         &std::sync::Arc::default(),
     )

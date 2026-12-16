@@ -41,11 +41,12 @@ pub fn emit_timeline_class(
     ordered.sort_by_key(|frame| frame.frame_index);
     let imports = collect_imports(&ordered)?;
     let (functions, frame_bodies) = collect_functions_and_bodies(&ordered)?;
-    let program = build_program(class_name, &imports, &functions, &frame_bodies);
+    let mut program = build_program(class_name, &imports, &functions, &frame_bodies);
+    let effective = super::trace_omit::prepare_timeline_program(&mut program, opts);
     super::emit_program_abc_with_placeholders_opts(
         &program,
         std::collections::HashSet::new(),
-        opts,
+        &effective,
         Some(class_name),
         &std::sync::Arc::default(),
     )

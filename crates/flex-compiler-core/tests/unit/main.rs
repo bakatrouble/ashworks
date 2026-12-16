@@ -131,6 +131,7 @@ mod tickets;
 mod tickets_catalog;
 mod tickets_graph;
 mod timeline;
+mod timeline_omit_trace;
 mod transitive_wildcard;
 mod watcher_dep;
 mod watcher_identity;

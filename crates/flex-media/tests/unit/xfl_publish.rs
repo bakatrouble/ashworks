@@ -5,11 +5,12 @@
 //! Publish-settings lowering tests (FLEX-64 follow-up 14):
 //! the active profile's JPEG `Quality` becomes the default for
 //! bitmaps without a per-item quality; authored settings whose
-//! byte effect has no owner here (`OmitTraceActions`,
-//! `OverrideSounds`, SWF format disabled, invalid Quality)
-//! gate the document loudly. Header-owned settings
-//! (compression/version) are parsed/preserved upstream and do
-//! not gate here (documented in `xfl_bitmap`).
+//! byte effect has no owner here (`OverrideSounds`, SWF
+//! format disabled, invalid Quality) gate the document
+//! loudly. Header-owned settings (compression/version) are
+//! parsed/preserved upstream and do not gate here (documented
+//! in `xfl_bitmap`); `OmitTraceActions` is owned by timeline
+//! ABC generation downstream (see `omit_trace` dispositions).
 
 use super::xfl::{frame_with, instance_element, layer_with, timeline_with};
 use flex_xfl::{Matrix2d, MediaItem, MediaKind};
@@ -103,11 +104,6 @@ fn publish_quality_is_the_default_jpeg_quality() {
 
 #[test]
 fn unownable_publish_settings_gate_the_document() {
-    let omit_trace = {
-        let mut flash = flash_props(Some(80));
-        flash.omit_trace_actions = true;
-        settings_with(flash)
-    };
     let override_sounds = {
         let mut flash = flash_props(Some(80));
         flash.override_sounds = true;
@@ -125,7 +121,7 @@ fn unownable_publish_settings_gate_the_document() {
         flash_enabled: Some(false),
         raw: BTreeMap::new(),
     });
-    for settings in [omit_trace, override_sounds, invalid_quality, swf_disabled] {
+    for settings in [override_sounds, invalid_quality, swf_disabled] {
         assert!(lower_with(Some(settings)).is_none());
     }
     // Header-owned settings parse/preserve upstream and do not
@@ -221,6 +217,40 @@ fn as3_strict_and_optimize_dispositions() {
     let mut opt_off = flash_props(Some(80));
     opt_off.as3_optimize = Some(false);
     assert!(lower_with(Some(settings_with(opt_off))).is_some());
+}
+
+#[test]
+fn omit_trace_actions_dispositions() {
+    // Authored true is owned downstream by timeline ABC
+    // generation (proven-global statement trace calls are
+    // stripped there); tag lowering no longer gates it.
+    let mut on = flash_props(Some(80));
+    on.omit_trace_actions = Some(true);
+    assert_eq!(
+        flex_media::publish_omit_trace(&settings_with(on.clone())),
+        Some(Some(true))
+    );
+    assert!(lower_with(Some(settings_with(on))).is_some());
+    // Authored false lowers (today's behavior untouched).
+    let mut off = flash_props(Some(80));
+    off.omit_trace_actions = Some(false);
+    assert_eq!(
+        flex_media::publish_omit_trace(&settings_with(off.clone())),
+        Some(Some(false))
+    );
+    assert!(lower_with(Some(settings_with(off))).is_some());
+    // Absent derives unauthored (outer Some, inner None).
+    assert_eq!(
+        flex_media::publish_omit_trace(&settings_with(flash_props(Some(80)))),
+        Some(None)
+    );
+    // Malformed authored text gates in derivation and in
+    // document lowering alike (never silently dropped).
+    let mut bad = flash_props(Some(80));
+    bad.raw
+        .insert("OmitTraceActions".to_string(), "banana".to_string());
+    assert!(flex_media::publish_omit_trace(&settings_with(bad.clone())).is_none());
+    assert!(lower_with(Some(settings_with(bad))).is_none());
 }
 
 #[test]

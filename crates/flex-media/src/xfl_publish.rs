@@ -67,6 +67,33 @@ pub fn publish_as3_strict(settings: &flex_xfl::PublishSettings) -> Option<Option
     }
 }
 
+/// Omit-trace derivation (outer `None` gates a malformed
+/// authored value; inner `None` = unauthored, caller keeps
+/// its current omission behavior).
+#[allow(
+    clippy::option_option,
+    reason = "outer None gates malformed; inner None = unauthored"
+)]
+fn omit_trace_of(flash: &flex_xfl::PublishFlashProps) -> Option<Option<bool>> {
+    if flash.omit_trace_actions.is_none() && flash.raw.contains_key("OmitTraceActions") {
+        return None;
+    }
+    Some(flash.omit_trace_actions)
+}
+
+/// Derive the authored omit-trace flag from the active
+/// profile. `None` gates (malformed authored text). The
+/// downstream timeline generator owns stripping proven-
+/// global statement `trace(...)` calls; this derivation
+/// only forwards the authored choice.
+#[must_use]
+pub fn publish_omit_trace(settings: &flex_xfl::PublishSettings) -> Option<Option<bool>> {
+    match settings.active().and_then(|p| p.flash.as_ref()) {
+        Some(flash) => omit_trace_of(flash),
+        None => Some(None),
+    }
+}
+
 /// Derive header options from the active publish profile;
 /// `None` gates (see `flash_header_options`). No active
 /// profile or flash section yields untouched defaults.
@@ -97,9 +124,13 @@ impl Lowerer<'_> {
     }
 
     /// Publish-profile gates: an authored SWF-disabled format,
-    /// trace omission, sound override, or invalid Quality
-    /// would change output bytes with no lowering owner here,
-    /// so the document gates loudly instead of ignoring them.
+    /// sound override, or invalid Quality would change output
+    /// bytes with no lowering owner here, so the document
+    /// gates loudly instead of ignoring them. Trace omission
+    /// has a downstream owner (timeline ABC generation strips
+    /// proven-global statement `trace(...)` calls), so authored
+    /// `OmitTraceActions=1` does not gate here; malformed
+    /// authored text still gates.
     pub(crate) fn publish_gate(&self) -> Option<()> {
         let Some(active) = self.publish_settings.as_ref().and_then(|s| s.active()) else {
             return Some(());
@@ -112,9 +143,14 @@ impl Lowerer<'_> {
             return None;
         }
         if let Some(flash) = &active.flash {
-            if flash.omit_trace_actions || flash.override_sounds {
+            if flash.override_sounds {
                 return None;
             }
+            // OmitTraceActions malformed text gates (the
+            // adapter derivation refuses it too); authored
+            // values are owned downstream by timeline ABC
+            // generation (see `publish_omit_trace`).
+            omit_trace_of(flash)?;
             if flash.quality.is_none() && flash.raw.contains_key("Quality") {
                 return None;
             }
