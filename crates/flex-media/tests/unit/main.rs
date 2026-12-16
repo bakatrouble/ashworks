@@ -16,6 +16,7 @@ mod fxg_emit;
 mod fxg_private;
 mod fxg_probe;
 mod fxg_text;
+mod fxg_text_img;
 mod fxg_values;
 mod image;
 mod java_hash;

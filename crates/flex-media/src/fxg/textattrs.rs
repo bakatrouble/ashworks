@@ -18,6 +18,7 @@ pub(crate) enum VarKind {
     Tab,
     Tcy,
     TextLayoutFormat,
+    Img,
 }
 
 impl VarKind {
@@ -77,6 +78,7 @@ impl VarKind {
                 true,
             ),
             VarKind::TextLayoutFormat => ("TextLayoutFormat", "tlfElement", None, None, true),
+            VarKind::Img => ("InlineGraphicElement", "imgElement", None, None, true),
         }
     }
 }
@@ -186,6 +188,13 @@ pub(crate) fn classify_attr(kind: VarKind, attr: &str) -> AttrAction {
             _ if in_any(attr, &[LEAF_FORMAT, PARAGRAPH_FORMAT, BLOCK_FORMAT]) => {
                 AttrAction::DirectQuoted
             }
+            _ => AttrAction::Skip,
+        },
+        VarKind::Img => match attr {
+            // Reference-probed: InlineGraphicElement width/height
+            // assign quoted (even percent forms); source is
+            // consumed by the embed hack in `generate_attributes`.
+            "width" | "height" | "id" => AttrAction::DirectQuoted,
             _ => AttrAction::Skip,
         },
         VarKind::TextLayoutFormat => match attr {

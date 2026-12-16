@@ -13,6 +13,14 @@ use std::collections::HashMap;
 #[derive(Debug, Default)]
 struct Vars {
     counts: HashMap<VarKind, usize>,
+    /// `[Embed]` class-var counter (Java draws
+    /// `createUniqueName("img")`; the port's deterministic
+    /// phase-out uses `img0`, `img1`, … per wrapper class).
+    img_embeds: usize,
+    /// Class-scope buffer for `[Embed]` vars (Java
+    /// `SourceContext.classBuffer`, spliced after `createText()`
+    /// at `FlexFXG2SWFTranscoder.java:636-637`).
+    class_buf: String,
 }
 
 struct VarInfo {
@@ -49,11 +57,44 @@ impl Vars {
     }
 }
 
+/// Java `parseSource` (`FXG2SWFTranscoder.java:1494-1518`):
+/// trim, unwrap an `@Embed('…')` form. The Java resolver step
+/// (relative → absolute via the FXG directory) is not ported:
+/// the port keeps the parsed relative path, which the ASC
+/// embed evaluation resolves against the generated unit's own
+/// directory — the same directory the FXG lived in.
+fn java_trim(s: &str) -> &str {
+    s.trim_matches(|c: char| c <= ' ')
+}
+
+fn parse_source(source: &str) -> String {
+    let trim = java_trim;
+    let s = trim(source);
+    if let Some(rest) = s.strip_prefix("@Embed(") {
+        let s = trim(rest);
+        let s = s.strip_suffix(')').map_or(s, trim);
+        let s = if s.len() >= 2 && s.starts_with('\'') && s.ends_with('\'') {
+            trim(&s[1..s.len() - 1])
+        } else {
+            s
+        };
+        s.to_string()
+    } else {
+        s.to_string()
+    }
+}
+
 /// Attribute emission in document (first-seen) order, deduped like
 /// `Map.put`: first position, last value. Each attribute assigns a
 /// distinct property/style on the generated element, so order has
 /// no semantic effect.
-fn generate_attributes(node: &TextTree, kind: VarKind, info: &VarInfo, buf: &mut String) {
+fn generate_attributes(
+    node: &TextTree,
+    kind: VarKind,
+    info: &VarInfo,
+    vars: &mut Vars,
+    buf: &mut String,
+) {
     let mut keys: Vec<String> = Vec::new();
     let mut values: HashMap<String, String> = HashMap::new();
     for (name, value) in &node.attrs {
@@ -62,7 +103,26 @@ fn generate_attributes(node: &TextTree, kind: VarKind, info: &VarInfo, buf: &mut
         }
         values.insert(name.clone(), value.clone());
     }
+    // Img embed hack (`:988-1018`): a present source becomes an
+    // [Embed] class var plus a source assignment emitted before
+    // the remaining attributes; the source key is consumed.
+    let mut source_consumed = false;
+    if kind == VarKind::Img
+        && let Some(raw) = values.get("source")
+    {
+        let resolved = parse_source(raw).replace('\\', "/");
+        let var = format!("img{}", vars.img_embeds);
+        vars.img_embeds += 1;
+        vars.class_buf.push_str(&format!(
+            "\n    [Embed(source=\"{resolved}\")]\n    private static var {var}:Class;\n"
+        ));
+        buf.push_str(&format!("        {}.source = {var};\n", info.element_var));
+        source_consumed = true;
+    }
     for name in &keys {
+        if source_consumed && name == "source" {
+            continue;
+        }
         let value = &values[name.as_str()];
         match classify_attr(kind, name) {
             AttrAction::DirectQuoted => {
@@ -96,6 +156,7 @@ fn kind_of(name: &str) -> Option<VarKind> {
         "a" => Some(VarKind::Link),
         "tab" => Some(VarKind::Tab),
         "tcy" => Some(VarKind::Tcy),
+        "img" => Some(VarKind::Img),
         _ => None,
     }
 }
@@ -183,8 +244,8 @@ fn push_text_child(parent_name: &str, info: &VarInfo, text: &str, buf: &mut Stri
 
 /// Java `generateTextVariable` with the caller's `setVar` result
 /// already taken (Java increments exactly once per node).
-/// Returns `None` for the contained gates: `img` embed
-/// generation and unknown or nested-richtext content elements.
+/// Returns `None` for the contained gates: unknown or
+/// nested-richtext content elements.
 fn generate_node(
     node: &TextTree,
     kind: VarKind,
@@ -210,7 +271,7 @@ fn generate_node(
             buf.push_str(&format!("        {content} = [];\r\n"));
         }
     }
-    generate_attributes(node, kind, info, buf);
+    generate_attributes(node, kind, info, vars, buf);
     // Properties before children, except on a RichText node
     // where they generate after the content assignment
     // (`:801-802,919-922`); property elements are not content
@@ -261,9 +322,10 @@ fn generate_node(
     Some(())
 }
 
-/// Java `generateRichText` function buffer (the `createText()`
-/// body), or `None` when a contained gate fires.
-pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<String> {
+/// Java `generateRichText` buffers: the `createText()` function
+/// body plus the class-scope buffer (`[Embed]` vars), or `None`
+/// when a contained gate fires.
+pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<(String, String)> {
     let mut vars = Vars::default();
     let mut buf = String::new();
     let info = vars.set_var(VarKind::RichText);
@@ -278,5 +340,5 @@ pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<String> {
     buf.push_str("                moduleFactory = IFlexModuleFactory(root);\r\n");
     buf.push_str("        };\r\n");
     buf.push_str("        addEventListener(Event.ADDED_TO_STAGE, addHandler);\r\n");
-    Some(buf)
+    Some((buf, std::mem::take(&mut vars.class_buf)))
 }

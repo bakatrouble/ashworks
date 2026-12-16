@@ -347,11 +347,3 @@ fn tlf_leaf_attrs_assign_directly_quoted() {
         wrapper.source
     );
 }
-
-#[test]
-fn img_and_blendmode_roots_gate_generation() {
-    let img_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText><content><p><span><img source=\"a.png\"/></span></p></content></RichText></Graphic>";
-    assert!(fxg_text_wrappers(img_view.as_bytes(), "fxg.views", "xi").is_empty());
-    let blend_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"multiply\"><content><p><span>t</span></p></content></RichText></Graphic>";
-    assert!(fxg_text_wrappers(blend_view.as_bytes(), "fxg.views", "xb").is_empty());
-}

@@ -24,9 +24,10 @@
 //!   `\n` header and `\r\n` body (generated-source shape).
 //!
 //! Contained gates (generation returns no wrapper for the
-//! element): `img` embed class vars, blend/filter/mask
-//! ("advanced graphics") on the text root, and unknown/nested
-//! content elements. The ASC/linker plumbing
+//! element): blend/filter/mask ("advanced graphics") on the
+//! text root, and unknown/nested content elements. Img embeds
+//! generate `[Embed]` class vars (see `super::textgen`). The
+//! ASC/linker plumbing
 //! that compiles wrapper sources and registers their sprites is
 //! outside this module (see `FxgTextWrapper` consumers).
 
@@ -124,7 +125,7 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
     }) {
         return None;
     }
-    let body = generate_rich_text_body(node)?;
+    let (body, class_buf) = generate_rich_text_body(node)?;
     let mut buf = String::with_capacity(4096);
     buf.push_str(&format!("package {package}\n"));
     buf.push_str("{\n\n");
@@ -152,6 +153,9 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
     buf.push_str("    {\n");
     buf.push_str(&body);
     buf.push_str("    }\n");
+    // Class-scope `[Embed]` vars splice here, before the
+    // module-factory override (`FlexFXG2SWFTranscoder.java:636-639`).
+    buf.push_str(&class_buf);
     buf.push_str(&module_factory_override());
     buf.push_str("}\n");
     buf.push_str("}\n");
