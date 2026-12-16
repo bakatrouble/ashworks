@@ -167,6 +167,48 @@ impl SubCompiler for AscAdapter {
         }))
     }
 
+    // Slice 12 rung (a): split prepare/tail, Asc admitted.
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| {
+            self.parse1_prepare_with(item.0, item.1)
+                .map(|program| Some(Box::new(program) as Box<dyn std::any::Any + Send>))
+        })
+    }
+    fn parse1_tail(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &mut crate::SymbolTable,
+        payload: Option<Box<dyn std::any::Any + Send>>,
+    ) -> Result<(), CompileError> {
+        let Some(payload) = payload else {
+            return Err(fail(
+                source,
+                Stage::Parse1,
+                "missing prepared program".to_string(),
+            ));
+        };
+        let program = payload
+            .downcast::<asc_frontend::ast::Program>()
+            .map_err(|_| {
+                fail(
+                    source,
+                    Stage::Parse1,
+                    "invalid prepared program".to_string(),
+                )
+            })?;
+        self.parse1_tail_with(source, unit, symbols, &program);
+        Ok(())
+    }
+
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         // `parse2` in Java re-enters the ASC parser for the second half;
         // the spike re-parses to validate (trees are released between

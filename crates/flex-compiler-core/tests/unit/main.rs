@@ -53,6 +53,7 @@ mod jobs_analyze;
 mod jobs_batch2;
 mod jobs_batch2_parse1;
 mod jobs_batch2_twophase;
+mod jobs_batch2_twophase_a;
 mod jobs_batch2_waves;
 mod jobs_bulk_load;
 mod jobs_config;

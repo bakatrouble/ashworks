@@ -1,10 +1,11 @@
-//! Slice-11 two-phase batch2 `Parse1` (rung b, FLEX-1):
-//! FXG/i18n/SWC catalog-free parse1s prepare in parallel
-//! and replay serially (scoped registration) at jobs=4;
-//! Asc stays serial in batch2 Parse1 (its parse1 reads the
-//! catalog — slice-10 sibling blocker). Identity jobs=1 vs
-//! jobs=4 incl. the slice-7 hazard schedule and the
-//! slice-10 sibling case through the real driver, counting
+//! Slice-11/12 two-phase batch2 `Parse1` (FLEX-1):
+//! catalog-free parse1s prepare in parallel and replay
+//! serially (scoped registration) at jobs=4; since slice
+//! 12 Asc also admits via payload transport (prepare =
+//! catalog-free parse, tail = catalog census), so the
+//! slice-10 sibling case now matches serial under
+//! two-phase. Identity jobs=1 vs jobs=4 incl. the slice-7
+//! hazard schedule through the real driver, counting
 //! proof (prepare fires at jobs=4, never jobs=1), and
 //! first-error-in-target-order determinism.
 
@@ -303,10 +304,13 @@ fn mixed_hazard_and_sibling_batch2_identical() {
         counts.swc.parse1_prep.load(Ordering::SeqCst) >= 1,
         "swc two-phase prepare must fire in the mixed block"
     );
-    assert_eq!(
-        counts.asc.parse1_prep.load(Ordering::SeqCst),
-        0,
-        "Asc must never enter two-phase prepare (rung b)"
+    assert!(
+        counts.asc.parse1_prep.load(Ordering::SeqCst) >= 1,
+        "Asc two-phase prepare must fire since slice 12 (rung a)"
+    );
+    assert!(
+        counts.asc.parse1_payload.load(Ordering::SeqCst) >= 1,
+        "Asc prepare must transport program payloads"
     );
 }
 

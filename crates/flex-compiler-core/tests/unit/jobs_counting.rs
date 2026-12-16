@@ -13,6 +13,7 @@ use flex_compiler_core::{
 pub(crate) struct Counters {
     pub(crate) pre: AtomicUsize,
     pub(crate) parse1_prep: AtomicUsize,
+    pub(crate) parse1_payload: AtomicUsize,
     pub(crate) parse2: AtomicUsize,
     pub(crate) analyze: AtomicUsize,
     pub(crate) post: AtomicUsize,
@@ -52,17 +53,25 @@ impl SubCompiler for Counting {
         i: &mut [(&Source, &mut CompilationUnit)],
         t: &SymbolTable,
         j: usize,
-    ) -> Option<Vec<Result<(), CE>>> {
+    ) -> Option<Vec<Result<Option<Box<dyn std::any::Any + Send>>, CE>>> {
         self.counts.parse1_prep.fetch_add(1, Ordering::SeqCst);
-        self.inner.parse1_prepare_batch(i, t, j)
+        let results = self.inner.parse1_prepare_batch(i, t, j);
+        if let Some(rs) = &results {
+            let payloads = rs.iter().filter(|r| matches!(r, Ok(Some(_)))).count();
+            self.counts
+                .parse1_payload
+                .fetch_add(payloads, Ordering::SeqCst);
+        }
+        results
     }
     fn parse1_tail(
         &self,
         s: &Source,
         u: &mut CompilationUnit,
         t: &mut SymbolTable,
+        payload: Option<Box<dyn std::any::Any + Send>>,
     ) -> Result<(), CE> {
-        self.inner.parse1_tail(s, u, t)
+        self.inner.parse1_tail(s, u, t, payload)
     }
     fn parse2(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
         self.inner.parse2(s, u)

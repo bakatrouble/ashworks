@@ -243,7 +243,7 @@ impl SubCompiler for I18nAdapter {
         items: &mut [(&Source, &mut CompilationUnit)],
         symbols: &crate::SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<(), CompileError>>> {
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
         self.two_phase_parse1_prepare(items, symbols, jobs)
     }
 

@@ -132,6 +132,9 @@ where
     }))
 }
 
+/// One prepared phase-A parse1 result (slice 12): tail payload.
+pub(crate) type Parse1Prepared = Result<Option<Box<dyn std::any::Any + Send>>, CompileError>;
+
 /// Sub-compiler phase contract. Mirrors `flex2.compiler.SubCompiler`
 /// (`preprocess`, `parse1/2`, `analyze1..4`, `generate`, `postprocess`).
 pub trait SubCompiler {
@@ -164,30 +167,29 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Batch2 two-phase `parse1` admission (slice 11):
-    /// phase A reads no symbol-table state, so the driver
-    /// may parallelize it (see `driver/batch2_parallel.rs`).
+    /// Batch2 two-phase `parse1` admission (slice 11): phase A
+    /// reads no symbols, so the driver may parallelize it.
     fn supports_parse1_two_phase(&self) -> bool {
         false
     }
-    /// Phase-A catalog-free parse of grouped units. Must
-    /// not read `symbols`; `None` must not have mutated
-    /// any unit (per-unit serial fallback). Default: none.
+    /// Phase-A catalog-free parse. Must not read `symbols`;
+    /// `None` must not have mutated any unit (serial fallback).
     fn parse1_prepare_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
         _symbols: &SymbolTable,
         _jobs: usize,
-    ) -> Option<Vec<Result<(), CompileError>>> {
+    ) -> Option<Vec<Parse1Prepared>> {
         None
     }
-    /// Phase-B catalog tail, replayed serially against
-    /// the live table before registration. Default: none.
+    /// Phase-B catalog tail vs the live table before
+    /// registration; consumes the payload. Default: none.
     fn parse1_tail(
         &self,
         _source: &Source,
         _unit: &mut CompilationUnit,
         _symbols: &mut SymbolTable,
+        _payload: Option<Box<dyn std::any::Any + Send>>,
     ) -> Result<(), CompileError> {
         Ok(())
     }

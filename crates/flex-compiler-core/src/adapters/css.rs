@@ -1,10 +1,8 @@
 //! `CssCompiler` adapter: real `flex-css` parse plus `StyleModule` emit.
 
 use super::asc_lower::finish_generate_with;
-use super::embed;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use flex_css::CheckLevel;
 
 /// `CssCompiler.preprocess` standard externs: classes the generated
 /// `StyleModule`/`FlexModuleFactory` source references only because they
@@ -140,72 +138,48 @@ impl SubCompiler for CssAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Parse1, message))?;
-        let path = embed::display_path(source);
-        // `@charset` encoding check first (aborts before any other parse,
-        // with no `Error parsing stylesheet` follow-up).
-        if let Some(message) = charset_error(&text, &path) {
-            return Err(embed::css_diagnostics_error(
+        // Slice 12: prepare+tail composition (see css_parse1.rs).
+        let sheet = self.parse1_prepare_with(source, unit)?;
+        self.parse1_tail_with(source, unit, symbols, &sheet)
+    }
+
+    // Slice 12 rung (a): CSS parse1 splits catalog-free
+    // prepare (payload = parsed sheet) from the qualified-
+    // type catalog tail; grouped batch2 Parse1 admits CSS.
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| {
+            self.parse1_prepare_with(item.0, item.1)
+                .map(|sheet| Some(Box::new(sheet) as Box<dyn std::any::Any + Send>))
+        })
+    }
+
+    fn parse1_tail(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &mut crate::SymbolTable,
+        payload: Option<Box<dyn std::any::Any + Send>>,
+    ) -> Result<(), CompileError> {
+        let Some(payload) = payload else {
+            return Err(fail(
                 source,
-                &[super::report::pathless_error(&message)],
-                1,
+                Stage::Parse1,
+                "missing prepared sheet".to_string(),
             ));
-        }
-        let check = flex_css::check_stylesheet(&text, false, 0, &file_stem(&source.name));
-        let lines: Vec<&str> = text.lines().collect();
-        // File-order blocks; the abort path prints warnings too (reference
-        // interleaves them with errors), the success path keeps warnings
-        // as unit diagnostics.
-        let mut ordered: Vec<String> = Vec::new();
-        let mut errors = 0usize;
-        for diag in &check.diags {
-            if diag.level == CheckLevel::Error {
-                errors += 1;
-            }
-            ordered.push(if diag.sac {
-                embed::css_error_block(&path, &lines, diag)
-            } else {
-                embed::generic_block(&path, &lines, diag)
-            });
-        }
-        if check.parse_error {
-            errors += 1;
-            ordered.push(super::report::stylesheet_parse_error(&path, None));
-        }
-        if errors > 0 {
-            return Err(embed::css_diagnostics_error(source, &ordered, errors));
-        }
-        unit.diagnostics.extend(ordered);
-        let sheet = flex_css::parse_stylesheet(&text);
-        let defs = flex_css::r#gen::build_style_defs(&sheet, self.advanced);
-        for import in flex_css::r#gen::collect_imports(&defs) {
-            unit.add_dependency(import.path);
-        }
-        let stem = file_stem(&source.name);
-        unit.add_definition(format!("{stem}_StyleModule"));
-        for warning in &sheet.warnings {
-            unit.diagnostics
-                .push(format!("{}: {}", warning.line, warning.message));
-        }
-        super::css_checks::check_qualified_types(&sheet, source, &text, symbols, unit);
-        // The generated `StyleModule` extends `ModuleBase` and drives
-        // the style manager: record its framework references at
-        for dep in ["mx.modules.ModuleBase", "mx.styles.IStyleModule"] {
-            unit.add_dependency_kinded(dep.to_string(), "i");
-        }
-        for dep in [
-            "mx.styles.CSSStyleDeclaration",
-            "mx.styles.StyleManager",
-            "mx.styles.IStyleManager2",
-            "mx.core.mx_internal",
-            "mx.styles.CSSCondition",
-            "mx.styles.CSSSelector",
-        ] {
-            unit.add_dependency(dep.to_string());
-        }
-        Ok(())
+        };
+        let sheet = payload
+            .downcast::<flex_css::StyleSheet>()
+            .map_err(|_| fail(source, Stage::Parse1, "invalid prepared sheet".to_string()))?;
+        self.parse1_tail_with(source, unit, symbols, &sheet)
     }
 
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -327,7 +301,7 @@ impl SubCompiler for CssAdapter {
 
 /// `@charset "name";` must lead the file with a supported encoding
 /// (`StyleParser.readCSSCharset`); anything else is a pathless error.
-fn charset_error(text: &str, path: &str) -> Option<String> {
+pub(super) fn charset_error(text: &str, path: &str) -> Option<String> {
     let bytes = text.as_bytes();
     let mut start = 0;
     if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {

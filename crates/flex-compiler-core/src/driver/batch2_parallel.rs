@@ -18,14 +18,15 @@
 //!   `tests/unit/jobs_batch2_parse1.rs`). Slice 10 proved
 //!   `parse1` itself reads sibling registrations (dependency
 //!   census against the catalog), so deferred promotion
-//!   alone is also unsafe. Slice 11 ships rung (b) of the
-//!   two-phase design (`batch2_parse1_two_phase` below):
-//!   catalog-free adapters (FXG/i18n/SWC) prepare in
-//!   parallel against the snapshot, then replay serially
-//!   (tail, bit/mark, prefix-scoped `resolveInheritance`);
-//!   Asc/MXML/CSS parse1s stay serial at their turns —
-//!   rung (a) needs program-carrying prepared payloads
-//!   (slice-11 section of `docs/workflow/parallelize.md`).
+//!   alone is also unsafe. Slice 11 shipped rung (b)
+//!   (catalog-free FXG/i18n/SWC prepare whole-parse1);
+//!   slice 12 rung (a) admits Asc/MXML/CSS via driver-
+//!   carried payloads (prepare = catalog-free parse,
+//!   payload = Program/Document/sheet, tail = catalog
+//!   reads at replay — slice-12 section of
+//!   `docs/workflow/parallelize.md`). Replay is serial
+//!   for all: tail, bit/mark, prefix-scoped
+//!   `resolveInheritance` (below).
 //! * `Parse2` / `Postprocess` — pure per unit, no resolver
 //!   interleave. Safe to group.
 //! * `Analyze1..4` — reads the definitions snapshot (catalog
@@ -168,7 +169,7 @@ impl Driver<'_> {
         // positions `None` — replay falls back to serial
         // `run_stage` for them (hook contract: `None` did
         // not mutate).
-        let mut results: Vec<Option<Result<(), CompileError>>> =
+        let mut results: Vec<Option<crate::api::Parse1Prepared>> =
             block.iter().map(|_| None).collect();
         let compilers: Vec<&dyn SubCompiler> = self.compilers.clone();
         for &compiler in &compilers {
@@ -218,7 +219,7 @@ impl Driver<'_> {
                 });
             }
             match results[pos].take() {
-                Some(Ok(())) => {
+                Some(Ok(payload)) => {
                     let Some(compiler) = self.compiler_for(&sources[si]) else {
                         return Err(CompileError::NoCompilerForMime {
                             source: sources[si].name.clone(),
@@ -226,7 +227,7 @@ impl Driver<'_> {
                         });
                     };
                     compiler
-                        .parse1_tail(&sources[si], &mut units[idx], symbols)
+                        .parse1_tail(&sources[si], &mut units[idx], symbols, payload)
                         .map_err(|e| self.wrap_error(e, Stage::Parse1, &sources[si]))?;
                     units[idx].workflow.set(Stage::Parse1);
                     self.mark_source(Stage::Parse1, &sources[si].name);
