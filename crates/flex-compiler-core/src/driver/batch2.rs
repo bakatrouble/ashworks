@@ -86,7 +86,7 @@ impl Driver<'_> {
                 tpos += 1;
             }
         }
-        self.mark_done(units);
+        Self::mark_done(units);
         Ok(())
     }
 }

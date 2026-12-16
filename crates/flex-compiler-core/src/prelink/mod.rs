@@ -60,6 +60,9 @@ pub struct DependencyPreLink {
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
     initial_sources: Vec<String>,
+    /// Latest driver-reported `Source.size()` per source name, for
+    /// the ticket simulation's `calculateBudget` charges.
+    source_sizes: HashMap<String, u32>,
     /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
     pub jobs: usize,
     ticket_cache: Option<tickets::TicketCache>,
@@ -80,6 +83,7 @@ impl DependencyPreLink {
             styles_warnings: Vec::new(),
             styles_warnings_attached: false,
             initial_sources: Vec::new(),
+            source_sizes: HashMap::new(),
             jobs: 1,
             ticket_cache: None,
         }
@@ -194,6 +198,10 @@ impl DependencyPreLink {
 impl PreLink for DependencyPreLink {
     fn set_initial_sources(&mut self, sources: &[String]) {
         self.initial_sources = sources.to_vec();
+    }
+
+    fn set_source_sizes(&mut self, sizes: &[(String, u32)]) {
+        self.source_sizes = sizes.iter().cloned().collect();
     }
 
     fn assign_file_private_tickets(

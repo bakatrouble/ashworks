@@ -323,6 +323,11 @@ pub trait PreLink {
     /// of `CompilerAPI.compile`, `flex2/compiler/CompilerAPI.java:1483-1508`)
     /// before the first batch; default no-op.
     fn set_initial_sources(&mut self, _sources: &[String]) {}
+    /// Records current `(source name, size)` pairs before each batch,
+    /// so ticket simulation can charge `Source.size() / factor`
+    /// (`CompilerAPI.java:1050-1062`, `Source.java:380-383`) instead
+    /// of a stand-in size; default no-op.
+    fn set_source_sizes(&mut self, _sizes: &[(String, u32)]) {}
     /// Assign the file-private namespace ticket before `generate`.
     fn assign_file_private_tickets(
         &mut self,

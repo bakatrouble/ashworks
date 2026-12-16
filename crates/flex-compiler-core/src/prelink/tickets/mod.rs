@@ -82,10 +82,13 @@ struct UnitGraphInputs {
     dependency_kinds: Vec<String>,
     generated_kind: GeneratedKind,
     host_generated_text: Option<String>,
+    /// `Source.size()` charged by `calculateBudget`; a size change
+    /// re-cuts budgeted waves, so it participates in cache identity.
+    size: u32,
 }
 
 impl UnitGraphInputs {
-    fn capture(unit: &CompilationUnit) -> Self {
+    fn capture(unit: &CompilationUnit, size: u32) -> Self {
         let is_host = has_ext(&unit.source_name, "mxml");
         Self {
             source_name: unit.source_name.clone(),
@@ -94,11 +97,13 @@ impl UnitGraphInputs {
             dependency_kinds: unit.dependency_kinds.clone(),
             generated_kind: unit.generated_kind,
             host_generated_text: is_host.then(|| unit.generated_text.clone()).flatten(),
+            size,
         }
     }
 
-    fn matches(&self, unit: &CompilationUnit) -> bool {
-        self.source_name == unit.source_name
+    fn matches(&self, unit: &CompilationUnit, size: u32) -> bool {
+        self.size == size
+            && self.source_name == unit.source_name
             && self.generated_kind == unit.generated_kind
             && self.definitions == unit.definitions
             && self.dependencies == unit.dependencies
@@ -135,6 +140,7 @@ impl TicketCache {
         factor: u32,
         initial_sources: &[String],
         units: &[CompilationUnit],
+        sizes: &[u32],
     ) -> bool {
         self.swc_locations == swc_locations
             && self.factor == factor
@@ -143,8 +149,8 @@ impl TicketCache {
             && self
                 .units
                 .iter()
-                .zip(units.iter())
-                .all(|(snap, unit)| snap.matches(unit))
+                .zip(units.iter().zip(sizes))
+                .all(|(snap, (unit, &size))| snap.matches(unit, size))
     }
 }
 
@@ -170,8 +176,19 @@ impl DependencyPreLink {
             return;
         }
         let swc_locations = swc.locations().to_vec();
+        // Real sizes when the driver reported them this batch;
+        // otherwise the simulation stand-in (matches `build_graph`).
+        let sizes: Vec<u32> = units
+            .iter()
+            .map(|unit| {
+                self.source_sizes
+                    .get(&unit.source_name)
+                    .copied()
+                    .unwrap_or(1000)
+            })
+            .collect();
         if let Some(cache) = self.ticket_cache.as_ref()
-            && cache.matches(&swc_locations, factor, &self.initial_sources, units)
+            && cache.matches(&swc_locations, factor, &self.initial_sources, units, &sizes)
         {
             let ticket = cache.tickets.get(idx).copied().flatten();
             if let Some(unit) = units.get_mut(idx) {
@@ -181,7 +198,7 @@ impl DependencyPreLink {
         }
         let initial_sources = self.initial_sources.clone();
         let (ticket, tickets) = with_catalog(swc, |catalog| {
-            let mut graph = build_graph(units, catalog, &initial_sources, factor);
+            let mut graph = build_graph(units, catalog, &initial_sources, factor, &sizes);
             let sim = &mut graph.sim;
             for &root in &graph.roots {
                 sim.append(root);
@@ -229,7 +246,11 @@ impl DependencyPreLink {
             swc_locations,
             factor,
             initial_sources: self.initial_sources.clone(),
-            units: units.iter().map(UnitGraphInputs::capture).collect(),
+            units: units
+                .iter()
+                .zip(&sizes)
+                .map(|(unit, &size)| UnitGraphInputs::capture(unit, size))
+                .collect(),
             tickets,
         });
         if let Some(unit) = units.get_mut(idx) {

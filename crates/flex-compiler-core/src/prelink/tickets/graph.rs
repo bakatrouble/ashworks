@@ -74,6 +74,10 @@ pub fn build_graph(
     catalog: &Catalog,
     initial_sources: &[String],
     factor: u32,
+    // Per-unit `Source.size()` aligned with `units` (missing entries
+    // fall back to the 1000 stand-in): charged as `size / factor`
+    // by `calculateBudget` (`CompilerAPI.java:1050-1062`).
+    sizes: &[u32],
 ) -> Graph {
     let mut nodes: Vec<TicketNode> = Vec::new();
     let mut app_node_of_unit: Vec<Option<usize>> = Vec::with_capacity(units.len());
@@ -81,7 +85,7 @@ pub fn build_graph(
     // Dotted app defs live outside the node vector so the resolver
     // can borrow them while nodes are mutated during wiring.
     let mut app_defs_dotted: Vec<Vec<String>> = Vec::with_capacity(units.len());
-    for unit in units {
+    for (unit_index, unit) in units.iter().enumerate() {
         if unit.generated_kind == GeneratedKind::FrameworkVersion {
             app_node_of_unit.push(None);
             continue;
@@ -111,12 +115,10 @@ pub fn build_graph(
             defs,
             raw_deps,
             false,
-            // Constant stand-in size: Java charges `s.size() / factor`
-            // (`CompilerAPI.java:1050-1062`, `Source.java:380-383`)
-            // against the real backing-file size. The simulation
-            // snapshot carries no `Source` sizes; see
-            // `docs/workflow/driver-f74-residue.md` for the blocker.
-            1000,
+            // Real `Source.size()` when the caller threads it (the
+            // driver does, per batch); the 1000 stand-in covers
+            // callers without a `Source` list.
+            sizes.get(unit_index).copied().unwrap_or(1000),
         ));
     }
     let app_count = nodes.len();

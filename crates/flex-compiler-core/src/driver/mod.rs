@@ -142,11 +142,17 @@ impl<'a> Driver<'a> {
         let initial_sources: Vec<String> = sources.iter().map(|s| s.name.clone()).collect();
         pre_link.set_initial_sources(&initial_sources);
         self.mark("Start");
+        self.mark("addVerticesToGraphs");
+        self.mark("GetCommonBuiltInClassesTime");
         self.batch(&mut sources, &mut units, symbols, pre_link)?;
         self.mark("batch");
 
-        // Include/messaging roots are a spike no-op here.
-        self.mark("getIncludeClasses");
+        // Messaging/include passes (`CompilerAPI.java:1537-1560`):
+        // roots enter through the PreLink injection below; the
+        // passes themselves have no Driver inputs.
+        self.mark("getMessagingClasses");
+        self.mark("GetIncludeClassesTime");
+        self.mark("GetIncludeResourcesTime");
 
         // PreLink loop (`CompilerAPI.java:1591`).
         let mut rounds = 0_usize;
@@ -198,6 +204,14 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         self.registered_defs.clear();
+        // Real `Source.size()` values for the ticket simulation's
+        // budget (`CompilerAPI.java:1050-1062`); refreshed per batch
+        // so PreLink-appended sources are covered.
+        let sizes: Vec<(String, u32)> = sources
+            .iter()
+            .map(|s| (s.name.clone(), u32::try_from(s.size()).unwrap_or(u32::MAX)))
+            .collect();
+        pre_link.set_source_sizes(&sizes);
         self.external_classes_cache.invalidate();
         unit_setup::ensure_fresh_units(sources, units, &self.compilers, &mut self.errors)?;
         if self.config.conservative {
@@ -254,7 +268,7 @@ impl<'a> Driver<'a> {
                 _ => {}
             }
         }
-        self.mark_done(units);
+        Self::mark_done(units);
         Ok(())
     }
 
@@ -352,7 +366,7 @@ impl<'a> Driver<'a> {
         wrapped
     }
 
-    fn mark_done(&mut self, units: &mut [CompilationUnit]) {
+    fn mark_done(units: &mut [CompilationUnit]) {
         // `markDone` (`CompilerAPI.java:4406-4421`): `Done` only when
         // `isCompiled()` (bytecode available). The port's image is
         // `CompilationUnit::bytes`; units that never generated stay
@@ -362,6 +376,5 @@ impl<'a> Driver<'a> {
                 u.workflow.mark_done();
             }
         }
-        self.mark("adjustQNames");
     }
 }

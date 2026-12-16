@@ -84,7 +84,7 @@ fn watcher_identity_is_kind_not_name() {
             &[],
         ),
     ];
-    let mut graph = build_graph(&units, &empty_catalog(), &["Main.mxml".into()], 1000);
+    let mut graph = build_graph(&units, &empty_catalog(), &["Main.mxml".into()], 1000, &[]);
     let sim = &graph.sim;
     let watcher = graph.app_node_of_unit[1].expect("innocent node");
     let fake = graph.app_node_of_unit[2].expect("fake node");
@@ -138,7 +138,7 @@ fn library_wrappers_consume_no_ticket() {
         HashSet::new(),
         HashSet::new(),
     );
-    let mut graph = build_graph(&units, &catalog, &["Main.as".into()], 1000);
+    let mut graph = build_graph(&units, &catalog, &["Main.as".into()], 1000, &[]);
     let host = graph.app_node_of_unit[0].expect("host node");
     // Graph construction order (`graph.rs`): app units, then SWC
     // scripts, then playerglobal scripts — so with one app unit and
@@ -194,7 +194,7 @@ fn framework_stamp_skip_is_kind_not_name() {
             &[],
         ),
     ];
-    let graph = build_graph(&units, &empty_catalog(), &[], 1000);
+    let graph = build_graph(&units, &empty_catalog(), &[], 1000, &[]);
     assert_eq!(
         graph.app_node_of_unit[0], None,
         "kind-carrying stamp skipped"
@@ -292,7 +292,7 @@ fn generated_append_sets_are_kind_not_name() {
             &[],
         ),
     ];
-    let graph = build_graph(&units, &empty_catalog(), &[], 1000);
+    let graph = build_graph(&units, &empty_catalog(), &[], 1000, &[]);
     let at = |index: usize| graph.app_node_of_unit[index].expect("app node");
 
     assert_eq!(graph.extra, vec![at(0)], "Styles kind, not _Styles.as name");
@@ -359,7 +359,7 @@ fn deferred_library_units_mint_before_watcher() {
         HashSet::new(),
         HashSet::new(),
     );
-    let mut graph = build_graph(&units, &catalog, &["Main.mxml".into()], 1000);
+    let mut graph = build_graph(&units, &catalog, &["Main.mxml".into()], 1000, &[]);
     for &root in &graph.roots {
         graph.sim.append(root);
     }

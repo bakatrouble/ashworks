@@ -352,7 +352,7 @@ fn ticket_budget_uses_threaded_factor() {
             })
             .collect();
         let names: Vec<String> = units.iter().map(|u| u.source_name.clone()).collect();
-        let mut graph = build_graph(&units, &empty_catalog(), &names, factor);
+        let mut graph = build_graph(&units, &empty_catalog(), &names, factor, &[]);
         for &root in &graph.roots {
             graph.sim.append(root);
         }
@@ -378,7 +378,7 @@ fn ticket_sim_unresolved_dep_still_mints() {
         &["Main"],
         &[("Missing", "i"), ("AlsoMissing", "s")],
     )];
-    let mut graph = build_graph(&units, &empty_catalog(), &["Main.as".into()], 1000);
+    let mut graph = build_graph(&units, &empty_catalog(), &["Main.as".into()], 1000, &[]);
     for &root in &graph.roots {
         graph.sim.append(root);
     }

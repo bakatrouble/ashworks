@@ -349,3 +349,51 @@ fn benchmark_marks_fire_only_when_enabled() {
     assert!(loud.marks.contains(&"batch".to_string()));
     assert!(loud.marks.iter().any(|m| m.starts_with("Generate:")));
 }
+
+/// Coarse marks follow the Java `compile` sequence (`CompilerAPI.java:1464-1671`);
+/// `adjustQNames` (never benchmarked in Java) is not marked.
+#[test]
+fn benchmark_coarse_marks_follow_java_compile_sequence() {
+    let (fake, _) = FakeCompiler::new(CompilerSlot::Asc, mime::AS);
+    let mut bench = RecordingBenchmark::default();
+    {
+        let config = CompileConfig {
+            benchmark_details: 1,
+            ..CompileConfig::default()
+        };
+        let mut driver = driver_with(config, vec![&fake], &mut bench);
+        let mut symbols = SymbolTable::default();
+        let mut pre = NoPreLink;
+        driver
+            .compile(
+                vec![Source::root("Main.as", mime::AS)],
+                &mut symbols,
+                &mut pre,
+            )
+            .expect("compile");
+    }
+    let expected = [
+        "Start",
+        "addVerticesToGraphs",
+        "GetCommonBuiltInClassesTime",
+        "batch",
+        "getMessagingClasses",
+        "GetIncludeClassesTime",
+        "GetIncludeResourcesTime",
+        "PreLinkTime",
+        "batch",
+        "GetExtraSourcesTime",
+        "batch",
+        "Output",
+    ];
+    let mut rest = expected.iter();
+    let mut next = rest.next();
+    for mark in &bench.marks {
+        if next.is_some_and(|want| mark == want) {
+            next = rest.next();
+        }
+    }
+    assert!(next.is_none(), "marks out of Java order: {:?}", bench.marks);
+    assert!(!bench.marks.iter().any(|m| m == "getIncludeClasses"));
+    assert!(!bench.marks.iter().any(|m| m == "adjustQNames"));
+}
