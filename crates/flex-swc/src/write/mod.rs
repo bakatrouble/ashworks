@@ -7,6 +7,7 @@ pub mod export;
 pub mod javahash;
 mod ordered_catalog;
 mod render;
+mod shared;
 mod zipout;
 
 pub use catalog::{

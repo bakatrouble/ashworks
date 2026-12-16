@@ -1,17 +1,9 @@
 //! `CatalogWriter` render for the re-export path
 //! (`Swc.save` version/feature adjustments plus `CatalogWriter.write`).
 
-use std::fmt::Write as _;
-
 use super::javahash::{hashmap_order, hashset_order, java_string_cmp};
 use super::ordered_catalog::{OrderedCatalog, OrderedLibrary, OrderedScript, digests_in_map_order};
-
-fn attr(out: &mut String, name: &str, value: &str) {
-    out.push_str(name);
-    out.push_str("=\"");
-    out.push_str(value);
-    out.push_str("\" ");
-}
+use super::shared;
 
 /// Render the replacement `catalog.xml` exactly as `Swc.save` +
 /// `CatalogWriter.write` do for a read-then-saved SWC (library
@@ -27,43 +19,33 @@ pub fn render_export_catalog(
     archive_file_count: usize,
 ) -> Result<String, String> {
     let mut out = String::with_capacity(2048);
-    out.push_str("<?xml version=\"1.0\" encoding =\"utf-8\"?>\n");
-    out.push_str("<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n");
+    shared::push_header(&mut out);
     // writeVersions (lib/flex/build forced by Swc.save).
     let minimum = catalog
         .versions
         .minimum_version
         .as_deref()
         .unwrap_or("null");
-    out.push_str("  <versions>\n");
-    out.push_str("    <swc ");
-    attr(&mut out, "version", "1.2");
-    out.push_str("/>\n");
-    out.push_str("    <flex ");
-    attr(&mut out, "version", "4.16.1");
-    attr(&mut out, "build", "20171115");
-    attr(&mut out, "minimumSupportedVersion", minimum);
-    out.push_str("/>\n");
-    out.push_str("  </versions>\n");
+    shared::push_versions(&mut out, minimum);
     // writeFeatures with save() adjustments.
     let f = &catalog.features;
-    out.push_str("  <features>\n");
+    let mut feature_flags = 0u8;
     if f.debug {
-        out.push_str("    <feature-debug />\n");
+        feature_flags |= shared::F_DEBUG;
     }
     if f.script_deps {
-        out.push_str("    <feature-script-deps />\n");
+        feature_flags |= shared::F_SCRIPT_DEPS;
     }
     if f.external_deps {
-        out.push_str("    <feature-external-deps />\n");
+        feature_flags |= shared::F_EXTERNAL_DEPS;
     }
     if f.components || !catalog.components.is_empty() {
-        out.push_str("    <feature-components />\n");
+        feature_flags |= shared::F_COMPONENTS;
     }
     if f.files || archive_file_count > 0 {
-        out.push_str("    <feature-files />\n");
+        feature_flags |= shared::F_FILES;
     }
-    out.push_str("  </features>\n");
+    shared::push_features(&mut out, feature_flags);
     render_components(&mut out, catalog);
     if !catalog.libraries.is_empty() {
         out.push_str("  <libraries>\n");
@@ -79,7 +61,7 @@ pub fn render_export_catalog(
             if name == crate::archive::CATALOG_XML || name == crate::archive::LIBRARY_SWF {
                 continue;
             }
-            let _ = writeln!(out, "    <file path=\"{name}\" mod=\"{mod_millis}\" />");
+            shared::file_line(&mut out, name, *mod_millis);
         }
         out.push_str("  </files>\n");
     }
@@ -100,21 +82,21 @@ fn render_components(out: &mut String, catalog: &OrderedCatalog) {
     for pos in hashset_order(&names) {
         let c = &catalog.components[pos];
         out.push_str("    <component ");
-        attr(out, "className", &c.class_name);
+        shared::attr(out, "className", &c.class_name);
         if let Some(v) = &c.name {
-            attr(out, "name", v);
+            shared::attr(out, "name", v);
         }
         if let Some(v) = &c.uri {
-            attr(out, "uri", v);
+            shared::attr(out, "uri", v);
         }
         if let Some(v) = &c.icon {
-            attr(out, "icon", v);
+            shared::attr(out, "icon", v);
         }
         if let Some(v) = &c.docs {
-            attr(out, "docs", v);
+            shared::attr(out, "docs", v);
         }
         if let Some(v) = &c.preview {
-            attr(out, "preview", v);
+            shared::attr(out, "preview", v);
         }
         out.push_str(" />\n");
     }
@@ -123,25 +105,19 @@ fn render_components(out: &mut String, catalog: &OrderedCatalog) {
 
 fn render_library(out: &mut String, lib: &OrderedLibrary) -> Result<(), String> {
     use std::collections::HashSet;
-    let _ = writeln!(out, "    <library path=\"{}\">", lib.path);
+    shared::library_open(out, &lib.path);
     let mut script_names: HashSet<&str> = HashSet::new();
     for script in &lib.scripts {
         if !script_names.insert(script.name.as_str()) {
             return Err(script.name.clone());
         }
-        out.push_str("      <script ");
-        attr(out, "name", &script.name);
-        attr(out, "mod", &script.modtime.to_string());
-        if let Some(sig) = script.signature_checksum {
-            attr(out, "signatureChecksum", &sig.to_string());
-        }
-        out.push_str(">\n");
+        shared::script_open(out, &script.name, script.modtime, script.signature_checksum);
         // TreeSet<String> definitions: sorted, deduplicated.
         let mut defs: Vec<&str> = script.defs.iter().map(String::as_str).collect();
         defs.sort_by(|a, b| java_string_cmp(a, b));
         defs.dedup();
         for def in defs {
-            let _ = writeln!(out, "        <def id=\"{def}\" /> ");
+            shared::def_line(out, def);
         }
         render_deps(out, script);
         out.push_str("      </script>\n");
@@ -170,12 +146,7 @@ fn render_deps(out: &mut String, script: &OrderedScript) {
             .map(|(_, id)| id.as_str())
             .collect();
         for dpos in hashset_order(&ids) {
-            let _ = writeln!(
-                out,
-                "        <dep id=\"{}\" type=\"{}\" /> ",
-                ids[dpos],
-                ty.unwrap_or("null")
-            );
+            shared::dep_line(out, ids[dpos], ty.unwrap_or("null"));
         }
     }
 }
@@ -191,9 +162,7 @@ fn render_metadata(out: &mut String, lib: &OrderedLibrary) {
     }
     out.push_str("      <keep-as3-metadata>\n");
     for pos in order {
-        out.push_str("        <metadata ");
-        attr(out, "name", &lib.metadata_insertions[pos]);
-        out.push_str("/>\n");
+        shared::metadata_line(out, &lib.metadata_insertions[pos]);
     }
     out.push_str("      </keep-as3-metadata>\n");
 }
@@ -205,11 +174,12 @@ fn render_digests(out: &mut String, lib: &OrderedLibrary) {
     }
     out.push_str("      <digests>\n");
     for d in &ordered {
-        out.push_str("        <digest ");
-        attr(out, "type", &d.digest_type);
-        attr(out, "signed", if d.signed { "true" } else { "false" });
-        attr(out, "value", &d.value);
-        out.push_str("  />\n");
+        shared::digest_line(
+            out,
+            &d.digest_type,
+            if d.signed { "true" } else { "false" },
+            &d.value,
+        );
     }
     out.push_str("      </digests>\n");
 }

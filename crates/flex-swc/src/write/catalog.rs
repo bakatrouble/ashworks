@@ -9,6 +9,7 @@
 use std::io::Cursor;
 use std::io::Write as _;
 
+use super::shared;
 use crate::digest::compute_sha256_hex;
 
 /// One `<script name mod signatureChecksum?>` with its defs and typed deps.
@@ -49,95 +50,64 @@ pub struct CatalogInput<'a> {
     pub digest: &'a str,
 }
 
-fn attr(out: &mut String, name: &str, value: &str) {
-    out.push_str(name);
-    out.push_str("=\"");
-    out.push_str(value);
-    out.push_str("\" ");
-}
-
 /// Render the catalog exactly like `CatalogWriter.write()`.
 #[must_use]
 pub fn render(input: &CatalogInput<'_>) -> String {
     let mut out = String::with_capacity(1536);
-    out.push_str("<?xml version=\"1.0\" encoding =\"utf-8\"?>\n");
-    out.push_str("<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n");
-    out.push_str("  <versions>\n");
-    out.push_str("    <swc version=\"1.2\" />\n");
-    out.push_str(
-        "    <flex version=\"4.16.1\" build=\"20171115\" minimumSupportedVersion=\"3.0.0\" />\n",
-    );
-    out.push_str("  </versions>\n");
-    out.push_str("  <features>\n");
-    out.push_str("    <feature-script-deps />\n");
+    shared::push_header(&mut out);
+    shared::push_versions(&mut out, "3.0.0");
+    let mut feature_flags = shared::F_SCRIPT_DEPS | shared::F_FILES;
     if !input.components.is_empty() {
-        out.push_str("    <feature-components />\n");
+        feature_flags |= shared::F_COMPONENTS;
     }
-    out.push_str("    <feature-files />\n");
-    out.push_str("  </features>\n");
+    shared::push_features(&mut out, feature_flags);
     if !input.components.is_empty() {
         out.push_str("  <components>\n");
         for component in input.components {
             out.push_str("    <component ");
-            attr(&mut out, "className", &component.class_name);
+            shared::attr(&mut out, "className", &component.class_name);
             if let Some(name) = &component.name {
-                attr(&mut out, "name", name);
+                shared::attr(&mut out, "name", name);
             }
             if let Some(uri) = &component.uri {
-                attr(&mut out, "uri", uri);
+                shared::attr(&mut out, "uri", uri);
             }
             out.push_str(" />\n");
         }
         out.push_str("  </components>\n");
     }
     out.push_str("  <libraries>\n");
-    out.push_str("    <library path=\"library.swf\">\n");
+    shared::library_open(&mut out, "library.swf");
     for script in input.scripts {
-        out.push_str("      <script ");
-        attr(&mut out, "name", &script.name);
-        attr(&mut out, "mod", &script.modtime.to_string());
-        if let Some(sig) = script.signature_checksum {
-            attr(&mut out, "signatureChecksum", &sig.to_string());
-        }
-        out.push_str(">\n");
+        shared::script_open(
+            &mut out,
+            &script.name,
+            script.modtime,
+            script.signature_checksum,
+        );
         for def in &script.defs {
-            out.push_str("        <def id=\"");
-            out.push_str(def);
-            out.push_str("\" /> \n");
+            shared::def_line(&mut out, def);
         }
         for (id, kind) in &script.deps {
-            out.push_str("        <dep id=\"");
-            out.push_str(id);
-            out.push_str("\" type=\"");
-            out.push_str(kind);
-            out.push_str("\" /> \n");
+            shared::dep_line(&mut out, id, kind);
         }
         out.push_str("      </script>\n");
     }
     if !input.metadata.is_empty() {
         out.push_str("      <keep-as3-metadata>\n");
         for name in input.metadata {
-            out.push_str("        <metadata ");
-            attr(&mut out, "name", name);
-            out.push_str("/>\n");
+            shared::metadata_line(&mut out, name);
         }
         out.push_str("      </keep-as3-metadata>\n");
     }
     out.push_str("      <digests>\n");
-    out.push_str("        <digest ");
-    attr(&mut out, "type", "SHA-256");
-    attr(&mut out, "signed", "false");
-    attr(&mut out, "value", input.digest);
-    out.push_str("  />\n");
+    shared::digest_line(&mut out, "SHA-256", "false", input.digest);
     out.push_str("      </digests>\n");
     out.push_str("    </library>\n");
     out.push_str("  </libraries>\n");
     out.push_str("  <files>\n");
     for file in input.files {
-        out.push_str("    <file ");
-        attr(&mut out, "path", &file.path);
-        attr(&mut out, "mod", &file.modtime.to_string());
-        out.push_str("/>\n");
+        shared::file_line(&mut out, &file.path, file.modtime);
     }
     out.push_str("  </files>\n");
     out.push_str("</swc>\n");
