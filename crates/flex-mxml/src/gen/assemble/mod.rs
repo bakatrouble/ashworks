@@ -20,7 +20,9 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
 
         let style_rules = self.prepare_styles();
-        // `MxmlDocument.getIsFlexApplication` (`MxmlDocument.java:743-748`).
+        // `MxmlDocument.getIsFlexApplication` (`MxmlDocument.java:743-748`):
+        // container, or (v>=4) simple-style component; without a harvested
+        // view the main-document approximation stands.
         let flex_application = match &root_info {
             Some(info) => {
                 let has = |name: &str| info.ancestors.contains(name) || self.root_class == name;
@@ -223,82 +225,6 @@ impl Codegen<'_> {
         e.push_blank();
     }
 
-    /// Constructor: `super()`, `_document` wiring, binding setup call,
-    /// the `// properties` section (root props, content, declaration
-    /// calls, states), the `// events` section, and the initial
-    /// `Binding.execute()` loop.
-    fn emit_constructor(&mut self, e: &mut Emitter, class_name: &str, visual: bool) {
-        e.push_line("    /**");
-        e.push_line("     * @private");
-        e.push_line("     **/");
-        let ctor = super::genco_render::signature_or(
-            "public",
-            class_name,
-            &[],
-            None,
-            format!("public function {class_name}()"),
-        );
-        e.push_line(&format!("    {ctor}"));
-        e.push_line("    {");
-        e.push_line("        super();");
-        e.push_blank();
-        if visual && !self.opts.renderer {
-            // `ClassDef.vm`: document set before `initialize()`.
-            e.push_line("        mx_internal::_document = this;");
-            e.push_blank();
-            e.push_blank();
-        }
-        if !self.bindings.is_empty() {
-            self.emit_binding_initializers(e);
-        } else if visual {
-            e.push_blank();
-            e.push_blank();
-        }
-        e.push_line("        // layer initializers");
-        for line in &self.layers.init_lines {
-            e.push_line(&format!("        {line}"));
-        }
-        e.push_blank();
-        e.push_line("       ");
-        e.push_line("        // properties");
-        for line in &self.body {
-            e.push_line(&format!("{INDENT}{line}"));
-        }
-        e.push_blank();
-        e.push_blank();
-        e.push_line("        // events");
-        for line in &self.root_events {
-            e.push_line(&format!("{INDENT}{line}"));
-        }
-        for line in &self.states_lines {
-            e.push_line(&format!("{INDENT}{line}"));
-        }
-        if !self.bindings.is_empty() {
-            for _ in 0..10 {
-                e.push_blank();
-            }
-            e.push_line("        for (var i:uint = 0; i < bindings.length; i++)");
-            e.push_line("        {");
-            e.push_line("            Binding(bindings[i]).execute();");
-            e.push_line("        }");
-            e.push_blank();
-            e.push_blank();
-        } else if self.is_2006 {
-            // Version-gated states blanks: `MxmlDocument.
-            // getStatesDeclaration` (`MxmlDocument.java:1023-1027`) is
-            // empty below v4 (4 blanks); `StatesGenerator.java:75-90`
-            // adds 8 at v>=4 (12 total; `mxmlc -keep` verified).
-            for _ in 0..4 {
-                e.push_blank();
-            }
-        } else {
-            for _ in 0..12 {
-                e.push_blank();
-            }
-        }
-        e.push_line("    }");
-    }
-
     /// `_<Class>_bindingsSetup` plus the watcher-setup static.
     fn emit_binding_support(&mut self, e: &mut Emitter, class_name: &str) {
         e.push_blank();
@@ -349,7 +275,10 @@ impl Codegen<'_> {
             "    //  supporting function definitions for properties, events, styles, effects",
         );
         let mut entries: Vec<super::SupportEntry> = Vec::new();
-        // DesignLayer creators lead (`ImplementationGenerator.java:2176-2188`).
+        // DesignLayer creators lead the support stream (their
+        // declarations register ahead of ordinary sub-definitions;
+        // `generateDesignLayerInitializers`,
+        // ImplementationGenerator.java:2176-2188).
         entries.extend(self.layers.defs.iter().cloned());
         for defs_in in self.decl_defs.values() {
             entries.extend(defs_in.iter().cloned());

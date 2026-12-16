@@ -1,8 +1,12 @@
 //! Data bindings: setup prologue plus `emitBindingsSetup`.
 //!
-//! Two shapes (`ClassDefLib.vm`): 5-argument for bare document
-//! sources, function form otherwise. Watcher trees live in the
-//! companion `_WatcherSetupUtil` file (not yet emitted).
+//! Two shapes (`ClassDefLib.vm`): the 5-argument
+//! `new Binding(this, null, null, "dest", "source")` for bare document
+//! sources, and the function form (source- and destination-type-directed
+//! like `getDestinationTypeName`) otherwise. Watcher trees live in the
+//! companion `_WatcherSetupUtil` file the reference also emits; the main
+//! file only wires `_watcherSetupUtil` (that companion is not emitted
+//! yet — tracked in `spike-mxml-gen.md`).
 
 use super::names::binding_dest_type;
 use super::{Codegen, Emitter};
@@ -21,6 +25,7 @@ mod repeatable;
 mod repeater;
 mod script_vars;
 mod seg_info;
+mod setup_tail;
 mod sim;
 mod sim_member_call;
 mod source_fn;
@@ -218,72 +223,6 @@ impl Codegen<'_> {
             idx += 1;
         }
         Self::emit_setup_tail(e, idx, &pairs, &attr_pending);
-    }
-
-    /// Tail of `emit_bindings_setup`: attribute two-way reverse
-    /// entries, then counterpart/primary linking, then close.
-    fn emit_setup_tail(
-        e: &mut Emitter,
-        mut idx: usize,
-        pairs: &[(usize, usize)],
-        attr_pending: &[(usize, String, String, u32)],
-    ) {
-        let mut attr_pairs: Vec<(usize, usize)> = Vec::new();
-        for (fwd, source, dest, line) in attr_pending {
-            Self::emit_attr_reverse_entry(e, idx, source, dest, *line);
-            attr_pairs.push((*fwd, idx));
-            idx += 1;
-        }
-        for (fwd, rev) in pairs {
-            e.push_line(&format!(
-                "        result[{rev}].twoWayCounterpart = result[{fwd}];"
-            ));
-            e.push_line(&format!(
-                "        result[{fwd}].twoWayCounterpart = result[{rev}];"
-            ));
-        }
-        for (fwd, rev) in &attr_pairs {
-            e.push_line(&format!(
-                "        result[{rev}].twoWayCounterpart = result[{fwd}];"
-            ));
-            e.push_blank();
-            e.push_line(&format!("        result[{fwd}].isTwoWayPrimary = true;"));
-            e.push_line(&format!(
-                "        result[{fwd}].twoWayCounterpart = result[{rev}];"
-            ));
-        }
-        e.push_blank();
-        e.push_line("        return result;");
-        e.push_line("    }");
-    }
-
-    /// One attribute two-way reverse entry (appended after every
-    /// forward entry): untyped source function over the destination,
-    /// destination setter closure assigning the original source.
-    fn emit_attr_reverse_entry(e: &mut Emitter, idx: usize, source: &str, dest: &str, line: u32) {
-        e.push_line(&format!(
-            "        result[{idx}] = new mx.binding.Binding(this,"
-        ));
-        e.push_line("            function():*");
-        e.push_line("            {");
-        e.push_blank();
-        e.push_line(&format!("                return {dest};"));
-        e.push_line("            },");
-        e.push_line("            function(_sourceFunctionReturnValue:*):void");
-        e.push_line("            {");
-        e.push_blank();
-        // Compile-only line map (`DualModeLineNumberMap`): the
-        // reference anchors this generated store at the owning
-        // element's MXML line (`AbstractSyntaxTreeLogAdapter.java:
-        // 88-119`), which is where ASC reports a read-only source.
-        e.embed_text_compile_only(
-            &format!("                {source} = _sourceFunctionReturnValue;"),
-            usize::try_from(line).unwrap_or(0),
-        );
-        e.push_line("            },");
-        e.push_line(&format!("            \"{source}\""));
-        e.push_line("            );");
-        e.push_blank();
     }
 }
 
