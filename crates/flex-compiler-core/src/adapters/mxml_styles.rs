@@ -17,12 +17,8 @@ pub(crate) fn check_mxml_styles(source: &Source, text: &str) -> Result<(), Compi
     for (style_text, tag_line) in style_blocks(text) {
         // Style text starts mid-`tag_line` (right after `>`), so style
         // line L maps to file line `tag_line + L - 1`.
-        let check = flex_css::check_stylesheet(
-            &style_text,
-            true,
-            i32::try_from(tag_line).unwrap_or(0) - 1,
-            &super::file_stem(&source.name),
-        );
+        let check =
+            flex_css::check_stylesheet(&style_text, true, i32::try_from(tag_line).unwrap_or(0) - 1);
         for diag in &check.diags {
             if diag.level == CheckLevel::Error {
                 errors += 1;

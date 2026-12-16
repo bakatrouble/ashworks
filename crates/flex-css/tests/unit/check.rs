@@ -9,7 +9,7 @@ fn bare_pseudo_conditions_warn_only_in_legacy_mode() {
     // supports them silently. Bracket conditions warn in both.
     let css =
         "Button:disabledWithPrompt { color: red; }\nButton[disabled=\"true\"] { color: blue; }\n";
-    let advanced = check_stylesheet(css, false, 0, "Main");
+    let advanced = check_stylesheet(css, false, 0);
     assert!(
         !advanced
             .diags
@@ -18,7 +18,7 @@ fn bare_pseudo_conditions_warn_only_in_legacy_mode() {
         "{:?}",
         advanced.diags
     );
-    let legacy = check_stylesheet_compat(css, false, 0, "Main", true);
+    let legacy = check_stylesheet_compat(css, false, 0, true);
     let pseudo: Vec<_> = legacy
         .diags
         .iter()
@@ -53,7 +53,6 @@ fn font_face_without_source_warns_then_errors_in_order() {
         "@font-face {\n  fontFamily: \"NoSrcFace\";\n}\nglobal { color: red; }\n",
         false,
         0,
-        "Main",
     );
     assert_eq!(check.diags.len(), 3, "{:?}", check.diags);
     assert_eq!(check.diags[0].level, CheckLevel::Warning);
@@ -90,7 +89,6 @@ fn font_face_multi_src_rejected_with_clean_text() {
         "@font-face {\n  src: local(\"Arial\"), url(\"f.ttf\");\n  fontFamily: \"MultiFace\";\n}\n",
         false,
         0,
-        "Main",
     );
     assert_eq!(check.diags.len(), 1, "{:?}", check.diags);
     let diag = &check.diags[0];
@@ -104,7 +102,7 @@ fn font_face_multi_src_rejected_with_clean_text() {
 
 #[test]
 fn bogus_at_rule_without_terminator_reports_expected_brace() {
-    let check = check_stylesheet("@bogus foo;\nButton { color: red; }\n", false, 0, "Main");
+    let check = check_stylesheet("@bogus foo;\nButton { color: red; }\n", false, 0);
     assert!(
         check
             .diags
@@ -121,7 +119,7 @@ fn unresolved_namespace_prefix_fails_sheet_once_at_line_minus_one() {
     // `@namespace` fails the whole sheet with a single file-level error
     // (line -1: the first source line is the excerpt), never the
     // `Error parsing stylesheet` follow-up.
-    let check = check_stylesheet("s|Button { color: red;\n", false, 0, "Main");
+    let check = check_stylesheet("s|Button { color: red;\n", false, 0);
     assert!(!check.parse_error, "{:?}", check.diags);
     assert_eq!(check.diags.len(), 1, "{:?}", check.diags);
     let diag = &check.diags[0];
@@ -141,7 +139,6 @@ fn declared_namespace_prefix_resolves() {
         "@namespace s \"library://ns.adobe.com/flex/spark\";\ns|Button { color: red; }\n",
         false,
         0,
-        "Main",
     );
     assert!(
         !check
@@ -162,7 +159,6 @@ fn unresolved_prefix_inside_media_reports_once() {
         "@media screen and (min-width: 100px) {\ns|Button { color: red; }\n}\n",
         false,
         0,
-        "Main",
     );
     let hits: Vec<_> = check
         .diags
