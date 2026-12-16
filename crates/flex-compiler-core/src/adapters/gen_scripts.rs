@@ -251,6 +251,7 @@ fn run_generated_resolver(
     // tables, so bare script loads must consult the catalog instead
     // of the open-world wildcard shortcut.
     resolver.set_wildcard_strict(true);
+    resolver.set_generated(true);
     resolver.add_source(&source.name, program);
     // Thin configs (no SWC seeds, hermetic driver tests) provision
     // the same factory stubs as the ASC adapter (`adapters/asc/

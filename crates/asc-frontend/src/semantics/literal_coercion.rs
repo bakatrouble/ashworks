@@ -113,17 +113,22 @@ impl Resolver {
                 return;
             }
             self.no_dup_spans.push(init.span);
-            self.diagnostics.push(Diagnostic {
-                path,
-                message: format!(
-                    "Implicit coercion of a value of type {actual} to an unrelated type {}.{}",
-                    declared.base,
-                    position_trailer(&init.span),
-                ),
-                span: init.span,
-                severity: Severity::Error,
-                code: AscCode::ImplicitCoercion,
-            });
+            // The companion coercion error is static-semantics-gated
+            // (`Context.java:765`); the incompatible-default error
+            // above (`checkDefaultValue`) fires regardless.
+            if self.strict {
+                self.diagnostics.push(Diagnostic {
+                    path,
+                    message: format!(
+                        "Implicit coercion of a value of type {actual} to an unrelated type {}.{}",
+                        declared.base,
+                        position_trailer(&init.span),
+                    ),
+                    span: init.span,
+                    severity: Severity::Error,
+                    code: AscCode::ImplicitCoercion,
+                });
+            }
             return;
         }
         if declared.base == "Boolean" {
@@ -138,17 +143,19 @@ impl Resolver {
             });
             return;
         }
-        self.diagnostics.push(Diagnostic {
-            path,
-            message: format!(
-                "Implicit coercion of a value of type {actual} to an unrelated type {}.{}",
-                declared.base,
-                position_trailer(&init.span),
-            ),
-            span: init.span,
-            severity: Severity::Error,
-            code: AscCode::ImplicitCoercion,
-        });
+        if self.strict {
+            self.diagnostics.push(Diagnostic {
+                path,
+                message: format!(
+                    "Implicit coercion of a value of type {actual} to an unrelated type {}.{}",
+                    declared.base,
+                    position_trailer(&init.span),
+                ),
+                span: init.span,
+                severity: Severity::Error,
+                code: AscCode::ImplicitCoercion,
+            });
+        }
     }
 }
 

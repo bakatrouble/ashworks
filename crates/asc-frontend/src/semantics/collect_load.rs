@@ -19,7 +19,16 @@ impl Resolver {
         let ExprKind::Member { base, selector } = &expr.kind else {
             return;
         };
-        self.note_qualified_chain(file, scope, expr);
+        // A plain chain (unbound head, name selectors) folds to one
+        // dotted load; recording the head load separately would
+        // double-diagnose the undefined head (master semantics).
+        if record_load {
+            if self.note_qualified_chain(file, scope, expr) {
+                return;
+            }
+        } else {
+            self.note_qualified_chain(file, scope, expr);
+        }
         self.note_this_member_access(file, scope, base, selector);
         if record_load && !matches!(base.kind, ExprKind::This) {
             self.note_member_load(file, scope, base, selector);

@@ -37,11 +37,7 @@ pub(crate) enum UseKind {
     /// open-world rule); a broken-import binding proves the name is not a
     /// type, so it errors like any other call.
     BareCall,
-    /// `new X(args)` — the callee is checked like a bare call (see
-    /// [`UseKind::BareCall`]). `new`-targets used to stay [`UseKind::Load`]
-    /// (the reference reports those through its type path); treating the
-    /// callee as a call closes the gap for the lowering, which needs every
-    /// constructed type as a call site.
+    /// `new X(args)`: callee is checked like a bare call.
     NewCall,
     /// `recv.method(args)` where the receiver has a known static type.
     /// Mirrors `kError_Strict_UndefinedMethod` ("Call to a possibly
@@ -49,8 +45,7 @@ pub(crate) enum UseKind {
     /// id 1061). Receivers whose type is unknowable (dynamic values,
     /// inherited members, off-path types) stay silent.
     MethodCall,
-    /// General member load (`recv.prop`): GET-branch slot check
-    /// (`ConstantEvaluator.java:800-820`).
+    /// General member load (`recv.prop`): GET-branch slot check (`ConstantEvaluator.java:800-820`).
     LoadMember,
     /// Explicit-`this` member read/write (`this.x`, `this.x = 1`) at
     /// direct-method depth. Mirrors
@@ -83,14 +78,8 @@ pub(crate) enum UseKind {
     /// the undefined-property error twice at the same span
     /// (reference-verified).
     AssignTargetCompound,
-    /// Member assignment target (`recv.prop = …`, compound forms
-    /// included) with a statically-shaped receiver chain. Mirrors
-    /// the `SetExpressionNode` read-only check
-    /// (`ConstantEvaluator.java:973-1004`): under static semantics a
-    /// set whose slot is absent but whose get slot exists is
-    /// `kError_PropertyIsReadOnly` (1059). The receiver is resolved
-    /// at check time (see `assign_readonly.rs`); unknowable or
-    /// dynamic receivers stay silent, mirroring the slot lookup.
+    /// Member assignment target (`recv.prop = …`): read-only slot check
+    /// (`ConstantEvaluator.java:973-1004`); unknowable/dynamic silent.
     AssignMember,
 }
 
@@ -128,17 +117,20 @@ pub(crate) fn type_head(ty: &str) -> &str {
 #[derive(Clone, Debug)]
 pub(crate) enum Receiver {
     /// `this.method()` in class `class_name` (scope where it appeared).
-    This { scope: ScopeId, class_name: String },
+    This {
+        scope: ScopeId,
+        class_name: String,
+    },
     /// `KnownClass.method()` — simple name; looked up in the package
     /// tables (same package first, then any package) plus the shared
     /// tables. This also covers explicit-import bindings (`Utils.check()`).
     Class(String),
-    /// Cast receiver (`(x as T).m` / `T(x).m`): instance type `T`.
     Cast(String),
-    /// Package-qualified class name (`pkg.Class.m`): class-form receiver.
     StaticClass(String),
-    /// `super` receiver: instance of the enclosing class's base.
-    Super { scope: ScopeId, class_name: String },
+    Super {
+        scope: ScopeId,
+        class_name: String,
+    },
     /// Bare `w.method()` where `w` is a lexical name: resolved at check
     /// time, when every binding exists. A `var`/`param`/`const` binding with
     /// a declared (or flow-narrowed) class type behaves like
@@ -146,7 +138,10 @@ pub(crate) enum Receiver {
     /// like [`Receiver::Class`] of the name itself; anything else (dynamic
     /// values, function values, unbound names) is unknowable and silent,
     /// mirroring the `isDynamic` guard.
-    Local { scope: ScopeId, name: String },
+    Local {
+        scope: ScopeId,
+        name: String,
+    },
     /// A member read off another receiver (`a.b.prop = …` assignment
     /// targets): the base type of a further segment is that member's
     /// declared value type, resolved at check time in
@@ -168,8 +163,7 @@ pub(crate) struct Use {
     pub(crate) kind: UseKind,
     /// Set for [`UseKind::MethodCall`], [`UseKind::MemberAccess`],
     /// [`UseKind::LoadMember`], and [`UseKind::AssignMember`]: the
-    /// statically-known receiver. `None` for bare calls and all other
-    /// use kinds.
+    /// statically-known receiver; `None` otherwise.
     pub(crate) receiver: Option<Receiver>,
     pub(crate) file: usize,
 }
@@ -195,6 +189,10 @@ pub(crate) struct ClassCtx {
 /// Builds scopes and symbol tables over any number of sources, then
 /// resolves. Mirrors `FlowAnalyzer` fa_part1 + `resolveInheritance`.
 #[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "strict/wildcard-strict/closed-world/generated are independent resolution modes, not a state machine"
+)]
 pub struct Resolver {
     pub(crate) scopes: Vec<Scope>,
     pub(crate) packages: HashMap<String, PackageSymbols>,
@@ -245,6 +243,13 @@ pub struct Resolver {
     /// cannot tell an off-path sibling type from a truly unknown one,
     /// so type uses stay open-world warnings.
     pub(crate) closed_world: bool,
+    /// Generated-unit mode (MXML-generated classes, loaders, styles):
+    /// the port's generated sources reference framework types by
+    /// dotted name (`mx.core.IVisualElement` field types) where the
+    /// reference templates import them instead, so catalog-known
+    /// external dotted chains are in scope here — and only here
+    /// (hand-written sources keep the strict per-file import rule).
+    pub(crate) generated: bool,
     /// Spans of bare identifiers used as the base of a member expression
     /// (`(file, offset)`). Java folds a dotted qualifier head into a
     /// qualified identifier (`NodeFactory.java:1328-1387`), so it is never a
@@ -359,6 +364,7 @@ impl Resolver {
             strict: false,
             wildcard_strict: false,
             closed_world: false,
+            generated: false,
             member_bases: HashSet::new(),
             programs: Vec::new(),
             class_vars: Vec::new(),
@@ -378,6 +384,12 @@ impl Resolver {
     /// catalog only (see `wildcard_strict`).
     pub fn set_wildcard_strict(&mut self, strict: bool) {
         self.wildcard_strict = strict;
+    }
+
+    /// Generated-unit mode: catalog-known external dotted chains are
+    /// in scope without imports (see `generated`).
+    pub fn set_generated(&mut self, generated: bool) {
+        self.generated = generated;
     }
 }
 

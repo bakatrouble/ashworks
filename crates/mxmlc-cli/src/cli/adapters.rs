@@ -27,6 +27,7 @@ pub(crate) fn configured_adapters(
         .with_defines(defines.to_vec())
         .with_source_path(source_path.clone());
     asc.debug = request.config.compiler.debug.value;
+    asc.omit_trace_statements = request.config.compiler.omit_trace_statements.value;
     asc.optimize = request.config.compiler.optimize.value;
     asc.keep_embed_metadata = keep_embed;
     asc.keep_generated_actionscript = keep_config.keep_generated;

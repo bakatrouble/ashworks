@@ -25,6 +25,7 @@ pub struct CliOverrides {
     pub show_actionscript_warnings: Option<bool>,
     pub show_binding_warnings: Option<bool>,
     pub show_deprecation_warnings: Option<bool>,
+    pub omit_trace_statements: Option<bool>,
 }
 
 /// One CLI bool flag (absent = keep lower layer).
@@ -81,6 +82,7 @@ impl FlexConfig {
             &mut c.show_deprecation_warnings,
             cli.show_deprecation_warnings,
         );
+        apply_cli_bool(&mut c.omit_trace_statements, cli.omit_trace_statements);
         if let Some(v) = &cli.locale {
             c.locale = Tracked::new(v.clone(), Source::Cli);
         }

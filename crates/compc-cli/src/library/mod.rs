@@ -202,6 +202,7 @@ fn compile_payloads(
     // .loadCompcDefaults:81`): Debug* ops, debug names, go-to metadata.
     let mut asc = AscAdapter::new().with_source_path(source_path.clone());
     asc.debug = config.debug;
+    asc.omit_trace_statements = config.omit_trace_statements;
     asc.optimize = config.optimize;
     asc.strict = config.strict;
     let mut bench = NullBenchmark;
@@ -230,6 +231,7 @@ fn compile_payloads(
     sources.push(root_source);
     let mut pre_link = DependencyPreLink::new(source_path)
         .with_swc(libpath)
+        .with_jobs(jobs)
         .with_config(PreLinkConfig {
             is_library: true,
             ..Default::default()

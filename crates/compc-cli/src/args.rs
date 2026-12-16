@@ -62,6 +62,8 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "compute-digest",
     "debug",
     "compiler.debug",
+    "omit-trace-statements",
+    "compiler.omit-trace-statements",
     "benchmark",
     "strict",
     "verbose-stacktraces",
@@ -114,6 +116,9 @@ pub struct CompcArgs {
     /// `-compiler.debug` (compc default on: `DefaultsConfigurator
     /// .loadCompcDefaults`); `None` leaves the config layers to decide.
     pub debug: Option<bool>,
+    /// `-compiler.omit-trace-statements` (reference default on);
+    /// `None` leaves the config layers to decide.
+    pub omit_trace_statements: Option<bool>,
     /// Port-only `-jobs[=<n>]` worker count (raw; `None` = serial).
     /// See `crate::jobs_flag` for the semantics.
     pub jobs: Option<String>,

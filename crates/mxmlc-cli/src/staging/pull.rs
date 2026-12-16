@@ -20,7 +20,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use flex_compiler_core::{
-    Source, SourcePath, as_source_hints, is_external_qname, is_wildcard_spec,
+    Source, SourcePath, as_source_hints, included_file_paths, is_external_qname, is_wildcard_spec,
 };
 
 /// Runaway guard: newly staged files per compile.
@@ -52,7 +52,22 @@ pub fn stage_sibling_sources(roots: &[Source], source_path: &SourcePath) -> Vec<
             continue;
         };
         if mime_is_as(&source) {
-            pull_as_text(&text, source_path, &mut known, &mut pulled, &mut queue);
+            // Files this source splices in via `include "…"` are part
+            // of its unit (the reference records them with
+            // `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`;
+            // the ASC parser inlines them, `Parser.java:4756`), so a
+            // hint naming one of their definitions must not stage the
+            // included file as a unit of its own.
+            let included: HashSet<String> =
+                included_file_paths(&source, &text).into_iter().collect();
+            pull_as_text(
+                &text,
+                source_path,
+                &included,
+                &mut known,
+                &mut pulled,
+                &mut queue,
+            );
         }
     }
     pulled
@@ -121,6 +136,7 @@ fn canonical_key(source: &Source) -> String {
 fn pull_as_text(
     text: &str,
     source_path: &SourcePath,
+    included: &HashSet<String>,
     known: &mut HashSet<String>,
     pulled: &mut Vec<Source>,
     queue: &mut Vec<Source>,
@@ -152,6 +168,9 @@ fn pull_as_text(
             continue;
         };
         let key = canonical_key(&resolved);
+        if included.contains(&key) {
+            continue;
+        }
         if known.insert(key) {
             queue.push(resolved.clone());
             pulled.push(resolved);

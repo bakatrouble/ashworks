@@ -36,6 +36,7 @@ fn unit(name: &str, definitions: &[&str]) -> CompilationUnit {
         mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_ticket: None,
+        file_includes: Vec::new(),
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }
 }

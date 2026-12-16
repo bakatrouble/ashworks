@@ -73,10 +73,10 @@ pub use metadata_entries::{
     inheriting_style_from_items, style_from_items,
 };
 pub use metadata_maps::{
-    accessibility_map_from_library_swf, class_metadata_map_from_library_swf,
-    class_metadata_map_from_swc, class_metadata_presence_from_library_swf,
-    class_metadata_presence_from_swc, mixin_classes_from_library_swf, mixin_classes_from_swc,
-    resource_bundle_map_from_library_swf,
+    SwcClassMetadata, accessibility_map_from_library_swf, class_metadata_all_from_library_swf,
+    class_metadata_all_from_swc, class_metadata_map_from_library_swf, class_metadata_map_from_swc,
+    class_metadata_presence_from_library_swf, class_metadata_presence_from_swc,
+    mixin_classes_from_library_swf, mixin_classes_from_swc, resource_bundle_map_from_library_swf,
 };
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,

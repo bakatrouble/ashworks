@@ -247,6 +247,7 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         parse_probes: Vec::new(),
         generated_kind: flex_compiler_core::GeneratedKind::None,
         file_private_ticket: None,
+        file_includes: Vec::new(),
     }
 }
 

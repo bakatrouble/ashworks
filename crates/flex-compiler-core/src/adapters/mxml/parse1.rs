@@ -113,6 +113,7 @@ impl MxmlAdapter {
             self.source_path.as_ref(),
             unit,
             self.show_binding_warnings && self.warnings,
+            self.strict,
         )?;
         Ok(())
     }

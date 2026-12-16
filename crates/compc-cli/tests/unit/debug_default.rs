@@ -73,6 +73,59 @@ fn compc_debug_defaults_on() {
     ));
 }
 
+/// Resolve `compiler.omit-trace-statements` like [`resolve_debug`].
+fn resolve_omit(tag: &str, xml: &str, extra: &[&str]) -> bool {
+    let dir = scratch(tag);
+    let flexlib = dir.join("frameworks");
+    std::fs::create_dir_all(&flexlib).unwrap();
+    std::fs::write(flexlib.join("flex-config.xml"), xml).unwrap();
+    let mut cli: Vec<String> = vec![
+        "-output=out.swc".to_string(),
+        format!("-flexlib={}", flexlib.display()),
+    ];
+    cli.extend(extra.iter().map(|s| (*s).to_string()));
+    let args = CompcArgs::parse(&cli).unwrap();
+    let tokens = token_context(&args);
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    let config = compc_cli::config::resolve(&args, &tokens, &mut stdout, &mut stderr).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    config.omit_trace_statements
+}
+
+#[test]
+fn compc_omit_trace_statements_resolves_layers() {
+    // Default on; file layer sets it; both CLI spellings win over files.
+    assert!(resolve_omit(
+        "omit-unset",
+        "<flex-config><compiler><strict>true</strict></compiler></flex-config>",
+        &[]
+    ));
+    assert!(!resolve_omit(
+        "omit-fileoff",
+        "<flex-config><compiler><omit-trace-statements>false</omit-trace-statements>\
+         </compiler></flex-config>",
+        &[]
+    ));
+    assert!(!resolve_omit(
+        "omit-clioff",
+        "<flex-config><compiler><omit-trace-statements>true</omit-trace-statements>\
+         </compiler></flex-config>",
+        &["-compiler.omit-trace-statements=false"]
+    ));
+    assert!(!resolve_omit(
+        "omit-aliasoff",
+        "<flex-config><compiler><strict>true</strict></compiler></flex-config>",
+        &["-omit-trace-statements=false"]
+    ));
+    assert!(resolve_omit(
+        "omit-bareon",
+        "<flex-config><compiler><omit-trace-statements>false</omit-trace-statements>\
+         </compiler></flex-config>",
+        &["-compiler.omit-trace-statements"]
+    ));
+}
+
 /// Build a one-class library and return the Helper ABC payload.
 fn helper_payload(tag: &str, debug: bool) -> Vec<u8> {
     let dir = scratch(tag);
@@ -101,6 +154,7 @@ fn helper_payload(tag: &str, debug: bool) -> Vec<u8> {
         library_path: Vec::new(),
         keep_as3_metadata: Vec::new(),
         debug,
+        omit_trace_statements: true,
         optimize: true,
         strict: true,
         texts: Vec::new(),

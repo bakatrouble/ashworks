@@ -14,6 +14,14 @@ fn dotted(name: &str) -> String {
     name.replace(':', ".")
 }
 
+fn dotted_cow(name: &str) -> std::borrow::Cow<'_, str> {
+    if name.contains(':') {
+        std::borrow::Cow::Owned(name.replace(':', "."))
+    } else {
+        std::borrow::Cow::Borrowed(name)
+    }
+}
+
 /// One catalog script as `(defs, (dep id, kind code) edges)`.
 type ScriptData = (Vec<String>, Vec<(String, String)>);
 
@@ -209,28 +217,39 @@ pub fn build_graph(
         .flat_map(|node| node.defs.iter().cloned())
         .collect();
     let resolve_in = |resolver: &HashMap<String, Dep>, name: &str| -> Dep {
-        let key = dotted(name);
-        if watcher_defs.contains(&key) {
+        let key = dotted_cow(name);
+        if watcher_defs.contains(key.as_ref()) {
             return Dep::Watcher;
         }
-        if let Some(dep) = resolver.get(&key) {
+        if let Some(dep) = resolver.get(key.as_ref()) {
             return *dep;
         }
-        if catalog.player_defs.contains(&key) {
+        if catalog.player_defs.contains(key.as_ref()) {
             return Dep::Player;
         }
         Dep::Unresolved
     };
     // Wire dependency edges per category (deduped by target).
+    // Slice 32: resolve each raw dependency name once per graph
+    // build (exact string key, cached Dep) instead of re-dotting
+    // and re-looking up per occurrence, and iterate raw_deps in
+    // place (no per-node clone).
+    let mut resolution_cache: HashMap<String, Dep> = HashMap::new();
     for node in &mut nodes {
-        let raw_deps = node.raw_deps.clone();
-        for (dep_name, kinds) in &raw_deps {
-            let target = resolve_in(&resolver, dep_name);
+        let TicketNode { raw_deps, deps, .. } = node;
+        for (dep_name, kinds) in raw_deps.iter() {
+            let target = if let Some(&target) = resolution_cache.get(dep_name.as_str()) {
+                target
+            } else {
+                let target = resolve_in(&resolver, dep_name);
+                resolution_cache.insert(dep_name.clone(), target);
+                target
+            };
             for cat in kinds.chars() {
                 if let Some(slot) = slot_of(cat)
-                    && !node.deps[slot].contains(&target)
+                    && !deps[slot].contains(&target)
                 {
-                    node.deps[slot].push(target);
+                    deps[slot].push(target);
                 }
             }
         }

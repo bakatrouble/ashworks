@@ -3,8 +3,12 @@
 //! time constant.` per parameter at the initializer
 //! node's Java position (see `news` module docs).
 
-use asc_frontend::ast::{Expr, ExprKind, Selector, SelectorKind, XmlPart};
+use asc_frontend::ast::{Expr, ExprKind, Selector, SelectorKind, TypeExpression, XmlPart};
 
+use crate::constdefault::{
+    has_unknown_const_binary, has_unknown_const_unary, incompatible_message,
+};
+use crate::javapos::{is_bare_trace, java_pos};
 use crate::news::{ExprScope, PARAM_INIT_MSG, param_init_ref, walk_expr};
 use crate::surface::{NewCtx, Surface, SurfaceRef};
 
@@ -17,13 +21,18 @@ use crate::surface::{NewCtx, Surface, SurfaceRef};
 /// and trace-rooted expressions). Conditional (unresolved-name)
 /// sources keep their resolution behavior by cloning the last
 /// conditional source's identity fields onto the collapsed
-/// reference. Pure array/object literal roots and string-
-/// literal `+` expressions also evaluate non-constant in the
-/// reference (probed), reported here even though the walk
-/// emits no sub-diagnostic for them.
+/// reference. Pure array/object literal roots, string-literal
+/// `+` expressions, and function-literal roots also evaluate
+/// non-constant in the reference (probed), reported here even
+/// though the walk emits no sub-diagnostic for them.
+/// Constant literal roots instead go through the reference's
+/// default-value type check (`checkDefaultValue`,
+/// `ConstantEvaluator.java:3041`): an incompatible constant
+/// type reports `Incompatible default value of type … where
+/// … is expected.` at the same position.
 #[allow(
     clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
+    reason = "shared walk context (src/pkg/imports/ctx/scope/param_ty) threaded explicitly"
 )]
 pub(crate) fn collect_param_default(
     src: &str,
@@ -33,6 +42,7 @@ pub(crate) fn collect_param_default(
     ctx: NewCtx,
     scope: &ExprScope<'_>,
     surface: &mut Surface,
+    param_ty: Option<&TypeExpression>,
 ) {
     let NewCtx::ParamDefault { stage, .. } = ctx else {
         walk_expr(src, pkg, imports, expr, ctx, scope, surface);
@@ -40,21 +50,36 @@ pub(crate) fn collect_param_default(
     };
     let before = surface.refs.len();
     walk_expr(src, pkg, imports, expr, ctx, scope, surface);
+    let members = scope.class.map(|class| &class.member_types);
     let mut found = contains_bare_trace(expr)
         || has_string_concat(expr)
-        || matches!(expr.kind, ExprKind::Array(_) | ExprKind::Object(_));
+        || has_unknown_const_binary(expr, scope.local_types, members)
+        || has_unknown_const_unary(expr, scope.local_types, members)
+        || matches!(
+            expr.kind,
+            ExprKind::Array(_) | ExprKind::Object(_) | ExprKind::Function(_)
+        );
+    let mut fn_spans: Vec<(usize, usize)> = Vec::new();
+    collect_fn_spans(expr, &mut fn_spans);
     let mut last_conditional: Option<SurfaceRef> = None;
     let range: Vec<SurfaceRef> = surface.refs.drain(before..).collect();
     for mut reference in range {
         let mut extracted = false;
-        reference.diagnostics.retain(|(_, msg)| {
-            if msg == PARAM_INIT_MSG {
+        // Diagnostics inside nested function literals belong
+        // to those literals' own parameters (probed: inner
+        // defaults report separately) and stay untouched.
+        let mut kept: Vec<(usize, String)> = Vec::new();
+        for (offset, msg) in reference.diagnostics.drain(..) {
+            let in_fn = fn_spans
+                .iter()
+                .any(|&(start, end)| offset >= start && offset < end);
+            if msg == PARAM_INIT_MSG && !in_fn {
                 extracted = true;
-                false
             } else {
-                true
+                kept.push((offset, msg));
             }
-        });
+        }
+        reference.diagnostics = kept;
         if extracted {
             found = true;
             if reference.param_default && !reference.unconditional {
@@ -77,7 +102,26 @@ pub(crate) fn collect_param_default(
             surface.refs.push(reference);
         }
     }
-    if found {
+    // Operand coercions from evaluating the initializer
+    // (`ConstantEvaluator` binary/unary evaluation) report
+    // after the walk's own diagnostics and before the
+    // collapsed initializer diagnostic (probed order).
+    for (offset, message) in crate::coercion::operand_coercions(
+        expr,
+        src,
+        scope.local_types,
+        scope.class.map(|class| &class.member_types),
+    ) {
+        let mut reference = SurfaceRef::new(stage, Vec::new(), vec![(offset, message)]);
+        reference.unconditional = true;
+        surface.refs.push(reference);
+    }
+    if let Some(message) = incompatible_message(param_ty, expr) {
+        let mut reference =
+            SurfaceRef::new(stage, Vec::new(), vec![(java_pos(src, expr), message)]);
+        reference.unconditional = true;
+        surface.refs.push(reference);
+    } else if found {
         let pos = java_pos(src, expr);
         let mut collapsed = param_init_ref(stage, pos);
         if let Some(source) = last_conditional {
@@ -89,6 +133,91 @@ pub(crate) fn collect_param_default(
             collapsed.is_call = source.is_call;
         }
         surface.refs.push(collapsed);
+    }
+}
+
+/// Spans of function literals in the expression (not descended
+/// into): their own parameters' diagnostics report separately.
+fn collect_fn_spans(expr: &Expr, out: &mut Vec<(usize, usize)>) {
+    match &expr.kind {
+        ExprKind::Function(_) => out.push((expr.span.offset, expr.span.end())),
+        ExprKind::Call { callee, args } | ExprKind::New { callee, args } => {
+            collect_fn_spans(callee, out);
+            for arg in args {
+                collect_fn_spans(arg, out);
+            }
+        }
+        ExprKind::Member { base, selector } => {
+            collect_fn_spans(base, out);
+            collect_selector_fn_spans(&selector.kind, out);
+        }
+        ExprKind::Binary { left, right, .. } => {
+            collect_fn_spans(left, out);
+            collect_fn_spans(right, out);
+        }
+        ExprKind::Conditional {
+            cond,
+            then_branch,
+            else_branch,
+        } => {
+            collect_fn_spans(cond, out);
+            collect_fn_spans(then_branch, out);
+            collect_fn_spans(else_branch, out);
+        }
+        ExprKind::Unary { operand, .. }
+        | ExprKind::Void(operand)
+        | ExprKind::Delete(operand)
+        | ExprKind::Box(operand)
+        | ExprKind::ToObject(operand) => collect_fn_spans(operand, out),
+        ExprKind::Paren(items) | ExprKind::Array(items) | ExprKind::Vector { items, .. } => {
+            for item in items {
+                collect_fn_spans(item, out);
+            }
+        }
+        ExprKind::Object(pairs) => {
+            for (_, value) in pairs {
+                collect_fn_spans(value, out);
+            }
+        }
+        ExprKind::As { value, .. }
+        | ExprKind::Is { value, .. }
+        | ExprKind::InstanceOf { value, .. } => collect_fn_spans(value, out),
+        ExprKind::Assign { target, value, .. } => {
+            collect_fn_spans(target, out);
+            collect_fn_spans(value, out);
+        }
+        ExprKind::Coerce { expr, .. } => collect_fn_spans(expr, out),
+        ExprKind::Xml { parts, .. } => {
+            for part in parts {
+                if let XmlPart::Expr(inner) = part {
+                    collect_fn_spans(inner, out);
+                }
+            }
+        }
+        ExprKind::Qualified(q) => {
+            if let Some(inner) = &q.computed {
+                collect_fn_spans(inner, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn collect_selector_fn_spans(kind: &SelectorKind, out: &mut Vec<(usize, usize)>) {
+    match kind {
+        SelectorKind::Computed(inner) => collect_fn_spans(inner, out),
+        SelectorKind::Qualified(q) => {
+            if let Some(inner) = &q.computed {
+                collect_fn_spans(inner, out);
+            }
+        }
+        SelectorKind::Descendants(inner) => collect_selector_fn_spans(inner, out),
+        SelectorKind::Filter(items) => {
+            for item in items {
+                collect_fn_spans(item, out);
+            }
+        }
+        SelectorKind::Name(_) | SelectorKind::ApplyType(_) => {}
     }
 }
 
@@ -190,83 +319,5 @@ fn is_string_literal(expr: &Expr) -> bool {
         ExprKind::Str(_) => true,
         ExprKind::Paren(items) => items.first().is_some_and(is_string_literal),
         _ => false,
-    }
-}
-
-fn is_bare_trace(callee: &Expr) -> bool {
-    matches!(&callee.kind, ExprKind::Ident(name) if name == "trace")
-}
-
-/// Java `Node.pos()` derivation for an initializer expression
-/// (`NodeFactory` position assignment; probed positions in
-/// `docs/workflow/asdoc.md` §8): binary/conditional take the
-/// left/condition position, member expressions the selector
-/// position, calls the callee position, `new` the constructor
-/// position, casts/assignments the value/target position,
-/// unary operators the token after the operand
-/// (`Parser.java:2786,2797` passes `positionOfMark()`), and a
-/// bare `trace(…)` call the positionless empty statement
-/// (offset 0).
-fn java_pos(src: &str, expr: &Expr) -> usize {
-    match &expr.kind {
-        ExprKind::Call { callee, .. } if is_bare_trace(callee) => 0,
-        ExprKind::Call { callee, .. } | ExprKind::New { callee, .. } => java_pos(src, callee),
-        ExprKind::Member { selector, .. } => selector_pos(src, selector),
-        ExprKind::Binary { left, .. } => java_pos(src, left),
-        ExprKind::Conditional { cond, .. } => java_pos(src, cond),
-        ExprKind::Paren(items) => items
-            .first()
-            .map_or(expr.span.offset, |first| java_pos(src, first)),
-        ExprKind::Unary { operand, .. }
-        | ExprKind::Void(operand)
-        | ExprKind::Delete(operand)
-        | ExprKind::Box(operand)
-        | ExprKind::ToObject(operand) => next_token_offset(src, operand.span.end()),
-        ExprKind::As { value, .. }
-        | ExprKind::Is { value, .. }
-        | ExprKind::InstanceOf { value, .. } => java_pos(src, value),
-        ExprKind::Assign { target, .. } => java_pos(src, target),
-        ExprKind::Coerce { expr, .. } => java_pos(src, expr),
-        _ => expr.span.offset,
-    }
-}
-
-/// Java position of a member selector: the selector
-/// identifier (the port span starts at the `.`/`..` operator).
-fn selector_pos(src: &str, selector: &Selector) -> usize {
-    selector_kind_pos(src, &selector.kind, selector.span.offset)
-}
-
-fn selector_kind_pos(src: &str, kind: &SelectorKind, base: usize) -> usize {
-    match kind {
-        SelectorKind::Name(_) | SelectorKind::ApplyType(_) => base + 1,
-        SelectorKind::Computed(inner) => java_pos(src, inner),
-        SelectorKind::Qualified(_) => base,
-        SelectorKind::Descendants(inner) => selector_kind_pos(src, inner, base + 2),
-        SelectorKind::Filter(items) => items.first().map_or(base, |first| java_pos(src, first)),
-    }
-}
-
-/// Offset of the next token at or after `from` (whitespace and
-/// comments skipped), mirroring the scanner mark the parser
-/// passes for unary-expression positions.
-fn next_token_offset(src: &str, from: usize) -> usize {
-    let bytes = src.as_bytes();
-    let mut i = from.min(bytes.len());
-    loop {
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        let rest = &src[i..];
-        if let Some(stripped) = rest.strip_prefix("//") {
-            match stripped.find('\n') {
-                Some(nl) => i += rest.len() - stripped.len() + nl + 1,
-                None => return bytes.len(),
-            }
-        } else if let Some(end) = rest.find("*/").filter(|_| rest.starts_with("/*")) {
-            i += end + 2;
-        } else {
-            return i;
-        }
     }
 }

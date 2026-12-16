@@ -123,6 +123,7 @@ pub(crate) fn run_driver(
         Some(libpath) => DependencyPreLink::new(source_path).with_swc(libpath),
         None => DependencyPreLink::new(source_path),
     }
+    .with_jobs(request.args.effective_jobs())
     .with_config(keep_config);
     let root_count = count_roots(&roots);
 

@@ -76,11 +76,17 @@ impl super::Emitter<'_> {
         }
         // `new C(...)`: resolve through imports/same-file classes to the
         // qualified multiname; unresolvable names keep the public shape.
-        let (ns_uri, short) = self.resolve_type_name(name);
-        let mn = if ns_uri.is_empty() {
-            self.qname_public(&short)
+        // Under `-strict=false` the callee identifier resolves over the
+        // enclosing scope set plus its explicit import's package.
+        let mn = if let Some(mn) = self.nostrict_ident_mn(name) {
+            mn
         } else {
-            self.pool.qname_name_first(&ns_uri, &short)
+            let (ns_uri, short) = self.resolve_type_name(name);
+            if ns_uri.is_empty() {
+                self.qname_public(&short)
+            } else {
+                self.pool.qname_name_first(&ns_uri, &short)
+            }
         };
         fr.op1(OP_FINDPROPSTRICT, mn, 1);
         for a in args {

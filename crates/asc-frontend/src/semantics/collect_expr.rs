@@ -250,17 +250,24 @@ impl Resolver {
         }
     }
 
-    pub(crate) fn note_qualified_chain(&mut self, file: usize, scope: ScopeId, expr: &Expr) {
+    pub(crate) fn note_qualified_chain(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        expr: &Expr,
+    ) -> bool {
         if let Some(path) = self.qualified_chain(scope, expr) {
             self.uses.push(Use {
                 path,
                 span: expr.span,
                 scope,
-                kind: UseKind::QualifiedLoad,
+                kind: UseKind::Load,
                 receiver: None,
                 file,
             });
+            return true;
         }
+        false
     }
 
     /// Dotted name of a plain identifier chain whose head is not a

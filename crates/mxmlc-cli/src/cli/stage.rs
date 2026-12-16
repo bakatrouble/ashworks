@@ -154,7 +154,8 @@ pub(crate) fn stage_inputs(
     // AS3 semantic probe errors surface here in reference shape (exit ==
     // `Error:` count), so a driver abort can never mask them.
     if mime == flex_compiler_core::mime::AS {
-        let probe = super::validate_stage::as3_semantic_probe(target, text);
+        let probe =
+            super::validate_stage::as3_semantic_probe(target, text, config.compiler.strict.value);
         if !probe.is_empty() {
             // Reference ASC blocks are blank-line separated.
             let joined = probe

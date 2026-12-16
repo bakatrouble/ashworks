@@ -58,16 +58,9 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
     names
 }
 
-/// `[AccessibilityClass]` implementations (Java outer `HashSet`
-/// iteration order over per-unit insertion in inventory order),
-/// `[ResourceBundle]` names, `[Mixin]`-carrying class names
-/// (sorted), and `[RemoteClass]` `(class, alias)` pairs (Java
-/// `TreeMap` order by class) over the SWC closure the units'
-/// references reach — mirrors `processInitClass` collecting all four
-/// from every pulled unit (SWC script owners included). Empty
-/// without an SWC libpath (the hermetic defaults apply then).
 /// `(accessibility implementations, bundle names, mixin classes,
-/// remote-class aliases)` harvested over the reachable closure.
+/// remote-class aliases)` harvested over the reachable SWC closure
+/// (mirrors `processInitClass`; empty without an SWC libpath).
 pub(super) type HarvestedMetadata = (Vec<String>, Vec<String>, Vec<String>, Vec<(String, String)>);
 
 pub(super) fn harvested_metadata(
@@ -75,34 +68,49 @@ pub(super) fn harvested_metadata(
     units: &[CompilationUnit],
     extra_roots: &[String],
     initial_sources: &[String],
+    jobs: usize,
 ) -> HarvestedMetadata {
     let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
     let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
     let mut remote_classes: std::collections::HashMap<String, String> = HashMap::default();
     let mut mixin_classes: std::collections::HashSet<String> = std::collections::HashSet::new();
-    for location in swc.locations() {
-        let path = std::path::Path::new(location);
-        if let Ok(set) = flex_swc::class_metadata_presence_from_swc(path, "Mixin") {
-            mixin_classes.extend(set);
+    // Slice 30: one library.swf walk per SWC yields all four maps
+    // (previously parsed four times); at `jobs > 1` the per-file
+    // reads fan out on the cached pool, indexed by location order
+    // (the fold below stays serial: first-wins `or_insert`, mixin
+    // `extend`). `jobs <= 1` / singleton / pool failure = serial.
+    let locations = swc.locations();
+    let per_file: Vec<Option<flex_swc::SwcClassMetadata>> = if jobs > 1
+        && locations.len() > 1
+        && let Some(pool) = crate::adapters::pool::cached_pool(jobs.min(locations.len()))
+    {
+        pool.install(|| {
+            use rayon::prelude::*;
+            locations
+                .par_iter()
+                .map(|location| {
+                    flex_swc::class_metadata_all_from_swc(std::path::Path::new(location)).ok()
+                })
+                .collect()
+        })
+    } else {
+        locations
+            .iter()
+            .map(|location| {
+                flex_swc::class_metadata_all_from_swc(std::path::Path::new(location)).ok()
+            })
+            .collect()
+    };
+    for meta in per_file.into_iter().flatten() {
+        mixin_classes.extend(meta.mixins);
+        for (class, value) in meta.accessibility {
+            accessibility.entry(class).or_insert(value);
         }
-        if let Ok(map) = flex_swc::class_metadata_map_from_swc(
-            path,
-            "AccessibilityClass",
-            Some("implementation"),
-        ) {
-            for (class, value) in map {
-                accessibility.entry(class).or_insert(value);
-            }
+        for (class, value) in meta.resource_bundles {
+            bundles.entry(class).or_insert(value);
         }
-        if let Ok(map) = flex_swc::class_metadata_map_from_swc(path, "ResourceBundle", None) {
-            for (class, value) in map {
-                bundles.entry(class).or_insert(value);
-            }
-        }
-        if let Ok(map) = flex_swc::class_metadata_map_from_swc(path, "RemoteClass", Some("alias")) {
-            for (class, value) in map {
-                remote_classes.entry(class).or_insert(value);
-            }
+        for (class, value) in meta.remote_classes {
+            remote_classes.entry(class).or_insert(value);
         }
     }
     if accessibility.is_empty()
@@ -220,7 +228,7 @@ pub(super) fn split_dotted(dotted: &str) -> (String, String) {
 pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
     let mut roots: Vec<String> = Vec::new();
     if let Ok(program) = asc_frontend::parser::parse(code) {
-        roots = crate::adapters::asc_dependency_qnames(&program, "_Styles", None)
+        roots = crate::adapters::asc_dependency_qnames(&program, "_Styles", None, true)
             .into_iter()
             .map(|dep| dep.qname)
             .collect();

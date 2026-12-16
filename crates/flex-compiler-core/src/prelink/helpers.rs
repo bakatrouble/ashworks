@@ -1,6 +1,8 @@
 //! Small prelink source-provider helpers.
 
-use crate::{CompilationUnit, Source, SymbolTable};
+use std::collections::HashSet;
+
+use crate::{CompilationUnit, GeneratedKind, Source, SymbolTable};
 
 /// Whether a QName is already provided by a staged source or symbol.
 #[must_use]
@@ -29,4 +31,26 @@ pub(super) fn provided_symbols(units: &[CompilationUnit]) -> SymbolTable {
         }
     }
     symbols
+}
+
+/// Fixed-point growth key (`_Styles` headers / FlexInit calls).
+pub(super) fn generated_growth_key(kind: GeneratedKind, code: &str) -> HashSet<String> {
+    if kind == GeneratedKind::Styles {
+        style_blocks(code)
+    } else {
+        code.lines()
+            .map(str::trim)
+            .filter_map(|line| line.strip_suffix(".enableAccessibility();"))
+            .map(str::to_string)
+            .collect()
+    }
+}
+
+fn style_blocks(code: &str) -> HashSet<String> {
+    code.lines()
+        .map(str::trim_start)
+        .filter_map(|line| line.strip_prefix("// "))
+        .filter(|header| !header.contains("://"))
+        .map(str::to_string)
+        .collect()
 }

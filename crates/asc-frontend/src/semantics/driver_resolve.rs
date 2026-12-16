@@ -4,7 +4,7 @@
 
 use super::core::{Resolver, Use, is_external, split_dotted};
 use super::deps::{DefinitionCatalog, normalize_qname};
-use super::symbols::{ScopeId, ScopeKind};
+use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
 
 impl Resolver {
@@ -32,32 +32,93 @@ impl Resolver {
         self.unresolved(use_, &use_.path);
     }
 
-    /// One dotted path (`flash.utils.Foo`, `helpers.Util.run`): package
-    /// tables first, then the scope head, then the same-package rule and
-    /// the driver catalog (staged siblings, SWC seeds).
+    /// One dotted path (`flash.utils.Foo`, `helpers.Util.run`): the
+    /// chain resolves only when its definition is in scope in this
+    /// file ([`Self::dotted_definition_qname`]); catalog/SWC knowledge
+    /// alone never puts a package in scope.
     pub(crate) fn check_dotted_use(&mut self, use_: &Use, catalog: Option<&dyn DefinitionCatalog>) {
-        if let Some((pkg, item)) = split_dotted(&use_.path) {
-            if self.packages.get(pkg).is_some_and(|p| package_has(p, item)) {
-                return;
+        if self
+            .dotted_definition_qname(use_.scope, &use_.path, catalog)
+            .is_some()
+        {
+            return;
+        }
+        // Fall back to the first segment as a plain name.
+        let first = use_.path.split('.').next().unwrap_or(&use_.path);
+        if self.resolve_name(use_.scope, first) {
+            return;
+        }
+        self.unresolved(use_, &use_.path);
+    }
+
+    /// Definition QName a dotted chain (`a.b.C.m`) resolves to when the
+    /// definition is *in scope in this file*: ASC folds the chain to a
+    /// qualified identifier (`NodeFactory.java:1328-1384`) and resolves
+    /// it through the scope chain — same-program definitions, exact
+    /// imports of the definition, wildcard imports of its package, or
+    /// the same-package rule. A definition the catalog merely knows
+    /// (source-path sibling, SWC seed, another unit's import) is NOT
+    /// in scope: `helpers.Util.run()` with no import errors
+    /// `Access of undefined property helpers` even when
+    /// `helpers/Util.as` sits on the source path, and likewise for
+    /// framework packages (`mx.utils.StringUtil.trim()`).
+    /// Longest known prefix wins; with no catalog (hermetic/open
+    /// world) external prefixes count as known and in scope.
+    pub(crate) fn dotted_definition_qname(
+        &self,
+        scope: ScopeId,
+        path: &str,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> Option<String> {
+        let segments: Vec<&str> = path.split('.').collect();
+        if segments.len() < 2 {
+            return None;
+        }
+        let current_pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
+        for end in (2..=segments.len()).rev() {
+            let prefix = segments[..end].join(".");
+            let (pkg, item) = split_dotted(&prefix)?;
+            let in_program = self.packages.get(pkg).is_some_and(|p| package_has(p, item));
+            let known = in_program
+                || catalog.is_some_and(|c| c.has_definition(&normalize_qname(&prefix)))
+                || (catalog.is_none() && is_external(&prefix))
+                || (self.generated && is_external(&prefix));
+            if !known {
+                continue;
             }
-            if is_external(&use_.path) {
-                return;
+            if in_program
+                || self.import_covers_dotted(scope, &prefix)
+                || pkg == current_pkg
+                || (catalog.is_none() && is_external(&prefix))
+                || (self.generated && is_external(&prefix))
+            {
+                return Some(prefix);
             }
-            // Fall back to the first segment as a plain name.
-            let first = use_.path.split('.').next().unwrap_or(&use_.path);
-            if self.resolve_name(use_.scope, first) {
-                return;
+        }
+        None
+    }
+
+    /// Whether an exact import of `prefix` or a wildcard import of its
+    /// package is declared in scope (walking the scope chain).
+    fn import_covers_dotted(&self, mut scope: ScopeId, prefix: &str) -> bool {
+        let Some((pkg, item)) = split_dotted(prefix) else {
+            return false;
+        };
+        loop {
+            let s = &self.scopes[scope.0];
+            if let Some(binding) = s.names.get(item)
+                && matches!(&binding.kind, BindingKind::Import { path, .. } if normalize_qname(path) == prefix)
+            {
+                return true;
             }
-            // Same-package rule on the full path's package.
-            if self.resolve_in_package(use_.scope, &use_.path, catalog) {
-                return;
+            if s.wildcards.iter().any(|w| w.package == pkg) {
+                return true;
             }
-            // Staged siblings and SWC seeds (the driver catalog):
-            // `helpers.Util` resolves when another unit defines it.
-            if self.candidate_known(&normalize_qname(&use_.path), catalog) {
-                return;
+            if let Some(parent) = s.parent {
+                scope = parent;
+            } else {
+                return false;
             }
-            self.unresolved(use_, &use_.path);
         }
     }
 

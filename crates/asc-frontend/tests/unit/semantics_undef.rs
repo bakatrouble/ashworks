@@ -8,6 +8,16 @@ use std::collections::HashSet;
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
+    resolver.add_source("test.as", &program);
+    resolver.finish()
+}
+
+/// Non-strict resolution (`-strict=false`): undefined-load/call
+/// errors stay silent (dynamic lookup).
+fn resolve_one_open(src: &str) -> Resolution {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
     resolver.finish()
 }
@@ -74,76 +84,6 @@ fn new_of_known_interface_errors() {
 }
 
 #[test]
-fn staged_sibling_package_head_resolves_via_catalog() {
-    /// Driver-like catalog: known QNames plus a package-prefix query.
-    struct PkgCatalog(HashSet<String>);
-    impl DefinitionCatalog for PkgCatalog {
-        fn has_definition(&self, qname: &str) -> bool {
-            self.0.contains(qname)
-        }
-        fn has_package(&self, package: &str) -> bool {
-            let prefix = format!("{package}.");
-            self.0.iter().any(|q| q.starts_with(&prefix))
-        }
-    }
-    fn resolve_with(src: &str, catalog: Option<&dyn DefinitionCatalog>) -> Resolution {
-        let program = parse(src).expect("fixture parses");
-        let mut resolver = Resolver::new();
-        resolver.add_source("Main.as", &program);
-        resolver.finish_with_catalog(catalog, None)
-    }
-    let src = r"
-        package {
-            public class T {
-                public function run():void {
-                    helpers.Util.run();
-                    var u:helpers.Util;
-                }
-            }
-        }
-    ";
-    // Without staged siblings and without a catalog (open world): the
-    // package head errors (`helpers` load) but the dotted type only
-    // warns — off-path siblings may still define it.
-    let isolated = resolve_with(src, None);
-    let errors: Vec<_> = isolated.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert_eq!(errors[0].message, "Access of undefined property helpers.");
-    assert!(
-        isolated
-            .warnings()
-            .any(|d| d.message.contains("helpers.Util")),
-        "warnings: {:?}",
-        isolated.warnings().collect::<Vec<_>>()
-    );
-    // Closed world (empty catalog): the dotted type is `kError_UnknownType`.
-    let closed = resolve_with(src, Some(&PkgCatalog(HashSet::new())));
-    let errors: Vec<_> = closed.errors().collect();
-    assert!(
-        errors.iter().any(|d| d
-            .message
-            .starts_with("Type was not found or was not a compile-time constant: helpers.Util.")),
-        "errors: {errors:?}"
-    );
-    // With the sibling staged: silent (the `as3-v-closures-00` shape —
-    // `helpers.Util` from the `helpers/` source path).
-    let mut staged = HashSet::new();
-    staged.insert("helpers.Util".to_string());
-    let catalog = PkgCatalog(staged);
-    let joined = resolve_with(src, Some(&catalog));
-    assert!(
-        joined.errors().next().is_none(),
-        "errors: {:?}",
-        joined.errors().collect::<Vec<_>>()
-    );
-    assert!(
-        joined.warnings().next().is_none(),
-        "warnings: {:?}",
-        joined.warnings().collect::<Vec<_>>()
-    );
-}
-
-#[test]
 fn known_package_used_as_value_is_an_error() {
     // Reference `kError_IllegalPackageReference` (id 1182, "Package cannot
     // be used as a value: %s." — `ConstantEvaluator.java:1329-1331`, id and
@@ -168,6 +108,7 @@ fn known_package_used_as_value_is_an_error() {
     let resolve = |src: &str| {
         let program = parse(src).expect("fixture parses");
         let mut resolver = Resolver::new();
+        resolver.set_strict(true);
         resolver.add_source("Main.as", &program);
         resolver.finish_with_catalog(Some(&catalog), None)
     };
@@ -191,6 +132,9 @@ fn known_package_used_as_value_is_an_error() {
         "Package cannot be used as a value: helpers."
     );
 
+    // A dotted qualifier head is not silent either without an import
+    // (catalog knowledge alone never puts the package in scope);
+    // importing the definition puts the chain in scope.
     let qualifier = resolve(
         r"
         package {
@@ -202,10 +146,60 @@ fn known_package_used_as_value_is_an_error() {
         }
         ",
     );
+    let errors: Vec<_> = qualifier.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert_eq!(errors[0].message, "Access of undefined property helpers.");
+
+    let imported = resolve(
+        r"
+        package {
+            import helpers.Util;
+            public class T {
+                public function run():void {
+                    helpers.Util.run();
+                }
+            }
+        }
+        ",
+    );
     assert!(
-        qualifier.errors().next().is_none(),
+        imported.errors().next().is_none(),
         "errors: {:?}",
-        qualifier.errors().collect::<Vec<_>>()
+        imported.errors().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn non_strict_suppresses_coercion_load_and_call_errors() {
+    // `-strict=false` (`useStaticSemantics()` off, probed against the
+    // reference): implicit-coercion errors, lowercase undefined
+    // loads, and plain undefined-method calls stay silent, while
+    // Lint warnings (BadBool) still fire.
+    let resolution = resolve_one_open(
+        r"
+        package {
+            public class T {
+                public function run():void {
+                    var s:String = 1;
+                    var b:Boolean = 1;
+                    trace(nope);
+                    nopeFn();
+                }
+            }
+        }
+        ",
+    );
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    assert!(
+        resolution.warnings().any(|d| d
+            .message
+            .contains("used where a Boolean value was expected")),
+        "warnings: {:?}",
+        resolution.warnings().collect::<Vec<_>>()
     );
 }
 
@@ -215,7 +209,7 @@ fn unknown_type_open_world_warns_closed_world_errors() {
     // off-path sibling may define them. With a driver catalog (closed
     // world) the unknown type is the reference `kError_UnknownType`
     // (1046) error even off-strict, while `new` stays a warning.
-    let resolution = resolve_one("var t:JSONTokenizer = new JSONTokenizer();");
+    let resolution = resolve_one_open("var t:JSONTokenizer = new JSONTokenizer();");
     assert!(
         resolution.errors().next().is_none(),
         "errors: {:?}",
@@ -259,6 +253,7 @@ fn wildcard_imported_type_resolves_via_catalog() {
     fn resolve_with(src: &str, catalog: &PkgCatalog) -> Resolution {
         let program = parse(src).expect("fixture parses");
         let mut resolver = Resolver::new();
+        resolver.set_strict(true);
         resolver.add_source("Main.as", &program);
         resolver.finish_with_catalog(Some(catalog), None)
     }

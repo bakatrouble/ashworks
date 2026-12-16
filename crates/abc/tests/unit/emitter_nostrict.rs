@@ -5,8 +5,11 @@
 //! inherited, other-receiver and `super` accesses — loads, stores
 //! and calls — take scope-set `Multiname` operands over the
 //! enclosing class's `used_namespaces` set instead of the resolved
-//! `QName`s, and the script-init doubled base resolution re-evaluates
-//! the base name over the package scope set. Probe-verified against
+//! `QName`s, the script-init doubled base resolution re-evaluates
+//! the base name over the package scope set, and bare identifier
+//! references (loads, calls, `new`, late `is`/`as` types) resolve
+//! over the enclosing scope set plus their explicit import's
+//! package (`FlowAnalyzer.java:193-221`). Probe-verified against
 //! the reference (`-strict=false` vs `-strict=true` dumps).
 
 use super::emitter_helpers::ruffle_abc;
@@ -58,6 +61,115 @@ fn has_scope_multiname(bytes: &[u8], name: &str) -> bool {
     pool.multinames
         .iter()
         .any(|m| matches!(m, Multiname::Multiname { name: n, .. } if n.0 == name_idx))
+}
+
+/// Namespace sets (as `(kind, uri)` pairs) of every `Multiname`
+/// interned for `name`.
+fn multiname_sets(bytes: &[u8], name: &str) -> Vec<Vec<(String, String)>> {
+    use swf::avm2::types::Namespace;
+    let file = ruffle_abc(bytes);
+    let pool = &file.constant_pool;
+    let uri_of = |i: swf::avm2::types::Index<String>| -> String {
+        if i.0 == 0 {
+            "<null>".to_string()
+        } else {
+            String::from_utf8_lossy(&pool.strings[i.0 as usize - 1]).to_string()
+        }
+    };
+    let describe = |ns: &Namespace| -> (String, String) {
+        match ns {
+            Namespace::Namespace(i) => ("Namespace".into(), uri_of(*i)),
+            Namespace::Package(i) => ("Package".into(), uri_of(*i)),
+            Namespace::PackageInternal(i) => ("PackageInternal".into(), uri_of(*i)),
+            Namespace::Protected(i) => ("Protected".into(), uri_of(*i)),
+            Namespace::Explicit(i) => ("Explicit".into(), uri_of(*i)),
+            Namespace::StaticProtected(i) => ("StaticProtected".into(), uri_of(*i)),
+            Namespace::Private(i) => ("Private".into(), uri_of(*i)),
+        }
+    };
+    let name_pos = pool
+        .strings
+        .iter()
+        .position(|b| b.as_slice() == name.as_bytes())
+        .expect("name string");
+    let name_idx = u32::try_from(name_pos + 1).expect("small pool");
+    pool.multinames
+        .iter()
+        .filter_map(|m| match m {
+            Multiname::Multiname {
+                name: n,
+                namespace_set,
+            } if n.0 == name_idx => {
+                let set = &pool.namespace_sets[(namespace_set.0 - 1) as usize];
+                Some(
+                    set.iter()
+                        .map(|i| describe(&pool.namespaces[i.0 as usize - 1]))
+                        .collect(),
+                )
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+const IMPORTED_SRC: &str = "package {\n\
+import flash.display.Sprite;\n\
+public class Main extends Sprite {\n\
+public function Main() { super(); run(); }\n\
+public function make():Object { return new Sprite(); }\n\
+private function run():void {}\n\
+}\n\
+}\n";
+
+fn emit_imported(strict: bool) -> Vec<u8> {
+    let prog = asc_frontend::parser::parse(IMPORTED_SRC).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.set_strict(strict);
+    em.emit_program(&prog).expect("fixture must emit");
+    em.finish()
+}
+
+#[test]
+fn nostrict_imported_base_and_bare_identifiers_carry_import_package() {
+    // Reference (`FlowAnalyzer.java:193-221`): an identifier's ref
+    // namespaces are the enclosing scope's `used_namespaces` plus
+    // its explicit import's package — so the script-init doubled
+    // base resolution (package set) and bare `new Sprite()` (class
+    // set) both find `flash.display`. Strict keeps bare `QName`s.
+    let strict_bytes = emit_imported(true);
+    assert!(
+        multiname_sets(&strict_bytes, "Sprite").is_empty(),
+        "strict resolves Sprite by QName only"
+    );
+    assert!(
+        multiname_sets(&strict_bytes, "run").is_empty(),
+        "strict resolves bare own calls by QName only"
+    );
+
+    let loose_bytes = emit_imported(false);
+    let sprite_sets = multiname_sets(&loose_bytes, "Sprite");
+    let has_pkg = |set: &Vec<(String, String)>| {
+        set.iter()
+            .any(|(k, u)| k == "Package" && u == "flash.display")
+    };
+    assert!(
+        sprite_sets.iter().any(has_pkg),
+        "nostrict base/bare Sprite sets carry the imported package: {sprite_sets:?}"
+    );
+    assert!(
+        sprite_sets.iter().any(|set| {
+            has_pkg(set)
+                && set
+                    .iter()
+                    .any(|(k, u)| k == "Private" && !u.contains(".as$"))
+        }),
+        "bare `new Sprite()` uses the class scope set: {sprite_sets:?}"
+    );
+    assert!(
+        !multiname_sets(&loose_bytes, "run").is_empty(),
+        "nostrict bare own-method calls use the scope set"
+    );
 }
 
 #[test]

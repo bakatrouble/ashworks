@@ -1,28 +1,18 @@
 //! Player/framework member tables from SWC `library.swf` ABC traits.
-//!
-//! Java counterpart: the `CompilerSwcContext`/ABC side of
-//! `resolveInheritance`. The port seeds only SWC *definitions* (names);
-//! this table parses the defining SWC's `library.swf` traits on demand
-//! so cross-file member checks answer from real traits. Unparseable,
-//! off-SWC, or nameless answers `None` (conservative silence stands).
+//! Java `CompilerSwcContext`/ABC side of `resolveInheritance`; lazy per-archive.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
 use super::abc_parse::{StoredClass, package_functions_into, parse_abc_into};
 use crate::SymbolTable;
 
-/// Class table for one source unit: parse the file, resolve it alone, and
-/// view its classes and interfaces (names and bases as written). An
-/// interface's `extends` list answers as its `interfaces`. `None` when the
-/// file cannot be read or does not parse. `.mxml` documents resolve from
-/// their synthesized generated-class text; `.as` files parse as written.
+/// Parse + resolve one source unit alone and view its classes/interfaces.
 fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> {
-    // Synthesized `.mxml` views are partial (script/id surface
-    // only): mark them so slot-null diagnoses stay silent.
+    // Synthesized `.mxml` views are partial (script/id surface only).
     let partial_traits = location.to_ascii_lowercase().ends_with(".mxml");
     let text = if partial_traits {
         super::mxml_class::mxml_superclass(location, canonical)?.text
@@ -65,20 +55,14 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
     Some(tables)
 }
 
-/// Per-compile ABC cache: the SWC reader plus one parsed class map per
-/// defining archive. Lives in the ASC adapter; tables borrow it per pass.
-///
-/// Concurrency (slice 2): `Sync` for parallel stages (SWC lock never
-/// held under a map lock). Misses parse unlocked (concurrent misses may
-/// parse twice); first insert wins — parses are pure. A poisoned lock
-/// degrades to "always miss", never wrong.
+/// Per-compile ABC cache: SWC reader plus one parsed class map per archive.
 #[derive(Debug, Default)]
 pub struct AbcCache {
     swc: Mutex<flex_swc::SwcCache>,
-    parsed: RwLock<HashMap<String, HashMap<String, StoredClass>>>,
+    parsed: RwLock<HashMap<String, Arc<HashMap<String, StoredClass>>>>,
     /// Package-level function QNames per SWC (see [`AbcCache::is_package_function`]).
     package_functions: RwLock<HashMap<String, HashSet<String>>>,
-    /// Sibling units parsed once per compile; `None` = unparseable.
+    /// Sibling `.as` units parsed once per compile; `None` = unparseable (not retried).
     sources: RwLock<HashMap<String, Option<SharedTables>>>,
 }
 
@@ -88,7 +72,8 @@ impl AbcCache {
         Self::default()
     }
 
-    /// Apply `read` to the source unit's table, parsing it on first use.
+    /// Apply `read` to the resolved table of the source unit at `location`,
+    /// parsing and resolving that file on first use.
     fn with_source<T>(
         &self,
         location: &str,
@@ -118,11 +103,25 @@ impl AbcCache {
     }
 
     /// Parsed class map for the SWC at `location` (empty when unreadable).
-    pub(crate) fn classes_for(&self, location: &str) -> HashMap<String, StoredClass> {
-        cached_or_parse(&self.parsed, location, || self.parse_library(location))
+    /// Shared `Arc`: callers must not clone the whole map per lookup (32).
+    pub(crate) fn classes_for(&self, location: &str) -> Arc<HashMap<String, StoredClass>> {
+        if let Ok(g) = self.parsed.read()
+            && let Some(v) = g.get(location)
+        {
+            return Arc::clone(v);
+        }
+        let value = Arc::new(self.parse_library(location));
+        if let Ok(mut w) = self.parsed.write() {
+            return Arc::clone(
+                w.entry(location.to_string())
+                    .or_insert_with(|| Arc::clone(&value)),
+            );
+        }
+        value
     }
 
-    /// `library.swf` bytes for the SWC at `location` (`None` otherwise).
+    /// `library.swf` bytes for the SWC at `location` (`None` for non-SWC
+    /// locations and any unreadable step).
     fn library_bytes(&self, location: &str) -> Option<Vec<u8>> {
         let path = Path::new(location);
         if path
@@ -132,7 +131,8 @@ impl AbcCache {
         {
             return None;
         }
-        // One lock hold for load+read (concurrent loads serialize).
+        // One lock hold for load+read: concurrent loads of the same
+        // archive serialize here (the second then hits the cache).
         let mut swc = self.swc.lock().ok()?;
         let archive_location = swc.load(path).ok()?;
         swc.get(&archive_location)
@@ -181,7 +181,8 @@ impl AbcCache {
 
     /// `true` when `qname` resolves via `symbols` to an SWC package-level
     /// function (`flash.utils.getTimer`): Java records no dep for resolved
-    /// free-function calls. Own-source definitions never answer `true`.
+    /// free-function calls, so the harvest drops those. Own-source (`.as`)
+    /// definitions never answer `true` (dropping them could break closure).
     #[must_use]
     pub fn is_package_function(&self, symbols: &SymbolTable, qname: &str) -> bool {
         let dotted = qname.replace(':', ".");
@@ -225,9 +226,9 @@ fn cached_or_parse<T: Clone>(
     }
 }
 
-/// Player-generic fold: `playerglobal`'s `__AS3__.vec.Vector` carries no
-/// traits — members live on the `Vector$int/$uint/$double/$object`
-/// specializations. Merge them into the generic entry.
+/// Player-generic fold: merge `playerglobal`'s `Vector$*` specialization
+/// members into `__AS3__.vec.Vector` (which carries no traits) so
+/// `Vector.<T>` calls do not error as possibly-undefined.
 fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
     use super::abc_parse::MemberInfo;
     const GENERIC: &str = "__AS3__.vec.Vector";

@@ -187,7 +187,7 @@ impl Resolver {
         }
         let kind = DepKind::for_use(use_.kind);
         let qname = if use_.path.contains('.') || use_.path.contains(':') {
-            self.resolve_dotted(&use_.path, catalog)
+            self.resolve_dotted(use_.scope, &use_.path, catalog)
         } else {
             self.resolve_bare(&use_.path, use_.scope, catalog)
         }?;
@@ -305,18 +305,18 @@ impl Resolver {
         None
     }
 
-    /// Resolve a dotted (`a.b.C`, possibly colon-form) path.
+    /// Resolve a dotted (`a.b.C`, possibly colon-form) path: the
+    /// in-scope definition prefix (see
+    /// [`Self::dotted_definition_qname`]) — catalog knowledge alone
+    /// records no edge, matching the reference's per-file scope.
     pub(crate) fn resolve_dotted(
         &self,
+        scope: ScopeId,
         path: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<String> {
         let base = path.split(".<").next().unwrap_or(path);
-        let candidate = normalize_qname(base);
-        if self.candidate_known(&candidate, catalog) {
-            return Some(candidate);
-        }
-        None
+        self.dotted_definition_qname(scope, base, catalog)
     }
 
     /// `true` when the dotted `candidate` names a definition in a known

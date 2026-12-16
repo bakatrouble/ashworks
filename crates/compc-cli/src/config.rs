@@ -12,6 +12,10 @@ use crate::args::CompcArgs;
 
 /// Resolved settings the pipeline reads.
 #[derive(Debug, Clone)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "debug/omit-trace/optimize/strict are independent compiler-configuration toggles, not a state machine"
+)]
 pub struct Config {
     pub flexlib: String,
     pub target_player: String,
@@ -24,6 +28,8 @@ pub struct Config {
     /// sets `compiler.debug=true` below the file/CLI layers), unlike
     /// mxmlc's `false`.
     pub debug: bool,
+    /// `-compiler.omit-trace-statements` (reference default on).
+    pub omit_trace_statements: bool,
     /// `-compiler.optimize` (effective default on,
     /// `frameworks/flex-config.xml:117`); gates the go-to-definition
     /// `file=` item via `!optimize` (`As3Compiler.java:678-679`).
@@ -99,6 +105,7 @@ pub fn resolve(
     let cli_locales = args.cli_locales();
     let overrides = flex_config::CliOverrides {
         debug: args.debug,
+        omit_trace_statements: args.omit_trace_statements,
         target_player: args.target_player.clone(),
         locale: (!cli_locales.is_empty()).then_some(cli_locales),
         library_path: (!args.library_path.is_empty()).then(|| args.library_path.clone()),
@@ -154,6 +161,7 @@ pub fn resolve(
         library_path: config.compiler.library_path.value,
         keep_as3_metadata: config.compiler.keep_as3_metadata.value,
         debug,
+        omit_trace_statements: config.compiler.omit_trace_statements.value,
         optimize: config.compiler.optimize.value,
         strict: config.compiler.strict.value,
         texts,

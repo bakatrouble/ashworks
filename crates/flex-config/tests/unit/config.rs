@@ -90,6 +90,23 @@ fn cli_overrides_file_and_later_files_win() {
 }
 
 #[test]
+fn omit_trace_statements_cli_wins_over_file() {
+    // Default on (`CompilerConfiguration.java:1444-1457`); the file
+    // layer sets it, the CLI layer wins over the file.
+    let config =
+        FlexConfig::resolve(&[(MINIMAL_XML, &tokens())], &CliOverrides::default()).unwrap();
+    assert!(config.compiler.omit_trace_statements.value);
+    assert_eq!(config.compiler.omit_trace_statements.source, Source::File);
+    let cli = CliOverrides {
+        omit_trace_statements: Some(false),
+        ..Default::default()
+    };
+    let config = FlexConfig::resolve(&[(MINIMAL_XML, &tokens())], &cli).unwrap();
+    assert!(!config.compiler.omit_trace_statements.value);
+    assert_eq!(config.compiler.omit_trace_statements.source, Source::Cli);
+}
+
+#[test]
 fn invalid_bool_is_an_error() {
     let mut config = FlexConfig::defaults();
     let err = config
