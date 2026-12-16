@@ -331,6 +331,27 @@ fn button_cache_as_bitmap_true_gates_false_lowers() {
 }
 
 #[test]
+fn button_primitive_element_lowers_like_shape() {
+    // Primitives arrive with a synthesized shape interior
+    // (flex-xfl primitive synthesis) and place through the
+    // identical button-record route as shapes.
+    let mut prim = shape_element(rect_interior());
+    prim.kind = flex_xfl::ElementKind::Primitive;
+    let button = button_symbol("PrimBtn", vec![frame_with(vec![prim], 0, None)]);
+    let symbols = vec![button];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "button primitive lowers"
+    );
+    let records = button_records(&lowerer);
+    assert!(
+        records.iter().any(|r| r.states == swf::ButtonState::UP),
+        "primitive records an UP state: {records:?}"
+    );
+}
+
+#[test]
 fn button_symbol_instance_loop_mode_gates() {
     // Graphic loopMode/firstFrame on a symbol instance inside
     // a button state gates, mirroring the sprite route.

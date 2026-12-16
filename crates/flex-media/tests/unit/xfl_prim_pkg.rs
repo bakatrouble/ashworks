@@ -83,6 +83,46 @@ fn rectangle_primitive_lowers_to_filled_shape() {
 }
 
 #[test]
+fn oval_partial_and_donut_primitives_lower() {
+    // Partial pie (0 -> 180 clockwise through south): the
+    // lower half-disc including the center point.
+    let prim = r##"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="0" endAngle="180"><fill><SolidColor color="#00FF00"/></fill></DOMOvalObject>"##;
+    let (dir, _package, _doc, symbols) = synth_prim_package("oval-partial", prim);
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "partial oval lowers"
+    );
+    let shape = first_shape(&lowerer);
+    assert_eq!(shape.styles.fill_styles.len(), 1);
+    assert_eq!(shape.edge_bounds.x_min.get(), 0);
+    assert_eq!(shape.edge_bounds.x_max.get(), 2000);
+    assert_eq!(shape.edge_bounds.y_min.get(), 1000, "pie closes at center");
+    assert_eq!(shape.edge_bounds.y_max.get(), 2000);
+    let _ = std::fs::remove_dir_all(&dir);
+    // Full donut (innerRadius 50%): outer loop plus the
+    // reversed inner loop doubles the curved records.
+    let prim = r##"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" innerRadius="50"><fill><SolidColor color="#00FF00"/></fill></DOMOvalObject>"##;
+    let (dir, _package, _doc, symbols) = synth_prim_package("oval-donut", prim);
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "donut oval lowers"
+    );
+    let shape = first_shape(&lowerer);
+    assert_eq!(shape.styles.fill_styles.len(), 1);
+    let curved = shape
+        .shape
+        .iter()
+        .filter(|r| matches!(r, swf::ShapeRecord::CurvedEdge { .. }))
+        .count();
+    assert!(curved >= 8, "outer + inner ellipse curves: {curved}");
+    assert_eq!(shape.edge_bounds.x_max.get(), 2000);
+    assert_eq!(shape.edge_bounds.y_max.get(), 2000);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn oval_primitive_lowers_to_curved_filled_shape() {
     let prim = r##"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="60"><fill><SolidColor color="#00FF00"/></fill></DOMOvalObject>"##;
     let (dir, _package, _doc, symbols) = synth_prim_package("oval", prim);

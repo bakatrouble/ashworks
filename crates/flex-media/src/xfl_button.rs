@@ -205,7 +205,9 @@ impl<'a> Lowerer<'a> {
         }
         let filters = filters.unwrap_or_default();
         match element.kind {
-            ElementKind::Shape => {
+            // Primitives arrive with a synthesized shape
+            // interior and place identically to shapes.
+            ElementKind::Shape | ElementKind::Primitive => {
                 let interior = element.shape.as_deref()?;
                 let character = self.shape_char(interior, false)?;
                 let own = element.matrix.unwrap_or_default();
@@ -268,7 +270,7 @@ impl<'a> Lowerer<'a> {
                 }
                 Some(())
             }
-            _ => None,
+            ElementKind::Unknown(_) => None,
         }
     }
 }

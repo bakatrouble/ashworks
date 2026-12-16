@@ -124,24 +124,199 @@ fn oval_prim_full_synthesizes_closed_curve_outline() {
     }
 }
 
+fn curve_ends(edge: &flex_xfl::ShapeEdge) -> Vec<(f64, f64)> {
+    edge.segments
+        .iter()
+        .filter_map(|s| match s {
+            EdgeSegment::CurveTo(_, _, x, y) => Some((*x, *y)),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
-fn partial_and_donut_ovals_stay_unshaped() {
-    // Partial arc (start != end): gates (shape stays None).
+fn oval_partial_arc_closes_through_center() {
+    // Box (0,0) 100x100 px: center (1000,1000), r=1000 twips.
+    // 0 -> 180 clockwise from three o'clock passes south.
     let el = prim_element(
         "prim-oval-partial",
         r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="0" endAngle="180" closePath="true"><fill><SolidColor/></fill></DOMOvalObject>"#,
     );
-    assert!(el.shape.is_none(), "partial oval gates");
-    // Inner radius (donut): gates.
+    let shape = el.shape.as_ref().expect("partial pie synthesizes");
+    let edge = &shape.edges[0];
+    assert_eq!(
+        edge.segments.first(),
+        Some(&EdgeSegment::MoveTo(2000.0, 1000.0))
+    );
+    let ends = curve_ends(edge);
+    assert!(ends.contains(&(1000.0, 2000.0)), "south extreme on arc");
+    assert!(ends.contains(&(0.0, 1000.0)), "arc ends at west point");
+    // Close path through the center back to the start point.
+    assert_eq!(
+        edge.segments[edge.segments.len() - 2],
+        EdgeSegment::LineTo(1000.0, 1000.0)
+    );
+    assert_eq!(
+        edge.segments.last(),
+        Some(&EdgeSegment::LineTo(2000.0, 1000.0))
+    );
+    assert_eq!(edge.fill_style_1, 1);
+}
+
+#[test]
+fn oval_donut_full_has_reversed_inner_contour() {
+    // innerRadius is a percentage of the oval size (50 -> the
+    // inner ellipse radii halve): center (1000,1000), inner
+    // r=500. The inner contour runs counter-clockwise (north
+    // first) so the nonzero fill leaves a hole.
     let el = prim_element(
         "prim-oval-donut",
-        r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" innerRadius="40"><fill><SolidColor/></fill></DOMOvalObject>"#,
+        r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" innerRadius="50"><fill><SolidColor/></fill></DOMOvalObject>"#,
     );
-    assert!(el.shape.is_none(), "donut oval gates");
-    // Non-positive box: gates.
+    let shape = el.shape.as_ref().expect("donut synthesizes");
+    let edge = &shape.edges[0];
+    let inner_start = edge
+        .segments
+        .iter()
+        .position(|s| *s == EdgeSegment::MoveTo(1500.0, 1000.0))
+        .expect("inner contour starts at its east point");
+    let ends = curve_ends(edge);
+    for extreme in [
+        (2000.0, 1000.0),
+        (1000.0, 2000.0),
+        (0.0, 1000.0),
+        (1000.0, 0.0),
+        (1500.0, 1000.0),
+        (1000.0, 1500.0),
+        (500.0, 1000.0),
+        (1000.0, 500.0),
+    ] {
+        assert!(ends.contains(&extreme), "missing extreme {extreme:?}");
+    }
+    // First inner-contour curve heads north (y decreases):
+    let first_inner_end = edge.segments[inner_start + 1..]
+        .iter()
+        .find_map(|s| match s {
+            EdgeSegment::CurveTo(_, _, x, y) => Some((*x, *y)),
+            _ => None,
+        })
+        .expect("inner curves");
+    assert!(
+        first_inner_end.1 < 1000.0,
+        "inner contour is counter-clockwise: {first_inner_end:?}"
+    );
+}
+
+#[test]
+fn oval_donut_partial_ring_segment_closes() {
+    // 0 -> 90 ring segment, inner 50%: outer arc east->south,
+    // line in to the inner south point, inner arc back to
+    // inner east, line out to the outer start.
     let el = prim_element(
-        "prim-rect-bad",
-        r#"<DOMRectangleObject x="0" y="0" objectWidth="0" objectHeight="10"><fill><SolidColor/></fill></DOMRectangleObject>"#,
+        "prim-oval-ring",
+        r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="0" endAngle="90" innerRadius="50" closePath="true"><fill><SolidColor/></fill></DOMOvalObject>"#,
     );
-    assert!(el.shape.is_none(), "degenerate box gates");
+    let shape = el.shape.as_ref().expect("ring segment synthesizes");
+    let edge = &shape.edges[0];
+    let lines: Vec<&EdgeSegment> = edge
+        .segments
+        .iter()
+        .filter(|s| matches!(s, EdgeSegment::LineTo(..)))
+        .collect();
+    assert_eq!(
+        lines,
+        vec![
+            &EdgeSegment::LineTo(1000.0, 1500.0),
+            &EdgeSegment::LineTo(2000.0, 1000.0),
+        ]
+    );
+    let ends = curve_ends(edge);
+    assert!(ends.contains(&(1000.0, 2000.0)), "outer south extreme");
+    assert!(ends.contains(&(1500.0, 1000.0)), "inner arc returns east");
+}
+
+#[test]
+fn oval_open_partial_path_suppresses_fill() {
+    // closePath=false: only the stroke is drawn (Adobe
+    // manual), encoded as an open arc with no fill side.
+    let el = prim_element(
+        "prim-oval-open",
+        r##"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="0" endAngle="180" closePath="false"><fill><SolidColor/></fill><stroke><SolidStroke weight="2"><fill><SolidColor color="#000000"/></fill></SolidStroke></stroke></DOMOvalObject>"##,
+    );
+    let shape = el.shape.as_ref().expect("open arc synthesizes");
+    let edge = &shape.edges[0];
+    assert_eq!(edge.fill_style_1, 0, "open path carries no fill");
+    assert_eq!(edge.stroke_style, 1);
+    assert!(
+        !edge.segments.contains(&EdgeSegment::LineTo(1000.0, 1000.0)),
+        "no center close lines"
+    );
+    assert_eq!(
+        curve_ends(edge).last(),
+        Some(&(0.0, 1000.0)),
+        "arc ends at the west point, open"
+    );
+}
+
+#[test]
+fn oval_out_of_range_and_degenerate_stay_unshaped() {
+    for (name, inner) in [
+        // innerRadius is a percentage 0..=99 (JSFL range).
+        (
+            "prim-oval-inner100",
+            r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" innerRadius="100"><fill><SolidColor/></fill></DOMOvalObject>"#,
+        ),
+        (
+            "prim-oval-innerneg",
+            r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" innerRadius="-1"><fill><SolidColor/></fill></DOMOvalObject>"#,
+        ),
+        // Angles are 0..=360 (JSFL acceptable values).
+        (
+            "prim-oval-angneg",
+            r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="-5" endAngle="90"><fill><SolidColor/></fill></DOMOvalObject>"#,
+        ),
+        (
+            "prim-oval-angbig",
+            r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="0" endAngle="361"><fill><SolidColor/></fill></DOMOvalObject>"#,
+        ),
+        // Malformed closePath spelling gates.
+        (
+            "prim-oval-closebad",
+            r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="0" endAngle="90" closePath="banana"><fill><SolidColor/></fill></DOMOvalObject>"#,
+        ),
+        // Non-positive box gates (rectangle, unchanged).
+        (
+            "prim-rect-bad",
+            r#"<DOMRectangleObject x="0" y="0" objectWidth="0" objectHeight="10"><fill><SolidColor/></fill></DOMRectangleObject>"#,
+        ),
+    ] {
+        assert!(
+            prim_element(name, inner).shape.is_none(),
+            "{name} stays unshaped"
+        );
+    }
+}
+
+#[test]
+fn oval_same_start_end_angle_is_full_from_start() {
+    // JSFL: if start and end angles are the same, the whole
+    // oval is drawn, starting at that angle (45 degrees:
+    // center + r*(cos45, sin45) in twips).
+    let el = prim_element(
+        "prim-oval-full45",
+        r#"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100" startAngle="45" endAngle="45"><fill><SolidColor/></fill></DOMOvalObject>"#,
+    );
+    let shape = el.shape.as_ref().expect("full oval synthesizes");
+    let edge = &shape.edges[0];
+    let EdgeSegment::MoveTo(mx, my) = edge.segments[0] else {
+        panic!("first segment is the arc start move");
+    };
+    let expect = 1000.0 + 1000.0 * std::f64::consts::FRAC_1_SQRT_2;
+    assert!((mx - expect).abs() < 0.001 && (my - expect).abs() < 0.001);
+    let ends = curve_ends(edge);
+    let (lx, ly) = ends.last().expect("curves");
+    assert!(
+        (lx - mx).abs() < 0.001 && (ly - my).abs() < 0.001,
+        "loop closes at start: ({lx},{ly}) vs ({mx},{my})"
+    );
 }
