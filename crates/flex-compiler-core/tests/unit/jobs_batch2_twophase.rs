@@ -158,58 +158,69 @@ fn abc(name: &str, payload: &str) -> Source {
     Source::inline(name, mime::ABC, payload)
 }
 
-#[test]
-fn swc_two_phase_batch2_identical_and_fires() {
-    let roots = || {
-        vec![
-            abc("pkg/Lib1.abc", "PAYLOAD-ONE"),
-            abc("pkg/Lib2.abc", "PAYLOAD-TWO"),
-            abc("pkg/Lib3.abc", "PAYLOAD-THREE"),
-        ]
-    };
+/// Two-phase batch2 contract for one adapter group: serial
+/// (jobs=1) and parallel (jobs=4) outcomes are identical, no
+/// prepare fires at jobs=1, and this adapter's prepare fires at
+/// jobs=4. `payload`, when set, additionally pins that the serial
+/// units carry the fixture payload bytes verbatim.
+fn assert_two_phase_identical_and_fires(
+    label: &str,
+    make_roots: impl Fn() -> Vec<Source>,
+    counter: impl Fn(&Counts) -> &Arc<Counters>,
+    payload: Option<&[u8]>,
+) {
     let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
+    let serial = compile_b2(1, make_roots(), &counts);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "swc");
-    assert!(
-        serial
-            .units
-            .iter()
-            .any(|(_, bytes)| bytes == &Some(b"PAYLOAD-TWO".to_vec())),
-        "payload fixture not exercised: {:?}",
-        serial.units
-    );
-    let parallel = compile_b2(4, roots(), &counts);
+    assert_no_prepare(&counts, label);
+    if let Some(payload) = payload {
+        assert!(
+            serial
+                .units
+                .iter()
+                .any(|(_, bytes)| bytes == &Some(payload.to_vec())),
+            "payload fixture not exercised: {:?}",
+            serial.units
+        );
+    }
+    let parallel = compile_b2(4, make_roots(), &counts);
     assert_same_outcome(&serial, &parallel);
     assert!(
-        counts.swc.parse1_prep.load(Ordering::SeqCst) >= 1,
-        "swc two-phase prepare must fire at jobs=4"
+        counter(&counts).parse1_prep.load(Ordering::SeqCst) >= 1,
+        "{label} two-phase prepare must fire at jobs=4"
     );
 }
 
 #[test]
-fn fxg_two_phase_batch2_identical_and_fires() {
+fn swc_and_fxg_two_phase_batch2_identical_and_fire() {
+    assert_two_phase_identical_and_fires(
+        "swc",
+        || {
+            vec![
+                abc("pkg/Lib1.abc", "PAYLOAD-ONE"),
+                abc("pkg/Lib2.abc", "PAYLOAD-TWO"),
+                abc("pkg/Lib3.abc", "PAYLOAD-THREE"),
+            ]
+        },
+        |counts| &counts.swc,
+        Some(b"PAYLOAD-TWO"),
+    );
     let fxg_text = |w: &str| {
         format!(
             "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"{w}\" viewHeight=\"80\"><Rect x=\"1\" y=\"2\" width=\"30\" height=\"40\"/></Graphic>"
         )
     };
-    let roots = || {
-        vec![
-            Source::inline("fxg/views/A.fxg", mime::FXG, fxg_text("100")),
-            Source::inline("fxg/views/B.fxg", mime::FXG, fxg_text("200")),
-            Source::inline("fxg/views/C.fxg", mime::FXG, fxg_text("300")),
-        ]
-    };
-    let counts = Counts::default();
-    let serial = compile_b2(1, roots(), &counts);
-    assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_no_prepare(&counts, "fxg");
-    let parallel = compile_b2(4, roots(), &counts);
-    assert_same_outcome(&serial, &parallel);
-    assert!(
-        counts.fxg.parse1_prep.load(Ordering::SeqCst) >= 1,
-        "fxg two-phase prepare must fire at jobs=4"
+    assert_two_phase_identical_and_fires(
+        "fxg",
+        || {
+            vec![
+                Source::inline("fxg/views/A.fxg", mime::FXG, fxg_text("100")),
+                Source::inline("fxg/views/B.fxg", mime::FXG, fxg_text("200")),
+                Source::inline("fxg/views/C.fxg", mime::FXG, fxg_text("300")),
+            ]
+        },
+        |counts| &counts.fxg,
+        None,
     );
 }
 

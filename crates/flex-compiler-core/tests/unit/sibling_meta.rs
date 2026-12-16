@@ -96,73 +96,62 @@ fn main_doc(body: &str) -> String {
 }
 
 #[test]
-fn sibling_event_attribute_resolves() {
-    let main = main_doc("        <styleTest:StyledThing id=\"thing\" thingChanged=\"onThing()\"/>");
-    let dir = stage(
-        "event",
-        "    [Event(name=\"thingChanged\", type=\"flash.events.Event\")]",
-        &main,
-    );
-    let input = compile_main(&dir, &[STAGED]).expect("sibling [Event] attribute compiles");
-    assert!(
-        input
-            .units
-            .iter()
-            .any(|unit| unit.source_name.ends_with("StyledThing.as")),
-        "StyledThing.as unit linked: {:?}",
-        input
-            .units
-            .iter()
-            .map(|u| &u.source_name)
-            .collect::<Vec<_>>()
-    );
-    std::fs::write(
-        dir.join("Main.mxml"),
-        main_doc("        <styleTest:StyledThing id=\"thing\" nopeChanged=\"onThing()\"/>"),
-    )
-    .unwrap();
-    let err = compile_main(&dir, &[STAGED]).expect_err("undeclared event must fail");
-    let rendered = format!("{err:?}");
-    assert!(
-        rendered.contains("Cannot resolve attribute 'nopeChanged'"),
-        "diagnostic names the undeclared event: {rendered}"
-    );
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
-fn sibling_effect_attribute_resolves() {
-    let main = main_doc("        <styleTest:StyledThing id=\"thing\" myEffect=\"fxFade\"/>");
-    let dir = stage(
-        "effect",
-        "    [Effect(name=\"myEffect\", event=\"show\")]",
-        &main,
-    );
-    let input = compile_main(&dir, &[STAGED]).expect("sibling [Effect] attribute compiles");
-    assert!(
-        input
-            .units
-            .iter()
-            .any(|unit| unit.source_name.ends_with("StyledThing.as")),
-        "StyledThing.as unit linked: {:?}",
-        input
-            .units
-            .iter()
-            .map(|u| &u.source_name)
-            .collect::<Vec<_>>()
-    );
-    std::fs::write(
-        dir.join("Main.mxml"),
-        main_doc("        <styleTest:StyledThing id=\"thing\" nopeEffect=\"fxFade\"/>"),
-    )
-    .unwrap();
-    let err = compile_main(&dir, &[STAGED]).expect_err("undeclared effect must fail");
-    let rendered = format!("{err:?}");
-    assert!(
-        rendered.contains("Cannot resolve attribute 'nopeEffect'"),
-        "diagnostic names the undeclared effect: {rendered}"
-    );
-    std::fs::remove_dir_all(&dir).ok();
+fn sibling_event_and_effect_attributes_resolve() {
+    // Each metadata kind lets its declared attribute compile (with
+    // the sibling unit linked) and rejects an undeclared namesake.
+    let cases = [
+        (
+            "Event",
+            "event",
+            "    [Event(name=\"thingChanged\", type=\"flash.events.Event\")]",
+            "thingChanged=\"onThing()\"",
+            "nopeChanged=\"onThing()\"",
+        ),
+        (
+            "Effect",
+            "effect",
+            "    [Effect(name=\"myEffect\", event=\"show\")]",
+            "myEffect=\"fxFade\"",
+            "nopeEffect=\"fxFade\"",
+        ),
+    ];
+    for (label, dir_name, meta, good_attr, bad_attr) in cases {
+        let main = main_doc(&format!(
+            "        <styleTest:StyledThing id=\"thing\" {good_attr}/>"
+        ));
+        let dir = stage(dir_name, meta, &main);
+        let compiles_msg = format!("sibling [{label}] attribute compiles");
+        let input = compile_main(&dir, &[STAGED]).expect(&compiles_msg);
+        assert!(
+            input
+                .units
+                .iter()
+                .any(|unit| unit.source_name.ends_with("StyledThing.as")),
+            "StyledThing.as unit linked: {:?}",
+            input
+                .units
+                .iter()
+                .map(|u| &u.source_name)
+                .collect::<Vec<_>>()
+        );
+        std::fs::write(
+            dir.join("Main.mxml"),
+            main_doc(&format!(
+                "        <styleTest:StyledThing id=\"thing\" {bad_attr}/>"
+            )),
+        )
+        .unwrap();
+        let bad_name = bad_attr.split('=').next().expect("attribute has '='");
+        let fails_msg = format!("undeclared {} must fail", label.to_lowercase());
+        let err = compile_main(&dir, &[STAGED]).expect_err(&fails_msg);
+        let rendered = format!("{err:?}");
+        assert!(
+            rendered.contains(&format!("Cannot resolve attribute '{bad_name}'")),
+            "diagnostic names the undeclared {}: {rendered}",
+            label.to_lowercase()
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }
 
 #[test]
