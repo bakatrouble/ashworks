@@ -41,17 +41,17 @@ public class HScrollBarSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var track : spark.components.Button;
+	public var track: spark.components.Button;
 	[Bindable]
-	public var thumb : spark.components.Button;
+	public var thumb: spark.components.Button;
 	[Bindable]
-	public var decrementButton : spark.components.Button;
+	public var decrementButton: spark.components.Button;
 	[Bindable]
-	public var incrementButton : spark.components.Button;
+	public var incrementButton: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

@@ -69,25 +69,25 @@ public class VScrollBarSkin
 	/**
  * @private
  **/
-    public var decrementButton : spark.components.Button;
+    public var decrementButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var incrementButton : spark.components.Button;
+    public var incrementButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var thumb : spark.components.Button;
+    public var thumb: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var track : spark.components.Button;
+    public var track: spark.components.Button;
 
 
 
@@ -134,7 +134,7 @@ public class VScrollBarSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -142,7 +142,7 @@ public class VScrollBarSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -164,7 +164,7 @@ public class VScrollBarSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -175,7 +175,7 @@ public class VScrollBarSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VScrollBarSkin_Button1_i() : spark.components.Button
+private function _VScrollBarSkin_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 15;
@@ -191,7 +191,7 @@ private function _VScrollBarSkin_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _VScrollBarSkin_Button2_i() : spark.components.Button
+private function _VScrollBarSkin_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.focusEnabled = false;
@@ -203,7 +203,7 @@ private function _VScrollBarSkin_Button2_i() : spark.components.Button
 	return temp;
 }
 
-private function _VScrollBarSkin_Button3_i() : spark.components.Button
+private function _VScrollBarSkin_Button3_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 0;
@@ -218,7 +218,7 @@ private function _VScrollBarSkin_Button3_i() : spark.components.Button
 	return temp;
 }
 
-private function _VScrollBarSkin_Button4_i() : spark.components.Button
+private function _VScrollBarSkin_Button4_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.bottom = 0;
@@ -246,13 +246,13 @@ private function _VScrollBarSkin_Button4_i() : spark.components.Button
         else
             mx_internal::_VScrollBarSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

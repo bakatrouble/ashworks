@@ -69,19 +69,19 @@ public class NumericStepperSkin
 	/**
  * @private
  **/
-    public var decrementButton : spark.components.Button;
+    public var decrementButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var incrementButton : spark.components.Button;
+    public var incrementButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var textDisplay : spark.components.TextInput;
+    public var textDisplay: spark.components.TextInput;
 
 
 
@@ -127,7 +127,7 @@ public class NumericStepperSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -135,7 +135,7 @@ public class NumericStepperSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -157,7 +157,7 @@ public class NumericStepperSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -168,7 +168,7 @@ public class NumericStepperSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _NumericStepperSkin_Button1_i() : spark.components.Button
+private function _NumericStepperSkin_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.right = 0;
@@ -182,7 +182,7 @@ private function _NumericStepperSkin_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _NumericStepperSkin_Button2_i() : spark.components.Button
+private function _NumericStepperSkin_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.right = 0;
@@ -196,7 +196,7 @@ private function _NumericStepperSkin_Button2_i() : spark.components.Button
 	return temp;
 }
 
-private function _NumericStepperSkin_TextInput1_i() : spark.components.TextInput
+private function _NumericStepperSkin_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.left = 0;
@@ -224,13 +224,13 @@ private function _NumericStepperSkin_TextInput1_i() : spark.components.TextInput
         else
             mx_internal::_NumericStepperSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

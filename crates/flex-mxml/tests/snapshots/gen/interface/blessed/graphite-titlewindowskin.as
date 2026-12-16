@@ -83,48 +83,48 @@ public class TitleWindowSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var dropShadow : spark.primitives.RectangularDropShadow;
+	public var dropShadow: spark.primitives.RectangularDropShadow;
 	[Bindable]
-	public var topGroupMask : spark.components.Group;
+	public var topGroupMask: spark.components.Group;
 	[Bindable]
-	public var topMaskRect : spark.primitives.Rect;
+	public var topMaskRect: spark.primitives.Rect;
 	[Bindable]
-	public var bottomGroupMask : spark.components.Group;
+	public var bottomGroupMask: spark.components.Group;
 	[Bindable]
-	public var bottomMaskRect : spark.primitives.Rect;
+	public var bottomMaskRect: spark.primitives.Rect;
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var borderStroke : mx.graphics.SolidColorStroke;
+	public var borderStroke: mx.graphics.SolidColorStroke;
 	[Bindable]
-	public var background : spark.primitives.Rect;
+	public var background: spark.primitives.Rect;
 	[Bindable]
-	public var backgroundFill : mx.graphics.SolidColor;
+	public var backgroundFill: mx.graphics.SolidColor;
 	[Bindable]
-	public var contents : spark.components.Group;
+	public var contents: spark.components.Group;
 	[Bindable]
-	public var topGroup : spark.components.Group;
+	public var topGroup: spark.components.Group;
 	[Bindable]
-	public var tbFill : spark.primitives.Rect;
+	public var tbFill: spark.primitives.Rect;
 	[Bindable]
-	public var tbDiv : spark.primitives.Rect;
+	public var tbDiv: spark.primitives.Rect;
 	[Bindable]
-	public var titleDisplay : spark.components.Label;
+	public var titleDisplay: spark.components.Label;
 	[Bindable]
-	public var moveArea : spark.components.Group;
+	public var moveArea: spark.components.Group;
 	[Bindable]
-	public var closeButton : spark.components.Button;
+	public var closeButton: spark.components.Button;
 	[Bindable]
-	public var contentGroup : spark.components.Group;
+	public var contentGroup: spark.components.Group;
 	[Bindable]
-	public var bottomGroup : spark.components.Group;
+	public var bottomGroup: spark.components.Group;
 	[Bindable]
-	public var controlBarGroup : spark.components.Group;
+	public var controlBarGroup: spark.components.Group;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TitleWindowSkin.mxml:0,0";
 

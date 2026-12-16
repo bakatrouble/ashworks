@@ -52,32 +52,32 @@ public class ComboBoxSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var popUp : spark.components.PopUpAnchor;
+	public var popUp: spark.components.PopUpAnchor;
 	[Bindable]
-	public var dropDown : spark.components.Group;
+	public var dropDown: spark.components.Group;
 	[Bindable]
-	public var dropShadow : spark.primitives.RectangularDropShadow;
+	public var dropShadow: spark.primitives.RectangularDropShadow;
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var borderStroke : mx.graphics.SolidColorStroke;
+	public var borderStroke: mx.graphics.SolidColorStroke;
 	[Bindable]
-	public var background : spark.primitives.Rect;
+	public var background: spark.primitives.Rect;
 	[Bindable]
-	public var bgFill : mx.graphics.SolidColor;
+	public var bgFill: mx.graphics.SolidColor;
 	[Bindable]
-	public var scroller : spark.components.Scroller;
+	public var scroller: spark.components.Scroller;
 	[Bindable]
-	public var dataGroup : spark.components.DataGroup;
+	public var dataGroup: spark.components.DataGroup;
 	[Bindable]
-	public var openButton : spark.components.Button;
+	public var openButton: spark.components.Button;
 	[Bindable]
-	public var textInput : spark.components.TextInput;
+	public var textInput: spark.components.TextInput;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ComboBoxSkin.mxml:0,0";
 

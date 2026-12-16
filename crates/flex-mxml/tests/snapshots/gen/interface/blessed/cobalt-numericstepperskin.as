@@ -40,15 +40,15 @@ public class NumericStepperSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var incrementButton : spark.components.Button;
+	public var incrementButton: spark.components.Button;
 	[Bindable]
-	public var decrementButton : spark.components.Button;
+	public var decrementButton: spark.components.Button;
 	[Bindable]
-	public var textDisplay : spark.components.TextInput;
+	public var textDisplay: spark.components.TextInput;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

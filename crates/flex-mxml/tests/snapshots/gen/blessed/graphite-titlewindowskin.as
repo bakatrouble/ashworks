@@ -78,140 +78,140 @@ public class TitleWindowSkin
 /**
  * @private
  **/
-    public var _TitleWindowSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _TitleWindowSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TitleWindowSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _TitleWindowSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TitleWindowSkin_Group1 : spark.components.Group;
+    public var _TitleWindowSkin_Group1: spark.components.Group;
 
 /**
  * @private
  **/
-    public var _TitleWindowSkin_Group9 : spark.components.Group;
+    public var _TitleWindowSkin_Group9: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var background : spark.primitives.Rect;
+    public var background: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var backgroundFill : mx.graphics.SolidColor;
+    public var backgroundFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var borderStroke : mx.graphics.SolidColorStroke;
+    public var borderStroke: mx.graphics.SolidColorStroke;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bottomGroup : spark.components.Group;
+    public var bottomGroup: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bottomGroupMask : spark.components.Group;
+    public var bottomGroupMask: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bottomMaskRect : spark.primitives.Rect;
+    public var bottomMaskRect: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var closeButton : spark.components.Button;
+    public var closeButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contentGroup : spark.components.Group;
+    public var contentGroup: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contents : spark.components.Group;
+    public var contents: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var controlBarGroup : spark.components.Group;
+    public var controlBarGroup: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dropShadow : spark.primitives.RectangularDropShadow;
+    public var dropShadow: spark.primitives.RectangularDropShadow;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var moveArea : spark.components.Group;
+    public var moveArea: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var tbDiv : spark.primitives.Rect;
+    public var tbDiv: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var tbFill : spark.primitives.Rect;
+    public var tbFill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var titleDisplay : spark.components.Label;
+    public var titleDisplay: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var topGroup : spark.components.Group;
+    public var topGroup: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var topGroupMask : spark.components.Group;
+    public var topGroupMask: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var topMaskRect : spark.primitives.Rect;
+    public var topMaskRect: spark.primitives.Rect;
 
 
 
@@ -227,14 +227,14 @@ public class TitleWindowSkin
         mx_internal::_document = this;
 
 
-        var bindings:Array = _TitleWindowSkin_bindingsSetup();
-        var watchers:Array = [];
+        var bindings: Array = _TitleWindowSkin_bindingsSetup();
+        var watchers: Array = [];
 
-        var target:Object = this;
+        var target: Object = this;
 
         if (_watcherSetupUtil == null)
         {
-            var watcherSetupUtilClass:Object = getDefinitionByName("_TitleWindowSkinWatcherSetupUtil");
+            var watcherSetupUtilClass: Object = getDefinitionByName("_TitleWindowSkinWatcherSetupUtil");
             watcherSetupUtilClass["init"](null);
         }
 
@@ -285,7 +285,7 @@ public class TitleWindowSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -293,7 +293,7 @@ public class TitleWindowSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -315,7 +315,7 @@ public class TitleWindowSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -392,7 +392,7 @@ public class TitleWindowSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TitleWindowSkin_RectangularDropShadow1_i() : spark.primitives.RectangularDropShadow
+private function _TitleWindowSkin_RectangularDropShadow1_i(): spark.primitives.RectangularDropShadow
 {
 	var temp : spark.primitives.RectangularDropShadow = new spark.primitives.RectangularDropShadow();
 	temp.blurX = 20;
@@ -411,7 +411,7 @@ private function _TitleWindowSkin_RectangularDropShadow1_i() : spark.primitives.
 	return temp;
 }
 
-private function _TitleWindowSkin_Group1_i() : spark.components.Group
+private function _TitleWindowSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -426,7 +426,7 @@ private function _TitleWindowSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Group2_i() : spark.components.Group
+private function _TitleWindowSkin_Group2_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 1;
@@ -441,7 +441,7 @@ private function _TitleWindowSkin_Group2_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect1_i() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -455,14 +455,14 @@ private function _TitleWindowSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _TitleWindowSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.alpha = 0;
 	return temp;
 }
 
-private function _TitleWindowSkin_Group3_i() : spark.components.Group
+private function _TitleWindowSkin_Group3_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 1;
@@ -477,7 +477,7 @@ private function _TitleWindowSkin_Group3_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect2_i() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -491,14 +491,14 @@ private function _TitleWindowSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _TitleWindowSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.alpha = 0;
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect3_i() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect3_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -512,7 +512,7 @@ private function _TitleWindowSkin_Rect3_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStroke
+private function _TitleWindowSkin_SolidColorStroke1_i(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.weight = 1;
@@ -522,7 +522,7 @@ private function _TitleWindowSkin_SolidColorStroke1_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect4_i() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -536,7 +536,7 @@ private function _TitleWindowSkin_Rect4_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColor3_i() : mx.graphics.SolidColor
+private function _TitleWindowSkin_SolidColor3_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.initialized(this, "backgroundFill")
@@ -545,7 +545,7 @@ private function _TitleWindowSkin_SolidColor3_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _TitleWindowSkin_Group4_i() : spark.components.Group
+private function _TitleWindowSkin_Group4_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 1;
@@ -561,7 +561,7 @@ private function _TitleWindowSkin_Group4_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _TitleWindowSkin_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	temp.gap = 0;
@@ -569,7 +569,7 @@ private function _TitleWindowSkin_VerticalLayout1_c() : spark.layouts.VerticalLa
 	return temp;
 }
 
-private function _TitleWindowSkin_Group5_i() : spark.components.Group
+private function _TitleWindowSkin_Group5_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.height = 30;
@@ -581,7 +581,7 @@ private function _TitleWindowSkin_Group5_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect5_i() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect5_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 4;
@@ -597,7 +597,7 @@ private function _TitleWindowSkin_Rect5_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _TitleWindowSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -605,7 +605,7 @@ private function _TitleWindowSkin_LinearGradient1_c() : mx.graphics.LinearGradie
 	return temp;
 }
 
-private function _TitleWindowSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _TitleWindowSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 6908521;
@@ -615,7 +615,7 @@ private function _TitleWindowSkin_GradientEntry1_i() : mx.graphics.GradientEntry
 	return temp;
 }
 
-private function _TitleWindowSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _TitleWindowSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 2631720;
@@ -625,7 +625,7 @@ private function _TitleWindowSkin_GradientEntry2_i() : mx.graphics.GradientEntry
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect6_i() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect6_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -639,14 +639,14 @@ private function _TitleWindowSkin_Rect6_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColor4_c() : mx.graphics.SolidColor
+private function _TitleWindowSkin_SolidColor4_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 2500134;
 	return temp;
 }
 
-private function _TitleWindowSkin_Label1_i() : spark.components.Label
+private function _TitleWindowSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.maxDisplayedLines = 1;
@@ -664,7 +664,7 @@ private function _TitleWindowSkin_Label1_i() : spark.components.Label
 	return temp;
 }
 
-private function _TitleWindowSkin_Group6_i() : spark.components.Group
+private function _TitleWindowSkin_Group6_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -678,7 +678,7 @@ private function _TitleWindowSkin_Group6_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Button1_i() : spark.components.Button
+private function _TitleWindowSkin_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.width = 15;
@@ -693,7 +693,7 @@ private function _TitleWindowSkin_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _TitleWindowSkin_Group7_i() : spark.components.Group
+private function _TitleWindowSkin_Group7_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.percentWidth = 100.0;
@@ -707,7 +707,7 @@ private function _TitleWindowSkin_Group7_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Group8_i() : spark.components.Group
+private function _TitleWindowSkin_Group8_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.minWidth = 0;
@@ -720,7 +720,7 @@ private function _TitleWindowSkin_Group8_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Group9_i() : spark.components.Group
+private function _TitleWindowSkin_Group9_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -735,7 +735,7 @@ private function _TitleWindowSkin_Group9_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect7_c() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect7_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -747,14 +747,14 @@ private function _TitleWindowSkin_Rect7_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColor5_c() : mx.graphics.SolidColor
+private function _TitleWindowSkin_SolidColor5_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect8_c() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect8_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -765,14 +765,14 @@ private function _TitleWindowSkin_Rect8_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColorStroke2_c() : mx.graphics.SolidColorStroke
+private function _TitleWindowSkin_SolidColorStroke2_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 2631720;
 	return temp;
 }
 
-private function _TitleWindowSkin_Rect9_c() : spark.primitives.Rect
+private function _TitleWindowSkin_Rect9_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -783,14 +783,14 @@ private function _TitleWindowSkin_Rect9_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowSkin_SolidColor6_c() : mx.graphics.SolidColor
+private function _TitleWindowSkin_SolidColor6_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 6908521;
 	return temp;
 }
 
-private function _TitleWindowSkin_Group10_i() : spark.components.Group
+private function _TitleWindowSkin_Group10_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -807,7 +807,7 @@ private function _TitleWindowSkin_Group10_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowSkin_HorizontalLayout1_c() : spark.layouts.HorizontalLayout
+private function _TitleWindowSkin_HorizontalLayout1_c(): spark.layouts.HorizontalLayout
 {
 	var temp : spark.layouts.HorizontalLayout = new spark.layouts.HorizontalLayout();
 	temp.paddingLeft = 10;
@@ -820,9 +820,9 @@ private function _TitleWindowSkin_HorizontalLayout1_c() : spark.layouts.Horizont
 
 
     //  binding mgmt
-    private function _TitleWindowSkin_bindingsSetup():Array
+    private function _TitleWindowSkin_bindingsSetup(): Array
     {
-        var result:Array = [];
+        var result: Array = [];
 
         result[0] = new mx.binding.Binding(this,
             null,
@@ -862,13 +862,13 @@ private function _TitleWindowSkin_HorizontalLayout1_c() : spark.layouts.Horizont
         else
             mx_internal::_TitleWindowSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }
@@ -878,19 +878,19 @@ private function _TitleWindowSkin_HorizontalLayout1_c() : spark.layouts.Horizont
     /**
      * @private
      **/
-    mx_internal var _bindings : Array = [];
+    mx_internal var _bindings: Array = [];
     /**
      * @private
      **/
-    mx_internal var _watchers : Array = [];
+    mx_internal var _watchers: Array = [];
     /**
      * @private
      **/
-    mx_internal var _bindingsByDestination : Object = {};
+    mx_internal var _bindingsByDestination: Object = {};
     /**
      * @private
      **/
-    mx_internal var _bindingsBeginWithWord : Object = {};
+    mx_internal var _bindingsBeginWithWord: Object = {};
 
 }
 
