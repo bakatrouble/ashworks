@@ -369,11 +369,11 @@ pub(crate) fn lex_error(offset: usize, line: u32, column: u32, message: &str) ->
     }
 }
 
-/// Saturating `usize` → `u32` for source positions. Java-`int`-shaped
-/// offsets past 4 GiB saturate so later diagnostics stay monotonic.
+/// Saturating `usize` to `u32` for source positions: values past
+/// `u32::MAX` clamp so offsets stay monotonic in later diagnostics.
 #[must_use]
 pub(crate) fn sat_u32(n: usize) -> u32 {
-    u32::try_from(n).unwrap_or(u32::MAX)
+    n.min(u32::MAX as usize) as u32
 }
 
 /// Build an output token with its span (the old `push` closure).
