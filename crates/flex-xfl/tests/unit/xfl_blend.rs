@@ -40,3 +40,25 @@ fn blend_mode_absent_stays_absent() {
     let instance = blended_instance("blend-mode-absent", "");
     assert!(!instance.raw_attrs.contains_key("blendMode"));
 }
+
+#[test]
+fn cache_and_loop_attrs_preserved_raw() {
+    // flex-xfl preserves cacheAsBitmap/loopMode/firstFrame in
+    // the raw attribute map (lowering consumes or gates them).
+    let instance = blended_instance(
+        "cache-loop-authored",
+        r#" cacheAsBitmap="true" loopMode="play once" firstFrame="3""#,
+    );
+    assert_eq!(
+        instance.raw_attrs.get("cacheAsBitmap").map(String::as_str),
+        Some("true")
+    );
+    assert_eq!(
+        instance.raw_attrs.get("loopMode").map(String::as_str),
+        Some("play once")
+    );
+    assert_eq!(
+        instance.raw_attrs.get("firstFrame").map(String::as_str),
+        Some("3")
+    );
+}

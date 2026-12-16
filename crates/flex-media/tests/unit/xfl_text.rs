@@ -295,3 +295,34 @@ fn blended_text_places_po3_with_filters() {
     assert_eq!(places[0].blend_mode, Some(swf::BlendMode::Overlay));
     assert!(places[0].filters.is_some());
 }
+
+#[test]
+fn cached_text_places_po3_cache_flag() {
+    let mut cached = text_element(true, "", "_sans", 10.0, 10.0);
+    cached
+        .raw_attrs
+        .insert("cacheAsBitmap".to_string(), "true".to_string());
+    let symbol = symbol_with_text("CachedText", cached);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("sprite");
+    let places: Vec<&swf::PlaceObject<'_>> = sprite
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::PlaceObject(p) => Some(p.as_ref()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(places.len(), 1);
+    assert_eq!(places[0].version, 3);
+    assert_eq!(places[0].is_bitmap_cached, Some(true));
+}

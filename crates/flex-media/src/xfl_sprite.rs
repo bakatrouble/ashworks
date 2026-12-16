@@ -267,7 +267,25 @@ impl<'a> Lowerer<'a> {
             crate::xfl_blend::AuthoredBlend::Absent => None,
             crate::xfl_blend::AuthoredBlend::Blend(mode) => Some(mode),
         };
-        if element.kind == ElementKind::Group && blend_mode.is_some() {
+        // cacheAsBitmap: "true" -> PO3 flag; false/absent -> no
+        // field; other spellings gate (never silently ignored).
+        let is_bitmap_cached = match element.raw_attrs.get("cacheAsBitmap").map(String::as_str) {
+            None | Some("false") => None,
+            Some("true") => Some(true),
+            Some(_) => return None,
+        };
+        // Graphic loopMode/firstFrame gate: no placement field
+        // encodes per-instance playback; the shared sprite cannot
+        // either (recorded gap). Absent = default loop, honored.
+        if element.kind == ElementKind::SymbolInstance
+            && (element.raw_attrs.contains_key("loopMode")
+                || element.raw_attrs.contains_key("firstFrame"))
+        {
+            return None;
+        }
+        if element.kind == ElementKind::Group
+            && (blend_mode.is_some() || is_bitmap_cached.is_some())
+        {
             return None;
         }
         let filters = {
@@ -317,6 +335,7 @@ impl<'a> Lowerer<'a> {
                     matrix: swf_matrix(parent),
                     filters,
                     blend_mode,
+                    is_bitmap_cached,
                     lowered,
                     payload,
                     reserved,
@@ -340,13 +359,20 @@ impl<'a> Lowerer<'a> {
                         filters,
                         clip_depth: None,
                         blend_mode,
+                        is_bitmap_cached,
                     },
                 );
                 Some(())
             }
-            ElementKind::BitmapInstance => {
-                self.place_bitmap_element(element, parent, depth, active, filters, blend_mode)
-            }
+            ElementKind::BitmapInstance => self.place_bitmap_element(
+                element,
+                parent,
+                depth,
+                active,
+                filters,
+                blend_mode,
+                is_bitmap_cached,
+            ),
             ElementKind::Text => {
                 let character = self.text_char(element)?;
                 let own = element.matrix.unwrap_or_default();
@@ -361,6 +387,7 @@ impl<'a> Lowerer<'a> {
                         filters,
                         clip_depth: None,
                         blend_mode,
+                        is_bitmap_cached,
                     },
                 );
                 Some(())

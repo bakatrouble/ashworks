@@ -170,6 +170,22 @@ impl<'a> Lowerer<'a> {
             crate::xfl_blend::AuthoredBlend::Absent => None,
             crate::xfl_blend::AuthoredBlend::Blend(mode) => Some(mode),
         };
+        // cacheAsBitmap: ButtonRecord has no cache field, so
+        // authored "true" (and unknown spellings) gate the
+        // button; "false"/absent are the default and lower.
+        match element.raw_attrs.get("cacheAsBitmap").map(String::as_str) {
+            None | Some("false") => {}
+            Some(_) => return None,
+        }
+        // Graphic loopMode/firstFrame on symbol instances gate
+        // here too (no record/placement field encodes
+        // per-instance playback; see place_element).
+        if element.kind == ElementKind::SymbolInstance
+            && (element.raw_attrs.contains_key("loopMode")
+                || element.raw_attrs.contains_key("firstFrame"))
+        {
+            return None;
+        }
         if element.kind == ElementKind::Group && (blend_mode.is_some() || filters.is_some()) {
             return None;
         }

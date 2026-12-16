@@ -8,7 +8,7 @@ use super::xfl::{
 use super::xfl_span::placements_of;
 use flex_xfl::Matrix2d;
 
-fn plain_rect(hex: &str) -> flex_xfl::ShapeInterior {
+pub(super) fn plain_rect(hex: &str) -> flex_xfl::ShapeInterior {
     let mut interior = rect_interior();
     interior.matrix = None;
     interior.strokes.clear();
@@ -17,7 +17,7 @@ fn plain_rect(hex: &str) -> flex_xfl::ShapeInterior {
     interior
 }
 
-fn defined_shapes(lowerer: &flex_media::Lowerer<'_>) -> Vec<swf::Shape> {
+pub(super) fn defined_shapes(lowerer: &flex_media::Lowerer<'_>) -> Vec<swf::Shape> {
     lowerer
         .defs()
         .iter()

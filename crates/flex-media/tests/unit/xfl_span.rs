@@ -311,6 +311,29 @@ fn group_carrying_blend_mode_gates() {
 }
 
 #[test]
+fn group_carrying_cache_as_bitmap_gates() {
+    // A group has no placement of its own, so a group-level
+    // cacheAsBitmap gates (same disposition as group
+    // blend/filters).
+    let inner = inner_symbol();
+    let mut grouped = group_element(None, vec![instance_element("Inner", Matrix2d::default())]);
+    grouped
+        .raw_attrs
+        .insert("cacheAsBitmap".to_string(), "true".to_string());
+    let outer = symbol_with(
+        "Outer",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![grouped], 0, None)],
+        )]),
+    );
+    let symbols = vec![inner, outer];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
+}
+
+#[test]
 fn conflicting_labels_at_same_index_gate() {
     let layer_a = layer_with(
         "A",

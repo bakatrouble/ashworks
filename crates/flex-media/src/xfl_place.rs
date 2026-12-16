@@ -120,8 +120,14 @@ pub(crate) struct Placement<'a> {
     /// XFL `blendMode` for values with a SWF byte (see
     /// `xfl_sprite::place_element`).
     pub(crate) blend_mode: Option<swf::BlendMode>,
+    /// Authored `cacheAsBitmap="true"` (PO3 cache flag).
+    pub(crate) is_bitmap_cached: Option<bool>,
 }
 
+#[allow(
+    clippy::fn_params_excessive_bools,
+    reason = "include_* flags mirror the PO2/PO3 delta fields emit_transition decides per field"
+)]
 pub(crate) fn place_tag<'a>(
     action: swf::PlaceObjectAction,
     depth: u16,
@@ -129,6 +135,7 @@ pub(crate) fn place_tag<'a>(
     include_matrix: bool,
     include_filters: bool,
     include_blend: bool,
+    include_cache: bool,
 ) -> swf::Tag<'a> {
     let name = placement.name.map(swf::SwfStr::from_utf8_str);
     let filters = (include_filters && placement.filters.is_some())
@@ -137,8 +144,12 @@ pub(crate) fn place_tag<'a>(
     let blend_mode = (include_blend && placement.blend_mode.is_some())
         .then_some(placement.blend_mode)
         .flatten();
+    let is_bitmap_cached = (include_cache && placement.is_bitmap_cached.is_some())
+        .then_some(placement.is_bitmap_cached)
+        .flatten();
     swf::Tag::PlaceObject(Box::new(swf::PlaceObject {
-        version: u8::from(filters.is_some() || blend_mode.is_some()) + 2,
+        version: u8::from(filters.is_some() || blend_mode.is_some() || is_bitmap_cached.is_some())
+            + 2,
         action,
         depth,
         matrix: include_matrix.then_some(placement.matrix),
@@ -152,7 +163,7 @@ pub(crate) fn place_tag<'a>(
         blend_mode,
         clip_actions: None,
         has_image: false,
-        is_bitmap_cached: None,
+        is_bitmap_cached,
         is_visible: None,
         amf_data: None,
     }))
@@ -243,6 +254,7 @@ pub(crate) fn emit_transition<'a>(
                 true,
                 true,
                 true,
+                true,
             )),
             Some(prev) if prev.character != next.character => {
                 // Flash omits the matrix (and filter list) on
@@ -254,6 +266,7 @@ pub(crate) fn emit_transition<'a>(
                     prev.matrix != next.matrix,
                     prev.filters != next.filters,
                     prev.blend_mode != next.blend_mode,
+                    prev.is_bitmap_cached != next.is_bitmap_cached,
                 ));
             }
             Some(prev) if prev != next => {
@@ -264,6 +277,7 @@ pub(crate) fn emit_transition<'a>(
                     true,
                     prev.filters != next.filters,
                     prev.blend_mode != next.blend_mode,
+                    prev.is_bitmap_cached != next.is_bitmap_cached,
                 ));
             }
             Some(_) => {}
@@ -271,27 +285,7 @@ pub(crate) fn emit_transition<'a>(
     }
 }
 
-pub(crate) use crate::xfl_merge::merge_shapes;
-
-/// One shape held from a frame walk until the frame finishes.
-/// `reserved` = id reserved at the frame's first shape (+ defs
-/// index then), preserving Flash's id/def order for the char.
-pub(crate) struct FrameShape {
-    pub depth: u16,
-    pub matrix: swf::Matrix,
-    pub filters: Option<Vec<swf::Filter>>,
-    /// Authored `blendMode` on the shape element, carried to
-    /// its placement (blended shapes never merge, like filtered
-    /// ones: a merged placement composites once, per-shape
-    /// blends must composite per shape).
-    pub blend_mode: Option<swf::BlendMode>,
-    pub lowered: swf::Shape,
-    pub payload: Vec<u8>,
-    pub reserved: Option<(u16, usize)>,
-    /// Mask/masked-layer shapes never merge (slice M: paired
-    /// mask shapes stay separate DefineShapes).
-    pub no_merge: bool,
-}
+pub(crate) use crate::xfl_merge::{FrameShape, merge_shapes};
 
 impl<'a> Lowerer<'a> {
     /// Register a lowered shape (dedup by payload), honoring a
@@ -319,10 +313,10 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
-    /// Finish one frame's held shapes: 2+ filterless, unblended
-    /// shapes merge into one char at the last shape's depth;
-    /// else separate (each placement carries its own
-    /// filters/blend).
+    /// Finish one frame's held shapes: 2+ filterless, unblended,
+    /// uncached shapes merge into one char at the last shape's
+    /// depth; else separate (each placement carries its own
+    /// filters/blend/cache flag).
     pub(crate) fn finish_frame_shapes(
         &mut self,
         shapes: &mut Vec<FrameShape>,
@@ -332,9 +326,12 @@ impl<'a> Lowerer<'a> {
             return Some(());
         }
         let mergeable = shapes.len() > 1
-            && shapes
-                .iter()
-                .all(|s| s.filters.is_none() && s.blend_mode.is_none() && !s.no_merge);
+            && shapes.iter().all(|s| {
+                s.filters.is_none()
+                    && s.blend_mode.is_none()
+                    && s.is_bitmap_cached.is_none()
+                    && !s.no_merge
+            });
         let reserved = shapes.first().and_then(|s| s.reserved);
         if mergeable {
             let Some(last) = shapes.last() else {
@@ -358,6 +355,7 @@ impl<'a> Lowerer<'a> {
                     filters: None,
                     clip_depth: None,
                     blend_mode: None,
+                    is_bitmap_cached: None,
                 },
             );
             return Some(());
@@ -368,6 +366,7 @@ impl<'a> Lowerer<'a> {
                 matrix,
                 filters,
                 blend_mode,
+                is_bitmap_cached,
                 lowered,
                 payload,
                 reserved,
@@ -384,6 +383,7 @@ impl<'a> Lowerer<'a> {
                     filters,
                     clip_depth: None,
                     blend_mode,
+                    is_bitmap_cached,
                 },
             );
         }

@@ -1,5 +1,29 @@
-//! DOMShape merge construction (slice J), extracted from
-//! `xfl_place` for the layout line cap.
+//! DOMShape merge construction (slice J) and the held-shape
+//! record, extracted from `xfl_place` for the layout line cap.
+
+/// One shape held from a frame walk until the frame finishes.
+/// `reserved` = id reserved at the frame's first shape (+ defs
+/// index then), preserving Flash's id/def order for the char.
+pub(crate) struct FrameShape {
+    pub depth: u16,
+    pub matrix: swf::Matrix,
+    pub filters: Option<Vec<swf::Filter>>,
+    /// Authored `blendMode` on the shape element, carried to
+    /// its placement (blended shapes never merge, like filtered
+    /// ones: a merged placement composites once, per-shape
+    /// blends must composite per shape).
+    pub blend_mode: Option<swf::BlendMode>,
+    /// Authored `cacheAsBitmap` on the shape element, carried
+    /// to its placement (cached shapes never merge, like
+    /// filtered/blended ones, so the flag stays per-shape).
+    pub is_bitmap_cached: Option<bool>,
+    pub lowered: swf::Shape,
+    pub payload: Vec<u8>,
+    pub reserved: Option<(u16, usize)>,
+    /// Mask/masked-layer shapes never merge (slice M: paired
+    /// mask shapes stay separate DefineShapes).
+    pub no_merge: bool,
+}
 
 fn union_rect(
     a: &swf::Rectangle<swf::Twips>,

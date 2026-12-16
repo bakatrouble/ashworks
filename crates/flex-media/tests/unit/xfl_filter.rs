@@ -21,7 +21,7 @@ fn drop_shadow(blur: f64, strength: f64, knockout: bool) -> flex_xfl::FilterEntr
     }
 }
 
-fn sprite_place_tags<'x, 'a>(
+pub(super) fn sprite_place_tags<'x, 'a>(
     lowerer: &'x flex_media::Lowerer<'a>,
 ) -> Vec<&'x swf::PlaceObject<'a>> {
     lowerer
