@@ -36,7 +36,7 @@ use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_checks::{check_wildcard_import, push_diag};
 use crate::lint_suppress::Suppressions;
 use asc_frontend::ast::{
-    ClassDef, FunctionDef, InterfaceDef, Package, PackageItem, Program, VarBinding,
+    ClassDef, FunctionDef, InterfaceDef, Package, PackageItem, Param, Program, VarBinding,
 };
 
 pub(crate) const CLASS_PATTERN: &str = "^[A-Z][a-zA-Z0-9]*$";
@@ -45,6 +45,7 @@ pub(crate) const FIELD_PATTERN: &str = "^_?[a-z][a-zA-Z0-9]*$";
 pub(crate) const FUNCTION_PATTERN: &str = "^[a-z][a-zA-Z0-9]*$";
 pub(crate) const INTERFACE_PATTERN: &str = "^I[A-Z][a-zA-Z0-9]*$";
 pub(crate) const PACKAGE_PATTERN: &str = "^[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9]*)*$";
+pub(crate) const LOCAL_VAR_PATTERN: &str = "^[a-z][a-zA-Z0-9]*$";
 
 fn is_alnum(c: char) -> bool {
     c.is_ascii_alphanumeric()
@@ -244,6 +245,61 @@ pub(crate) fn check_constant_name(
             binding.span,
             binding.span.offset,
             format!("Constant name does not match the pattern '{CONSTANT_PATTERN}'"),
+        );
+    }
+}
+
+/// `local-var-param-name` (parameter side): every
+/// parameter name matches [`LOCAL_VAR_PATTERN`]. Mirrors
+/// `LocalVarAndParameterNameRule`'s `ArgumentID` visitor,
+/// which has no scope gate: definition, closure, and
+/// interface-signature parameters all count (catch
+/// parameters are excluded — their Royale node kind is
+/// undecided, so we stay conservative there).
+pub(crate) fn check_param_name(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    param: &Param,
+) {
+    if !matches_function(&param.name) {
+        push_diag(
+            opts,
+            out,
+            suppressions,
+            RuleId::LocalVarParamName,
+            param.span,
+            param.span.offset,
+            format!(
+                "Parameter name '{}' does not match the pattern '{LOCAL_VAR_PATTERN}'",
+                param.name
+            ),
+        );
+    }
+}
+
+/// `local-var-param-name` (local side): a non-`const` local
+/// variable name matches [`LOCAL_VAR_PATTERN`]. Called only
+/// for `Scope::Other` bindings (Royale's
+/// containing-scope-parent-is-not-type/package test).
+pub(crate) fn check_local_var_name(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    binding: &VarBinding,
+) {
+    if !matches_function(&binding.name) {
+        push_diag(
+            opts,
+            out,
+            suppressions,
+            RuleId::LocalVarParamName,
+            binding.span,
+            binding.span.offset,
+            format!(
+                "Variable name '{}' does not match the pattern '{LOCAL_VAR_PATTERN}'",
+                binding.name
+            ),
         );
     }
 }

@@ -296,6 +296,8 @@ impl AstLinter<'_> {
     fn call_like(&mut self, callee: &Expr, args: &[Expr], is_call: bool) {
         if is_call {
             lint_checks::check_trace(self.opts, self.out, self.suppressions, callee);
+            self.check_string_event(callee, args);
+            self.check_constructor_dispatch(callee);
         }
         self.expr(callee);
         for arg in args {

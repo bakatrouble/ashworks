@@ -12,6 +12,7 @@ mod format_tests;
 mod lint_cli_tests;
 mod lint_config_tests;
 mod lint_int_tests;
+mod lint_semantic_tests;
 mod lint_subset2_tests;
 mod lint_subset_tests;
 mod lint_suppress_tests;

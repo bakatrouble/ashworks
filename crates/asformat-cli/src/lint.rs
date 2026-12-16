@@ -49,6 +49,12 @@ pub enum RuleId {
     /// `interface-name`: interface names match
     /// `^I[A-Z][a-zA-Z0-9]*$`.
     InterfaceName,
+    /// `local-var-param-name`: local/parameter names match
+    /// `^[a-z][a-zA-Z0-9]*$`.
+    LocalVarParamName,
+    /// `local-var-shadows-field`: locals must not shadow
+    /// class fields.
+    LocalVarShadowsField,
     /// `max-block-depth`: nested block depth limit (integer
     /// option, see `LintOptions::max_block_depth`).
     MaxBlockDepth,
@@ -68,6 +74,9 @@ pub enum RuleId {
     NoAnyType,
     /// `no-boolean-equality`: `==`/`!=` against `true`/`false`.
     NoBooleanEquality,
+    /// `no-constructor-dispatch`: constructors must not
+    /// call `dispatchEvent`.
+    NoConstructorDispatch,
     /// `no-constructor-return-type`: constructors must not
     /// specify a return type.
     NoConstructorReturnType,
@@ -81,6 +90,12 @@ pub enum RuleId {
     NoLeadingZero,
     /// `no-sparse-array`: empty slots in array literals.
     NoSparseArray,
+    /// `no-string-event`: event names must not be string
+    /// literals.
+    NoStringEvent,
+    /// `no-this-closure`: `this` must not be used inside
+    /// closures.
+    NoThisClosure,
     /// `no-trace`: bare `trace()` calls.
     NoTrace,
     /// `no-void-operator`: the `void` operator.
@@ -107,95 +122,6 @@ pub enum RuleId {
     ValidTypeof,
     /// `vars-on-top`: locals declared at function top.
     VarsOnTop,
-}
-
-impl RuleId {
-    /// Every rule, in the appendix (alphabetical) order.
-    pub const ALL: [RuleId; 35] = [
-        RuleId::ClassName,
-        RuleId::ConstantName,
-        RuleId::EmptyComment,
-        RuleId::EmptyFunctionBody,
-        RuleId::EmptyNestedBlock,
-        RuleId::EmptyStatement,
-        RuleId::FieldName,
-        RuleId::FunctionName,
-        RuleId::InterfaceName,
-        RuleId::MaxBlockDepth,
-        RuleId::MaxParams,
-        RuleId::MissingAsDoc,
-        RuleId::MissingConstructorSuper,
-        RuleId::MissingNamespace,
-        RuleId::MissingType,
-        RuleId::NoAnyType,
-        RuleId::NoBooleanEquality,
-        RuleId::NoConstructorReturnType,
-        RuleId::NoDuplicateKeys,
-        RuleId::NoDynamicClass,
-        RuleId::NoIfBoolean,
-        RuleId::NoLeadingZero,
-        RuleId::NoSparseArray,
-        RuleId::NoTrace,
-        RuleId::NoVoidOperator,
-        RuleId::NoWildcardImport,
-        RuleId::NoWith,
-        RuleId::OverrideSuper,
-        RuleId::PackageName,
-        RuleId::StaticConstants,
-        RuleId::StrictEquality,
-        RuleId::SwitchDefault,
-        RuleId::UnsafeNegation,
-        RuleId::ValidTypeof,
-        RuleId::VarsOnTop,
-    ];
-
-    /// Royale's option name for this rule (`empty-statement`, …).
-    #[must_use]
-    pub fn name(self) -> &'static str {
-        match self {
-            RuleId::ClassName => "class-name",
-            RuleId::ConstantName => "constant-name",
-            RuleId::EmptyComment => "empty-comment",
-            RuleId::EmptyFunctionBody => "empty-function-body",
-            RuleId::EmptyNestedBlock => "empty-nested-block",
-            RuleId::EmptyStatement => "empty-statement",
-            RuleId::FieldName => "field-name",
-            RuleId::FunctionName => "function-name",
-            RuleId::InterfaceName => "interface-name",
-            RuleId::MaxBlockDepth => "max-block-depth",
-            RuleId::MaxParams => "max-params",
-            RuleId::MissingAsDoc => "missing-asdoc",
-            RuleId::MissingConstructorSuper => "missing-constructor-super",
-            RuleId::MissingNamespace => "missing-namespace",
-            RuleId::MissingType => "missing-type",
-            RuleId::NoAnyType => "no-any-type",
-            RuleId::NoBooleanEquality => "no-boolean-equality",
-            RuleId::NoConstructorReturnType => "no-constructor-return-type",
-            RuleId::NoDuplicateKeys => "no-duplicate-keys",
-            RuleId::NoDynamicClass => "no-dynamic-class",
-            RuleId::NoIfBoolean => "no-if-boolean",
-            RuleId::NoLeadingZero => "no-leading-zero",
-            RuleId::NoSparseArray => "no-sparse-array",
-            RuleId::NoTrace => "no-trace",
-            RuleId::NoVoidOperator => "no-void-operator",
-            RuleId::NoWildcardImport => "no-wildcard-import",
-            RuleId::NoWith => "no-with",
-            RuleId::OverrideSuper => "override-super",
-            RuleId::PackageName => "package-name",
-            RuleId::StaticConstants => "static-constants",
-            RuleId::StrictEquality => "strict-equality",
-            RuleId::SwitchDefault => "switch-default",
-            RuleId::UnsafeNegation => "unsafe-negation",
-            RuleId::ValidTypeof => "valid-typeof",
-            RuleId::VarsOnTop => "vars-on-top",
-        }
-    }
-
-    /// The rule named by Royale's option spelling, if it exists.
-    #[must_use]
-    pub fn from_name(name: &str) -> Option<RuleId> {
-        RuleId::ALL.into_iter().find(|rule| rule.name() == name)
-    }
 }
 
 /// Which rules are on, and how parse failures are handled. The

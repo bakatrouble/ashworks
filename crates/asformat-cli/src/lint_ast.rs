@@ -80,6 +80,9 @@ pub(crate) fn lint_ast(
         out,
         in_class: false,
         class_name: None,
+        class_fields: Vec::new(),
+        ctor_name: None,
+        function_depth: 0,
         package_name: None,
         brace_match,
         empty_braces,
@@ -140,6 +143,15 @@ pub(crate) struct AstLinter<'a> {
     pub(crate) in_class: bool,
     /// Lexically enclosing class name (constructor detection).
     pub(crate) class_name: Option<String>,
+    /// Direct member variable names of the enclosing class
+    /// (`local-var-shadows-field`).
+    pub(crate) class_fields: Vec<String>,
+    /// Name of the nearest enclosing constructor, if any
+    /// (`no-constructor-dispatch`).
+    pub(crate) ctor_name: Option<String>,
+    /// Number of enclosing functions (0 = top/class level;
+    /// `no-this-closure` requires depth at least 1).
+    pub(crate) function_depth: usize,
     /// Current package name (`Some("")`/None at top level).
     pub(crate) package_name: Option<String>,
     /// Extracted comments (missing-asdoc attachment tests).
@@ -169,54 +181,7 @@ impl AstLinter<'_> {
 
     pub(crate) fn var_def(&mut self, def: &VarDef, ctx: Ctx) {
         for binding in &def.bindings {
-            lint_scope::check_missing_type_var(self.opts, self.out, self.suppressions, binding);
-            lint_scope::check_no_any_var(self.opts, self.out, self.suppressions, binding);
-            if def.is_const {
-                lint_naming::check_constant_name(self.opts, self.out, self.suppressions, binding);
-                if ctx.scope == Scope::Class {
-                    lint_scope::check_static_constant(
-                        self.opts,
-                        self.out,
-                        self.suppressions,
-                        def,
-                        binding,
-                    );
-                }
-            } else if ctx.scope == Scope::Class {
-                lint_naming::check_field_name(self.opts, self.out, self.suppressions, binding);
-            }
-            let qualified = match ctx.scope {
-                Scope::Package => match &self.package_name {
-                    Some(pkg) if !pkg.is_empty() => {
-                        format!("{pkg}:{}", binding.name)
-                    }
-                    _ => binding.name.clone(),
-                },
-                Scope::Class => binding.name.clone(),
-                Scope::Other => String::new(),
-            };
-            let kind = match ctx.scope {
-                Scope::Package => Some(NsKind::PackageVariable),
-                Scope::Class => Some(NsKind::Field),
-                Scope::Other => None,
-            };
-            if let Some(kind) = kind {
-                lint_scope::check_missing_namespace(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    kind,
-                    &def.attrs,
-                    &qualified,
-                    def.span,
-                );
-            }
-            if ctx.scope != Scope::Other {
-                self.check_asdoc(&def.attrs, def.span);
-            }
-            if let Some(init) = &binding.init {
-                self.expr(init);
-            }
+            self.var_binding(def, ctx, binding);
         }
     }
 
@@ -245,6 +210,17 @@ impl AstLinter<'_> {
         {
             self.note_empty_function_body(def, definition && !is_constructor);
         }
+        for param in &def.sig.params {
+            lint_naming::check_param_name(self.opts, self.out, self.suppressions, param);
+        }
+        if self.function_depth > 0 {
+            self.scan_this_in_closure(def);
+        }
+        let was_ctor_name = self.ctor_name.take();
+        if is_constructor {
+            self.ctor_name.clone_from(&def.name);
+        }
+        self.function_depth += 1;
         let was_in_class = self.in_class;
         self.in_class = false;
         for param in &def.sig.params {
@@ -253,6 +229,8 @@ impl AstLinter<'_> {
         if let Some(body) = &def.body {
             self.many(body, Ctx::root(Scope::Other));
         }
+        self.function_depth -= 1;
+        self.ctor_name = was_ctor_name;
         self.in_class = was_in_class;
     }
 
@@ -357,11 +335,16 @@ impl AstLinter<'_> {
         }
         let was_in_class = self.in_class;
         let was_class_name = self.class_name.take();
+        let was_class_fields = std::mem::replace(
+            &mut self.class_fields,
+            crate::lint_semantic::class_field_names(def),
+        );
         self.in_class = true;
         self.class_name = Some(def.name.clone());
         self.many(&def.members, Ctx::root(Scope::Class));
         self.in_class = was_in_class;
         self.class_name = was_class_name;
+        self.class_fields = was_class_fields;
     }
 
     pub(crate) fn interface(&mut self, def: &InterfaceDef, entry: Ctx) {
@@ -387,6 +370,12 @@ impl AstLinter<'_> {
             match member {
                 InterfaceMember::Method { sig, .. } => {
                     for param in &sig.params {
+                        lint_naming::check_param_name(
+                            self.opts,
+                            self.out,
+                            self.suppressions,
+                            param,
+                        );
                         self.param(param);
                     }
                 }
