@@ -42,6 +42,7 @@ mod transcoder;
 mod xfl;
 mod xfl_bitmap;
 mod xfl_bitmap_pkg;
+mod xfl_blend_pkg;
 mod xfl_button;
 mod xfl_depth;
 mod xfl_document_timeline;

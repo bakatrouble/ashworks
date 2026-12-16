@@ -228,10 +228,121 @@ fn span_modify_omits_unchanged_blend() {
 }
 
 #[test]
-fn unpinned_blend_values_gate() {
-    // erase/layer/multiply have no paired placement; gated even
-    // though their spec bytes are known.
-    for mode in ["erase", "layer", "multiply"] {
+fn blend_mode_table_emits_placeobject3_bytes() {
+    // Every authored value with a SWF byte, per the FXG `BlendMode`
+    // ordinal table (`BlendMode.java:26-45`). Includes values that
+    // previously gated the whole timeline (erase/layer/multiply).
+    for (mode, want, byte) in [
+        ("normal", swf::BlendMode::Normal, 0u8),
+        ("layer", swf::BlendMode::Layer, 2u8),
+        ("multiply", swf::BlendMode::Multiply, 3u8),
+        ("screen", swf::BlendMode::Screen, 4u8),
+        ("lighten", swf::BlendMode::Lighten, 5u8),
+        ("darken", swf::BlendMode::Darken, 6u8),
+        ("difference", swf::BlendMode::Difference, 7u8),
+        ("add", swf::BlendMode::Add, 8u8),
+        ("subtract", swf::BlendMode::Subtract, 9u8),
+        ("invert", swf::BlendMode::Invert, 10u8),
+        ("alpha", swf::BlendMode::Alpha, 11u8),
+        ("erase", swf::BlendMode::Erase, 12u8),
+        ("overlay", swf::BlendMode::Overlay, 13u8),
+        ("hardlight", swf::BlendMode::HardLight, 14u8),
+    ] {
+        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        inst.raw_attrs
+            .insert("blendMode".to_string(), mode.to_string());
+        let inner = symbol_with(
+            "Inner",
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+            )]),
+        );
+        let outer = symbol_with(
+            "Outer",
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![inst], 0, None)],
+            )]),
+        );
+        let symbols = vec![inner, outer];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[1]).is_some(), "{mode}");
+        let places = sprite_place_tags(&lowerer);
+        assert_eq!(places.len(), 1, "{mode}");
+        assert_eq!(places[0].version, 3, "{mode}");
+        assert_eq!(places[0].blend_mode, Some(want), "{mode}");
+        assert_eq!(places[0].blend_mode.map(|b| b as u8), Some(byte), "{mode}");
+    }
+}
+
+#[test]
+fn span_from_add_to_normal_emits_clearing_blend() {
+    // `normal` is a real placement value (not omitted): a span
+    // leaving an `add` keyframe for a `normal` one emits a Modify
+    // carrying blend Normal so the player clears the prior blend.
+    let mut first = instance_element("Inner", flex_xfl::Matrix2d::default());
+    first
+        .raw_attrs
+        .insert("blendMode".to_string(), "add".to_string());
+    let mut second = instance_element(
+        "Inner",
+        flex_xfl::Matrix2d {
+            tx: 5.0,
+            ..flex_xfl::Matrix2d::default()
+        },
+    );
+    second
+        .raw_attrs
+        .insert("blendMode".to_string(), "normal".to_string());
+    let inner = symbol_with(
+        "Inner",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+        )]),
+    );
+    let symbol = symbol_with(
+        "Span",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![
+                frame_with(vec![first], 0, None),
+                frame_with(vec![second], 1, None),
+            ],
+        )]),
+    );
+    let symbols = vec![inner, symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
+    let places = sprite_place_tags(&lowerer);
+    assert_eq!(places.len(), 2);
+    assert_eq!(places[0].blend_mode, Some(swf::BlendMode::Add));
+    assert_eq!(places[1].action, swf::PlaceObjectAction::Modify);
+    assert_eq!(places[1].version, 3);
+    assert_eq!(places[1].blend_mode, Some(swf::BlendMode::Normal));
+}
+
+#[test]
+fn blend_values_without_swf_byte_gate() {
+    // FXG 2.0 PixelBender modes and `auto` have no PlaceObject3
+    // byte (`BlendMode.java:47-63`); unknown spellings gate too.
+    for mode in [
+        "colordodge",
+        "colorburn",
+        "exclusion",
+        "softlight",
+        "hue",
+        "saturation",
+        "color",
+        "luminosity",
+        "auto",
+        "bogus-mode",
+    ] {
         let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
         inst.raw_attrs
             .insert("blendMode".to_string(), mode.to_string());

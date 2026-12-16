@@ -117,8 +117,8 @@ pub(crate) struct Placement<'a> {
     /// Mask clip depth (slice M): set on the mask shape's own
     /// placement, clipping placements at depths (depth, clip].
     pub(crate) clip_depth: Option<u16>,
-    /// XFL `blendMode` for spec-corroborated values (add/overlay;
-    /// see `xfl_sprite::place_element`).
+    /// XFL `blendMode` for values with a SWF byte (see
+    /// `xfl_sprite::place_element`).
     pub(crate) blend_mode: Option<swf::BlendMode>,
 }
 
