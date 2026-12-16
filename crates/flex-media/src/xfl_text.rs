@@ -4,10 +4,11 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! Text-element lowering for the XFL `Lowerer` (slice D):
+//! Dynamic text-element lowering for the XFL `Lowerer` (slice D):
 //! generic-face dynamic text -> empty device-font
-//! `DefineFont2`+`DefineEditText`. Static text, named device
-//! faces and multi-run rich text gate precisely.
+//! `DefineFont2`+`DefineEditText`. Static text lowers in
+//! `xfl_static_text`; named faces and multi-run rich dynamic
+//! text gate precisely.
 
 use crate::xfl_sprite::Lowerer;
 
@@ -74,13 +75,16 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
-    /// Lower a dynamic text element to `DefineEditText`. Static text
-    /// gates (Flash publishes it as outline shapes from device
-    /// fonts); named faces gate (full device-font embed); multi-run
-    /// rich text gates.
+    /// Lower a text element: static text -> `DefineText2` with
+    /// embedded glyphs (`static_text_char`); dynamic text ->
+    /// `DefineEditText` (single generic-face run only; named
+    /// faces and multi-run rich text gate precisely).
     pub(crate) fn text_char(&mut self, element: &'a flex_xfl::TimelineElement) -> Option<u16> {
         let data = element.text.as_ref()?;
-        if !data.dynamic || data.runs.len() != 1 {
+        if !data.dynamic {
+            return self.static_text_char(data);
+        }
+        if data.runs.len() != 1 {
             return None;
         }
         let run = &data.runs[0];

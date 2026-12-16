@@ -5,13 +5,11 @@
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
 //! XFL symbol-instance lowering (slices B/C/D/J): library symbols
-//! -> `DefineSprite`s (buttons in `xfl_button`, generic text in
-//! `xfl_text`), static spans -> placement transitions, shape-record
-//! dedup across symbols, and multi-shape frame merges (slice J:
-//! shapes active in one frame publish as one `DefineShape` at the
-//! last shape's depth). Gated (`None`): tweened/scripted frames, mask
-//! layers, components, static/named-face/multi-run text, bitmap/unknown
-//! elements, no-byte blends/group attrs, unknown filters.
+//! -> `DefineSprite`s (buttons in `xfl_button`, text in `xfl_text`),
+//! static spans -> placement transitions, shape-record dedup across
+//! symbols, and multi-shape frame merges (slice J). Gated (`None`):
+//! tweened/scripted frames, masks, components, unresolved/newline/
+//! non-left static text, named/multi-run dynamic text, unknowns.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
@@ -31,12 +29,13 @@ pub struct Lowerer<'a> {
     pub(crate) next_id: u16,
     pub(crate) shape_ids: HashMap<Vec<u8>, u16>,
     pub(crate) font_ids: HashMap<String, u16>,
+    pub(crate) static_fonts:
+        HashMap<crate::xfl_static_text::StaticFontKey, crate::xfl_static_text::EmbeddedFont>,
     pub(crate) sprite_ids: HashMap<String, u16>,
     pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
     pub(crate) jpeg_ids: HashMap<(u16, u16, Vec<u8>, Vec<u8>), u16>,
-    /// Per-item bitmap encoding choice (`jpeg` vs lossless)
-    /// from `MediaItem` compression attrs, keyed by item
-    /// name/href; absent keys default to lossless.
+    /// Per-item bitmap encoding choice from `MediaItem` attrs,
+    /// keyed by item name/href; absent keys default to lossless.
     pub(crate) bitmap_media: HashMap<String, crate::xfl_bitmap::BitmapChoice>,
     /// Media item name → href for file resolution when an
     /// instance references the item by name (`name != href`).

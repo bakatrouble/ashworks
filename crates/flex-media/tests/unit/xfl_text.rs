@@ -1,8 +1,8 @@
 //! Text lowering tests (`flex_media::xfl_sprite` text path):
 //! generic-face dynamic text -> empty `DefineFont3` +
-//! `DefineEditText`; static text, named faces and multi-run
-//! rich text gate precisely (no font file ships in corpus
-//! packages, and Flash publishes static text as outlines).
+//! `DefineEditText`; static text -> `DefineText2` (see
+//! `xfl_static_text`); named-face and multi-run dynamic text
+//! gate precisely.
 
 use super::xfl::{frame_with, layer_with, shape_element, symbol_with, timeline_with};
 
@@ -204,8 +204,9 @@ fn dynamic_nonempty_run_emits_paragraph_html_and_size_height() {
 }
 
 #[test]
-fn static_named_and_multi_run_text_gate_precisely() {
-    let statik = symbol_with_text("Static", text_element(false, "hi", "_sans", 10.0, 10.0));
+fn named_and_multi_run_dynamic_text_gate_precisely() {
+    // Static text now lowers (see `xfl_static_text`); dynamic
+    // named faces and multi-run rich text still gate.
     let named = symbol_with_text(
         "Named",
         text_element(true, "\rvars", "TimesNewRomanPSMT", 41.0, 21.8),
@@ -214,7 +215,7 @@ fn static_named_and_multi_run_text_gate_precisely() {
     let extra = multi.text.as_ref().unwrap().runs[0].clone();
     multi.text.as_mut().unwrap().runs.push(extra);
     let multi = symbol_with_text("Multi", multi);
-    let symbols = vec![statik, named, multi];
+    let symbols = vec![named, multi];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_none());
