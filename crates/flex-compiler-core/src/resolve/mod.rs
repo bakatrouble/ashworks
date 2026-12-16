@@ -36,6 +36,7 @@ mod manifests;
 mod mxml_class;
 mod resource_bundle;
 mod source_class;
+mod source_class_meta;
 mod sourcepath;
 mod sources;
 
