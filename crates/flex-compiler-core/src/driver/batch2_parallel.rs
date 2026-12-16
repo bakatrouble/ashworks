@@ -117,7 +117,9 @@ impl Driver<'_> {
             return Ok(false);
         }
         match stage {
-            Stage::Generate => self.generate_split_sweep(run, sources, units, symbols, pre_link),
+            Stage::Generate => {
+                self.generate_split_sweep(run, sources, units, symbols, pre_link, false)
+            }
             Stage::Preprocess
             | Stage::Parse2
             | Stage::Analyze1
@@ -213,31 +215,58 @@ impl Driver<'_> {
                 }
             }
         }
-        // Phase B (serial replay in target order).
+        // Phase B (serial replay in target order). Item failures
+        // record and stall only their unit (batch2 continuation,
+        // `CompilerAPI.java:445-595`): the scoped resolve after a
+        // failed unit would be a no-op anyway (committed = Parse1
+        // bit set), so it is skipped exactly as serially.
         for (pos, &(si, idx)) in block.iter().enumerate() {
             if self.failed() {
                 return Err(CompileError::TooManyErrors {
                     count: unit_setup::error_count(&self.errors),
                 });
             }
-            match results[pos].take() {
-                Some(Ok(payload)) => {
-                    let Some(compiler) = self.compiler_for(&sources[si]) else {
-                        return Err(CompileError::NoCompilerForMime {
+            let failed = match results[pos].take() {
+                Some(Ok(payload)) => match self.compiler_for(&sources[si]) {
+                    None => {
+                        self.errors.push(CompileError::NoCompilerForMime {
                             source: sources[si].name.clone(),
                             mime: sources[si].mime.clone(),
                         });
-                    };
-                    compiler
-                        .parse1_tail(&sources[si], &mut units[idx], symbols, payload)
-                        .map_err(|e| self.wrap_error(e, Stage::Parse1, &sources[si]))?;
-                    units[idx].workflow.set(Stage::Parse1);
-                    self.mark_source(Stage::Parse1, &sources[si].name);
+                        true
+                    }
+                    Some(compiler) => {
+                        match compiler
+                            .parse1_tail(&sources[si], &mut units[idx], symbols, payload)
+                            .map_err(|e| self.wrap_error(e, Stage::Parse1, &sources[si]))
+                        {
+                            Ok(()) => {
+                                units[idx].workflow.set(Stage::Parse1);
+                                self.mark_source(Stage::Parse1, &sources[si].name);
+                                false
+                            }
+                            Err(_) => true,
+                        }
+                    }
+                },
+                Some(Err(e)) => {
+                    self.wrap_error(e, Stage::Parse1, &sources[si]);
+                    true
                 }
-                Some(Err(e)) => return Err(self.wrap_error(e, Stage::Parse1, &sources[si])),
                 None => {
-                    self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)?;
+                    match self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)
+                    {
+                        Ok(()) => false,
+                        Err(e) => {
+                            self.record_unwrapped_error(e);
+                            true
+                        }
+                    }
                 }
+            };
+            if failed {
+                self.errored_units.insert(sources[si].name.clone());
+                continue;
             }
             self.resolve_inheritance_scoped(units, symbols, &|unit: &CompilationUnit| {
                 unit.workflow.has(Stage::Parse1)
@@ -314,21 +343,37 @@ impl Driver<'_> {
                 }
             }
         }
+        // Apply in run order with batch2 continuation: item
+        // failures record and stall only their unit (the cap
+        // break above stays per-unit, as in `batch2` serial);
+        // the resolve interleave runs only after successes.
         for (pos, &(si, idx)) in run.iter().enumerate() {
             if self.failed() {
                 return Err(CompileError::TooManyErrors {
                     count: unit_setup::error_count(&self.errors),
                 });
             }
-            match results[pos].take() {
+            let failed = match results[pos].take() {
                 Some(Ok(())) => {
                     units[idx].workflow.set(stage);
                     self.mark_source(stage, &sources[si].name);
+                    false
                 }
-                Some(Err(e)) => return Err(self.wrap_error(e, stage, &sources[si])),
-                None => {
-                    self.run_stage(stage, &sources[si], units, idx, symbols, pre_link)?;
+                Some(Err(e)) => {
+                    self.wrap_error(e, stage, &sources[si]);
+                    true
                 }
+                None => match self.run_stage(stage, &sources[si], units, idx, symbols, pre_link) {
+                    Ok(()) => false,
+                    Err(e) => {
+                        self.record_unwrapped_error(e);
+                        true
+                    }
+                },
+            };
+            if failed {
+                self.errored_units.insert(sources[si].name.clone());
+                continue;
             }
             match stage {
                 Stage::Analyze1 => self.resolve_namespace(units, symbols),

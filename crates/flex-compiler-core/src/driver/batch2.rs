@@ -18,8 +18,18 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        // Error continuation (`CompilerAPI.java:445-595`): a unit's
+        // stage error records and stalls only that unit (excluded
+        // from later waves); peers keep advancing until the waves
+        // settle or the cap/stop break fires (`failed()` checks
+        // below). The first recorded error surfaces at settle.
+        let errors_start = self.errors.len();
         loop {
-            let targets = next_source::select_targets(sources, units, self.config.factor);
+            let targets: Vec<usize> =
+                next_source::select_targets(sources, units, self.config.factor)
+                    .into_iter()
+                    .filter(|&si| !self.errored_units.contains(&sources[si].name))
+                    .collect();
             if targets.is_empty() {
                 break;
             }
@@ -73,20 +83,28 @@ impl Driver<'_> {
                         continue;
                     }
                 }
-                self.run_stage(next, s, units, idx, symbols, pre_link)?;
-                match next {
-                    Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                    Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                    Stage::Analyze2 => {
-                        self.resolve_type(units, symbols);
-                        self.resolve_expressions(units, symbols);
+                match self.run_stage(next, s, units, idx, symbols, pre_link) {
+                    Ok(()) => match next {
+                        Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
+                        Stage::Analyze1 => self.resolve_namespace(units, symbols),
+                        Stage::Analyze2 => {
+                            self.resolve_type(units, symbols);
+                            self.resolve_expressions(units, symbols);
+                        }
+                        _ => {}
+                    },
+                    Err(e) => {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(s.name.clone());
                     }
-                    _ => {}
                 }
                 tpos += 1;
             }
         }
         Self::mark_done(units);
+        if self.errors.len() > errors_start {
+            return Err(self.errors[errors_start].clone());
+        }
         Ok(())
     }
 }
