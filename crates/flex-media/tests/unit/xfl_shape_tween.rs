@@ -171,12 +171,8 @@ fn group_shape_tween_morphs_members() {
 #[test]
 fn mismatched_hinted_and_restyled_shape_tweens_gate() {
     let mut cases: Vec<flex_xfl::SymbolItem> = Vec::new();
-    // Structure mismatch: end quad has an extra point.
-    let mut pentagon = quad_element(END);
-    if let Some(edge) = pentagon.shape.as_mut().and_then(|s| s.edges.first_mut()) {
-        edge.segments.push(EdgeSegment::LineTo(400.0, 200.0));
-    }
-    cases.push(morpher_symbol(quad_element(START), pentagon, "shape", None));
+    // Differing structures no longer gate here: unhinted ones
+    // morph via automatic pairing (see `xfl_auto_morph`).
     // Frame-level morph hints gate.
     let mut hinted = morpher_symbol(quad_element(START), quad_element(END), "shape", None);
     hinted.timeline.as_mut().unwrap().layers[0].frames[0].has_morph_hints = true;

@@ -5,9 +5,11 @@
 //! zipped; group extras grow/shrink from their middle
 //! (`pointOutline`) instead of pairing.
 
-use crate::xfl_hints::{contour_measures, hint_links, resample_core, snapped_pairs};
+use crate::xfl_hints::{
+    contour_measures, hint_links, hinted_interiors, resample_core, snapped_pairs,
+};
 use crate::xfl_measure::{Measured, outline_pieces, split_quad};
-use flex_xfl::{EdgeSegment, MorphHint, ShapeEdge, ShapeInterior};
+use flex_xfl::{EdgeSegment, MorphHint, ShapeEdge, ShapeInterior, TimelineElement};
 
 /// Leftover grouping key: (effective fill, negative area, stroke).
 type GroupKey = (u16, bool, u16);
@@ -189,4 +191,37 @@ pub(crate) fn resample_degenerate(
         }
     }
     Some((real, degenerate))
+}
+
+/// Validate an unhinted automatic pair: every contour pairs
+/// as a leftover (or grow/shrink extra) under the identity-
+/// matrix/style gates of `hinted_interiors`.
+pub(crate) fn validate_automatic_pair(
+    start: &TimelineElement,
+    end: &TimelineElement,
+) -> Option<()> {
+    let (s, e) = hinted_interiors(start, end)?;
+    let ma = contour_measures(&s)?;
+    let mb = contour_measures(&e)?;
+    for plan in crate::xfl_leftover::resolve_plans(&s, &e, &[])? {
+        match plan {
+            PairPlan::Leftover { ia, ib } => {
+                crate::xfl_leftover::resample_unhinted(&s.edges[ia], &e.edges[ib])?;
+            }
+            PairPlan::Shrink { ia } => {
+                crate::xfl_leftover::resample_degenerate(
+                    &s.edges[ia],
+                    crate::xfl_measure::middle_of(&ma[ia]),
+                )?;
+            }
+            PairPlan::Grow { ib } => {
+                crate::xfl_leftover::resample_degenerate(
+                    &e.edges[ib],
+                    crate::xfl_measure::middle_of(&mb[ib]),
+                )?;
+            }
+            PairPlan::Hinted { .. } => return None,
+        }
+    }
+    Some(())
 }
