@@ -36,6 +36,7 @@ impl<'a> Lowerer<'a> {
         }
         let timeline = symbol.timeline.as_ref()?;
         let records = self.button_records(timeline, nesting)?;
+        let mut sounds = self.button_sounds(timeline)?;
         self.in_progress.remove(name);
         let id = self.alloc()?;
         self.sprite_ids.insert(name.to_string(), id);
@@ -46,6 +47,17 @@ impl<'a> Lowerer<'a> {
                 records,
                 actions: Vec::new(),
             })));
+        // DefineButtonSound follows its DefineButton2 (the tag
+        // references the button character just defined).
+        let has_sounds = sounds.over_to_up_sound.is_some()
+            || sounds.up_to_over_sound.is_some()
+            || sounds.over_to_down_sound.is_some()
+            || sounds.down_to_over_sound.is_some();
+        if has_sounds {
+            sounds.id = id;
+            self.defs
+                .push(swf::Tag::DefineButtonSound(Box::new(sounds)));
+        }
         Some(id)
     }
 
@@ -56,18 +68,9 @@ impl<'a> Lowerer<'a> {
     ) -> Option<Vec<swf::ButtonRecord>> {
         let mut layers: Vec<&Layer> = Vec::new();
         flatten_layers(&timeline.layers, &mut layers, 0)?;
-        // Button-frame sounds publish as a DefineButtonSound
-        // tag (per-state transition sounds), a separate
-        // construct from timeline StartSound placements:
-        // gated here (guide-layer sounds included).
-        if crate::xfl_sound::guide_layer_has_sound(&timeline.layers)
-            || layers
-                .iter()
-                .flat_map(|l| &l.frames)
-                .any(|f| f.raw_attrs.contains_key("soundName"))
-        {
-            return None;
-        }
+        // Button-frame sounds are collected separately
+        // (`button_sounds` -> DefineButtonSound); records here
+        // stay sound-free.
         for layer in &layers {
             for frame in &layer.frames {
                 if frame.tween_type.is_some() || frame.script.is_some() {

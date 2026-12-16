@@ -1,14 +1,9 @@
-//! XFL sound lowering: library sound bytes (`DOMSoundItem` bin
-//! `.dat`: MP3, or raw PCM described by the item's `format`
-//! attr; or a WAV file reached via `href`) -> `DefineSound`,
+//! XFL sound lowering: `DOMSoundItem` bytes (MP3/raw-PCM bin
+//! `.dat` per `format`, or WAV via `href`) -> `DefineSound`;
 //! frame `soundName`/`soundSync` placements -> `StartSound` at
-//! the frame span start. Authored attrs follow the XFL schema
-//! as observed in real exports (Phoenix/JPEXS): sync values
-//! event (omitted)/start/stop/stream, `soundLoopMode`
-//! loop|repeat + `soundLoop`, `inPoint44`/`outPoint44`
-//! (44.1 kHz sample positions), `<SoundEnvelope>` points.
-//! Stream sync gates (needs SoundStreamHead/blocks); preset
-//! `soundEffect` without envelope points gates.
+//! span start; button state-frame sounds -> `DefineButtonSound`.
+//! Attrs follow real-export schema (Phoenix/JPEXS); stream
+//! sync and preset effects without envelope points gate.
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
@@ -17,7 +12,7 @@
 )]
 
 use crate::xfl_sprite::Lowerer;
-use flex_xfl::{Frame, Layer, LayerType, MediaItem, MediaKind};
+use flex_xfl::{Frame, Layer, LayerType, MediaItem, MediaKind, Timeline};
 use std::collections::HashMap;
 
 /// One registered `DOMSoundItem`'s byte sources + PCM description.
@@ -333,6 +328,44 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         self.frame_starts(flat_layers)
+    }
+
+    /// `DefineButtonSound` slots: Up->roll-out, Over->roll-over,
+    /// Down->press; release-inside has no authoring frame (stays
+    /// empty). Hit/later-frame, conflicting, guide-layer sounds
+    /// and gated syncs/bytes gate; sync handling reuses `sound_info`.
+    pub(crate) fn button_sounds(&mut self, timeline: &Timeline) -> Option<swf::ButtonSounds> {
+        if guide_layer_has_sound(&timeline.layers) {
+            return None;
+        }
+        let mut sounds = swf::ButtonSounds {
+            id: 0,
+            over_to_up_sound: None,
+            up_to_over_sound: None,
+            over_to_down_sound: None,
+            down_to_over_sound: None,
+        };
+        let mut layers: Vec<&Layer> = Vec::new();
+        crate::xfl_place::flatten_layers(&timeline.layers, &mut layers, 0)?;
+        for layer in layers {
+            for frame in &layer.frames {
+                let Some(name) = frame.raw_attrs.get("soundName") else {
+                    continue;
+                };
+                let slot = match frame.index {
+                    0 => &mut sounds.over_to_up_sound,
+                    1 => &mut sounds.up_to_over_sound,
+                    2 => &mut sounds.over_to_down_sound,
+                    _ => return None,
+                };
+                if slot.is_some() {
+                    return None;
+                }
+                let (id, rate_hz) = self.sound_char(name)?;
+                *slot = Some((id, sound_info(frame, rate_hz)?));
+            }
+        }
+        Some(sounds)
     }
 
     /// StartSound tags by frame index for one timeline's flat
