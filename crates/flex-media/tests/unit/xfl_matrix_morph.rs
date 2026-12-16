@@ -233,6 +233,7 @@ fn reflection_matrix_morphs_and_singular_gates() {
         (1200, 0, 1200, 2000),
         "reflection midpoint collapses to the mirror line"
     );
+    // (Shrink/grow degenerate-space pins live below.)
     // Singular end matrix (det 0) gates.
     let singular = Matrix2d {
         a: 0.0,
@@ -249,4 +250,98 @@ fn reflection_matrix_morphs_and_singular_gates() {
     )];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+}
+
+// --- Degenerate grow/shrink space pins (Part A audit fix) ---
+
+const INNER: [Pt; 4] = [
+    (600.0, 600.0),
+    (1400.0, 600.0),
+    (1400.0, 1400.0),
+    (600.0, 1400.0),
+];
+
+fn two_edge_interior(matrix: Option<Matrix2d>, with_inner: bool) -> ShapeInterior {
+    let mut edges = vec![contour(&SQUARE)];
+    if with_inner {
+        let mut inner = contour(&INNER);
+        inner.fill_style_0 = 1;
+        inner.fill_style_1 = 0;
+        edges.push(inner);
+    }
+    ShapeInterior {
+        matrix,
+        fills: vec![FillStyleEntry {
+            index: 1,
+            fill: solid("#FF0000"),
+            raw_attrs: std::collections::BTreeMap::new(),
+        }],
+        strokes: vec![],
+        edges,
+    }
+}
+
+const MS: Matrix2d = Matrix2d {
+    a: 1.0,
+    b: 0.0,
+    c: 0.0,
+    d: 1.0,
+    tx: 5.0,
+    ty: 0.0,
+};
+const ME: Matrix2d = Matrix2d {
+    a: 2.0,
+    b: 0.0,
+    c: 0.0,
+    d: 2.0,
+    tx: 10.0,
+    ty: 5.0,
+};
+
+#[test]
+fn shrink_degenerate_transforms_in_source_space() {
+    // Start-only inner contour shrinks to its document-space
+    // middle (Ms * (1000,1000) = (1100,1000)); records bake the
+    // start matrix, so the mid corner is the document lerp
+    // lerp((700,600),(1100,1000)) = (900,800). Applying the END
+    // matrix to the degenerate middle instead would collapse
+    // toward (1450,1350).
+    let symbols = vec![morpher(
+        two_edge_interior(Some(MS), true),
+        two_edge_interior(Some(ME), false),
+        vec![hint("a", (2100.0, 0.0), (4200.0, 100.0))],
+    )];
+    let (anchors, _) = mid_bounds_and_anchors(&symbols);
+    assert!(
+        anchors.contains(&(900, 800)),
+        "shrink midpoint anchor (document/baked coords)"
+    );
+    assert!(
+        !anchors.contains(&(1350, 1350)),
+        "end-space degenerate would land here"
+    );
+}
+
+#[test]
+fn grow_degenerate_transforms_in_source_space() {
+    // End-only inner contour grows from its document-space
+    // middle (Me * (1000,1000) = (2200,2100)); records bake the
+    // start matrix, so the mid corner is the document lerp
+    // lerp((2200,2100),(1400,1300)) = (1800,1700). Applying the
+    // START matrix to the degenerate middle instead would
+    // land at (1250,1150).
+    let symbols = vec![morpher(
+        two_edge_interior(Some(MS), false),
+        two_edge_interior(Some(ME), true),
+        vec![hint("a", (2100.0, 0.0), (4200.0, 100.0))],
+    )];
+    let (anchors, _) = mid_bounds_and_anchors(&symbols);
+    assert!(
+        anchors.contains(&(1800, 1700)),
+        "grow midpoint anchor (document/baked coords)"
+    );
+    assert!(
+        !anchors.contains(&(1150, 1150)),
+        "start-space degenerate would land here"
+    );
 }
