@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-dropdownlistskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/DropDownListSkin.mxml",
+  "src_sha256": "454c3fbd8f791242d855d96a002d8e3dae32bcb598b61befc1c9ebfabf19fe02",
+  "src_bytes": 5128,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "c5b8350c465325f0920a186a47e241f9893e952d94070b32f5e316df286af2e6",
+  "swf_bytes": 332075,
+  "swf_uncompressed_bytes": 707402,
+  "swf_stable": true,
+  "swf_masked_sha256": "fa9df4422f87857c7986be20f1c2898d619bb73b8aa53915152a81d38f103f3b",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

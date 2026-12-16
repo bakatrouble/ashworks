@@ -1,0 +1,26 @@
+{
+  "name": "graphite-panelskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/PanelSkin.mxml",
+  "src_sha256": "eb120353679acbe0f9f1c74fb80667b437ea16b66257b31f1fee8900c4c9f44c",
+  "src_bytes": 9626,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "6745e58f733bd8f86ef4e6abb27b91c95a0bffa9cbcf87a7e5756526e4d48f97",
+  "swf_bytes": 228288,
+  "swf_uncompressed_bytes": 487007,
+  "swf_stable": true,
+  "swf_masked_sha256": "3521172714e2e272991d728e91d1ce66bc5595941d43b2af030e7e4305ab9ead",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
