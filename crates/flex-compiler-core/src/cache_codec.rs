@@ -94,20 +94,20 @@ impl UnitPayload {
 const MAGIC: &[u8; 8] = b"FLXCACHE";
 const CACHE_VERSION: u32 = 1;
 
-fn put_len(w: &mut Vec<u8>, len: usize) {
+pub(crate) fn put_len(w: &mut Vec<u8>, len: usize) {
     w.extend_from_slice(&u64::try_from(len).unwrap_or(u64::MAX).to_le_bytes());
 }
 
-fn put_bytes(w: &mut Vec<u8>, bytes: &[u8]) {
+pub(crate) fn put_bytes(w: &mut Vec<u8>, bytes: &[u8]) {
     put_len(w, bytes.len());
     w.extend_from_slice(bytes);
 }
 
-fn put_text(w: &mut Vec<u8>, text: &str) {
+pub(crate) fn put_text(w: &mut Vec<u8>, text: &str) {
     put_bytes(w, text.as_bytes());
 }
 
-fn put_opt_text(w: &mut Vec<u8>, value: Option<&String>) {
+pub(crate) fn put_opt_text(w: &mut Vec<u8>, value: Option<&String>) {
     match value {
         Some(text) => {
             w.push(1);
@@ -117,14 +117,14 @@ fn put_opt_text(w: &mut Vec<u8>, value: Option<&String>) {
     }
 }
 
-fn put_texts(w: &mut Vec<u8>, values: &[String]) {
+pub(crate) fn put_texts(w: &mut Vec<u8>, values: &[String]) {
     put_len(w, values.len());
     for value in values {
         put_text(w, value);
     }
 }
 
-fn put_pairs(w: &mut Vec<u8>, values: &[(String, String)]) {
+pub(crate) fn put_pairs(w: &mut Vec<u8>, values: &[(String, String)]) {
     put_len(w, values.len());
     for (first, second) in values {
         put_text(w, first);
@@ -132,7 +132,7 @@ fn put_pairs(w: &mut Vec<u8>, values: &[(String, String)]) {
     }
 }
 
-fn put_embeds(w: &mut Vec<u8>, embeds: &[UnitEmbed]) {
+pub(crate) fn put_embeds(w: &mut Vec<u8>, embeds: &[UnitEmbed]) {
     put_len(w, embeds.len());
     for embed in embeds {
         put_text(w, &embed.class_name);
@@ -140,7 +140,7 @@ fn put_embeds(w: &mut Vec<u8>, embeds: &[UnitEmbed]) {
     }
 }
 
-fn put_embed_classes(w: &mut Vec<u8>, classes: &[UnitEmbedClass]) {
+pub(crate) fn put_embed_classes(w: &mut Vec<u8>, classes: &[UnitEmbedClass]) {
     put_len(w, classes.len());
     for class in classes {
         w.push(kind_code(class.kind));
@@ -149,7 +149,7 @@ fn put_embed_classes(w: &mut Vec<u8>, classes: &[UnitEmbedClass]) {
     }
 }
 
-fn put_assets(w: &mut Vec<u8>, assets: &[UnitAsset]) {
+pub(crate) fn put_assets(w: &mut Vec<u8>, assets: &[UnitAsset]) {
     put_len(w, assets.len());
     for asset in assets {
         put_text(w, &asset.class_name);
@@ -163,24 +163,24 @@ fn put_assets(w: &mut Vec<u8>, assets: &[UnitAsset]) {
     }
 }
 
-struct Reader<'a> {
-    bytes: &'a [u8],
-    pos: usize,
+pub(crate) struct Reader<'a> {
+    pub(crate) bytes: &'a [u8],
+    pub(crate) pos: usize,
 }
 
 impl Reader<'_> {
-    fn take(&mut self, len: usize) -> Option<&[u8]> {
+    pub(crate) fn take(&mut self, len: usize) -> Option<&[u8]> {
         let end = self.pos.checked_add(len)?;
         let slice = self.bytes.get(self.pos..end)?;
         self.pos = end;
         Some(slice)
     }
 
-    fn u8(&mut self) -> Option<u8> {
+    pub(crate) fn u8(&mut self) -> Option<u8> {
         Some(self.take(1)?[0])
     }
 
-    fn boolean(&mut self) -> Option<bool> {
+    pub(crate) fn boolean(&mut self) -> Option<bool> {
         match self.u8()? {
             0 => Some(false),
             1 => Some(true),
@@ -188,28 +188,28 @@ impl Reader<'_> {
         }
     }
 
-    fn u32(&mut self) -> Option<u32> {
+    pub(crate) fn u32(&mut self) -> Option<u32> {
         Some(u32::from_le_bytes(self.take(4)?.try_into().ok()?))
     }
 
-    fn u64(&mut self) -> Option<u64> {
+    pub(crate) fn u64(&mut self) -> Option<u64> {
         Some(u64::from_le_bytes(self.take(8)?.try_into().ok()?))
     }
 
-    fn len(&mut self) -> Option<usize> {
+    pub(crate) fn len(&mut self) -> Option<usize> {
         usize::try_from(self.u64()?).ok()
     }
 
-    fn bytes(&mut self) -> Option<&[u8]> {
+    pub(crate) fn bytes(&mut self) -> Option<&[u8]> {
         let len = self.len()?;
         self.take(len)
     }
 
-    fn text(&mut self) -> Option<String> {
+    pub(crate) fn text(&mut self) -> Option<String> {
         String::from_utf8(self.bytes()?.to_vec()).ok()
     }
 
-    fn texts(&mut self) -> Option<Vec<String>> {
+    pub(crate) fn texts(&mut self) -> Option<Vec<String>> {
         let count = self.len()?;
         let mut out = Vec::with_capacity(count.min(1 << 16));
         for _ in 0..count {
@@ -218,7 +218,7 @@ impl Reader<'_> {
         Some(out)
     }
 
-    fn pairs(&mut self) -> Option<Vec<(String, String)>> {
+    pub(crate) fn pairs(&mut self) -> Option<Vec<(String, String)>> {
         let count = self.len()?;
         let mut out = Vec::with_capacity(count.min(1 << 16));
         for _ in 0..count {
@@ -227,7 +227,7 @@ impl Reader<'_> {
         Some(out)
     }
 
-    fn embeds(&mut self) -> Option<Vec<UnitEmbed>> {
+    pub(crate) fn embeds(&mut self) -> Option<Vec<UnitEmbed>> {
         let count = self.len()?;
         let mut out = Vec::with_capacity(count.min(1 << 16));
         for _ in 0..count {
@@ -239,7 +239,7 @@ impl Reader<'_> {
         Some(out)
     }
 
-    fn embed_classes(&mut self) -> Option<Vec<UnitEmbedClass>> {
+    pub(crate) fn embed_classes(&mut self) -> Option<Vec<UnitEmbedClass>> {
         let count = self.len()?;
         let mut out = Vec::with_capacity(count.min(1 << 16));
         for _ in 0..count {
@@ -252,7 +252,7 @@ impl Reader<'_> {
         Some(out)
     }
 
-    fn assets(&mut self) -> Option<Vec<UnitAsset>> {
+    pub(crate) fn assets(&mut self) -> Option<Vec<UnitAsset>> {
         let count = self.len()?;
         let mut out = Vec::with_capacity(count.min(1 << 16));
         for _ in 0..count {

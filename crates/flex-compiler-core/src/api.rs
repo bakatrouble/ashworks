@@ -124,6 +124,20 @@ pub trait SubCompiler {
         None
     }
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
+    /// Parse-delta cache eligibility (incremental slice 4): the
+    /// driver may skip `parse1`/`parse2` on a verified parsed-entry
+    /// hit and replay the captured post-`parse1` unit delta
+    /// instead. Only sound when the adapter's `parse1` writes
+    /// solely to the unit (never to the symbol table beyond what
+    /// `resolveInheritance` re-registers from `unit.definitions`)
+    /// and its delta is a function of the parse key (content,
+    /// options fingerprint, entry symbols, probe path). Default
+    /// `false`; adapters whose parse reads broader live state
+    /// (symbol-seeding source-path walks, SWC member tables) stay
+    /// out. `parse2` must be validation + context-only.
+    fn parse_caching_eligible(&self) -> bool {
+        false
+    }
     /// Batch `parse2` hook (parallelization slice 4, FLEX-1): same
     /// contract as [`parse1_batch`], minus the symbol snapshot
     /// (`parse2` takes no symbol table). `None` (the default) means

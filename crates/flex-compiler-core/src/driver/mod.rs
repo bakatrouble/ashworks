@@ -15,11 +15,8 @@ use crate::{
     PreLink, Source, Stage, SubCompiler, SymbolTable, Workflow,
 };
 
-/// PreLink repetition cap (`count++ < 1000`, `CompilerAPI.java:1591`).
+/// Repetition caps (`CompilerAPI.java:1591`, `:1628`).
 pub const MAX_PRELINK_ROUNDS: usize = 1000;
-
-/// `getExtraSources` repetition cap (`while (++count < 1000)`,
-/// `CompilerAPI.java:1628`).
 pub const MAX_EXTRA_SOURCE_ROUNDS: usize = 1000;
 
 /// Ready-for-linker payload (`LinkerAPI.link` input after `PreLink`).
@@ -170,9 +167,7 @@ impl<'a> Driver<'a> {
         }
         pre_link.post_run(&mut units);
 
-        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`): the
-        // port's per-unit pass adds no sources (see
-        // [`bundles::get_extra_sources`]), so this converges at once.
+        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`).
         let mut extra_rounds = 0_usize;
         loop {
             extra_rounds += 1;
@@ -193,8 +188,7 @@ impl<'a> Driver<'a> {
         Ok(LinkInput { units })
     }
 
-    /// `batch`: `batch1` when `useFileSpec || conservative`, else `batch2`.
-    /// Spike: roots always behave file-spec-like, so the flag alone decides.
+    /// `batch`: `batch1` when conservative, else `batch2`.
     fn batch(
         &mut self,
         sources: &mut [Source],
@@ -210,9 +204,7 @@ impl<'a> Driver<'a> {
         }
     }
 
-    /// `batch1` (`-conservative`): stage barriers — every source finishes
-    /// `preprocess` before any starts `parse1`, etc. New sources discovered
-    /// mid-pass restart the outer sweep.
+    /// `batch1` (`-conservative`): stage barriers (new sources restart the sweep).
     fn batch1(
         &mut self,
         sources: &[Source],
@@ -222,11 +214,16 @@ impl<'a> Driver<'a> {
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
             // Slice 2/3a/4/5 barriers parallelize in batch1 (`*_parallel`).
-            if stage == Stage::Parse1 && self.config.jobs > 1 {
+            // Parse-cache on: parse barriers stay serial so the
+            // per-unit gate in `run_stage` sees every unit.
+            if stage == Stage::Parse1 && self.config.jobs > 1 && self.cache.is_none() {
                 self.batch1_parse1(sources, units, symbols, pre_link)?;
             } else if stage == Stage::Preprocess && self.config.jobs > 1 {
                 self.batch1_preprocess(sources, units, symbols, pre_link)?;
-            } else if stage_parallel::is_parallel_stage(stage) && self.config.jobs > 1 {
+            } else if stage_parallel::is_parallel_stage(stage)
+                && self.config.jobs > 1
+                && !(stage == Stage::Parse2 && self.cache.is_some())
+            {
                 self.batch1_stage(stage, sources, units, symbols, pre_link)?;
             } else {
                 for s in sources {
@@ -279,10 +276,8 @@ impl<'a> Driver<'a> {
                     });
                 }
                 let s = &sources[src_idx];
-                // Pair source→unit by name, as Java does via
-                // `s.getCompilationUnit()` (`CompilerAPI.java:634`): PreLink
-                // may evict units (`units.retain`), so list positions of the
-                // two collections can diverge.
+                // Pair source→unit by name (`CompilerAPI.java:634`):
+                // PreLink may evict units, so positions can diverge.
                 let idx = unit_setup::unit_idx(units, &s.name);
                 let Some(next) = units[idx].workflow.next_pending() else {
                     continue;
@@ -330,7 +325,12 @@ impl<'a> Driver<'a> {
             crate::unit::mark_first_interface_dep(units, unit_idx, &generated_before);
             pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
         }
-        // Persistent cache gate at generate entry (after fills).
+        // Parse-cache gate (slice 4) then generate gate (after fills).
+        if self.parse_gate(stage, source, &mut units[unit_idx], symbols) {
+            units[unit_idx].workflow.set(stage);
+            self.mark_source(stage, &source.name);
+            return Ok(());
+        }
         let gate = self.cache_gate(stage, source, &mut units[unit_idx], symbols);
         if matches!(gate, Some(cache_hook::Gate::Hit)) {
             units[unit_idx].workflow.set(stage);
@@ -362,6 +362,7 @@ impl<'a> Driver<'a> {
         if let Some(p) = &pending {
             cache_hook::store_after(&mut self.cache, p, &units[unit_idx]);
         }
+        self.finish_parse(stage, &source.name, &units[unit_idx]);
         units[unit_idx].workflow.set(stage);
         self.mark_source(stage, &source.name);
         Ok(())

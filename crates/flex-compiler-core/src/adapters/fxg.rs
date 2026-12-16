@@ -146,6 +146,12 @@ impl SubCompiler for FxgAdapter {
         "fxg"
     }
 
+    // `parse1` is text + beside-file `@Embed` images only (both
+    // content-framed); no symbol reads or writes.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::Fxg
     }

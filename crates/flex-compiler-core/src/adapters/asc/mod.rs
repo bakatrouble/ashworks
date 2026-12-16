@@ -91,6 +91,13 @@ impl SubCompiler for AscAdapter {
         "asc"
     }
 
+    // `parse1_with` takes the symbol table read-only (definitions
+    // register via the driver's resolveInheritance from the unit);
+    // its catalog-dependent dep edges re-derive live at analyze.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::Asc
     }

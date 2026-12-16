@@ -6,6 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::resolve_state::UnitResolveState;
 use crate::{CompilationUnit, GeneratedKind, UnitAsset, UnitEmbed, UnitEmbedClass};
 
 /// The persisted effects of one unit's `generate` (see module docs).
@@ -142,5 +143,138 @@ impl UnitPayload {
         unit.embeds.clone_from(&self.embeds);
         unit.embed_classes.clone_from(&self.embed_classes);
         unit.assets.clone_from(&self.assets);
+    }
+}
+
+/// Post-`parse1` unit delta plus the post-`parse2` context
+/// (slice 4): every field `parse1`/`parse2` may mutate on the
+/// unit, captured *before* the driver resolve phases promote
+/// MultiNames, so a warm restore replays the resolve phases
+/// live exactly as a cold compile does. Fields only later
+/// stages fill (external classes, placeholders, file-private
+/// ticket, generated text, embed classes) are excluded and
+/// rebuild live. No AST/program is stored: adapters re-parse
+/// from source text at analyze/generate, so nothing downstream
+/// reads a tree from the unit (see `docs/workflow/incremental.md`).
+#[derive(Debug, Clone)]
+pub(crate) struct ParsedPayload {
+    pub(crate) bytes: Option<Vec<u8>>,
+    pub(crate) diagnostics: Vec<String>,
+    pub(crate) context_attrs: Vec<(String, String)>,
+    pub(crate) has_asc_context: bool,
+    pub(crate) definitions: Vec<String>,
+    pub(crate) defined_classes: Vec<(String, String)>,
+    pub(crate) dependencies: Vec<String>,
+    pub(crate) dependency_kinds: Vec<String>,
+    pub(crate) referenced_names: Vec<String>,
+    pub(crate) implements_interfaces: Vec<String>,
+    pub(crate) implements_entry_ordinal: u64,
+    pub(crate) mixins: Vec<String>,
+    pub(crate) extra_classes: Vec<String>,
+    pub(crate) resource_bundle_history: Vec<String>,
+    pub(crate) resource_bundles: Vec<String>,
+    pub(crate) embeds: Vec<UnitEmbed>,
+    pub(crate) assets: Vec<UnitAsset>,
+    pub(crate) census: Vec<abc::emitter::ClassCensus>,
+    pub(crate) resolve_state: UnitResolveState,
+    /// Context attributes as of successful `parse2` (filled at
+    /// store time; parse2's only unit effect in-tree).
+    pub(crate) parse2_context_attrs: Vec<(String, String)>,
+    pub(crate) parse2_has_asc_context: bool,
+}
+
+fn sorted_attrs(unit: &CompilationUnit) -> Vec<(String, String)> {
+    let mut attrs: Vec<(String, String)> = unit
+        .context
+        .attributes
+        .iter()
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    attrs.sort();
+    attrs
+}
+
+impl ParsedPayload {
+    /// Snapshot `unit` right after a successful `parse1`.
+    pub(crate) fn capture(unit: &CompilationUnit) -> Self {
+        let mut referenced: Vec<String> = unit.referenced_names.iter().cloned().collect();
+        referenced.sort();
+        Self {
+            bytes: unit.bytes.clone(),
+            diagnostics: unit.diagnostics.clone(),
+            context_attrs: sorted_attrs(unit),
+            has_asc_context: unit.context.has_asc_context,
+            definitions: unit.definitions.clone(),
+            defined_classes: unit.defined_classes.clone(),
+            dependencies: unit.dependencies.clone(),
+            dependency_kinds: unit.dependency_kinds.clone(),
+            referenced_names: referenced,
+            implements_interfaces: unit.implements_interfaces.clone(),
+            implements_entry_ordinal: u64::try_from(unit.implements_entry_ordinal)
+                .unwrap_or(u64::MAX),
+            mixins: unit.mixins.clone(),
+            extra_classes: unit.extra_classes.clone(),
+            resource_bundle_history: unit.resource_bundle_history.clone(),
+            resource_bundles: unit.resource_bundles.clone(),
+            embeds: unit.embeds.clone(),
+            assets: unit.assets.clone(),
+            census: unit.class_census.clone(),
+            resolve_state: unit.resolve_state.clone(),
+            parse2_context_attrs: Vec::new(),
+            parse2_has_asc_context: false,
+        }
+    }
+
+    /// Fill the parse2-context half from a unit whose `parse2`
+    /// just succeeded (called by the store path only).
+    pub(crate) fn capture_parse2_context(&mut self, unit: &CompilationUnit) {
+        self.parse2_context_attrs = sorted_attrs(unit);
+        self.parse2_has_asc_context = unit.context.has_asc_context;
+    }
+
+    /// Replay the captured post-`parse1` state onto a fresh unit
+    /// whose `parse1` is being skipped.
+    pub(crate) fn restore_parse1(&self, unit: &mut CompilationUnit) {
+        unit.bytes.clone_from(&self.bytes);
+        unit.diagnostics.clone_from(&self.diagnostics);
+        unit.context.attributes = self
+            .context_attrs
+            .iter()
+            .cloned()
+            .collect::<HashMap<_, _>>();
+        unit.context.has_asc_context = self.has_asc_context;
+        unit.definitions.clone_from(&self.definitions);
+        unit.defined_classes.clone_from(&self.defined_classes);
+        unit.dependencies.clone_from(&self.dependencies);
+        unit.dependency_kinds.clone_from(&self.dependency_kinds);
+        unit.referenced_names = self
+            .referenced_names
+            .iter()
+            .cloned()
+            .collect::<HashSet<_>>();
+        unit.implements_interfaces
+            .clone_from(&self.implements_interfaces);
+        unit.implements_entry_ordinal =
+            usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
+        unit.mixins.clone_from(&self.mixins);
+        unit.extra_classes.clone_from(&self.extra_classes);
+        unit.resource_bundle_history
+            .clone_from(&self.resource_bundle_history);
+        unit.resource_bundles.clone_from(&self.resource_bundles);
+        unit.embeds.clone_from(&self.embeds);
+        unit.assets.clone_from(&self.assets);
+        unit.class_census.clone_from(&self.census);
+        unit.resolve_state = self.resolve_state.clone();
+    }
+
+    /// Replay the post-`parse2` context (the only effect the
+    /// `parse2` call is being skipped for).
+    pub(crate) fn restore_parse2_context(&self, unit: &mut CompilationUnit) {
+        unit.context.attributes = self
+            .parse2_context_attrs
+            .iter()
+            .cloned()
+            .collect::<HashMap<_, _>>();
+        unit.context.has_asc_context = self.parse2_has_asc_context;
     }
 }

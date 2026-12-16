@@ -26,6 +26,7 @@ use std::path::{Path, PathBuf};
 
 use crate::cache::Freshness;
 use crate::cache_hash::{Hash64, signature_hash, symbols_hash, unit_state_hash};
+use crate::cache_payload::ParsedPayload;
 use crate::cache_payload::UnitPayload;
 use crate::cache_probe::content_fingerprint;
 use crate::{CompilationUnit, CompileConfig, CompilerSlot, Source, SourcePath, SymbolTable};
@@ -43,12 +44,17 @@ pub struct CacheStats {
     pub updates: u64,
     /// Entries written to disk this run.
     pub stores: u64,
+    /// Units whose `parse1` (and `parse2`) were skipped via a
+    /// verified parsed-entry hit (slice 4).
+    pub parse_hits: u64,
+    /// Parsed entries written to disk this run.
+    pub parse_stores: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
 struct IndexEntry {
-    key: u64,
-    content_hash: u64,
+    pub(crate) key: u64,
+    pub(crate) content_hash: u64,
     signature_hash: u64,
 }
 
@@ -57,8 +63,8 @@ struct IndexEntry {
 #[derive(Debug, Clone)]
 pub(crate) struct PendingUnit {
     source_name: String,
-    key: u64,
-    content_hash: u64,
+    pub(crate) key: u64,
+    pub(crate) content_hash: u64,
     signature_hash: u64,
     verdict: Freshness,
 }
@@ -66,15 +72,28 @@ pub(crate) struct PendingUnit {
 /// Persistent per-unit cache rooted at one directory.
 #[derive(Debug)]
 pub struct PersistentCache {
-    dir: PathBuf,
-    options_hash: u64,
-    config_hash: u64,
+    pub(crate) dir: PathBuf,
+    pub(crate) options_hash: u64,
+    pub(crate) config_hash: u64,
     /// Source-path probe surface for `generate` (slice 3): the
     /// directories MXML package-class checks and named-renderer
     /// reads resolve against, from `CompileConfig`.
-    probe_path: SourcePath,
+    pub(crate) probe_path: SourcePath,
     index: HashMap<String, IndexEntry>,
-    stats: CacheStats,
+    pub(crate) stats: CacheStats,
+    /// Per-compile parse-gate state by source name (slice 4):
+    /// the key computed at `parse1` entry and the payload to
+    /// store after `parse2` (miss) or replay at `parse2` (hit).
+    pub(crate) parse_pending: HashMap<String, ParsePending>,
+}
+
+/// In-flight parse-cache state for one source (slice 4).
+#[derive(Debug)]
+pub(crate) struct ParsePending {
+    pub(crate) key: u64,
+    pub(crate) content_hash: u64,
+    pub(crate) restored: bool,
+    pub(crate) payload: Option<ParsedPayload>,
 }
 
 impl PersistentCache {
@@ -85,6 +104,7 @@ impl PersistentCache {
     #[must_use]
     pub fn open(dir: &Path, config: &CompileConfig) -> Option<Self> {
         std::fs::create_dir_all(dir.join("entries")).ok()?;
+        std::fs::create_dir_all(dir.join("parsed")).ok()?;
         let mut hash = Hash64::new("flex-cache-options-v1");
         hash.text(&config.incremental_options);
         let options_hash = hash.finish();
@@ -108,6 +128,7 @@ impl PersistentCache {
             probe_path,
             index: HashMap::new(),
             stats: CacheStats::default(),
+            parse_pending: HashMap::new(),
         };
         cache.load_index();
         Some(cache)
@@ -120,6 +141,10 @@ impl PersistentCache {
 
     fn entry_path(&self, key: u64) -> PathBuf {
         self.dir.join("entries").join(format!("{key:016x}.bin"))
+    }
+
+    pub(crate) fn parsed_entry_path(&self, key: u64) -> PathBuf {
+        self.dir.join("parsed").join(format!("{key:016x}.bin"))
     }
 
     fn index_path(&self) -> PathBuf {
@@ -186,17 +211,7 @@ impl PersistentCache {
         let mut hash = Hash64::new("flex-unit-key-v1");
         hash.count(self.options_hash);
         hash.count(self.config_hash);
-        hash.text(&format!("{slot:?}"));
-        hash.text(compiler_name);
-        hash.text(&source.name);
-        hash.text(&source.mime);
-        hash.text(&source.owner);
-        hash.boolean(source.is_internal);
-        hash.boolean(source.is_root);
-        hash.boolean(source.is_debuggable);
-        hash.text(&format!("{:?}", source.generated_kind));
-        hash.boolean(source.debug_file_verbatim);
-        hash.opt_text(source.relative_path.as_ref());
+        source_identity(&mut hash, source, slot, compiler_name);
         // `content_hash` already frames the source bytes and every
         // referenced file's bytes (see `content_fingerprint`).
         hash.count(content_hash);
@@ -287,9 +302,30 @@ impl PersistentCache {
     }
 }
 
+/// Dispatch + source-identity framing shared by the generate
+/// and parse keys (slot, compiler name, source fields).
+pub(crate) fn source_identity(
+    hash: &mut Hash64,
+    source: &Source,
+    slot: CompilerSlot,
+    compiler_name: &str,
+) {
+    hash.text(&format!("{slot:?}"));
+    hash.text(compiler_name);
+    hash.text(&source.name);
+    hash.text(&source.mime);
+    hash.text(&source.owner);
+    hash.boolean(source.is_internal);
+    hash.boolean(source.is_root);
+    hash.boolean(source.is_debuggable);
+    hash.text(&format!("{:?}", source.generated_kind));
+    hash.boolean(source.debug_file_verbatim);
+    hash.opt_text(source.relative_path.as_ref());
+}
+
 /// Atomic write: tmp sibling + rename, so a killed compile never
 /// leaves a half-written entry or index behind.
-fn write_atomic(path: &Path, bytes: &[u8]) -> bool {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> bool {
     let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
     if std::fs::write(&tmp, bytes).is_err() {
         return false;

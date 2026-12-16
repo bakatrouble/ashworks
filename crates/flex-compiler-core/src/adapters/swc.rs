@@ -40,6 +40,11 @@ impl SubCompiler for SwcAdapter {
         "swc"
     }
 
+    // `parse1` is a pure bytes passthrough (content-framed).
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::Abc
     }

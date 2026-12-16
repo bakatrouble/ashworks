@@ -66,6 +66,70 @@ impl Driver<'_> {
     /// `generate` effects, `Some(Miss)` carries the pending key to
     /// store after a live `generate`, `None` is a non-generate stage
     /// or an uncacheable source.
+    /// Parse-stage gate (slice 4): `true` when the stage must be
+    /// skipped (restored delta replayed). Eligibility is the
+    /// adapter's `parse_caching_eligible`; ineligible adapters
+    /// and non-parse stages always run live.
+    pub(super) fn parse_gate(
+        &mut self,
+        stage: Stage,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &SymbolTable,
+    ) -> bool {
+        match stage {
+            Stage::Preprocess => {
+                let Some(compiler) = self.compiler_for(source) else {
+                    return false;
+                };
+                if !compiler.parse_caching_eligible() {
+                    return false;
+                }
+                let (slot, name) = (compiler.slot(), compiler.name());
+                match self.cache.as_ref() {
+                    Some(cache) => cache.has_parsed_entry(source, symbols, slot, name),
+                    None => false,
+                }
+            }
+            Stage::Parse1 => {
+                let Some(compiler) = self.compiler_for(source) else {
+                    return false;
+                };
+                if !compiler.parse_caching_eligible() {
+                    return false;
+                }
+                let (slot, name) = (compiler.slot(), compiler.name());
+                match self.cache.as_mut() {
+                    Some(cache) => {
+                        matches!(
+                            cache.parse_gate1(source, unit, symbols, slot, name),
+                            Some(true)
+                        )
+                    }
+                    None => false,
+                }
+            }
+            Stage::Parse2 => match self.cache.as_mut() {
+                Some(cache) => cache.parse_gate2(&source.name, unit),
+                None => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// Post-stage parse bookkeeping: capture after live `parse1`,
+    /// persist after live `parse2` (see `PersistentCache`).
+    pub(super) fn finish_parse(&mut self, stage: Stage, source_name: &str, unit: &CompilationUnit) {
+        let Some(cache) = self.cache.as_mut() else {
+            return;
+        };
+        match stage {
+            Stage::Parse1 => cache.finish_parse1(source_name, unit),
+            Stage::Parse2 => cache.finish_parse2(source_name, unit),
+            _ => {}
+        }
+    }
+
     pub(super) fn cache_gate(
         &mut self,
         stage: Stage,

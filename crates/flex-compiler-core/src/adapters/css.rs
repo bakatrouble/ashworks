@@ -139,6 +139,12 @@ impl SubCompiler for CssAdapter {
         "css"
     }
 
+    // `parse1` reads symbols (qualified-type checks) but writes
+    // only the unit; the entry symbols are in the parse key.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::Css
     }
