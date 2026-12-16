@@ -314,3 +314,87 @@ fn xml_predicate_calls_and_member_sides_walk_fresh_roots() {
         "{got:?}"
     );
 }
+
+#[test]
+fn xml_predicate_dotted_unknown_root_writes_null_chain() {
+    // `(foo.bar==targetName)`: `bar` writes null on the unknown
+    // receiver, promoting `foo` effective-written
+    // (`PropertyWatcher.java:43-62`).
+    let got = chains_with_model(
+        "<fx:Script><![CDATA[[Bindable] public var targetName:String = \"one\";]]></fx:Script>\
+         <s:Label text=\"{xdata.item.(foo.bar==targetName)}\"/>",
+    )
+    .expect("eligible");
+    assert_eq!(
+        got,
+        vec![
+            (
+                0,
+                vec![
+                    "xdata@propertyChange:0".to_string(),
+                    "item@xml:1".to_string()
+                ]
+            ),
+            (0, vec!["foo@-:2".to_string(), "bar@-:3".to_string()]),
+            (0, vec!["targetName@propertyChange:4".to_string()]),
+        ],
+        "{got:?}"
+    );
+}
+
+#[test]
+fn xml_predicate_ternary_sides_walk_fresh_roots() {
+    // Conditional splits like a binary reset; literal branches
+    // create nothing.
+    let got = chains_with_model(
+        "<fx:Script><![CDATA[[Bindable] public var targetName:String = \"one\";]]></fx:Script>\
+         <s:Label text=\"{xdata.item.(name==targetName ? true : false)}\"/>",
+    )
+    .expect("eligible");
+    assert_eq!(
+        got,
+        vec![
+            (
+                0,
+                vec![
+                    "xdata@propertyChange:0".to_string(),
+                    "item@xml:1".to_string()
+                ]
+            ),
+            (0, vec!["~suppressed~name:2".to_string()]),
+            (0, vec!["targetName@propertyChange:3".to_string()]),
+        ],
+        "{got:?}"
+    );
+}
+
+#[test]
+fn xml_predicate_member_call_trailing_segment_writes_fr_chain() {
+    // `(name.toUpperCase().length==3)`: the member-call result's
+    // trailing segment makes the FR write as a parent
+    // (`FunctionReturnWatcher.java:43-46`,
+    // `DataBindingFirstPassEvaluator.java:1214-1242`).
+    let got = chains_with_model("<s:Label text=\"{xdata.item.(name.toUpperCase().length==3)}\"/>")
+        .expect("eligible");
+    assert_eq!(
+        got,
+        vec![
+            (
+                0,
+                vec![
+                    "xdata@propertyChange:0".to_string(),
+                    "item@xml:1".to_string()
+                ]
+            ),
+            (
+                0,
+                vec![
+                    "name@-:2".to_string(),
+                    "~toUpperCase~-~-~:3".to_string(),
+                    "length@-:4".to_string()
+                ]
+            ),
+        ],
+        "{got:?}"
+    );
+}

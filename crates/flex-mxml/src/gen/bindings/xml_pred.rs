@@ -8,7 +8,7 @@
 
 use super::super::Codegen;
 use super::sim::Sim;
-use super::watchers::{is_builtin_call_path, parse_call};
+use super::watchers::{is_builtin_call_path, parse_call, split_plain_path};
 use super::watchers_extra::{fr_segment, suppressed_segment};
 use super::xml_path::{find_matching_close, parse_qname_at};
 
@@ -45,6 +45,19 @@ pub(super) fn split_pred_sides(content: &str) -> Option<Vec<String>> {
             '(' | '[' => depth += 1,
             ')' | ']' => depth -= 1,
             _ if depth == 0 => {
+                // Conditional (`cond ? a : b`): Java evaluates the
+                // condition and both branches under the same resets;
+                // `::` qualified names never split.
+                let ternary = (c == '?')
+                    || (c == ':'
+                        && !content[..bp].ends_with(':')
+                        && !content[bp + 1..].starts_with(':'));
+                if ternary && !content[start..bp].trim().is_empty() {
+                    sides.push(content[start..bp].trim().to_string());
+                    start = bp + 1;
+                    i += 1;
+                    continue;
+                }
                 let rest = &content[bp..];
                 if let Some(op) = OPS.iter().find(|op| rest.starts_with(**op))
                     && !content[start..bp].trim().is_empty()
@@ -134,7 +147,57 @@ impl Codegen<'_> {
                 vec![segs]
             });
         }
+        if let Some(chains) = self.call_result_chains(text) {
+            return Some(chains);
+        }
+        if let Some(segs) = self.pred_unknown_root_segs(text) {
+            return Some(vec![segs]);
+        }
         pred_qname(text).map(|name| vec![vec![self.root_seg_encode(&name)]])
+    }
+
+    /// Encoded segments for a predicate side whose dotted root no
+    /// document trait resolves (`foo.bar`): inside the `with`
+    /// reset the root watches as a document property
+    /// (`watchRootProperty`, `:1526-1567`) — suppressed alone, but
+    /// a written deeper segment (null events on the unknown
+    /// receiver) promotes it effective-written
+    /// (`PropertyWatcher.java:43-62`), so every segment encodes
+    /// null-events written. Legacy/sim parity with
+    /// [`Self::sim_pred_unknown_root`].
+    fn pred_unknown_root_segs(&self, text: &str) -> Option<Vec<String>> {
+        let (segs, index) = split_plain_path(text)?;
+        if index.is_some()
+            || segs.len() < 2
+            || self.root_seg_info(&segs[0]).is_some()
+            || self.is_xml_root(&segs[0])
+        {
+            return None;
+        }
+        Some(segs.iter().map(|seg| format!("{seg}@-")).collect())
+    }
+
+    /// Creation-order simulation for [`Self::pred_unknown_root_segs`].
+    fn sim_pred_unknown_root(
+        sim: &mut Sim,
+        extras: &mut Vec<(usize, Vec<String>)>,
+        bid: usize,
+        encoded: &[String],
+    ) {
+        let raw: Vec<&str> = encoded
+            .iter()
+            .map(|seg| seg.split('@').next().unwrap_or(seg))
+            .collect();
+        let root_name = raw[0];
+        let mut parent = sim.root(root_name);
+        let root_seg = super::repeater::repcomp_root_seg(sim, root_name, encoded[0].clone());
+        let mut annotated = vec![format!("{root_seg}:{parent}")];
+        for (i, seg) in raw.iter().enumerate().skip(1) {
+            let id = sim.child(parent, seg);
+            annotated.push(format!("{}:{id}", encoded[i]));
+            parent = id;
+        }
+        extras.push((bid, annotated));
     }
 
     /// Chains for one call argument inside a predicate side: the
@@ -143,6 +206,9 @@ impl Codegen<'_> {
     fn pred_arg_chains(&self, arg: &str) -> Option<Vec<Vec<String>>> {
         if let Some(chains) = self.source_chains(arg) {
             return Some(chains);
+        }
+        if let Some(segs) = self.pred_unknown_root_segs(arg) {
+            return Some(vec![segs]);
         }
         pred_qname(arg).map(|name| vec![vec![self.root_seg_encode(&name)]])
     }
@@ -189,8 +255,16 @@ impl Codegen<'_> {
                     }
                 } else if self.source_chain_segs(&text).is_some() {
                     self.sim_plain(sim, extras, bid, &text)?;
+                } else if super::casts::parse_call_head(&text)
+                    .is_some_and(|(path, _, rest)| path.contains('.') && !rest.trim().is_empty())
+                {
+                    // Member-call result with trailing segments
+                    // (`name.toUpperCase().length`): the general
+                    // call-result walk (`:1214-1242`).
+                    self.sim_call_result(sim, extras, bid, &text)?;
                 } else {
-                    return None;
+                    let encoded = self.pred_unknown_root_segs(&text)?;
+                    Self::sim_pred_unknown_root(sim, extras, bid, &encoded);
                 }
             }
         }
@@ -219,8 +293,14 @@ impl Codegen<'_> {
             || parse_call(arg).is_some()
             || self.is_xml_source(arg)
             || self.parse_cast_prefix(arg).is_some()
+            || super::casts::parse_call_head(arg)
+                .is_some_and(|(path, _, rest)| path.contains('.') && !rest.trim().is_empty())
         {
             return self.sim_source(sim, extras, bid, arg);
+        }
+        if let Some(encoded) = self.pred_unknown_root_segs(arg) {
+            Self::sim_pred_unknown_root(sim, extras, bid, &encoded);
+            return Some(());
         }
         None
     }
