@@ -39,6 +39,7 @@ mod inner;
 mod java_hash;
 mod prepare;
 mod prepare_par;
+mod prepare_partition;
 mod rsl;
 mod sprites;
 mod topo;
