@@ -1,17 +1,14 @@
 //! The language server: JSON-RPC dispatch over stdio framing
 //! ([`crate::framing`]).
 //!
-//! Lifecycle follows the LSP base protocol: `initialize` must be
-//! the first request (anything else before it is answered
-//! `-32002` or, for notifications, dropped); `shutdown` answers
-//! `null` and arms the success exit code; `exit` ends the loop —
-//! `0` when `shutdown` was received, `1` otherwise (end-of-stream
-//! without `exit` keeps the same rule, so a shutdown followed by
-//! EOF also exits `0`). Requests after `shutdown` are answered
+//! Lifecycle follows the LSP base protocol (see
+//! `docs/workflow/lsp.md` for the full table): `initialize`
+//! first (else `-32002`/dropped), `shutdown` answers `null`
+//! and arms exit `0`, `exit`/EOF ends the loop (`0` iff
+//! shutdown was received), requests after `shutdown` get
 //! `-32600`. Feature requests resolve/enumerate via
-//! [`crate::nav`]; every other (and unknown) request is answered
-//! with a spec-shaped `null` result rather than an error, so
-//! clients degrade quietly.
+//! [`crate::nav`]; every other request is answered with a
+//! spec-shaped `null` result rather than an error.
 
 use std::io::{BufRead, Write};
 
@@ -31,8 +28,7 @@ const ERR_INVALID_REQUEST: i64 = -32600;
 /// JSON-RPC error code for unparsable message payloads.
 const ERR_PARSE_ERROR: i64 = -32700;
 
-/// Run the server loop until `exit`/end-of-stream; return `0`
-/// after `shutdown`, else `1` (a write failure exits `1` at once).
+/// Run the loop until `exit`/EOF; return `0` after `shutdown`, else `1`.
 #[must_use]
 pub fn run<R: BufRead + ?Sized, W: Write>(reader: &mut R, writer: &mut W) -> u8 {
     let mut server = Server::default();
@@ -64,9 +60,10 @@ pub struct Server {
     documents: DocumentStore,
     initialize_received: bool,
     shutdown_received: bool,
-    /// Client `hierarchicalDocumentSymbolSupport` from
-    /// `initialize` params (absent = flat `SymbolInformation[]`).
+    /// Client hierarchical-document-symbol support (absent = flat).
     hierarchical_document_symbols: bool,
+    /// Negotiated at `initialize`; UTF-16 until then.
+    position_encoding: crate::positions::PositionEncoding,
 }
 
 impl Server {
@@ -139,7 +136,8 @@ impl Server {
                 self.initialize_received = true;
                 self.hierarchical_document_symbols =
                     crate::documents::hierarchical_document_symbols(params);
-                send_result(writer, id, &initialize_result())
+                self.position_encoding = crate::positions::negotiate_position_encoding(params);
+                send_result(writer, id, &initialize_result(self.position_encoding))
             }
             "shutdown" => {
                 self.shutdown_received = true;
@@ -162,16 +160,20 @@ impl Server {
             }
             "workspace/symbol" => {
                 let result =
-                    crate::nav::workspace_symbols(&self.documents, params).unwrap_or(Value::Null);
+                    crate::nav::workspace_symbols(&self.documents, params, self.position_encoding)
+                        .unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
             "textDocument/completion" => {
-                let result = crate::nav::completion(&self.documents, params).unwrap_or(Value::Null);
+                let result =
+                    crate::nav::completion(&self.documents, params, self.position_encoding)
+                        .unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
             "textDocument/formatting" => {
                 let result =
-                    crate::formatting::formatting(&self.documents, params).unwrap_or(Value::Null);
+                    crate::formatting::formatting(&self.documents, params, self.position_encoding)
+                        .unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
             // Every other request still gets a null result.
@@ -179,9 +181,7 @@ impl Server {
         }
     }
 
-    /// Resolve a hover/definition request against the open
-    /// documents; `null` when the params do not name an open
-    /// document position or nothing resolves there.
+    /// Resolve a hover/definition request (`null` when unresolvable).
     fn navigate(&self, method: &str, params: &Value) -> Value {
         let Some((uri, position)) = crate::documents::text_position(params) else {
             return Value::Null;
@@ -190,15 +190,14 @@ impl Server {
             return Value::Null;
         };
         let found = if method == "textDocument/hover" {
-            crate::nav::hover(document, &self.documents, position)
+            crate::nav::hover(document, &self.documents, position, self.position_encoding)
         } else {
-            crate::nav::definition(document, &self.documents, position)
+            crate::nav::definition(document, &self.documents, position, self.position_encoding)
         };
         found.unwrap_or(Value::Null)
     }
 
-    /// Resolve a `textDocument/references` request (`null` when
-    /// unresolvable); `includeDeclaration` defaults to `true`.
+    /// Resolve `textDocument/references` (`includeDeclaration` defaults true).
     fn references(&self, params: &Value) -> Value {
         let Some((uri, position)) = crate::documents::text_position(params) else {
             return Value::Null;
@@ -211,12 +210,17 @@ impl Server {
             .and_then(|ctx| ctx.get("includeDeclaration"))
             .and_then(Value::as_bool)
             .unwrap_or(true);
-        crate::nav::references(document, &self.documents, position, include_declaration)
-            .unwrap_or(Value::Null)
+        crate::nav::references(
+            document,
+            &self.documents,
+            position,
+            include_declaration,
+            self.position_encoding,
+        )
+        .unwrap_or(Value::Null)
     }
 
-    /// Resolve a `textDocument/documentSymbol` request in the
-    /// negotiated shape (`null` when not an open `.as` doc).
+    /// Resolve `textDocument/documentSymbol` in the negotiated shape.
     fn document_symbols(&self, params: &Value) -> Value {
         let Some(uri) = crate::documents::text_document_uri(params) else {
             return Value::Null;
@@ -224,8 +228,12 @@ impl Server {
         let Some(document) = self.documents.get(&uri) else {
             return Value::Null;
         };
-        crate::nav::document_symbols(document, self.hierarchical_document_symbols)
-            .unwrap_or(Value::Null)
+        crate::nav::document_symbols(
+            document,
+            self.hierarchical_document_symbols,
+            self.position_encoding,
+        )
+        .unwrap_or(Value::Null)
     }
 
     fn handle_notification(
@@ -276,19 +284,14 @@ impl Server {
         params: &Value,
         writer: &mut dyn Write,
     ) -> Result<(), framing::TransportError> {
-        let Some(uri) = params
-            .get("textDocument")
-            .and_then(|doc| doc.get("uri"))
-            .and_then(Value::as_str)
-            .map(str::to_string)
-        else {
+        let Some(uri) = crate::documents::text_document_uri(params) else {
             return Ok(());
         };
         let Some(changes) = params.get("contentChanges").and_then(Value::as_array) else {
             return Ok(());
         };
         if let Some(document) = self.documents.get_mut(&uri) {
-            document.text = apply_content_changes(&document.text, changes);
+            document.text = apply_content_changes(&document.text, changes, self.position_encoding);
             document.version = params
                 .get("textDocument")
                 .and_then(|doc| doc.get("version"))
@@ -303,12 +306,7 @@ impl Server {
         params: &Value,
         writer: &mut dyn Write,
     ) -> Result<(), framing::TransportError> {
-        let Some(uri) = params
-            .get("textDocument")
-            .and_then(|doc| doc.get("uri"))
-            .and_then(Value::as_str)
-            .map(str::to_string)
-        else {
+        let Some(uri) = crate::documents::text_document_uri(params) else {
             return Ok(());
         };
         self.documents.remove(&uri);
@@ -319,8 +317,7 @@ impl Server {
         )
     }
 
-    /// Publish the current diagnostics for one open document
-    /// (an empty array when the URI is not open).
+    /// Publish one document's diagnostics (empty when not open).
     fn publish(
         &mut self,
         writer: &mut dyn Write,
@@ -333,7 +330,8 @@ impl Server {
                 &json!({"uri": uri, "diagnostics": []}),
             );
         };
-        let diagnostics = diagnostics::to_json_array(&document, &self.documents);
+        let diagnostics =
+            diagnostics::to_json_array(&document, &self.documents, self.position_encoding);
         let mut params = json!({"uri": uri, "diagnostics": diagnostics});
         if let Some(version) = document.version {
             params["version"] = json!(version);
@@ -342,12 +340,11 @@ impl Server {
     }
 }
 
-/// The `initialize` result: incremental sync, UTF-16 positions
-/// (the LSP default, always used here), and the feature
-/// providers added since slice 2 (see `docs/workflow/lsp.md`).
-fn initialize_result() -> Value {
+/// The `initialize` result (see `docs/workflow/lsp.md`).
+fn initialize_result(encoding: crate::positions::PositionEncoding) -> Value {
     json!({
         "capabilities": {
+            "positionEncoding": encoding.as_str(),
             "textDocumentSync": {"openClose": true, "change": 2},
             "hoverProvider": true,
             "definitionProvider": true,

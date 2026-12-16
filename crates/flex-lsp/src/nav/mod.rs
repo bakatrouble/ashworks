@@ -2,31 +2,23 @@
 //! `textDocument/references` for ActionScript documents.
 //!
 //! Hover, definition, and references share one lookup: the
-//! cursor's UTF-16 position is converted to a byte offset
-//! ([`crate::positions`]), every open `.as` document is parsed
-//! and fed to an `asc-frontend`
+//! cursor's position (in the negotiated encoding) becomes a
+//! byte offset ([`crate::positions`]), every open `.as`
+//! document is parsed into an `asc-frontend`
 //! [`asc_frontend::semantics::Resolver`], and
 //! [`Resolver::symbol_at`](asc_frontend::semantics::Resolver::symbol_at)
-//! resolves the name at the offset through the resolver's scope
-//! bindings, recorded uses, and package tables. Unresolvable
-//! positions (unknown names, punctuation, builtins with no source
-//! span, unparseable or non-ActionScript documents) answer `null`
-//! — nothing is fabricated.
+//! resolves the name through scope bindings, recorded uses,
+//! and package tables. Unresolvable positions answer `null`.
 //!
-//! Hover renders the declaration the hit points at, formatted from
-//! the AST node in the declaring file (falling back to the hit's
-//! kind/name/declared type when the node is not found). Definition
-//! returns the declaration's name-token range in its file, which
-//! may be another open document. References ([`references`])
-//! invert the lookup: every same-spelled identifier token in the
-//! open documents that `symbol_at` resolves to the same
-//! declaration. External (SWC/playerglobal)
-//! symbols are not resolved in this slice: an unresolved import
-//! resolves to the import statement itself (see `symbol_at`).
-//! `documentSymbol`/`workspace/symbol` ([`document_symbols`])
-//! need no lookup: they enumerate open documents' ASTs directly.
-//! `completion` resolves its receiver through the same lookup
-//! and lists members from those ASTs (see [`completion`]).
+//! Hover renders the declaration's signature from its AST
+//! node; definition returns its name-token range (possibly in
+//! another open document); references ([`references`]) invert
+//! the lookup over verified identifier tokens. External
+//! symbols are not resolved: an unresolved import resolves to
+//! the import statement itself. `documentSymbol`/
+//! `workspace/symbol` ([`document_symbols`]) enumerate ASTs
+//! directly; `completion` resolves its receiver through the
+//! same lookup and lists members from those ASTs.
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, PackageItem, Param, Program,
@@ -36,7 +28,7 @@ use asc_frontend::semantics::{BindingKind, Resolver, SymbolHit};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
-use crate::positions::{self, LspPosition};
+use crate::positions::{self, LspPosition, PositionEncoding};
 
 mod completion;
 mod document_symbols;
@@ -78,8 +70,9 @@ fn lookup<'a>(
     doc: &Document,
     docs: &'a DocumentStore,
     position: LspPosition,
+    encoding: PositionEncoding,
 ) -> Option<(SymbolHit, Vec<Parsed<'a>>)> {
-    let (_, hit, parsed) = lookup_with_resolver(doc, docs, position)?;
+    let (_, hit, parsed) = lookup_with_resolver(doc, docs, position, encoding)?;
     Some((hit, parsed))
 }
 
@@ -90,11 +83,12 @@ fn lookup_with_resolver<'a>(
     doc: &Document,
     docs: &'a DocumentStore,
     position: LspPosition,
+    encoding: PositionEncoding,
 ) -> Option<(Resolver, SymbolHit, Vec<Parsed<'a>>)> {
     if doc.kind() != DocumentKind::ActionScript {
         return None;
     }
-    let offset = positions::position_to_offset(&doc.text, position)?;
+    let offset = positions::position_to_offset(&doc.text, position, encoding)?;
     let (resolver, parsed) = build(docs);
     let hit = resolver.symbol_at(&doc.path, offset)?;
     if matches!(hit.kind, BindingKind::Builtin) || hit.span.len == 0 {
@@ -111,9 +105,9 @@ fn target<'a, 'b>(parsed: &'b [Parsed<'a>], hit: &SymbolHit) -> Option<&'b Parse
 }
 
 /// LSP range of a declaration name span in `text`.
-fn span_range(text: &str, span: asc_frontend::lexer::Span) -> Value {
-    let start = positions::offset_to_position(text, span.offset);
-    let end = positions::offset_to_position(text, span.end());
+fn span_range(text: &str, span: asc_frontend::lexer::Span, encoding: PositionEncoding) -> Value {
+    let start = positions::offset_to_position(text, span.offset, encoding);
+    let end = positions::offset_to_position(text, span.end(), encoding);
     json!({
         "start": {"line": start.line, "character": start.character},
         "end": {"line": end.line, "character": end.character},
@@ -122,8 +116,13 @@ fn span_range(text: &str, span: asc_frontend::lexer::Span) -> Value {
 
 /// `textDocument/hover`: the declaration signature at the cursor,
 /// or `null` when nothing resolves there.
-pub(crate) fn hover(doc: &Document, docs: &DocumentStore, position: LspPosition) -> Option<Value> {
-    let (hit, parsed) = lookup(doc, docs, position)?;
+pub(crate) fn hover(
+    doc: &Document,
+    docs: &DocumentStore,
+    position: LspPosition,
+    encoding: PositionEncoding,
+) -> Option<Value> {
+    let (hit, parsed) = lookup(doc, docs, position, encoding)?;
     let target = target(&parsed, &hit)?;
     let signature =
         declaration_text(&target.program, &target.doc.text, &hit).unwrap_or_else(|| fallback(&hit));
@@ -132,7 +131,7 @@ pub(crate) fn hover(doc: &Document, docs: &DocumentStore, position: LspPosition)
             "kind": "markdown",
             "value": format!("```actionscript\n{signature}\n```"),
         },
-        "range": span_range(&target.doc.text, hit.span),
+        "range": span_range(&target.doc.text, hit.span, encoding),
     }))
 }
 
@@ -142,12 +141,13 @@ pub(crate) fn definition(
     doc: &Document,
     docs: &DocumentStore,
     position: LspPosition,
+    encoding: PositionEncoding,
 ) -> Option<Value> {
-    let (hit, parsed) = lookup(doc, docs, position)?;
+    let (hit, parsed) = lookup(doc, docs, position, encoding)?;
     let target = target(&parsed, &hit)?;
     Some(json!({
         "uri": target.doc.uri,
-        "range": span_range(&target.doc.text, hit.span),
+        "range": span_range(&target.doc.text, hit.span, encoding),
     }))
 }
 
@@ -159,25 +159,34 @@ pub(crate) fn references(
     docs: &DocumentStore,
     position: LspPosition,
     include_declaration: bool,
+    encoding: PositionEncoding,
 ) -> Option<Value> {
-    references::references(doc, docs, position, include_declaration)
+    references::references(doc, docs, position, include_declaration, encoding)
 }
 
 /// `textDocument/documentSymbol`: the declaration outline of
 /// `doc`, hierarchical or flat per `hierarchical` (see
 /// [`document_symbols::document_symbols`]).
-pub(crate) fn document_symbols(doc: &Document, hierarchical: bool) -> Option<Value> {
-    document_symbols::document_symbols(doc, hierarchical)
+pub(crate) fn document_symbols(
+    doc: &Document,
+    hierarchical: bool,
+    encoding: PositionEncoding,
+) -> Option<Value> {
+    document_symbols::document_symbols(doc, hierarchical, encoding)
 }
 
 /// `workspace/symbol`: flat symbols across the open documents
 /// matching `params.query` (see
 /// [`document_symbols::workspace_symbols`]); `None` (answered
 /// `null`) when `query` is missing or not a string.
-pub(crate) fn workspace_symbols(docs: &DocumentStore, params: &Value) -> Option<Value> {
+pub(crate) fn workspace_symbols(
+    docs: &DocumentStore,
+    params: &Value,
+    encoding: PositionEncoding,
+) -> Option<Value> {
     let query = params.get("query").and_then(Value::as_str)?;
     Some(Value::Array(document_symbols::workspace_symbols(
-        docs, query,
+        docs, query, encoding,
     )))
 }
 
@@ -185,7 +194,11 @@ pub(crate) fn workspace_symbols(docs: &DocumentStore, params: &Value) -> Option<
 /// [`completion::completion`]); `None` (answered `null`) when
 /// `context.triggerCharacter` is present and is not `"."`, or
 /// the params do not name an open document position.
-pub(crate) fn completion(docs: &DocumentStore, params: &Value) -> Option<Value> {
+pub(crate) fn completion(
+    docs: &DocumentStore,
+    params: &Value,
+    encoding: PositionEncoding,
+) -> Option<Value> {
     if let Some(trigger) = params
         .get("context")
         .and_then(|ctx| ctx.get("triggerCharacter"))
@@ -196,7 +209,7 @@ pub(crate) fn completion(docs: &DocumentStore, params: &Value) -> Option<Value> 
     }
     let (uri, position) = crate::documents::text_position(params)?;
     let doc = docs.get(&uri)?;
-    completion::completion(doc, docs, position)
+    completion::completion(doc, docs, position, encoding)
 }
 
 /// Signature text from the AST declaration whose name span equals

@@ -18,6 +18,10 @@ fn happy_path_exits_zero_after_shutdown() {
 
     let init = result_for(&output, 1).expect("initialize result");
     assert_eq!(init["serverInfo"]["name"], "flex-lsp");
+    assert_eq!(
+        init["capabilities"]["positionEncoding"], "utf-16",
+        "absent positionEncodings defaults to UTF-16 (explicitly reported)"
+    );
     let sync = &init["capabilities"]["textDocumentSync"];
     assert_eq!(sync["openClose"], true);
     assert_eq!(sync["change"], 2, "incremental sync advertised");

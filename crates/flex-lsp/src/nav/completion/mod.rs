@@ -64,7 +64,7 @@ use asc_frontend::semantics::{BindingKind, Resolver};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
-use crate::positions::{self, LspPosition};
+use crate::positions::{self, LspPosition, PositionEncoding};
 
 use super::Parsed;
 use super::document_symbols::ranges::brace_end;
@@ -94,11 +94,12 @@ pub(crate) fn completion(
     doc: &Document,
     docs: &DocumentStore,
     position: LspPosition,
+    encoding: PositionEncoding,
 ) -> Option<Value> {
     if doc.kind() != DocumentKind::ActionScript {
         return None;
     }
-    let cursor = positions::position_to_offset(&doc.text, position)?;
+    let cursor = positions::position_to_offset(&doc.text, position, encoding)?;
     let receiver = member_receiver(&doc.text, cursor)?;
     let modified = splice_dummy(&doc.text, cursor);
     let (resolver, parsed) = build_completion(docs, doc, &modified);

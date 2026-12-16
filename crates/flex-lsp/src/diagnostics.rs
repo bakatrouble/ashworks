@@ -6,12 +6,12 @@
 //! then mapped to an LSP range through the document text:
 //!
 //! * ActionScript parse errors carry a byte `offset`, so their
-//!   range is offset-derived (exact in UTF-16 units).
+//!   range is offset-derived (exact in the negotiated encoding).
 //! * Semantic `CheckDiagnostic`s (converted with
 //!   [`DiagnosticRecord::from_check_diagnostic`]) and MXML parse
 //!   errors carry a 1-based line and a char-based column; the
 //!   column is re-resolved against the line text and then
-//!   re-encoded as UTF-16.
+//!   encoded in the negotiated encoding.
 //! * Unpositioned records pin to the start of the file.
 //!
 //! ActionScript semantic checks run through
@@ -37,7 +37,7 @@ use flex_compiler_core::structdiag::{DiagnosticRecord, Severity};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
-use crate::positions::{self, LspPosition};
+use crate::positions::{self, LspPosition, PositionEncoding};
 
 /// One LSP `Diagnostic` in ready-to-send shape.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,7 +77,11 @@ struct Anchored {
 
 /// Compute the diagnostics to publish for `doc` given every open
 /// document (the semantic checker's sibling set).
-pub(crate) fn compute(doc: &Document, docs: &DocumentStore) -> Vec<LspDiagnostic> {
+pub(crate) fn compute(
+    doc: &Document,
+    docs: &DocumentStore,
+    encoding: PositionEncoding,
+) -> Vec<LspDiagnostic> {
     let anchored = match doc.kind() {
         DocumentKind::ActionScript => as_records(doc, docs),
         DocumentKind::Mxml => {
@@ -89,7 +93,7 @@ pub(crate) fn compute(doc: &Document, docs: &DocumentStore) -> Vec<LspDiagnostic
     };
     let mut diagnostics: Vec<LspDiagnostic> = anchored
         .iter()
-        .map(|item| to_lsp_diagnostic(&doc.text, item))
+        .map(|item| to_lsp_diagnostic(&doc.text, item, encoding))
         .collect();
     diagnostics.sort_by(|a, b| {
         (a.start, a.severity, &a.message, &a.code, a.end)
@@ -100,14 +104,18 @@ pub(crate) fn compute(doc: &Document, docs: &DocumentStore) -> Vec<LspDiagnostic
 }
 
 /// The `publishDiagnostics` diagnostics array for `doc`.
-pub(crate) fn to_json_array(doc: &Document, docs: &DocumentStore) -> Vec<Value> {
-    compute(doc, docs)
+pub(crate) fn to_json_array(
+    doc: &Document,
+    docs: &DocumentStore,
+    encoding: PositionEncoding,
+) -> Vec<Value> {
+    compute(doc, docs, encoding)
         .iter()
         .map(LspDiagnostic::to_json)
         .collect()
 }
 
-fn to_lsp_diagnostic(text: &str, item: &Anchored) -> LspDiagnostic {
+fn to_lsp_diagnostic(text: &str, item: &Anchored, encoding: PositionEncoding) -> LspDiagnostic {
     let record = &item.record;
     let offset = match item.offset {
         Some(offset) => offset.min(text.len()),
@@ -116,7 +124,7 @@ fn to_lsp_diagnostic(text: &str, item: &Anchored) -> LspDiagnostic {
             None => 0,
         },
     };
-    let (start, end) = positions::range_at_offset(text, offset);
+    let (start, end) = positions::range_at_offset(text, offset, encoding);
     LspDiagnostic {
         start,
         end,
@@ -235,7 +243,7 @@ fn some_positive(value: u32) -> Option<u32> {
 /// Parse `<fx:Script>`/`<mx:Script>` fragment diagnostics for an
 /// MXML document, anchored at document byte offsets
 /// (`fragment start + error offset`, so the usual offset path in
-/// [`to_lsp_diagnostic`] yields exact UTF-16 ranges). Parse-only
+/// [`to_lsp_diagnostic`] yields exact negotiated-encoding ranges). Parse-only
 /// (see module docs); external `source=` scripts are out of
 /// scope, as are bodies the scrape cannot delimit.
 fn script_records(doc: &Document) -> Vec<Anchored> {

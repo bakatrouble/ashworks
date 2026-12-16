@@ -40,7 +40,7 @@ use asc_frontend::semantics::Resolver;
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentStore};
-use crate::positions::LspPosition;
+use crate::positions::{LspPosition, PositionEncoding};
 
 use super::{Parsed, lookup_with_resolver, target};
 
@@ -51,8 +51,9 @@ pub(crate) fn references(
     docs: &DocumentStore,
     position: LspPosition,
     include_declaration: bool,
+    encoding: PositionEncoding,
 ) -> Option<Value> {
-    let (resolver, hit, parsed) = lookup_with_resolver(doc, docs, position)?;
+    let (resolver, hit, parsed) = lookup_with_resolver(doc, docs, position, encoding)?;
     target(&parsed, &hit)?;
     // `(document index, byte offset, location)`; the index keeps
     // URI order (the parsed vec follows the URI-ordered store).
@@ -64,9 +65,10 @@ pub(crate) fn references(
             &resolver,
             &hit,
             include_declaration,
+            encoding,
             &mut found,
         );
-        collect_import_occurrences(index, parsed_doc, &resolver, &hit, &mut found);
+        collect_import_occurrences(index, parsed_doc, &resolver, &hit, encoding, &mut found);
     }
     found.sort_by_key(|(index, offset, _)| (*index, *offset));
     found.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
@@ -93,6 +95,7 @@ fn collect_occurrences(
     resolver: &Resolver,
     hit: &asc_frontend::semantics::SymbolHit,
     include_declaration: bool,
+    encoding: PositionEncoding,
     found: &mut Vec<(usize, usize, Value)>,
 ) {
     for token in identifier_spans(&parsed.doc.text, &hit.name) {
@@ -114,7 +117,7 @@ fn collect_occurrences(
             token.offset,
             json!({
                 "uri": parsed.doc.uri,
-                "range": super::span_range(&parsed.doc.text, token),
+                "range": super::span_range(&parsed.doc.text, token, encoding),
             }),
         ));
     }
@@ -129,6 +132,7 @@ fn collect_import_occurrences(
     parsed: &Parsed<'_>,
     resolver: &Resolver,
     hit: &asc_frontend::semantics::SymbolHit,
+    encoding: PositionEncoding,
     found: &mut Vec<(usize, usize, Value)>,
 ) {
     for package in &parsed.program.packages {
@@ -153,7 +157,7 @@ fn collect_import_occurrences(
                 token.offset,
                 json!({
                     "uri": parsed.doc.uri,
-                    "range": super::span_range(&parsed.doc.text, token),
+                    "range": super::span_range(&parsed.doc.text, token, encoding),
                 }),
             ));
         }

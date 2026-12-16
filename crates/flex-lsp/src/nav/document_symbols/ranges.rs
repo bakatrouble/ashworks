@@ -6,10 +6,16 @@ use asc_frontend::ast::{FunctionSig, TypeExpression, VarDef};
 use asc_frontend::lexer::{Span, Token, TokenKind};
 use serde_json::{Value, json};
 
+use crate::positions::PositionEncoding;
+
 use super::super::span_range;
 
 /// One `DocumentSymbol` value; `detail` and `children` are
 /// omitted when empty.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one DocumentSymbol field per argument, construction-site readability"
+)]
 pub(super) fn symbol(
     text: &str,
     name: &str,
@@ -18,6 +24,7 @@ pub(super) fn symbol(
     selection: Span,
     detail: Option<String>,
     children: &[Value],
+    encoding: PositionEncoding,
 ) -> Value {
     let range = Span {
         offset: range.0,
@@ -28,8 +35,8 @@ pub(super) fn symbol(
     let mut value = json!({
         "name": name,
         "kind": kind,
-        "range": span_range(text, range),
-        "selectionRange": span_range(text, selection),
+        "range": span_range(text, range, encoding),
+        "selectionRange": span_range(text, selection, encoding),
     });
     if let Some(detail) = detail.filter(|detail| !detail.is_empty()) {
         value["detail"] = json!(detail);

@@ -37,20 +37,24 @@ use asformat_cli::{FormatOptions, format_source};
 use serde_json::{Value, json};
 
 use crate::documents::{DocumentKind, DocumentStore, text_document_uri};
-use crate::positions;
+use crate::positions::{self, PositionEncoding};
 
 /// `textDocument/formatting` result for the document named by
 /// `params` (with its `options`): one whole-document edit, or
 /// `None` (answered `null`) for unknown/non-ActionScript/
 /// unparseable documents.
-pub(crate) fn formatting(docs: &DocumentStore, params: &Value) -> Option<Value> {
+pub(crate) fn formatting(
+    docs: &DocumentStore,
+    params: &Value,
+    encoding: PositionEncoding,
+) -> Option<Value> {
     let uri = text_document_uri(params)?;
     let document = docs.get(&uri)?;
     if document.kind() != DocumentKind::ActionScript {
         return None;
     }
     let formatted = format_source(&document.text, &options_from_params(params)).ok()?;
-    let end = positions::offset_to_position(&document.text, document.text.len());
+    let end = positions::offset_to_position(&document.text, document.text.len(), encoding);
     Some(json!([{
         "range": {
             "start": {"line": 0, "character": 0},

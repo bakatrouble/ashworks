@@ -60,6 +60,7 @@ use asc_frontend::lexer::{Token, TokenKind};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
+use crate::positions::PositionEncoding;
 
 use super::format::format_return;
 
@@ -71,8 +72,12 @@ pub(crate) mod ranges;
 /// hierarchical when `hierarchical` is set, flat otherwise;
 /// `None` (answered `null`) for non-ActionScript documents and
 /// documents that do not parse.
-pub(crate) fn document_symbols(doc: &Document, hierarchical: bool) -> Option<Value> {
-    let symbols = collect(doc)?;
+pub(crate) fn document_symbols(
+    doc: &Document,
+    hierarchical: bool,
+    encoding: PositionEncoding,
+) -> Option<Value> {
+    let symbols = collect(doc, encoding)?;
     if hierarchical {
         Some(json!(symbols))
     } else {
@@ -85,13 +90,13 @@ pub(crate) fn document_symbols(doc: &Document, hierarchical: bool) -> Option<Val
 /// The hierarchical symbols of one document, or `None` for
 /// non-ActionScript documents and documents that do not parse.
 /// Shared by `documentSymbol` and `workspace/symbol`.
-fn collect(doc: &Document) -> Option<Vec<Value>> {
+fn collect(doc: &Document, encoding: PositionEncoding) -> Option<Vec<Value>> {
     if doc.kind() != DocumentKind::ActionScript {
         return None;
     }
     let program = asc_frontend::parser::parse_all(&doc.text).ok()?;
     let tokens = asc_frontend::lexer::tokenize_all(&doc.text).0;
-    Some(top_level(&program, &doc.text, &tokens))
+    Some(top_level(&program, &doc.text, &tokens, encoding))
 }
 
 /// `workspace/symbol` over every open document: flat
@@ -101,11 +106,15 @@ fn collect(doc: &Document) -> Option<Vec<Value>> {
 /// document URI then selection offset. Non-ActionScript and
 /// unparseable documents contribute nothing; on-disk discovery
 /// is out of scope.
-pub(crate) fn workspace_symbols(docs: &DocumentStore, query: &str) -> Vec<Value> {
+pub(crate) fn workspace_symbols(
+    docs: &DocumentStore,
+    query: &str,
+    encoding: PositionEncoding,
+) -> Vec<Value> {
     let lowered = query.to_lowercase();
     let mut out = Vec::new();
     for doc in docs.values() {
-        if let Some(symbols) = collect(doc) {
+        if let Some(symbols) = collect(doc, encoding) {
             let mut flat = Vec::new();
             flatten(&symbols, &doc.uri, None, &mut flat);
             out.extend(flat.into_iter().filter(|entry| {
@@ -147,17 +156,22 @@ enum Ctx {
 
 /// Package-level (and script-level) declarations, in source
 /// order.
-fn top_level(program: &Program, text: &str, tokens: &[Token]) -> Vec<Value> {
+fn top_level(
+    program: &Program,
+    text: &str,
+    tokens: &[Token],
+    encoding: PositionEncoding,
+) -> Vec<Value> {
     let mut out = Vec::new();
     for package in &program.packages {
         for item in &package.items {
             if let PackageItem::Stmt(stmt) = item {
-                collect_stmt(stmt, Ctx::Top, None, text, tokens, &mut out);
+                collect_stmt(stmt, Ctx::Top, None, text, tokens, encoding, &mut out);
             }
         }
     }
     for stmt in &program.statements {
-        collect_stmt(stmt, Ctx::Top, None, text, tokens, &mut out);
+        collect_stmt(stmt, Ctx::Top, None, text, tokens, encoding, &mut out);
     }
     out
 }
@@ -172,19 +186,23 @@ fn collect_stmt(
     class_name: Option<&str>,
     text: &str,
     tokens: &[Token],
+    encoding: PositionEncoding,
     out: &mut Vec<Value>,
 ) {
     match stmt {
-        Stmt::Class(class) => out.push(class_symbol(class, text, tokens)),
-        Stmt::Interface(interface) => out.push(interface_symbol(interface, text, tokens)),
+        Stmt::Class(class) => out.push(class_symbol(class, text, tokens, encoding)),
+        Stmt::Interface(interface) => {
+            out.push(interface_symbol(interface, text, tokens, encoding));
+        }
         Stmt::Function(function) => {
-            if let Some(symbol) = function_symbol(function, ctx, class_name, text, tokens) {
+            if let Some(symbol) = function_symbol(function, ctx, class_name, text, tokens, encoding)
+            {
                 out.push(symbol);
             }
         }
         Stmt::Var(var) => {
             for binding in &var.bindings {
-                out.push(var_symbol(var, binding, ctx, text));
+                out.push(var_symbol(var, binding, ctx, text, encoding));
             }
         }
         Stmt::NamespaceDef {
@@ -198,17 +216,31 @@ fn collect_stmt(
             let start = ranges::keyword_before(tokens, &TokenKind::KwNamespace, selection.offset)
                 .unwrap_or(selection.offset);
             let end = value.as_ref().map_or(selection.end(), |v| v.span.end());
-            out.push(symbol(text, name, 3, (start, end), selection, None, &[]));
+            out.push(symbol(
+                text,
+                name,
+                3,
+                (start, end),
+                selection,
+                None,
+                &[],
+                encoding,
+            ));
         }
         _ => {
             for child in super::child_stmts(stmt) {
-                collect_stmt(child, ctx, None, text, tokens, out);
+                collect_stmt(child, ctx, None, text, tokens, encoding, out);
             }
         }
     }
 }
 
-fn class_symbol(class: &ClassDef, text: &str, tokens: &[Token]) -> Value {
+fn class_symbol(
+    class: &ClassDef,
+    text: &str,
+    tokens: &[Token],
+    encoding: PositionEncoding,
+) -> Value {
     let mut children = Vec::new();
     for member in &class.members {
         collect_stmt(
@@ -217,6 +249,7 @@ fn class_symbol(class: &ClassDef, text: &str, tokens: &[Token]) -> Value {
             Some(&class.name),
             text,
             tokens,
+            encoding,
             &mut children,
         );
     }
@@ -232,10 +265,16 @@ fn class_symbol(class: &ClassDef, text: &str, tokens: &[Token]) -> Value {
         selection,
         ranges::inheritance_detail(class.base.as_ref(), &class.interfaces),
         &children,
+        encoding,
     )
 }
 
-fn interface_symbol(interface: &InterfaceDef, text: &str, tokens: &[Token]) -> Value {
+fn interface_symbol(
+    interface: &InterfaceDef,
+    text: &str,
+    tokens: &[Token],
+    encoding: PositionEncoding,
+) -> Value {
     let mut children = Vec::new();
     for member in &interface.members {
         let InterfaceMember::Method {
@@ -266,6 +305,7 @@ fn interface_symbol(interface: &InterfaceDef, text: &str, tokens: &[Token]) -> V
             selection,
             nonempty(format_return(sig)),
             &[],
+            encoding,
         ));
     }
     let selection = interface.name_span.unwrap_or(interface.span);
@@ -280,6 +320,7 @@ fn interface_symbol(interface: &InterfaceDef, text: &str, tokens: &[Token]) -> V
         selection,
         bases_detail(&interface.bases),
         &children,
+        encoding,
     )
 }
 
@@ -289,6 +330,7 @@ fn function_symbol(
     class_name: Option<&str>,
     text: &str,
     tokens: &[Token],
+    encoding: PositionEncoding,
 ) -> Option<Value> {
     let name = function.name.as_deref()?;
     let kind = if function.is_getter || function.is_setter {
@@ -303,7 +345,7 @@ fn function_symbol(
     let mut children = Vec::new();
     if let Some(body) = &function.body {
         for stmt in body {
-            collect_stmt(stmt, Ctx::Body, None, text, tokens, &mut children);
+            collect_stmt(stmt, Ctx::Body, None, text, tokens, encoding, &mut children);
         }
     }
     let selection = function.name_span.unwrap_or(function.span);
@@ -319,10 +361,17 @@ fn function_symbol(
         selection,
         nonempty(format_return(&function.sig)),
         &children,
+        encoding,
     ))
 }
 
-fn var_symbol(var: &VarDef, binding: &VarBinding, ctx: Ctx, text: &str) -> Value {
+fn var_symbol(
+    var: &VarDef,
+    binding: &VarBinding,
+    ctx: Ctx,
+    text: &str,
+    encoding: PositionEncoding,
+) -> Value {
     let kind = if var.is_const {
         14
     } else if ctx == Ctx::ClassBody {
@@ -342,5 +391,6 @@ fn var_symbol(var: &VarDef, binding: &VarBinding, ctx: Ctx, text: &str) -> Value
         binding.span,
         detail,
         &[],
+        encoding,
     )
 }

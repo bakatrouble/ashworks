@@ -18,6 +18,7 @@ mod harness;
 mod hover_definition;
 mod lifecycle;
 mod mxml_script;
+mod position_encodings;
 mod positions;
 mod references;
 mod workspace_symbol;

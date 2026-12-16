@@ -4,8 +4,8 @@
 //! sibling set fed to the semantic checker) is in URI order and
 //! diagnostics are deterministic. `didChange` supports both sync
 //! kinds the server advertises: full replacement (a change with
-//! no `range`) and incremental range edits (UTF-16 positions
-//! converted through the current text — see [`crate::positions`]).
+//! no `range`) and incremental range edits (positions in the
+//! negotiated encoding, converted through the current text).
 //! A change whose range does not resolve against the current text
 //! is skipped rather than spliced at a guessed offset; later
 //! changes in the same notification still apply, in order.
@@ -124,25 +124,33 @@ fn hex_value(byte: u8) -> Option<u8> {
 /// `text`, in order, returning the new text. Changes that do not
 /// parse or whose range does not resolve are skipped.
 #[must_use]
-pub fn apply_content_changes(text: &str, changes: &[Value]) -> String {
+pub fn apply_content_changes(
+    text: &str,
+    changes: &[Value],
+    encoding: positions::PositionEncoding,
+) -> String {
     let mut current = text.to_string();
     for change in changes {
-        if let Some(next) = apply_one_change(&current, change) {
+        if let Some(next) = apply_one_change(&current, change, encoding) {
             current = next;
         }
     }
     current
 }
 
-fn apply_one_change(text: &str, change: &Value) -> Option<String> {
+fn apply_one_change(
+    text: &str,
+    change: &Value,
+    encoding: positions::PositionEncoding,
+) -> Option<String> {
     let replacement = change.get("text")?.as_str()?;
     let Some(range) = change.get("range") else {
         return Some(replacement.to_string());
     };
     let start = parse_position(range.get("start")?)?;
     let end = parse_position(range.get("end")?)?;
-    let start_offset = positions::position_to_offset(text, start)?;
-    let end_offset = positions::position_to_offset(text, end)?;
+    let start_offset = positions::position_to_offset(text, start, encoding)?;
+    let end_offset = positions::position_to_offset(text, end, encoding)?;
     if start_offset > end_offset {
         return None;
     }
