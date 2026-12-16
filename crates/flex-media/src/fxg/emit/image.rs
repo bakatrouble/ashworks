@@ -50,6 +50,7 @@ pub(super) fn emit_image_special(
     stage: &mut Stage,
     grid: Option<FxgScalingGrid>,
     invisible: bool,
+    in_mask: bool,
 ) -> Result<ImageLeaf, String> {
     let slot = node
         .attr("source")
@@ -63,7 +64,9 @@ pub(super) fn emit_image_special(
         return Ok(ImageLeaf::Handled);
     };
     let slot = &slot;
-    if invisible {
+    // Invisible or mask-content bitmaps degrade to a solid rect
+    // (`bitmap()` else-arm, `:290-310`).
+    if invisible || in_mask {
         let clipped =
             bitmap_image_needs_clipping(node, slot.width, slot.height, cx.file_version_v1);
         let w = image_invisible_dim(slot.width, node, "width", clipped);

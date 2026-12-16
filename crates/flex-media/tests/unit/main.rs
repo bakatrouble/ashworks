@@ -17,6 +17,8 @@ mod fxg_bitmap_graphic;
 mod fxg_emit;
 mod fxg_filters;
 mod fxg_filters_clip;
+mod fxg_mask_groups;
+mod fxg_mask_leaves;
 mod fxg_private;
 mod fxg_probe;
 mod fxg_text;

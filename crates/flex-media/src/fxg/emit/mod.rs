@@ -5,6 +5,7 @@
 
 mod image;
 mod leaf;
+mod mask;
 mod node;
 pub(crate) mod state;
 mod transform;
@@ -177,7 +178,43 @@ pub fn fxg_to_swf_with_images(
     let mut cx = FxgCx::new(shape_id_base, images);
     cx.file_version_v1 = file_version_v1;
     let mut stage = Stage::default();
+    // Java `transcode` processes a root mask before graphic
+    // children; its clip depth covers those content children.
+    let root_forwarded: Vec<&FxgNode> =
+        mask::mask_child(&root).map_or_else(Vec::new, |m| mask::forwarded_children(m, &defs));
+    if let Some(mask) = mask::mask_child(&root)
+        && mask::mask_usable(&root, mask, &defs, &mut cx.gates)
+        && let Some(group) = mask::effective_mask(mask, &defs)
+    {
+        let skipped = ["Library", "Private", "metadata", "mask", "filters"];
+        let content_count = root
+            .children
+            .iter()
+            .filter(|child| !skipped.contains(&child.name.as_str()))
+            .count()
+            + root_forwarded.len();
+        mask::emit_mask_into(
+            group,
+            &identity,
+            &defs,
+            &mut cx,
+            &mut stage,
+            1,
+            None,
+            content_count,
+        )?;
+    }
     for child in &root.children {
+        if child.name == "mask" {
+            // Non-clip mask children forward as plain root
+            // children (Java `MaskPropertyNode` delegate).
+            for forwarded in &root_forwarded {
+                emit_node(
+                    forwarded, &identity, 1.0, &defs, &mut cx, &mut stage, 0, None, false,
+                )?;
+            }
+            continue;
+        }
         if child.name == "Library" || child.name == "Private" || child.name == "metadata" {
             continue;
         }
