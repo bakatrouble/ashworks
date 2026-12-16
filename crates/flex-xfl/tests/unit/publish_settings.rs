@@ -1,0 +1,102 @@
+//! `PublishSettings.xml` parsing: profiles preserved raw, the
+//! settings lowering consumes typed (schema per FFDec's XFL
+//! writer: `<flash_profiles>` → `<flash_profile current>` →
+//! `Publish{Format,Html,Flash}Properties` element values).
+
+use crate::xfl::{scratch, write_zip};
+use flex_xfl::XflPackage;
+
+const SETTINGS_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<flash_profiles>
+ <flash_profile version="1.0" name="Default" current="true">
+  <PublishFormatProperties enabled="true">
+   <flash>1</flash>
+   <html>1</html>
+   <flashFileName>scene.swf</flashFileName>
+  </PublishFormatProperties>
+  <PublishHtmlProperties enabled="true">
+   <Loop>1</Loop>
+   <Quality>4</Quality>
+  </PublishHtmlProperties>
+  <PublishFlashProperties enabled="true">
+   <Report>0</Report>
+   <Protect>0</Protect>
+   <OmitTraceActions>0</OmitTraceActions>
+   <Quality>65</Quality>
+   <StreamCompress>7</StreamCompress>
+   <OverrideSounds>0</OverrideSounds>
+   <Version>11</Version>
+   <DebuggingPermitted>1</DebuggingPermitted>
+   <CompressMovie>1</CompressMovie>
+   <CompressionType>0</CompressionType>
+   <DocumentClass>com.example.Main</DocumentClass>
+  </PublishFlashProperties>
+ </flash_profile>
+ <flash_profile version="1.0" name="Alt" current="false">
+  <PublishFlashProperties enabled="true">
+   <Quality>30</Quality>
+  </PublishFlashProperties>
+ </flash_profile>
+</flash_profiles>"#;
+
+fn package_with(name: &str, xml: Option<&str>) -> XflPackage {
+    let dir = scratch(name);
+    let entries: Vec<(&str, &[u8])> = match xml {
+        Some(text) => vec![("PublishSettings.xml", text.as_bytes())],
+        None => vec![("DOMDocument.xml", b"<DOMDocument/>")],
+    };
+    let path = write_zip(&dir, &entries);
+    XflPackage::open(&path).unwrap()
+}
+
+#[test]
+fn publish_settings_parse_typed_and_raw() {
+    let package = package_with("publish-settings-full", Some(SETTINGS_XML));
+    let settings = package
+        .parse_publish_settings()
+        .unwrap()
+        .expect("settings present");
+    assert_eq!(settings.profiles.len(), 2);
+    let active = settings.active().expect("current profile");
+    assert_eq!(active.name.as_deref(), Some("Default"));
+    assert!(active.current);
+    let format = active.format.as_ref().expect("format section");
+    assert_eq!(format.flash_enabled, Some(true));
+    assert_eq!(
+        format.raw.get("flashFileName").map(String::as_str),
+        Some("scene.swf")
+    );
+    assert_default_flash(active.flash.as_ref().expect("flash section"));
+    assert_eq!(
+        settings.profiles[1].flash.as_ref().unwrap().quality,
+        Some(30)
+    );
+}
+
+fn assert_default_flash(flash: &flex_xfl::PublishFlashProps) {
+    assert_eq!(flash.quality, Some(65));
+    assert!(!flash.omit_trace_actions);
+    assert!(!flash.override_sounds);
+    assert_eq!(flash.compress_movie, Some(true));
+    assert_eq!(flash.compression_type, Some(false));
+    assert_eq!(flash.version, Some(11));
+    assert_eq!(flash.debugging_permitted, Some(true));
+    assert_eq!(flash.document_class.as_deref(), Some("com.example.Main"));
+    // Untyped settings survive raw for downstream owners.
+    assert_eq!(
+        flash.raw.get("StreamCompress").map(String::as_str),
+        Some("7")
+    );
+    assert_eq!(flash.raw.get("Protect").map(String::as_str), Some("0"));
+}
+
+#[test]
+fn publish_settings_absent_is_none_and_malformed_errors() {
+    let absent = package_with("publish-settings-absent", None);
+    assert!(absent.parse_publish_settings().unwrap().is_none());
+    let malformed = package_with(
+        "publish-settings-malformed",
+        Some("<flash_profiles><flash_profile>"),
+    );
+    assert!(malformed.parse_publish_settings().is_err());
+}

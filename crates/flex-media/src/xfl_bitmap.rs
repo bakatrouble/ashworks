@@ -15,11 +15,9 @@ use flex_xfl::{
 };
 use std::collections::HashMap;
 
-/// Per-item bitmap encoding choice from a `MediaItem`'s
-/// compression attrs (`compressionType`, else
-/// `originalCompressionType`, + `quality`): jpeg iff the type
-/// indicates jpeg/jpg, else lossless (absent = default).
-/// Quality rounded+clamped 0..=100, default 80.
+/// Per-item bitmap encoding choice from `MediaItem` attrs:
+/// jpeg iff the type says jpeg/jpg, else lossless; quality
+/// rounded+clamped 0..=100 with the supplied default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct BitmapChoice {
     pub jpeg: bool,
@@ -32,12 +30,12 @@ impl BitmapChoice {
         clippy::cast_sign_loss,
         reason = "quality rounded and clamped to 0..=100 before cast"
     )]
-    fn from_media(item: &MediaItem) -> Self {
+    fn from_media(item: &MediaItem, default_quality: u8) -> Self {
         let jpeg = item
             .compression_type
             .as_deref()
             .is_some_and(|t| t.eq_ignore_ascii_case("jpeg") || t.eq_ignore_ascii_case("jpg"));
-        let quality = item.quality.map_or(80, |q| {
+        let quality = item.quality.map_or(default_quality, |q| {
             // `as u8` saturates on overflow and maps NaN to 0;
             // clamp first for the normal range.
             q.round().clamp(0.0, 100.0) as u8
@@ -50,11 +48,12 @@ impl BitmapChoice {
         hrefs: &mut HashMap<String, String>,
         item: &MediaItem,
         overwrite: bool,
+        default_quality: u8,
     ) {
         if item.kind != MediaKind::Bitmap {
             return;
         }
-        let choice = Self::from_media(item);
+        let choice = Self::from_media(item, default_quality);
         for key in [item.name.as_deref(), item.href.as_deref()]
             .into_iter()
             .flatten()
@@ -79,35 +78,41 @@ impl BitmapChoice {
 }
 
 impl<'a> Lowerer<'a> {
-    /// Supply per-item bitmap encoding choices from parsed
-    /// `MediaItem`s (keyed by item name and href); combinable
-    /// with `new_with_resolver` for symbol-only lowering.
-    /// `document_tags` additionally registers the document's own
-    /// media (without overriding keys set here).
+    /// Supply per-item bitmap choices from `MediaItem`s (keyed
+    /// by name and href); `document_tags` adds its own media
+    /// without overriding keys set here.
     #[must_use]
     pub fn with_bitmap_media(mut self, media: &[MediaItem]) -> Self {
         for item in media {
-            BitmapChoice::register(&mut self.bitmap_media, &mut self.bitmap_hrefs, item, true);
+            BitmapChoice::register(
+                &mut self.bitmap_media,
+                &mut self.bitmap_hrefs,
+                item,
+                true,
+                80,
+            );
         }
         self
     }
 
-    /// Lower a document's main timeline (the first timeline,
-    /// mirroring `lower_document`) through this lowerer's
-    /// resolver/generator configuration. With a timeline
-    /// generator and a supplied document package
-    /// (`with_document_package`), a scripted main timeline
-    /// invokes the generator once (see
-    /// `prepare_document_class`) and the generated document
-    /// class is recorded in `timeline_classes()` as
-    /// (`<pkg>_fla.MainTimeline`, 0, abc) on success; without
-    /// either, scripted documents gate exactly as before.
-    /// Consumes this lowerer's accumulated `defs`.
+    /// Lower the document's main timeline through this
+    /// lowerer's configuration (scripted timelines invoke the
+    /// generator once when configured, else gate as before).
+    /// Consumes accumulated `defs`.
     pub fn document_tags(&mut self, document: &'a DomDocument) -> Option<Vec<swf::Tag<'a>>> {
+        self.publish_gate()?;
         // Register the document's own bitmap media choices
-        // (explicit `with_bitmap_media` keys win).
+        // (explicit `with_bitmap_media` keys win); the publish
+        // profile's JPEG quality is the per-item default.
+        let default_quality = self.publish_default_quality();
         for item in &document.media {
-            BitmapChoice::register(&mut self.bitmap_media, &mut self.bitmap_hrefs, item, false);
+            BitmapChoice::register(
+                &mut self.bitmap_media,
+                &mut self.bitmap_hrefs,
+                item,
+                false,
+                default_quality,
+            );
         }
         self.register_sound_media(&document.media);
         self.frame_rate = document.stage.frame_rate;
@@ -148,17 +153,14 @@ pub fn lower_document_with_package<'a>(
     package: &'a flex_xfl::XflPackage,
 ) -> Option<Vec<swf::Tag<'a>>> {
     let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
-    Lowerer::new_with_resolver(symbols, Some(resolver)).document_tags(document)
+    let lowerer = Lowerer::new_with_resolver(symbols, Some(resolver));
+    let mut lowerer = crate::xfl_publish::apply_package_publish_settings(lowerer, package)?;
+    lowerer.document_tags(document)
 }
 
 /// Like `lower_document`, with a timeline generator and an
-/// explicitly supplied document package name (`<pkg>_fla`;
-/// override path for when the extracted package path's case
-/// differs from the authored stem). On success returns the
-/// document tags plus generated timeline classes
-/// (`(<pkg>_fla.MainTimeline, 0, abc)`); scripted documents
-/// gate exactly as `lower_document` when the generator
-/// declines.
+/// explicitly supplied document package name (`<pkg>_fla`).
+/// Scripted documents gate as `lower_document` on decline.
 #[must_use]
 pub fn lower_document_with_generator<'a>(
     document: &'a DomDocument,
@@ -173,11 +175,8 @@ pub fn lower_document_with_generator<'a>(
 }
 
 /// Like `lower_document_with_package`, with a timeline
-/// generator; the document package name is derived from the
-/// package (`XflPackage::document_package_name`). On success
-/// returns the document tags plus generated timeline classes;
-/// scripted documents gate exactly as
-/// `lower_document_with_package` when the generator declines.
+/// generator; package name from the package. Scripted
+/// documents gate as the resolver-only path on decline.
 #[must_use]
 pub fn lower_document_with_package_and_generator<'a>(
     document: &'a DomDocument,
@@ -186,9 +185,10 @@ pub fn lower_document_with_package_and_generator<'a>(
     generator: TimelineGenerator<'a>,
 ) -> Option<(Vec<swf::Tag<'a>>, TimelineClasses)> {
     let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
-    let mut lowerer = Lowerer::new_with_resolver(symbols, Some(resolver))
+    let lowerer = Lowerer::new_with_resolver(symbols, Some(resolver))
         .with_timeline_generator(generator)
         .with_document_package(package.document_package_name().to_string());
+    let mut lowerer = crate::xfl_publish::apply_package_publish_settings(lowerer, package)?;
     let tags = lowerer.document_tags(document)?;
     Some((tags, lowerer.timeline_classes().to_vec()))
 }

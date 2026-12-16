@@ -54,6 +54,7 @@ mod xfl_filter;
 mod xfl_gradient;
 mod xfl_merge;
 mod xfl_prim_pkg;
+mod xfl_publish;
 mod xfl_registration;
 mod xfl_robust;
 mod xfl_scripts;

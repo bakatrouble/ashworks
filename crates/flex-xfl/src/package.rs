@@ -265,6 +265,23 @@ impl XflPackage {
         crate::parse::parse_document(&text, "DOMDocument.xml")
     }
 
+    /// Parse `PublishSettings.xml` beside `DOMDocument.xml`;
+    /// `Ok(None)` when the entry is absent.
+    ///
+    /// # Errors
+    /// XML syntax error or I/O failure other than a missing entry.
+    pub fn parse_publish_settings(
+        &self,
+    ) -> Result<Option<crate::publish::PublishSettings>, XflError> {
+        match self.read_text("PublishSettings.xml") {
+            Ok(text) => {
+                crate::publish::parse_publish_settings(&text, "PublishSettings.xml").map(Some)
+            }
+            Err(XflError::MissingEntry(_)) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
     /// Parse one symbol entry (`LIBRARY/<path>.xml`).
     ///
     /// # Errors

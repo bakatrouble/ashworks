@@ -21,6 +21,7 @@ mod model;
 mod package;
 mod parse;
 mod primitive;
+mod publish;
 mod sound;
 mod timeline;
 
@@ -34,4 +35,7 @@ pub use model::{
 };
 pub use package::{PackageEntry, XflPackage};
 pub use parse::{parse_document, parse_symbol};
+pub use publish::{
+    PublishFlashProps, PublishFormatProps, PublishHtmlProps, PublishProfile, PublishSettings,
+};
 pub use sound::SoundEnvelopePoint;
