@@ -294,8 +294,8 @@ fn unhinted_automatic_retained_gates() {
         );
         interior
     };
-    // Restyle across the span gates (fills must match).
-    let restyled = auto_morpher(square("#FF0000"), split_end(square("#00FF00")));
+    // Solid restyle morphs with lerped styles (see
+    // `xfl_style_morph`) — not a retained gate.
     // Singular shape matrix on a differing-structure pair gates
     // (invertible differing matrices morph; see xfl_matrix_morph).
     let mut moved = split_end(square("#FF0000"));
@@ -314,7 +314,7 @@ fn unhinted_automatic_retained_gates() {
     let undecodable = auto_morpher(square("#FF0000"), undecodable);
     // Differing-structure groups morph (FLEX-64 follow-up 20
     // Part B; see xfl_hint_group tests) — not a retained gate.
-    for symbol in [restyled, moved, undecodable] {
+    for symbol in [moved, undecodable] {
         let symbols = vec![symbol];
         let mut lowerer = flex_media::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
