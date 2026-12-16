@@ -57,7 +57,6 @@ fn multiple_files_each_report_their_own_summary() {
     assert_eq!(code, 0);
     assert!(temp.path.join("src/Good.abc").exists());
     assert!(err.contains("Good.abc,"));
-    assert!(err.contains("1 error found"));
     assert!(err.ends_with("1 error found\n"));
 }
 
