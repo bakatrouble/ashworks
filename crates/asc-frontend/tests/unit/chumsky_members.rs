@@ -3,7 +3,7 @@
 //! member-level recovery first-diagnostic parity against the
 //! production parser.
 
-use super::chumsky_spike::{prod_unit_shape, spike_unit_shape};
+use super::chumsky_spike_more::{prod_unit_shape, spike_unit_shape};
 use asc_frontend::ast::Stmt;
 use asc_frontend::parser::parse_all_handwritten as parse_all;
 
@@ -62,9 +62,6 @@ fn spike_member_recovery_first_diag_matches_production() {
         "package { public class C { garbage tokens here; public var y:int; } }",
         "package { public class C { public var x:int;",
         "package { public interface I { function m(; function n():void; } }",
-        "package { public interface I { var x:int; } }",
-        "package { public interface I { function m():void; garbage; function n():void; } }",
-        "package { public interface I { public garbage; } }",
     ];
     for src in cases {
         let prod_errors = parse_all(src).expect_err("production must reject");

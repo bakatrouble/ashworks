@@ -31,8 +31,9 @@ pub fn run_with_timeout(
         .env("FLEX_HOME", flex_home)
         .env("PLAYERGLOBAL_HOME", player_global)
         .env_remove("DISPLAY");
-    // Dual-run: forward the parser switch explicitly (the child would
-    // inherit it anyway) so `ASC_PARSER=chumsky` runs reach the port.
+    // Forward the parser escape hatch explicitly (the child would
+    // inherit it anyway): Chumsky is the default; only
+    // `ASC_PARSER=handwritten` changes the child's parser.
     if let Ok(parser) = std::env::var("ASC_PARSER") {
         command.env("ASC_PARSER", parser);
     }

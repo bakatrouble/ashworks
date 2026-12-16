@@ -8,8 +8,8 @@ use super::decl::pragma_item;
 use super::error::SpikeError;
 use super::postfix::args_parser;
 use super::tokens::{
-    choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
-    terminator, Ctx, BP,
+    BP, Ctx, choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind,
+    separated1, terminator,
 };
 
 use super::types::dotted_name;
@@ -117,7 +117,7 @@ pub(crate) fn super_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
         .then(args_parser(ctx, expr))
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
         .then_ignore(terminator(ctx))
-        .map(|((tok, _), args)| Stmt::SuperCall {
+        .map(|((tok, ()), args)| Stmt::SuperCall {
             args,
             span: tok.span,
         })

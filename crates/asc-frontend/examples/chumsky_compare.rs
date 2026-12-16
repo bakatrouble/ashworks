@@ -8,7 +8,7 @@
 //!   --example chumsky_compare`
 
 use asc_frontend::parser::{
-    parse_all_handwritten as parse_all, parse_handwritten as parse, ParseError,
+    ParseError, parse_all_handwritten as parse_all, parse_handwritten as parse,
 };
 
 /// Debug shape with every `Span { ... }` removed.
@@ -41,26 +41,86 @@ struct Case {
 }
 
 const VALID: &[Case] = &[
-    Case { name: "v01-precedence", src: "var x:int = 1 + 2 * 3 - 4 / 2;" },
-    Case { name: "v02-call-member", src: "trace(a.b.c(1, 2)[3].d);" },
-    Case { name: "v03-literals", src: "var xs:Array = [1, , 3]; var o:Object = {k: 1, \"s\": 2};" },
-    Case { name: "v04-control", src: "if (a > 0) { f(); } else if (b) g(); else h(); while (c) { c--; }" },
-    Case { name: "v05-loops", src: "for (var i:int = 0; i < 3; i++) f(i); for (var k:String in obj) trace(k); for each (var v in xs) g(v);" },
-    Case { name: "v06-try-switch", src: "try { f(); } catch (e:Error) { g(); } finally { h(); } switch (n) { case 1: f(); break; default: g(); }" },
-    Case { name: "v07-functions", src: "function add(x:int, y:int = 2, ...rest):int { var t:int = x + y; return t; }" },
-    Case { name: "v08-new-vector", src: "var v:Object = new Foo(1, \"a\"); var w:Vector.<int> = new <int>[1, 2];" },
-    Case { name: "v09-casts", src: "var b:Boolean = (o is Foo) && (o as Foo != null); var c:Object = x is int ? x : y;" },
-    Case { name: "v10-xml-regex", src: "var x:XML = <a href={url}>hi {name}!</a>; var re:RegExp = /ab+c/gi; var q:Number = 10 / 2;" },
-    Case { name: "v11-unary", src: "delete o.temp; void 0; var t2:String = typeof y; ++counter; counter--;" },
-    Case { name: "v12-class-plain", src: "class C extends B implements I { var x:int; function m():void {} }" },
-    Case { name: "v13-class-attrs", src: "class Widget extends Sprite { private var _w:Number = 0; public function get width():Number { return _w; } }" },
-    Case { name: "v14-use-import", src: "import flash.display.Sprite; use namespace NS; label: f();" },
-    Case { name: "v15-namespaces", src: "namespace NS = \"uri\"; default xml namespace = NS;" },
-    Case { name: "v16-assign", src: "a = b ? c : d; x += 1; y <<= 2;" },
-    Case { name: "v17-return-asi", src: "function f():void { return\n42; }" },
-    Case { name: "v18-cond-assign", src: "var x:int = a ? b : c = 1;" },
-    Case { name: "v19-void-bare", src: "void;" },
-    Case { name: "v20-deep-parens", src: "var x:Object = ((((((((((1))))))))));" },
+    Case {
+        name: "v01-precedence",
+        src: "var x:int = 1 + 2 * 3 - 4 / 2;",
+    },
+    Case {
+        name: "v02-call-member",
+        src: "trace(a.b.c(1, 2)[3].d);",
+    },
+    Case {
+        name: "v03-literals",
+        src: "var xs:Array = [1, , 3]; var o:Object = {k: 1, \"s\": 2};",
+    },
+    Case {
+        name: "v04-control",
+        src: "if (a > 0) { f(); } else if (b) g(); else h(); while (c) { c--; }",
+    },
+    Case {
+        name: "v05-loops",
+        src: "for (var i:int = 0; i < 3; i++) f(i); for (var k:String in obj) trace(k); for each (var v in xs) g(v);",
+    },
+    Case {
+        name: "v06-try-switch",
+        src: "try { f(); } catch (e:Error) { g(); } finally { h(); } switch (n) { case 1: f(); break; default: g(); }",
+    },
+    Case {
+        name: "v07-functions",
+        src: "function add(x:int, y:int = 2, ...rest):int { var t:int = x + y; return t; }",
+    },
+    Case {
+        name: "v08-new-vector",
+        src: "var v:Object = new Foo(1, \"a\"); var w:Vector.<int> = new <int>[1, 2];",
+    },
+    Case {
+        name: "v09-casts",
+        src: "var b:Boolean = (o is Foo) && (o as Foo != null); var c:Object = x is int ? x : y;",
+    },
+    Case {
+        name: "v10-xml-regex",
+        src: "var x:XML = <a href={url}>hi {name}!</a>; var re:RegExp = /ab+c/gi; var q:Number = 10 / 2;",
+    },
+    Case {
+        name: "v11-unary",
+        src: "delete o.temp; void 0; var t2:String = typeof y; ++counter; counter--;",
+    },
+    Case {
+        name: "v12-class-plain",
+        src: "class C extends B implements I { var x:int; function m():void {} }",
+    },
+    Case {
+        name: "v13-class-attrs",
+        src: "class Widget extends Sprite { private var _w:Number = 0; public function get width():Number { return _w; } }",
+    },
+    Case {
+        name: "v14-use-import",
+        src: "import flash.display.Sprite; use namespace NS; label: f();",
+    },
+    Case {
+        name: "v15-namespaces",
+        src: "namespace NS = \"uri\"; default xml namespace = NS;",
+    },
+    Case {
+        name: "v16-assign",
+        src: "a = b ? c : d; x += 1; y <<= 2;",
+    },
+    Case {
+        name: "v17-return-asi",
+        src: "function f():void { return\n42; }",
+    },
+    Case {
+        name: "v18-cond-assign",
+        src: "var x:int = a ? b : c = 1;",
+    },
+    Case {
+        name: "v19-void-bare",
+        src: "void;",
+    },
+    Case {
+        name: "v20-deep-parens",
+        src: "var x:Object = ((((((((((1))))))))));",
+    },
 ];
 
 const MUTATED: &[Case] = &[

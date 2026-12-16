@@ -21,6 +21,13 @@ pub fn parse_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Pr
     parse_handwritten_with_defines(src, defines)
 }
 
+/// Parse with the handwritten parser, bypassing the Chumsky default.
+/// Kept as a comparison oracle for tests and debugging.
+#[doc(hidden)]
+pub fn parse_handwritten(src: &str) -> PResult<Program> {
+    parse_handwritten_with_defines(src, &[])
+}
+
 /// Handwritten-parser implementation of [`parse_with_defines`] (oracle/debug route).
 pub(crate) fn parse_handwritten_with_defines(
     src: &str,
@@ -47,7 +54,8 @@ pub(crate) fn parse_handwritten_with_defines(
 /// block (`public var` / `public function` are legal) instead of the
 /// bare-program top level, where `public` needs a package.
 pub fn parse_script_body(src: &str) -> PResult<Program> {
-    super::chumsky_spike::dispatch_parse(src).unwrap_or_else(|| parse_handwritten_script_body(src))
+    super::chumsky_spike::dispatch_parse_script_body(src)
+        .unwrap_or_else(|| parse_handwritten_script_body(src))
 }
 
 /// Handwritten-parser implementation of [`parse_script_body`] (oracle/debug route).
@@ -73,7 +81,7 @@ pub(crate) fn parse_handwritten_script_body(src: &str) -> PResult<Program> {
 /// block kinds preloaded, no wrapper closers expected at fragment
 /// EOF).
 pub fn parse_script_body_all(src: &str) -> Result<Program, Vec<ParseError>> {
-    super::chumsky_spike::dispatch_parse_all(src)
+    super::chumsky_spike::dispatch_parse_all_script_body(src)
         .unwrap_or_else(|| parse_all_handwritten_script_body(src))
 }
 
@@ -95,6 +103,13 @@ pub fn parse_all_with_defines(
         return result;
     }
     parse_all_handwritten_with_defines(src, defines)
+}
+
+/// Parse with handwritten recovery, bypassing the Chumsky default.
+/// Kept as a comparison oracle for tests and debugging.
+#[doc(hidden)]
+pub fn parse_all_handwritten(src: &str) -> Result<Program, Vec<ParseError>> {
+    parse_all_handwritten_with_defines(src, &[])
 }
 
 /// Handwritten-parser implementation of [`parse_all_with_defines`] (oracle/debug route).

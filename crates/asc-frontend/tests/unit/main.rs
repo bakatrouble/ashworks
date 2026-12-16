@@ -9,8 +9,10 @@
 )]
 
 mod api;
+mod chumsky_default;
 mod chumsky_members;
 mod chumsky_spike;
+mod chumsky_spike_more;
 mod diag_code;
 mod e4x_recovery;
 mod for_recovery;

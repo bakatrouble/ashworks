@@ -9,7 +9,7 @@
 mod extract;
 
 use asc_frontend::ast::Program;
-use asc_frontend::parser::{parse_all_handwritten as parse_all, ParseError};
+use asc_frontend::parser::{ParseError, parse_all_handwritten as parse_all};
 use extract::script_bodies;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -37,14 +37,12 @@ fn first_diag(errors: &[ParseError]) -> Option<String> {
         .map(|e| format!("{}:{}: {}", e.line, e.column, e.message))
 }
 
-/// One scored input.
 struct Input {
     area: String,
     case_id: String,
     label: String,
     src: String,
     lossy: bool,
-    /// Whole compilation unit (`.as`) vs script fragment (`.mxml` body).
     unit: bool,
 }
 
@@ -173,7 +171,6 @@ fn collect_blessed(root: &Path, out: &mut Vec<Input>) {
     }
 }
 
-/// Find the workspace root (ancestor containing `tests/fabricated`).
 fn find_root() -> PathBuf {
     let mut dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     loop {
@@ -374,7 +371,9 @@ fn main() {
         score(input, &mut counts);
     }
     println!("== per-area summary ==");
-    println!("area\tcases_total\tinputs\tAGREE_OK_SHAPE\tAGREE_OK_SHAPE_DIFF\tPROD_OK_SPIKE_ERR\tPROD_ERR_SPIKE_OK\tAGREE_ERR_DIAG\tAGREE_ERR_DIAG_DIFF\tCOUNT_EQ\tCOUNT_DIFF");
+    println!(
+        "area\tcases_total\tinputs\tAGREE_OK_SHAPE\tAGREE_OK_SHAPE_DIFF\tPROD_OK_SPIKE_ERR\tPROD_ERR_SPIKE_OK\tAGREE_ERR_DIAG\tAGREE_ERR_DIAG_DIFF\tCOUNT_EQ\tCOUNT_DIFF"
+    );
     let mut areas: Vec<String> = counts
         .keys()
         .filter_map(|k| k.split('\t').next().map(str::to_string))

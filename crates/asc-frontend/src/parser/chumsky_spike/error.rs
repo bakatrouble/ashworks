@@ -10,10 +10,10 @@ use super::tokens::{expecting_message, format_expected_found};
 use crate::diag::AscCode;
 use crate::lexer::Token;
 use crate::parser::ParseError;
+use chumsky::DefaultExpected;
 use chumsky::error::{Error, LabelError};
 use chumsky::prelude::SimpleSpan;
 use chumsky::util::{Maybe, MaybeRef};
-use chumsky::DefaultExpected;
 use std::fmt;
 
 /// Lazily formatted diagnostic text.
@@ -38,6 +38,9 @@ pub struct SpikeError {
     /// Exclusive end token index.
     pub end: usize,
     pub message: SpikeMessage,
+    /// ASC code stamped at the emitting production (default `Uncoded`,
+    /// matching diagnostics that have no reference error code).
+    pub code: AscCode,
 }
 
 impl SpikeError {
@@ -48,7 +51,15 @@ impl SpikeError {
             start: span.start,
             end: span.end,
             message: SpikeMessage::Text(message),
+            code: AscCode::Uncoded,
         }
+    }
+
+    /// Stamp the reference ASC code on this diagnostic.
+    #[must_use]
+    pub fn with_code(mut self, code: AscCode) -> Self {
+        self.code = code;
+        self
     }
 
     /// Expected-token error resolved against the token at `span.start`
@@ -62,6 +73,7 @@ impl SpikeError {
                 expected,
                 found: None,
             },
+            code: AscCode::Uncoded,
         }
     }
 
@@ -92,9 +104,10 @@ impl SpikeError {
             line: tok.span.line,
             column: tok.span.column,
             message,
-            // Chumsky diagnostics carry no ASC code; lexical errors that
-            // flow through `merge` keep the code stamped by the lexer.
-            code: AscCode::Uncoded,
+            // Codes are stamped at the emitting production; most spike
+            // diagnostics stay `Uncoded`, lexical errors keep the lexer's
+            // code, and coded rules (e.g. 1071) carry theirs here.
+            code: self.code,
         }
     }
 }
@@ -140,7 +153,10 @@ impl<'a> LabelError<'a, &'a [Token], DefaultExpected<'a, Token>> for SpikeError 
                     Maybe::Val(v) => v.kind.reference_name().to_string(),
                 },
                 DefaultExpected::EndOfInput => "end of program".to_string(),
-                DefaultExpected::Any => "input".to_string(),
+                // `any()` in the primary-position leaf parser means "an
+                // identifier or literal"; the reference reports the
+                // identifier class there (missing_primary_operand).
+                DefaultExpected::Any => "identifier".to_string(),
                 DefaultExpected::SomethingElse => "something else".to_string(),
                 _ => "nothing else".to_string(),
             })

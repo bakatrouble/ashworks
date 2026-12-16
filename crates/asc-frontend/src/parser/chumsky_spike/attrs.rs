@@ -1,15 +1,15 @@
 //! Spike attribute parsers (mirrors the hand parser’s
 //! `parse_attrs` / `parse_qualifier_attrs` / `check_attr` in
 //! `program.rs`): attribute keywords validated against the
-//! block-kind stack in parser state, `[...]` metadata skipped
-//! (dropped, as production drops the parsed array), and
-//! user-namespace qualifier attributes.
+//! block-kind stack in parser state, `[...]` metadata captured
+//! through `MetaData::from_array` (the same evaluator shape the hand
+//! parser uses), and user-namespace qualifier attributes.
 
 use super::error::SpikeError;
 use super::tokens::{
-    expect_insert, ident_text, ident_tok, kind_is, peek_map, tok_at, token_if, Ctx, SpikeExtra, BP,
+    BP, Ctx, SpikeExtra, Tok, expect_insert, ident_text, kind_is, peek_map, tok_at, token_if,
 };
-use crate::ast::{Attrs, Expr};
+use crate::ast::{Attrs, Expr, ExprKind, MetaData};
 use crate::lexer::{Token, TokenKind};
 use crate::parser::program::BlockKind;
 use chumsky::prelude::*;
@@ -36,16 +36,17 @@ pub(crate) fn check_attr_message(name: &str, top: Option<BlockKind>) -> Option<&
     }
 }
 
-/// `[...]` metadata parsed as an array literal and dropped
+/// `[...]` metadata parsed as an array literal and converted with
+/// the same `MetaData::from_array` evaluator the hand parser uses
 /// (mirrors production `parse_attrs` → `parse_array`, including
 /// diagnostics inside the brackets).
-fn metadata_array<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, ()> {
+fn metadata_array<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Vec<MetaData>> {
     kind_is(&TokenKind::LBracket)
         .then_ignore(empty::<_, SpikeExtra>().try_map_with(|(), extra| {
             extra.state().array_depth += 1;
             Ok(())
         }))
-        .ignore_then(
+        .then(
             super::postfix::element_parser(ctx, expr)
                 .separated_by(kind_is(&TokenKind::Comma))
                 .allow_trailing()
@@ -56,13 +57,17 @@ fn metadata_array<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, ()> {
             extra.state().array_depth -= 1;
             Ok(())
         }))
-        .to(())
+        .map(|(tok, items): (Tok<'_>, Vec<Expr>)| {
+            let array = Expr::new(ExprKind::Array(items), tok.span);
+            MetaData::from_array(&array).into_iter().collect()
+        })
         .boxed()
 }
 
 /// Attribute keywords (each `check_attr`-validated at its own
-/// position) plus dropped `[...]` metadata.
-pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Attrs> {
+/// position), `*` (the reference's attribute identifier) and
+/// `[...]` metadata, returned in source order.
+pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, (Attrs, Vec<MetaData>)> {
     let attr_kw = token_if("attribute", |t| {
         matches!(
             t.kind,
@@ -86,9 +91,11 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Attrs> {
     })
     .map(|t| ident_text(&t))
     .boxed();
+    let star_attr = kind_is(&TokenKind::Star).to("*".to_string()).boxed();
     let metadata = metadata_array(ctx, expr).boxed();
-    custom::<_, &[Token], Attrs, SpikeExtra>(move |inp| {
+    custom::<_, &[Token], (Attrs, Vec<MetaData>), SpikeExtra>(move |inp| {
         let mut attrs = Vec::new();
+        let mut metadata_out = Vec::new();
         loop {
             let kind = peek_map(inp, |t| match t.kind {
                 TokenKind::KwPublic
@@ -101,19 +108,19 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Attrs> {
                 | TokenKind::KwDynamic
                 | TokenKind::KwNative => 1_u8,
                 TokenKind::LBracket => 2,
+                TokenKind::Star => 3,
                 _ => 0,
             })
             .unwrap_or(0);
             match kind {
                 1 => attrs.push(inp.parse(attr_kw.clone())?),
-                2 => {
-                    inp.parse(metadata.clone())?;
-                }
+                2 => metadata_out.extend(inp.parse(metadata.clone())?),
+                3 => attrs.push(inp.parse(star_attr.clone())?),
                 _ => break,
             }
         }
-        inp.state().has_attrs = !attrs.is_empty();
-        Ok(attrs)
+        inp.state().has_attrs = !attrs.is_empty() || !metadata_out.is_empty();
+        Ok((attrs, metadata_out))
     })
     .boxed()
 }
@@ -131,26 +138,31 @@ pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Attrs> {
         let ctx = super::tokens::state_ctx(extra.state());
         let cur = tok_at(ctx, idx);
         let next = tok_at(ctx, idx + 1);
-        let qualifies = matches!(cur.kind, TokenKind::Ident(_))
-            && matches!(
-                next.kind,
-                TokenKind::KwClass
-                    | TokenKind::KwFunction
-                    | TokenKind::KwVar
-                    | TokenKind::KwConst
-                    | TokenKind::KwNamespace
-                    | TokenKind::KwInterface
-            );
+        let definition_kw = matches!(
+            next.kind,
+            TokenKind::KwClass
+                | TokenKind::KwFunction
+                | TokenKind::KwVar
+                | TokenKind::KwConst
+                | TokenKind::KwNamespace
+                | TokenKind::KwInterface
+        );
+        // A leading identifier (or `*`, Java's `MULT_TOKEN` attribute
+        // identifier) qualifies the next token when it is a definition
+        // keyword or another identifier on the same line — `Parser.java`
+        // `parseAttributeList` swallows following identifiers. A line break
+        // is ASI: the identifier is a standalone expression instead.
+        let qualifies = matches!(cur.kind, TokenKind::Ident(_) | TokenKind::Star)
+            && !next.newline_before
+            && (definition_kw || matches!(next.kind, TokenKind::Ident(_) | TokenKind::Star));
         if qualifies {
             Ok(())
         } else {
             Err(SpikeError::expecting(extra.span(), "identifier"))
         }
     });
-    let qualifier = peek_def.ignore_then(ident_tok());
-    qualifier
-        .repeated()
-        .collect::<Vec<_>>()
-        .map(|toks| toks.iter().map(|t| ident_text(t)).collect())
-        .boxed()
+    let qualifier = peek_def
+        .ignore_then(super::tokens::any_tok())
+        .map(|tok| super::primary::member_text(&tok));
+    qualifier.repeated().collect::<Vec<_>>().boxed()
 }

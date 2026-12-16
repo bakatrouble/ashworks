@@ -5,8 +5,8 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_span, terminator_peek,
-    tok_at, token_if, Ctx, SpikeExtra, BP,
+    BP, Ctx, SpikeExtra, choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if,
+    peek_span, terminator_peek, tok_at, token_if,
 };
 
 use super::types::committed_type;
@@ -268,8 +268,10 @@ pub(crate) fn function_head<'a>(ctx: &Ctx, expr: BP<'a, Expr>, decl: bool) -> BP
         .then(paren_params)
         .then(return_type)
         .map(|parts| {
-            let ((((getter, setter), (name, name_span)), ((params, close_span), after)), return_type) =
-                parts;
+            let (
+                (((getter, setter), (name, name_span)), ((params, close_span), after)),
+                return_type,
+            ) = parts;
             let no_return_span = if return_type.is_none() {
                 if after.line == close_span.line && after.column >= 2 {
                     Some(Span {

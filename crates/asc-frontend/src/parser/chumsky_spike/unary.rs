@@ -3,8 +3,8 @@
 
 use super::primary::atom_parser;
 use super::tokens::{
-    choice_bp, cursor_index, kind_is, peek_if, peek_map, peek_span, take_next, thru, token_if, Ctx,
-    SpikeExtra, BP,
+    BP, Ctx, SpikeExtra, choice_bp, cursor_index, kind_is, peek_if, peek_map, peek_span, take_next,
+    thru, token_if,
 };
 use crate::ast::{Expr, ExprKind, UnOp};
 use crate::lexer::{Token, TokenKind};

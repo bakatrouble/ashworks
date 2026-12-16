@@ -5,8 +5,8 @@
 use super::error::SpikeError;
 use super::primary::{at_qualified_tail, member_text, qualified_tail};
 use super::tokens::{
-    choice_bp, cursor_index, expect_insert, is_member_name, kind_is, member_name, peek_kind,
-    peek_map, peek_span, terminator_peek, thru, tok_at, token_if, Ctx, SpikeExtra, BP,
+    BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, is_member_name, kind_is,
+    member_name, peek_kind, peek_map, peek_span, thru, token_if,
 };
 use super::types::type_args;
 use crate::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, UnOp};
@@ -20,7 +20,7 @@ pub(crate) fn args_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Vec<
     // while not at `)` (EOF included), so a missing argument at
     // EOF reports the operand error before the `)` error; at a
     // real `)` the element must fail cleanly (empty arg list).
-    let eof_operand = eof_missing_operand(ctx);
+    let eof_operand = super::recover_spike::eof_missing_operand(ctx);
     let elem = custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
         if peek_map(inp, |_| ()).is_none() {
             inp.parse(eof_operand.clone())
@@ -309,37 +309,5 @@ pub(crate) fn pop_block<'a>() -> BP<'a, ()> {
             extra.state().blocks.pop();
             Ok(())
         })
-        .boxed()
-}
-
-/// Missing-operand recovery at end of input only (mirrors
-/// `parse_args` reporting the operand error before the `)` error
-/// at EOF): emits `expecting identifier …` at EOF and yields an
-/// `Error` placeholder without consuming input.
-pub(crate) fn eof_missing_operand<'a>(_ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
-    end()
-        .ignore_then(empty::<_, SpikeExtra>())
-        .validate(move |(), extra, emit| {
-            let idx = extra.span().end;
-            let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
-            emit.emit(SpikeError::expecting(extra.span(), "identifier"));
-            found.span
-        })
-        .map(|span| crate::ast::Expr::new(crate::ast::ExprKind::Error(String::new()), span))
-        .boxed()
-}
-
-/// Missing-operand recovery expression at terminator-class tokens.
-/// `recover_with` emits the failed operand's diagnostic; this parser
-/// supplies only the placeholder, without emitting it a second time.
-pub(crate) fn missing_operand_expr<'a>(ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
-    terminator_peek(ctx)
-        .ignore_then(empty::<_, SpikeExtra>())
-        .map_with(move |(), extra| {
-            let idx = extra.span().end;
-            let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
-            found.span
-        })
-        .map(|span| crate::ast::Expr::new(crate::ast::ExprKind::Error(String::new()), span))
         .boxed()
 }

@@ -2,24 +2,20 @@
 //! `program.rs` statement dispatch, and `decl.rs` declarations)
 //! plus the statement-loop recovery wrapper.
 
-use super::attrs::{attrs_parser, qualifier_attrs};
 use super::control::{do_stmt, for_stmt, if_stmt, switch_stmt, try_stmt, while_stmt};
-use super::decl::{function_head, var_binding};
+use super::decl::var_binding;
 use super::error::SpikeError;
 use super::expr::expr_parser_no_in;
-use super::postfix::{pop_block, push_block};
 use super::simple::{
     default_xml_stmt, expr_stmt, import_stmt, include_stmt, jump_stmt, labeled_stmt,
     namespace_stmt, return_stmt, super_stmt, throw_stmt, use_stmt, with_stmt,
 };
 use super::tokens::{
-    choice_bp, cursor_index, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind,
-    peek_map, separated1, terminator, tok_at, token_if, Ctx, SpikeExtra, BP,
+    BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, ident_tok, kind_is, peek_if,
+    peek_map, separated1, terminator, tok_at, token_if,
 };
-use super::types::committed_type;
-use crate::ast::{ClassDef, Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
+use crate::ast::{Expr, Stmt, VarDef};
 use crate::lexer::{Span, Token, TokenKind};
-use crate::parser::program::BlockKind;
 use chumsky::prelude::*;
 
 /// Statement parser (the recursive handle body). `expr` is the
@@ -78,9 +74,9 @@ fn is_stmt_starter(kind: &TokenKind) -> bool {
 pub(crate) fn decl_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     choice_bp![
         var_stmt(ctx, expr.clone()),
-        function_decl_stmt(ctx, expr.clone(), stmt_b.clone()),
-        class_stmt(ctx, expr.clone(), stmt_b.clone()),
-        interface_stmt(ctx, expr.clone(), stmt_b.clone()),
+        super::decl_spike::function_decl_stmt(ctx, expr.clone(), stmt_b.clone()),
+        super::decl_spike::class_stmt(ctx, expr.clone(), stmt_b.clone()),
+        super::decl_spike::interface_stmt(ctx, expr.clone(), stmt_b.clone()),
         import_stmt(ctx),
         include_stmt(ctx),
         namespace_stmt(ctx, expr.clone()),
@@ -161,7 +157,7 @@ pub(crate) fn synchronize<'a>() -> BP<'a, usize> {
                         && peek_map(inp, |t| matches!(t.kind, TokenKind::RBrace))
                             .unwrap_or(false) =>
                 {
-                    break
+                    break;
                 }
                 Some(3) if depth == 0 => {
                     super::tokens::take_next(inp);
@@ -195,6 +191,34 @@ pub(crate) fn recoverable<'a>(ctx: &Ctx, inner: BP<'a, Stmt>) -> BP<'a, Stmt> {
         .to(Stmt::Error("Syntax error.".to_string()));
     inner
         .recover_with(chumsky::recovery::via_parser(recovery))
+        .boxed()
+}
+
+/// `CONFIG::name { … }` conditional block. With no `-define` values in
+/// the spike grammar, every name is undefined, so the body is consumed and
+/// the reference's `Access of undefined property {name}.` diagnostic is
+/// emitted at the name (mirrors master's `parse_config_block_stmt`).
+fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    let cfg = token_if(
+        "identifier",
+        |t| matches!(&t.kind, TokenKind::Ident(n) if n == "CONFIG"),
+    );
+    cfg.then_ignore(kind_is(&TokenKind::ColonColon))
+        .then(ident_tok())
+        .then(block_body(ctx, stmt_b))
+        .validate(|(_, _body), extra, emit| {
+            let name_idx = extra.span().start.saturating_add(2);
+            let ctx = super::tokens::state_ctx(extra.state());
+            let name = match &tok_at(ctx, name_idx).kind {
+                TokenKind::Ident(s) => s.clone(),
+                _ => "?".to_string(),
+            };
+            emit.emit(SpikeError::at(
+                SimpleSpan::from(name_idx..name_idx),
+                format!("Access of undefined property {name}."),
+            ));
+            Stmt::Empty
+        })
         .boxed()
 }
 
@@ -235,9 +259,9 @@ pub(crate) fn stmt_body<'a>(
     let block = super::tokens::guarded(block);
     let empty = kind_is(&TokenKind::Semi).to(Stmt::Empty).boxed();
     let var = var_stmt(ctx, expr.clone());
-    let function = function_decl_stmt(ctx, expr.clone(), stmt_b.clone());
-    let class = class_stmt(ctx, expr.clone(), stmt_b.clone());
-    let interface = interface_stmt(ctx, expr.clone(), stmt_b.clone());
+    let function = super::decl_spike::function_decl_stmt(ctx, expr.clone(), stmt_b.clone());
+    let class = super::decl_spike::class_stmt(ctx, expr.clone(), stmt_b.clone());
+    let interface = super::decl_spike::interface_stmt(ctx, expr.clone(), stmt_b.clone());
     let if_s = if_stmt(ctx, expr.clone(), stmt_b.clone());
     let while_s = while_stmt(ctx, expr.clone(), stmt_b.clone());
     let do_s = do_stmt(ctx, expr.clone(), stmt_b.clone());
@@ -255,7 +279,8 @@ pub(crate) fn stmt_body<'a>(
     let include_s = include_stmt(ctx);
     let namespace_s = namespace_stmt(ctx, expr.clone());
     let default_xml_s = default_xml_stmt(ctx, expr.clone());
-    let labeled_s = labeled_stmt(ctx, stmt_b);
+    let labeled_s = labeled_stmt(ctx, stmt_b.clone());
+    let config_s = config_block_stmt(ctx, stmt_b);
     let expr_s = expr_stmt(ctx, expr);
     custom::<_, &[Token], Stmt, SpikeExtra>(move |inp| {
         let ctx = super::tokens::state_ctx(inp.state()).clone();
@@ -322,7 +347,12 @@ pub(crate) fn stmt_body<'a>(
                 let idx = cursor_index(inp);
                 let cur = tok_at(&ctx, idx);
                 let next = tok_at(&ctx, idx + 1);
-                if matches!(cur.kind, TokenKind::Ident(_)) && matches!(next.kind, TokenKind::Colon)
+                if matches!(&cur.kind, TokenKind::Ident(n) if n == "CONFIG")
+                    && matches!(next.kind, TokenKind::ColonColon)
+                {
+                    inp.parse(config_s.clone())
+                } else if matches!(cur.kind, TokenKind::Ident(_))
+                    && matches!(next.kind, TokenKind::Colon)
                 {
                     inp.parse(labeled_s.clone())
                 } else {
@@ -347,187 +377,6 @@ fn var_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
                 metadata: Vec::new(),
                 is_const: matches!(tok.kind, TokenKind::KwConst),
                 bindings,
-                span: tok.span,
-            })
-        })
-        .boxed()
-}
-
-fn function_decl_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
-    let body_block = peek_kind(&TokenKind::LBrace)
-        .ignore_then(push_block(BlockKind::Function))
-        .ignore_then(block_body(ctx, stmt_b.clone()))
-        .then_ignore(pop_block())
-        .map(|(stmts, close)| (Some(stmts), Some(close)));
-    let body_semi = kind_is(&TokenKind::Semi)
-        .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
-    let body_newline = peek_if("newline", |t| t.newline_before)
-        .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
-    let body_missing = synchronize().validate(|idx, _, emit| {
-        emit.emit(SpikeError::text(
-            SimpleSpan::from(idx..idx),
-            "Syntax error: missing left brace ({) before the function body.".to_string(),
-        ));
-        (None, None)
-    });
-    let body = choice_bp![
-        body_block.boxed(),
-        body_semi.boxed(),
-        body_newline.boxed(),
-        body_missing.boxed(),
-    ];
-    let declaration_name = custom::<_, &[Token], Option<usize>, SpikeExtra>(|inp| {
-        let is_name = |kind: &TokenKind| {
-            matches!(
-                kind,
-                TokenKind::Ident(_) | TokenKind::KwGet | TokenKind::KwSet
-            )
-        };
-        if peek_map(inp, |t| is_name(&t.kind)).unwrap_or(false) {
-            return Ok(None);
-        }
-        let idx = cursor_index(inp);
-        loop {
-            match peek_map(inp, |t| match &t.kind {
-                TokenKind::Ident(_) => 0,
-                TokenKind::LBrace | TokenKind::RBrace => 1,
-                TokenKind::Semi => 2,
-                _ => 3,
-            }) {
-                Some(3) => super::tokens::take_next(inp),
-                Some(2) => {
-                    super::tokens::take_next(inp);
-                    break;
-                }
-                _ => break,
-            }
-        }
-        Ok(Some(idx))
-    })
-    .validate(|idx, extra, emit| {
-        if let Some(idx) = idx {
-            extra.state().recovered_error = true;
-            emit.emit(SpikeError::expecting(
-                SimpleSpan::from(idx..idx),
-                "identifier",
-            ));
-        }
-    });
-    kind_is(&TokenKind::KwFunction)
-        .then_ignore(declaration_name)
-        .then(function_head(ctx, expr, false))
-        .then(body)
-        .map(|((tok, head), (body, close_span))| {
-            Stmt::Function(FunctionDef {
-                attrs: Vec::new(),
-                metadata: Vec::new(),
-                name: head.name,
-                name_span: head.name_span,
-                sig: head.sig,
-                body,
-                close_span,
-                is_getter: head.getter,
-                is_setter: head.setter,
-                span: tok.span,
-            })
-        })
-        .boxed()
-}
-
-fn class_stmt<'a>(ctx: &Ctx, _expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
-    let base = kind_is(&TokenKind::KwExtends)
-        .ignore_then(committed_type(ctx))
-        .or_not();
-    let interfaces = kind_is(&TokenKind::KwImplements)
-        .ignore_then(separated1(committed_type(ctx), committed_type(ctx)))
-        .or_not();
-    kind_is(&TokenKind::KwClass)
-        .then(ident_tok())
-        .then(base)
-        .then(interfaces)
-        .then_ignore(expect_insert(ctx, TokenKind::LBrace))
-        .then_ignore(push_block(BlockKind::Class))
-        .then(stmt_list(ctx, stmt_b, &[TokenKind::RBrace]))
-        .then_ignore(pop_block())
-        .then(expect_insert(ctx, TokenKind::RBrace))
-        .map(
-            |(((((tok, name_tok), base), interfaces), members), _close)| {
-                Stmt::Class(ClassDef {
-                    attrs: Vec::new(),
-                    metadata: Vec::new(),
-                    name: ident_text(&name_tok),
-                    name_span: Some(name_tok.span),
-                    base,
-                    interfaces: interfaces.unwrap_or_default(),
-                    members,
-                    span: tok.span,
-                })
-            },
-        )
-        .boxed()
-}
-
-fn interface_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
-    let init_block = peek_kind(&TokenKind::LBrace)
-        .ignore_then(block_body(ctx, stmt_b.clone()))
-        .map(|(stmts, _close)| InterfaceMember::Init(stmts));
-    let method = attrs_parser(ctx, expr.clone())
-        .then(qualifier_attrs(ctx))
-        .then(kind_is(&TokenKind::KwFunction))
-        .then(function_head(ctx, expr.clone(), false))
-        .then_ignore(terminator(ctx))
-        .map(|parts| {
-            let (((attrs, quals), _fn_tok), head) = parts;
-            let mut combined = attrs;
-            combined.extend(quals);
-            if head.getter {
-                combined.push("get".to_string());
-            } else if head.setter {
-                combined.push("set".to_string());
-            }
-            InterfaceMember::Method {
-                attrs: combined,
-                metadata: Vec::new(),
-                name: head.name,
-                name_span: head.name_span,
-                sig: Box::new(head.sig),
-            }
-        });
-    let member = choice_bp![init_block.map(Some).boxed(), method.map(Some).boxed(),];
-    // Member-level recovery (mirrors the class body's per-statement
-    // `recover`): a failed member is dropped after consuming at
-    // least one token and skipping to the next boundary. Without
-    // this, a non-`function` member repeats without progress and
-    // chumsky panics. `None` members are filtered out below.
-    let skip_rest = skip_element(ctx).repeated().collect::<Vec<_>>();
-    let recovery = super::tokens::any_tok().ignored().then(skip_rest).to(None);
-    let member = member.recover_with(chumsky::recovery::via_parser(recovery));
-    let guard = peek_if("member", |t| !matches!(t.kind, TokenKind::RBrace));
-    let members = guard
-        .ignore_then(member)
-        .repeated()
-        .collect::<Vec<_>>()
-        .map(|ms| ms.into_iter().flatten().collect::<Vec<_>>());
-    let bases = kind_is(&TokenKind::KwExtends)
-        .ignore_then(separated1(committed_type(ctx), committed_type(ctx)))
-        .or_not();
-    kind_is(&TokenKind::KwInterface)
-        .then(ident_tok())
-        .then(bases)
-        .then_ignore(expect_insert(ctx, TokenKind::LBrace))
-        .then_ignore(push_block(BlockKind::Interface))
-        .then(members)
-        .then_ignore(pop_block())
-        .then(expect_insert(ctx, TokenKind::RBrace))
-        .map(|parts| {
-            let ((((tok, name_tok), bases), members), _close) = parts;
-            Stmt::Interface(InterfaceDef {
-                attrs: Vec::new(),
-                metadata: Vec::new(),
-                name: ident_text(&name_tok),
-                name_span: Some(name_tok.span),
-                bases: bases.unwrap_or_default(),
-                members,
                 span: tok.span,
             })
         })

@@ -1,9 +1,9 @@
 //! Parse-only benchmark: times `parser::parse_all` (recovery, the
 //! driver path) and `parser::parse` (fail-fast) over the given files.
-//! Build with `--features chumsky-spike` and toggle parsers with
-//! `ASC_PARSER=chumsky` (spike) vs unset (production) — same binary.
-//! A `-` argument benches the empty input (grammar-build cost proxy
-//! for the spike, which rebuilds its combinators per parse).
+//! The Chumsky grammar is the default; toggle to the handwritten
+//! parser with `ASC_PARSER=handwritten` — same binary, no rebuild.
+//! A `-` argument benches the empty input (fixed-cost proxy; the
+//! grammar is cached per worker thread).
 //!
 //! Run: `cargo run --release -p asc-frontend --features chumsky-spike \
 //!   --example parse_bench -- <files...>`

@@ -4,7 +4,7 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_bp, expecting_message, ident_text, ident_tok, kind_is, peek_if, tok_at, Ctx, BP,
+    BP, Ctx, choice_bp, expecting_message, ident_text, ident_tok, kind_is, peek_if, tok_at,
 };
 use crate::ast::TypeExpression;
 use crate::lexer::{Span, Token, TokenKind};

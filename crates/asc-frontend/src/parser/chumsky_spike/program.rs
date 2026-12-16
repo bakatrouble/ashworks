@@ -10,10 +10,11 @@ use super::postfix::{pop_block, push_block};
 use super::simple::namespace_body;
 use super::stmt::{decl_body, recoverable, skip_element, stmt_body, stmt_list};
 use super::tokens::{
-    choice_bp, expect_insert, kind_is, peek_if, peek_kind, tok_at, token_if, Ctx, BP,
+    BP, Ctx, choice_bp, expect_insert, kind_is, peek_if, peek_kind, tok_at, token_if,
 };
 use super::types::dotted_name;
 use crate::ast::{Attrs, Expr, Package, PackageItem, Program, Stmt};
+use crate::diag::AscCode;
 use crate::lexer::TokenKind;
 use crate::parser::program::BlockKind;
 use chumsky::prelude::*;
@@ -122,25 +123,33 @@ enum Dispatched {
     Normal(Attrs, Stmt),
 }
 
-/// Fill collected attributes into the declaration variants that
-/// carry them (mirrors production threading `attrs` through
+/// Parsed attribute prefix plus the dispatched item and its start index.
+type AttrPrefix = (Attrs, Vec<crate::ast::MetaData>);
+type DispatchedParts = (AttrPrefix, (Dispatched, usize));
+
+/// Fill collected attributes and metadata into the declaration
+/// variants that carry them (mirrors production threading both through
 /// `parse_stmt_or_decl_with_attrs`).
-fn fill_attrs(stmt: Stmt, attrs: Attrs) -> Stmt {
+fn fill_attrs(stmt: Stmt, attrs: Attrs, metadata: Vec<crate::ast::MetaData>) -> Stmt {
     match stmt {
         Stmt::Var(mut def) => {
             def.attrs = attrs;
+            def.metadata = metadata;
             Stmt::Var(def)
         }
         Stmt::Function(mut def) => {
             def.attrs = attrs;
+            def.metadata = metadata;
             Stmt::Function(def)
         }
         Stmt::Class(mut def) => {
             def.attrs = attrs;
+            def.metadata = metadata;
             Stmt::Class(def)
         }
         Stmt::Interface(mut def) => {
             def.attrs = attrs;
+            def.metadata = metadata;
             Stmt::Interface(def)
         }
         Stmt::NamespaceDef {
@@ -152,7 +161,7 @@ fn fill_attrs(stmt: Stmt, attrs: Attrs) -> Stmt {
             ..
         } => Stmt::NamespaceDef {
             attrs,
-            metadata: Vec::new(),
+            metadata,
             name,
             name_span,
             value,
@@ -210,31 +219,56 @@ fn is_definition_starter(kind: &TokenKind) -> bool {
 /// Emit the definition-keyword diagnostic when attrs precede a
 /// non-definition statement, then fill attrs into the declaration
 /// (mirrors the tail of `parse_stmt_or_decl`).
-fn finish_dispatched<'a>(parser: BP<'a, (Attrs, (Dispatched, usize))>, _ctx: &Ctx) -> BP<'a, Stmt> {
+fn finish_dispatched<'a>(parser: BP<'a, DispatchedParts>, _ctx: &Ctx) -> BP<'a, Stmt> {
     parser
-        .validate(move |parts: (Attrs, (Dispatched, usize)), extra, emit| {
-            let (attrs, (dispatched, start_idx)) = &parts;
-            if let Dispatched::Normal(quals, stmt) = dispatched {
-                if (!attrs.is_empty() || !quals.is_empty()) && !accepts_attrs(stmt) {
-                    let last = quals
-                        .last()
-                        .or_else(|| attrs.last())
-                        .cloned()
-                        .unwrap_or_default();
-                    let found = tok_at(super::tokens::state_ctx(extra.state()), *start_idx);
-                    emit.emit(SpikeError::at(
-                        SimpleSpan::from(*start_idx..*start_idx),
-                        format!(
-                            "Syntax error: expected a definition keyword (such as function) after attribute {last}, not {}.",
-                            found.kind.reference_found()
-                        ),
-                    ));
-                }
+        .validate(
+            move |parts: DispatchedParts,
+                  extra,
+                  emit| {
+            let ((attrs, _metadata), (dispatched, start_idx)) = &parts;
+            if let Dispatched::Normal(quals, stmt) = dispatched
+                && (!attrs.is_empty() || !quals.is_empty())
+                && !accepts_attrs(stmt)
+            {
+                    // Java reports the FIRST attribute and the
+                    // `directiveString` right after it (captured before
+                    // `parseAttributeList` swallows any following names):
+                    // for a keyword attribute that is the first qualifier
+                    // token; for a user-namespace attribute it is the
+                    // statement starter itself.
+                    let first = attrs.first().or_else(|| quals.first()).cloned().unwrap_or_default();
+                    let stmt_idx = start_idx.saturating_add(quals.len());
+                    let stmt_tok = tok_at(super::tokens::state_ctx(extra.state()), stmt_idx);
+                    // Java captures `directiveString` (the token right after
+                    // the first attribute) before `parseAttributeList`
+                    // swallows the rest of the qualifier chain.
+                    let not = if attrs.is_empty() {
+                        quals.get(1).cloned()
+                    } else {
+                        quals.first().cloned()
+                    }
+                    .unwrap_or_else(|| stmt_tok.kind.reference_found());
+                    // Java's `*` attribute reports at the mark after the
+                    // identifier it swallows (`Parser.java:4341`, `:4370`).
+                    let error_idx = if first == "*" && matches!(stmt_tok.kind, TokenKind::Ident(_)) {
+                        stmt_idx.saturating_add(1)
+                    } else {
+                        stmt_idx
+                    };
+                    emit.emit(
+                        SpikeError::at(
+                            SimpleSpan::from(error_idx..error_idx),
+                            format!(
+                                "Syntax error: expected a definition keyword (such as function) after attribute {first}, not {not}."
+                            ),
+                        )
+                        .with_code(AscCode::ExpectDefinitionKeywordAfterAttributes),
+                    );
             }
             let _ = extra;
             parts
         })
-        .map(|(attrs, (dispatched, _start))| {
+        .map(|((attrs, metadata), (dispatched, _start))| {
             let (combined, stmt) = match dispatched {
                 Dispatched::Config(stmt) => (attrs, stmt),
                 Dispatched::Normal(mut quals, stmt) => {
@@ -243,7 +277,7 @@ fn finish_dispatched<'a>(parser: BP<'a, (Attrs, (Dispatched, usize))>, _ctx: &Ct
                     (combined, stmt)
                 }
             };
-            fill_attrs(stmt, combined)
+            fill_attrs(stmt, combined, metadata)
         })
         .boxed()
 }

@@ -36,7 +36,8 @@ pub mod stmt;
 pub mod ty;
 
 pub use define_parse::{
-    parse_all_with_defines, parse_script_body, parse_script_body_all, parse_with_defines,
+    parse_all_handwritten, parse_all_with_defines, parse_handwritten, parse_script_body,
+    parse_script_body_all, parse_with_defines,
 };
 
 /// Parse failure with a source position.
@@ -67,13 +68,6 @@ pub fn parse(src: &str) -> PResult<Program> {
     chumsky_spike::dispatch_parse(src).unwrap_or_else(|| parse_handwritten(src))
 }
 
-/// Parse with the handwritten parser, bypassing the Chumsky default.
-/// Kept as a comparison oracle for tests and debugging.
-#[doc(hidden)]
-pub fn parse_handwritten(src: &str) -> PResult<Program> {
-    define_parse::parse_handwritten_with_defines(src, &[])
-}
-
 /// Parse a full compilation unit collecting *every* syntax diagnostic
 /// (mirrors the reference, which reports all errors instead of bailing
 /// on the first). Statement-level recovery: a failed item is recorded
@@ -86,13 +80,6 @@ pub fn parse_handwritten(src: &str) -> PResult<Program> {
 /// callers that probe already-validated text.
 pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
     chumsky_spike::dispatch_parse_all(src).unwrap_or_else(|| parse_all_handwritten(src))
-}
-
-/// Parse with handwritten recovery, bypassing the Chumsky default.
-/// Kept as a comparison oracle for tests and debugging.
-#[doc(hidden)]
-pub fn parse_all_handwritten(src: &str) -> Result<Program, Vec<ParseError>> {
-    define_parse::parse_all_handwritten_with_defines(src, &[])
 }
 
 pub(crate) struct Parser {

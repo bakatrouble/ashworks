@@ -5,8 +5,8 @@ use super::decl::var_binding;
 use super::error::SpikeError;
 use super::stmt::{block_body, stmt_list};
 use super::tokens::{
-    choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
-    terminator, token_if, Ctx, BP,
+    BP, Ctx, choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind,
+    separated1, terminator, token_if,
 };
 
 use super::types::type_parser;
@@ -340,15 +340,15 @@ pub(crate) fn try_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
             if let Stmt::Try {
                 catches, finally, ..
             } = &stmt
+                && catches.is_empty()
+                && finally.is_none()
             {
-                if catches.is_empty() && finally.is_none() {
-                    let mut span = extra.span();
-                    span.start = span.end;
-                    emit.emit(SpikeError::at(
-                        span,
-                        "Syntax error: expecting a catch or a finally clause.".to_string(),
-                    ));
-                }
+                let mut span = extra.span();
+                span.start = span.end;
+                emit.emit(SpikeError::at(
+                    span,
+                    "Syntax error: expecting a catch or a finally clause.".to_string(),
+                ));
             }
             stmt
         })
