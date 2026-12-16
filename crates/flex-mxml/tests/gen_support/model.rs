@@ -7,10 +7,12 @@ use super::custom_rows::apply_custom_rows;
 const ATTR_NAMES: &[&str] = &[
     // `alpha`/`enabled` on `mx.core.UIComponent`; `creationPolicy` on
     // `spark.components.SkinnableContainer`; `displayPopUp`/`top` on
-    // `spark.components.PopUpAnchor`; `groupName` on
-    // `spark.components.RadioButton`; `selected` on
-    // `spark.components.supportClasses.ToggleButtonBase` — harvest rows.
+    // `spark.components.PopUpAnchor`; `groupName`, `selected` — harvest rows.
     "alpha",
+    // `spark.filters.DropShadowFilter.angle`/`distance` setters
+    // (`DropShadowFilter.as:207,266`); spark `RectangularDropShadow`
+    // `angle`/`distance` (`RectangularDropShadow.as:157,231`).
+    "angle",
     // `mx.olap.OLAPMeasure.aggregator` (`OLAPMeasure.as:131`) and
     // `mx.olap.OLAPLevel.attributeName` (`OLAPLevel.as:236`).
     "aggregator",
@@ -18,6 +20,8 @@ const ATTR_NAMES: &[&str] = &[
     "available",
     "backgroundColor",
     "baseline",
+    // `GraphicElement.blendMode` setter (`GraphicElement.as:530`).
+    "blendMode",
     // Layout constraint on `spark.core.SpriteVisualElement` and
     // `spark.primitives.supportClasses.GraphicElement` (`bottom`,
     // `GraphicElement.as:589`); Rect corner radii setters
@@ -25,6 +29,10 @@ const ATTR_NAMES: &[&str] = &[
     "bottom",
     "bottomLeftRadiusX",
     "bottomRightRadiusX",
+    // `BaseDimensionFilter.blurX`/`blurY`/`knockout` setters
+    // (`BaseDimensionFilter.as:76,112,146`); spark `RectangularDropShadow.blurX`/`blurY`.
+    "blurX",
+    "blurY",
     // `mx.charts.CategoryAxis.categoryField` (`CategoryAxis.as:242`).
     "categoryField",
     "change",
@@ -50,6 +58,7 @@ const ATTR_NAMES: &[&str] = &[
     "description",
     "destination",
     "digitsType",
+    "distance",
     "displayPopUp",
     "dragEnabled",
     "dragMoveEnabled",
@@ -68,23 +77,21 @@ const ATTR_NAMES: &[&str] = &[
     // `mx.collections.Sort.fields` setter (`mx/collections/Sort.as:309`).
     "fields",
     "firstName",
-    // `mx.graphics.RadialGradient.focalPointRatio` setter
-    // (`RadialGradient.as:215`; graphite scrollbar-button skins).
+    // `mx.graphics.RadialGradient.focalPointRatio` (`RadialGradient.as:215`).
     "focalPointRatio",
     "focusEnabled",
     "fontFamily",
     "fontLookup",
     "fontSize",
     "fractionalDigits",
-    // `mx.charts.series.PieSeries.field` setter (`PieSeries.as:693`).
+    // `mx.charts.series.PieSeries.field` (`PieSeries.as:693`).
     "field",
     // `spark.layouts.HorizontalLayout` layout properties.
     "gap",
     "groupName",
     "groupingPattern",
     "groupingSeparator",
-    // `mx.olap.OLAPHierarchy.hasAll` setter (`OLAPHierarchy.as:140`;
-    // `ODGTests.mxml`).
+    // `mx.olap.OLAPHierarchy.hasAll` (`OLAPHierarchy.as:140`).
     "hasAll",
     // `UIComponent.hasFocusableChildren` setter (`UIComponent.as:5069`).
     "hasFocusableChildren",
@@ -100,6 +107,7 @@ const ATTR_NAMES: &[&str] = &[
     "includeIn",
     "initialize",
     "keywords",
+    "knockout",
     "label",
     "labelField",
     "lastName",
@@ -114,8 +122,9 @@ const ATTR_NAMES: &[&str] = &[
     // `TextBase.maxDisplayedLines` setter (`TextBase.as:439`).
     "maxDisplayedLines",
     "maximum",
-    // `mx.core.UIComponent` min/max size setters
-    // (`UIComponent.as:5479,5535,5597,5660`; skins' `Group`).
+    // `GraphicElement.mask` setter (`GraphicElement.as:1181`).
+    "mask",
+    // `mx.core.UIComponent` min/max size setters (`UIComponent.as:5479,5535,5597,5660`).
     "maxHeight",
     "maxWidth",
     "method",
@@ -124,9 +133,8 @@ const ATTR_NAMES: &[&str] = &[
     "minViewportInset",
     "minWidth",
     "minimum",
-    // `mx.graphics.SolidColorStroke.miterLimit` setter
-    // (`SolidColorStroke.as:334`); `RichEditableText.multiline`
-    // setter (`RichEditableText.as:1744`).
+    // `SolidColorStroke.miterLimit` (`SolidColorStroke.as:334`);
+    // `RichEditableText.multiline` (`RichEditableText.as:1744`).
     "miterLimit",
     "moduleLoader.url",
     "msg.text",
@@ -142,8 +150,7 @@ const ATTR_NAMES: &[&str] = &[
     // `preliminaryWidth`/`preliminaryHeight` on `SkinnableComponent`.
     "preliminaryHeight",
     "preliminaryWidth",
-    // `spark.effects.animation.MotionPath.property` (`MotionPath.as:106`,
-    // `AnimateConstraintsTests.mxml` SimpleMotionPath elements).
+    // `spark.effects.animation.MotionPath.property` (`MotionPath.as:106`).
     "property",
     "propertyName",
     // `Rect.radiusX`/`radiusY` accessors (`Rect.as:242-247,278-283`).
@@ -173,8 +180,7 @@ const ATTR_NAMES: &[&str] = &[
     "testLabel.text",
     "testSWF",
     "text",
-    // `mx.effects.Effect.targets` setter (`Effect.as:919`;
-    // `spark.effects.Animate` extends it).
+    // `mx.effects.Effect.targets` setter (`Effect.as:919`).
     "targets",
     "timeStyle",
     "timeout",
@@ -196,15 +202,13 @@ const ATTR_NAMES: &[&str] = &[
     "visible",
     "waitEvent",
     "waitTarget",
-    // `mx.graphics.SolidColorStroke.weight` setter
-    // (`SolidColorStroke.as:467`, `EasingTests.mxml`).
+    // `mx.graphics.SolidColorStroke.weight` setter (`SolidColorStroke.as:467`).
     "weight",
     "width",
     "widthInChars",
     "x",
-    // Transform endpoint properties: `spark.effects.Move`
-    // (`Move.as:146-239`) and `spark.primitives.Line` setters
-    // (`Line.as:102,139,176,213`, `EasingTests.mxml`).
+    // Transform endpoints: `spark.effects.Move` (`Move.as:146-239`),
+    // `spark.primitives.Line` setters (`Line.as:102,139,176,213`).
     "xField",
     "xFrom",
     "xTo",
@@ -250,6 +254,9 @@ impl ComponentModel for GoldenModel {
         // `TextParser.parseValue` dispatch consumes them.
         for (name, ty) in [
             ("fontFamily", "String"),
+            // `[Style(name="fontWeight", type="String", …)]`
+            // (`BasicInheritingTextStyles.as:273`; arcade `PanelSkin` Label).
+            ("fontWeight", "String"),
             ("fontSize", "Number"),
             ("fontLookup", "String"),
             ("locale", "String"),
@@ -268,11 +275,8 @@ impl ComponentModel for GoldenModel {
             info.style_formats.insert(name.into(), Some("Color".into()));
         }
         // `spark.components.Label.color` is a style
-        // (`[Style(name="color", type="uint", format="Color",
-        // inherit="yes")]`, BasicInheritingTextStyles.as:93, included
-        // at Label.as:63) — the real harvest sees it on Label, not on
-        // e.g. `spark.primitives.SolidColor`, whose `color` is a
-        // property.
+        // (`BasicInheritingTextStyles.as:93`, at Label.as:63) — the
+        // harvest sees it on Label, not `spark.primitives.SolidColor`.
         if qname == "spark.components.Label" {
             info.styles.insert("color".into(), Some("uint".into()));
         }

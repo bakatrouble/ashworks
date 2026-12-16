@@ -1,0 +1,26 @@
+{
+  "name": "arcade-textareaborderskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/TextAreaBorderSkin.mxml",
+  "src_sha256": "8c59bebd00a04ef24f233c84de499c1ddca34c9e98ba46ed83e69429423f08b9",
+  "src_bytes": 4420,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "28947b19a44d82ec2b85c50abcdc175e340d9f7eb4a3661777c5ad0dd359e0ea",
+  "swf_bytes": 189799,
+  "swf_uncompressed_bytes": 403373,
+  "swf_stable": true,
+  "swf_masked_sha256": "fa31d8e50e003e4968f3314f7a5bed7d7842a495a2ce9f23e419d1737a26452f",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

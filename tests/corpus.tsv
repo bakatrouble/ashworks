@@ -173,3 +173,14 @@ graphite-scrubbarthumbskin-normal	0	mxml	samples/themes/graphite/src/graphite/sk
 graphite-scrubbartrackskin-normal	0	mxml	samples/themes/graphite/src/graphite/skins/mediaClasses/normal/ScrubBarTrackSkin.mxml	root:samples/themes/graphite/src
 graphite-volumebarthumbskin-normal	0	mxml	samples/themes/graphite/src/graphite/skins/mediaClasses/normal/VolumeBarThumbSkin.mxml	root:samples/themes/graphite/src
 graphite-volumebartrackskin-normal	0	mxml	samples/themes/graphite/src/graphite/skins/mediaClasses/normal/VolumeBarTrackSkin.mxml	root:samples/themes/graphite/src
+arcade-applicationskin	0	mxml	samples/themes/arcade/src/arcade/skins/ApplicationSkin.mxml	root:samples/themes/arcade/src
+arcade-comboboxtextinputskin	0	mxml	samples/themes/arcade/src/arcade/skins/ComboBoxTextInputSkin.mxml	root:samples/themes/arcade/src
+arcade-numericsteppertextinputskin	0	mxml	samples/themes/arcade/src/arcade/skins/NumericStepperTextInputSkin.mxml	root:samples/themes/arcade/src
+arcade-panelskin	0	mxml	samples/themes/arcade/src/arcade/skins/PanelSkin.mxml	root:samples/themes/arcade/src
+arcade-skinnabledatacontainerskin	0	mxml	samples/themes/arcade/src/arcade/skins/SkinnableDataContainerSkin.mxml	root:samples/themes/arcade/src
+arcade-textareaborderskin	0	mxml	samples/themes/arcade/src/arcade/skins/TextAreaBorderSkin.mxml	root:samples/themes/arcade/src
+arcade-textinputborderskin	0	mxml	samples/themes/arcade/src/arcade/skins/TextInputBorderSkin.mxml	root:samples/themes/arcade/src
+arcade-textinputskin	0	mxml	samples/themes/arcade/src/arcade/skins/TextInputSkin.mxml	root:samples/themes/arcade/src
+arcade-titlewindowclosebuttonskin	0	mxml	samples/themes/arcade/src/arcade/skins/TitleWindowCloseButtonSkin.mxml	root:samples/themes/arcade/src
+arcade-videoplayerscrubbartrackskin-fullscreen	0	mxml	samples/themes/arcade/src/arcade/skins/mediaClasses/fullScreen/VideoPlayerScrubBarTrackSkin.mxml	root:samples/themes/arcade/src
+arcade-videoplayerscrubbartrackskin-normal	0	mxml	samples/themes/arcade/src/arcade/skins/mediaClasses/normal/VideoPlayerScrubBarTrackSkin.mxml	root:samples/themes/arcade/src
