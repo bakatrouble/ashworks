@@ -79,11 +79,12 @@ swf-inspect = { path = "crates/swf-inspect" }
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
-[patch.crates-io]
-# Local fork of ruffle swf 0.5.0 for Java-faithful encoding (minBits,
-# matrix scale/translate floors, signed widths, glyph/font details).
-# Byte-equality only; no upstream PR; drop once parity achieved (FLEX-61).
-swf = { path = "/home/user/dev/ruffle-swf-fork" }
+# `swf` is stock crates.io 0.5.0: the former local fork
+# (/home/user/dev/ruffle-swf-fork) only changed Java byte encodings
+# (minBits widths, matrix scale presence, font-name NULs, glyph header,
+# blend byte 1-vs-0 for normal) that decode to identical values.
+# Dropped with the Java byte-identity requirement (FLEX-61); see
+# docs/workflow/swf-devendor.md.
 
 [workspace.lints.clippy]
 unwrap_used = "warn"

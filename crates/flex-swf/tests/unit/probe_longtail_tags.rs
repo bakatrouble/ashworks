@@ -211,25 +211,13 @@ fn misc_tag_shapes_roundtrip_and_distinguish() {
 }
 
 #[test]
-fn encoder_min_bits_governs_rectangle_widths() {
-    // SwfEncoder.minBits(number, 1) (signed) drives the RECT
-    // field widths (`Rect.nbits()` = minBits(maxNum(coords), 1),
-    // floored at 1). Probe magnitudes 0/1/2/127/128/32767/65535
-    // give signed widths 1/3/3/9/9/17/18 — note the Mersenne
-    // bump at 127 and 32767 (an index equal to the count needs
-    // the extra bit). The first RECT byte is the 5-bit width
-    // followed by the x_min sign bit (0 here).
-    let cases: &[(i32, u8)] = &[
-        (0, 1 << 3),
-        (1, 3 << 3),
-        (2, 3 << 3),
-        (127, 9 << 3),
-        (128, 9 << 3),
-        (255, 10 << 3),
-        (32_767, 17 << 3),
-        (65_535, 18 << 3),
-    ];
-    for &(magnitude, want_byte) in cases {
+fn rectangle_coords_round_trip_at_boundary_magnitudes() {
+    // Behavioral form of the former Java `minBits` width pin: the
+    // RECT width byte itself is a byte-equality-only encoding choice
+    // (stock `swf` writes exact widths, Java overshoots at Mersenne
+    // magnitudes), so assert the decoded coordinates survive
+    // encode→parse at the boundary magnitudes instead.
+    for magnitude in [0, 1, 2, 127, 128, 255, 32_767, 65_535] {
         let header = Header {
             compression: Compression::None,
             version: 10,
@@ -244,9 +232,12 @@ fn encoder_min_bits_governs_rectangle_widths() {
         };
         let bytes = encode(&header, &[Tag::ShowFrame]).unwrap();
         assert_eq!(&bytes[..3], b"FWS");
+        let parsed = flex_swf::limits::decompress_swf_checked(&bytes).unwrap();
+        let movie = swf::parse_swf(&parsed).unwrap();
         assert_eq!(
-            bytes[8], want_byte,
-            "magnitude {magnitude}: RECT width byte"
+            *movie.header.stage_size(),
+            header.stage_size,
+            "magnitude {magnitude}: RECT coords survive round-trip"
         );
     }
 }

@@ -171,8 +171,8 @@ pub fn masked_tag_payloads(body: &[u8], windows: &[(usize, usize)]) -> Option<Ve
 /// bytes (compilation-date `u64`, fork `read_product_info` layout:
 /// u32,u32,u8,u8,u64,u64) zeroed; EnableDebugger2 (64) → first 2 bytes
 /// (reserved `u16`, `EnableDebugger.java:48` `reserved` field; Java
-/// writes `0x1975`, the vendored fork writes 0 — known fork defect,
-/// masked here, fork untouched) zeroed; every other payload gets the
+/// writes `0x1975`, stock `swf` writes 0 with no behavioral side
+/// effect, masked here) zeroed; every other payload gets the
 /// `<dc:date>` mask only. Consecutive DoABC entries within one frame
 /// segment (a maximal run not separated by a non-DoABC tag, in
 /// particular `ShowFrame`) are sorted by canonical hash before

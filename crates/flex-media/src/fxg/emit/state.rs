@@ -127,9 +127,10 @@ impl Stage {
             },
             color_transform,
             // Shape/group placements resolve AUTO to NORMAL
-            // (`FXG2SWFTranscoder.java:358-359,428-431`); the linker
-            // emits the resulting blend byte (NORMAL ordinal 1,
-            // `BlendMode.java:70-80`, `PlaceObject.java:226-230`).
+            // (`FXG2SWFTranscoder.java:358-359,428-431`). Stock `swf`
+            // writes `Normal` as byte 0; bytes 0 and 1 both decode as
+            // normal (`BlendMode.java:26-45`), so the spelling carries
+            // no behavioral difference.
             blend_mode: Some(swf::BlendMode::Normal),
             target,
         });
