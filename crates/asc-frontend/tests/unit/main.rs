@@ -34,6 +34,7 @@ mod semantics_assign_readonly;
 mod semantics_calls;
 mod semantics_checks;
 mod semantics_coerce;
+mod semantics_const_assign;
 mod semantics_deps;
 mod semantics_deps_dotted;
 mod semantics_dup;
