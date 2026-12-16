@@ -1,10 +1,12 @@
 //! Single-pass scanner state (mirrors `Scanner` instance fields).
 
+use super::logos_token::RawToken;
 use super::regex::{PrevClass, classify, scan_regex};
 use super::token::{
     LexError, Span, Token, TokenKind, is_ident_part, is_ident_start, keyword, lex_error,
     push_token, sat_u32,
 };
+use logos::Logos;
 
 /// Byte cursor plus line/column state threaded through the scan helpers.
 pub(crate) struct Cursor<'a> {
@@ -89,26 +91,60 @@ impl<'a> Cursor<'a> {
         if self.skip_trivia()? {
             return Ok(());
         }
-        // Decoded by chars: `bytes[i] as char` splits multi-byte
-        // UTF-8 (e.g. `caf\u{e9}`) into U+0080..U+00FF lookalikes.
-        let c = self
-            .src
-            .get(self.i..)
-            .and_then(|rest| rest.chars().next())
-            .unwrap_or('\0');
-        if c == '"' || c == '\'' {
-            self.scan_string()?;
-        } else if c.is_ascii_digit()
-            || (c == '.' && self.bytes.get(self.i + 1).is_some_and(u8::is_ascii_digit))
-        {
-            self.scan_number()?;
-        } else if is_ident_start(c) {
-            self.scan_ident();
-        } else if c == '/' {
-            self.scan_slash()?;
-        } else if self.scan_lt()? {
+        let start = self.i;
+        let mut lexer = RawToken::lexer(&self.src[start..]);
+        let raw = match lexer.next() {
+            Some(Ok(token)) => token,
+            Some(Err(())) if self.src[start..].chars().next().is_some_and(is_ident_start) => {
+                RawToken::Identifier
+            }
+            _ => return Err(lex_error(start, self.line, self.col, "Syntax error.")),
+        };
+        // Logos and Rust may use different Unicode table versions. Preserve
+        // the scanner's identifier definition when those tables differ.
+        let len = if raw == RawToken::Identifier {
+            let rest = &self.src[start..];
+            if !rest.chars().next().is_some_and(is_ident_start) {
+                return Err(lex_error(start, self.line, self.col, "Syntax error."));
+            }
+            rest.char_indices()
+                .find(|&(_, ch)| !is_ident_part(ch))
+                .map_or(rest.len(), |(offset, _)| offset)
         } else {
-            super::punct::scan_punct(&mut *self)?;
+            lexer.span().end
+        };
+        match raw {
+            RawToken::Quote => self.scan_string()?,
+            RawToken::Slash | RawToken::SlashAssign => self.scan_slash()?,
+            RawToken::InvalidHex => {
+                return Err(lex_error(start, self.line, self.col, "Syntax error."));
+            }
+            RawToken::Lt | RawToken::LtEq | RawToken::Shl | RawToken::ShlAssign
+                if self.scan_lt()? => {}
+            other => {
+                let text = &self.src[start..start + len];
+                let kind = match other {
+                    RawToken::Identifier => {
+                        keyword(text).unwrap_or_else(|| TokenKind::Ident(text.to_string()))
+                    }
+                    RawToken::Number => TokenKind::Number(text.to_string()),
+                    punct => punct
+                        .punctuation()
+                        .ok_or_else(|| lex_error(start, self.line, self.col, "Syntax error."))?,
+                };
+                self.i += len;
+                self.col += sat_u32(text.chars().count());
+                self.prev = classify(&kind);
+                self.out.push(push_token(
+                    kind,
+                    len,
+                    start,
+                    self.line,
+                    self.col - sat_u32(text.chars().count()),
+                    self.newline_before,
+                ));
+                self.newline_before = false;
+            }
         }
         Ok(())
     }
@@ -232,38 +268,6 @@ impl<'a> Cursor<'a> {
             return Ok(true);
         }
         Ok(false)
-    }
-
-    /// Scans an identifier or keyword.
-    pub(crate) fn scan_ident(&mut self) {
-        let (start, start_line, start_col) = (self.i, self.line, self.col);
-        // Identifier / keyword, decoded by chars: the old byte-wise
-        // `bytes[j] as char` test treated a non-ASCII lead byte as an
-        // ident char and sliced mid-character (panic on `caf\u{e9}`).
-        // Columns count chars, like the Java scanner.
-        let mut j = self.i;
-        let mut width = 0u32;
-        while let Some(ch) = self.src.get(j..).and_then(|rest| rest.chars().next()) {
-            if !is_ident_part(ch) {
-                break;
-            }
-            j += ch.len_utf8();
-            width += 1;
-        }
-        let text = self.src[start..j].to_string();
-        self.col += width;
-        self.i = j;
-        let kind = keyword(&text).unwrap_or(TokenKind::Ident(text));
-        self.prev = classify(&kind);
-        self.out.push(push_token(
-            kind,
-            self.i - start,
-            start,
-            start_line,
-            start_col,
-            self.newline_before,
-        ));
-        self.newline_before = false;
     }
 
     /// Decides division vs regex after `/`.

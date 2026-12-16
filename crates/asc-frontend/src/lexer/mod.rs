@@ -1,4 +1,4 @@
-//! Hand-written tokenizer mirroring `Scanner.java` + `Tokens.java`.
+//! Logos-based tokenizer mirroring `Scanner.java` + `Tokens.java`.
 //!
 //! Covers the smallest compilable ActionScript subset: identifiers, keywords,
 //! numeric/string literals, regex literals (with regex-vs-division lookback
@@ -9,8 +9,11 @@
 
 pub mod cursor;
 pub(crate) mod cursor_xml;
-pub mod number;
-pub mod punct;
+/// Numeric literals are recognized by the Logos token definitions.
+pub mod number {}
+/// Operators are recognized by the Logos token definitions.
+pub mod punct {}
+mod logos_token;
 pub mod regex;
 pub mod scanner;
 pub mod string;

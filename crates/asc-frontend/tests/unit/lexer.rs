@@ -3,6 +3,26 @@
 use asc_frontend::lexer::{TokenKind, tokenize};
 
 #[test]
+fn logos_longest_matches_and_number_boundaries() {
+    let tokens = tokenize("café >>>= 0x12; x = .5e+2; y = 1e+z;").unwrap();
+    let kinds: Vec<_> = tokens.iter().map(|token| &token.kind).collect();
+    assert_eq!(*kinds[0], TokenKind::Ident("café".to_string()));
+    assert_eq!(*kinds[1], TokenKind::ShrUAssign);
+    assert_eq!(*kinds[2], TokenKind::Number("0x12".to_string()));
+    assert_eq!(*kinds[6], TokenKind::Number(".5e+2".to_string()));
+    assert_eq!(*kinds[10], TokenKind::Number("1".to_string()));
+    assert_eq!(*kinds[11], TokenKind::Ident("e".to_string()));
+    assert_eq!((tokens[1].span.offset, tokens[1].span.column), (6, 6));
+}
+
+#[test]
+fn identifiers_follow_rust_unicode_tables() {
+    let tokens = tokenize("a\u{0558}1 \u{0558}2").unwrap();
+    assert_eq!(tokens[0].kind, TokenKind::Ident("a\u{0558}1".into()));
+    assert_eq!(tokens[1].kind, TokenKind::Ident("\u{0558}2".into()));
+}
+
+#[test]
 fn tokenizes_keywords_and_shapes() {
     let toks = tokenize("package foo { public var x:int = 1; }").unwrap();
     let kinds: Vec<String> = toks.iter().map(|t| format!("{}", t.kind)).collect();
