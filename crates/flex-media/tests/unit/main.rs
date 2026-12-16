@@ -65,6 +65,7 @@ mod xfl_glow_blur;
 mod xfl_grad_filters;
 mod xfl_gradient;
 mod xfl_gradient_morph;
+mod xfl_graphic;
 mod xfl_hint_group;
 mod xfl_hint_morph;
 mod xfl_hint_multi;

@@ -1,0 +1,216 @@
+//! Graphic-loop baking pins: loop/play-once/single-frame
+//! graphic instances bake per-parent-frame variant sprites
+//! (single-frame chars showing the synced graphic frame);
+//! plain loop+firstFrame=0 placements stay byte-identical.
+
+use super::xfl::{
+    frame_with, instance_element, layer_with, rect_interior, shape_element, solid, symbol_with,
+    timeline_with,
+};
+use flex_xfl::Matrix2d;
+
+fn graphic_symbol(name: &str, colors: &[&str]) -> flex_xfl::SymbolItem {
+    let frames = colors
+        .iter()
+        .enumerate()
+        .map(|(i, color)| {
+            let mut interior = rect_interior();
+            interior.fills[0].fill = solid(color);
+            frame_with(vec![shape_element(interior)], i, None)
+        })
+        .collect();
+    let mut symbol = symbol_with(
+        name,
+        timeline_with(vec![layer_with("L", flex_xfl::LayerType::Normal, frames)]),
+    );
+    symbol.symbol_type = flex_xfl::SymbolType::Graphic;
+    symbol
+}
+
+fn parent_with_instance(
+    name: &str,
+    reference: &str,
+    span_frames: u32,
+    loop_attrs: &[(&str, &str)],
+) -> flex_xfl::SymbolItem {
+    let mut instance = instance_element(reference, Matrix2d::default());
+    for (k, v) in loop_attrs {
+        instance
+            .raw_attrs
+            .insert((*k).to_string(), (*v).to_string());
+    }
+    let mut frame = frame_with(vec![instance], 0, None);
+    frame.duration = span_frames;
+    symbol_with(
+        name,
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame],
+        )]),
+    )
+}
+
+/// Character placed at depth 1 on each parent frame
+/// (simulating placement transitions).
+fn placed_characters_per_frame(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<u16> {
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("parent sprite");
+    let mut current = 0u16;
+    let mut frames = Vec::new();
+    for tag in &sprite.tags {
+        match tag {
+            swf::Tag::PlaceObject(place) => {
+                if place.depth == 1 {
+                    current = place.action.id().unwrap_or(current);
+                }
+            }
+            swf::Tag::ShowFrame => frames.push(current),
+            _ => {}
+        }
+    }
+    frames
+}
+
+trait PlaceActionId {
+    fn id(&self) -> Option<u16>;
+}
+
+impl PlaceActionId for swf::PlaceObjectAction {
+    fn id(&self) -> Option<u16> {
+        match self {
+            swf::PlaceObjectAction::Place(id) | swf::PlaceObjectAction::Replace(id) => Some(*id),
+            swf::PlaceObjectAction::Modify | swf::PlaceObjectAction::None => None,
+        }
+    }
+}
+
+fn lower_parent(parent: flex_xfl::SymbolItem, graphic: flex_xfl::SymbolItem) -> Vec<u16> {
+    let symbols = vec![graphic, parent];
+    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(leaked);
+    let parent_id = lowerer.symbol_sprite(&leaked[1]).expect("parent lowers");
+    placed_characters_per_frame(&lowerer, parent_id)
+}
+
+#[test]
+fn graphic_loop_first_frame_offsets_bake_rotation() {
+    // 3-frame graphic, loop from firstFrame=1 (0-based):
+    // parent frames show graphic frames 1,2,0,1.
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00", "#0000FF"]);
+    let parent = parent_with_instance(
+        "Parent",
+        "GSym",
+        4,
+        &[("loop", "loop"), ("firstFrame", "1")],
+    );
+    let sequence = lower_parent(parent, graphic);
+    assert_eq!(sequence.len(), 4);
+    assert_ne!(sequence[0], sequence[1]);
+    assert_ne!(sequence[1], sequence[2]);
+    assert_ne!(sequence[0], sequence[2]);
+    assert_eq!(sequence[3], sequence[0], "wraps back to first shown frame");
+}
+
+#[test]
+fn graphic_play_once_holds_last_frame() {
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let parent = parent_with_instance("Parent", "GSym", 4, &[("loop", "play once")]);
+    let sequence = lower_parent(parent, graphic);
+    assert_eq!(sequence.len(), 4);
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[1], "holds last frame");
+    assert_eq!(sequence[3], sequence[1]);
+}
+
+#[test]
+fn graphic_single_frame_holds_first_frame() {
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00", "#0000FF"]);
+    let parent = parent_with_instance(
+        "Parent",
+        "GSym",
+        3,
+        &[("loop", "single frame"), ("firstFrame", "2")],
+    );
+    let sequence = lower_parent(parent, graphic);
+    assert_eq!(sequence.len(), 3);
+    assert!(
+        sequence.windows(2).all(|w| w[0] == w[1]),
+        "one variant held"
+    );
+    assert_ne!(sequence[0], 0);
+}
+
+#[test]
+fn graphic_loop_default_plain_placement_unchanged() {
+    // Explicit defaults (loop + firstFrame=0) keep the
+    // plain placement of the symbol sprite itself.
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let parent = parent_with_instance(
+        "Parent",
+        "GSym",
+        3,
+        &[("loop", "loop"), ("firstFrame", "0")],
+    );
+    let symbols = vec![graphic, parent];
+    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(leaked);
+    let parent_id = lowerer.symbol_sprite(&leaked[1]).expect("parent lowers");
+    let sequence = placed_characters_per_frame(&lowerer, parent_id);
+    let graphic_id = leaked[0]
+        .name
+        .as_deref()
+        .and_then(|_| {
+            lowerer.defs().iter().find_map(|t| match t {
+                swf::Tag::DefineSprite(s) if s.num_frames == 2 => Some(s.id),
+                _ => None,
+            })
+        })
+        .expect("graphic sprite");
+    assert!(
+        sequence.iter().all(|id| *id == graphic_id),
+        "plain sprite placed every frame: {sequence:?}"
+    );
+}
+
+#[test]
+fn graphic_loop_unevidenced_forms_gate() {
+    // Reverse modes and lastFrame range attrs are outside
+    // the pinned schema semantics; firstFrame beyond the
+    // symbol gates; loop attrs on movie-clip symbols gate.
+    let cases: Vec<(&[(&str, &str)], bool)> = vec![
+        (&[("loop", "reverse loop")], true),
+        (&[("loop", "reverse play once")], true),
+        (&[("loop", "play once"), ("lastFrame", "1")], true),
+        (&[("loop", "loop"), ("firstFrame", "9")], true),
+        (&[("loop", "bogus")], true),
+    ];
+    for (attrs, graphic_is_graphic) in cases {
+        let mut graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+        if !graphic_is_graphic {
+            graphic.symbol_type = flex_xfl::SymbolType::MovieClip;
+        }
+        let parent = parent_with_instance("Parent", "GSym", 3, attrs);
+        let symbols = vec![graphic, parent];
+        let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+        let mut lowerer = flex_media::Lowerer::new(leaked);
+        assert!(
+            lowerer.symbol_sprite(&leaked[1]).is_none(),
+            "{attrs:?} gates"
+        );
+    }
+    // Loop attr on a movie-clip symbol gates too.
+    let mut graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    graphic.symbol_type = flex_xfl::SymbolType::MovieClip;
+    let parent = parent_with_instance("Parent", "GSym", 3, &[("loop", "play once")]);
+    let symbols = vec![graphic, parent];
+    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(leaked);
+    assert!(lowerer.symbol_sprite(&leaked[1]).is_none());
+}

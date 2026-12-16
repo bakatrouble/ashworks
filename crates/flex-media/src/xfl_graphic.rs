@@ -1,0 +1,148 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    reason = "frame counts are u16-bounded by timeline_tags before baking"
+)]
+//! Graphic-instance loop baking: SWF has no per-instance
+//! frame-sync, so loop/play-once/single-frame graphic
+//! instances bake per parent frame to single-frame variant
+//! sprites showing the synced graphic frame (Adobe
+//! looping semantics: loop wraps from firstFrame through
+//! the end back to frame 1; play once holds the last
+//! frame; single frame holds firstFrame). Variants are
+//! derived by simulating the symbol sprite's own tag
+//! stream to per-frame placement snapshots — behavioral
+//! equivalence, no timeline refactor.
+
+use crate::xfl_blend::AuthoredGraphicLoop;
+use crate::xfl_sprite::Lowerer;
+use flex_xfl::SymbolItem;
+use std::collections::BTreeMap;
+
+/// Graphic frame (0-based) shown at `elapsed` frames into
+/// the instance span; `num_frames` is the symbol sprite's
+/// frame count. `None` gates out-of-range firstFrame.
+fn graphic_frame(
+    spec: AuthoredGraphicLoop,
+    span_start: usize,
+    parent_frame: usize,
+    num_frames: u32,
+) -> Option<u32> {
+    if num_frames == 0 {
+        return None;
+    }
+    let elapsed = u32::try_from(parent_frame.checked_sub(span_start)?).ok()?;
+    let first = match spec {
+        AuthoredGraphicLoop::Loop { first }
+        | AuthoredGraphicLoop::PlayOnce { first }
+        | AuthoredGraphicLoop::SingleFrame { first } => first,
+        AuthoredGraphicLoop::Plain | AuthoredGraphicLoop::Gated => return None,
+    };
+    if first >= num_frames {
+        return None;
+    }
+    Some(match spec {
+        AuthoredGraphicLoop::Loop { .. } => (first + elapsed) % num_frames,
+        AuthoredGraphicLoop::PlayOnce { .. } => (first + elapsed).min(num_frames - 1),
+        AuthoredGraphicLoop::SingleFrame { .. } => first,
+        AuthoredGraphicLoop::Plain | AuthoredGraphicLoop::Gated => return None,
+    })
+}
+
+/// Field-wise copy (`PlaceObject` has no `Clone` derive).
+fn clone_place<'t>(place: &swf::PlaceObject<'t>) -> swf::PlaceObject<'t> {
+    swf::PlaceObject {
+        version: place.version,
+        action: place.action,
+        depth: place.depth,
+        matrix: place.matrix,
+        color_transform: place.color_transform,
+        ratio: place.ratio,
+        name: place.name,
+        clip_depth: place.clip_depth,
+        class_name: place.class_name,
+        filters: place.filters.clone(),
+        background_color: place.background_color,
+        blend_mode: place.blend_mode,
+        clip_actions: place.clip_actions.clone(),
+        has_image: place.has_image,
+        is_bitmap_cached: place.is_bitmap_cached,
+        is_visible: place.is_visible,
+        amf_data: place.amf_data,
+    }
+}
+
+/// Per-frame placement snapshots of a sprite tag stream:
+/// simulate PlaceObject/RemoveObject state, snapshot at
+/// each ShowFrame. Snapshot tags are Place placements
+/// (variant sprites start empty).
+fn frame_snapshots<'t>(tags: &[swf::Tag<'t>]) -> Vec<Vec<swf::Tag<'t>>> {
+    let mut active: BTreeMap<u16, swf::PlaceObject<'_>> = BTreeMap::new();
+    let mut snapshots = Vec::new();
+    for tag in tags {
+        match tag {
+            swf::Tag::PlaceObject(place) => {
+                active.insert(place.depth, clone_place(place));
+            }
+            swf::Tag::RemoveObject(remove) => {
+                active.remove(&remove.depth);
+            }
+            swf::Tag::ShowFrame => {
+                let snapshot = active
+                    .values()
+                    .map(|place| {
+                        let mut place = clone_place(place);
+                        if let swf::PlaceObjectAction::Place(id)
+                        | swf::PlaceObjectAction::Replace(id) = place.action
+                        {
+                            place.action = swf::PlaceObjectAction::Place(id);
+                        }
+                        swf::Tag::PlaceObject(Box::new(place))
+                    })
+                    .collect();
+                snapshots.push(snapshot);
+            }
+            _ => {}
+        }
+    }
+    snapshots
+}
+
+impl<'a> Lowerer<'a> {
+    /// Single-frame variant sprite of `symbol` showing
+    /// graphic frame for the given loop spec at this parent
+    /// frame; the full symbol sprite must already be lowered
+    /// (`sprite_id`). Deduped per (symbol name, frame).
+    pub(crate) fn graphic_variant_char(
+        &mut self,
+        symbol: &'a SymbolItem,
+        sprite_id: u16,
+        spec: AuthoredGraphicLoop,
+        span_start: usize,
+        parent_frame: usize,
+    ) -> Option<u16> {
+        let name = symbol.name.as_deref()?;
+        let (num_frames, snapshots) = {
+            let sprite = self.defs.iter().find_map(|t| match t {
+                swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+                _ => None,
+            })?;
+            (sprite.num_frames, frame_snapshots(&sprite.tags))
+        };
+        let frame = graphic_frame(spec, span_start, parent_frame, u32::from(num_frames))?;
+        let key = (name.to_string(), frame);
+        if let Some(id) = self.graphic_variants.get(&key) {
+            return Some(*id);
+        }
+        let snapshot = snapshots.into_iter().nth(usize::try_from(frame).ok()?)?;
+        let id = self.alloc()?;
+        let mut tags: Vec<swf::Tag<'a>> = snapshot;
+        tags.push(swf::Tag::ShowFrame);
+        self.graphic_variants.insert(key, id);
+        self.defs.push(swf::Tag::DefineSprite(swf::Sprite {
+            id,
+            num_frames: 1,
+            tags,
+        }));
+        Some(id)
+    }
+}

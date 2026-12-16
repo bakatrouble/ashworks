@@ -4,9 +4,9 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! XFL symbol-instance lowering (slices B/C/D/J): library symbols -> `DefineSprite`s
-//! (buttons in `xfl_button`, text in `xfl_text`), static spans -> placement transitions,
-//! shape-record dedup, multi-shape merges. Gated (`None`): other tweens, scripts, masks.
+//! XFL symbol-instance lowering: library symbols -> `DefineSprite`s (buttons in
+//! `xfl_button`, text in `xfl_text`), spans -> transitions, graphic loops baked
+//! (`xfl_graphic`). Gated (`None`): other tweens, scripts, masks.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_filters::element_filters;
@@ -31,6 +31,7 @@ pub struct Lowerer<'a> {
     pub(crate) static_fonts:
         HashMap<crate::xfl_static_text::StaticFontKey, crate::xfl_static_text::EmbeddedFont>,
     pub(crate) sprite_ids: HashMap<String, u16>,
+    pub(crate) graphic_variants: HashMap<(String, u32), u16>,
     pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
     pub(crate) jpeg_ids: HashMap<(u16, u16, Vec<u8>, Vec<u8>), u16>,
     /// Per-item bitmap encoding choice by item name/href; absent keys default lossless.
@@ -91,60 +92,6 @@ impl<'a> Lowerer<'a> {
         shape.id = id;
         self.shape_ids.insert(payload, id);
         self.defs.push(swf::Tag::DefineShape(Box::new(shape)));
-        Some(id)
-    }
-
-    /// Lower (or fetch deduped) the sprite for one symbol.
-    pub fn symbol_sprite(&mut self, symbol: &'a SymbolItem) -> Option<u16> {
-        self.symbol_sprite_at(symbol, 0)
-    }
-
-    /// `symbol_sprite` with the current instance-nesting depth: cycles
-    /// gate via `in_progress`; distinct-symbol chains cap here.
-    pub(crate) fn symbol_sprite_at(
-        &mut self,
-        symbol: &'a SymbolItem,
-        nesting: usize,
-    ) -> Option<u16> {
-        if nesting > MAX_NESTING_DEPTH {
-            return None;
-        }
-        let name = symbol.name.as_deref()?;
-        if let Some(id) = self.sprite_ids.get(name) {
-            return Some(*id);
-        }
-        if symbol.symbol_type == SymbolType::Component {
-            return None;
-        }
-        let scale_grid = crate::xfl_scale_grid::authored_scale_grid(symbol)?;
-        if symbol.symbol_type == SymbolType::Button {
-            return self.button_char_at(symbol, nesting, scale_grid);
-        }
-        let timeline = symbol.timeline.as_ref()?;
-        // Script handling decided before lowering (scriptless
-        // proceeds; tweened/scripted gate via the seam below).
-        let pending_class = match self.prepare_timeline_class(name, timeline) {
-            crate::xfl_scripts::TimelinePrep::Scriptless => None,
-            crate::xfl_scripts::TimelinePrep::Ready(class_name, abc) => Some((class_name, abc)),
-            crate::xfl_scripts::TimelinePrep::Gated => return None,
-        };
-        if !self.in_progress.insert(name.to_string()) {
-            return None;
-        }
-        let allow_scripts = pending_class.is_some();
-        let (tags, num_frames) = self.timeline_tags(timeline, nesting, allow_scripts)?;
-        self.in_progress.remove(name);
-        let id = self.alloc()?;
-        self.sprite_ids.insert(name.to_string(), id);
-        self.defs.push(swf::Tag::DefineSprite(swf::Sprite {
-            id,
-            num_frames,
-            tags,
-        }));
-        self.emit_symbol_scale_grid(scale_grid, id);
-        if let Some((class_name, abc)) = pending_class {
-            self.record_timeline_class(class_name, id, abc);
-        }
         Some(id)
     }
 
@@ -217,6 +164,7 @@ impl<'a> Lowerer<'a> {
                         element,
                         self.frame_rate,
                     )?;
+                    let span_tweened = !matches!(frame.tween_type.as_deref(), None | Some("none"));
                     self.place_element(
                         placed,
                         &Matrix2d::default(),
@@ -226,6 +174,9 @@ impl<'a> Lowerer<'a> {
                         &mut frame_shapes,
                         merge_ok,
                         nesting,
+                        frame.index,
+                        f,
+                        span_tweened,
                     )?;
                 }
             }
@@ -261,6 +212,9 @@ impl<'a> Lowerer<'a> {
         frame_shapes: &mut Vec<FrameShape>,
         merge_ok: bool,
         nesting: usize,
+        span_start: usize,
+        parent_frame: usize,
+        span_tweened: bool,
     ) -> Option<()> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
@@ -277,12 +231,13 @@ impl<'a> Lowerer<'a> {
             crate::xfl_blend::AuthoredCache::Absent => None,
             crate::xfl_blend::AuthoredCache::Cached => Some(true),
         };
-        // Group blend/cache + graphic loop attrs gate (no placement
-        // field encodes them; absent loop = default, honored).
+        // Group blend/cache gates (no placement field encodes
+        // them); unevidenced graphic loop specs gate.
+        let graphic_loop = crate::xfl_blend::authored_graphic_loop(element);
         if (element.kind == ElementKind::Group
             && (blend_mode.is_some() || is_bitmap_cached.is_some()))
             || (element.kind == ElementKind::SymbolInstance
-                && crate::xfl_blend::graphic_loop_gated(element))
+                && graphic_loop == crate::xfl_blend::AuthoredGraphicLoop::Gated)
         {
             return None;
         }
@@ -307,6 +262,9 @@ impl<'a> Lowerer<'a> {
                     frame_shapes,
                     merge_ok,
                     nesting + 1,
+                    span_start,
+                    parent_frame,
+                    span_tweened,
                 )?;
             }
             return Some(());
@@ -347,7 +305,25 @@ impl<'a> Lowerer<'a> {
                 }
                 let reference = element.library_item_ref.as_deref()?;
                 let symbol = *self.symbols.get(reference)?;
-                let character = self.symbol_sprite_at(symbol, nesting + 1)?;
+                // Graphic loop baking needs a graphic symbol
+                // outside tween spans (interaction unevidenced).
+                if graphic_loop.is_bake()
+                    && (span_tweened || symbol.symbol_type != SymbolType::Graphic)
+                {
+                    return None;
+                }
+                let sprite_id = self.symbol_sprite_at(symbol, nesting + 1)?;
+                let character = if graphic_loop.is_bake() {
+                    self.graphic_variant_char(
+                        symbol,
+                        sprite_id,
+                        graphic_loop,
+                        span_start,
+                        parent_frame,
+                    )?
+                } else {
+                    sprite_id
+                };
                 let own = element.matrix.unwrap_or_default();
                 let color_transform = element.color.as_ref().and_then(cxform);
                 active.insert(

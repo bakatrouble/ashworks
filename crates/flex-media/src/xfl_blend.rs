@@ -64,27 +64,68 @@ pub(crate) fn authored_cache_as_bitmap(element: &TimelineElement) -> AuthoredCac
     }
 }
 
-/// Graphic loop playback authored on an element gates when
-/// it would change what the placement shows: no placement
-/// field encodes per-instance sync (loop/play-once/single
-/// frame + first-frame offset), and no publish oracle on
-/// this box pins a baking strategy, so non-default values
-/// gate loudly. Authored attrs are `loop` (schema default
-/// "loop") / legacy `loopType`, plus `firstFrame`
-/// (nonNegativeInteger, default 0); explicit defaults
-/// (`loop="loop"`, `firstFrame="0"`) lower as plain
-/// placements. Malformed firstFrame gates.
-pub(crate) fn graphic_loop_gated(element: &TimelineElement) -> bool {
-    if let Some(raw) = element.raw_attrs.get("firstFrame") {
-        match raw.trim().parse::<u32>() {
-            Ok(0) => {}
-            _ => return true,
-        }
+/// Graphic loop playback authored on an instance
+/// (`loop` schema default "loop" / legacy `loopType` /
+/// `loopMode`, plus `firstFrame` 0-based frame index,
+/// default 0). Only the schema-pinned modes bake
+/// (`xfl_graphic`); reverse modes and `lastFrame` range
+/// attrs (newer authoring than the pinned schema) and
+/// malformed/unknown values gate. `loop`+`firstFrame=0`
+/// is `Plain` (sprite playback from placement coincides
+/// with loop sync; byte-identical to the landed path).
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum AuthoredGraphicLoop {
+    Plain,
+    Loop { first: u32 },
+    PlayOnce { first: u32 },
+    SingleFrame { first: u32 },
+    Gated,
+}
+
+impl AuthoredGraphicLoop {
+    #[must_use]
+    pub(crate) fn is_bake(self) -> bool {
+        !matches!(self, Self::Plain | Self::Gated)
     }
+}
+
+pub(crate) fn authored_graphic_loop(element: &TimelineElement) -> AuthoredGraphicLoop {
+    use AuthoredGraphicLoop as G;
+    if element
+        .raw_attrs
+        .get("lastFrame")
+        .is_some_and(|v| !v.is_empty())
+    {
+        return G::Gated;
+    }
+    let first = match element.raw_attrs.get("firstFrame") {
+        None => 0,
+        Some(raw) => match raw.trim().parse::<u32>() {
+            Ok(v) => v,
+            Err(_) => return G::Gated,
+        },
+    };
     let mode = element
         .raw_attrs
         .get("loopType")
         .or_else(|| element.raw_attrs.get("loop"))
         .or_else(|| element.raw_attrs.get("loopMode"));
-    !matches!(mode.map(String::as_str), None | Some("loop"))
+    match mode.map(String::as_str) {
+        None | Some("loop") => {
+            if first == 0 {
+                G::Plain
+            } else {
+                G::Loop { first }
+            }
+        }
+        Some("play once") => G::PlayOnce { first },
+        Some("single frame") => G::SingleFrame { first },
+        Some(_) => G::Gated,
+    }
+}
+
+/// Button-route gate: any non-plain graphic loop spec
+/// gates (buttons have no baking path).
+pub(crate) fn graphic_loop_gated(element: &TimelineElement) -> bool {
+    !matches!(authored_graphic_loop(element), AuthoredGraphicLoop::Plain)
 }

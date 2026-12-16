@@ -96,23 +96,17 @@ fn cache_as_bitmap_false_places_po2_without_flag() {
 }
 
 #[test]
-fn cache_as_bitmap_unknown_value_and_graphic_loop_attrs_gate() {
+fn cache_as_bitmap_unknown_value_and_unevidenced_loop_attrs_gate() {
     // Unknown cacheAsBitmap spelling gates (never silently
-    // ignored). Authored graphic loop modes gate: PlaceObject
-    // has no playback-offset field and the shared per-symbol
-    // sprite cannot encode per-instance loop/play-once/
-    // single-frame (recorded gap). Note the authored attr is
-    // `loop`/`loopType` (JPEXS schema + Phoenix parser), not
-    // the `loopMode` spelling the original gate checked.
+    // ignored). Unevidenced graphic loop forms gate:
+    // unknown/reverse modes, malformed or out-of-range
+    // firstFrame (Inner has 1 frame). Evidenced modes
+    // (loop/play once/single frame) bake — see xfl_graphic.
     for (key, value) in [
         ("cacheAsBitmap", "bogus"),
-        ("loopMode", "play once"),
-        ("loopMode", "single frame"),
-        ("loop", "play once"),
-        ("loop", "single frame"),
         ("loop", "ping pong"),
+        ("loop", "reverse loop"),
         ("loop", "banana"),
-        ("loopType", "play once"),
         ("firstFrame", "5"),
         ("firstFrame", "banana"),
         ("firstFrame", "-1"),

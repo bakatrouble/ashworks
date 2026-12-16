@@ -43,6 +43,7 @@ pub use xfl_publish::{
 pub(crate) mod xfl_font_embed;
 #[path = "xfl_font_ranges.generated.rs"]
 pub(crate) mod xfl_font_ranges;
+pub(crate) mod xfl_graphic;
 pub(crate) mod xfl_motion_object;
 pub mod xfl_registration;
 pub(crate) mod xfl_scripts;
@@ -52,6 +53,7 @@ pub(crate) mod xfl_static_layout;
 pub(crate) mod xfl_static_text;
 pub(crate) mod xfl_stream;
 pub(crate) mod xfl_stream_loop;
+pub(crate) mod xfl_symbol_sprite;
 pub mod xfl_text;
 pub(crate) mod xfl_tween;
 pub mod zlib;
