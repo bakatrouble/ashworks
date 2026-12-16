@@ -9,8 +9,12 @@ license.workspace = true
 name = "flex_mxml"
 path = "src/lib.rs"
 
+[dev-dependencies]
+roxmltree = { workspace = true }
+
 [dependencies]
 flex-css = { workspace = true }
+genco-xml = { workspace = true }
 quick-xml = { workspace = true }
 thiserror = { workspace = true }
 

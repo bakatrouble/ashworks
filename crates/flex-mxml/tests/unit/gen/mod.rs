@@ -50,6 +50,7 @@ mod watcher_repeater;
 mod watcher_root_events;
 mod watcher_suppressed;
 mod watcher_xml;
+pub mod xml_genco;
 use self::label_model::LabelModel;
 use flex_mxml::r#gen::{GenError, LineMapping};
 use flex_mxml::{GenOptions, generate, parse};
