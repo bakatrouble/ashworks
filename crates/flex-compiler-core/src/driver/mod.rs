@@ -1,10 +1,13 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
+mod batch1;
 mod batch2;
 mod batch2_parallel;
+mod batch2_twophase;
 mod bundles;
 mod cache_hook;
 mod generate_parallel;
+mod generated;
 pub mod next_source;
 mod parse1_parallel;
 mod preprocess_parallel;
@@ -14,7 +17,7 @@ mod unit_setup;
 
 use crate::{
     Benchmark, CompilationUnit, CompileConfig, CompileError, PreCompileExtension, PreCompileInputs,
-    PreLink, Source, Stage, SubCompiler, SymbolTable, Workflow,
+    PreLink, Source, Stage, SubCompiler, SymbolTable,
 };
 
 /// Repetition caps (`CompilerAPI.java:1591`, `:1628`).
@@ -217,10 +220,12 @@ impl<'a> Driver<'a> {
         Ok(LinkInput { units })
     }
 
-    /// `batch1` when conservative, else `batch2`.
+    /// `batch1` when conservative, else `batch2`. Owned vecs:
+    /// batches append generated sources mid-loop
+    /// (`addGeneratedSources`, `CompilerAPI.java:279-558`).
     fn batch(
         &mut self,
-        sources: &mut [Source],
+        sources: &mut Vec<Source>,
         units: &mut Vec<CompilationUnit>,
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
@@ -241,72 +246,6 @@ impl<'a> Driver<'a> {
         } else {
             self.batch2(sources, units, symbols, pre_link)
         }
-    }
-
-    /// `batch1` (`-conservative`): stage barriers over all sources.
-    fn batch1(
-        &mut self,
-        sources: &[Source],
-        units: &mut [CompilationUnit],
-        symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
-    ) -> Result<(), CompileError> {
-        for stage in Workflow::ORDER {
-            // Phase-error breaks (`CompilerAPI.java:252-386`): a phase
-            // completes for every source in the window (helpers record
-            // per-item errors instead of aborting), then the loop
-            // breaks before later phases and the resolve interleave.
-            let phase_start = self.errors.len();
-            // Slice 2/3a/4/5 barriers parallelize in batch1 (`*_parallel`).
-            // Parse-cache on: parse barriers stay serial so the
-            // per-unit gate in `run_stage` sees every unit.
-            if stage == Stage::Parse1 && self.config.jobs > 1 && self.cache.is_none() {
-                self.batch1_parse1(sources, units, symbols, pre_link)?;
-            } else if stage == Stage::Preprocess && self.config.jobs > 1 {
-                self.batch1_preprocess(sources, units, symbols, pre_link)?;
-            } else if stage_parallel::is_parallel_stage(stage)
-                && self.config.jobs > 1
-                && self.cache.is_none()
-            {
-                self.batch1_stage(stage, sources, units, symbols, pre_link)?;
-            } else {
-                for s in sources {
-                    let idx = unit_setup::unit_idx(units, &s.name);
-                    // Workflow-bit guard (as in Java's stage functions): re-batch
-                    // after PreLink / extra-source passes is a no-op for done units.
-                    if units[idx].workflow.has(stage) {
-                        continue;
-                    }
-                    if let Err(e) = self.run_stage(stage, s, units, idx, symbols, pre_link) {
-                        self.record_unwrapped_error(e);
-                        self.errored_units.insert(s.name.clone());
-                    }
-                }
-            }
-            // `if (!phase) break; if (tooManyErrors()...) break;` —
-            // checked between phases, never mid-phase.
-            if self.errors.len() > phase_start {
-                Self::mark_done(units);
-                return Err(self.errors[phase_start].clone());
-            }
-            if self.failed() {
-                Self::mark_done(units);
-                return Err(CompileError::TooManyErrors {
-                    count: unit_setup::error_count(&self.errors),
-                });
-            }
-            match stage {
-                Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                Stage::Analyze2 => {
-                    self.resolve_type(units, symbols);
-                    self.resolve_expressions(units, symbols);
-                }
-                _ => {}
-            }
-        }
-        Self::mark_done(units);
-        Ok(())
     }
 
     fn run_stage(

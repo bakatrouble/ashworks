@@ -11,10 +11,13 @@ use crate::{CompilationUnit, CompileError, Driver, PreLink, Source, Stage, Symbo
 
 impl Driver<'_> {
     /// `batch2` (default): dependency-driven target waves.
+    /// Generated sources drain after Parse1/Parse2/Analyze1/
+    /// Generate steps (`CompilerAPI.java:464,477,492,558`) and
+    /// join the next wave's target selection.
     pub(super) fn batch2(
         &mut self,
-        sources: &[Source],
-        units: &mut [CompilationUnit],
+        sources: &mut Vec<Source>,
+        units: &mut Vec<CompilationUnit>,
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
@@ -79,6 +82,14 @@ impl Driver<'_> {
                         self.batch2_run(next, &run, sources, units, symbols, pre_link)?
                     };
                     if handled {
+                        if matches!(
+                            next,
+                            Stage::Parse1 | Stage::Parse2 | Stage::Analyze1 | Stage::Generate
+                        ) {
+                            for &(si, _) in &run {
+                                self.add_generated_sources(sources, units, symbols, si..si + 1)?;
+                            }
+                        }
                         tpos = end;
                         continue;
                     }
@@ -97,6 +108,13 @@ impl Driver<'_> {
                         self.record_unwrapped_error(e);
                         self.errored_units.insert(s.name.clone());
                     }
+                }
+                if matches!(
+                    next,
+                    Stage::Parse1 | Stage::Parse2 | Stage::Analyze1 | Stage::Generate
+                ) {
+                    let si = targets[tpos];
+                    self.add_generated_sources(sources, units, symbols, si..si + 1)?;
                 }
                 tpos += 1;
             }

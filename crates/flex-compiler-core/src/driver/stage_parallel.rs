@@ -94,7 +94,8 @@ impl Driver<'_> {
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
         if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
-            return self.stage_serial(stage, &pending, sources, units, symbols, pre_link);
+            self.stage_serial(stage, &pending, sources, units, symbols, pre_link);
+            return Ok(());
         }
         let mut results: Vec<Option<Result<(), CompileError>>> =
             pending.iter().map(|_| None).collect();
@@ -177,7 +178,7 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
-    ) -> Result<(), CompileError> {
+    ) {
         // Phase completion (see `batch1_stage`): record and continue.
         for &(si, idx) in pending {
             if let Err(e) = self.run_stage(stage, &sources[si], units, idx, symbols, pre_link) {
@@ -185,6 +186,5 @@ impl Driver<'_> {
                 self.errored_units.insert(sources[si].name.clone());
             }
         }
-        Ok(())
     }
 }

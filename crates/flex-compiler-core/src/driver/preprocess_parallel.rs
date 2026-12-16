@@ -32,7 +32,7 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
-    ) -> Result<(), CompileError> {
+    ) {
         self.external_classes_cache.invalidate();
         let mut pending: Vec<(usize, usize)> = Vec::new();
         for (si, s) in sources.iter().enumerate() {
@@ -44,7 +44,8 @@ impl Driver<'_> {
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
         if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
-            return self.preprocess_serial(&pending, sources, units, symbols, pre_link);
+            self.preprocess_serial(&pending, sources, units, symbols, pre_link);
+            return;
         }
         let mut results: Vec<Option<Result<(), CompileError>>> =
             pending.iter().map(|_| None).collect();
@@ -100,7 +101,6 @@ impl Driver<'_> {
                 }
             }
         }
-        Ok(())
     }
 
     /// Serial `Preprocess` sweep over pre-filtered pending
@@ -112,7 +112,7 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
-    ) -> Result<(), CompileError> {
+    ) {
         // Phase completion (see `batch1_preprocess`): record and continue.
         for &(si, idx) in pending {
             if let Err(e) = self.run_stage(
@@ -127,6 +127,5 @@ impl Driver<'_> {
                 self.errored_units.insert(sources[si].name.clone());
             }
         }
-        Ok(())
     }
 }
