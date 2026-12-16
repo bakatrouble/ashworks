@@ -61,6 +61,7 @@ pub mod flow_checks;
 pub mod infer;
 pub mod inherit_conflict;
 pub mod inherit_match;
+pub mod inherit_override;
 pub mod inherit_provider;
 pub mod inherit_views;
 pub mod lint_warn;

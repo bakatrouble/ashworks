@@ -270,14 +270,40 @@ impl Resolver {
             if let Stmt::Function(f) = m
                 && let Some(name) = accessor_name(f)
             {
+                let name_span = f.name_span.unwrap_or(f.span);
+                // Accessor-pair span (`ConstantEvaluator.java:2709-2711`):
+                // getter result type / setter parameter type, else the
+                // signature position (`no_return_span`).
+                let pair_span = if f.is_getter {
+                    f.sig
+                        .return_type
+                        .as_ref()
+                        .map_or_else(|| f.sig.no_return_span.unwrap_or(name_span), |t| t.span)
+                } else if f.is_setter {
+                    f.sig
+                        .params
+                        .first()
+                        .and_then(|p| p.ty.as_ref())
+                        .map_or_else(|| f.sig.no_return_span.unwrap_or(name_span), |t| t.span)
+                } else {
+                    name_span
+                };
                 class_func_bindings.push(ClassFuncBinding {
                     is_ctor: name == c.name,
                     name,
-                    span: f.name_span.unwrap_or(f.span),
+                    span: name_span,
                     attrs: f.attrs.clone(),
                     is_getter: f.is_getter,
                     is_setter: f.is_setter,
                     is_static: f.attrs.iter().any(|a| a == "static"),
+                    index,
+                    param_types: super::inherit_provider::sig_param_types(&f.sig.params),
+                    value_type: f
+                        .sig
+                        .return_type
+                        .as_ref()
+                        .map(crate::ast::TypeExpression::qualified),
+                    pair_span,
                 });
             }
             self.bind_class_member(file, class_scope, m);

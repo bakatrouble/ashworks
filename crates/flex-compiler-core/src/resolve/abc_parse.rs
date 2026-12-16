@@ -284,6 +284,7 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
                     trait_namespaces(pool, trait_ref.name),
                     &trait_ref.kind,
                     is_static,
+                    trait_ref.is_final,
                     param_types,
                     value_type,
                     is_method_trait,
