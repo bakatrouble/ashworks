@@ -41,7 +41,7 @@ use resolve::resolve_path;
 
 /// Lexically absolutize `path` against `base` and normalize `.`/`..`
 /// components without touching the filesystem.
-fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
+pub(crate) fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
     let joined = if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -186,6 +186,22 @@ pub fn maybe_run_project(
         return None;
     }
     let cwd = std::env::current_dir().ok()?;
+    // Watch mode is single-target CLI only (slice 1): project mode —
+    // explicit `--project` or an auto-discovered `flex.toml` — is
+    // rejected before any project file is read or target compiled.
+    if parsed.is_watch_mode() {
+        let explicit = parsed.invocation.project.is_some();
+        let discovered = parsed.file_specs.is_empty()
+            && parsed.swc_rsl.include_resource_bundles.is_empty()
+            && discover(&cwd).is_some();
+        if explicit || discovered {
+            return Some(super::watch::reject(
+                stdout,
+                stderr,
+                "--watch may not be combined with --project",
+            ));
+        }
+    }
     // Auto-discovery only when no source file was given (and not the
     // targetless resource-module shape): explicit `--project` always
     // activates project mode.

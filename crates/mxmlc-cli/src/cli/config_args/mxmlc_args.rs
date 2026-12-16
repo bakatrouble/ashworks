@@ -131,4 +131,10 @@ impl MxmlcArgs {
     pub fn is_check_mode(&self) -> bool {
         self.diagnostics_extras.is_check_mode()
     }
+
+    /// Effective `--watch` mode (`--watch=false` is a normal compile).
+    #[must_use]
+    pub fn is_watch_mode(&self) -> bool {
+        self.diagnostics_extras.is_watch_mode()
+    }
 }

@@ -58,4 +58,7 @@ mod staging_paths;
 mod staging_pull;
 mod staging_source_properties;
 mod structdiag_cli;
+mod watch_compose;
+mod watch_harness;
+mod watch_mode;
 mod xfl_target;

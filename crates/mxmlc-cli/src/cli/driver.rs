@@ -276,6 +276,13 @@ fn run_after_parse(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
+    // Watch composition is a usage error: reject before any config
+    // load or compile, exactly like other command-line errors.
+    if parsed.is_watch_mode()
+        && let Err(code) = super::watch::validate_watch_composition(parsed, stdout, stderr)
+    {
+        return code;
+    }
     let (config, config_texts, config_paths, targets) =
         match load_driver_config(parsed, tokens, raw, stdout, stderr) {
             Ok(loaded) => loaded,
@@ -313,6 +320,19 @@ fn run_after_parse(
         let _ = writeln!(
             stderr,
             "Warning: 'compiler.fonts.flash-type' has been deprecated since 3.0. Please use 'compiler.fonts.advanced-anti-aliasing'."
+        );
+    }
+    // Watch mode: first compile identical to the branch below, then
+    // poll-and-rebuild (dump/multi-target were rejected above).
+    if parsed.is_watch_mode() {
+        return super::watch::run_watch_loop(
+            parsed,
+            &config,
+            &config_texts,
+            &config_paths,
+            tokens,
+            stdout,
+            stderr,
         );
     }
     if let Some(code) = super::dump_config::maybe_dump_config(parsed, &config, stdout, stderr) {

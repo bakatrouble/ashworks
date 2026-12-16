@@ -30,6 +30,7 @@ flex-linker = { workspace = true }
 flex-media = { workspace = true }
 flex-swc = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
+signal-hook = { workspace = true }
 swf = { workspace = true }
 toml = { workspace = true }
 
