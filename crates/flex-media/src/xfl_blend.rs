@@ -1,5 +1,5 @@
 //! XFL `blendMode` attribute → SWF blend mode (shared table for
-//! every PlaceObject placement route).
+//! PlaceObject placements and button records).
 
 use flex_xfl::TimelineElement;
 

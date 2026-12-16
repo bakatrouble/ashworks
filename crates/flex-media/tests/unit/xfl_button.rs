@@ -182,17 +182,124 @@ fn gated_symbol_shapes() {
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
 
+fn roundtripped_records(lowerer: &flex_media::Lowerer<'_>) -> Vec<swf::ButtonRecord> {
+    // Serialize the emitted DefineButton2 (rebuilt from its
+    // cloned records; swf::Tag is not Clone) and parse it back.
+    let (id, records) = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineButton2(button) => Some((button.id, button.records.clone())),
+            _ => None,
+        })
+        .expect("button tag");
+    let tag = swf::Tag::DefineButton2(Box::new(swf::Button {
+        id,
+        is_track_as_menu: false,
+        records,
+        actions: Vec::new(),
+    }));
+    let mut buf = Vec::new();
+    swf::write::write_tag(&tag, 10, &mut buf).expect("write tag");
+    let back = swf::read::Reader::new(&buf, 10)
+        .read_tag()
+        .expect("read tag");
+    let swf::Tag::DefineButton2(parsed) = back else {
+        panic!("expected DefineButton2, got {back:?}");
+    };
+    parsed.records
+}
+
+fn blended_shape(mode: &str) -> flex_xfl::TimelineElement {
+    let mut element = shape_element(rect_interior());
+    element
+        .raw_attrs
+        .insert("blendMode".to_string(), mode.to_string());
+    element
+}
+
 #[test]
-fn blended_button_element_gates() {
-    // Button records are DefineButton2 ButtonRecords, not
-    // PlaceObject placements: they do not share the PO3 route,
-    // so an authored blendMode gates the button (recorded gap;
-    // ButtonRecord.blend_mode exists but is not threaded).
-    let mut blended = shape_element(rect_interior());
-    blended
+fn blended_button_records_carry_per_record_blend() {
+    // Per-state authored blendMode emits per-record: Up=add,
+    // Over=multiply (reused for DOWN|HIT by the fill rule).
+    // Asserted on the Tag records and through a swf
+    // write/read roundtrip of the DefineButton2 encoding.
+    let button = button_symbol(
+        "BlendBtn",
+        vec![
+            frame_with(vec![blended_shape("add")], 0, None),
+            frame_with(vec![blended_shape("multiply")], 1, None),
+        ],
+    );
+    let symbols = vec![button];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let records = button_records(&lowerer);
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0].states, swf::ButtonState::UP);
+    assert_eq!(records[0].blend_mode, swf::BlendMode::Add);
+    assert_eq!(
+        records[1].states,
+        swf::ButtonState::OVER | swf::ButtonState::DOWN | swf::ButtonState::HIT_TEST
+    );
+    assert_eq!(records[1].blend_mode, swf::BlendMode::Multiply);
+    // Encoding roundtrip: writer sets HasBlendMode + byte when
+    // blend != Normal; reader returns the same modes.
+    let parsed = roundtripped_records(&lowerer);
+    assert_eq!(parsed.len(), 2);
+    assert_eq!(parsed[0].blend_mode, swf::BlendMode::Add);
+    assert_eq!(parsed[0].blend_mode as u8, 8u8);
+    assert_eq!(parsed[1].blend_mode, swf::BlendMode::Multiply);
+    assert_eq!(parsed[1].blend_mode as u8, 3u8);
+}
+
+#[test]
+fn unblended_and_normal_button_records_stay_normal() {
+    // Absent blendMode and authored "normal" both emit
+    // ButtonRecord.blend_mode == Normal (no blend byte).
+    let plain = button_symbol(
+        "PlainBtn",
+        vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+    );
+    let normal = button_symbol(
+        "NormalBtn",
+        vec![frame_with(vec![blended_shape("normal")], 0, None)],
+    );
+    let symbols = vec![plain, normal];
+    for symbol in &symbols {
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(symbol).is_some());
+        let records = button_records(&lowerer);
+        assert!(
+            records
+                .iter()
+                .all(|r| r.blend_mode == swf::BlendMode::Normal),
+            "unblended/normal records carry no blend"
+        );
+    }
+}
+
+#[test]
+fn button_blend_gated_values_and_group_blend_gate() {
+    // Values without a SWF byte (shared table) gate the button;
+    // a group-level blend gates (group has no record of its own).
+    for mode in ["colordodge", "auto", "bogus-mode"] {
+        let button = button_symbol(
+            "GateBtn",
+            vec![frame_with(vec![blended_shape(mode)], 0, None)],
+        );
+        let symbols = vec![button];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{mode}");
+    }
+    let mut grouped = shape_element(rect_interior());
+    grouped.kind = flex_xfl::ElementKind::Group;
+    grouped.shape = None;
+    grouped.members = vec![shape_element(rect_interior())];
+    grouped
         .raw_attrs
         .insert("blendMode".to_string(), "add".to_string());
-    let button = button_symbol("BlendBtn", vec![frame_with(vec![blended], 0, None)]);
+    let button = button_symbol("GroupBlendBtn", vec![frame_with(vec![grouped], 0, None)]);
     let symbols = vec![button];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
