@@ -60,6 +60,7 @@ mod optimizer_passes;
 mod optimizer_pool;
 mod optimizer_pool_more;
 mod optimizer_pool_resolved;
+mod optimizer_pure_pop;
 mod optimizer_ruffle;
 mod optimizer_stage4;
 mod optimizer_treesshake;

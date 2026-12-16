@@ -13,8 +13,8 @@
 //! range skips the whole pass for that body, so `newcatch` indices
 //! never move), operand-stack/scope depths at every surviving join,
 //! `debug` instructions on reachable code, and pool/method operands
-//! verbatim. Evaluation order and side effects of surviving
-//! instructions are untouched: no pass reorders, folds, or inverts.
+//! verbatim. Evaluation order/side effects of surviving instructions stay
+//! untouched (pure-pop deletes only provably effect-free reachable pairs).
 
 use std::collections::HashSet;
 
@@ -86,6 +86,7 @@ impl Default for MethodStats {
             jumps_threaded: 0,
             jumps_removed: 0,
             dead_removed: 0,
+            pure_pops_removed: 0,
             passes_skipped: 0,
             // Not `PassSelection::default()` (which is `ALL`): nothing
             // has run yet.
@@ -102,6 +103,8 @@ pub struct MethodStats {
     pub jumps_threaded: u32,
     pub jumps_removed: u32,
     pub dead_removed: u32,
+    /// Pure producer+`pop` pairs removed.
+    pub pure_pops_removed: u32,
     pub passes_skipped: u32,
     /// Passes that ran to completion at least once on this body.
     pub ran_passes: PassSelection,
@@ -112,7 +115,12 @@ pub struct MethodStats {
 impl MethodStats {
     #[must_use]
     pub fn any_change(&self) -> bool {
-        self.nops_removed + self.jumps_threaded + self.jumps_removed + self.dead_removed > 0
+        self.nops_removed
+            + self.jumps_threaded
+            + self.jumps_removed
+            + self.dead_removed
+            + self.pure_pops_removed
+            > 0
     }
 }
 
@@ -331,6 +339,21 @@ pub fn optimize_method_with(
                 stats.passes_skipped = stats.passes_skipped.saturating_add(1);
                 stats.skips.push(PassSkip {
                     pass: PASS_NOP_REMOVAL,
+                    reason,
+                });
+            }
+        }
+        if selection.contains(OptimizePass::PurePop) {
+            let pops = super::pure_pop::remove_pure_pops(pool, &cur)?;
+            stats.ran_passes = stats.ran_passes.with(OptimizePass::PurePop);
+            if pops.changed {
+                stats.pure_pops_removed = stats.pure_pops_removed.saturating_add(pops.removed / 2);
+                cur = pops.ir;
+                any = true;
+            } else if let Some(reason) = pops.skipped {
+                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
+                stats.skips.push(PassSkip {
+                    pass: super::pure_pop::PASS_PURE_POP,
                     reason,
                 });
             }

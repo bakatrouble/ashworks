@@ -115,6 +115,7 @@ impl Default for OptimizeStats {
             jumps_threaded: 0,
             jumps_removed: 0,
             dead_removed: 0,
+            pure_pops_removed: 0,
             classes_removed: 0,
             methods_removed: 0,
             pool_entries_removed: 0,
@@ -139,6 +140,9 @@ pub struct OptimizeStats {
     pub jumps_threaded: u32,
     pub jumps_removed: u32,
     pub dead_removed: u32,
+    /// Pure producer + `pop` pairs removed by pure-pop elimination
+    /// (verified/emitted bodies only; two instructions per pair).
+    pub pure_pops_removed: u32,
     /// Classes removed by tree shaking (stage 5; verified/emitted only).
     pub classes_removed: u32,
     /// Methods removed by the tree-shaking cascade (stage 5).
@@ -174,6 +178,7 @@ impl OptimizeStats {
             + self.jumps_threaded
             + self.jumps_removed
             + self.dead_removed
+            + self.pure_pops_removed
             + self.classes_removed
             + self.pool_entries_removed
             > 0
@@ -216,6 +221,10 @@ pub struct OptimizeReport {
     pub jumps_removed: u32,
     /// Unreachable instructions removed.
     pub dead_removed: u32,
+    /// Pure producer + `pop` pairs removed by pure-pop elimination
+    /// (only counted when the transformed body verified and was
+    /// emitted). Always `0` when the pass was not selected.
+    pub pure_pops_removed: u32,
     /// Classes removed by tree shaking (stage 5; only counted when
     /// the shaken file verified and was emitted). Always `0` on the
     /// `OptimizeConfig` path (no closed-world roots there).
@@ -266,11 +275,13 @@ impl OptimizeReport {
         const D: &str = super::passes::PASS_DEAD_CODE;
         const T: &str = super::passes::PASS_TREE_SHAKING;
         const P: &str = super::passes::PASS_POOL_CLEANUP;
+        const PP: &str = super::pure_pop::PASS_PURE_POP;
         let bits = u8::from(self.nops_removed > 0)
             | u8::from(self.jumps_threaded > 0 || self.jumps_removed > 0) << 1
             | u8::from(self.dead_removed > 0) << 2
             | u8::from(self.classes_removed > 0) << 3
-            | u8::from(self.pool_entries_removed > 0) << 4;
+            | u8::from(self.pool_entries_removed > 0) << 4
+            | u8::from(self.pure_pops_removed > 0) << 5;
         match bits {
             0 => &[],
             1 => &[N],
@@ -303,7 +314,39 @@ impl OptimizeReport {
             28 => &[D, T, P],
             29 => &[N, D, T, P],
             30 => &[J, D, T, P],
-            _ => &[N, J, D, T, P],
+            31 => &[N, J, D, T, P],
+            32 => &[PP],
+            33 => &[N, PP],
+            34 => &[J, PP],
+            35 => &[N, J, PP],
+            36 => &[D, PP],
+            37 => &[N, D, PP],
+            38 => &[J, D, PP],
+            39 => &[N, J, D, PP],
+            40 => &[PP, T],
+            41 => &[N, PP, T],
+            42 => &[J, PP, T],
+            43 => &[N, J, PP, T],
+            44 => &[D, PP, T],
+            45 => &[N, D, PP, T],
+            46 => &[J, D, PP, T],
+            47 => &[N, J, D, PP, T],
+            48 => &[PP, P],
+            49 => &[N, PP, P],
+            50 => &[J, PP, P],
+            51 => &[N, J, PP, P],
+            52 => &[D, PP, P],
+            53 => &[N, D, PP, P],
+            54 => &[J, D, PP, P],
+            55 => &[N, J, D, PP, P],
+            56 => &[PP, T, P],
+            57 => &[N, PP, T, P],
+            58 => &[J, PP, T, P],
+            59 => &[N, J, PP, T, P],
+            60 => &[D, PP, T, P],
+            61 => &[N, D, PP, T, P],
+            62 => &[J, D, PP, T, P],
+            63..=255 => &[N, J, D, PP, T, P],
         }
     }
 }

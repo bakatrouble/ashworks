@@ -3,17 +3,11 @@
 //! emit+verify fallback, then canonical encode.
 //!
 //! Slice 17 parallelizes the body loop at `jobs > 1` (the slice-15
-//! merge-remap pattern): after decode, each body's outcome —
-//! pass fixpoint, candidate emit+verify, original-IR fallback
-//! emit, and its stats delta — is a pure function of the shared
-//! read-only pool/model, so bodies precompute concurrently on
-//! the merge pool cache and are replayed strictly in body order
-//! (stats aggregation, distinct-skip order/cap, and the first
-//! fatal fallback error all replay exactly as serial). The
-//! serial loop below is the pre-slice-17 code verbatim and is
-//! the `jobs <= 1` (and pool-unavailable) path. Slice 19 adds
-//! the pool-cleanup per-body helpers (IR remap, identity
-//! re-emit) at the bottom, same pattern.
+//! pattern): each body's outcome is a pure function of the shared
+//! pool/model, precomputed concurrently and replayed in body order
+//! (aggregation, skip order/cap, first fatal error exactly as serial).
+//! The serial loop is the pre-slice-17 path (`jobs <= 1`); slice 19
+//! adds the pool-cleanup per-body helpers at the bottom, same pattern.
 
 use crate::constant_pool::ConstantPool;
 use crate::structured::{Abc, encode_abc};
@@ -44,6 +38,7 @@ struct BodyOutcome {
     jumps_threaded: u32,
     jumps_removed: u32,
     dead_removed: u32,
+    pure_pops_removed: u32,
     skipped_bodies: u32,
     rejected: Option<String>,
 }
@@ -80,6 +75,11 @@ fn pipeline_body(
                 },
                 jumps_removed: if transformed { mstats.jumps_removed } else { 0 },
                 dead_removed: if transformed { mstats.dead_removed } else { 0 },
+                pure_pops_removed: if transformed {
+                    mstats.pure_pops_removed
+                } else {
+                    0
+                },
                 skipped_bodies: u32::from(!transformed),
                 rejected,
             }
@@ -93,6 +93,7 @@ fn pipeline_body(
             jumps_threaded: 0,
             jumps_removed: 0,
             dead_removed: 0,
+            pure_pops_removed: 0,
             skipped_bodies: u32::from(mstats.passes_skipped > 0),
             rejected: None,
         },
@@ -105,6 +106,7 @@ fn pipeline_body(
             jumps_threaded: 0,
             jumps_removed: 0,
             dead_removed: 0,
+            pure_pops_removed: 0,
             skipped_bodies: 1,
             rejected: Some(error.to_string()),
         },
@@ -146,6 +148,9 @@ fn run_pipeline_parallel(
             stats.jumps_threaded = stats.jumps_threaded.saturating_add(outcome.jumps_threaded);
             stats.jumps_removed = stats.jumps_removed.saturating_add(outcome.jumps_removed);
             stats.dead_removed = stats.dead_removed.saturating_add(outcome.dead_removed);
+            stats.pure_pops_removed = stats
+                .pure_pops_removed
+                .saturating_add(outcome.pure_pops_removed);
         }
         stats.skipped_bodies = stats.skipped_bodies.saturating_add(outcome.skipped_bodies);
         if let Some(reason) = outcome.rejected {
@@ -224,6 +229,9 @@ fn run_pipeline_serial(
                                 stats.jumps_removed.saturating_add(mstats.jumps_removed);
                             stats.dead_removed =
                                 stats.dead_removed.saturating_add(mstats.dead_removed);
+                            stats.pure_pops_removed = stats
+                                .pure_pops_removed
+                                .saturating_add(mstats.pure_pops_removed);
                             emitted = Some(e);
                         }
                         Err(error) => {

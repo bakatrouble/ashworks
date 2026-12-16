@@ -289,6 +289,23 @@ fn pool_cleanup_selection_runs_and_verifies() {
     assert_all_verify(&bytes.expect("pool swf"));
 }
 
+/// Pure-pop: `-optimizer.passes=pure-pop` parses and runs on a
+/// real compile (no unavailable warning, output verifies). The
+/// pass firing itself is proven at the abc level
+/// (`optimizer_pure_pop`); this pins the CLI name acceptance.
+#[test]
+fn pure_pop_selection_runs_and_verifies() {
+    let dir = scratch("purepop-cli");
+    std::fs::write(dir.join("Top.as"), TOP_SRC).expect("write Top.as");
+    let (code, _, err, bytes) = compile(&dir, &["-optimizer.passes=pure-pop"], "purepop.swf");
+    assert_eq!(code, 0, "stderr was: {err}");
+    assert!(
+        !err.contains("unavailable"),
+        "pure-pop must run clean on this compile: {err}"
+    );
+    assert_all_verify(&bytes.expect("pure-pop swf"));
+}
+
 /// Link-level: dead-code removal orphans the dead `trace` string;
 /// pool cleanup selected after it removes that entry (report
 /// counts only verified/emitted removals).

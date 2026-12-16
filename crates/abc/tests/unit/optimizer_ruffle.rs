@@ -274,3 +274,54 @@ fn ruffle_differential_pool_cleanup() {
     assert_eq!(off_traces, expected, "unoptimized doc traces");
     assert_eq!(on_traces, off_traces, "pool-cleaned doc traces must match");
 }
+
+const PUREPOP_SRC: &str = "package {\n\
+import flash.display.Sprite;\n\
+public class Doc4 extends Sprite {\n\
+public function Doc4() {\n\
+trace(\"start\");\n\
+42;\n\
+\"deadstring\";\n\
+7;\n\
+var s:int = 0;\n\
+for (var i:int = 0; i < 3; i++) { s += i; }\n\
+trace(s);\n\
+trace(\"end\");\n\
+}\n\
+}\n\
+}\n";
+
+/// Pure-pop: the emitter lowers the literal expression statements
+/// (`42;`, `"deadstring";`, `7;`) to reachable `push*; pop` pairs;
+/// explicit-only pure-pop removal must fire and observable traces
+/// must be identical. Same gate/oracle as the other differentials.
+#[test]
+fn ruffle_differential_pure_pop() {
+    if std::env::var("FLEXSDK_RUFFLE_ORACLE").as_deref() != Ok("1") {
+        eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
+        return;
+    }
+    let bin = ruffle_bin();
+    if !bin.is_file() {
+        eprintln!(
+            "skipping Ruffle differential (no binary at {})",
+            bin.display()
+        );
+        return;
+    }
+    let off = emit_no_omit(PUREPOP_SRC);
+    let sel = abc::PassSelection::only(abc::OptimizePass::PurePop);
+    let (on, stats) = optimize_abc_with(&off, sel).expect("pure-pop optimize");
+    assert!(
+        stats.pure_pops_removed > 0,
+        "expected pure-pop pairs removed: {stats:?}"
+    );
+    assert_eq!(stats.dead_removed, 0, "pure-pop only: {stats:?}");
+    let verified = abc::verify_abc(&on).expect("decodes");
+    assert!(verified.is_ok(), "failures: {:?}", verified.failures);
+    let expected = vec!["start".to_string(), "3".into(), "end".into()];
+    let off_traces = run_ruffle(&wrap_swf(&off, "Doc4"), "purepop-off");
+    let on_traces = run_ruffle(&wrap_swf(&on, "Doc4"), "purepop-on");
+    assert_eq!(off_traces, expected, "unoptimized traces");
+    assert_eq!(on_traces, off_traces, "pure-pop traces must match");
+}

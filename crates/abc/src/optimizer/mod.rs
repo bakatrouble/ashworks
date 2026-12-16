@@ -52,6 +52,17 @@
 //! actually emitted. The default stays off (`from_mxmlc_flag` still
 //! forces `enabled: false`) and compiler behavior is unchanged.
 //!
+//! ## Pure-pop elimination (explicit opt-in per-body pass)
+//!
+//! `docs/workflow/optimizer-passes.md` § Pure-pop elimination
+//! documents the first reachable dead-expression step
+//! ([`pure_pop::remove_pure_pops`]): a closed-list effect-free
+//! producer (constant push / local load) immediately followed by
+//! `pop` in the same reachable block is removed with full frames
+//! rebuild. Selectable by name (`pure-pop`) only — never in
+//! `PassSelection::ALL` — counted in
+//! [`OptimizeReport::pure_pops_removed`].
+//!
 //! ## Stage 4 integration (opt-in reporting + pass selection)
 //!
 //! `docs/workflow/optimizer-stage4.md` documents the explicit
@@ -106,6 +117,7 @@ pub(crate) mod pipeline;
 pub mod pool;
 pub mod pool_apply;
 pub mod pool_live;
+pub mod pure_pop;
 pub mod reach;
 pub(crate) mod reach_delta;
 pub(crate) mod reach_names;
@@ -306,6 +318,7 @@ impl OptimizeConfig {
             jumps_threaded: 0,
             jumps_removed: 0,
             dead_removed: 0,
+            pure_pops_removed: 0,
             classes_removed: 0,
             methods_removed: 0,
             pool_entries_removed: 0,
@@ -351,6 +364,7 @@ impl OptimizeConfig {
         report.jumps_threaded = stats.jumps_threaded;
         report.jumps_removed = stats.jumps_removed;
         report.dead_removed = stats.dead_removed;
+        report.pure_pops_removed = stats.pure_pops_removed;
         report.classes_removed = stats.classes_removed;
         report.methods_removed = stats.methods_removed;
         report.pool_entries_removed = stats.pool_entries_removed;
