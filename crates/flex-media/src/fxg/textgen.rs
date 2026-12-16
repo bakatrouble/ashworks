@@ -279,7 +279,14 @@ fn content_children(node: &TextTree, is_text_root: bool) -> Option<Vec<TextChild
             .iter()
             .filter(|c| match c {
                 TextChild::Text(_) => !is_text_root,
-                TextChild::Elem(e) => !is_property_name(&e.name),
+                // `<filters>` on the text root is a
+                // `GraphicContentNode` property delegate
+                // (`FilterNode` children land on `node.filters`,
+                // `GraphicContentNode.java:159-165`), not TLF
+                // content; nested ones stay content-gated.
+                TextChild::Elem(e) => {
+                    !(is_property_name(&e.name) || (is_text_root && e.name == "filters"))
+                }
             })
             .cloned()
             .collect(),

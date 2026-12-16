@@ -23,6 +23,7 @@ mod fxg_mask_leaves;
 mod fxg_private;
 mod fxg_probe;
 mod fxg_text;
+mod fxg_text_filters;
 mod fxg_text_img;
 mod fxg_text_ws;
 mod fxg_values;

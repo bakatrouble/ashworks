@@ -324,6 +324,13 @@ pub(super) fn emit_node(
             // Text lowers through a generated AS3 wrapper; the SWF
             // keeps an empty sprite placed by the Flex text context
             // (parent transform only, no blend, explicit CXForm).
+            // Filters ride the placement (unless hoisted by a
+            // masked ancestor group).
+            let filters = if cx.suppress_filters {
+                None
+            } else {
+                leaf_filters(node, &mut cx.gates)
+            };
             let index = cx.groups.len();
             cx.groups.push(FxgGroup::default());
             cx.order.push(FxgPiece::Group(index));
@@ -331,6 +338,7 @@ pub(super) fn emit_node(
                 FxgTarget::Group(index),
                 parent,
                 explicit_color_transform(node),
+                filters,
             );
         }
         "filters" => {
