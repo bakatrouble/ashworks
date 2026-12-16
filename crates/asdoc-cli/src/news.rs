@@ -277,6 +277,37 @@ fn classify_new_callee(
     }
 }
 
+/// `kWarning_BadArrayCast` / `kWarning_BadDateCast`: a non-`new`
+/// call whose resolved callee leaf is `Array` or `Date`
+/// (`LintEvaluator.java:317-326`). The reference keys on
+/// `node.ref.name` only — shadowing locals, parameters, fields
+/// and members all warn (probed); the warning position is the
+/// call node position, i.e. the callee leaf. Parenthesized or
+/// computed callees do not warn (their ref does not resolve to
+/// the builtin name; probed). Other call warnings (`XML`,
+/// `Boolean()`, `Number("")`) are default-disabled in the
+/// reference config (`CompilerConfiguration.java:2344,2575,
+/// 2595,2995,3079`), so only these two are emitted.
+pub(crate) fn cast_call_warning(src: &str, callee: &Expr, surface: &mut Surface) {
+    let (name, offset) = match &callee.kind {
+        ExprKind::Ident(name) => (name.as_str(), callee.span.offset),
+        ExprKind::Member { selector, .. } => match &selector.kind {
+            SelectorKind::Name(name) => (
+                name.as_str(),
+                crate::chain::name_offset(src, selector, name),
+            ),
+            _ => return,
+        },
+        _ => return,
+    };
+    let msg = match name {
+        "Array" => crate::lint::BAD_ARRAY_CAST_MSG,
+        "Date" => crate::lint::BAD_DATE_CAST_MSG,
+        _ => return,
+    };
+    surface.warnings.push((offset, msg.to_string()));
+}
+
 fn is_ident(text: &str) -> bool {
     !text.is_empty()
         && text
@@ -302,7 +333,15 @@ fn walk_call(
     scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
+    // A bare `trace(…)` call is replaced by a positionless
+    // empty statement under the default `omitTrace`
+    // (`NodeFactory.java:274-283`), so its arguments are
+    // never evaluated (no diagnostics/warnings inside).
+    if crate::javapos::is_bare_trace(callee) {
+        return;
+    }
     crate::negarg::neg_uint_call(pkg, imports, callee, args, ctx, scope, surface);
+    cast_call_warning(src, callee, surface);
     match &callee.kind {
         ExprKind::Ident(name) => {
             root_ref(
