@@ -77,9 +77,59 @@ pub(super) fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
     units[idx].placeholders = holders;
 }
 
-/// Cross-unit class table for one unit (every unit's census merged).
-pub(super) fn fill_external_classes(units: &mut [CompilationUnit], idx: usize) {
-    units[idx].external_classes = std::sync::Arc::new(merged_external_classes(units));
+/// Cross-unit class table for the serial `generate` path (slice
+/// 15): mirrors the parallel replay's shared `Arc` (slice 13)
+/// while keeping exact input equality. The table is reused across
+/// consecutive serial `generate` entries only while the cached
+/// table's input censuses still match; it rebuilds when the last
+/// generated unit's census changed (restore/record/generate), when
+/// the unit list length moved, or after any non-generate stage /
+/// parallel hook (explicit `invalidate`). This also lets the
+/// generate key's sorted-external memo hit the same `Arc` for
+/// every unit instead of rebuilding a fresh table + sort per unit.
+#[derive(Debug, Default)]
+pub(super) struct ExternalClassCache {
+    table: Option<(usize, std::sync::Arc<abc::emitter::ExternalClasses>)>,
+    /// `(unit_idx, census at the unit's generate entry)` for the
+    /// last serial `generate` fill; validated before the next reuse.
+    last: Option<(usize, Vec<abc::emitter::ClassCensus>)>,
+}
+
+impl ExternalClassCache {
+    /// Drop the cached table and provenance (stage/batch/hook
+    /// boundaries where units or censuses may change).
+    pub(super) fn invalidate(&mut self) {
+        self.table = None;
+        self.last = None;
+    }
+
+    /// Assign `units[idx].external_classes` the exact merged table
+    /// of every unit's current census, reusing the previous shared
+    /// `Arc` when no input changed.
+    pub(super) fn fill(&mut self, units: &mut [CompilationUnit], idx: usize) {
+        if self
+            .table
+            .as_ref()
+            .is_some_and(|(len, _)| *len != units.len())
+        {
+            self.invalidate();
+        }
+        if let Some((last_idx, last_census)) = &self.last
+            && units
+                .get(*last_idx)
+                .is_none_or(|unit| unit.class_census != *last_census)
+        {
+            self.invalidate();
+        }
+        if self.table.is_none() {
+            let table = std::sync::Arc::new(merged_external_classes(units));
+            self.table = Some((units.len(), table));
+        }
+        self.last = Some((idx, units[idx].class_census.clone()));
+        if let Some((_, table)) = &self.table {
+            units[idx].external_classes = std::sync::Arc::clone(table);
+        }
+    }
 }
 
 /// The merged cross-unit class table (slice 13: the generate
