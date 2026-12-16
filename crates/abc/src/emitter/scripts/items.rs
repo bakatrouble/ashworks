@@ -45,7 +45,7 @@ impl super::super::Emitter<'_> {
         }
         for link in links {
             let (pkg, short) = split_dotted(link);
-            chain_mns.push(self.pool.qname_name_first(pkg, short));
+            chain_mns.push(self.pool.qname_package(pkg, short));
         }
         let base_mn = match &c.base {
             Some(t) => self.type_to_mn(t),

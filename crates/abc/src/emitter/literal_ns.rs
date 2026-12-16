@@ -33,7 +33,7 @@ impl super::Emitter<'_> {
             let ns = self.pool.namespace(crate::constant_pool::C_NAMESPACE, s);
             Some(self.pool.multiname(Multiname::QNameA { ns, name: n }))
         } else {
-            Some(self.pool.qname_plain_ns_name_first(uri, name))
+            Some(self.pool.qname_plain_ns(uri, name))
         }
     }
 

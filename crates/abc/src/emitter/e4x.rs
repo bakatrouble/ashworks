@@ -191,14 +191,14 @@ impl super::Emitter<'_> {
                 let ns = self.pool.namespace(crate::constant_pool::C_NAMESPACE, s);
                 self.pool.multiname(Multiname::QName { ns, name: n })
             } else {
-                self.pool.qname_name_first(&pkg, &short)
+                self.pool.qname_package(&pkg, &short)
             }
         } else {
             let pkg = self.imports.package.clone();
             if pkg.is_empty() {
                 self.qname_public(name)
             } else {
-                self.pool.qname_name_first(&pkg, name)
+                self.pool.qname_package(&pkg, name)
             }
         }
     }

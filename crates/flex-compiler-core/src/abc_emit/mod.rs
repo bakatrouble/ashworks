@@ -86,11 +86,12 @@ pub struct EmitOptions {
     pub go_to_file: bool,
     /// Emit the `DebugFile` name verbatim (generated loader/factory
     /// sources keep their bare TextFile name; root/sourcepath
-    /// sources get the `<dir>;;<base>` reconstruction).
+    /// sources get the plain absolutized source path).
     pub debug_file_verbatim: bool,
-    /// `Source.getRelativePath()` slice for the `DebugFile`
-    /// reconstruction (`<dir>;<rel>;<base>` for sourcepath-nested
-    /// files; `None`/`""` keeps the flat form).
+    /// `Source.getRelativePath()` slice (`com/dir` for
+    /// sourcepath-nested files). Recorded and hashed with the unit,
+    /// but it no longer reshapes the `DebugFile` operand (plain
+    /// absolutized path; see `abc`'s `build_debug_file_name`).
     pub debug_relative_path: Option<String>,
     /// Exact file-private namespace ticket for the unit being
     /// emitted (`CompilationUnit::file_private_ticket`), used

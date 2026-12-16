@@ -70,11 +70,12 @@ impl Abc {
         }
     }
 
-    /// String-pool entry key, index 0 = empty string. Reconstructed
-    /// debug-file names (`BytecodeEmitter.java:146-174`) have their
-    /// machine-specific directory segment masked to `<WORKDIR>` so a
-    /// `-debug=true` unit compares by basename and relative path, not
-    /// by the temp workdir that compiled it (`ABC-DEBUG-PATH`).
+    /// String-pool entry key, index 0 = empty string. Debug-file names
+    /// — reconstructed (`BytecodeEmitter.java:146-174`) or plain
+    /// absolutized source paths — have their machine-specific directory
+    /// segment masked to `<WORKDIR>` so a `-debug=true` unit compares
+    /// by basename (and, for reconstructions, relative path), not by
+    /// the temp workdir that compiled it (`ABC-DEBUG-PATH`).
     /// Generated backing-field names (`_<digits><prop>`) have their
     /// digit prefix masked to `<HASH>` (`BACKING-NAME-HASH`): the
     /// reference and the port prefix backing fields with different

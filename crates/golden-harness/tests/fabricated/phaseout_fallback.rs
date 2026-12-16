@@ -12,8 +12,9 @@
 )]
 
 /// Structural acceptance for one hash-mismatching DoABC under
-/// `ABC-DEBUG-PATH`: the live unit's reconstructed debug-file strings
-/// must all share one directory prefix, and the blessed-minus-live tag
+/// `ABC-DEBUG-PATH`: the live unit's debug-file strings (reconstructed
+/// or plain absolutized source paths) must all share one directory
+/// prefix, and the blessed-minus-live tag
 /// size delta must be exactly `entries * (blessed_dir_len - live_dir_len)`
 /// for a plausible blessed directory length (one-byte u30 string
 /// lengths on both sides). A unit with no such strings, mixed dirs, or
@@ -275,6 +276,56 @@ mod tests {
             .expect("word in vector");
         p[at] = b'H';
         p
+    }
+
+    /// BASE with its first pool string (`hello`, length-prefixed `\x05`)
+    /// replaced by `replacement` (the rest untouched).
+    fn with_first_string(replacement: &str) -> Vec<u8> {
+        let payload = unhex(BASE_HEX);
+        let at = payload
+            .windows(6)
+            .position(|w| w == [5, b'h', b'e', b'l', b'l', b'o'])
+            .expect("first pool string in base vector");
+        let mut out = Vec::new();
+        out.extend_from_slice(&payload[..at]);
+        out.push(u8::try_from(replacement.len()).expect("test string fits u30 length"));
+        out.extend_from_slice(replacement.as_bytes());
+        out.extend_from_slice(&payload[at + 6..]);
+        out
+    }
+
+    #[test]
+    fn plain_debug_path_stale_hash_accepted_when_size_delta_fits() {
+        // Live unit carries a plain absolutized source path (the
+        // post-phase-out operand); the blessed hash is stale (any
+        // non-live value). One shared directory + a fitting delta
+        // must excuse it — the plain counterpart of the `;;` bridge.
+        let payload = with_first_string("/tmp/aaa/App.mxml");
+        let swf = fws(&[(82, &payload)]);
+        let c = case(
+            vec![tag("DoABC", payload.len() as u64 + 3), tag("End", 0)],
+            vec!["00".repeat(32)],
+        );
+        let got = live(&swf);
+        assert!(
+            compare_tag_list(&c, &got, false, Some(&swf)).is_none(),
+            "single-dir plain path with fitting delta must be excused"
+        );
+    }
+
+    #[test]
+    fn plain_non_source_path_stale_hash_still_diverges() {
+        // An absolute path without a source suffix is not a debug-path
+        // shape: no bridge may excuse its hash mismatch.
+        let payload = with_first_string("/tmp/aaa/App.txt");
+        let swf = fws(&[(82, &payload)]);
+        let c = case(
+            vec![tag("DoABC", payload.len() as u64 + 3), tag("End", 0)],
+            vec!["00".repeat(32)],
+        );
+        let got = live(&swf);
+        let out = compare_tag_list(&c, &got, false, Some(&swf)).expect("must diverge");
+        assert_eq!(out.kind.as_deref(), Some("abc-hash"));
     }
 
     #[test]

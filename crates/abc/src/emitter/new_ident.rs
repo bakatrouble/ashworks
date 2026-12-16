@@ -85,7 +85,7 @@ impl super::Emitter<'_> {
             if ns_uri.is_empty() {
                 self.qname_public(&short)
             } else {
-                self.pool.qname_name_first(&ns_uri, &short)
+                self.pool.qname_package(&ns_uri, &short)
             }
         };
         fr.op1(OP_FINDPROPSTRICT, mn, 1);

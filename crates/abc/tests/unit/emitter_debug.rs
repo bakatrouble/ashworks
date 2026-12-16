@@ -233,8 +233,8 @@ fn debug_lines_flush_at_flushing_ops_mid_expression() {
 /// record as `{pkg}:{Class}/{member}` (the package is the namespace
 /// part, not a `/`-segment), interface members as
 /// `{pkg}:{Iface}/{pkg}:{Iface}:{member}`, and the `DebugFile`
-/// operand splices the source-relative directory as
-/// `<dir>;{rel};<base>` (`BytecodeEmitter.DebugFile`).
+/// operand is the plain absolutized source path (no `;` splice of the
+/// source-relative directory).
 #[test]
 fn packaged_debug_names_and_debugfile_splice() {
     let src = "package pkg {\n\
@@ -268,7 +268,7 @@ fn packaged_debug_names_and_debugfile_splice() {
         "pkg:Widget/private:helper",
         "pkg:IFace/pkg:IFace:m",
         "pkg:topFn",
-        "/work;pkg;Widget.as",
+        "/work/pkg/Widget.as",
     ] {
         assert!(
             strings.iter().any(|s| s == want),

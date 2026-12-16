@@ -100,7 +100,7 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
     ),
     (
         "ABC-DEBUG-PATH",
-        "ABC debug-file names in `BytecodeEmitter` reconstruction form (`<dir>;;<file>` BytecodeEmitter.java:158-162; `<dir>;<relative>;<file>` :166-174): directory replaced with <WORKDIR> in the canonical ABC hash (`parity_mask`); dir is the compiling temp workdir. Basename/relative segments exact; plain paths untouched. Fabricated compare accepts a stale pre-mask hash only on one shared directory with a fitting size delta (`abc_cmp`)",
+        "ABC debug-file names: `BytecodeEmitter` reconstruction forms (`<dir>;;<file>` BytecodeEmitter.java:158-162; `<dir>;<relative>;<file>` :166-174) and plain absolutized source paths (absolute, at least two separators, no `;`/whitespace/control/`:` outside a drive prefix, basename ending `.as`/`.mxml`/`.fxg`): directory replaced with <WORKDIR> in the canonical ABC hash (`parity_mask`); dir is the compiling temp workdir. Reconstruction suffix (relative segments + basename) and plain-path basename stay exact — a plain live path hashes as `<WORKDIR>;;<basename>`, so units blessed in relative-reconstruction form keep diverging (bridge/rebless candidates) until the lead decides otherwise. Plain relative paths, basenames, and absolute paths without a source suffix stay byte-exact. Fabricated compare accepts a stale pre-mask hash only on one shared directory with a fitting size delta (`abc_cmp`)",
     ),
     (
         "SVG-SHAPE-SCALE",

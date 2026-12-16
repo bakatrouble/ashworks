@@ -16,6 +16,7 @@ mod emitter_cinit_construct;
 mod emitter_computed_call;
 mod emitter_constructprop;
 mod emitter_debug;
+mod emitter_debug_path;
 mod emitter_debug_repro;
 mod emitter_dxns;
 mod emitter_features;

@@ -34,7 +34,7 @@ impl super::super::Emitter<'_> {
         if ns_uri.is_empty() {
             self.qname_public(&short)
         } else {
-            self.pool.qname_name_first(&ns_uri, &short)
+            self.pool.qname_package(&ns_uri, &short)
         }
     }
 
@@ -56,7 +56,7 @@ impl super::super::Emitter<'_> {
             return Some(mn);
         }
         let (ns_uri, short) = self.resolve_type_name(&t.base);
-        Some(self.pool.qname_name_first(&ns_uri, &short))
+        Some(self.pool.qname_package(&ns_uri, &short))
     }
 
     /// Non-strict (`-strict=false`) member multiname: the scope-set

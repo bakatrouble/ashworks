@@ -16,12 +16,12 @@ fn debugfile_under_cwd_is_relative() {
         (
             cwd.join("pkg/Widget.as").to_string_lossy().into_owned(),
             Some("pkg"),
-            ".;pkg;Widget.as",
+            "./pkg/Widget.as",
         ),
         (
             cwd.join("Main.as").to_string_lossy().into_owned(),
             None,
-            ".;;Main.as",
+            "./Main.as",
         ),
     ] {
         let mut em = Emitter::new();
