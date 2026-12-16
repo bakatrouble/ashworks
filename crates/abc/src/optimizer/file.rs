@@ -62,7 +62,39 @@ fn local_floor(abc: &Abc, method: u32) -> Result<u32, IrError> {
 /// Decode every body of one ABC file into IR (method-table order of
 /// the file's body table preserved).
 pub fn decode_abc_ir(bytes: &[u8]) -> Result<(Abc, Vec<IrMethod>), IrError> {
+    decode_abc_ir_with_jobs(bytes, 1)
+}
+
+/// [`decode_abc_ir`] with a worker cap (slice 18): the structured
+/// decode stays serial (same first error), then each body's IR
+/// decode — a pure function of the decoded pool/model and the
+/// body's method-table floor — precomputes concurrently on the
+/// merge pool cache at `jobs > 1`. Results collect in body
+/// order and the first error in body order surfaces, exactly
+/// as serial; `jobs <= 1`, singletons and pool-build failures
+/// take the exact serial loop above.
+fn decode_abc_ir_with_jobs(bytes: &[u8], jobs: usize) -> Result<(Abc, Vec<IrMethod>), IrError> {
     let abc = decode_abc(bytes).map_err(|e| IrError::File(e.to_string()))?;
+    if jobs > 1
+        && abc.bodies.len() > 1
+        && let Some(pool) = crate::merge::cached_pool(jobs.min(abc.bodies.len()))
+    {
+        let results: Vec<Result<IrMethod, IrError>> = pool.install(|| {
+            use rayon::prelude::*;
+            abc.bodies
+                .par_iter()
+                .map(|b| {
+                    let floor = local_floor(&abc, b.method)?;
+                    decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
+                })
+                .collect()
+        });
+        let mut out = Vec::with_capacity(results.len());
+        for result in results {
+            out.push(result?);
+        }
+        return Ok((abc, out));
+    }
     let mut out = Vec::with_capacity(abc.bodies.len());
     for b in &abc.bodies {
         let floor = local_floor(&abc, b.method)?;
@@ -219,10 +251,11 @@ pub fn optimize_abc_with_root_set(
 }
 
 /// [`optimize_abc_with_root_set`] with a worker cap for the
-/// per-body pipeline (slice 17): `jobs <= 1` is the exact serial
-/// path; `jobs > 1` precomputes bodies concurrently (see
-/// `super::pipeline`) and collects/errors in body order.
-/// Decode, tree-shaking reachability and pool cleanup stay serial.
+/// per-body decode (slice 18) and pipeline (slice 17):
+/// `jobs <= 1` is the exact serial path; `jobs > 1` precomputes
+/// bodies concurrently and collects/errors in body order.
+/// The structured decode, tree-shaking reachability and pool
+/// cleanup stay serial.
 pub fn optimize_abc_with_root_set_jobs(
     bytes: &[u8],
     selection: PassSelection,
@@ -259,7 +292,7 @@ fn optimize_abc_inner(
     roots: &TreeShakeRoots,
     jobs: usize,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    let (abc0, irs0) = decode_abc_ir(bytes)?;
+    let (abc0, irs0) = decode_abc_ir_with_jobs(bytes, jobs)?;
     if !selection.contains(OptimizePass::TreeShaking) {
         let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
         stats.tree_shaking_roots = TreeShakeRoots::NotSelected;

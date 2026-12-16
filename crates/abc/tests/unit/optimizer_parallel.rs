@@ -1,8 +1,10 @@
-//! Slice-17 parallel optimizer pipeline: `OptimizeConfig.jobs > 1`
-//! precomputes per-body pass/emit outcomes concurrently and must
+//! Slice-17 parallel optimizer pipeline + slice-18 parallel
+//! per-body IR decode: `OptimizeConfig.jobs > 1` precomputes
+//! per-body decode/pass/emit outcomes concurrently and must
 //! produce byte- and report-identical output to `jobs = 1`
 //! (transformed candidate bodies, unchanged fallback bodies,
-//! pool-cleanup and tree-shaking selections, unavailable input).
+//! pool-cleanup and tree-shaking selections, unavailable input,
+//! and a body-decode error surfacing identically).
 
 use std::time::Instant;
 
@@ -130,6 +132,32 @@ fn optimizer_jobs_parallel_matches_serial() {
     eprintln!(
         "optimizer_parallel timing (printed, not asserted): jobs=1 {serial_ms:.2}ms jobs=8 {parallel_ms:.2}ms"
     );
+}
+
+/// Slice 18: structured decode succeeds but body 1 fails IR
+/// decode (pushdecimal, unsupported by the IR — the
+/// `optimizer_ir_file` whole-file refusal shape). Parallel
+/// decode must surface the identical outcome/report (first
+/// error in body order) as serial.
+#[test]
+fn optimizer_decode_parallel_error_matches_serial() {
+    let merged = merged_fixture();
+    let (mut model, _) = abc::optimizer::file::decode_abc_ir(&merged).expect("decode fixture");
+    assert!(model.bodies.len() > 2, "fixture needs several bodies");
+    model.bodies[1].code = vec![0x33, 1, 0x29, 0x47];
+    let corrupted = abc::structured::encode_abc(&model).expect("encode corrupted");
+    let serial = cfg(PassSelection::ALL, 1)
+        .optimize_reported(&corrupted)
+        .expect("serial decode error");
+    let parallel = cfg(PassSelection::ALL, 8)
+        .optimize_reported(&corrupted)
+        .expect("parallel decode error");
+    assert_eq!(
+        serial, parallel,
+        "body-decode error outcome differs jobs=1 vs 8"
+    );
+    assert_eq!(serial.0, corrupted, "unavailable input passes through");
+    assert_eq!(serial.1.outcome, abc::OptimizeOutcome::Unavailable);
 }
 
 #[test]

@@ -133,10 +133,11 @@ pub struct OptimizeConfig {
     pub enabled: bool,
     /// Passes to run when enabled (default: all stage 3 passes).
     pub passes: PassSelection,
-    /// Worker cap for parallel per-body pipeline work (slice 17,
-    /// `run_pipeline` only — decode, tree-shaking reachability and
-    /// pool cleanup stay serial); `1` (default) keeps the exact
-    /// serial order/code path, mirroring `MergeOptions::jobs`.
+    /// Worker cap for parallel per-body work: the pipeline
+    /// (slice 17) and per-body IR decode (slice 18); structured
+    /// decode, tree-shaking reachability and pool cleanup stay
+    /// serial. `1` (default) keeps the exact serial order/code
+    /// path, mirroring `MergeOptions::jobs`.
     pub jobs: usize,
 }
 
