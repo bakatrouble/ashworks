@@ -202,14 +202,16 @@ pub struct MemberDetail {
     pub is_static: bool,
     /// `const` data trait (vs getters' get-only shape).
     pub is_const: bool,
+    /// `final` trait (slot final flag, `FlowAnalyzer.java:3795`).
+    pub is_final: bool,
     /// Data slot (`var`/`const` trait) rather than a method or
     /// accessor: a getter+setter pair shares the get+set shape of a
     /// slot, so kind checks key on this (`FlowAnalyzer.java:3787`).
     pub is_data: bool,
-    /// Declared parameter types (dotted); empty for fields/getters.
+    /// Declared parameter types (printed form; `*` untyped/rest);
+    /// empty for fields/getters.
     pub param_types: Vec<String>,
-    /// Declared value type for field/const/getter traits (printed
-    /// form), or return type for methods; `None` when unrecorded.
+    /// Declared value/return type (printed form); `None` unrecorded.
     pub value_type: Option<String>,
     /// Const trait initialized with literal `null` (`:935-967` gate).
     pub init_null: bool,

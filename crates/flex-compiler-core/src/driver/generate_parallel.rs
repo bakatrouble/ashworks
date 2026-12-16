@@ -150,6 +150,16 @@ impl Driver<'_> {
     ) -> Option<Vec<Option<Result<PreparedGenerate, CompileError>>>> {
         let mut prepareds: Vec<Option<Result<PreparedGenerate, CompileError>>> =
             pending.iter().map(|_| None).collect();
+        // Slice 36: group first, prepare second. The in-tree
+        // `generate_prepare_batch` hooks decline singleton groups
+        // (Asc/Mxml `items.len() <= 1`), so a mixed sweep with a
+        // singleton group can never be admitted — but preparing
+        // the earlier groups first wasted that work on every
+        // declined sweep (measured ~20s on an MXML-heavy shape:
+        // Asc prepares discarded, then serial redo). Declining
+        // here is observably identical (prepare mutates nothing;
+        // the caller takes the exact serial sweep) minus waste.
+        let mut groups: Vec<(&dyn SubCompiler, Vec<usize>)> = Vec::new();
         for &compiler in &self.compilers {
             let group: Vec<usize> = pending
                 .iter()
@@ -160,9 +170,15 @@ impl Driver<'_> {
                         .then_some(pos)
                 })
                 .collect();
-            if group.is_empty() {
-                continue;
+            if !group.is_empty() {
+                groups.push((compiler, group));
             }
+        }
+        if groups.iter().any(|(_, group)| group.len() == 1) {
+            return None;
+        }
+        for (compiler, group) in &groups {
+            let group = group.clone();
             let items: Vec<(&Source, &CompilationUnit)> = group
                 .iter()
                 .map(|&pos| (&sources[pending[pos].0], &units[pending[pos].1]))

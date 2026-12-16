@@ -33,13 +33,17 @@ pub(crate) struct MethodSig {
     pub(crate) total: u32,
     pub(crate) has_rest: bool,
     pub(crate) params: Vec<String>,
+    /// Printed return type (`*` when unannotated): slot-type compare
+    /// in `matchSignatures` (`ConstantEvaluator.java:2930`).
+    pub(crate) ret: String,
+    /// Accessor-pair diagnostic span (`ConstantEvaluator.java:2709-2711`).
+    pub(crate) pair_span: Span,
     pub(crate) span: Span,
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct FieldInfo {
     pub(crate) vis: Vis,
-    pub(crate) is_const: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -121,6 +125,21 @@ pub(crate) fn sig_of(f: &FunctionDef) -> MethodSig {
             .iter()
             .map(|p| printed_ty(p.ty.as_ref()))
             .collect(),
+        ret: printed_ty(f.sig.return_type.as_ref()),
+        pair_span: if f.is_getter {
+            f.sig
+                .return_type
+                .as_ref()
+                .map_or_else(|| f.sig.no_return_span.unwrap_or(f.span), |t| t.span)
+        } else if f.is_setter {
+            f.sig
+                .params
+                .first()
+                .and_then(|p| p.ty.as_ref())
+                .map_or_else(|| f.sig.no_return_span.unwrap_or(f.span), |t| t.span)
+        } else {
+            f.name_span.unwrap_or(f.span)
+        },
         span: f.name_span.unwrap_or(f.span),
     }
 }
@@ -188,7 +207,6 @@ impl Tables {
                                     name: b.name.clone(),
                                     info: FieldInfo {
                                         vis: vis_of(&v.attrs),
-                                        is_const: v.is_const,
                                     },
                                 });
                             }

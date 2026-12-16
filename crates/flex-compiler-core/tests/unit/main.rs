@@ -71,6 +71,7 @@ mod jobs_bulk_load;
 mod jobs_config;
 mod jobs_counting;
 mod jobs_generate;
+mod jobs_generate_decline;
 mod jobs_generate_split;
 mod jobs_parse;
 mod jobs_preprocess;

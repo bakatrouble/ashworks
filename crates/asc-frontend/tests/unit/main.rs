@@ -48,6 +48,8 @@ mod semantics_inherit;
 mod semantics_lookup;
 mod semantics_member_load;
 mod semantics_outside_pkg;
+mod semantics_override;
+mod semantics_override_validate;
 mod semantics_resolve;
 mod semantics_super_context;
 mod semantics_super_protected;

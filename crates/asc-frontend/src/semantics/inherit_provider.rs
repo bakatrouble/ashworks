@@ -43,6 +43,17 @@ pub(crate) struct ClassFuncBinding {
     pub(crate) is_setter: bool,
     pub(crate) is_static: bool,
     pub(crate) is_ctor: bool,
+    /// Member-statement index in the class body (own-earlier trait
+    /// matching for the override matrix).
+    pub(crate) index: u32,
+    /// Printed parameter types (`sig_param_types` encoding) for the
+    /// signature/accessor-pair compares.
+    pub(crate) param_types: Vec<String>,
+    /// Printed return type for methods/getters.
+    pub(crate) value_type: Option<String>,
+    /// Accessor-pair diagnostic span (`ConstantEvaluator.java:2709-2711`:
+    /// getter result type, setter parameter type).
+    pub(crate) pair_span: Span,
 }
 
 /// One class-level `var`/`const` binding.
@@ -288,6 +299,7 @@ pub(crate) fn member_details_of(
                     has_method: false,
                     is_static,
                     is_const: v.is_const,
+                    is_final: false,
                     is_data: true,
                     param_types: Vec::new(),
                     value_type: b.ty.as_ref().map(crate::ast::TypeExpression::qualified),
@@ -308,6 +320,7 @@ pub(crate) fn member_details_of(
                 has_method: !f.is_getter && !f.is_setter,
                 is_static: f.attrs.iter().any(|a| a == "static"),
                 is_const: false,
+                is_final: f.attrs.iter().any(|a| a == "final"),
                 is_data: false,
                 param_types: sig_param_types(&f.sig.params),
                 value_type: f

@@ -82,6 +82,7 @@ pub(crate) fn merge_trait_detail(
     namespaces: Vec<asc_frontend::typed::NamespaceView>,
     kind: &swf::avm2::types::TraitKind,
     is_static: bool,
+    is_final: bool,
     param_types: Vec<String>,
     value_type: Option<String>,
     is_method_trait: bool,
@@ -122,6 +123,7 @@ pub(crate) fn merge_trait_detail(
         existing.has_method |= has_method;
         existing.is_const |= is_const;
         existing.init_null |= init_null;
+        existing.is_final |= is_final;
         if (is_method_trait || existing.param_types.is_empty()) && !param_types.is_empty() {
             existing.param_types.clone_from(&param_types);
         }
@@ -137,6 +139,7 @@ pub(crate) fn merge_trait_detail(
             has_method,
             is_static,
             is_const,
+            is_final,
             is_data,
             param_types,
             value_type,
