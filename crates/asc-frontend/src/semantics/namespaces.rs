@@ -1,14 +1,7 @@
 //! Analysis-side namespace resolution.
 //!
-//! Two reference behaviours live here:
-//!
-//! * `FlowAnalyzer.computeNamespaces`
-//!   (`FlowAnalyzer.java:3080-3178`) selects the namespace/ids for a
-//!   definition's attribute list and reports `kError_InvalidPrivate` /
-//!   `kError_InvalidProtected` when the corresponding namespace stack is
-//!   empty. The resolver's class/package context supplies the stack
-//!   depths; the diagnostic texts match `ErrorConstants.java:235,346`.
-//! * `FlowAnalyzer.evaluate(QualifiedIdentifierNode)`
+//! The reference behaviour living here is
+//! `FlowAnalyzer.evaluate(QualifiedIdentifierNode)`
 //!   (`FlowAnalyzer.java:225-370`) resolves the qualifier of `ns::name`
 //!   on the analysis side (the emitter's `ns_qualifier_mn` only builds
 //!   the multiname). A user namespace that resolves nowhere is the
@@ -17,31 +10,9 @@
 use super::core::{Resolver, Use, UseKind};
 use super::deps::DefinitionCatalog;
 use super::symbols::{Diagnostic, ScopeId, Severity};
-use super::util::is_keyword_attr;
 use crate::ast::{ExprKind, Qualified};
 use crate::diag::AscCode;
 use crate::lexer::Span;
-
-/// Availability of the access-namespace stacks at a definition site,
-/// mirroring `FlowAnalyzer`'s `private_namespaces` / `protected_namespaces`
-/// / `static_protected_namespaces` / `public_namespaces` stack depths
-/// (`FlowAnalyzer.java:68-72`, pushed at `:4785-4789`).
-#[derive(Clone, Copy, Debug, Default)]
-pub struct NsContext {
-    /// Inside a class definition evaluation (`private_namespaces` non-empty).
-    pub in_class: bool,
-    /// Inside a package (`public_namespaces` non-empty).
-    pub in_package: bool,
-}
-
-/// The selected namespace ids for a definition, mirroring the reference
-/// `AttributeListNode.namespace_ids` (`FlowAnalyzer.java:3080-3178`).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct NsSelection {
-    /// Namespace ids in reference order (`PRIVATE`, `PROTECTED`, `public`,
-    /// `internal`, the package's default id, or a user namespace name).
-    pub ids: Vec<String>,
-}
 
 impl Resolver {
     /// Collect the qualifier of `ns::name` / `ns::[expr]` as an
@@ -67,52 +38,6 @@ impl Resolver {
         if let Some(computed) = &q.computed {
             self.collect_expr(file, scope, computed);
         }
-    }
-
-    /// Port of `FlowAnalyzer.computeNamespaces`
-    /// (`FlowAnalyzer.java:3080-3178`): pick the effective namespace id
-    /// from an attribute list. Priority order is exactly the reference's:
-    /// private → protected → public → internal → default; a user
-    /// namespace attr (`ns function f()`) is taken verbatim. Keyword
-    /// attrs that have no namespace stack are reported with the reference
-    /// `kError_InvalidPrivate` / `kError_InvalidProtected` message; the
-    /// graceful-failure fallback uses the public namespace id.
-    #[must_use]
-    pub fn compute_namespaces(&self, attrs: &[String], ctx: NsContext) -> NsSelection {
-        let mut ids = Vec::new();
-        let mut private = false;
-        let mut protected = false;
-        let mut public = false;
-        let mut internal = false;
-        let mut user: Option<&str> = None;
-        for attr in attrs {
-            match attr.as_str() {
-                "private" => private = true,
-                "protected" => protected = true,
-                "public" => public = true,
-                "internal" => internal = true,
-                a if !is_keyword_attr(a) => user = Some(a),
-                _ => {}
-            }
-        }
-        if private {
-            ids.push("private".to_string());
-        } else if protected {
-            ids.push("protected".to_string());
-        } else if public {
-            ids.push("public".to_string());
-        } else if internal {
-            ids.push(if ctx.in_package {
-                "internal".to_string()
-            } else {
-                "public".to_string()
-            });
-        } else if let Some(name) = user {
-            ids.push(name.to_string());
-        } else {
-            ids.push("internal".to_string());
-        }
-        NsSelection { ids }
     }
 
     /// Emit the invalid-context diagnostics that
