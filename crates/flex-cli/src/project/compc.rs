@@ -45,6 +45,9 @@ fn pipeline_target(target: &ResolvedTarget) -> mxmlc_cli::cli::project::TargetCo
             externs: opts.externs.clone(),
             includes: opts.includes.clone(),
             keep_as3_metadata: opts.keep_as3_metadata.clone(),
+            // flex-cli surface does not carry this yet (slice 9
+            // mxmlc-side only); absent = config/default layer.
+            allow_source_path_overlap: None,
             frames: opts
                 .frames
                 .iter()
