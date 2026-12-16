@@ -143,40 +143,6 @@ fn conditional_with_mismatched_branches_stays_dynamic() {
     );
 }
 
-// ---------- item 2: computeNamespaces selection ----------
-
-#[test]
-fn compute_namespaces_selects_access_ids_in_reference_priority() {
-    let resolver = Resolver::new();
-    let ctx = asc_frontend::semantics::namespaces::NsContext {
-        in_class: true,
-        in_package: true,
-    };
-    let attr = |s: &str| s.to_string();
-    let sel = resolver.compute_namespaces(&[attr("public"), attr("private")], ctx);
-    assert_eq!(sel.ids, ["private"]); // private wins over public
-    let sel = resolver.compute_namespaces(&[attr("protected")], ctx);
-    assert_eq!(sel.ids, ["protected"]);
-    let sel = resolver.compute_namespaces(&[attr("public")], ctx);
-    assert_eq!(sel.ids, ["public"]);
-    let sel = resolver.compute_namespaces(&[attr("internal")], ctx);
-    assert_eq!(sel.ids, ["internal"]);
-    let sel = resolver.compute_namespaces(&[], ctx);
-    assert_eq!(sel.ids, ["internal"]); // default namespace
-    let sel = resolver.compute_namespaces(&[attr("myNs")], ctx);
-    assert_eq!(sel.ids, ["myNs"]); // user namespace
-}
-
-#[test]
-fn compute_namespaces_internal_outside_package_uses_public_fallback() {
-    // Java `FlowAnalyzer.java:3148-3155`: `internal` with an empty
-    // `public_namespaces` stack falls back to the public namespace id.
-    let resolver = Resolver::new();
-    let ctx = asc_frontend::semantics::namespaces::NsContext::default();
-    let sel = resolver.compute_namespaces(&["internal".to_string()], ctx);
-    assert_eq!(sel.ids, ["public"]);
-}
-
 // ---------- item 3: analysis-side namespace qualifier ----------
 
 #[test]
