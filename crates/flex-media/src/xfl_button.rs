@@ -196,7 +196,7 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         if element.kind == ElementKind::SymbolInstance
-            && crate::xfl_blend::has_graphic_loop_attrs(element)
+            && crate::xfl_blend::graphic_loop_gated(element)
         {
             return None;
         }

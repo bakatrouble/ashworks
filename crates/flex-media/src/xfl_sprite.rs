@@ -285,7 +285,7 @@ impl<'a> Lowerer<'a> {
         if (element.kind == ElementKind::Group
             && (blend_mode.is_some() || is_bitmap_cached.is_some()))
             || (element.kind == ElementKind::SymbolInstance
-                && crate::xfl_blend::has_graphic_loop_attrs(element))
+                && crate::xfl_blend::graphic_loop_gated(element))
         {
             return None;
         }

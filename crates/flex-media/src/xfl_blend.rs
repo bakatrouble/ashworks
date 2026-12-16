@@ -64,8 +64,27 @@ pub(crate) fn authored_cache_as_bitmap(element: &TimelineElement) -> AuthoredCac
     }
 }
 
-/// Graphic `loopMode`/`firstFrame` authored on an element:
-/// per-instance playback no placement/record field encodes.
-pub(crate) fn has_graphic_loop_attrs(element: &TimelineElement) -> bool {
-    element.raw_attrs.contains_key("loopMode") || element.raw_attrs.contains_key("firstFrame")
+/// Graphic loop playback authored on an element gates when
+/// it would change what the placement shows: no placement
+/// field encodes per-instance sync (loop/play-once/single
+/// frame + first-frame offset), and no publish oracle on
+/// this box pins a baking strategy, so non-default values
+/// gate loudly. Authored attrs are `loop` (schema default
+/// "loop") / legacy `loopType`, plus `firstFrame`
+/// (nonNegativeInteger, default 0); explicit defaults
+/// (`loop="loop"`, `firstFrame="0"`) lower as plain
+/// placements. Malformed firstFrame gates.
+pub(crate) fn graphic_loop_gated(element: &TimelineElement) -> bool {
+    if let Some(raw) = element.raw_attrs.get("firstFrame") {
+        match raw.trim().parse::<u32>() {
+            Ok(0) => {}
+            _ => return true,
+        }
+    }
+    let mode = element
+        .raw_attrs
+        .get("loopType")
+        .or_else(|| element.raw_attrs.get("loop"))
+        .or_else(|| element.raw_attrs.get("loopMode"));
+    !matches!(mode.map(String::as_str), None | Some("loop"))
 }
