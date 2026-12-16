@@ -2,8 +2,7 @@
 //! hand-rolled lexer's tokens, insert-token recovery (`expect_insert`,
 //! statement terminators), lookahead, and index-to-span mapping.
 //!
-//! The lexer is reused unchanged: the spike consumes its `Token`s
-//! (including `newline_before` for ASI) and never sees source text.
+//! The lexer is reused unchanged (tokens incl. `newline_before` for ASI).
 
 use super::error::SpikeError;
 use crate::lexer::{Span, Token, TokenKind};
@@ -92,14 +91,15 @@ pub(crate) struct SpikeState {
     pub(crate) stmt_depth: u32,
     pub(crate) has_attrs: bool,
     pub(crate) array_depth: u32,
-    /// Monotonic counter for depth-limit failures, including those rewound by
-    /// speculative alternatives. Committed callers decide whether to report it.
+    /// Depth-limit failure counter incl. rewound ones; committed callers report it.
     pub(crate) depth_trips: usize,
     pub(crate) depth_trip_at: usize,
     pub(crate) depth_aborting: bool,
     pub(crate) recovered_error: bool,
     /// Per-parse token stream for span lookups; kept out of cached parsers.
     pub(crate) ctx: Option<Ctx>,
+    pub(crate) defines: std::collections::HashMap<String, String>, // CONFIG:: values, immutable while parsing
+    pub(crate) config_errors: RollbackStack<SpikeError>,           // undefined CONFIG::name reads
 }
 
 #[allow(
@@ -115,6 +115,7 @@ pub(crate) fn state_ctx(state: &SpikeState) -> &Ctx {
 pub(crate) struct StateCheckpoint {
     pending_top: Option<usize>,
     blocks_top: Option<usize>,
+    config_errors_top: Option<usize>,
     depth: u32,
     stmt_depth: u32,
     has_attrs: bool,
@@ -131,6 +132,7 @@ impl<'src, I: Input<'src>> Inspector<'src, I> for SpikeState {
         StateCheckpoint {
             pending_top: self.pending.top,
             blocks_top: self.blocks.top,
+            config_errors_top: self.config_errors.top,
             depth: self.depth,
             stmt_depth: self.stmt_depth,
             has_attrs: self.has_attrs,
@@ -143,6 +145,7 @@ impl<'src, I: Input<'src>> Inspector<'src, I> for SpikeState {
         let cp = marker.inspector();
         self.pending.top = cp.pending_top;
         self.blocks.top = cp.blocks_top;
+        self.config_errors.top = cp.config_errors_top;
         self.depth = cp.depth;
         self.stmt_depth = cp.stmt_depth;
         self.has_attrs = cp.has_attrs;
@@ -154,11 +157,10 @@ impl<'src, I: Input<'src>> Inspector<'src, I> for SpikeState {
 /// Parser extra carrying [`SpikeState`].
 pub(crate) type SpikeExtra = extra::Full<SpikeError, SpikeState, ()>;
 
-/// Wrap a recursive parser handle with the live-depth guard:
-/// entry increments the shared depth (clean `input nested too
-/// deeply` error past `MAX_PARSE_DEPTH`, never a stack overflow),
-/// exit decrements it; combinator checkpoints restore the count
-/// on rewind, so failed alternatives do not leak depth.
+/// Wrap a recursive parser handle with the live-depth guard: entry
+/// increments the shared depth (clean `input nested too deeply` error
+/// past `MAX_PARSE_DEPTH`), exit decrements it; checkpoints restore
+/// the count on rewind, so failed alternatives do not leak depth.
 pub(crate) fn guarded<'a, O: 'a>(inner: BP<'a, O>) -> BP<'a, O> {
     let push = empty::<_, SpikeExtra>().try_map_with(|(), extra| {
         let span = extra.span();

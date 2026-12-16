@@ -48,6 +48,7 @@ pub(crate) mod dispatch;
 pub(crate) mod driver;
 
 pub(crate) use dispatch::{
-    dispatch_parse, dispatch_parse_all, dispatch_parse_all_script_body, dispatch_parse_script_body,
+    dispatch_parse, dispatch_parse_all, dispatch_parse_all_script_body,
+    dispatch_parse_all_with_defines, dispatch_parse_script_body, dispatch_parse_with_defines,
 };
 pub use driver::{on_worker, parse_expr, parse_program, parse_unit};

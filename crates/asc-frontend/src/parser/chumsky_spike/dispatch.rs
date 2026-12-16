@@ -26,12 +26,14 @@ fn no_output_error() -> ParseError {
 /// Shared unit dispatch. `fail_fast` mirrors `parse` (tokenize without
 /// recovery, so a failed XML scan does not leak stray tokens); otherwise
 /// lex errors are collected like `parse_all`. `seed_class` loads the
-/// `Class` block context used for MXML `<Script>` bodies. `None` is the
+/// `Class` block context used for MXML `<Script>` bodies. `defines` are
+/// the `CONFIG::name` values for splicing. `None` is the
 /// `ASC_PARSER=handwritten` escape hatch.
 fn dispatch_unit(
     src: &str,
     fail_fast: bool,
     seed_class: bool,
+    defines: &[(String, String)],
 ) -> Option<(Option<Program>, Vec<ParseError>)> {
     if !use_chumsky() {
         return None;
@@ -56,13 +58,24 @@ fn dispatch_unit(
     } else {
         setup(src)
     };
-    Some(on_worker(move || parse_unit_inner(ctx, lex, seed_class)))
+    let defines = defines.to_vec();
+    Some(on_worker(move || {
+        parse_unit_inner(ctx, lex, seed_class, &defines)
+    }))
 }
 
 /// `parser::parse` dispatch target: the first (position-sorted) diagnostic
 /// stands in for the hand parser's fail-fast error.
 pub(crate) fn dispatch_parse(src: &str) -> Option<Result<Program, ParseError>> {
-    let (prog, errors) = dispatch_unit(src, true, false)?;
+    dispatch_parse_with_defines(src, &[])
+}
+
+/// `parser::parse_with_defines` dispatch target.
+pub(crate) fn dispatch_parse_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> Option<Result<Program, ParseError>> {
+    let (prog, errors) = dispatch_unit(src, true, false, defines)?;
     Some(if errors.is_empty() {
         match prog {
             Some(prog) => Ok(prog),
@@ -75,7 +88,15 @@ pub(crate) fn dispatch_parse(src: &str) -> Option<Result<Program, ParseError>> {
 
 /// `parser::parse_all` dispatch target.
 pub(crate) fn dispatch_parse_all(src: &str) -> Option<Result<Program, Vec<ParseError>>> {
-    let (prog, errors) = dispatch_unit(src, false, false)?;
+    dispatch_parse_all_with_defines(src, &[])
+}
+
+/// `parser::parse_all_with_defines` dispatch target.
+pub(crate) fn dispatch_parse_all_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> Option<Result<Program, Vec<ParseError>>> {
+    let (prog, errors) = dispatch_unit(src, false, false, defines)?;
     Some(if errors.is_empty() {
         match prog {
             Some(prog) => Ok(prog),
@@ -90,7 +111,7 @@ pub(crate) fn dispatch_parse_all(src: &str) -> Option<Result<Program, Vec<ParseE
 /// the generated component class, so top-level members are parsed with
 /// `Class` block context (mirrors handwritten `parse_script_body[_all]`).
 pub(crate) fn dispatch_parse_script_body(src: &str) -> Option<Result<Program, ParseError>> {
-    let (prog, errors) = dispatch_unit(src, true, true)?;
+    let (prog, errors) = dispatch_unit(src, true, true, &[])?;
     Some(if errors.is_empty() {
         match prog {
             Some(prog) => Ok(prog),
@@ -104,7 +125,7 @@ pub(crate) fn dispatch_parse_script_body(src: &str) -> Option<Result<Program, Pa
 pub(crate) fn dispatch_parse_all_script_body(
     src: &str,
 ) -> Option<Result<Program, Vec<ParseError>>> {
-    let (prog, errors) = dispatch_unit(src, false, true)?;
+    let (prog, errors) = dispatch_unit(src, false, true, &[])?;
     Some(if errors.is_empty() {
         match prog {
             Some(prog) => Ok(prog),
