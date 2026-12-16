@@ -116,6 +116,30 @@ fn inert_known_options_are_validated_but_accepted() {
 }
 
 #[test]
+fn fu18_spacing_options_apply_from_config() {
+    // FU18: the five landed spacing/mxml booleans apply
+    // from config (anonymous-function spacing on, comma
+    // spacing off); the remaining ten stay inert-validated.
+    let dir = scratch("spacing18");
+    let cfg = write(
+        &dir,
+        "spacing.xml",
+        "<asformat-config><insert-space-anonymous-function-keyword>true</insert-space-anonymous-function-keyword><insert-space-comma-delimiter>false</insert-space-comma-delimiter><insert-space-control-flow-keywords>false</insert-space-control-flow-keywords></asformat-config>\n",
+    );
+    let src = "function f():void {\nvar g = function() { return 1; };\nif(x) { y(a,b); }\n}\n";
+    let (code, out, err) = run(
+        &dir,
+        &["--load-config", &cfg.display().to_string(), "-"],
+        src,
+    );
+    assert_eq!(code, ExitCode::from(0), "{err}");
+    assert!(out.contains("function ()"), "{out:?}");
+    assert!(out.contains("if(x)"), "{out:?}");
+    assert!(out.contains("y(a,b)"), "{out:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn config_problems_are_fatal_exit_2() {
     let dir = scratch("problems");
     let cases: &[(&str, &str, &str)] = &[

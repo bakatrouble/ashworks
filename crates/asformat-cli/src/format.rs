@@ -74,6 +74,10 @@ impl Semicolons {
 /// `asformat` options where the behaviour corresponds; defaults that
 /// diverge from Royale's are flagged.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent Royale formatter switches, not a state machine"
+)]
 pub struct FormatOptions {
     /// Royale `insert-spaces` (default `false` there and here):
     /// indent with spaces instead of tabs.
@@ -91,6 +95,23 @@ pub struct FormatOptions {
     pub insert_final_newline: bool,
     /// Statement-terminator mode (Royale `semicolons`).
     pub semicolons: Semicolons,
+    /// FU18 spacing option (Royale default `true`): space
+    /// after `;` in for-headers (`for (i = 0; i < 3; …)`).
+    pub insert_space_after_for_semicolon: bool,
+    /// FU18 (Royale default `true`): space between a
+    /// control-flow keyword and `(` (`if (x)`, `while (x)`).
+    pub insert_space_after_control_flow_keywords: bool,
+    /// FU18 (Royale default `false`): space between the
+    /// `function` keyword and `(` for anonymous functions
+    /// (`function ()` vs Royale-default `function()`).
+    pub insert_space_after_anonymous_function_keyword: bool,
+    /// FU18 (Royale default `true`): space after commas.
+    pub insert_space_after_comma: bool,
+    /// FU18 (Royale default `true`): in `<fx:Script>`
+    /// CDATA, markers indent one level past the tag and
+    /// content one more; `false` puts markers at tag level
+    /// and content one past that.
+    pub mxml_indent_cdata: bool,
 }
 
 impl Default for FormatOptions {
@@ -101,6 +122,11 @@ impl Default for FormatOptions {
             max_blank_lines: 2,
             insert_final_newline: true,
             semicolons: Semicolons::Insert,
+            insert_space_after_for_semicolon: true,
+            insert_space_after_control_flow_keywords: true,
+            insert_space_after_anonymous_function_keyword: false,
+            insert_space_after_comma: true,
+            mxml_indent_cdata: true,
         }
     }
 }

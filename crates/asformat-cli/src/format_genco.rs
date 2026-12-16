@@ -28,7 +28,7 @@
 
 use crate::error::FormatError;
 use crate::format::FormatOptions;
-use crate::spacing::{PieceInfo, need_space};
+use crate::spacing::{PieceInfo, SpacingOptions, need_space};
 use crate::trivia::{Segment, newline_count, split_gap, token_text};
 use asc_frontend::lexer::{Token, TokenKind};
 
@@ -101,6 +101,10 @@ struct Lowerer<'a> {
     after_line_comment: bool,
     prev: Option<PieceInfo<'a>>,
     emitted_any: bool,
+    spacing: SpacingOptions,
+    /// Per-paren "is a for-header" stack (FU18 for-semi gate).
+    paren_for: Vec<bool>,
+    for_pending: bool,
 }
 
 impl<'a> Lowerer<'a> {
@@ -113,6 +117,15 @@ impl<'a> Lowerer<'a> {
             after_line_comment: false,
             prev: None,
             emitted_any: false,
+            spacing: SpacingOptions {
+                after_for_semicolon: opts.insert_space_after_for_semicolon,
+                after_control_flow_keywords: opts.insert_space_after_control_flow_keywords,
+                after_anonymous_function_keyword: opts
+                    .insert_space_after_anonymous_function_keyword,
+                after_comma: opts.insert_space_after_comma,
+            },
+            paren_for: Vec::new(),
+            for_pending: false,
         }
     }
 
@@ -157,7 +170,7 @@ impl<'a> Lowerer<'a> {
         Ok(())
     }
 
-    fn piece(&mut self, info: PieceInfo<'a>, text: &str, kind: &TokenKind) {
+    fn piece(&mut self, mut info: PieceInfo<'a>, text: &str, kind: &TokenKind) {
         let is_closer = matches!(
             kind,
             TokenKind::RBrace | TokenKind::RBracket | TokenKind::RParen
@@ -167,13 +180,28 @@ impl<'a> Lowerer<'a> {
         } else {
             self.depth
         };
+        if matches!(kind, TokenKind::Semi) && self.paren_for.last().copied().unwrap_or(false) {
+            info.for_semi = true;
+        }
         self.emit(info, text, line_depth);
         match kind {
-            TokenKind::LBrace | TokenKind::LBracket | TokenKind::LParen => {
+            TokenKind::KwFor => {
+                self.for_pending = true;
+            }
+            TokenKind::LBrace | TokenKind::LBracket => {
                 self.depth += 1;
             }
-            TokenKind::RBrace | TokenKind::RBracket | TokenKind::RParen => {
+            TokenKind::LParen => {
+                self.depth += 1;
+                self.paren_for.push(self.for_pending);
+                self.for_pending = false;
+            }
+            TokenKind::RBrace | TokenKind::RBracket => {
                 self.depth = (self.depth - 1).max(0);
+            }
+            TokenKind::RParen => {
+                self.depth = (self.depth - 1).max(0);
+                self.paren_for.pop();
             }
             _ => {}
         }
@@ -199,7 +227,7 @@ impl<'a> Lowerer<'a> {
             self.tokens.append(piece);
         } else {
             if let Some(prev) = &self.prev
-                && need_space(prev, &info)
+                && need_space(prev, &info, &self.spacing)
             {
                 self.tokens.space();
             }

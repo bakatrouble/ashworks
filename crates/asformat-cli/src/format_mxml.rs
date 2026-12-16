@@ -228,10 +228,16 @@ fn format_script_element(
     }
     let unit = indent(opts, 1);
     let base = indent(opts, depth);
-    let content_indent = if emit_cdata {
-        format!("{base}{unit}{unit}")
+    // FU18 `mxml-indent-cdata` (Royale default true):
+    // markers one unit past the tag, content one past the
+    // markers; false puts markers at tag level, content
+    // one past that. Plain emission: content one past tag.
+    let (marker_indent, content_indent) = if emit_cdata && opts.mxml_indent_cdata {
+        (format!("{base}{unit}"), format!("{base}{unit}{unit}"))
+    } else if emit_cdata {
+        (base.clone(), format!("{base}{unit}"))
     } else {
-        format!("{base}{unit}")
+        (String::new(), format!("{base}{unit}"))
     };
     let lines: Vec<String> = body
         .lines()
@@ -242,15 +248,13 @@ fn format_script_element(
     out.push_str(&slice[..open_end]);
     out.push('\n');
     if emit_cdata {
-        out.push_str(&base);
-        out.push_str(&unit);
+        out.push_str(&marker_indent);
         out.push_str("<![CDATA[\n");
     }
     out.push_str(&lines.join("\n"));
     out.push('\n');
     if emit_cdata {
-        out.push_str(&base);
-        out.push_str(&unit);
+        out.push_str(&marker_indent);
         out.push_str("]]>\n");
     }
     out.push_str(&base);

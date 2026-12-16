@@ -13,6 +13,7 @@ mod format_genco_tests;
 mod format_mxml_corpus_tests;
 mod format_mxml_tests;
 mod format_semicolons_tests;
+mod format_spacing_options_tests;
 mod format_tests;
 mod lint_cli_tests;
 mod lint_closeout_tests;

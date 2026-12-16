@@ -30,6 +30,24 @@ pub struct PieceInfo<'a> {
     pub first: Option<char>,
     /// Last character of the piece text.
     pub last: Option<char>,
+    /// True for a `;` token piece inside a for-header's
+    /// parens (FU18 for-semicolon spacing gate; set by the
+    /// lowering, which tracks the paren stack).
+    pub for_semi: bool,
+}
+
+/// FU18 Royale spacing options (`FormatterSettings`
+/// defaults: all true except anonymous-function).
+#[derive(Clone, Copy, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "mirror of the four independent FormatOptions switches"
+)]
+pub struct SpacingOptions {
+    pub after_for_semicolon: bool,
+    pub after_control_flow_keywords: bool,
+    pub after_anonymous_function_keyword: bool,
+    pub after_comma: bool,
 }
 
 impl<'a> PieceInfo<'a> {
@@ -41,6 +59,7 @@ impl<'a> PieceInfo<'a> {
             kind: Some(kind),
             first: text.chars().next(),
             last: text.chars().last(),
+            for_semi: false,
         }
     }
 
@@ -52,6 +71,7 @@ impl<'a> PieceInfo<'a> {
             kind: None,
             first: text.chars().next(),
             last: text.chars().last(),
+            for_semi: false,
         }
     }
 
@@ -63,6 +83,7 @@ impl<'a> PieceInfo<'a> {
             kind: None,
             first: text.chars().next(),
             last: text.chars().last(),
+            for_semi: false,
         }
     }
 }
@@ -114,9 +135,44 @@ fn merge_danger(prev_last: char, cur_first: char) -> bool {
     )
 }
 
+/// FU18 option gates for the pairs Royale's
+/// `requiredSpace` sites govern; `None` = default rules.
+fn option_space(
+    prev_kind: Option<&TokenKind>,
+    cur_kind: Option<&TokenKind>,
+    prev_for_semi: bool,
+    opts: SpacingOptions,
+) -> Option<bool> {
+    if matches!(cur_kind, Some(TokenKind::LParen)) {
+        if matches!(prev_kind, Some(TokenKind::KwFunction)) {
+            return Some(opts.after_anonymous_function_keyword);
+        }
+        if matches!(
+            prev_kind,
+            Some(
+                TokenKind::KwIf
+                    | TokenKind::KwFor
+                    | TokenKind::KwWhile
+                    | TokenKind::KwWith
+                    | TokenKind::KwCatch
+                    | TokenKind::KwSwitch
+            )
+        ) {
+            return Some(opts.after_control_flow_keywords);
+        }
+    }
+    if matches!(prev_kind, Some(TokenKind::Comma)) {
+        return Some(opts.after_comma);
+    }
+    if matches!(prev_kind, Some(TokenKind::Semi)) && prev_for_semi {
+        return Some(opts.after_for_semicolon);
+    }
+    None
+}
+
 /// Separator between two pieces on the same line: `true` = exactly
 /// one space, `false` = nothing.
-pub fn need_space(prev: &PieceInfo<'_>, cur: &PieceInfo<'_>) -> bool {
+pub fn need_space(prev: &PieceInfo<'_>, cur: &PieceInfo<'_>, opts: &SpacingOptions) -> bool {
     if prev.class == PieceClass::Other || cur.class == PieceClass::Other {
         return false;
     }
@@ -164,8 +220,14 @@ pub fn need_space(prev: &PieceInfo<'_>, cur: &PieceInfo<'_>) -> bool {
     {
         return false;
     }
+    // FU18 option gates (Royale `ASTokenFormatter`
+    // requiredSpace sites), after the safety rules above
+    // so gates can only remove the default space.
+    if let Some(space) = option_space(prev_kind, cur_kind, prev.for_semi, *opts) {
+        return space;
+    }
     // No space after openers and prefix-only operators.
-    if matches!(
+    !matches!(
         prev_kind,
         Some(
             TokenKind::LParen
@@ -180,8 +242,5 @@ pub fn need_space(prev: &PieceInfo<'_>, cur: &PieceInfo<'_>) -> bool {
                 | TokenKind::PlusPlus
                 | TokenKind::MinusMinus
         )
-    ) {
-        return false;
-    }
-    true
+    )
 }

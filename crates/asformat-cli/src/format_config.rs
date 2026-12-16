@@ -16,7 +16,6 @@
 //! `asformat-config.xml` unless skipped, then the
 //! command line re-applied on top).
 
-use crate::format::FormatOptions;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use std::collections::HashSet;
@@ -43,31 +42,21 @@ impl fmt::Display for FormatConfigError {
 
 impl std::error::Error for FormatConfigError {}
 
-/// One parsed formatter config file: only the applied
-/// subset is retained; validated inert options are
-/// dropped after parsing.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ParsedFormatConfig {
-    pub(crate) insert_spaces: Option<bool>,
-    pub(crate) tab_size: Option<usize>,
-    pub(crate) max_blank_lines: Option<usize>,
-    pub(crate) insert_final_new_line: Option<bool>,
-    pub(crate) semicolons: Option<crate::format::Semicolons>,
-    pub(crate) write_files: Option<bool>,
-    pub(crate) list_files: Option<bool>,
-    pub(crate) skip_local: Option<bool>,
-}
+use crate::format_config_apply::ParsedFormatConfig;
+pub(crate) use crate::format_config_apply::apply_format_config;
 
 /// Royale formatter boolean options this port validates
-/// but does not apply (author-placement/no-op by design).
+/// but does not apply (FU18 census, `formatter-linter.md`
+/// §6: brace-placement class diverges by the §8
+/// never-join/split design; binary/meta spacing needs AST
+/// roles; line-comment spacing would rewrite comment
+/// interiors; package/switch indent needs a keyword-frame
+/// depth model; MXML attribute layout has no genco-xml
+/// emitter surface).
 const INERT_BOOLEANS: &[&str] = &[
     "open-brace-new-line",
     "insert-new-line-else",
-    "insert-space-for-loop-semicolon",
-    "insert-space-control-flow-keywords",
-    "insert-space-anonymous-function-keyword",
     "insert-space-binary-operators",
-    "insert-space-comma-delimiter",
     "insert-space-meta-attributes",
     "insert-space-line-comment",
     "collapse-empty-blocks",
@@ -75,41 +64,7 @@ const INERT_BOOLEANS: &[&str] = &[
     "indent-switch-contents",
     "mxml-align-attributes",
     "mxml-insert-new-line-attributes",
-    "mxml-indent-cdata",
 ];
-
-/// Apply one file's values: a later file replaces an
-/// earlier file's value for the same option; mode booleans
-/// only ever turn on (the CLI flag merge happens in the
-/// caller, mirroring Royale's command-line re-merge).
-pub(crate) fn apply_format_config(
-    opts: &mut FormatOptions,
-    cfg: &ParsedFormatConfig,
-    write_files: &mut bool,
-    list_files: &mut bool,
-) {
-    if let Some(value) = cfg.insert_spaces {
-        opts.use_spaces = value;
-    }
-    if let Some(value) = cfg.tab_size {
-        opts.tab_size = value;
-    }
-    if let Some(value) = cfg.max_blank_lines {
-        opts.max_blank_lines = value;
-    }
-    if let Some(value) = cfg.insert_final_new_line {
-        opts.insert_final_newline = value;
-    }
-    if let Some(value) = cfg.semicolons {
-        opts.semicolons = value;
-    }
-    if cfg.write_files == Some(true) {
-        *write_files = true;
-    }
-    if cfg.list_files == Some(true) {
-        *list_files = true;
-    }
-}
 
 /// Read and parse one config file (missing/unreadable is fatal).
 pub(crate) fn load_format_config_file(
@@ -325,6 +280,24 @@ impl Parser {
             "insert-spaces" => self.cfg.insert_spaces = Some(self.bool_value(name, text, line)?),
             "insert-final-new-line" => {
                 self.cfg.insert_final_new_line = Some(self.bool_value(name, text, line)?);
+            }
+            "insert-space-for-loop-semicolon" => {
+                self.cfg.insert_space_after_for_semicolon =
+                    Some(self.bool_value(name, text, line)?);
+            }
+            "insert-space-control-flow-keywords" => {
+                self.cfg.insert_space_after_control_flow_keywords =
+                    Some(self.bool_value(name, text, line)?);
+            }
+            "insert-space-anonymous-function-keyword" => {
+                self.cfg.insert_space_after_anonymous_function_keyword =
+                    Some(self.bool_value(name, text, line)?);
+            }
+            "insert-space-comma-delimiter" => {
+                self.cfg.insert_space_after_comma = Some(self.bool_value(name, text, line)?);
+            }
+            "mxml-indent-cdata" => {
+                self.cfg.mxml_indent_cdata = Some(self.bool_value(name, text, line)?);
             }
             "tab-size" => self.cfg.tab_size = Some(self.int_value(name, text, line)?),
             "max-preserve-new-lines" => {
