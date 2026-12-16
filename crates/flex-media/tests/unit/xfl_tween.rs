@@ -5,17 +5,16 @@
 )]
 //! Motion-tween lowering tests (FLEX-64 follow-up 12): classic
 //! `tweenType="motion"` spans on symbol instances interpolate
-//! decomposed matrix + color channels between keyframes
-//! (FFDec `ClassicTweenDetector` model: per-channel lerp under
-//! shared progress `p = t - (acceleration/100)*t*(1-t)`,
-//! shortest-path rotation). Other tween kinds and malformed
-//! spans gate. Expected values are computed in-test from that
-//! pinned rule, independently of the implementation.
+//! decomposed matrix + color under shared progress
+//! `p = t - (acceleration/100)*t*(1-t)`, shortest-path rotation
+//! (FFDec `ClassicTweenDetector` model). Other tween kinds and
+//! malformed spans gate. Expected values derive from that rule.
 
 use super::xfl::{
     frame_with, instance_element, layer_with, rect_interior, shape_element, symbol_with,
     timeline_with,
 };
+use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
 use flex_xfl::Matrix2d;
 
 pub(super) fn ball_symbol() -> flex_xfl::SymbolItem {
@@ -309,4 +308,92 @@ fn non_motion_tweens_and_bad_spans_gate() {
             symbol.name.as_deref().unwrap_or("?")
         );
     }
+}
+
+fn looped_grouped(tx: f64, mode: &str, first: &str, depth: usize) -> flex_xfl::TimelineElement {
+    let mut inst = instance_element(
+        "GSym",
+        Matrix2d {
+            tx,
+            ..Matrix2d::default()
+        },
+    );
+    for (k, v) in [("loop", mode), ("firstFrame", first)] {
+        inst.raw_attrs.insert(k.to_string(), v.to_string());
+    }
+    if depth == 0 {
+        return inst;
+    }
+    let mut group = instance_element("GSym", Matrix2d::default());
+    group.kind = flex_xfl::ElementKind::Group;
+    group.members = vec![looped_grouped(tx, mode, first, depth - 1)];
+    group
+}
+
+fn mover_tx(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<i32> {
+    placements_by_frame(lowerer, sprite_id)
+        .iter()
+        .map(|frame| frame[0].matrix.map_or(0, |m| m.tx.get()))
+        .collect()
+}
+
+#[test]
+#[allow(clippy::type_complexity, reason = "table-driven case tuple")]
+fn graphic_loop_shape_span_group_members_bake() {
+    // Depth-1 differing specs (f59) and depth-2 equal
+    // specs: recursion admits both; variant sequences and
+    // composed tx follow the member placements.
+    let cases: [(&[&str], usize, &str, &str, &str, &str); 2] = [
+        (
+            &["#FF0000", "#00FF00", "#0000FF"],
+            1,
+            "loop",
+            "1",
+            "play once",
+            "0",
+        ),
+        (&["#FF0000", "#00FF00"], 2, "loop", "1", "loop", "1"),
+    ];
+    for (colors, depth, mode_a, first_a, mode_b, first_b) in cases {
+        let graphic = graphic_symbol("GSym", colors);
+        let parent = mover_symbol(
+            looped_grouped(0.0, mode_a, first_a, depth),
+            looped_grouped(90.0, mode_b, first_b, depth),
+            3,
+            "shape",
+            None,
+        );
+        let symbols = vec![graphic, parent];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        let sprite_id = mover_sprite(&mut lowerer, &symbols);
+        let sequence = placed_characters_per_frame(&lowerer, sprite_id);
+        assert_eq!(sequence.len(), 4, "{sequence:?}");
+        assert_ne!(sequence[0], sequence[1]);
+        if depth == 1 {
+            assert_ne!(sequence[0], sequence[2]);
+            assert_ne!(sequence[1], sequence[2]);
+            assert_eq!(sequence[3], sequence[1], "end frame uses end spec");
+            assert_ne!(sequence[3], sequence[0]);
+        } else {
+            assert_eq!(sequence[2], sequence[0]);
+            assert_eq!(sequence[3], sequence[1]);
+        }
+        assert_eq!(mover_tx(&lowerer, sprite_id), vec![0, 600, 1200, 1800]);
+    }
+}
+
+#[test]
+fn graphic_loop_shape_span_group_member_plain_end_gates() {
+    // End member Plain (loop+firstFrame=0) gates the pair.
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let parent = mover_symbol(
+        looped_grouped(0.0, "loop", "1", 1),
+        looped_grouped(90.0, "loop", "0", 1),
+        3,
+        "shape",
+        None,
+    );
+    let symbols = vec![graphic, parent];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }

@@ -4,6 +4,7 @@
 //! per-frame outlines; correspondence is by index, as in
 //! FFDec `MorphShapeTween`'s equal curve counts/kinds).
 
+use crate::xfl_decompose::RotationSpec;
 use crate::xfl_tween::lerp;
 use flex_xfl::{EdgeSegment, ElementKind, Matrix2d, ShapeInterior, TimelineElement};
 
@@ -58,6 +59,13 @@ pub(crate) fn identical_structure(start: &TimelineElement, end: &TimelineElement
 pub(crate) fn validate_morph_pair(start: &TimelineElement, end: &TimelineElement) -> Option<()> {
     match (&start.kind, &end.kind) {
         (ElementKind::Shape | ElementKind::Primitive, _) => validate_interior_pair(start, end),
+        // Looped instance pairs (top-level handled in
+        // validate_span with the frame scale attr; group
+        // members recurse through here with morph-span
+        // Auto/no-scale, as morph spans ignore both).
+        (ElementKind::SymbolInstance, ElementKind::SymbolInstance) => {
+            crate::xfl_tween::looped_self_pair(start, end, None, RotationSpec::Auto).then_some(())
+        }
         (ElementKind::Group, ElementKind::Group) => {
             if start.members.len() != end.members.len()
                 || start.raw_attrs.get("blendMode") != end.raw_attrs.get("blendMode")
@@ -207,6 +215,14 @@ pub(crate) fn morph_element(
                 members.push(morph_element(s, e, progress)?);
             }
             element.members = members;
+        }
+        // Instance members clone-interpolate exactly like
+        // top-level instances (Auto: morph spans ignore
+        // rotation attrs, as for group shapes).
+        (ElementKind::SymbolInstance, ElementKind::SymbolInstance) => {
+            let cloned =
+                crate::xfl_tween::interpolated_element(start, end, progress, RotationSpec::Auto)?;
+            return Some((*cloned).clone());
         }
         _ => return None,
     }

@@ -241,7 +241,7 @@ pub(crate) fn validate_pair(
 /// end element (end spec) with span_start at the span
 /// frame — the plain-placement computation for that
 /// element. Every other morph pair keeps the landed gates.
-fn looped_self_pair(
+pub(crate) fn looped_self_pair(
     start: &TimelineElement,
     end: &TimelineElement,
     scale_attr: Option<&str>,
