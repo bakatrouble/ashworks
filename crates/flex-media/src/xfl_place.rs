@@ -62,50 +62,6 @@ pub(crate) fn cxform(color: &InstanceColor) -> Option<swf::ColorTransform> {
     (ct != swf::ColorTransform::IDENTITY).then_some(ct)
 }
 
-/// Convert an element's parsed `<filters>` to SWF filters.
-/// `None` gates (unknown filter kind); an empty vec means the
-/// element carries no filters. Drop-shadow defaults are the
-/// paired-export ones (angle 45°, color black opaque, distance
-/// 0, strength 1, quality 3 passes, composite source on).
-pub(crate) fn element_filters(element: &flex_xfl::TimelineElement) -> Option<Vec<swf::Filter>> {
-    if element.filters.is_empty() {
-        return Some(Vec::new());
-    }
-    let mut out = Vec::with_capacity(element.filters.len());
-    for entry in &element.filters {
-        let flex_xfl::FilterKind::DropShadow(data) = &entry.kind else {
-            return None;
-        };
-        let (r, g, b) = data
-            .color
-            .as_deref()
-            .and_then(crate::xfl::parse_color)
-            .unwrap_or((0, 0, 0));
-        let alpha = (data.alpha.unwrap_or(1.0).clamp(0.0, 1.0) * 255.0).round() as u8;
-        let passes =
-            u8::try_from(data.quality.unwrap_or(3.0).round().clamp(0.0, 31.0) as i32).ok()?;
-        let mut flags = swf::DropShadowFilterFlags::from_passes(passes);
-        flags.set(
-            swf::DropShadowFilterFlags::COMPOSITE_SOURCE,
-            !data.hide_object,
-        );
-        flags.set(swf::DropShadowFilterFlags::KNOCKOUT, data.knockout);
-        flags.set(swf::DropShadowFilterFlags::INNER_SHADOW, data.inner);
-        out.push(swf::Filter::DropShadowFilter(Box::new(
-            swf::DropShadowFilter {
-                color: swf::Color { r, g, b, a: alpha },
-                blur_x: swf::Fixed16::from_f64(data.blur_x.unwrap_or(0.0)),
-                blur_y: swf::Fixed16::from_f64(data.blur_y.unwrap_or(0.0)),
-                angle: swf::Fixed16::from_f64(data.angle.unwrap_or(45.0).to_radians()),
-                distance: swf::Fixed16::from_f64(data.distance.unwrap_or(0.0)),
-                strength: swf::Fixed8::from_f64(data.strength.unwrap_or(1.0)),
-                flags,
-            },
-        )));
-    }
-    Some(out)
-}
-
 /// One computed placement at a depth (owned, comparable).
 #[derive(PartialEq)]
 pub(crate) struct Placement<'a> {

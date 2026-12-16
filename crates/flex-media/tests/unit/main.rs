@@ -57,6 +57,7 @@ mod xfl_cubics_pkg;
 mod xfl_depth;
 mod xfl_document_timeline;
 mod xfl_filter;
+mod xfl_glow_blur;
 mod xfl_gradient;
 mod xfl_gradient_morph;
 mod xfl_hint_group;
