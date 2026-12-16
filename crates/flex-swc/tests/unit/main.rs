@@ -16,6 +16,7 @@ mod digest_rsl;
 mod digest_slots;
 mod end_to_end;
 mod export;
+mod javahash_tree;
 mod library_index;
 mod limits;
 mod load_recursive_cycle;

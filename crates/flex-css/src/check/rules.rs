@@ -26,8 +26,6 @@ pub(crate) struct RuleParams<'a> {
     pub(crate) file: &'a str,
     pub(crate) is_document: bool,
     pub(crate) eof_line: i32,
-    /// Document class stem for generated `@font-face` embed names.
-    pub(crate) stem: &'a str,
     pub(crate) namespaces: &'a [String],
     /// Legacy (compatibility < 4.0) selector mode: bare pseudo-class
     /// conditions (`:disabledWithPrompt`) are unsupported too.
@@ -121,7 +119,7 @@ fn check_font_face_block(out: &mut CssCheck, params: &RuleParams<'_>, end: usize
     let close = match_brace(cleaned, end).unwrap_or(cleaned.len());
     let inner = &cleaned[end + 1..close.saturating_sub(1)];
     let decls = split_declarations(inner, params.base + end + 1, params.file);
-    check_font_face(out, &decls, params.is_document, params.stem);
+    check_font_face(out, &decls, params.is_document);
     for (line, prop, value) in &decls {
         check_value(out, *line, prop, value, params.is_document, params.eof_line);
     }
