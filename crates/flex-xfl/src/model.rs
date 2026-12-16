@@ -99,7 +99,7 @@ pub enum SymbolType {
     Graphic,
     Button,
     MovieClip,
-    /// `DOMComponentItem` library entries (component definitions).
+    /// `DOMComponentItem` entries; lowering gates whole-symbol (no publish owner for class binding/instance params).
     Component,
     Unknown(String),
 }

@@ -55,6 +55,7 @@ mod xfl_button;
 mod xfl_button_filter;
 mod xfl_button_sound_pkg;
 mod xfl_cache;
+mod xfl_component;
 mod xfl_conv_disp;
 mod xfl_cubics_pkg;
 mod xfl_depth;
