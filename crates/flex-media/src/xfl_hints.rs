@@ -4,32 +4,27 @@
     reason = "arc-length tables are small; fractions stay within [0, 1]"
 )]
 //! Hint-guided morph resampling (Phoenix `pairSegment` rule):
-//! hints snap to contours and pair them bijectively (every
-//! contour hint-covered; Phoenix's fill/area leftover pairing
-//! is not attempted), become arc-length fraction knots per
-//! pair; outlines cut at the union of anchor fractions and
-//! knots; curve parts split at their midpoint. Bounded:
-//! closed contours only, invertible shape matrices, matching
-//! styles, hints snapped within 2px (40 twips).
+//! hints snap to contours, pair bijectively, and become
+//! arc-length fraction knots per pair; outlines cut at the
+//! union of anchors and knots, curve parts split at midpoints.
+//! Bounded: closed contours, invertible matrices, snapped hints.
 
 use crate::xfl_leftover::PairPlan;
 use crate::xfl_measure::{Measured, Piece, outline_pieces, piece_point, split_quad, wrap01};
 use crate::xfl_tween::lerp;
 use flex_xfl::{EdgeSegment, ElementKind, MorphHint, ShapeEdge, ShapeInterior, TimelineElement};
 
-/// Max hint-to-outline snap distance (2px, anicraft SNAP).
+/// Max hint snap distance (2px, anicraft SNAP).
 const SNAP_TWIPS: f64 = 40.0;
 
-/// Knot fractions plus the first hint's offsets on each outline.
+/// Knot fractions plus offsets on each outline.
 type KnotMap = (Vec<(f64, f64)>, f64, f64);
 
 /// Resolved contour pairs: (start edge, end edge, fractions).
 type ContourPairs = Vec<(usize, usize, Vec<(f64, f64)>)>;
 
-/// Hint knots from snapped fraction pairs: sorted by start
-/// fraction, rebased at the first hint (offsets returned),
-/// strictly increasing in both coordinates — folding or
-/// duplicate hints gate.
+/// Hint knots from snapped fractions (rebased, strictly
+/// increasing in both coordinates; folding hints gate).
 fn build_knots(pairs_in: &[(f64, f64)]) -> Option<KnotMap> {
     let mut pairs: Vec<(f64, f64)> = pairs_in.to_vec();
     pairs.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(std::cmp::Ordering::Equal));
@@ -52,7 +47,7 @@ fn build_knots(pairs_in: &[(f64, f64)]) -> Option<KnotMap> {
     Some((knots, off_a, off_b))
 }
 
-/// Measured outline per edge (closed, single-contour each).
+/// Measured outline per edge.
 pub(crate) fn contour_measures(interior: &ShapeInterior) -> Option<Vec<Measured>> {
     interior
         .edges
@@ -73,10 +68,8 @@ fn nearest_contour(measured: &[Measured], p: (f64, f64)) -> Option<(usize, f64, 
         .min_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))
 }
 
-/// Snap every hint to its nearest contours on both sides:
-/// (start contour, end contour, start fraction, end fraction).
-/// Hint points are document coordinates; `inv_*` map them into
-/// each side's local space (Phoenix `local()`).
+/// Snap hints to nearest contours (document points mapped
+/// to local space by `inv_*`, Phoenix `local()`).
 pub(crate) fn snapped_pairs(
     ma: &[Measured],
     mb: &[Measured],
@@ -98,10 +91,8 @@ pub(crate) fn snapped_pairs(
     Some(out)
 }
 
-/// Hint-linked contours from snapped hints: a start contour
-/// linking two end contours (or an end contour linked twice)
-/// gates — Phoenix skips such pairs silently. Returns pairs
-/// sorted by start contour: (start, end, fraction pairs).
+/// Hint-linked contour pairs (conflicting links gate;
+/// Phoenix skips such pairs silently).
 pub(crate) fn hint_links(snapped: &[(usize, usize, f64, f64)]) -> Option<ContourPairs> {
     use std::collections::{BTreeMap, BTreeSet};
     let mut by_start: BTreeMap<usize, (usize, Vec<(f64, f64)>)> = BTreeMap::new();
@@ -340,9 +331,7 @@ pub(crate) fn validate_hinted_pair(
     Some(())
 }
 
-/// Synthetic hinted element for an intermediate span frame.
-/// With empty `hints` this is the automatic (unhinted) path:
-/// all plans are leftover/grow/shrink by construction.
+/// Synthetic hinted element (empty hints = automatic path).
 pub(crate) fn hinted_element(
     start: &TimelineElement,
     end: &TimelineElement,
@@ -355,7 +344,8 @@ pub(crate) fn hinted_element(
     let plans = crate::xfl_leftover::resolve_plans(&s, &e, hints)?;
     let ms = s.matrix.unwrap_or_default();
     let me = e.matrix.unwrap_or_default();
-    let inv_ms = crate::xfl_morph::invert_matrix(&ms)?;
+    let start_inv = crate::xfl_morph::invert_matrix(&ms)?;
+    let end_inv = crate::xfl_morph::invert_matrix(&me)?;
     let mut element = start.clone();
     let mut interior = s;
     for plan in &plans {
@@ -364,29 +354,40 @@ pub(crate) fn hinted_element(
                 let (segs_a, segs_b) =
                     resample_pair(&interior.edges[*ia], &e.edges[*ib], fractions)?;
                 interior.edges[*ia].segments =
-                    lerp_segments(&segs_a, &segs_b, &ms, &me, &inv_ms, progress);
+                    lerp_segments(&segs_a, &segs_b, &ms, &me, &start_inv, progress);
             }
             PairPlan::Leftover { ia, ib } => {
                 let (segs_a, segs_b) =
                     crate::xfl_leftover::resample_unhinted(&interior.edges[*ia], &e.edges[*ib])?;
                 interior.edges[*ia].segments =
-                    lerp_segments(&segs_a, &segs_b, &ms, &me, &inv_ms, progress);
+                    lerp_segments(&segs_a, &segs_b, &ms, &me, &start_inv, progress);
             }
             PairPlan::Shrink { ia } => {
-                let (real, degenerate) = crate::xfl_leftover::resample_degenerate(
-                    &interior.edges[*ia],
-                    crate::xfl_measure::middle_of(&ma[*ia]),
-                )?;
+                // Degenerate middle derived from the START outline:
+                // express it in END local space (me^-1 . ms . middle)
+                // so the lerp collapses to the document middle.
+                let middle_a = crate::xfl_measure::middle_of(&ma[*ia]);
+                let point_b = crate::xfl_morph::apply_matrix(
+                    &end_inv,
+                    crate::xfl_morph::apply_matrix(&ms, middle_a),
+                );
+                let (real, degenerate) =
+                    crate::xfl_leftover::resample_degenerate(&interior.edges[*ia], point_b)?;
                 interior.edges[*ia].segments =
-                    lerp_segments(&real, &degenerate, &ms, &me, &inv_ms, progress);
+                    lerp_segments(&real, &degenerate, &ms, &me, &start_inv, progress);
             }
             PairPlan::Grow { ib } => {
-                let (real, degenerate) = crate::xfl_leftover::resample_degenerate(
-                    &e.edges[*ib],
-                    crate::xfl_measure::middle_of(&mb[*ib]),
-                )?;
+                // Symmetric: END-derived middle expressed in START
+                // local space (ms^-1 . me . middle) before the lerp.
+                let middle_b = crate::xfl_measure::middle_of(&mb[*ib]);
+                let point_a = crate::xfl_morph::apply_matrix(
+                    &start_inv,
+                    crate::xfl_morph::apply_matrix(&me, middle_b),
+                );
+                let (real, degenerate) =
+                    crate::xfl_leftover::resample_degenerate(&e.edges[*ib], point_a)?;
                 let mut grown = e.edges[*ib].clone();
-                grown.segments = lerp_segments(&degenerate, &real, &ms, &me, &inv_ms, progress);
+                grown.segments = lerp_segments(&degenerate, &real, &ms, &me, &start_inv, progress);
                 interior.edges.push(grown);
             }
         }
