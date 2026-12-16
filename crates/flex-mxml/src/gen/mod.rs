@@ -288,6 +288,11 @@ pub struct GenOptions {
     /// Companion renderer class: suppress ambient style-init scaffolding
     /// (the reference renderer classes don't emit it).
     pub renderer: bool,
+    /// Inline-companion host class qname (`DocumentNode.
+    /// inlineDocumentNode`): the generated class declares a real
+    /// `outerDocument` member of this type (`None` for ordinary and
+    /// named-renderer documents).
+    pub inline_outer: Option<String>,
     /// The document is the compile target (`MxmlDocument.getIsMain()`),
     /// which gates `_StylesInit` for Flex applications.
     pub main_document: bool,
@@ -305,6 +310,7 @@ impl GenOptions {
             embed_base: None,
             renderer_source: None,
             renderer: false,
+            inline_outer: None,
             main_document: true,
         }
     }

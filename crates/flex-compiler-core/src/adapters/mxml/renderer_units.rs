@@ -22,7 +22,10 @@ pub(super) fn record_generated_context(
     }
 }
 
-use flex_mxml::r#gen::{Generated, RendererSource};
+use std::collections::HashMap;
+
+use flex_mxml::dom::{Document, Node};
+use flex_mxml::r#gen::{ComponentInfo, Generated, PackageClassCheck, PropertyInfo, RendererSource};
 
 use crate::{CompilationUnit, SourcePath};
 
@@ -153,10 +156,134 @@ pub(super) fn record(
     unit.context.set("mxml.extra_units", names.join(","));
 }
 
+/// Post-validation model enrichment (builder diagnostics must
+/// not see the extra views): the host document-class view for
+/// inline `outerDocument` chains, then the transitive
+/// member-type closure.
+pub(crate) fn harvest_post_validation_views(
+    doc: &Document,
+    source_name: &str,
+    source_path: Option<&SourcePath>,
+    check: Option<&PackageClassCheck>,
+    tables: &crate::resolve::AbcMemberTables<'_>,
+    cache: &crate::resolve::AbcCache,
+    views: &mut HashMap<String, ComponentInfo>,
+) {
+    let dirs: Vec<String> = source_path.map_or_else(Vec::new, |path| path.directories.clone());
+    let (pkg, class) = super::super::mxml_model::derive_mxml_class_in(source_name, &dirs);
+    let host_qname = if pkg.is_empty() {
+        class
+    } else {
+        format!("{pkg}.{class}")
+    };
+    harvest_host_class_view(doc, &host_qname, check, views);
+    super::super::mxml_service_meta::harvest_member_type_views(tables, cache, source_path, views);
+}
+
+/// Host document-class view for inline companions'
+/// `outerDocument` typing (`DocumentNode.inlineDocumentNode`
+/// `:81-84`): the host document's id members (outside inline
+/// subtrees) as bindable properties under the derived host
+/// qname, so `{outerDocument.<id>}` chains resolve during
+/// companion generation the way Java's type table resolves them
+/// against the host document class traits.
+pub(crate) fn harvest_host_class_view(
+    doc: &Document,
+    qname: &str,
+    check: Option<&PackageClassCheck>,
+    views: &mut HashMap<String, ComponentInfo>,
+) {
+    let mut info = ComponentInfo::default();
+    if views.contains_key(qname) {
+        return;
+    }
+    walk(&doc.root, check, &mut info);
+    if !info.properties.is_empty() {
+        views.insert(qname.to_string(), info);
+    }
+}
+
 /// The host unit's document class as a placeholder key (dotted
 /// `pkg.Class`, bare name for the default package), from the
 /// `mxml.class` context recorded at parse1 (`"{package}.{class}"`).
 fn host_dotted(unit: &CompilationUnit) -> Option<String> {
     let raw = unit.context.get("mxml.class")?;
     Some(raw.strip_prefix('.').unwrap_or(raw).to_string())
+}
+
+fn id_attr(attributes: &[flex_mxml::dom::Attribute]) -> Option<&str> {
+    attributes
+        .iter()
+        .find(|attr| attr.name == "id")
+        .map(|attr| attr.value.as_str())
+}
+fn walk(node: &Node, check: Option<&PackageClassCheck>, info: &mut ComponentInfo) {
+    match node {
+        // Inline subtrees belong to their own companion class.
+        Node::InlineComponent { .. } => {}
+        Node::Component {
+            tag,
+            attributes,
+            children,
+        } => {
+            if let Some(id) = id_attr(attributes)
+                && let Some(class) = flex_mxml::r#gen::resolve_tag_class(tag, check)
+            {
+                info.properties
+                    .entry(id.to_string())
+                    .or_insert_with(|| PropertyInfo {
+                        type_name: Some(class),
+                        writable: true,
+                        bindable: true,
+                        bindable_events: vec![("propertyChange".to_string(), true)],
+                        ..Default::default()
+                    });
+            }
+            for child in children {
+                walk(child, check, info);
+            }
+        }
+        Node::Array { attributes, .. } => {
+            if let Some(id) = id_attr(attributes) {
+                info.properties
+                    .entry(id.to_string())
+                    .or_insert_with(|| PropertyInfo {
+                        type_name: Some("Array".to_string()),
+                        writable: true,
+                        bindable: true,
+                        bindable_events: vec![("propertyChange".to_string(), true)],
+                        ..Default::default()
+                    });
+            }
+        }
+        Node::Xml { attributes, .. } | Node::XmlList { attributes, .. } => {
+            let ty = if matches!(node, Node::XmlList { .. }) {
+                "XMLList"
+            } else {
+                "XML"
+            };
+            if let Some(id) = id_attr(attributes) {
+                info.properties
+                    .entry(id.to_string())
+                    .or_insert_with(|| PropertyInfo {
+                        type_name: Some(ty.to_string()),
+                        writable: true,
+                        bindable: true,
+                        bindable_events: vec![("propertyChange".to_string(), true)],
+                        ..Default::default()
+                    });
+            }
+        }
+        _ => {
+            let children: &[Node] = match node {
+                Node::Application { children, .. }
+                | Node::Declarations { children }
+                | Node::DesignLayer { children, .. } => children,
+                _ => &[],
+            };
+            for child in children {
+                walk(child, check, info);
+            }
+        }
+    }
 }

@@ -23,7 +23,7 @@ use flex_compiler_core::{
 };
 
 fn stub_symbols() -> SymbolTable {
-    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nspark.components.VGroup|VGroup.as|package spark.components{public class VGroup extends SkinnableContainer{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
+    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nspark.components.VGroup|VGroup.as|package spark.components{public class VGroup extends SkinnableContainer{}}\nspark.components.List|List.as|package spark.components{public class List extends SkinnableContainer{public var itemRenderer:Object;}}\nspark.components.supportClasses.ItemRenderer|ItemRenderer.as|package spark.components.supportClasses{public class ItemRenderer extends spark.components.SkinnableContainer{[Bindable] public var data:Object;}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let dir = std::env::temp_dir().join(format!("flex-bindpkg-stubs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut symbols = SymbolTable::default();
@@ -226,5 +226,49 @@ fn multiple_packaged_comps_link_each_watcher() {
         "_comps_BWatcherSetupUtil.as",
         "_comps_BWatcherSetupUtil",
     );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Inline `<fx:Component>` itemRenderer companion: bindings
+/// rooted at `outerDocument` (typed by the host document class)
+/// and at the renderer's `data` both mint the companion's own
+/// watcher util with the full chains
+/// (`DocumentNode.inlineDocumentNode`, `:81-84`;
+/// `DataBindingExtension.java:153-160`).
+#[test]
+fn inline_renderer_outer_document_bindings_link_watcher() {
+    let dir = scratch_dir("inlineouter");
+    write(
+        &dir,
+        "Main.mxml",
+        &format!(
+            r#"<s:Application {HDR}><s:List id="lst"><s:itemRenderer><fx:Component><s:ItemRenderer><s:Label text="{{data}}"/><s:Label text="{{outerDocument.dummy}}"/></s:ItemRenderer></fx:Component></s:itemRenderer></s:List><s:Label id="dummy" text="x"/></s:Application>"#
+        ),
+    );
+    let input = compile(&dir, &[]).expect("inline renderer document compiles");
+    assert_watcher(
+        &input,
+        "_MainInnerClass0WatcherSetupUtil.as",
+        "_MainInnerClass0WatcherSetupUtil",
+    );
+    // The recorded companion watcher chains carry both roots.
+    let host = input
+        .units
+        .iter()
+        .find(|unit| unit.definitions.iter().any(|def| def == "Main"))
+        .expect("host unit linked");
+    let encoded = host
+        .context
+        .get("mxml.extra_watcher.MainInnerClass0")
+        .expect("companion watcher chains recorded");
+    for needle in [
+        "0:data@propertyChange:0",
+        "outerDocument@propertyChange:1.dummy@propertyChange:2",
+    ] {
+        assert!(
+            encoded.contains(needle),
+            "companion chains missing {needle}: {encoded}"
+        );
+    }
     std::fs::remove_dir_all(&dir).ok();
 }

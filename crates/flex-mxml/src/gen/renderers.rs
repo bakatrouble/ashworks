@@ -1,8 +1,9 @@
 //! Companion generated classes for `itemRenderer` values (Java
 //! `MxmlDocument` inline-component / `ClassReference` lowering).
 
-use crate::dom::{Document, Node, Tag};
+use crate::dom::{Attribute, Document, Node, Tag};
 
+use super::exprs::attr_value;
 use super::{Codegen, GenError, GenOptions, SupportDef, SupportEntry};
 
 /// One companion generated class from an `itemRenderer` value.
@@ -31,10 +32,21 @@ pub(crate) fn inline_document(children: &[Node]) -> Option<Document> {
     else {
         return None;
     };
-    let (tag, root_children) = match body.first()? {
-        Node::Component { tag, children, .. } => (tag.clone(), children.clone()),
-        _ => return None,
-    };
+    inline_body_document(body)
+}
+
+/// Synthetic document from an inline component body (its single
+/// root component element becomes the document root).
+fn inline_body_document(body: &[Node]) -> Option<Document> {
+    let (tag, attributes, root_children) =
+        match body.iter().find(|node| !matches!(node, Node::Text(_)))? {
+            Node::Component {
+                tag,
+                attributes,
+                children,
+            } => (tag.clone(), attributes.clone(), children.clone()),
+            _ => return None,
+        };
     Some(Document {
         root: Node::Application {
             tag: Tag {
@@ -42,7 +54,9 @@ pub(crate) fn inline_document(children: &[Node]) -> Option<Document> {
                 col: 0,
                 ..tag.clone()
             },
-            attributes: Vec::new(),
+            // The root element's own attributes (bindings included)
+            // belong to the companion document root.
+            attributes,
             children: root_children,
         },
         language_namespace: None,
@@ -139,37 +153,8 @@ pub(crate) fn inline_factory_expr(
     let opts = codegen.opts.clone();
     let k = codegen.next_num("InnerClass") - 1;
     let unit_name = format!("{}InnerClass{k}", opts.class_name);
-    let mut unit = render(&doc, &opts, &unit_name)?;
-    unit.inline = true;
-    unit.code = unit.code.replacen(
-        "package \n{\n\n",
-        &format!("package \n{{\n\nimport {};\n", opts.class_name),
-        1,
-    );
-    unit.code = unit.code.replacen(
-        &format!("public class {unit_name}"),
-        &format!("[ExcludeClass]\n\npublic class {unit_name}"),
-        1,
-    );
-    let ctor = format!("    public function {unit_name}()\n    {{\n        super();\n");
-    unit.code = unit.code.replacen(
-        &ctor,
-        &format!("{ctor}\n        mx_internal::_document = this;\n\n"),
-        1,
-    );
-    let marker = format!("public function {unit_name}()");
-    if let Some(at) = unit.code.find(&marker) {
-        let jsdoc = "    /**\n     * @private\n     **/\n";
-        let insert_at = unit.code[..at].rfind(jsdoc).unwrap_or(at);
-        let declaration = format!(
-            "    [Bindable]\n\t/**\n * @private\n **/\n    public var outerDocument : {};\n\n\n",
-            opts.class_name
-        );
-        unit.code.insert_str(insert_at, &declaration);
-    }
+    let unit = finish_inline_unit(codegen, &doc, &unit_name)?;
     codegen.renderer_units.push(unit);
-    codegen.imports.insert(opts.class_name.clone());
-    codegen.imports.insert(unit_name.clone());
     let n = codegen.next_num("ClassFactory");
     let fname = format!("_{}_ClassFactory{n}_c", opts.class_name);
     codegen.support.push(SupportEntry::Def(SupportDef {
@@ -183,6 +168,91 @@ pub(crate) fn inline_factory_expr(
         ],
     }));
     Ok(Some(format!("{fname}()")))
+}
+
+/// Render one inline companion unit with its host reference
+/// declared (`GenOptions.inline_outer` seeding makes bindings
+/// rooted at `outerDocument` type-walk like any id member) and
+/// the `[ExcludeClass]` / `_document` post-processing applied.
+fn finish_inline_unit(
+    codegen: &mut Codegen<'_>,
+    doc: &Document,
+    unit_name: &str,
+) -> Result<GeneratedUnit, GenError> {
+    let mut opts = codegen.opts.clone();
+    let outer = if opts.package.is_empty() {
+        opts.class_name.clone()
+    } else {
+        format!("{}.{}", opts.package, opts.class_name)
+    };
+    opts.inline_outer = Some(outer.clone());
+    let mut unit = render(doc, &opts, unit_name)?;
+    unit.inline = true;
+    unit.code = unit.code.replacen(
+        "package \n{\n\n",
+        &format!("package \n{{\n\nimport {outer};\n"),
+        1,
+    );
+    unit.code = unit.code.replacen(
+        &format!("public class {unit_name}"),
+        &format!("[ExcludeClass]\n\npublic class {unit_name}"),
+        1,
+    );
+    let ctor = format!("    public function {unit_name}()\n    {{\n        super();\n");
+    unit.code = unit.code.replacen(
+        &ctor,
+        &format!("{ctor}\n        mx_internal::_document = this;\n\n"),
+        1,
+    );
+    codegen.imports.insert(outer);
+    codegen.imports.insert(unit_name.to_string());
+    Ok(unit)
+}
+
+/// One `<fx:Component>` declaration: mint its companion unit
+/// (`createInlineComponentUnit`, `InterfaceCompiler.java:
+/// 1418-1473`) and, when it carries an `id`, the `_i` ClassFactory
+/// declaration assigning the typed member (the reference emits
+/// `public var <id> : mx.core.ClassFactory` initialized by
+/// `_Host_ClassFactoryN_i()`).
+pub(crate) fn declaration_inline_unit(
+    codegen: &mut Codegen<'_>,
+    attributes: &[Attribute],
+    children: &[Node],
+) -> Result<(), GenError> {
+    let Some(doc) = inline_body_document(children) else {
+        return Ok(());
+    };
+    let unit_name = if let Some(name) = attr_value(attributes, "className") {
+        name
+    } else {
+        let k = codegen.next_num("InnerClass") - 1;
+        format!("{}InnerClass{k}", codegen.opts.class_name)
+    };
+    let unit = finish_inline_unit(codegen, &doc, &unit_name)?;
+    codegen.renderer_units.push(unit);
+    let Some(id) = attr_value(attributes, "id") else {
+        return Ok(());
+    };
+    codegen.import("mx.core.ClassFactory");
+    codegen.declare(&id, "mx.core.ClassFactory", false, false, 0)?;
+    let n = codegen.next_num("ClassFactory");
+    let fname = format!("_{}_ClassFactory{n}_i", codegen.opts.class_name);
+    let def = SupportEntry::Def(SupportDef {
+        name: fname.clone(),
+        ret: "mx.core.ClassFactory".to_string(),
+        body: vec![
+            "var temp : mx.core.ClassFactory = new mx.core.ClassFactory();".into(),
+            format!("temp.generator = {unit_name};"),
+            "temp.properties = {outerDocument: this};".into(),
+            format!("{id} = temp;"),
+            format!("mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"),
+            "return temp;".into(),
+        ],
+    });
+    codegen.decl_calls.insert(id.clone(), format!("{fname}();"));
+    codegen.decl_defs.entry(id).or_default().push(def);
+    Ok(())
 }
 
 /// Push `{target}.{prop} = <inline ClassFactory call>;` when the named

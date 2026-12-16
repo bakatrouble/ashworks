@@ -16,9 +16,7 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::mxml::component_tags::component_tags;
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
-use super::mxml_service_meta::{
-    collect_import_views, collect_renderer_views, collect_views, harvest_member_type_views,
-};
+use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
 use crate::resolve::{AbcCache, AbcMemberTables, component_info, component_info_with_sources};
 use crate::{Source, SourcePath, SymbolTable};
 
@@ -81,16 +79,10 @@ pub fn collect_component_model(
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
     // `DocumentInfo.UnableToResolveLanguageVersion`
-    // (`flex2/compiler/mxml/rep/DocumentInfo.java:93-94,514`): when no root
-    // prefix mapping names a known MXML language URI (2009/2006/FXG 2008),
-    // the reference logs this file-level error in `setRootNode`. The builder
-    // then also fails the root when it cannot resolve, but per-use-site
-    // child errors never follow: a bogus prefix next to a resolvable root
-    // yields the language error only.
-    // `InterfaceCompiler.checkMxmlNamespace` (`InterfaceCompiler.java:667-678`,
-    // `WrongMXMLNamespace`): a root in the MXML 1/2 macromedia namespaces
-    // is rejected outright in `parseMXML`, before the language-version
-    // check below ever runs.
+    // (`DocumentInfo.java:93-94,514`): no root prefix maps a known
+    // language URI — file-level error only, no per-child errors.
+    // `checkMxmlNamespace` (`InterfaceCompiler.java:667-678`): MXML
+    // 1/2 macromedia roots reject outright in `parseMXML`.
     if let Some(root) = root_tag(doc)
         && matches!(
             root.namespace.as_str(),
@@ -222,8 +214,16 @@ pub fn collect_component_model(
             &lines,
         ));
     }
-    // Transitive member-type views (post-validation: builder diags unchanged).
-    harvest_member_type_views(&tables, &cache, source_path, &mut views);
+    // Post-validation enrichment (builder diags unchanged).
+    super::mxml::renderer_units::harvest_post_validation_views(
+        doc,
+        &source.name,
+        source_path,
+        check.as_ref(),
+        &tables,
+        &cache,
+        &mut views,
+    );
     unit.mxml_components = views.into_iter().collect();
     unit.mxml_known_defs = symbols.definitions.keys().cloned().collect();
     unresolved

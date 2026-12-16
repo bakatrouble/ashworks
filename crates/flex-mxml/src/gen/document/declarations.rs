@@ -194,19 +194,11 @@ impl Codegen<'_> {
                 };
                 self.stub_object_decl(&id)
             }
-            Node::InlineComponent { attributes, .. } => {
-                // `fx:Component` declares an inline class (`className`);
-                // record the name so `ClassReference` attributes resolve.
-                // The generated stub keeps the unit compilable.
-                let key = attr_value(attributes, "className")
-                    .or_else(|| attr_value(attributes, "id"))
-                    .unwrap_or_default();
-                if key.is_empty() {
-                    return Ok(());
-                }
-                self.declare(&key, "Class", false, false, 0)?;
-                Ok(())
-            }
+            Node::InlineComponent {
+                attributes,
+                children,
+                ..
+            } => super::super::renderers::declaration_inline_unit(self, attributes, children),
             _ => Ok(()),
         }
     }

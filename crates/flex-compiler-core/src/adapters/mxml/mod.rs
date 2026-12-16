@@ -63,7 +63,7 @@ mod generate;
 mod kept;
 mod parse;
 mod parse1;
-mod renderer_units;
+pub(crate) mod renderer_units;
 mod seed_imports;
 use renderer_units::record_generated_context;
 

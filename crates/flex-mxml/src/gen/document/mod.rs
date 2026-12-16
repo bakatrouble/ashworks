@@ -34,6 +34,15 @@ impl Codegen<'_> {
         let (_super_class, root_info, visual) =
             self.prepare_root(doc, tag, attributes, children)?;
 
+        // Inline companions declare their host reference as a real
+        // member (`DocumentNode.inlineDocumentNode`, `:81-84`), so
+        // bindings rooted at `outerDocument` resolve like any id
+        // member instead of falling out of the watcher slice.
+        if let Some(outer) = self.opts.inline_outer.clone() {
+            self.import(&outer);
+            self.declare("outerDocument", &outer, false, false, tag.line)?;
+        }
+
         // `DocumentBuilder.checkInvalidRootAttributes` (DocumentBuilder.java:1354-1376, called first in `analyze`).
         self.validation_errors
             .extend(super::builder_state::root_invalid_attr_errors(
