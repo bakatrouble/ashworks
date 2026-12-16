@@ -254,6 +254,7 @@ impl Codegen<'_> {
             attributes,
             info,
             &mut methods,
+            line,
         );
         self.split_attributes(
             class,

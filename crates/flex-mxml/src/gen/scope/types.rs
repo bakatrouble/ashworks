@@ -38,8 +38,10 @@ pub(crate) struct PendingBinding {
     pub(crate) two_way: TwoWayDest,
     /// 1-based MXML line of the owning element's `<` (the reference
     /// log adapter anchors generated binding assignments there,
-    /// `AbstractSyntaxTreeLogAdapter.java:88-119`); `0` when the
-    /// collection site does not thread a line (state overrides).
+    /// `AbstractSyntaxTreeLogAdapter.java:88-119`; state-override
+    /// clones carry it from the source expression,
+    /// `StatesModel.java:896`); `0` only for synthesized bindings
+    /// without an owning element.
     pub(crate) line: u32,
 }
 /// How a two-way binding's destination side is watched.

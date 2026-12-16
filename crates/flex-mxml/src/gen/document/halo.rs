@@ -216,7 +216,7 @@ impl Codegen<'_> {
         children: &[Node],
         root_line: u32,
     ) -> Result<(), GenError> {
-        self.collect_root_state_overrides(attributes);
+        self.collect_root_state_overrides(attributes, root_line);
         for attr in attributes {
             if self.is_state_specific_attr(&attr.name) {
                 continue;

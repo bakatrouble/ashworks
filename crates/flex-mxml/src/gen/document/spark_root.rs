@@ -28,7 +28,7 @@ impl Codegen<'_> {
                 }
             }
         }
-        self.collect_root_state_overrides(attributes);
+        self.collect_root_state_overrides(attributes, root_line);
         for attr in attributes {
             if self.is_state_specific_attr(&attr.name) {
                 continue;
