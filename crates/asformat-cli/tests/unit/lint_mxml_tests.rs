@@ -222,10 +222,11 @@ fn script_cdata_and_plain_text_exact_positions() {
     let src = script_doc("<fx:Script>trace(\"x\");</fx:Script>");
     let diag = the_only_as(&src, RuleId::NoTrace);
     assert_eq!((diag.line, diag.column), (2, 12));
-    // Entity-escaped text is not exactly mappable: the
-    // whole block is skipped (pinned conservative).
+    // Entity-escaped text lints with exact mapping (FU10):
+    // the diagnostic lands on `trace` after the tag.
     let src = script_doc("<fx:Script>trace(&quot;x&quot;);</fx:Script>");
-    assert_none_as(&src, RuleId::NoTrace);
+    let diag = the_only_as(&src, RuleId::NoTrace);
+    assert_eq!((diag.line, diag.column), (2, 12));
     // A Script element outside the MXML namespaces is not
     // a script block for this delegation.
     let src = script_doc("<s:Script><![CDATA[trace(\"x\");]]></s:Script>");
@@ -273,6 +274,43 @@ fn script_wrapper_context_and_rule_coexistence() {
     assert_eq!(diags[1].line, 3);
     let diags = lint_mxml_source(&with_attr, &LintOptions::default()).unwrap();
     assert!(diags.is_empty());
+}
+
+#[test]
+fn escaped_entity_offset_mapping() {
+    // Finding after entities on the same line maps past
+    // their full source width (not the decoded width).
+    let src = script_doc("<fx:Script>var s:string = &quot;a&quot;; trace(\"y\");</fx:Script>");
+    let diag = the_only_as(&src, RuleId::NoTrace);
+    assert_eq!((diag.line, diag.column), (2, 42));
+    // Diagnostic landing exactly on an entity-decoded char
+    // (the `t` of trace) reports the entity's source start.
+    let src = script_doc("<fx:Script>&#116;race(\"x\");</fx:Script>");
+    let diag = the_only_as(&src, RuleId::NoTrace);
+    assert_eq!((diag.line, diag.column), (2, 12));
+    // Multi-byte decoded char: the following diagnostic
+    // maps past the entity's full source width.
+    let src = script_doc("<fx:Script>trace(\"&#x1F600;\"); trace(\"y\");</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 2, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (2, 12));
+    assert_eq!((diags[1].line, diags[1].column), (2, 32));
+    // Mixed CDATA + escaped text in one block compose.
+    let src = script_doc("<fx:Script><![CDATA[trace(\"a\");]]>trace(&quot;b&quot;);</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 2, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (2, 21));
+    assert_eq!((diags[1].line, diags[1].column), (2, 35));
+    // Invalid entities never reach the decoder: the XML
+    // parse gate refuses the document wholesale.
+    let src = script_doc("<fx:Script>trace(&bogus;);</fx:Script>");
+    assert!(lint_mxml_source(&src, &LintOptions::only(&[RuleId::NoTrace])).is_err());
+    // Escaped operators decode to AS-significant chars and
+    // lint as such (Royale compilable-text semantics):
+    // `a &lt; b` becomes a comparison statement tail.
+    let src = script_doc("<fx:Script>var ok:Boolean = a &lt; b;\ntrace(ok);</fx:Script>");
+    let diag = the_only_as(&src, RuleId::NoTrace);
+    assert_eq!((diag.line, diag.column), (3, 1));
 }
 
 fn the_only_as(src: &str, rule: RuleId) -> Diagnostic {

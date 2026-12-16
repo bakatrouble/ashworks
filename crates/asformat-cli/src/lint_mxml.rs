@@ -25,32 +25,24 @@
 //! to the tag rules: Royale's `MXMLLinter` runs tag
 //! visitors outside its `@linter:off` token loop, so
 //! these rules are never suppressed (pinned in tests).
-//! One stricter-than-Royale gate: roxmltree refuses
-//! documents with undeclared namespace prefixes (and
-//! non-XML entities like `&nbsp;`) where Royale's MXML
-//! tokenizer is lenient — refused wholesale as a parse
-//! diagnostic, never partially linted.
+//! Stricter-than-Royale gate: roxmltree refuses undeclared
+//! prefixes/non-XML entities wholesale (parse diagnostic).
 //!
-//! `<fx:Script>` contents (FU9): Royale's `MXMLLinter`
+//! `<fx:Script>` contents (FU9/10): Royale's `MXMLLinter`
 //! wraps script texts in a synthesized AS file
-//! (`package{public class <file> extends <root>{...}}`
-//! with `@linter:off`/`on` markers around each script)
-//! and delegates to `ASLinter` with the same rule set.
-//! The port mirrors that per block: content is linted in
-//! the same synthesized class wrapper (class name = the
-//! root element's short name — the API carries no file
-//! name, a documented bound affecting only ctor-name
-//! detection), findings are remapped to exact `.mxml`
-//! byte offsets, and directives inside scripts are
-//! honored. Only exactly-mappable content forms lint:
-//! plain text whose decoded form equals its source slice
-//! and CDATA sections (base offset past `<![CDATA[`) —
-//! entity-escaped text, element/comment/PI children skip
-//! the block wholesale (pinned). A block whose content
-//! fails AS parsing is skipped (other blocks still lint;
-//! Royale additionally reports synthesized-file token-
-//! ization problems, which the port's all-or-nothing
-//! `lint_source` gate cannot reproduce per block).
+//! (`package{public class <file> extends <root>{...}}`,
+//! `@linter:off`/`on` markers per script) delegated to
+//! `ASLinter`. The port mirrors that per block (class name
+//! = root short name; no file name in API — ctor-name
+//! bound only), remapping findings to exact `.mxml`
+//! offsets; in-script directives are honored. Forms with
+//! exact maps lint: plain text, CDATA, entity-escaped
+//! text (FU10 per-byte decoded→source map; a diagnostic
+//! on a decoded char lands on its entity's source start,
+//! one past it past the entity). Element/comment/PI
+//! children skip the block (pinned); AS-parse-failing
+//! blocks are skipped (Royale additionally reports
+//! synthesized tokenization problems — divergence).
 
 use crate::lint::{Diagnostic, LintOptions, ParseFailure, RuleId, lint_source};
 use asc_frontend::lexer::Span;
@@ -145,7 +137,7 @@ fn lint_scripts(doc: &Document<'_>, src: &str, opts: &LintOptions, out: &mut Vec
         let Some(segments) = script_segments(&node, src) else {
             continue;
         };
-        let content: String = segments.iter().map(|(text, _)| text.as_str()).collect();
+        let content: String = segments.iter().map(|seg| seg.text.as_str()).collect();
         if content.is_empty() {
             continue;
         }
@@ -169,18 +161,31 @@ fn lint_scripts(doc: &Document<'_>, src: &str, opts: &LintOptions, out: &mut Vec
     }
 }
 
-/// One exactly-mappable content segment: decoded text
-/// (equal to its source slice) and its source base offset.
-type ScriptSegment = (String, usize);
+/// One content segment: decoded text plus, for every
+/// decoded byte offset (`0..=text.len()`), the source
+/// offset it maps to. Plain/CDATA chars map 1:1; a
+/// decoded entity char maps its start offset to the
+/// entity's source start (pinned convention) and the
+/// offset one past it to just past the entity — interior
+/// bytes of multi-byte chars map to the char/entity
+/// start (lexer offsets are char boundaries, so interior
+/// entries are defined only to keep the map total and
+/// monotone).
+struct ScriptSegment {
+    text: String,
+    src_offsets: Vec<usize>,
+}
 
 /// Extract a Script element's content segments by
 /// scanning the source slice (roxmltree merges adjacent
 /// text/CDATA children into one node whose range covers
 /// only the first slice, so child ranges cannot be
-/// trusted for offsets). Returns `None` when the content
-/// is not exactly mappable: entity references in text
-/// (decoded ≠ source), or any markup other than CDATA
-/// sections and the closing tag.
+/// trusted for offsets). Text runs are XML-decoded with
+/// the offset map above. Returns `None` (block skipped)
+/// for any markup other than CDATA sections and the
+/// closing tag, or an entity the decoder cannot resolve
+/// exactly (invalid references are already refused by
+/// the roxmltree parse gate; this is belt-and-braces).
 fn script_segments(node: &roxmltree::Node<'_, '_>, src: &str) -> Option<Vec<ScriptSegment>> {
     let elem_start = node.range().start;
     let elem = &src[node.range()];
@@ -196,7 +201,11 @@ fn script_segments(node: &roxmltree::Node<'_, '_>, src: &str) -> Option<Vec<Scri
         }
         if let Some(stripped) = rest.strip_prefix("<![CDATA[") {
             let end = stripped.find("]]>")?;
-            segments.push((stripped[..end].to_string(), cursor + "<![CDATA[".len()));
+            let base = cursor + "<![CDATA[".len();
+            segments.push(ScriptSegment {
+                text: stripped[..end].to_string(),
+                src_offsets: (base..=base + end).collect(),
+            });
             cursor += "<![CDATA[".len() + end + "]]>".len();
         } else if rest.starts_with("</") {
             return Some(segments);
@@ -204,14 +213,69 @@ fn script_segments(node: &roxmltree::Node<'_, '_>, src: &str) -> Option<Vec<Scri
             return None;
         } else {
             let run_len = rest.find('<').unwrap_or(rest.len());
-            let run = &rest[..run_len];
-            if run.contains('&') {
-                return None;
-            }
-            segments.push((run.to_string(), cursor));
+            segments.push(decode_text_run(&rest[..run_len], cursor)?);
             cursor += run_len;
         }
     }
+}
+
+/// Decode one plain-text run (entity references resolved,
+/// everything else verbatim) with its offset map.
+/// `base` is the run's source offset.
+fn decode_text_run(run: &str, base: usize) -> Option<ScriptSegment> {
+    let bytes = run.as_bytes();
+    let mut text = String::new();
+    let mut src_offsets = Vec::with_capacity(run.len() + 1);
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'&' {
+            let semi = run[i..].find(';')?;
+            let decoded = resolve_entity(&run[i + 1..i + semi])?;
+            let mut buf = [0u8; 4];
+            let enc = decoded.encode_utf8(&mut buf);
+            for _ in 0..enc.len() {
+                src_offsets.push(base + i);
+            }
+            text.push_str(enc);
+            i += semi + 1;
+        } else {
+            let ch = run[i..].chars().next()?;
+            for _ in 0..ch.len_utf8() {
+                src_offsets.push(base + i);
+            }
+            text.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    src_offsets.push(base + run.len());
+    Some(ScriptSegment { text, src_offsets })
+}
+
+/// Resolve one XML entity body (between `&` and `;`):
+/// the five predefined names, or a decimal/hex numeric
+/// character reference to a valid XML char.
+fn resolve_entity(name: &str) -> Option<char> {
+    match name {
+        "lt" => Some('<'),
+        "gt" => Some('>'),
+        "amp" => Some('&'),
+        "quot" => Some('"'),
+        "apos" => Some('\''),
+        _ => {
+            let codepoint = match name.strip_prefix("#x") {
+                Some(hex) => u32::from_str_radix(hex, 16).ok()?,
+                None => name.strip_prefix('#')?.parse::<u32>().ok()?,
+            };
+            if !is_valid_xml_char(codepoint) {
+                return None;
+            }
+            char::from_u32(codepoint)
+        }
+    }
+}
+
+fn is_valid_xml_char(cp: u32) -> bool {
+    matches!(cp, 0x9 | 0xA | 0xD | 0x20..=0xD7FF | 0xE000..=0xFFFD | 0x10000..=0x0010_FFFF)
 }
 
 /// Offset just past the `>` of an opening tag, respecting
@@ -234,21 +298,23 @@ fn open_tag_end(elem: &str) -> Option<usize> {
 }
 
 /// Map a synthesized-content offset back to a `.mxml`
-/// source offset through the segment list.
+/// source offset through the segment offset maps.
 fn map_offset(segments: &[ScriptSegment], base: usize, offset: usize) -> Option<usize> {
     let rel = offset.checked_sub(base)?;
     let mut cursor = 0usize;
-    for (text, src_base) in segments {
-        if rel < cursor + text.len() {
-            return Some(src_base + (rel - cursor));
+    for seg in segments {
+        if rel < cursor + seg.text.len() {
+            return seg.src_offsets.get(rel - cursor).copied();
         }
-        cursor += text.len();
+        cursor += seg.text.len();
     }
     // One past the last segment (insertion at content end).
-    segments
-        .last()
-        .map(|(text, src_base)| src_base + text.len())
-        .filter(|_| rel == cursor)
+    if rel == cursor {
+        return segments
+            .last()
+            .and_then(|seg| seg.src_offsets.last().copied());
+    }
+    None
 }
 
 /// XML local name → safe class identifier (the wrapper
