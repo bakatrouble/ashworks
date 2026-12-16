@@ -8,8 +8,8 @@
 //! `DefineFont2` + `DefineText2` (per-run records; explicit
 //! newlines lay out lines in `xfl_static_layout`).
 //! Fonts resolve from system fonts (Flash generics via fontdb,
-//! named faces case-insensitively); unresolved faces, justify,
-//! nonzero indent, and missing glyphs gate before emission.
+//! named faces case-insensitively); unresolved faces, unknown
+//! alignments, and missing glyphs gate before emission.
 //! Record advance = font-tag advance scaled by `height / 1024`.
 
 use crate::xfl_sprite::Lowerer;
@@ -50,6 +50,7 @@ pub(crate) enum StaticAlign {
     Left,
     Center,
     Right,
+    Justify,
 }
 
 /// One validated static run segment awaiting its records.
@@ -63,6 +64,7 @@ pub(crate) struct Plan<'a> {
     pub(crate) leading_twips: i32,
     pub(crate) left_margin: i32,
     pub(crate) right_margin: i32,
+    pub(crate) indent_twips: i32,
 }
 
 /// Round a font-unit metric to `DefineFont2` tag units

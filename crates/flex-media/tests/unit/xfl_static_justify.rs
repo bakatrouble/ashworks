@@ -1,0 +1,125 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "test expectations round before casting; tag metrics are small"
+)]
+//! Static justify/indent pins (see `xfl_static_layout`):
+//! inter-word distribution with FFDec integerization,
+//! paragraph-last left line, first-line indent.
+
+use super::xfl_static_text::{define_text2, sans_font_available};
+use super::xfl_text::{symbol_with_text, text_element};
+
+fn font_glyph_advance(lowerer: &flex_media::Lowerer<'_>, ch: char) -> i32 {
+    let font = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineFont2(font) => Some(font.as_ref()),
+            _ => None,
+        })
+        .expect("embedded font tag");
+    let glyph = font
+        .glyphs
+        .iter()
+        .find(|g| u32::from(g.code) == u32::from(ch))
+        .expect("glyph present");
+    (f64::from(glyph.advance) * 240.0 / 1024.0).round() as i32
+}
+
+#[test]
+fn static_justify_distributes_extra_over_internal_spaces() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // Two-line paragraph: line 1 justifies over its 2
+    // internal spaces (FFDec integerization: truncating
+    // share, remainder +1 to the earliest spaces), line 2
+    // is paragraph-last and stays left. Box = 800 twips.
+    let mut element = text_element(false, "A B C\nD E", "_sans", 40.0, 20.0);
+    element.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
+    let symbol = symbol_with_text("StaticJustify", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    assert_eq!(text.records.len(), 2);
+    let adv = |c: char| font_glyph_advance(&lowerer, c);
+    let line1_width = adv('A') + adv(' ') + adv('B') + adv(' ') + adv('C');
+    let extra = 800 - line1_width;
+    let (fix, rem) = (extra / 2, extra % 2);
+    let first = &text.records[0];
+    assert_eq!(first.x_offset, Some(swf::Twips::ZERO));
+    assert_eq!(first.glyphs[0].advance, adv('A'));
+    assert_eq!(first.glyphs[1].advance, adv(' ') + fix + rem.min(1));
+    assert_eq!(first.glyphs[2].advance, adv('B'));
+    assert_eq!(first.glyphs[3].advance, adv(' ') + fix);
+    assert_eq!(first.glyphs[4].advance, adv('C'));
+    let filled: i32 = first.glyphs.iter().map(|g| g.advance).sum();
+    assert_eq!(filled, 800, "justified line fills the box");
+    // Paragraph-last line: left, natural space advance.
+    let last = &text.records[1];
+    assert_eq!(last.x_offset, Some(swf::Twips::ZERO));
+    assert_eq!(last.glyphs[1].advance, adv(' '));
+    assert_eq!(text.bounds.x_max, swf::Twips::new(800));
+}
+
+#[test]
+fn static_justify_without_spaces_stays_left() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // No eligible internal spaces: no distribution, no gate.
+    let mut element = text_element(false, "ABC\nDE", "_sans", 40.0, 20.0);
+    element.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
+    let symbol = symbol_with_text("StaticJustifyNoSpaces", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    assert_eq!(text.records.len(), 2);
+    assert_eq!(text.records[0].x_offset, Some(swf::Twips::ZERO));
+    let line1: i32 = text.records[0].glyphs.iter().map(|g| g.advance).sum();
+    assert_eq!(
+        line1,
+        font_glyph_advance(&lowerer, 'A')
+            + font_glyph_advance(&lowerer, 'B')
+            + font_glyph_advance(&lowerer, 'C')
+    );
+}
+
+#[test]
+fn static_indent_applies_to_paragraph_first_line_only() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // indent="10" (px -> 200 twips): first line shifted,
+    // following lines of the paragraph are not.
+    let mut element = text_element(false, "AB\nCD\nEF", "_sans", 60.0, 20.0);
+    let run = &mut element.text.as_mut().unwrap().runs[0];
+    run.raw_attrs.insert("indent".to_string(), "10".to_string());
+    let symbol = symbol_with_text("StaticIndent", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    assert_eq!(text.records.len(), 3);
+    assert_eq!(text.records[0].x_offset, Some(swf::Twips::new(200)));
+    assert_eq!(text.records[1].x_offset, Some(swf::Twips::ZERO));
+    assert_eq!(text.records[2].x_offset, Some(swf::Twips::ZERO));
+    assert_eq!(text.bounds.x_min, swf::Twips::ZERO);
+}
+
+#[test]
+fn static_justify_without_box_width_gates() {
+    let mut element = text_element(false, "hi there", "_sans", 0.0, 10.0);
+    element.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
+    let symbol = symbol_with_text("StaticJustifyNoBox", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty());
+}

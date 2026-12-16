@@ -10,7 +10,12 @@
 //! `TextTag` derives the XFL `lineSpacing` attr exactly as
 //! yOffset delta minus ascent+descent; TLF `BaseCompose`
 //! offsets centered/right lines by extraSpace/2 / extraSpace
-//! within the parcel minus margins).
+//! within the parcel minus margins). Justified lines widen
+//! internal spaces (TLF inter-word default; FFDec
+//! `TextTag.alignText` integerization) except the
+//! paragraph-last line (TLF textAlignLast START); the
+//! paragraph-first line takes the run indent. Paragraphs
+//! are blank-line-delimited content-line runs.
 
 use crate::xfl_static_text::{
     FontEntry, Plan, StaticAlign, StaticFontKey, run_flag, scaled_metrics,
@@ -44,18 +49,13 @@ fn run_color(run: &flex_xfl::TextRun) -> swf::Color {
         })
 }
 
-/// One run's alignment (justify and unknown values gate;
-/// a nonzero first-line indent is unmodeled and gates).
+/// One run's alignment (unknown values gate).
 fn validate_run(run: &flex_xfl::TextRun) -> Option<StaticAlign> {
-    if let Some(raw) = run.raw_attrs.get("indent")
-        && raw.trim().parse::<f64>().ok().is_none_or(|v| v != 0.0)
-    {
-        return None;
-    }
     match run.alignment.as_deref() {
         None | Some("left") => Some(StaticAlign::Left),
         Some("center") => Some(StaticAlign::Center),
         Some("right") => Some(StaticAlign::Right),
+        Some("justify") => Some(StaticAlign::Justify),
         _ => None,
     }
 }
@@ -118,6 +118,7 @@ pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePla
         let leading_twips = run.line_spacing.map_or(40, |v| (v * 20.0).round() as i32);
         let left_margin = margin_twips(run, "leftMargin")?;
         let right_margin = margin_twips(run, "rightMargin")?;
+        let indent_twips = margin_twips(run, "indent")?;
         let chars: Vec<char> = run.characters.chars().collect();
         for (i, segment) in split_segments(&chars).iter().enumerate() {
             if i > 0 {
@@ -154,6 +155,7 @@ pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePla
                     leading_twips,
                     left_margin,
                     right_margin,
+                    indent_twips,
                 });
                 any_plan = true;
             }
@@ -209,32 +211,96 @@ fn line_advances(
 /// One plan's glyph chunk: plan index, entries, width.
 type PlanChunk = (usize, Vec<swf::GlyphEntry>, i32);
 
-/// Glyph entries for one line (chunks of at most 255 per
-/// plan, like the single-line route) plus the line width.
+/// One flat line entry: plan index, character, glyph entry.
+type FlatEntry = (usize, char, swf::GlyphEntry);
+
+/// Flat glyph entries for one line plus the line width.
 fn plan_entries(
     line: &LinePlan<'_>,
     fonts: &HashMap<StaticFontKey, FontEntry>,
-) -> Option<(Vec<PlanChunk>, i32)> {
-    let mut line_entries: Vec<PlanChunk> = Vec::new();
+) -> Option<(Vec<FlatEntry>, i32)> {
+    let mut flat: Vec<FlatEntry> = Vec::new();
     let mut line_width = 0i32;
     for (pi, plan) in line.plans.iter().enumerate() {
         let entry = fonts.get(&plan.key)?;
-        let mut entries: Vec<swf::GlyphEntry> = Vec::with_capacity(plan.chars.len());
         for ch in &plan.chars {
             let (index, advance_tag) = entry.data.glyphs.get(ch)?;
             let adv = (f64::from(*advance_tag) * f64::from(plan.height) / 1024.0).round() as i32;
-            entries.push(swf::GlyphEntry {
-                index: *index,
-                advance: adv,
-            });
-        }
-        for chunk in entries.chunks(255) {
-            let chunk_advance: i32 = chunk.iter().map(|g| g.advance).sum();
-            line_entries.push((pi, chunk.to_vec(), chunk_advance));
-            line_width = line_width.checked_add(chunk_advance)?;
+            flat.push((
+                pi,
+                *ch,
+                swf::GlyphEntry {
+                    index: *index,
+                    advance: adv,
+                },
+            ));
+            line_width = line_width.checked_add(adv)?;
         }
     }
-    Some((line_entries, line_width))
+    Some((flat, line_width))
+}
+
+/// Group flat entries into per-plan chunks of at most 255.
+fn chunk_entries(flat: Vec<FlatEntry>) -> Vec<PlanChunk> {
+    let mut chunks: Vec<PlanChunk> = Vec::new();
+    let mut current: Option<(usize, Vec<swf::GlyphEntry>)> = None;
+    for (pi, _, entry) in flat {
+        let split = current
+            .as_ref()
+            .is_none_or(|(cpi, entries)| *cpi != pi || entries.len() >= 255);
+        if split {
+            if let Some((cpi, entries)) = current.take() {
+                let width = entries.iter().map(|g| g.advance).sum();
+                chunks.push((cpi, entries, width));
+            }
+            current = Some((pi, Vec::new()));
+        }
+        if let Some((_, entries)) = current.as_mut() {
+            entries.push(entry);
+        }
+    }
+    if let Some((cpi, entries)) = current {
+        let width = entries.iter().map(|g| g.advance).sum();
+        chunks.push((cpi, entries, width));
+    }
+    chunks
+}
+
+/// Whitespace eligible for justification expansion (Java
+/// `Character.isWhitespace` approximation: NBSP excluded).
+fn justifiable_space(ch: char) -> bool {
+    ch.is_whitespace() && ch != '\u{00A0}'
+}
+
+/// Distribute `extra` twips over the eligible internal
+/// spaces (FFDec `TextTag.alignText` JUSTIFY: truncating
+/// share each, remainder +1 to the earliest spaces).
+/// Leading and trailing whitespace runs never expand.
+fn distribute_extra(flat: &mut [FlatEntry], extra: i32) -> Option<()> {
+    let mut eligible: Vec<usize> = Vec::new();
+    let mut pending: Vec<usize> = Vec::new();
+    let mut seen_text = false;
+    for (idx, (_, ch, _)) in flat.iter().enumerate() {
+        if justifiable_space(*ch) {
+            if seen_text {
+                pending.push(idx);
+            }
+        } else {
+            seen_text = true;
+            eligible.append(&mut pending);
+        }
+    }
+    if eligible.is_empty() || extra <= 0 {
+        return Some(());
+    }
+    let count = i32::try_from(eligible.len()).ok()?;
+    let fix = extra / count;
+    let remainder = extra % count;
+    for (i, &idx) in eligible.iter().enumerate() {
+        let bump = fix + i32::from(i32::try_from(i).ok()? < remainder);
+        flat[idx].2.advance = flat[idx].2.advance.checked_add(bump)?;
+    }
+    Some(())
 }
 
 /// Build records for all lines; returns (records, x_min,
@@ -256,39 +322,77 @@ pub(crate) fn build_line_records(
     for (li, line) in lines.iter().enumerate().take(last_content + 1) {
         let advance = advances[li];
         if !line.plans.is_empty() {
-            let (line_entries, line_width) = plan_entries(line, fonts)?;
-            let first = &line.plans[0];
-            if line.plans.iter().any(|p| p.align != first.align) {
-                return None;
-            }
-            let extra = box_width
-                .checked_sub(first.left_margin)?
-                .checked_sub(first.right_margin)?
-                .checked_sub(line_width)?;
-            let line_offset = match first.align {
-                StaticAlign::Left => first.left_margin,
-                StaticAlign::Center => first.left_margin.checked_add(extra / 2)?,
-                StaticAlign::Right => first.left_margin.checked_add(extra)?,
-            };
+            // Paragraphs are blank-line-delimited runs of
+            // content lines: first line takes the indent,
+            // last line of a justified paragraph stays left
+            // (TLF textAlignLast START default).
+            let para_first = li == 0 || lines[li - 1].plans.is_empty();
+            let para_last =
+                li == last_content || lines.get(li + 1).is_some_and(|next| next.plans.is_empty());
+            let (mut line_records, line_offset, line_width) =
+                emit_line(line, fonts, baseline, box_width, para_first, para_last)?;
+            records.append(&mut line_records);
             x_min = x_min.min(line_offset);
             x_max = x_max.max(line_offset.checked_add(line_width)?);
-            let mut pen = line_offset;
-            for (pi, chunk, chunk_advance) in &line_entries {
-                let plan = &line.plans[*pi];
-                let entry = fonts.get(&plan.key)?;
-                records.push(swf::TextRecord {
-                    font_id: Some(entry.id),
-                    color: Some(plan.color),
-                    x_offset: Some(swf::Twips::new(pen)),
-                    y_offset: Some(swf::Twips::new(baseline)),
-                    height: Some(swf::Twips::new(plan.height)),
-                    glyphs: chunk.clone(),
-                });
-                pen = pen.checked_add(*chunk_advance)?;
-            }
         }
         extent = baseline.checked_sub(baseline0)?;
         baseline = baseline.checked_add(advance)?;
     }
     Some((records, x_min, x_max, extent))
+}
+
+/// Records for one content line: entries, justification
+/// distribution, alignment offset, and chunked records.
+/// Returns (records, line offset, final line width).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "line emission carries fonts, baseline, box and paragraph flags"
+)]
+fn emit_line(
+    line: &LinePlan<'_>,
+    fonts: &HashMap<StaticFontKey, FontEntry>,
+    baseline: i32,
+    box_width: i32,
+    para_first: bool,
+    para_last: bool,
+) -> Option<(Vec<swf::TextRecord>, i32, i32)> {
+    let (mut flat, mut line_width) = plan_entries(line, fonts)?;
+    let first = &line.plans[0];
+    if line.plans.iter().any(|p| p.align != first.align) {
+        return None;
+    }
+    let left_eff =
+        first
+            .left_margin
+            .checked_add(if para_first { first.indent_twips } else { 0 })?;
+    let extra = box_width
+        .checked_sub(left_eff)?
+        .checked_sub(first.right_margin)?
+        .checked_sub(line_width)?;
+    if first.align == StaticAlign::Justify && !para_last && extra > 0 {
+        distribute_extra(&mut flat, extra)?;
+        line_width = line_width.checked_add(extra)?;
+    }
+    let line_entries = chunk_entries(flat);
+    let line_offset = match first.align {
+        StaticAlign::Left | StaticAlign::Justify => left_eff,
+        StaticAlign::Center => left_eff.checked_add(extra / 2)?,
+        StaticAlign::Right => left_eff.checked_add(extra)?,
+    };
+    let mut records = Vec::new();
+    let mut pen = line_offset;
+    for (pi, chunk, chunk_advance) in &line_entries {
+        let plan = &line.plans[*pi];
+        let entry = fonts.get(&plan.key)?;
+        records.push(swf::TextRecord {
+            font_id: Some(entry.id),
+            color: Some(plan.color),
+            x_offset: Some(swf::Twips::new(pen)),
+            y_offset: Some(swf::Twips::new(baseline)),
+            height: Some(swf::Twips::new(plan.height)),
+            glyphs: chunk.clone(),
+        });
+        pen = pen.checked_add(*chunk_advance)?;
+    }
+    Some((records, line_offset, line_width))
 }

@@ -13,13 +13,13 @@
 
 use super::xfl_text::{symbol_with_text, text_element};
 
-fn sans_font_available() -> bool {
+pub(super) fn sans_font_available() -> bool {
     ["Arial", "DejaVu Sans", "Liberation Sans", "Noto Sans"]
         .iter()
         .any(|family| flex_media::find_system_font(family, false, false).is_some())
 }
 
-fn define_text2(lowerer: &flex_media::Lowerer<'_>) -> swf::Text {
+pub(super) fn define_text2(lowerer: &flex_media::Lowerer<'_>) -> swf::Text {
     lowerer
         .defs()
         .iter()
@@ -165,15 +165,15 @@ fn static_named_face_resolves_system_font() {
 }
 
 #[test]
-fn static_unresolved_and_justify_alignment_gate() {
+fn static_unresolved_and_unknown_alignment_gate() {
     let unresolved = symbol_with_text(
         "StaticUnresolved",
         text_element(false, "hi", "No Such Font Family XYZ", 10.0, 10.0),
     );
-    let mut justified = text_element(false, "hi", "_sans", 10.0, 10.0);
-    justified.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
-    let justified = symbol_with_text("StaticJustified", justified);
-    let symbols = vec![unresolved, justified];
+    let mut unknown = text_element(false, "hi", "_sans", 10.0, 10.0);
+    unknown.text.as_mut().unwrap().runs[0].alignment = Some("start".to_string());
+    let unknown = symbol_with_text("StaticUnknownAlign", unknown);
+    let symbols = vec![unresolved, unknown];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_none());
