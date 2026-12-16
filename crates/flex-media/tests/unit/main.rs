@@ -68,6 +68,7 @@ mod xfl_prim_pkg;
 mod xfl_publish;
 mod xfl_registration;
 mod xfl_robust;
+mod xfl_rotate_tween;
 mod xfl_scripts;
 mod xfl_shape_tween;
 mod xfl_skew_tween;
