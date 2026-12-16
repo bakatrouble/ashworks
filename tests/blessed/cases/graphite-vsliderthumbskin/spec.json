@@ -1,0 +1,28 @@
+{
+  "name": "graphite-vsliderthumbskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/VSliderThumbSkin.mxml",
+  "src_sha256": "48b1d272456c6fd141b9997017be1f3313cac70f99f7a627659a5185f729b068",
+  "src_bytes": 2417,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "822ede19358fa1f1c13e90888e8ee68b7bd5f76f957e72a165c9e048ba01a34e",
+  "swf_bytes": 205261,
+  "swf_uncompressed_bytes": 435323,
+  "swf_stable": true,
+  "swf_masked_sha256": "00f78701a6ed0335eb7811d02fffed4a6d4c0ce485fdb5c3b4767ce6d2aab34d",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    3
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

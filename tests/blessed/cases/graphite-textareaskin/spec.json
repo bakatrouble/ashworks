@@ -1,0 +1,26 @@
+{
+  "name": "graphite-textareaskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/TextAreaSkin.mxml",
+  "src_sha256": "97540ae56d1f2dea608f5752c07a0c65bea504b15e06a1d06db5502c7b2e420a",
+  "src_bytes": 3025,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "4353803f4c891b55b6d03f16eaf1a5fb581b3cacbdedb5ff451c35fdea20ec94",
+  "swf_bytes": 471024,
+  "swf_uncompressed_bytes": 1007924,
+  "swf_stable": true,
+  "swf_masked_sha256": "ad750688d07001dc014abebe975c136a7b1d3acb570d9b17d739b4826bb502dd",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

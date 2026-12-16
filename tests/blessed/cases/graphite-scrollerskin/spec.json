@@ -1,0 +1,26 @@
+{
+  "name": "graphite-scrollerskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/ScrollerSkin.mxml",
+  "src_sha256": "eb87d6a236e143d53e982bfd6a283e55e9c6cbb2a40240018cb4c87e6ec1f307",
+  "src_bytes": 3024,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "2730ea7f1c741a71758cab59a1734994274b5a6a66964ba5add6a1a2414da3e8",
+  "swf_bytes": 239115,
+  "swf_uncompressed_bytes": 507793,
+  "swf_stable": true,
+  "swf_masked_sha256": "0afb865c263c15ad85b20bf2e7b17c1045b9f0c391ee9c1431aafd85559f3045",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -1,0 +1,26 @@
+{
+  "name": "graphite-scrollbarleftbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/ScrollBarLeftButtonSkin.mxml",
+  "src_sha256": "b75e5b9f7b349288832d4e63e9ff8be79e1f49db21800dd520326ba482e96127",
+  "src_bytes": 3335,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "260b66ca9288036d4b1aee008e9b949a61178b495f3ac4653c8d4d2a88d711bf",
+  "swf_bytes": 206943,
+  "swf_uncompressed_bytes": 441012,
+  "swf_stable": true,
+  "swf_masked_sha256": "e9f29e4f4f0aefbc25015e3a75470e028baafe24419186fd5bc92348ec0f12af",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -5,18 +5,18 @@ use golden_harness::corpus::{Case, blessed_dir, case_dir, corpus, sdk_src_dir, w
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_hundred_and_fifteen_cases() {
+fn corpus_has_hundred_and_fifty_three_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        115,
+        153,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 115, "duplicate case names");
+    assert_eq!(names.len(), 153, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -176,7 +176,45 @@ fn assert_case_stage_spec(case: &Case) {
         | "graphite-buttonskin"
         | "graphite-textinputskin"
         | "graphite-togglebuttonskin"
-        | "graphite-volumebartrackskin-fullscreen" => Some(StageSpecExpect {
+        | "graphite-volumebartrackskin-fullscreen"
+        | "graphite-borderskin"
+        | "graphite-buttonbarfirstbuttonskin"
+        | "graphite-buttonbarmiddlebuttonskin"
+        | "graphite-checkboxskin"
+        | "graphite-comboboxtextinputskin"
+        | "graphite-dropdownlistbuttonskin"
+        | "graphite-fullscreenbuttonskin-fullscreen"
+        | "graphite-fullscreenbuttonskin-normal"
+        | "graphite-hscrollbarthumbskin"
+        | "graphite-hscrollbartrackskin"
+        | "graphite-hsliderthumbskin"
+        | "graphite-hslidertrackskin"
+        | "graphite-numericsteppertextinputskin"
+        | "graphite-playpausebuttonskin-fullscreen"
+        | "graphite-playpausebuttonskin-normal"
+        | "graphite-radiobuttonskin"
+        | "graphite-scrollbardownbuttonskin"
+        | "graphite-scrollbarleftbuttonskin"
+        | "graphite-scrollbarrightbuttonskin"
+        | "graphite-scrollbarupbuttonskin"
+        | "graphite-scrubbartrackskin-fullscreen"
+        | "graphite-scrubbarthumbskin-normal"
+        | "graphite-scrubbartrackskin-normal"
+        | "graphite-scrollerskin"
+        | "graphite-skinnablecontainerskin"
+        | "graphite-skinnabledatacontainerskin"
+        | "graphite-spinnerdecrementbuttonskin"
+        | "graphite-spinnerincrementbuttonskin"
+        | "graphite-tabbarbuttonskin"
+        | "graphite-textareaskin"
+        | "graphite-titlewindowclosebuttonskin"
+        | "graphite-volumebarthumbskin-fullscreen"
+        | "graphite-volumebarthumbskin-normal"
+        | "graphite-volumebartrackskin-normal"
+        | "graphite-vscrollbarthumbskin"
+        | "graphite-vscrollbartrackskin"
+        | "graphite-vsliderthumbskin"
+        | "graphite-vslidertrackskin" => Some(StageSpecExpect {
             root: Some("samples/themes/graphite/src"),
             glob: "",
             dest: None,

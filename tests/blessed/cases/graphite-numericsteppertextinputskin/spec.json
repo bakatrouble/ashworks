@@ -1,0 +1,26 @@
+{
+  "name": "graphite-numericsteppertextinputskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/NumericStepperTextInputSkin.mxml",
+  "src_sha256": "c5a5853c61b7ee6b209e8686e0637108923e18221be4b016b5066437afed0bf7",
+  "src_bytes": 3989,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "d12596427c735240bff6e6d32193f83b86cff2ec2e5b958a3f43d14ba66eb418",
+  "swf_bytes": 428925,
+  "swf_uncompressed_bytes": 916441,
+  "swf_stable": true,
+  "swf_masked_sha256": "918d5f6be71e3835866bf99d194b7bf3649b44cbdc9e2b4f9c5ef7b43ddee051",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
