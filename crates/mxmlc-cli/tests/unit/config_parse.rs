@@ -260,10 +260,8 @@ fn bools_bare_equals_and_resolved_accessors() {
         parsed.compiler.define_values(),
         vec!["NS::y,2".to_string(), "NS::x,1".to_string()]
     );
-    // locale: both spellings merge in argv order via split_multi
-    // (Java `cfgLocale` merge; formerly short-wins). The occurrence
-    // fallback feeds the FLEX-163 prepend fold over separator
-    // occurrences (details in `config_env_merge`).
+    // locale: spellings merge in argv order via split_multi (Java
+    // `cfgLocale` merge); occurrence fallback feeds the FLEX-163 fold.
     let parsed = parse_ok(&[
         "--compiler.locale=ja_JP",
         "--locale=en_US,fr_FR",
