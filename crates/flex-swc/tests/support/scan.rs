@@ -8,6 +8,7 @@
 //! probe/report/staleness checks. Included via `#[path]` from
 //! `tests/compile_inputs.rs`; assertions and golden pins are unchanged.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use flex_swc::{
@@ -23,7 +24,26 @@ pub(crate) fn sdk_frameworks_root() -> PathBuf {
     PathBuf::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks")
 }
 
+/// Collect `.swc` files under `root` in sorted-entry DFS order.
+///
+/// Cycle policy: symlinked directories are followed, but each
+/// canonical directory is visited at most once per top-level call
+/// (see `collect_swcs_seen`). A stray self-referential link such as
+/// `frameworks/libs/libs -> frameworks/libs` in an installed SDK
+/// therefore terminates instead of descending `libs/libs/...`
+/// indefinitely, and no real `.swc` is reported twice through
+/// alias paths; the first path in sorted DFS order wins.
 pub(crate) fn collect_swcs(root: &Path, out: &mut Vec<PathBuf>) {
+    collect_swcs_seen(root, out, &mut HashSet::new());
+}
+
+fn collect_swcs_seen(root: &Path, out: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>) {
+    // Canonicalizing resolves `.`/`..`/symlinks; a directory whose
+    // canonical form was already visited is a cycle or an alias.
+    let canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    if !seen.insert(canonical) {
+        return;
+    }
     let mut entries: Vec<PathBuf> = std::fs::read_dir(root)
         .expect("read swc root")
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -31,7 +51,7 @@ pub(crate) fn collect_swcs(root: &Path, out: &mut Vec<PathBuf>) {
     entries.sort();
     for p in entries {
         if p.is_dir() {
-            collect_swcs(&p, out);
+            collect_swcs_seen(&p, out, seen);
         } else if p
             .extension()
             .and_then(|x| x.to_str())
@@ -238,5 +258,84 @@ fn index_swf_payloads(
             }
             Err(e) => stats.swf_fail.push(format!("{}!{name}: {e}", f.display())),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
+
+    use super::collect_swcs;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("flex_swc_collect_{}_{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch dir");
+        dir
+    }
+
+    fn touch(path: &Path) {
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("parent dir");
+        std::fs::write(path, b"").expect("touch file");
+    }
+
+    fn canonical_set(paths: &[PathBuf]) -> BTreeSet<PathBuf> {
+        paths
+            .iter()
+            .map(|p| p.canonicalize().expect("canonical path"))
+            .collect()
+    }
+
+    #[test]
+    fn collect_swcs_normal_tree_unchanged() {
+        let root = scratch("normal");
+        for rel in [
+            "a.swc",
+            "B.SWC",
+            "notes.txt",
+            "sub/c.swc",
+            "sub/deep/d.SwC",
+            "sub/x-generated.swc",
+            "sub/readme.md",
+        ] {
+            touch(&root.join(rel));
+        }
+        let mut out = Vec::new();
+        collect_swcs(&root, &mut out);
+        let mut expected: Vec<PathBuf> = ["a.swc", "B.SWC", "sub/c.swc", "sub/deep/d.SwC"]
+            .iter()
+            .map(|r| root.join(r))
+            .collect();
+        expected.sort();
+        assert_eq!(out, expected, "normal enumeration changed");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn collect_swcs_cyclic_symlink_terminates_once() {
+        let root = scratch("cyclic");
+        for rel in ["top.swc", "libs/lib1.swc", "libs/nested/lib2.swc"] {
+            touch(&root.join(rel));
+        }
+        // Incident shape: libs/libs -> libs, plus an ancestor cycle
+        // (libs/self -> root) and a non-cyclic alias (alias -> libs).
+        std::os::unix::fs::symlink(root.join("libs"), root.join("libs/libs"))
+            .expect("libs/libs symlink");
+        std::os::unix::fs::symlink(&root, root.join("libs/self")).expect("ancestor symlink");
+        std::os::unix::fs::symlink(root.join("libs"), root.join("alias")).expect("alias symlink");
+
+        let mut out = Vec::new();
+        collect_swcs(&root, &mut out);
+
+        let expected: BTreeSet<PathBuf> = ["top.swc", "libs/lib1.swc", "libs/nested/lib2.swc"]
+            .iter()
+            .map(|r| root.join(r).canonicalize().expect("canonical"))
+            .collect();
+        assert_eq!(out.len(), 3, "each real swc exactly once: {out:?}");
+        assert_eq!(canonical_set(&out), expected);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

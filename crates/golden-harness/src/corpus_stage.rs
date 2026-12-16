@@ -4,6 +4,7 @@
 //! line cap; mirrored by `tests/collect_blessed.sh` and
 //! `tests/coverage/measure.sh` (see `docs/workflow/integration-multifile.md`).
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::corpus::Case;
@@ -241,7 +242,7 @@ fn enumerate_glob_matches(
     }
     let pattern = segs[index..].join("/");
     let mut all = Vec::new();
-    collect_files(&base, &mut all).map_err(|e| format!("sib:{glob}: {e}"))?;
+    collect_files(&base, &mut all, &mut HashSet::new()).map_err(|e| format!("sib:{glob}: {e}"))?;
     let mut out: Vec<PathBuf> = all
         .into_iter()
         .filter(|path| {
@@ -260,15 +261,26 @@ fn enumerate_glob_matches(
 }
 
 /// Recursively collect files under `dir` (symlink roots honored via
-/// `Path::is_dir`, which follows links).
-fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+/// `Path::is_dir`, which follows links). Cycle policy mirrors the
+/// SWC corpus walks: symlinked directories are followed, but each
+/// canonical directory is visited at most once, so a cyclic link
+/// in the SDK tree terminates instead of descending forever.
+fn collect_files(
+    dir: &Path,
+    out: &mut Vec<PathBuf>,
+    seen: &mut HashSet<PathBuf>,
+) -> Result<(), String> {
+    let canonical = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    if !seen.insert(canonical) {
+        return Ok(());
+    }
     let entries =
         std::fs::read_dir(dir).map_err(|e| format!("read sib dir {}: {e}", dir.display()))?;
     for entry in entries {
         let entry = entry.map_err(|e| format!("sib entry in {}: {e}", dir.display()))?;
         let path = entry.path();
         if path.is_dir() {
-            collect_files(&path, out)?;
+            collect_files(&path, out, seen)?;
         } else if path.is_file() {
             out.push(path);
         }

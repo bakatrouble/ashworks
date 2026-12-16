@@ -146,6 +146,36 @@ fn staged_files_missing_sibling_is_an_error() {
     std::fs::remove_dir_all(&sdk).ok();
 }
 
+#[cfg(unix)]
+#[test]
+fn staged_files_cyclic_sibling_symlink_terminates_once() {
+    let sdk = std::env::temp_dir().join(format!("golden-stage-cycle-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&sdk);
+    let style = sdk.join("pkg/views/styleTest");
+    std::fs::create_dir_all(style.join("sub")).expect("scratch dirs");
+    for rel in ["pkg/views/Main.mxml", "pkg/views/styleTest/A.as"] {
+        let path = sdk.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, b"x").unwrap();
+    }
+    // styleTest/loop -> styleTest: the recursive sib enumeration
+    // must visit the canonical directory once, not descend forever.
+    std::os::unix::fs::symlink(&style, style.join("loop")).expect("cyclic symlink");
+
+    let c = case("pkg/views/Main.mxml", "root:pkg,sib:styleTest/*.as");
+    let files = c.staged_files(&sdk).expect("staging plan resolves");
+    let dests: Vec<&str> = files.iter().map(|(_, dest)| dest.as_str()).collect();
+    assert_eq!(
+        dests
+            .iter()
+            .filter(|d| **d == "views/styleTest/A.as")
+            .count(),
+        1,
+        "{dests:?}"
+    );
+    let _ = std::fs::remove_dir_all(&sdk);
+}
+
 #[test]
 fn staged_files_dest_escape_is_an_error() {
     let sdk = scratch_sdk();

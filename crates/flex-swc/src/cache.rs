@@ -1,13 +1,10 @@
-//! `SwcCache` spike — load + memoize SWCs by path/mtime. Mirrors the
-//! two-level idea from `flex2.compiler.swc.SwcCache` (per-SWC LRU +
-//! directory scan) at small scope: whole-`catalog.xml` parse on load,
-//! mtime staleness check; eviction/RSL handling stay future work.
-//!
-//! Directory/bulk loads honor `jobs` (FLEX-1 slices 1/3a): reads may run
-//! on a rayon pool, but insertion — eviction, returned order, first-error
-//! reporting — stays in input order. See `docs/workflow/parallelize.md`.
+//! `SwcCache` spike — load + memoize SWCs by path/mtime. Mirrors the two-level idea from
+//! `flex2.compiler.swc.SwcCache` (per-SWC LRU + directory scan) at small scope: whole-
+//! `catalog.xml` parse on load, mtime staleness check; eviction/RSL handling stay future work.
+//! Directory/bulk loads honor `jobs` (FLEX-1 slices 1/3a): reads may run on a rayon pool, but
+//! insertion — eviction, returned order, first-error reporting — stays in input order.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::archive::{ArchiveError, SwcArchive};
@@ -42,13 +39,11 @@ pub enum CacheError {
     Archive(#[from] ArchiveError),
 }
 
-/// Minimal `SwcCache` (see module doc). `Clone` is a deep copy so
-/// multi-target invocations can share one parse across targets.
-/// Loads honor `set_jobs`; the cache stays single-writer — parallel
-/// workers only run the pure per-file read, never touch the map.
-/// Differences from Java, by choice: eviction is FIFO on insertion
-/// order (not usage-tracked LRU), and `lazy_read` is accepted for
-/// API parity but reads stay eager (largest real `library.swf` ~2 MB).
+/// Minimal `SwcCache` (see module doc). `Clone` is a deep copy so multi-target invocations
+/// can share one parse across targets. Loads honor `set_jobs`; the cache stays single-writer
+/// — parallel workers only run the pure per-file read, never touch the map. Differences from
+/// Java, by choice: eviction is FIFO on insertion order (not usage-tracked LRU), and
+/// `lazy_read` is accepted for API parity but reads stay eager (largest real `library.swf` ~2 MB).
 #[derive(Debug, Clone)]
 pub struct SwcCache {
     entries: HashMap<String, CachedSwc>,
@@ -169,8 +164,8 @@ impl SwcCache {
         }
     }
 
-    /// Scan one path: a single `.swc` file, or a directory (one level,
-    /// `*.swc`, skipping `*-generated.swc` like `SwcCache.getSwcs`).
+    /// Scan one path: a single `.swc` file, or a directory (one level, `*.swc`,
+    /// skipping `*-generated.swc` like `SwcCache.getSwcs`).
     pub fn load_path(&mut self, path: &Path) -> Result<Vec<String>, CacheError> {
         if !path.exists() {
             return Err(CacheError::NotFound(path.to_string_lossy().into_owned()));
@@ -183,9 +178,8 @@ impl SwcCache {
         self.load_files(&names)
     }
 
-    /// Recursively scan a tree for `.swc` files (same filter as
-    /// [`load_path`](Self::load_path)); the SDK `frameworks/` tree
-    /// nests SWCs three levels deep, which a one-level scan misses.
+    /// Recursively scan a tree for `.swc` files (same filter as [`load_path`](Self::load_path));
+    /// the SDK `frameworks/` tree nests SWCs three levels deep, which a one-level scan misses.
     pub fn load_recursive(&mut self, root: &Path) -> Result<Vec<String>, CacheError> {
         if !root.exists() {
             return Err(CacheError::NotFound(root.to_string_lossy().into_owned()));
@@ -200,11 +194,10 @@ impl SwcCache {
         self.load_files(&names)
     }
 
-    /// Load every path as one archive, returning locations in input
-    /// order. The first error in input order stops the load with
-    /// earlier entries inserted (see [`load_many`](Self::load_many)
-    /// for the continue-on-error bulk form); identical for every
-    /// `jobs` value because insertion is sequential in input order.
+    /// Load every path as one archive, returning locations in input order. The first error
+    /// in input order stops the load with earlier entries inserted (see
+    /// [`load_many`](Self::load_many) for the continue-on-error bulk form); identical for
+    /// every `jobs` value because insertion is sequential in input order.
     fn load_files(&mut self, paths: &[PathBuf]) -> Result<Vec<String>, CacheError> {
         let mut loaded = Vec::with_capacity(paths.len());
         for (path, read) in paths.iter().zip(self.read_units(paths)) {
@@ -220,11 +213,10 @@ impl SwcCache {
         Ok(loaded)
     }
 
-    /// Load each path as one archive (file or exploded dir), one
-    /// result per path in input order, continuing past failures
-    /// (the locale-dir bulk loader, slice 3a — unlike
-    /// [`load_path`](Self::load_path)'s first-error stop). Hits are
-    /// `Ok` without reinsertion; inserts stay in input order.
+    /// Load each path as one archive (file or exploded dir), one result per path in input
+    /// order, continuing past failures (the locale-dir bulk loader, slice 3a — unlike
+    /// [`load_path`](Self::load_path)'s first-error stop). Hits are `Ok` without
+    /// reinsertion; inserts stay in input order.
     pub fn load_many(&mut self, paths: &[PathBuf]) -> Vec<Result<String, CacheError>> {
         let mut out = Vec::with_capacity(paths.len());
         for (path, read) in paths.iter().zip(self.read_units(paths)) {
@@ -241,11 +233,10 @@ impl SwcCache {
         out
     }
 
-    /// Resolve each unit without inserting: `Ok(None)` = fresh cache
-    /// hit, `Ok(Some(entry))` = miss read, `Err` = read failure.
-    /// `jobs > 1` reads misses on a rayon pool (results land in
-    /// input slots); reads are pure (`read_catalog_at`), so upfront
-    /// hit/mtime snapshots change no observable state vs serial.
+    /// Resolve each unit without inserting: `Ok(None)` = fresh cache hit, `Ok(Some(entry))`
+    /// = miss read, `Err` = read failure. `jobs > 1` reads misses on a rayon pool (results
+    /// land in input slots); reads are pure (`read_catalog_at`), so upfront hit/mtime
+    /// snapshots change no observable state vs serial.
     fn read_units(&self, paths: &[PathBuf]) -> Vec<Result<Option<CachedSwc>, CacheError>> {
         let locations: Vec<String> = paths
             .iter()
@@ -313,8 +304,7 @@ fn read_misses(
     }
 }
 
-/// Directory-scan filter: Java `SwcCache.getSwcs` skips
-/// `*-generated.swc` by filename suffix (name-based by design).
+/// Directory-scan filter: Java `SwcCache.getSwcs` skips `*-generated.swc` (name-based).
 fn is_cacheable_swc(p: &Path) -> bool {
     p.is_file()
         && p.extension().is_some_and(|x| x == "swc")
@@ -333,25 +323,35 @@ fn sorted_swc_files(dir: &Path) -> Result<Vec<PathBuf>, CacheError> {
     Ok(names)
 }
 
+/// Recursive SWC scan. Cycle policy (mirrors the test corpus walks): symlinked directories
+/// are followed, but each canonical directory is visited at most once, so a cyclic link in
+/// a scanned tree terminates instead of descending forever. The caller sorts `out`, so
+/// stack order here is unobservable.
 fn collect_swc_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), CacheError> {
-    let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_err(|e| CacheError::Archive(ArchiveError::Io(e)))?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .collect();
-    entries.sort();
-    for p in entries {
-        if p.is_dir() {
-            collect_swc_files(&p, out)?;
-        } else if is_cacheable_swc(&p) {
-            out.push(p);
+    let mut seen: HashSet<PathBuf> = HashSet::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        if !seen.insert(dir.canonicalize().unwrap_or_else(|_| dir.clone())) {
+            continue;
+        }
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .map_err(|e| CacheError::Archive(ArchiveError::Io(e)))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .collect();
+        entries.sort();
+        for p in entries {
+            if p.is_dir() {
+                stack.push(p);
+            } else if is_cacheable_swc(&p) {
+                out.push(p);
+            }
         }
     }
     Ok(())
 }
 
 fn file_mtime(path: &Path) -> Option<i64> {
-    // `u64` seconds → `i64`: saturate on absurd far-future mtimes instead
-    // of wrapping; only equality with a later read matters here.
+    // `u64`→`i64` seconds: saturate on absurd mtimes; only later equality matters.
     std::fs::metadata(path)
         .ok()?
         .modified()

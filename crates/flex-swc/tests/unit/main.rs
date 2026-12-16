@@ -18,6 +18,7 @@ mod end_to_end;
 mod export;
 mod library_index;
 mod limits;
+mod load_recursive_cycle;
 mod member_data;
 mod names;
 mod parallel_load;
