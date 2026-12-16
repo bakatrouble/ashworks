@@ -27,6 +27,10 @@ pub const MAX_EXTRA_SOURCE_ROUNDS: usize = 1000;
 #[derive(Debug)]
 pub struct LinkInput {
     pub units: Vec<CompilationUnit>,
+    /// Final driver source-list length at compile end, including
+    /// PreLink-pulled sources (Java `OutputTime(sources.size())`,
+    /// `CompilerAPI.java:1671`). Wired to compc's `Files:` line.
+    pub source_count: usize,
 }
 
 impl LinkInput {
@@ -226,7 +230,10 @@ impl<'a> Driver<'a> {
 
         symbols.reuse();
         self.mark("Output");
-        Ok(LinkInput { units })
+        Ok(LinkInput {
+            units,
+            source_count: sources.len(),
+        })
     }
 
     /// `batch1` when conservative, else `batch2`. Owned vecs:

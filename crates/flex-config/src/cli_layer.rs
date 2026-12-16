@@ -30,6 +30,10 @@ pub struct CliOverrides {
     pub show_binding_warnings: Option<bool>,
     pub show_deprecation_warnings: Option<bool>,
     pub omit_trace_statements: Option<bool>,
+    /// `-benchmark` (top-level `Configuration` var, both tools).
+    pub benchmark: Option<bool>,
+    /// `-benchmark-compiler-details` raw Java int (top-level var).
+    pub benchmark_compiler_details: Option<i64>,
 }
 
 /// One CLI bool flag (absent = keep lower layer).
@@ -52,6 +56,10 @@ impl FlexConfig {
         }
         if let Some(v) = &cli.output {
             self.output = Some(Tracked::new(v.clone(), Source::Cli));
+        }
+        apply_cli_bool(&mut self.benchmark, cli.benchmark);
+        if let Some(v) = cli.benchmark_compiler_details {
+            self.benchmark_compiler_details = Tracked::new(v, Source::Cli);
         }
         let c = &mut self.compiler;
         apply_cli_bool(&mut c.debug, cli.debug);

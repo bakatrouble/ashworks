@@ -375,7 +375,7 @@ pub(crate) fn stage_inputs(
     let (compat_version, swc_version_offenders) =
         super::validate_stage::swc_version_check(&symbols, args);
 
-    benchmark_finish_stage(bench, swc_rsl.benchmark_compiler_details.as_deref(), stdout);
+    benchmark_finish_stage(bench, config, stdout);
 
     Ok(Staged {
         extra,

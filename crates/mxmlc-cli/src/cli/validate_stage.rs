@@ -8,6 +8,7 @@
 
 use asc_frontend::semantics::validate::{CheckDiagnostic, DiagKind};
 use flex_compiler_core::codegen::DEFAULT_COMPATIBILITY_VERSION;
+use flex_config::FlexConfig;
 
 use super::all_warnings::sibling_sources;
 
@@ -226,10 +227,10 @@ pub(crate) fn benchmark_loaded(bench: &mut dyn flex_compiler_core::Benchmark, lo
 /// `CompilerAPI.compile`; buffered lines print in mark order.
 pub(crate) fn benchmark_finish_stage(
     bench: &mut dyn flex_compiler_core::Benchmark,
-    details_raw: Option<&str>,
+    config: &FlexConfig,
     stdout: &mut dyn std::fmt::Write,
 ) {
-    if flex_compiler_core::benchmark_details_value(details_raw) > 0 {
+    if flex_compiler_core::benchmark_details_level(config.benchmark_compiler_details.value) > 0 {
         bench.mark_total("validateCompilationUnits");
     }
     bench.stop_timed("precompile");

@@ -9,4 +9,6 @@ pub enum ConfigError {
     Xml(String),
     #[error("configuration value error: {0}")]
     Bool(String),
+    #[error("configuration value error: {0}")]
+    Int(String),
 }

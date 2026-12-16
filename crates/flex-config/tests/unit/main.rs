@@ -6,6 +6,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod benchmark_config;
 mod compat;
 mod config;
 mod convert;

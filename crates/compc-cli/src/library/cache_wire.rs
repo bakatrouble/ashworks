@@ -31,8 +31,8 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
     );
     CompileConfig {
         jobs: args.effective_jobs(),
-        benchmark_details: flex_compiler_core::benchmark_details_value(
-            args.benchmark_compiler_details.as_deref(),
+        benchmark_details: flex_compiler_core::benchmark_details_level(
+            config.benchmark_compiler_details,
         ),
         incremental_cache_dir: if args.is_check_mode() {
             None

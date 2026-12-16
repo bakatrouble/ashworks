@@ -115,6 +115,13 @@ pub struct FlexConfig {
     /// `output` has no file/default in the covered subset; `None` means
     /// "derive from target name" like `Mxmlc.getOutputFile`.
     pub output: Option<Tracked<String>>,
+    /// Top-level `<benchmark>` (`Configuration.java:365-377`, field
+    /// default false): creates the timing stopwatch in both tools.
+    pub benchmark: Tracked<bool>,
+    /// Top-level `<benchmark-compiler-details>` (`:393-406`, field
+    /// default 0): driver detail level (>0 coarse, >4 per-source).
+    /// Raw Java int; level mapping lives in the CLIs/core.
+    pub benchmark_compiler_details: Tracked<i64>,
     pub compiler: CompilerSection,
 }
 
@@ -210,6 +217,8 @@ impl FlexConfig {
             target_player: tracked("11.1".to_string()),
             swf_version: tracked("14".to_string()),
             output: None,
+            benchmark: tracked(false),
+            benchmark_compiler_details: tracked(0),
             compiler: CompilerSection {
                 accessible: tracked(false),
                 strict: tracked(true),
@@ -244,12 +253,7 @@ impl FlexConfig {
         let parsed: file::FileConfig =
             quick_xml::de::from_str(xml).map_err(|e| ConfigError::Xml(e.to_string()))?;
 
-        if let Some(v) = parsed.target_player {
-            self.target_player = Tracked::new(v.trim().to_string(), Source::File);
-        }
-        if let Some(v) = parsed.swf_version {
-            self.swf_version = Tracked::new(v.trim().to_string(), Source::File);
-        }
+        self.apply_file_top_level(&parsed)?;
         if let Some(compiler) = parsed.compiler {
             let c = &mut self.compiler;
             apply_file_bool(

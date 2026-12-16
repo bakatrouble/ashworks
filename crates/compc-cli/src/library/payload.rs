@@ -107,15 +107,16 @@ pub(super) fn compile_payloads(
     // Java `validateCompilationUnits` mark (`CompilerAPI.java:2385`,
     // details-gated), then `stopTime(PRECOMPILE)` (`Compc.java:359`)
     // just before `CompilerAPI.compile`.
-    if flex_compiler_core::benchmark_details_value(args.benchmark_compiler_details.as_deref()) > 0 {
+    if flex_compiler_core::benchmark_details_level(config.benchmark_compiler_details) > 0 {
         driver.benchmark.mark_total("validateCompilationUnits");
     }
     driver.benchmark.stop_timed("precompile");
-    // `Files:` count is the source list at compile entry; PreLink-pulled
-    // sources inside the driver are not visible here (residue §10 gap).
-    let source_count = sources.len();
     let compiled = driver.compile(sources, &mut symbols, &mut pre_link);
-    if compiled.is_ok() {
+    // `Files:` count is the driver's final source list incl.
+    // PreLink-pulled sources (`LinkInput.source_count`, Java
+    // `OutputTime(sources.size())` at `CompilerAPI.java:1671`).
+    if let Ok(input) = &compiled {
+        let source_count = input.source_count;
         driver
             .benchmark
             .mark_plain(&format!("Files: {source_count} Time:"));

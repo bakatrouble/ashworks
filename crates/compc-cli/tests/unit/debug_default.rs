@@ -158,6 +158,8 @@ fn helper_payload(tag: &str, debug: bool) -> Vec<u8> {
         optimize: true,
         strict: true,
         allow_source_path_overlap: false,
+        benchmark: false,
+        benchmark_compiler_details: 0,
         texts: Vec::new(),
     };
     let roots = Roots {
