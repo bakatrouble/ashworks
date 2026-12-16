@@ -9,6 +9,7 @@
 mod corpus;
 mod morph_hints;
 mod publish_settings;
+mod stored_morph;
 mod text_run;
 mod xfl;
 mod xfl_blend;

@@ -23,6 +23,7 @@ mod parse;
 mod primitive;
 mod publish;
 mod sound;
+mod stored_morph;
 mod timeline;
 
 pub use error::XflError;
@@ -39,3 +40,4 @@ pub use publish::{
     PublishFlashProps, PublishFormatProps, PublishHtmlProps, PublishProfile, PublishSettings,
 };
 pub use sound::SoundEnvelopePoint;
+pub use stored_morph::{StoredMorph, StoredMorphCurve, StoredMorphSegment};

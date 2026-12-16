@@ -210,3 +210,63 @@ fn mismatched_hinted_shape_tweens_gate() {
         );
     }
 }
+
+#[test]
+fn stored_morph_shape_is_publish_inert() {
+    // Publish-equivalence pin (FFDec export never writes a
+    // stored MorphShape; anicraft's reader ignores it;
+    // Phoenix rebuilds from keyframes): a stored computed
+    // tween with arbitrary segments changes nothing — the
+    // morph still computes from the span keyframes.
+    let garbage = flex_xfl::StoredMorph {
+        acceleration: Some(50),
+        mapping_type: Some("angular vertex".to_string()),
+        segments: vec![flex_xfl::StoredMorphSegment {
+            start_point_a: Some((999_999.0, 999_999.0)),
+            start_point_b: Some((-888_888.0, 0.0)),
+            fill_index_1: Some(9),
+            fill_index_2: Some(9),
+            stroke_index_1: None,
+            stroke_index_2: None,
+            curves: vec![flex_xfl::StoredMorphCurve {
+                control_point_a: Some((1.0, 2.0)),
+                anchor_point_a: Some((3.0, 4.0)),
+                control_point_b: Some((5.0, 6.0)),
+                anchor_point_b: Some((7.0, 8.0)),
+                is_line: Some("false".to_string()),
+                raw_attrs: std::collections::BTreeMap::new(),
+            }],
+            raw_attrs: std::collections::BTreeMap::new(),
+        }],
+        raw_attrs: std::collections::BTreeMap::new(),
+    };
+    let mut with_stored = morpher_symbol(quad_element(START), quad_element(END), "shape", None);
+    with_stored.timeline.as_mut().unwrap().layers[0].frames[0].stored_morph = Some(garbage);
+    let plain = morpher_symbol(quad_element(START), quad_element(END), "shape", None);
+    let bounds_of = |symbol: &flex_xfl::SymbolItem| {
+        let symbols = vec![symbol.clone()];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+        shape_bounds(&lowerer)
+            .iter()
+            .map(|r| (r.x_min.get(), r.y_min.get(), r.x_max.get(), r.y_max.get()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(bounds_of(&with_stored), bounds_of(&plain));
+    // A stored morph on a non-tween frame is likewise inert.
+    let mut idle = symbol_with(
+        "Idle",
+        timeline_with(vec![layer_with(
+            "Art",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![quad_element(START)], 0, None)],
+        )]),
+    );
+    idle.timeline.as_mut().unwrap().layers[0].frames[0].stored_morph =
+        with_stored.timeline.as_ref().unwrap().layers[0].frames[0]
+            .stored_morph
+            .clone();
+    let symbols = vec![idle];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+}
