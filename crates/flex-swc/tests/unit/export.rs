@@ -122,6 +122,27 @@ fn ordered_parse_and_render_matches_catalog_writer() {
     );
 }
 
+/// Byte-shape pins for the re-export writer (FLEX-32 genco
+/// inventory): the declaration spacing and the digest line's
+/// trailing spaces are part of the Java-exact bytes the golden
+/// harness hashes (normalized); see `docs/workflow/swc-gencode.md`.
+#[test]
+fn export_render_spelling_pins() {
+    let catalog = parse_catalog_ordered(MINI).expect("parse");
+    let text = render(&catalog);
+    let mut lines = text.lines();
+    assert_eq!(
+        lines.next(),
+        Some("<?xml version=\"1.0\" encoding =\"utf-8\"?>"),
+        "{text}"
+    );
+    let digest_lines: Vec<&str> = text.lines().filter(|l| l.contains("<digest ")).collect();
+    assert!(
+        digest_lines.iter().all(|l| l.ends_with("\"   />")),
+        "{text}"
+    );
+}
+
 #[test]
 fn duplicate_script_name_fails_render() {
     let dup = MINI.replace("com/example/Gadget", "com/example/Widget");

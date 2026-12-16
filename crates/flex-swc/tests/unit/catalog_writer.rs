@@ -159,6 +159,97 @@ fn rendered_catalog_round_trips_through_reader() {
     assert_eq!(catalog.files["assets/data.txt"].modtime, 3);
 }
 
+/// Byte-shape pin (FLEX-32 genco inventory): the rendered bytes
+/// replicate Java `CatalogWriter` exactly, quirks included —
+/// the `encoding ="utf-8"` declaration spacing, a trailing space
+/// after every attribute (`attr`), `" /> \n"` def/dep lines, and
+/// the digest line's three spaces before `/>`. These bytes feed
+/// the golden harness's normalized catalog SHA-256, so a
+/// spelling change here is a fingerprint change (lead-gated);
+/// see `docs/workflow/swc-gencode.md`.
+#[test]
+fn render_output_bytes_are_pinned() {
+    let components = [CatalogComponent {
+        class_name: "p:C".into(),
+        name: Some("C".into()),
+        uri: Some("uri:test".into()),
+    }];
+    let files = [CatalogFile {
+        path: "assets/data.txt".into(),
+        modtime: 3,
+    }];
+    let mut signed = script();
+    signed.signature_checksum = Some(456);
+    let text = render(&CatalogInput {
+        scripts: &[signed],
+        components: &components,
+        files: &files,
+        metadata: &["Bindable".into()],
+        digest: "cafebabe",
+    });
+    let expected = concat!(
+        "<?xml version=\"1.0\" encoding =\"utf-8\"?>\n",
+        "<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n",
+        "  <versions>\n",
+        "    <swc version=\"1.2\" />\n",
+        "    <flex version=\"4.16.1\" build=\"20171115\" minimumSupportedVersion=\"3.0.0\" />\n",
+        "  </versions>\n",
+        "  <features>\n",
+        "    <feature-script-deps />\n",
+        "    <feature-components />\n",
+        "    <feature-files />\n",
+        "  </features>\n",
+        "  <components>\n",
+        "    <component className=\"p:C\" name=\"C\" uri=\"uri:test\"  />\n",
+        "  </components>\n",
+        "  <libraries>\n",
+        "    <library path=\"library.swf\">\n",
+        "      <script name=\"p/First\" mod=\"123\" signatureChecksum=\"456\" >\n",
+        "        <def id=\"p:First\" /> \n",
+        "        <dep id=\"base:Type\" type=\"i\" /> \n",
+        "        <dep id=\"p:Other\" type=\"s\" /> \n",
+        "      </script>\n",
+        "      <keep-as3-metadata>\n",
+        "        <metadata name=\"Bindable\" />\n",
+        "      </keep-as3-metadata>\n",
+        "      <digests>\n",
+        "        <digest type=\"SHA-256\" signed=\"false\" value=\"cafebabe\"   />\n",
+        "      </digests>\n",
+        "    </library>\n",
+        "  </libraries>\n",
+        "  <files>\n",
+        "    <file path=\"assets/data.txt\" mod=\"3\" />\n",
+        "  </files>\n",
+        "</swc>\n",
+    );
+    assert_eq!(text, expected);
+}
+
+/// Raw-interpolation pin: attribute values are concatenated
+/// unescaped, mirroring `CatalogWriter` (see the byte-fidelity
+/// note in `src/write/export.rs`). A future genco migration
+/// would escape `&` and change these bytes; this pin makes
+/// that change deliberate and visible.
+#[test]
+fn render_interpolates_attribute_values_raw() {
+    let special = CatalogScript {
+        name: "a&b".into(),
+        modtime: 1,
+        signature_checksum: None,
+        defs: vec!["x&y".into()],
+        deps: vec![],
+    };
+    let text = render(&CatalogInput {
+        scripts: &[special],
+        components: &[],
+        files: &[],
+        metadata: &[],
+        digest: "aa",
+    });
+    assert!(text.contains("<script name=\"a&b\" mod=\"1\" >"), "{text}");
+    assert!(text.contains("<def id=\"x&y\" /> \n"), "{text}");
+}
+
 /// Java `Swc.addComponent` (`Swc.java:643-646`) and the reader's
 /// component map (`CatalogReader.java:284`) key components by class
 /// name, so a second component with the same class name replaces the
