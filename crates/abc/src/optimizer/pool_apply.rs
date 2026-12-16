@@ -14,13 +14,11 @@
 
 use crate::constant_pool::{ConstantPool, Multiname};
 use crate::structured::{Abc, Trait, encode_abc};
-use crate::verify::tables::{Form, spec};
 
-use super::analysis::validate;
-use super::file::{apply_emitted, decode_abc_ir, emit_verified};
+use super::file::apply_emitted;
 use super::ir::{IrError, IrMethod};
 use super::pool::{Family, PoolDecision, PoolPlan};
-use super::pool_live::{body_pool_family, default_value_family};
+use super::pool_live::default_value_family;
 use super::reach::SKIP_CANDIDATE_REJECTED;
 
 /// Result of applying a plan: the rewritten file model and its IR
@@ -30,7 +28,12 @@ pub struct AppliedPool {
     pub irs: Vec<IrMethod>,
 }
 
-fn remap(plan: &PoolPlan, family: Family, index: u32, what: &str) -> Result<u32, IrError> {
+pub(super) fn remap(
+    plan: &PoolPlan,
+    family: Family,
+    index: u32,
+    what: &str,
+) -> Result<u32, IrError> {
     if index == 0 {
         return Ok(0);
     }
@@ -228,37 +231,24 @@ fn remap_structured(plan: &PoolPlan, out: &mut Abc) -> Result<(), IrError> {
     Ok(())
 }
 
-fn remap_irs(plan: &PoolPlan, minor: u16, irs: &[IrMethod]) -> Result<Vec<IrMethod>, IrError> {
-    let mut new_irs = irs.to_vec();
-    for ir in &mut new_irs {
-        for e in &mut ir.exceptions {
-            e.type_name = remap(plan, Family::Mn, e.type_name, "exception type")?;
-            e.name = remap(plan, Family::Mn, e.name, "exception variable")?;
-        }
-        for ins in &mut ir.instrs {
-            let family =
-                body_pool_family(ins, minor).map_err(|reason| IrError::File(reason.to_string()))?;
-            let Some(family) = family else { continue };
-            if spec(ins.op).is_some_and(|sp| sp.form == Form::Debug) {
-                if let Some(d) = &mut ins.debug {
-                    d.name = remap(plan, Family::Str, d.name, "debug name")?;
-                }
-            } else if let Some(first) = ins.operands.first_mut() {
-                *first = remap(plan, family, *first, "code operand")?;
-            }
-        }
-        validate(ir)?;
-    }
-    Ok(new_irs)
-}
-
 /// Apply `plan` (from [`super::pool_live::analyze`]) to `(abc, irs)`.
 /// `irs` must align with `abc.bodies` (the `decode_abc_ir` pair).
 pub fn apply(abc: &Abc, irs: &[IrMethod], plan: &PoolPlan) -> Result<AppliedPool, IrError> {
+    apply_with_jobs(abc, irs, plan, 1)
+}
+
+/// [`apply`] with a worker cap for the per-body IR remap
+/// (slice 19); structured remap and pool rebuild stay serial.
+fn apply_with_jobs(
+    abc: &Abc,
+    irs: &[IrMethod],
+    plan: &PoolPlan,
+    jobs: usize,
+) -> Result<AppliedPool, IrError> {
     let mut out = abc.clone();
     remap_structured(plan, &mut out)?;
     out.pool = rebuild_pool(&abc.pool, plan)?;
-    let new_irs = remap_irs(plan, abc.minor, irs)?;
+    let new_irs = super::pipeline::pool_remap_irs_with_jobs(plan, abc.minor, irs, jobs)?;
     Ok(AppliedPool {
         abc: out,
         irs: new_irs,
@@ -282,7 +272,19 @@ pub enum PoolCleanupOutcome {
 /// Any failure is a bounded skip — the caller keeps the input bytes.
 #[must_use]
 pub fn cleanup_output(bytes: &[u8]) -> PoolCleanupOutcome {
-    let Ok((abc, irs)) = decode_abc_ir(bytes) else {
+    cleanup_output_with_jobs(bytes, 1)
+}
+
+/// [`cleanup_output`] with a worker cap (slice 19) for its
+/// per-body internals: IR decode (slice-18 mechanism), IR
+/// remap, and identity re-emit precompute concurrently at
+/// `jobs > 1` and collect in body order. Liveness analysis,
+/// structured remap/pool rebuild, encode and whole-file
+/// verify stay serial; every failure collapses to the same
+/// bounded skip as serial.
+#[must_use]
+pub fn cleanup_output_with_jobs(bytes: &[u8], jobs: usize) -> PoolCleanupOutcome {
+    let Ok((abc, irs)) = super::file::decode_abc_ir_with_jobs(bytes, jobs) else {
         return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);
     };
     let plan = match super::pool_live::analyze(&abc, &irs) {
@@ -292,20 +294,13 @@ pub fn cleanup_output(bytes: &[u8]) -> PoolCleanupOutcome {
     if plan.entries_removed == 0 {
         return PoolCleanupOutcome::Unchanged;
     }
-    let Ok(applied) = apply(&abc, &irs, &plan) else {
+    let Ok(applied) = apply_with_jobs(&abc, &irs, &plan, jobs) else {
         return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);
     };
     let mut new_abc = applied.abc;
-    let mut emitteds = Vec::with_capacity(applied.irs.len());
-    {
-        let pool = &new_abc.pool;
-        for (i, ir) in applied.irs.iter().enumerate() {
-            match emit_verified(pool, &new_abc, ir, i) {
-                Ok(emitted) => emitteds.push(emitted),
-                Err(_) => return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED),
-            }
-        }
-    }
+    let Ok(emitteds) = super::pipeline::emit_bodies(&new_abc, &applied.irs, jobs) else {
+        return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);
+    };
     for (i, emitted) in emitteds.into_iter().enumerate() {
         if apply_emitted(&mut new_abc, i, emitted).is_err() {
             return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);

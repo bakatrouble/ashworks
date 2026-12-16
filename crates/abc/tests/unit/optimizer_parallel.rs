@@ -1,10 +1,12 @@
 //! Slice-17 parallel optimizer pipeline + slice-18 parallel
-//! per-body IR decode: `OptimizeConfig.jobs > 1` precomputes
-//! per-body decode/pass/emit outcomes concurrently and must
+//! per-body IR decode + slice-19 parallel pool-cleanup
+//! internals: `OptimizeConfig.jobs > 1` precomputes per-body
+//! decode/pass/remap/emit outcomes concurrently and must
 //! produce byte- and report-identical output to `jobs = 1`
 //! (transformed candidate bodies, unchanged fallback bodies,
-//! pool-cleanup and tree-shaking selections, unavailable input,
-//! and a body-decode error surfacing identically).
+//! pool-cleanup Unchanged and Applied paths, tree-shaking
+//! selections, unavailable input, and a body-decode error
+//! surfacing identically).
 
 use std::time::Instant;
 
@@ -134,18 +136,23 @@ fn optimizer_jobs_parallel_matches_serial() {
     );
 }
 
-/// Slice 18: structured decode succeeds but body 1 fails IR
-/// decode (pushdecimal, unsupported by the IR — the
-/// `optimizer_ir_file` whole-file refusal shape). Parallel
-/// decode must surface the identical outcome/report (first
-/// error in body order) as serial.
-#[test]
-fn optimizer_decode_parallel_error_matches_serial() {
+/// Body 1 fails IR decode (pushdecimal, unsupported by the IR —
+/// the `optimizer_ir_file` whole-file refusal shape); structured
+/// decode still succeeds.
+fn corrupted_body_fixture() -> Vec<u8> {
     let merged = merged_fixture();
     let (mut model, _) = abc::optimizer::file::decode_abc_ir(&merged).expect("decode fixture");
     assert!(model.bodies.len() > 2, "fixture needs several bodies");
     model.bodies[1].code = vec![0x33, 1, 0x29, 0x47];
-    let corrupted = abc::structured::encode_abc(&model).expect("encode corrupted");
+    abc::structured::encode_abc(&model).expect("encode corrupted")
+}
+
+/// Slice 18: parallel decode must surface the identical
+/// outcome/report (first error in body order) as serial for a
+/// body-decode failure.
+#[test]
+fn optimizer_decode_parallel_error_matches_serial() {
+    let corrupted = corrupted_body_fixture();
     let serial = cfg(PassSelection::ALL, 1)
         .optimize_reported(&corrupted)
         .expect("serial decode error");
@@ -172,4 +179,66 @@ fn optimizer_jobs_parallel_unavailable_input_matches_serial() {
     assert_eq!(serial, parallel, "unavailable-input outcome differs");
     assert_eq!(serial.0, garbage);
     assert_eq!(serial.1.outcome, abc::OptimizeOutcome::Unavailable);
+}
+
+/// Slice 19: unreachable string assignments orphan their string
+/// entries when dead-code removal fires, so pool cleanup takes
+/// the Applied path (remap + identity re-emit). Parallel
+/// cleanup internals must match serial bytes/reports exactly.
+fn merged_dead_fixture() -> Vec<u8> {
+    let srcs: Vec<String> = (0..8)
+        .map(|i| {
+            format!(
+                "package {{ public class Dead{i} {{ \
+                 public function f(x:int):int {{ var s:int = x; var k:int = 0; \
+                 while (k < 10) {{ s = s + k; k++; }} return s; \
+                 var z:String = \"orphan{i}\"; s = s + z.length; }} \
+                 public function g(x:int):int {{ if (x > 3) {{ return x * 2; }} return x + 1; }} \
+                 }} }}"
+            )
+        })
+        .collect();
+    let inputs: Vec<Vec<u8>> = srcs.iter().map(|s| emit_dead(s)).collect();
+    let refs: Vec<&[u8]> = inputs.iter().map(Vec::as_slice).collect();
+    merge_abcs(&refs, &MergeOptions::default()).expect("merge dead fixture")
+}
+
+#[test]
+fn optimizer_pool_cleanup_parallel_applied_matches_serial() {
+    let merged = merged_dead_fixture();
+    let selection = PassSelection::ALL.with(OptimizePass::PoolCleanup);
+    let unknown = TreeShakeRoots::Unknown;
+    let serial = cfg(selection, 1)
+        .optimize_reported_with_roots(&merged, &unknown)
+        .expect("serial pool cleanup");
+    assert!(
+        serial.1.pool_entries_removed > 0 && serial.1.dead_removed > 0,
+        "fixture must exercise the Applied cleanup path: {:?}",
+        serial.1
+    );
+    assert_jobs_agree(&merged, selection, &unknown, "ALL+pool-cleanup applied");
+}
+
+#[test]
+fn optimizer_pool_cleanup_parallel_error_surface_matches_serial() {
+    let selection = PassSelection::ALL.with(OptimizePass::PoolCleanup);
+    // Body-decode failure under the pool-cleanup selection.
+    let corrupted = corrupted_body_fixture();
+    let serial = cfg(selection, 1)
+        .optimize_reported(&corrupted)
+        .expect("serial pool-config decode error");
+    let parallel = cfg(selection, 8)
+        .optimize_reported(&corrupted)
+        .expect("parallel pool-config decode error");
+    assert_eq!(serial, parallel, "pool-config error outcome differs");
+    assert_eq!(serial.1.outcome, abc::OptimizeOutcome::Unavailable);
+    // Garbage input under the pool-cleanup selection.
+    let garbage = [1u8, 2, 3, 4];
+    let serial = cfg(selection, 1)
+        .optimize_reported(&garbage)
+        .expect("serial pool-config garbage");
+    let parallel = cfg(selection, 8)
+        .optimize_reported(&garbage)
+        .expect("parallel pool-config garbage");
+    assert_eq!(serial, parallel, "pool-config garbage outcome differs");
 }

@@ -11,15 +11,24 @@
 //! (stats aggregation, distinct-skip order/cap, and the first
 //! fatal fallback error all replay exactly as serial). The
 //! serial loop below is the pre-slice-17 code verbatim and is
-//! the `jobs <= 1` (and pool-unavailable) path.
+//! the `jobs <= 1` (and pool-unavailable) path. Slice 19 adds
+//! the pool-cleanup per-body helpers (IR remap, identity
+//! re-emit) at the bottom, same pattern.
 
 use crate::constant_pool::ConstantPool;
 use crate::structured::{Abc, encode_abc};
-use crate::verify::MethodBody;
+use crate::verify::{
+    MethodBody,
+    tables::{Form, spec},
+};
 
+use super::analysis::validate;
 use super::file::{apply_emitted, emit_verified};
 use super::ir::{IrError, IrMethod};
 use super::passes::{PassSelection, PassSkip, optimize_method_with};
+use super::pool::{Family, PoolPlan};
+use super::pool_apply::remap;
+use super::pool_live::body_pool_family;
 use super::report::OptimizeStats;
 
 /// One body's precomputed outcome (parallel path): the emitted
@@ -254,4 +263,125 @@ fn run_pipeline_serial(
         }
     }
     finish_pipeline(&mut abc, emitteds, stats)
+}
+
+/// One body's remap (slice 19 parallel path): clone, remap
+/// exception/instruction operands through `plan`, validate —
+/// a pure function of the plan and this IR. Serial
+/// [`pool_remap_irs_serial`] below applies the same steps in place.
+fn remap_one_ir(plan: &PoolPlan, minor: u16, ir: &IrMethod) -> Result<IrMethod, IrError> {
+    let mut ir = ir.clone();
+    for e in &mut ir.exceptions {
+        e.type_name = remap(plan, Family::Mn, e.type_name, "exception type")?;
+        e.name = remap(plan, Family::Mn, e.name, "exception variable")?;
+    }
+    for ins in &mut ir.instrs {
+        let family =
+            body_pool_family(ins, minor).map_err(|reason| IrError::File(reason.to_string()))?;
+        let Some(family) = family else { continue };
+        if spec(ins.op).is_some_and(|sp| sp.form == Form::Debug) {
+            if let Some(d) = &mut ins.debug {
+                d.name = remap(plan, Family::Str, d.name, "debug name")?;
+            }
+        } else if let Some(first) = ins.operands.first_mut() {
+            *first = remap(plan, family, *first, "code operand")?;
+        }
+    }
+    validate(&ir)?;
+    Ok(ir)
+}
+
+/// [`pool_remap_irs_serial`] with a worker cap (slice 19): bodies remap
+/// concurrently at `jobs > 1`, collect in body order, and the
+/// first error in body order surfaces exactly as serial;
+/// `jobs <= 1`, singletons and pool-build failures take the
+/// serial loop.
+pub(super) fn pool_remap_irs_with_jobs(
+    plan: &PoolPlan,
+    minor: u16,
+    irs: &[IrMethod],
+    jobs: usize,
+) -> Result<Vec<IrMethod>, IrError> {
+    if jobs > 1
+        && irs.len() > 1
+        && let Some(pool) = crate::merge::cached_pool(jobs.min(irs.len()))
+    {
+        let results: Vec<Result<IrMethod, IrError>> = pool.install(|| {
+            use rayon::prelude::*;
+            irs.par_iter()
+                .map(|ir| remap_one_ir(plan, minor, ir))
+                .collect()
+        });
+        let mut out = Vec::with_capacity(results.len());
+        for result in results {
+            out.push(result?);
+        }
+        return Ok(out);
+    }
+    pool_remap_irs_serial(plan, minor, irs)
+}
+
+fn pool_remap_irs_serial(
+    plan: &PoolPlan,
+    minor: u16,
+    irs: &[IrMethod],
+) -> Result<Vec<IrMethod>, IrError> {
+    let mut new_irs = irs.to_vec();
+    for ir in &mut new_irs {
+        for e in &mut ir.exceptions {
+            e.type_name = remap(plan, Family::Mn, e.type_name, "exception type")?;
+            e.name = remap(plan, Family::Mn, e.name, "exception variable")?;
+        }
+        for ins in &mut ir.instrs {
+            let family =
+                body_pool_family(ins, minor).map_err(|reason| IrError::File(reason.to_string()))?;
+            let Some(family) = family else { continue };
+            if spec(ins.op).is_some_and(|sp| sp.form == Form::Debug) {
+                if let Some(d) = &mut ins.debug {
+                    d.name = remap(plan, Family::Str, d.name, "debug name")?;
+                }
+            } else if let Some(first) = ins.operands.first_mut() {
+                *first = remap(plan, family, *first, "code operand")?;
+            }
+        }
+        validate(ir)?;
+    }
+    Ok(new_irs)
+}
+
+/// Emit+verify every body against the cleaned pool (slice 19):
+/// concurrent at `jobs > 1` (collect in body order, first
+/// error in body order — the caller collapses any error to
+/// the same bounded skip), else the exact serial loop.
+pub(super) fn emit_bodies(
+    new_abc: &Abc,
+    irs: &[IrMethod],
+    jobs: usize,
+) -> Result<Vec<MethodBody>, IrError> {
+    if jobs > 1
+        && irs.len() > 1
+        && let Some(pool) = crate::merge::cached_pool(jobs.min(irs.len()))
+    {
+        let results: Vec<Result<MethodBody, IrError>> = pool.install(|| {
+            use rayon::prelude::*;
+            let pool_ref = &new_abc.pool;
+            irs.par_iter()
+                .enumerate()
+                .map(|(i, ir)| emit_verified(pool_ref, new_abc, ir, i))
+                .collect()
+        });
+        let mut out = Vec::with_capacity(results.len());
+        for result in results {
+            out.push(result?);
+        }
+        return Ok(out);
+    }
+    let mut out = Vec::with_capacity(irs.len());
+    {
+        let pool = &new_abc.pool;
+        for (i, ir) in irs.iter().enumerate() {
+            out.push(emit_verified(pool, new_abc, ir, i)?);
+        }
+    }
+    Ok(out)
 }

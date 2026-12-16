@@ -73,7 +73,10 @@ pub fn decode_abc_ir(bytes: &[u8]) -> Result<(Abc, Vec<IrMethod>), IrError> {
 /// order and the first error in body order surfaces, exactly
 /// as serial; `jobs <= 1`, singletons and pool-build failures
 /// take the exact serial loop above.
-fn decode_abc_ir_with_jobs(bytes: &[u8], jobs: usize) -> Result<(Abc, Vec<IrMethod>), IrError> {
+pub(super) fn decode_abc_ir_with_jobs(
+    bytes: &[u8],
+    jobs: usize,
+) -> Result<(Abc, Vec<IrMethod>), IrError> {
     let abc = decode_abc(bytes).map_err(|e| IrError::File(e.to_string()))?;
     if jobs > 1
         && abc.bodies.len() > 1
@@ -251,11 +254,12 @@ pub fn optimize_abc_with_root_set(
 }
 
 /// [`optimize_abc_with_root_set`] with a worker cap for the
-/// per-body decode (slice 18) and pipeline (slice 17):
-/// `jobs <= 1` is the exact serial path; `jobs > 1` precomputes
-/// bodies concurrently and collects/errors in body order.
-/// The structured decode, tree-shaking reachability and pool
-/// cleanup stay serial.
+/// per-body decode (slice 18), pipeline (slice 17) and
+/// pool-cleanup per-body internals (slice 19): `jobs <= 1` is
+/// the exact serial path; `jobs > 1` precomputes bodies
+/// concurrently and collects/errors in body order. The
+/// structured decode, tree-shaking reachability, pool-cleanup
+/// analysis and whole-file verify stay serial.
 pub fn optimize_abc_with_root_set_jobs(
     bytes: &[u8],
     selection: PassSelection,
@@ -266,7 +270,7 @@ pub fn optimize_abc_with_root_set_jobs(
     if !selection.contains(OptimizePass::PoolCleanup) {
         return Ok((out, stats));
     }
-    match super::pool_apply::cleanup_output(&out) {
+    match super::pool_apply::cleanup_output_with_jobs(&out, jobs) {
         super::pool_apply::PoolCleanupOutcome::Unchanged => {
             stats.ran_passes = stats.ran_passes.with(OptimizePass::PoolCleanup);
             Ok((out, stats))
