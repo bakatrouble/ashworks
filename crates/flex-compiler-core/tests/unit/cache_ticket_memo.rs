@@ -183,6 +183,7 @@ fn direct_unit(name: &str, defined: &[&str], dependencies: &[(&str, &str)]) -> C
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
+        file_includes: Vec::new(),
         generated_kind: GeneratedKind::None,
         file_private_ticket: None,
         resolve_state: UnitResolveState::default(),
