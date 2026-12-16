@@ -196,6 +196,7 @@ pub(crate) fn walk_var(
     surface: &mut Surface,
 ) {
     for binding in &var.bindings {
+        crate::lint::var_warning(surface, binding);
         if let Some(ty) = &binding.ty {
             type_refs(
                 src,
@@ -241,7 +242,7 @@ fn walk_nested_function(
     suppress_values: bool,
     surface: &mut Surface,
 ) {
-    crate::surface::literal_sig_refs(src, pkg, imports, &fun.sig, surface);
+    crate::surface::literal_sig_refs_fun(src, pkg, imports, fun, surface);
     for param in &fun.sig.params {
         if let Some(default) = &param.default {
             let mut locals = state.locals.clone();
@@ -302,6 +303,7 @@ fn walk_try_stmt(
     };
     walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
     for catch in catches {
+        crate::lint::param_warning(surface, &catch.param);
         if let Some(ty) = &catch.param.ty {
             type_refs(
                 src,
@@ -353,7 +355,7 @@ pub(crate) fn walk_literal(
     scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
-    crate::surface::literal_sig_refs(src, pkg, imports, &fun.sig, surface);
+    crate::surface::literal_sig_refs_fun(src, pkg, imports, fun, surface);
     let mut locals = scope.locals.clone();
     let mut local_types = scope.local_types.clone();
     for param in &fun.sig.params {

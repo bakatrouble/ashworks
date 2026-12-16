@@ -42,6 +42,7 @@ pub mod help_vars;
 pub mod html;
 pub mod inherit;
 pub mod json;
+pub(crate) mod lint;
 pub mod manifest;
 pub mod member;
 pub(crate) mod memberwalk;
@@ -52,6 +53,7 @@ pub mod resolve;
 pub(crate) mod rootref;
 pub mod select;
 pub mod sigrefs;
+pub(crate) mod stages;
 pub mod surface;
 pub mod swcinput;
 pub(crate) mod typekey;
@@ -176,16 +178,26 @@ fn run_pipeline(
             let _ = writeln!(stderr);
             return ExitCode::from(1);
         }
-        Err(select::SelectFailure::CompileAborted(blocks)) => {
+        Err(select::SelectFailure::CompileAborted { blocks, warnings }) => {
             // Reference: compilation aborts before any output and
             // `main` exits with the error count (`ASDoc.java:52-56`).
+            // Lint warnings for error-free units follow the errors
+            // and never affect the exit code.
             for block in &blocks {
+                let _ = writeln!(stderr, "{block}");
+                let _ = writeln!(stderr);
+            }
+            for block in &warnings {
                 let _ = writeln!(stderr, "{block}");
                 let _ = writeln!(stderr);
             }
             return ExitCode::from(u8::try_from(blocks.len()).unwrap_or(u8::MAX));
         }
     };
+    for block in &selection.lint_warnings {
+        let _ = writeln!(stderr, "{block}");
+        let _ = writeln!(stderr);
+    }
     let output = Path::new(args.output_dir());
     let opts = HtmlOptions {
         main_title: args.main_title.clone().unwrap_or_default(),

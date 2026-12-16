@@ -20,6 +20,7 @@ mod e2e;
 mod emit;
 mod extract;
 mod inherit;
+mod lint;
 mod pipeline;
 mod shapes;
 mod swc;

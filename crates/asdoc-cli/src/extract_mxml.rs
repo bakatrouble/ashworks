@@ -231,6 +231,7 @@ fn script_surface(
         let mut part = crate::walk::analyze_script_surface(text, program, &class_info);
         part.shift(*base);
         surface.refs.extend(part.refs);
+        surface.warnings.extend(part.warnings);
     }
     surface
 }

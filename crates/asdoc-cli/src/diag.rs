@@ -10,7 +10,16 @@
 pub fn error_block(path: &str, src: &str, offset: usize, body: &str) -> String {
     let offset = offset.min(src.len());
     let (line, col, excerpt) = locate(src, offset);
-    error_block_line(path, &excerpt, col, body, line)
+    error_block_line(path, &excerpt, col, body, line, "Error")
+}
+
+/// Lint warning block: same `ConsoleLogger` shape, `Warning:` label
+/// (`LintEvaluator.simpleLogWarnings`, `LintEvaluator.java:2903-2937`).
+#[must_use]
+pub fn warning_block(path: &str, src: &str, offset: usize, body: &str) -> String {
+    let offset = offset.min(src.len());
+    let (line, col, excerpt) = locate(src, offset);
+    error_block_line(path, &excerpt, col, body, line, "Warning")
 }
 
 /// Same block from an already-known 1-based line/column (parse errors).
@@ -22,12 +31,19 @@ pub fn error_block_at(path: &str, src: &str, line: u32, col: u32, body: &str) ->
         .unwrap_or_default()
         .trim_end_matches('\r')
         .to_string();
-    error_block_line(path, &excerpt, col, body, line)
+    error_block_line(path, &excerpt, col, body, line, "Error")
 }
 
-fn error_block_line(path: &str, excerpt: &str, col: u32, body: &str, line: u32) -> String {
+fn error_block_line(
+    path: &str,
+    excerpt: &str,
+    col: u32,
+    body: &str,
+    line: u32,
+    label: &str,
+) -> String {
     format!(
-        "{path}({line}): col: {col} Error: {body}\n\n{excerpt}\n{}",
+        "{path}({line}): col: {col} {label}: {body}\n\n{excerpt}\n{}",
         line_pointer(excerpt, col)
     )
 }
@@ -57,6 +73,14 @@ pub fn error_block_mxml(path: &str, src: &str, offset: usize, body: &str) -> Str
     let offset = offset.min(src.len());
     let (line, _col, excerpt) = locate(src, offset);
     format!("{path}({line}):  Error: {body}\n\n{excerpt}")
+}
+
+/// Line-only lint warning block for `<fx:Script>` diagnostics.
+#[must_use]
+pub fn warning_block_mxml(path: &str, src: &str, offset: usize, body: &str) -> String {
+    let offset = offset.min(src.len());
+    let (line, _col, excerpt) = locate(src, offset);
+    format!("{path}({line}): Warning: {body}\n\n{excerpt}")
 }
 
 /// File-level error block (`{path}: Error: {body}`, no position).

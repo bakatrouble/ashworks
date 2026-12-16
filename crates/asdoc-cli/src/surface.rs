@@ -27,7 +27,9 @@ use std::collections::{HashMap, HashSet};
 
 use asc_frontend::ast::{ClassDef, Stmt};
 
-pub(crate) use crate::sigrefs::{BUILTINS, VALUE_BUILTINS, leaf_of, literal_sig_refs, type_refs};
+pub(crate) use crate::sigrefs::{
+    BUILTINS, VALUE_BUILTINS, leaf_of, literal_sig_refs_fun, type_refs,
+};
 
 /// Compilation stage a surface reference belongs to. Stages run
 /// globally in this order (all probed): a header error in any file
@@ -249,4 +251,8 @@ pub struct Surface {
     /// (`QNameList.add`, `QNameList.java:59-67`).
     pub definitions: Vec<String>,
     pub refs: Vec<SurfaceRef>,
+    /// Lint warnings `(byte offset, message)` collected during
+    /// the walk (see `lint`); emitted by `select` for units
+    /// with no errors of their own.
+    pub warnings: Vec<(usize, String)>,
 }

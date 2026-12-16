@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{FunctionSig, Param, TypeExpression};
+use asc_frontend::ast::{FunctionDef, FunctionSig, Param, TypeExpression};
 
 use crate::resolve::candidates_for;
 use crate::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, SurfaceRef};
@@ -75,8 +75,11 @@ pub(crate) fn sig_refs(
     imports: &[String],
     sig: &FunctionSig,
     class: Option<&ClassInfo>,
+    name: &str,
+    is_constructor: bool,
     surface: &mut Surface,
 ) {
+    crate::lint::sig_warnings(surface, sig, name, is_constructor);
     for param in &sig.params {
         param_refs(src, pkg, imports, sig, param, class, surface);
     }
@@ -145,6 +148,19 @@ fn param_refs(
     }
 }
 
+/// [`literal_sig_refs`] for a function literal/declaration:
+/// unnamed literals warn as `anonymous` (`NoTypeDecl`).
+pub(crate) fn literal_sig_refs_fun(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    fun: &FunctionDef,
+    surface: &mut Surface,
+) {
+    let name = fun.name.as_deref().unwrap_or("anonymous");
+    literal_sig_refs(src, pkg, imports, &fun.sig, name, surface);
+}
+
 /// Signature references of a function literal or nested function
 /// declaration: stage `LiteralSig`, parameter types once, the
 /// result type twice (probed duplicate).
@@ -153,8 +169,10 @@ pub(crate) fn literal_sig_refs(
     pkg: &str,
     imports: &[String],
     sig: &FunctionSig,
+    name: &str,
     surface: &mut Surface,
 ) {
+    crate::lint::sig_warnings(surface, sig, name, false);
     for param in &sig.params {
         if let Some(ty) = &param.ty {
             type_refs(

@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{Expr, InterfaceMember, PackageItem, Program, Stmt, TypeExpression};
+use asc_frontend::ast::{ClassDef, InterfaceDef, InterfaceMember, PackageItem, Program, Stmt};
 
 use crate::sigrefs::{push_definition, sig_refs, type_refs};
 use crate::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, class_info};
@@ -59,7 +59,31 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
     for stmt in &program.statements {
         match stmt {
             Stmt::Function(fun) => {
-                sig_refs(src, "", &imports, &fun.sig, Some(class), &mut surface);
+                let fun_name = fun.name.as_deref().unwrap_or("anonymous");
+                let is_ctor = crate::lint::is_constructor(fun_name, Some(class));
+                sig_refs(
+                    src,
+                    "",
+                    &imports,
+                    &fun.sig,
+                    Some(class),
+                    fun_name,
+                    is_ctor,
+                    &mut surface,
+                );
+                if !crate::lint::has_access(&fun.attrs)
+                    && !is_ctor
+                    && let Some(name) = &fun.name
+                {
+                    let ns = format!("{}:", class.owner);
+                    crate::lint::namespace_warning(
+                        &mut surface,
+                        "function",
+                        name,
+                        fun.name_span.map_or(fun.span.offset, |s| s.offset),
+                        &ns,
+                    );
+                }
                 crate::body::walk_function_body(
                     src,
                     "",
@@ -72,16 +96,20 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                 );
             }
             Stmt::Var(var) => {
+                if !crate::lint::has_access(&var.attrs) {
+                    let ns = format!("{}:", class.owner);
+                    for binding in &var.bindings {
+                        crate::lint::namespace_warning(
+                            &mut surface,
+                            "var",
+                            &binding.name,
+                            binding.span.offset,
+                            &ns,
+                        );
+                    }
+                }
                 for binding in &var.bindings {
-                    visit_binding(
-                        src,
-                        "",
-                        &imports,
-                        binding.ty.as_ref(),
-                        binding.init.as_ref(),
-                        Some(class),
-                        &mut surface,
-                    );
+                    visit_binding(src, "", &imports, binding, Some(class), &mut surface);
                 }
             }
             _ => {}
@@ -109,65 +137,34 @@ impl Surface {
                 }
             }
         }
+        for (offset, _) in &mut self.warnings {
+            *offset = offset.saturating_add(base);
+        }
     }
 }
 
 fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &mut Surface) {
     match stmt {
         Stmt::Class(def) => {
-            push_definition(surface, pkg, &def.name, &def.attrs);
-            if let Some(base) = &def.base {
-                type_refs(
-                    src,
-                    pkg,
-                    imports,
-                    base,
-                    RefStage::Header,
-                    RefKind::BaseClass,
-                    surface,
-                );
-            }
-            for iface in &def.interfaces {
-                type_refs(
-                    src,
-                    pkg,
-                    imports,
-                    iface,
-                    RefStage::Header,
-                    RefKind::Interface,
-                    surface,
-                );
-            }
-            let info = class_info(def, pkg);
-            for member in &def.members {
-                visit_member(src, pkg, imports, member, Some(&info), surface);
-            }
+            visit_class(src, pkg, imports, def, surface);
         }
         Stmt::Interface(def) => {
-            push_definition(surface, pkg, &def.name, &def.attrs);
-            for base in &def.bases {
-                type_refs(
-                    src,
-                    pkg,
-                    imports,
-                    base,
-                    RefStage::Header,
-                    RefKind::Interface,
-                    surface,
-                );
-            }
-            for member in &def.members {
-                let InterfaceMember::Method { sig, .. } = member else {
-                    continue;
-                };
-                sig_refs(src, pkg, imports, sig, None, surface);
-            }
+            visit_interface(src, pkg, imports, def, surface);
         }
         Stmt::Function(fun) => {
             if let Some(name) = &fun.name {
                 push_definition(surface, pkg, name, &fun.attrs);
             }
-            sig_refs(src, pkg, imports, &fun.sig, None, surface);
+            sig_refs(
+                src,
+                pkg,
+                imports,
+                &fun.sig,
+                None,
+                fun.name.as_deref().unwrap_or("anonymous"),
+                false,
+                surface,
+            );
             let empty_locals: HashSet<String> = HashSet::new();
             let empty_types: HashMap<String, String> = HashMap::new();
             crate::body::walk_function_body(
@@ -184,15 +181,7 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
         Stmt::Var(var) => {
             for binding in &var.bindings {
                 push_definition(surface, pkg, &binding.name, &var.attrs);
-                visit_binding(
-                    src,
-                    pkg,
-                    imports,
-                    binding.ty.as_ref(),
-                    binding.init.as_ref(),
-                    None,
-                    surface,
-                );
+                visit_binding(src, pkg, imports, binding, None, surface);
             }
         }
         Stmt::NamespaceDef {
@@ -204,6 +193,90 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
             push_definition(surface, pkg, name, attrs);
         }
         _ => {}
+    }
+}
+
+fn visit_class(src: &str, pkg: &str, imports: &[String], def: &ClassDef, surface: &mut Surface) {
+    push_definition(surface, pkg, &def.name, &def.attrs);
+    if !pkg.is_empty() && !crate::lint::has_access(&def.attrs) {
+        crate::lint::namespace_warning(
+            surface,
+            "class",
+            &def.name,
+            def.name_span.map_or(def.span.offset, |s| s.offset),
+            pkg,
+        );
+    }
+    if let Some(base) = &def.base {
+        type_refs(
+            src,
+            pkg,
+            imports,
+            base,
+            RefStage::Header,
+            RefKind::BaseClass,
+            surface,
+        );
+    }
+    for iface in &def.interfaces {
+        type_refs(
+            src,
+            pkg,
+            imports,
+            iface,
+            RefStage::Header,
+            RefKind::Interface,
+            surface,
+        );
+    }
+    let info = class_info(def, pkg);
+    for member in &def.members {
+        visit_member(src, pkg, imports, member, Some(&info), surface);
+    }
+}
+
+fn visit_interface(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    def: &InterfaceDef,
+    surface: &mut Surface,
+) {
+    push_definition(surface, pkg, &def.name, &def.attrs);
+    if !pkg.is_empty() && !crate::lint::has_access(&def.attrs) {
+        crate::lint::namespace_warning(
+            surface,
+            "class",
+            &def.name,
+            def.name_span.map_or(def.span.offset, |s| s.offset),
+            pkg,
+        );
+    }
+    for base in &def.bases {
+        type_refs(
+            src,
+            pkg,
+            imports,
+            base,
+            RefStage::Header,
+            RefKind::Interface,
+            surface,
+        );
+    }
+    for member in &def.members {
+        let InterfaceMember::Method { sig, name, .. } = member else {
+            continue;
+        };
+        sig_refs(
+            src,
+            pkg,
+            imports,
+            sig,
+            None,
+            name.as_deref().unwrap_or("anonymous"),
+            false,
+            surface,
+        );
     }
 }
 
@@ -221,7 +294,25 @@ fn visit_member(
 ) {
     match stmt {
         Stmt::Function(fun) => {
-            sig_refs(src, pkg, imports, &fun.sig, class, surface);
+            let fun_name = fun.name.as_deref().unwrap_or("anonymous");
+            let is_ctor = crate::lint::is_constructor(fun_name, class);
+            sig_refs(
+                src, pkg, imports, &fun.sig, class, fun_name, is_ctor, surface,
+            );
+            if !crate::lint::has_access(&fun.attrs)
+                && !is_ctor
+                && let (Some(name), Some(owner)) = (&fun.name, class.map(|c| c.owner.clone()))
+            {
+                let leaf = owner.rsplit('.').next().unwrap_or(&owner);
+                let ns = format!("{leaf}:");
+                crate::lint::namespace_warning(
+                    surface,
+                    "function",
+                    name,
+                    fun.name_span.map_or(fun.span.offset, |s| s.offset),
+                    &ns,
+                );
+            }
             let empty_locals: HashSet<String> = HashSet::new();
             let empty_types: HashMap<String, String> = HashMap::new();
             crate::body::walk_function_body(
@@ -236,16 +327,23 @@ fn visit_member(
             );
         }
         Stmt::Var(var) => {
+            if !crate::lint::has_access(&var.attrs)
+                && let Some(owner) = class.map(|c| c.owner.clone())
+            {
+                let leaf = owner.rsplit('.').next().unwrap_or(&owner);
+                let ns = format!("{leaf}:");
+                for binding in &var.bindings {
+                    crate::lint::namespace_warning(
+                        surface,
+                        "var",
+                        &binding.name,
+                        binding.span.offset,
+                        &ns,
+                    );
+                }
+            }
             for binding in &var.bindings {
-                visit_binding(
-                    src,
-                    pkg,
-                    imports,
-                    binding.ty.as_ref(),
-                    binding.init.as_ref(),
-                    class,
-                    surface,
-                );
+                visit_binding(src, pkg, imports, binding, class, surface);
             }
         }
         // Class initializer blocks (instance/static) are bodies in
@@ -265,11 +363,13 @@ fn visit_binding(
     src: &str,
     pkg: &str,
     imports: &[String],
-    ty: Option<&TypeExpression>,
-    init: Option<&Expr>,
+    binding: &asc_frontend::ast::VarBinding,
     class: Option<&ClassInfo>,
     surface: &mut Surface,
 ) {
+    crate::lint::var_warning(surface, binding);
+    let ty = binding.ty.as_ref();
+    let init = binding.init.as_ref();
     if let Some(ty) = ty {
         type_refs(
             src,

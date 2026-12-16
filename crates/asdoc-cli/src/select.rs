@@ -27,8 +27,8 @@ use crate::args::AsdocArgs;
 use crate::discover::{self, DiscoverError};
 use crate::model::{Document, TypeDef};
 use crate::resolve::referenced_names;
-use crate::surface::{self, RefStage};
-use crate::universe::Universe;
+use crate::stages::{FileResult, check_stages};
+use crate::surface;
 
 /// Successful selection/extraction result.
 #[derive(Debug, Default)]
@@ -36,6 +36,9 @@ pub struct Selection {
     pub document: Document,
     /// Reference `NotFound` warnings (`Warning: The following …`).
     pub warnings: Vec<String>,
+    /// Formatted ASC lint warning blocks (`lint` module),
+    /// printed before `warnings` and never affecting exit.
+    pub lint_warnings: Vec<String>,
 }
 
 /// Fatal selection failure.
@@ -46,20 +49,13 @@ pub enum SelectFailure {
     /// Configuration-shaped error (banner + suffix).
     Config(String),
     /// Staged compilation errors (formatted `ConsoleLogger` blocks,
-    /// no trailing blank line per block); exit code is the count.
-    CompileAborted(Vec<String>),
-}
-
-/// One parsed unit in the compilation closure.
-struct FileResult {
-    path: PathBuf,
-    part: Option<Document>,
-    surface: Option<surface::Surface>,
-    src: String,
-    /// Parse/read error blocks (stage 1).
-    blocks: Vec<String>,
-    root: bool,
-    is_mxml: bool,
+    /// no trailing blank line per block); exit code is the error
+    /// count. `warnings` are lint blocks for error-free units,
+    /// printed after the errors (empty on barrier-stage aborts).
+    CompileAborted {
+        blocks: Vec<String>,
+        warnings: Vec<String>,
+    },
 }
 
 /// Select and extract every documented source for `args`.
@@ -149,8 +145,11 @@ pub fn collect<S: std::hash::BuildHasher>(
             }
         }
     }
-    check_stages(args, &results, swc_classes, swc_tables)?;
-    let mut selection = Selection::default();
+    let lint_warnings = check_stages(args, &results, swc_classes, swc_tables)?;
+    let mut selection = Selection {
+        lint_warnings,
+        ..Selection::default()
+    };
     for result in &results {
         if args.exclude_dependencies && !result.root {
             continue;
@@ -162,104 +161,6 @@ pub fn collect<S: std::hash::BuildHasher>(
     crate::inherit::resolve_all(&mut selection.document);
     apply_exclusions_and_descriptions(args, &mut selection);
     Ok(selection)
-}
-
-/// Staged compile checks (see module docs): parse blocks, then the
-/// definition-count rule, then unresolved references in
-/// header/signature/literal-signature (barriers), field and body
-/// order. The first failing barrier stage aborts.
-fn check_stages<S: std::hash::BuildHasher>(
-    args: &AsdocArgs,
-    results: &[FileResult],
-    swc_classes: &HashSet<String, S>,
-    swc_tables: &flex_swc::LibraryMemberTables,
-) -> Result<(), SelectFailure> {
-    let parse_blocks: Vec<String> = results
-        .iter()
-        .flat_map(|result| result.blocks.iter().cloned())
-        .collect();
-    if !parse_blocks.is_empty() {
-        return Err(SelectFailure::CompileAborted(parse_blocks));
-    }
-    let mut blocks = Vec::new();
-    for result in results {
-        let Some(surface) = &result.surface else {
-            continue;
-        };
-        if result.is_mxml || !discover::is_source_owned(&result.path, &args.source_path) {
-            continue;
-        }
-        let path = result.path.display().to_string();
-        match surface.definitions.len() {
-            0 => blocks.push(crate::diag::file_error_block(
-                &path,
-                "A file found in a source-path must have an externally visible definition. \
-                 If a definition in the file is meant to be externally visible, \
-                 please put the definition in a package.",
-            )),
-            1 => {}
-            _ => blocks.push(crate::diag::file_error_block(
-                &path,
-                &format!(
-                    "A file found in a source-path can not have more than one externally \
-                     visible definition. {}",
-                    surface.definitions.join(";")
-                ),
-            )),
-        }
-    }
-    if !blocks.is_empty() {
-        return Err(SelectFailure::CompileAborted(blocks));
-    }
-    let documents: Vec<&Document> = results
-        .iter()
-        .filter_map(|result| result.part.as_ref())
-        .collect();
-    let mut universe =
-        crate::universe::Universe::build(&documents, swc_classes, &args.source_path, swc_tables);
-    for stage in [RefStage::Header, RefStage::Signature, RefStage::LiteralSig] {
-        let blocks = collect_stage(stage, results, &mut universe);
-        if !blocks.is_empty() {
-            return Err(SelectFailure::CompileAborted(blocks));
-        }
-    }
-    // Field errors do not suppress body errors (probed); both
-    // stages report, field blocks first.
-    let mut blocks = collect_stage(RefStage::Field, results, &mut universe);
-    blocks.extend(collect_stage(RefStage::Body, results, &mut universe));
-    if blocks.is_empty() {
-        Ok(())
-    } else {
-        Err(SelectFailure::CompileAborted(blocks))
-    }
-}
-
-/// Render one stage's diagnostics across all units.
-fn collect_stage<S: std::hash::BuildHasher>(
-    stage: RefStage,
-    results: &[FileResult],
-    universe: &mut Universe<'_, S>,
-) -> Vec<String> {
-    let mut blocks = Vec::new();
-    for result in results {
-        let Some(surface) = &result.surface else {
-            continue;
-        };
-        let path = result.path.display().to_string();
-        for reference in surface.refs.iter().filter(|r| r.stage == stage) {
-            let diagnostics = crate::universe::resolve_reference(reference, universe);
-            for _ in 0..reference.repeat {
-                for (offset, body) in &diagnostics {
-                    blocks.push(if result.is_mxml {
-                        crate::diag::error_block_mxml(&path, &result.src, *offset, body)
-                    } else {
-                        crate::diag::error_block(&path, &result.src, *offset, body)
-                    });
-                }
-            }
-        }
-    }
-    blocks
 }
 
 fn push_file(selected: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>, file: &Path) {
