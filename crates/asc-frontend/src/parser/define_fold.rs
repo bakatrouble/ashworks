@@ -3,6 +3,7 @@
 //! `ConfigurationEvaluator.java:441-660`).
 
 use crate::ast::{BinOp, ExprKind};
+use crate::lexer::TokenKind;
 
 /// A folded compile-time constant (`ObjectValue` with a value:
 /// number, string, or boolean — `null` never folds, its evaluator
@@ -183,4 +184,118 @@ fn format_number(n: f64) -> String {
         return format!("{}", n as i64);
     }
     format!("{n}")
+}
+
+/// Java literal-number typing for a folded define value
+/// (`getValueOfNumberLiteral`): integer text fitting `i32`
+/// (hex included) is `int`; floats/exponents and out-of-range
+/// integers are `Number` (reference cast probes: `4294967295`
+/// and `2147483648` read `Number`, `0x10` reads `int`).
+#[must_use]
+pub(crate) fn literal_type_name(text: &str) -> &'static str {
+    let t = text.trim();
+    if t.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'))
+        && !t.starts_with("0x")
+        && !t.starts_with("0X")
+    {
+        return "Number";
+    }
+    let value = if let Some(hex) = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
+        i64::from_str_radix(hex, 16).ok()
+    } else {
+        t.parse::<i64>().ok()
+    };
+    match value {
+        Some(v) if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&v) => "int",
+        _ => "Number",
+    }
+}
+
+/// Folded binary result type for the cast-coercion diagnostic
+/// (`ConfigurationEvaluator.java:441-660` ObjectValue types;
+/// `>>>` reads `Number` in reference probes despite the
+/// `intType` construction — the literal re-read decides).
+#[must_use]
+pub(crate) fn binary_result_type(op: BinOp, l: &ConstVal, r: &ConstVal) -> &'static str {
+    match op {
+        BinOp::Add => {
+            if matches!(l, ConstVal::Str(_)) || matches!(r, ConstVal::Str(_)) {
+                "String"
+            } else {
+                "Number"
+            }
+        }
+        BinOp::Sub
+        | BinOp::Mul
+        | BinOp::Div
+        | BinOp::Mod
+        | BinOp::ShrU
+        | BinOp::EqEqEq
+        | BinOp::BangEqEq
+        | BinOp::In => "Number",
+        BinOp::And
+        | BinOp::Or
+        | BinOp::EqEq
+        | BinOp::BangEq
+        | BinOp::Lt
+        | BinOp::LtEq
+        | BinOp::Gt
+        | BinOp::GtEq => "Boolean",
+        BinOp::Shl | BinOp::Shr | BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor => "int",
+    }
+}
+
+/// Array-element starter after a config prefix: an expression
+/// starter that is not a continuation (`.`/`[`/`(` bind to the
+/// config value instead).
+pub(crate) fn array_starter(k: &TokenKind) -> bool {
+    starts_expr(k)
+        && !matches!(
+            k,
+            TokenKind::Comma
+                | TokenKind::RBracket
+                | TokenKind::Dot
+                | TokenKind::DotDot
+                | TokenKind::ColonColon
+                | TokenKind::LBracket
+                | TokenKind::LParen
+        )
+}
+
+/// Object-field starter after a config prefix.
+pub(crate) fn field_starter(k: &TokenKind) -> bool {
+    matches!(
+        k,
+        TokenKind::Ident(_) | TokenKind::Str(_) | TokenKind::Number(_)
+    )
+}
+
+/// Tokens that can start an assignment expression (the token
+/// after an array config-attribute prefix).
+pub(crate) fn starts_expr(k: &TokenKind) -> bool {
+    matches!(
+        k,
+        TokenKind::Ident(_)
+            | TokenKind::Number(_)
+            | TokenKind::Str(_)
+            | TokenKind::Regex { .. }
+            | TokenKind::Xml { .. }
+            | TokenKind::KwTrue
+            | TokenKind::KwFalse
+            | TokenKind::KwNull
+            | TokenKind::KwThis
+            | TokenKind::KwSuper
+            | TokenKind::KwFunction
+            | TokenKind::KwNew
+            | TokenKind::KwVoid
+            | TokenKind::KwTypeof
+            | TokenKind::KwDelete
+            | TokenKind::Minus
+            | TokenKind::Plus
+            | TokenKind::Bang
+            | TokenKind::Tilde
+            | TokenKind::PlusPlus
+            | TokenKind::MinusMinus
+            | TokenKind::LBrace
+    )
 }

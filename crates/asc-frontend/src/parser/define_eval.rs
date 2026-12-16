@@ -15,9 +15,8 @@ use crate::ast::{Expr, ExprKind, Qualified, UnOp};
 #[path = "define_fold.rs"]
 pub(crate) mod define_fold;
 use crate::diag::AscCode;
-use crate::lexer::TokenKind;
-use define_fold::compute_binary;
-pub(crate) use define_fold::{ConstVal, parse_number_text};
+pub(crate) use define_fold::{ConstVal, array_starter, field_starter, parse_number_text};
+use define_fold::{binary_result_type, compute_binary, literal_type_name};
 use std::collections::{HashMap, HashSet};
 
 /// What a defined name splices at a read site: a folded literal
@@ -60,6 +59,9 @@ impl DefineSplice {
 pub(crate) struct DefineSet {
     pub(crate) splices: HashMap<(String, String), DefineSplice>,
     pub(crate) consts: HashMap<(String, String), ConstVal>,
+    /// Folded type name per const entry (`int`/`Number`/`String`/
+    /// `Boolean`) for cast-position coercion diagnostics.
+    pub(crate) const_types: HashMap<(String, String), &'static str>,
     pub(crate) config_ns: HashSet<String>,
     pub(crate) entry_errors: Vec<ParseError>,
     /// Value-text parsing only: config reads stay qualified
@@ -140,9 +142,10 @@ pub(crate) fn eval_define_values(defines: &[(String, String)]) -> DefineSet {
             continue;
         };
         match eval_top(&expr, &set) {
-            TopOut::Const(kind, val) => {
+            TopOut::Const(kind, val, type_name) => {
                 set.splices.insert(pair.clone(), DefineSplice::Const(kind));
                 set.consts.insert(pair.clone(), val);
+                set.const_types.insert(pair.clone(), type_name);
             }
             TopOut::Ref => {
                 set.splices
@@ -179,7 +182,7 @@ fn parse_define_value(text: &str) -> Option<Expr> {
 /// `VariableBindingNode` config path,
 /// `ConfigurationEvaluator.java:1240-1285`).
 enum TopOut {
-    Const(ExprKind, ConstVal),
+    Const(ExprKind, ConstVal, &'static str),
     /// Reference-like initializer: registered, initializer
     /// diagnostic only.
     Ref,
@@ -188,6 +191,35 @@ enum TopOut {
     /// payload is an unresolved config reference inside the
     /// initializer, reported first at 1:1.
     Invalid(Option<String>),
+}
+
+/// Folded type name of a unary/binary initializer (the Java
+/// `ObjectValue` type the fold constructs — probes in Round 8
+/// follow-up): literal `-n`/`+n` keep the literal type, `!`
+/// yields `Boolean`, binaries per `binary_result_type`.
+#[allow(
+    clippy::match_same_arms,
+    reason = "each arm names its Java evaluator case explicitly"
+)]
+fn folded_type_name(expr: &Expr, set: &DefineSet) -> &'static str {
+    match unwrap_paren(expr) {
+        ExprKind::Unary { op: UnOp::Not, .. } => "Boolean",
+        ExprKind::Unary { operand, .. } => match unwrap_paren(operand) {
+            ExprKind::Number(t) => literal_type_name(t),
+            _ => "Number",
+        },
+        ExprKind::Binary { op, left, right } => {
+            let (Fold::Val(l), Fold::Val(r)) = (fold_operand(left, set), fold_operand(right, set))
+            else {
+                return "Number";
+            };
+            binary_result_type(*op, &l, &r)
+        }
+        ExprKind::Str(_) => "String",
+        ExprKind::Bool(_) => "Boolean",
+        ExprKind::Number(t) => literal_type_name(t),
+        _ => "Number",
+    }
 }
 
 #[allow(
@@ -199,13 +231,18 @@ fn eval_top(expr: &Expr, set: &DefineSet) -> TopOut {
         ExprKind::Number(_) | ExprKind::Str(_) | ExprKind::Bool(_) => {
             match fold_operand(expr, set) {
                 Fold::Val(val) => {
+                    let type_name = match unwrap_paren(expr) {
+                        ExprKind::Number(t) => literal_type_name(t),
+                        ExprKind::Str(_) => "String",
+                        _ => "Boolean",
+                    };
                     let kind = match &expr.kind {
                         ExprKind::Number(t) => ExprKind::Number(t.clone()),
                         ExprKind::Str(s) => ExprKind::Str(s.clone()),
                         ExprKind::Bool(b) => ExprKind::Bool(*b),
                         _ => val.to_kind(),
                     };
-                    TopOut::Const(kind, val)
+                    TopOut::Const(kind, val, type_name)
                 }
                 _ => TopOut::Invalid(None),
             }
@@ -214,7 +251,7 @@ fn eval_top(expr: &Expr, set: &DefineSet) -> TopOut {
         ExprKind::Qualified(q) if config_ref(q, set).is_some() => TopOut::Ref,
         ExprKind::Null => TopOut::Invalid(None),
         ExprKind::Unary { .. } | ExprKind::Binary { .. } => match fold_operand(expr, set) {
-            Fold::Val(val) => TopOut::Const(val.to_kind(), val),
+            Fold::Val(val) => TopOut::Const(val.to_kind(), val, folded_type_name(expr, set)),
             Fold::Unresolved(name) => TopOut::Invalid(Some(name)),
             Fold::RefLike | Fold::NullLike => TopOut::Invalid(None),
         },
@@ -339,59 +376,4 @@ pub(crate) fn config_arg_include(set: &DefineSet, ns: &str, name: &str) -> Optio
         return Some(val.to_bool());
     }
     set.splices.contains_key(&pair).then_some(false)
-}
-
-/// Array-element starter after a config prefix: an expression
-/// starter that is not a continuation (`.`/`[`/`(` bind to the
-/// config value instead).
-pub(crate) fn array_starter(k: &TokenKind) -> bool {
-    starts_expr(k)
-        && !matches!(
-            k,
-            TokenKind::Comma
-                | TokenKind::RBracket
-                | TokenKind::Dot
-                | TokenKind::DotDot
-                | TokenKind::ColonColon
-                | TokenKind::LBracket
-                | TokenKind::LParen
-        )
-}
-
-/// Object-field starter after a config prefix.
-pub(crate) fn field_starter(k: &TokenKind) -> bool {
-    matches!(
-        k,
-        TokenKind::Ident(_) | TokenKind::Str(_) | TokenKind::Number(_)
-    )
-}
-
-/// Tokens that can start an assignment expression (the token
-/// after an array config-attribute prefix).
-pub(crate) fn starts_expr(k: &TokenKind) -> bool {
-    matches!(
-        k,
-        TokenKind::Ident(_)
-            | TokenKind::Number(_)
-            | TokenKind::Str(_)
-            | TokenKind::Regex { .. }
-            | TokenKind::Xml { .. }
-            | TokenKind::KwTrue
-            | TokenKind::KwFalse
-            | TokenKind::KwNull
-            | TokenKind::KwThis
-            | TokenKind::KwSuper
-            | TokenKind::KwFunction
-            | TokenKind::KwNew
-            | TokenKind::KwVoid
-            | TokenKind::KwTypeof
-            | TokenKind::KwDelete
-            | TokenKind::Minus
-            | TokenKind::Plus
-            | TokenKind::Bang
-            | TokenKind::Tilde
-            | TokenKind::PlusPlus
-            | TokenKind::MinusMinus
-            | TokenKind::LBrace
-    )
 }

@@ -199,7 +199,7 @@ impl Parser {
                 // `.<T, …>` apply-type (mirrors
                 // `parseTemplatizedTypeExpression`).
                 self.bump();
-                let args = self.parse_type_args()?;
+                let args = self.parse_type_args(false)?;
                 e = self.member_at(e, SelectorKind::ApplyType(args), ds);
                 Ok((e, true))
             }

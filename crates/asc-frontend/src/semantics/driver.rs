@@ -2,9 +2,11 @@
 
 use super::core::{Resolver, Use, UseKind, is_external_head};
 use super::deps::DefinitionCatalog;
-use super::symbols::{Resolution, ScopeId, ScopeKind};
+use super::symbols::{Diagnostic, Resolution, ScopeId, ScopeKind, Severity};
+use super::util::position_trailer;
 use crate::ast::Program;
 use crate::diag::AscCode;
+use crate::lexer::Span;
 use crate::typed::ClassCatalog;
 use std::collections::{HashMap, HashSet};
 
@@ -20,6 +22,15 @@ impl Resolver {
             self.collect_package(file, file_scope, pkg);
         }
         self.collect_block(file, file_scope, &program.statements);
+    }
+
+    /// Folded `-define` const types for qualified cast types
+    /// (`as CONFIG::N`): the same evaluation the parsers splice
+    /// with, retained here for the strict-gated coercion check
+    /// (`ConstantEvaluator.java:1782-1787`).
+    pub fn set_config_defines(&mut self, defines: &[(String, String)]) {
+        self.config_cast_types =
+            crate::parser::define_parse::eval_define_values(defines).const_types;
     }
 
     /// Resolve every recorded use and import. Consumes the resolver.
@@ -135,6 +146,82 @@ impl Resolver {
 
     // ---------- resolution ----------
 
+    /// Qualified cast type against the folded define table.
+    /// Returns `true` when the use is fully handled (diagnostic
+    /// emitted or deliberately silent). Mirrors
+    /// `ConstantEvaluator.java:1782-1787` (`cx.coerce(rhs, typeType())`
+    /// for `as`/`is`): a folded const type operand coerces its
+    /// *value* type to `Class` — unrelated, error 1067 at the
+    /// generated literal's 1:1 (`Context.java:765-788`,
+    /// strict-gated). `instanceof` has no coerce call there; the
+    /// reference crashes in its logger for bare folded types
+    /// (`Cannot load from int array … "this.lineMap" is null`),
+    /// so the port emits the underlying coercion diagnostic
+    /// unconditionally. Dotted tails (`CONFIG::N.foo`) read a
+    /// member off the folded literal: possibly-undefined access
+    /// (`FlowAnalyzer`, strict-gated) at the segment span.
+    pub(crate) fn check_config_cast(&mut self, use_: &Use) -> bool {
+        let Some((head, rest)) = use_.path.split_once("::") else {
+            return false;
+        };
+        let ns = head.rsplit('.').next().unwrap_or(head);
+        let (name, dotted) = match rest.split_once('.') {
+            Some((n, d)) => (n, Some(d)),
+            None => (rest, None),
+        };
+        let Some(type_name) = self
+            .config_cast_types
+            .get(&(ns.to_string(), name.to_string()))
+            .copied()
+        else {
+            return false;
+        };
+        let path = self.files[use_.file].clone();
+        if let Some(tail) = dotted {
+            if !self.strict {
+                return true;
+            }
+            let seg = tail.split('.').next().unwrap_or(tail);
+            let skip = u32::try_from(head.len() + 2 + name.len() + 1).unwrap_or(u32::MAX);
+            let span = Span {
+                offset: use_.span.offset + usize::try_from(skip).unwrap_or(usize::MAX),
+                len: seg.len(),
+                line: use_.span.line,
+                column: use_.span.column + skip,
+            };
+            self.diagnostics.push(Diagnostic {
+                path,
+                message: format!(
+                    "Access of possibly undefined property {seg} through a reference with static type {type_name}.{}",
+                    position_trailer(&span),
+                ),
+                span,
+                severity: Severity::Error,
+                code: AscCode::StrictUndefinedProperty,
+            });
+            return true;
+        }
+        if use_.kind == UseKind::CastInstanceOf || self.strict {
+            let span = Span {
+                offset: 0,
+                len: 0,
+                line: 1,
+                column: 1,
+            };
+            self.diagnostics.push(Diagnostic {
+                path,
+                message: format!(
+                    "Implicit coercion of a value of type {type_name} to an unrelated type Class.{}",
+                    position_trailer(&span),
+                ),
+                span,
+                severity: Severity::Error,
+                code: AscCode::ImplicitCoercion,
+            });
+        }
+        true
+    }
+
     pub(crate) fn check_use(
         &mut self,
         use_: &Use,
@@ -178,6 +265,15 @@ impl Resolver {
                 return;
             }
             _ => {}
+        }
+        // Qualified config cast types (`as CONFIG::N`): folded-const
+        // coercion / possibly-undefined outcomes decided here.
+        if matches!(
+            use_.kind,
+            UseKind::CastAs | UseKind::CastIs | UseKind::CastInstanceOf
+        ) && self.check_config_cast(use_)
+        {
+            return;
         }
         // Dotted paths (`flash.utils.Foo`) resolve as packages first.
         if use_.path.contains('.') {

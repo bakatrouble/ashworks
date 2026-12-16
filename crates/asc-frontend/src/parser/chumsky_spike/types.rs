@@ -4,146 +4,49 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    BP, Ctx, choice_bp, expecting_message, ident_text, ident_tok, kind_is, peek_if, tok_at,
+    BP, Ctx, choice_bp, gt_close, ident_text, ident_tok, kind_is, peek_if, tok_at,
 };
 use crate::ast::TypeExpression;
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
 
-/// `true` for tokens that can close a type-argument list (the hand
-/// parser's `expect_gt_close` set).
-#[must_use]
-fn is_gt_class(kind: &TokenKind) -> bool {
-    matches!(
-        kind,
-        TokenKind::Gt
-            | TokenKind::Shr
-            | TokenKind::ShrU
-            | TokenKind::GtEq
-            | TokenKind::ShrAssign
-            | TokenKind::ShrUAssign
-    )
-}
-
-/// Consume one `>` close from `tok`, pushing any remainder onto
-/// the pending stack (mirrors `Parser::expect_gt_close` splitting
-/// `>>`/`>>>`/`>=`/`>>=`/`>>>=`; LIFO like `inject`/`peek`).
-fn split_gt_close(tok: &Token, pending: &mut super::tokens::RollbackStack<Token>) -> Token {
-    let synth = |kind: TokenKind| Token {
-        kind,
-        span: tok.span,
-        newline_before: false,
-    };
-    match &tok.kind {
-        TokenKind::Shr => {
-            pending.push(synth(TokenKind::Gt));
-            synth(TokenKind::Gt)
-        }
-        TokenKind::ShrU => {
-            pending.push(synth(TokenKind::Gt));
-            pending.push(synth(TokenKind::Gt));
-            synth(TokenKind::Gt)
-        }
-        TokenKind::GtEq => {
-            pending.push(synth(TokenKind::Assign));
-            synth(TokenKind::Gt)
-        }
-        TokenKind::ShrAssign => {
-            pending.push(synth(TokenKind::GtEq));
-            synth(TokenKind::Gt)
-        }
-        TokenKind::ShrUAssign => {
-            pending.push(synth(TokenKind::ShrAssign));
-            synth(TokenKind::Gt)
-        }
-        _ => tok.clone(),
-    }
-}
-
-/// One `>` closing type arguments, with token splitting (mirrors
-/// `Parser::expect_gt_close`): a multi-character token (`>>`,
-/// `>>>`, `>=`, `>>=`, `>>>=`) closes one argument list and pushes
-/// its remainder onto the pending stack, where the next close (or
-/// the following `=`-expecting parser) picks it up. Insert-recovery
-/// when no close is present matches the other closers.
-pub(crate) fn gt_close<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
-    let pending = empty::<_, super::tokens::SpikeExtra>().try_map_with(move |(), extra| {
-        let span = extra.span();
-        let state = &mut extra.state().pending;
-        match state.last() {
-            Some(front) if is_gt_class(&front.kind) => match state.pop() {
-                Some(tok) => Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state))),
-                None => Err(SpikeError::at(
-                    span,
-                    expecting_message("greaterthan", &TokenKind::Eof),
-                )),
-            },
-            Some(front) => Err(SpikeError::at(
-                span,
-                expecting_message("greaterthan", &front.kind),
-            )),
-            None => Err(SpikeError::at(
-                span,
-                expecting_message("greaterthan", &TokenKind::Eof),
-            )),
-        }
-    });
-    let input = super::tokens::any_tok().try_map_with(|tok, extra| {
-        let span = extra.span();
-        if let Some(front) = extra.state().pending.last() {
-            return Err(SpikeError::text(
-                span,
-                expecting_message("greaterthan", &front.kind),
-            ));
-        }
-        if is_gt_class(&tok.kind) {
-            let state = &mut extra.state().pending;
-            Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state)))
-        } else {
-            Err(SpikeError::expecting(span, "greaterthan"))
-        }
-    });
-    let close = choice_bp![pending.boxed(), input.boxed(),];
-    let recovered = close
-        .recover_with(chumsky::recovery::via_parser(
-            empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
-                let span = extra.span();
-                let idx = span.end;
-                let found_span = tok_at(super::tokens::state_ctx(extra.state()), idx).span;
-                emit.emit(SpikeError::expecting(span, "greaterthan"));
-                super::tokens::Tok::Owned(Token {
-                    kind: TokenKind::Gt,
-                    span: found_span,
-                    newline_before: false,
-                })
-            }),
-        ))
-        .boxed();
-    custom::<_, &[Token], super::tokens::Tok<'a>, super::tokens::SpikeExtra>(move |inp| {
-        if inp.state().depth_aborting {
-            let idx = inp.state().depth_trip_at;
-            Err(SpikeError::text(
-                SimpleSpan::from(idx..idx),
-                "Syntax error: input nested too deeply.".to_string(),
-            ))
-        } else {
-            inp.parse(recovered.clone())
-        }
-    })
-    .boxed()
-}
-
 /// One segment after the first name: `.name`, `.<args>`, `::name`.
+/// Indices are token positions for cast-outcome diagnostics.
 enum Segment {
     Name(String),
     Apply(Vec<TypeExpression>),
-    Qualified(String),
+    QualifiedName(String, usize),
+    QualifiedStar(usize),
+    QualifiedBracket,
+}
+
+/// Qualified-tail tracking for cast/annotation diagnostics.
+struct QualifiedTail {
+    tail: String,
+    ns: String,
+    name: String,
+    name_idx: usize,
+    star_idx: Option<usize>,
+    bracket: bool,
+    applied: bool,
 }
 
 fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segment> {
+    // Type-argument depth: cast-mode Access outcomes are
+    // suppressed inside `.<…>` (`as Vector.<CONFIG::N>` accepts).
+    let enter_args = empty::<_, super::tokens::SpikeExtra>().try_map_with(|(), extra| {
+        extra.state().type_arg_depth += 1;
+        Ok(())
+    });
+    let exit_args = empty::<_, super::tokens::SpikeExtra>().try_map_with(|(), extra| {
+        extra.state().type_arg_depth = extra.state().type_arg_depth.saturating_sub(1);
+        Ok(())
+    });
     let dot_lt = kind_is(&TokenKind::Dot)
         .then_ignore(kind_is(&TokenKind::Lt))
+        .ignore_then(enter_args)
         .ignore_then(type_args_with(ctx, args_ty.clone()))
+        .then_ignore(exit_args)
         .map(Segment::Apply);
     let dot_ident = kind_is(&TokenKind::Dot)
         .ignore_then(ident_tok())
@@ -152,13 +55,13 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
         .then_ignore(kind_is(&TokenKind::LBracket))
         .ignore_then(args_ty.clone())
         .then_ignore(kind_is(&TokenKind::RBracket))
-        .map(|_| Segment::Qualified("[]".to_string()));
+        .map(|_| Segment::QualifiedBracket);
     let qualified_name = kind_is(&TokenKind::ColonColon)
         .ignore_then(ident_tok())
-        .map(|tok| Segment::Qualified(ident_text(&tok)));
+        .map_with(|tok, extra| Segment::QualifiedName(ident_text(&tok), extra.span().start + 1));
     let qualified_star = kind_is(&TokenKind::ColonColon)
-        .ignore_then(kind_is(&TokenKind::Star))
-        .map(|_| Segment::Qualified("*".to_string()));
+        .then_ignore(kind_is(&TokenKind::Star))
+        .map_with(|_tok, extra| Segment::QualifiedStar(extra.span().start + 1));
     choice_bp![
         dot_lt.boxed(),
         dot_ident.boxed(),
@@ -168,29 +71,107 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
     ]
 }
 
-/// Folds segments into `(base, args, qualified_tail)`; the tail
-/// is the trailing dotted segment after `::` (empty if bare).
+/// Folds segments into `(base, args, qualified)`; the tail is the
+/// trailing dotted segment after `::` (empty if bare). Cast-mode
+/// Access outcomes (mirrors hand `cast_access_outcome`): bracket
+/// and non-config tails report the qualifier, star reports `*`,
+/// config tails report the name unless defined (consts defer to
+/// semantics coercion, reference-like defines stay silent).
+fn cast_access(
+    tail: &QualifiedTail,
+    first_name: &str,
+    first_idx: usize,
+    state: &super::tokens::SpikeState,
+) -> Option<(usize, String)> {
+    if tail.bracket {
+        return Some((
+            first_idx,
+            format!("Access of undefined property {first_name}."),
+        ));
+    }
+    if let Some(idx) = tail.star_idx {
+        return Some((idx, "Access of undefined property *.".to_string()));
+    }
+    if super::config_stmt::is_config_ns(state, &tail.ns) {
+        let key = (tail.ns.clone(), tail.name.clone());
+        if state.defines.consts.contains_key(&key) || state.defines.splices.contains_key(&key) {
+            None
+        } else {
+            Some((
+                tail.name_idx,
+                format!("Access of undefined property {}.", tail.name),
+            ))
+        }
+    } else {
+        Some((
+            first_idx,
+            format!("Access of undefined property {first_name}."),
+        ))
+    }
+}
+
 fn fold_segments(
     tok: &Token,
     segments: Vec<Segment>,
-) -> (String, Vec<TypeExpression>, Option<String>) {
+) -> (String, Vec<TypeExpression>, Option<QualifiedTail>) {
     let mut base = ident_text(tok);
+    let mut last_seg = base.clone();
     let mut args = Vec::new();
-    let mut qualified: Option<String> = None;
+    let mut qualified: Option<QualifiedTail> = None;
     for seg in segments {
         match seg {
             Segment::Name(name) => {
                 base.push('.');
-                if qualified.is_some() {
-                    qualified = Some(name.clone());
+                if let Some(q) = &mut qualified {
+                    q.tail.clone_from(&name);
+                } else {
+                    last_seg.clone_from(&name);
                 }
                 base.push_str(&name);
             }
-            Segment::Apply(a) => args = a,
-            Segment::Qualified(name) => {
+            Segment::Apply(a) => {
+                if let Some(q) = &mut qualified {
+                    q.applied = true;
+                }
+                args = a;
+            }
+            Segment::QualifiedName(name, idx) => {
                 base.push_str("::");
                 base.push_str(&name);
-                qualified = Some(String::new());
+                qualified = Some(QualifiedTail {
+                    tail: String::new(),
+                    ns: last_seg.clone(),
+                    name: name.clone(),
+                    name_idx: idx,
+                    star_idx: None,
+                    bracket: false,
+                    applied: false,
+                });
+                last_seg = name;
+            }
+            Segment::QualifiedStar(idx) => {
+                base.push_str("::*");
+                qualified = Some(QualifiedTail {
+                    tail: String::new(),
+                    ns: last_seg.clone(),
+                    name: String::new(),
+                    name_idx: idx,
+                    star_idx: Some(idx),
+                    bracket: false,
+                    applied: false,
+                });
+            }
+            Segment::QualifiedBracket => {
+                base.push_str("::[]");
+                qualified = Some(QualifiedTail {
+                    tail: String::new(),
+                    ns: last_seg.clone(),
+                    name: String::new(),
+                    name_idx: 0,
+                    star_idx: None,
+                    bracket: true,
+                    applied: false,
+                });
             }
         }
     }
@@ -215,33 +196,29 @@ fn type_args_with<'a>(ctx: &Ctx, ty: BP<'a, TypeExpression>) -> BP<'a, Vec<TypeE
         .boxed()
 }
 
-/// Type arguments after `.<` was consumed: one or more types, then
-/// the `>` close (insert-recovered).
+/// Type arguments after `.<` was consumed in expression position
+/// (cast-mode arguments, mirroring the hand apply-type path).
 pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeExpression>> {
-    type_args_with(ctx, type_parser(ctx, true))
+    type_args_with(ctx, type_parser(ctx, false))
 }
 
 /// A type in type position (mirrors `Parser::parse_type_expression`).
 /// `allow_nullable` adds the trailing `?` annotation (never after
-/// `as`/`is`/`instanceof`, where `?` starts a ternary).
-///
-/// The nullable grammar is knotted with `recursive` because type
-/// arguments recurse (`Vector.<Vector.<int>>`). The non-nullable
-/// variant reuses the nullable knot for its type arguments.
+/// `as`/`is`/`instanceof`, where `?` starts a ternary) and selects
+/// annotation vs cast qualified-tail diagnostics. The grammar is
+/// knotted with `recursive` because type arguments recurse
+/// (`Vector.<Vector.<int>>`); the mode propagates into arguments.
 pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeExpression> {
+    let parser =
+        recursive::<'a, 'a, &'a [Token], TypeExpression, super::tokens::SpikeExtra, _, _>(|ty| {
+            let ty_b: BP<'a, TypeExpression> = super::tokens::guarded(ty.boxed());
+            type_body(ctx, allow_nullable, ty_b)
+        })
+        .boxed();
     if allow_nullable {
-        let parser =
-            recursive::<'a, 'a, &'a [Token], TypeExpression, super::tokens::SpikeExtra, _, _>(
-                |ty| {
-                    let ty_b: BP<'a, TypeExpression> = super::tokens::guarded(ty.boxed());
-                    type_body(ctx, true, ty_b)
-                },
-            )
-            .boxed();
         super::tokens::guarded(parser)
     } else {
-        let args_ty = type_parser(ctx, true);
-        type_body(ctx, false, args_ty)
+        parser
     }
 }
 
@@ -273,17 +250,32 @@ fn type_body<'a>(
     };
     let dotted = ident_tok().then(segments).then(question).map_with(
         move |((tok, segs), nullable): ((super::tokens::Tok<'_>, Vec<Segment>), bool), extra| {
+            let first_name = ident_text(&tok);
+            let first_idx = extra.span().start;
             let (base, args, qualified) = fold_segments(&tok, segs);
-            // Qualified types report `kError_UnknownType` at the
-            // last name token in annotation positions; cast
-            // positions (`allow_nullable == false`) stay silent.
-            if allow_nullable && let Some(tail) = qualified {
-                let span = extra.span();
-                let last_idx = span.end.saturating_sub(1 + usize::from(nullable));
-                extra.state().config_errors.push(SpikeError::at(
-                    SimpleSpan::from(last_idx..last_idx),
-                    format!("Type was not found or was not a compile-time constant: {tail}."),
-                ));
+            if allow_nullable {
+                // Qualified types report `kError_UnknownType` at the
+                // last name token in annotation positions.
+                if let Some(q) = &qualified {
+                    let span = extra.span();
+                    let last_idx = span.end.saturating_sub(1 + usize::from(nullable));
+                    extra.state().config_errors.push(SpikeError::at(
+                        SimpleSpan::from(last_idx..last_idx),
+                        format!(
+                            "Type was not found or was not a compile-time constant: {}.",
+                            q.tail
+                        ),
+                    ));
+                }
+            } else if let Some(q) = &qualified
+                && !q.applied
+                && extra.state().type_arg_depth == 0
+                && let Some((idx, message)) = cast_access(q, &first_name, first_idx, extra.state())
+            {
+                extra
+                    .state()
+                    .config_errors
+                    .push(SpikeError::at(SimpleSpan::from(idx..idx), message));
             }
             TypeExpression {
                 base,
