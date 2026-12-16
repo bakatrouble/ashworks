@@ -6,7 +6,7 @@
 //! Both share eased progress `p = t - (acceleration/100)*t*(1-t)`
 //! (FFDec `ClassicTweenDetector`: XFL acceleration negates SWF
 //! ease). Modern `motion object` spans, mismatched structures,
-//! malformed hints, reflection/skew symbol keys and identity
+//! malformed hints, reflection/skew symbol keys and singular
 //! changes across a span gate loudly.
 #![allow(
     clippy::cast_precision_loss,
@@ -270,7 +270,7 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
             crate::xfl_hints::validate_hinted_pair(start, end_element, &frame.morph_hints)?;
         } else if morph && crate::xfl_morph::validate_morph_pair(start, end_element).is_none() {
             // Differing structures without hints: automatic pairing
-            // under the retained identity-matrix/style gates.
+            // under the retained invertible-matrix/style gates.
             crate::xfl_leftover::validate_automatic_pair(start, end_element)?;
         } else if morph {
             // Identical structures keep the indexwise path.

@@ -71,7 +71,9 @@ pub(crate) fn resolve_plans(
     use std::collections::{BTreeMap, BTreeSet};
     let ma = contour_measures(s)?;
     let mb = contour_measures(e)?;
-    let snapped = snapped_pairs(&ma, &mb, hints)?;
+    let inv_a = crate::xfl_morph::invert_matrix(&s.matrix.unwrap_or_default())?;
+    let inv_b = crate::xfl_morph::invert_matrix(&e.matrix.unwrap_or_default())?;
+    let snapped = snapped_pairs(&ma, &mb, hints, &inv_a, &inv_b)?;
     let linked = hint_links(&snapped)?;
     let mut plans: Vec<PairPlan> = Vec::new();
     let mut used_a: BTreeSet<usize> = BTreeSet::new();

@@ -190,11 +190,16 @@ fn mismatched_hinted_and_restyled_shape_tweens_gate() {
     let mut restyled = quad_element(END);
     restyled.shape.as_mut().unwrap().fills[0].fill = solid("#00FF00");
     cases.push(morpher_symbol(quad_element(START), restyled, "shape", None));
-    // Matrix change across the span gates (points morph in one space).
+    // Singular matrix gates (invertible differing matrices morph
+    // in document space; see `xfl_matrix_morph`).
     let mut moved = quad_element(END);
     moved.shape.as_mut().unwrap().matrix = Some(flex_xfl::Matrix2d {
+        a: 0.0,
+        b: 0.0,
+        c: 0.0,
+        d: 0.0,
         tx: 10.0,
-        ..flex_xfl::Matrix2d::default()
+        ty: 0.0,
     });
     cases.push(morpher_symbol(quad_element(START), moved, "shape", None));
     for symbol in &cases {

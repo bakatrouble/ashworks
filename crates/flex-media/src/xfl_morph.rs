@@ -5,7 +5,7 @@
 //! FFDec `MorphShapeTween`'s equal curve counts/kinds).
 
 use crate::xfl_tween::lerp;
-use flex_xfl::{EdgeSegment, ElementKind, ShapeInterior, TimelineElement};
+use flex_xfl::{EdgeSegment, ElementKind, Matrix2d, ShapeInterior, TimelineElement};
 
 /// Edge-pair morph compatibility: same decodability, alternate
 /// flag, style refs, segment count and kinds.
@@ -35,7 +35,8 @@ fn validate_interior_pair(start: &TimelineElement, end: &TimelineElement) -> Opt
     }
     let s = start.shape.as_deref()?;
     let e = end.shape.as_deref()?;
-    if s.matrix.unwrap_or_default() != e.matrix.unwrap_or_default()
+    if invert_matrix(&s.matrix.unwrap_or_default()).is_none()
+        || invert_matrix(&e.matrix.unwrap_or_default()).is_none()
         || s.fills != e.fills
         || s.strokes != e.strokes
         || s.edges.len() != e.edges.len()
@@ -86,40 +87,101 @@ fn same_segment_kind(a: &EdgeSegment, b: &EdgeSegment) -> bool {
     )
 }
 
-pub(crate) fn interpolate_segment(start: &EdgeSegment, end: &EdgeSegment, p: f64) -> EdgeSegment {
-    let point = |s: f64, e: f64| lerp(s, e, p);
+/// Apply a shape matrix (tx/ty in px) to a twip point — the
+/// same convention `lower_shape` bakes with.
+pub(crate) fn apply_matrix(m: &Matrix2d, p: (f64, f64)) -> (f64, f64) {
+    (
+        m.a * p.0 + m.c * p.1 + m.tx * 20.0,
+        m.b * p.0 + m.d * p.1 + m.ty * 20.0,
+    )
+}
+
+/// Inverse matrix (singular `None`; Phoenix `local()` threshold).
+#[must_use]
+pub(crate) fn invert_matrix(m: &Matrix2d) -> Option<Matrix2d> {
+    let det = m.a * m.d - m.c * m.b;
+    if det.abs() <= 1e-12 {
+        return None;
+    }
+    let inv = Matrix2d {
+        a: m.d / det,
+        b: -m.b / det,
+        c: -m.c / det,
+        d: m.a / det,
+        tx: 0.0,
+        ty: 0.0,
+    };
+    let (ix, iy) = apply_matrix(&inv, (m.tx * 20.0, m.ty * 20.0));
+    Some(Matrix2d {
+        tx: -ix / 20.0,
+        ty: -iy / 20.0,
+        ..inv
+    })
+}
+
+/// Document-space point lerp (Phoenix `morphedShape`): both
+/// points to document space, lerp, back through `inv_ms`.
+fn morph_point(
+    ms: &Matrix2d,
+    me: &Matrix2d,
+    inv_ms: &Matrix2d,
+    pa: (f64, f64),
+    pb: (f64, f64),
+    p: f64,
+) -> (f64, f64) {
+    let da = apply_matrix(ms, pa);
+    let db = apply_matrix(me, pb);
+    apply_matrix(inv_ms, (lerp(da.0, db.0, p), lerp(da.1, db.1, p)))
+}
+
+/// Matrix-aware segment interpolation (document-space rule).
+pub(crate) fn interpolate_segment_m(
+    ms: &Matrix2d,
+    me: &Matrix2d,
+    inv_ms: &Matrix2d,
+    start: &EdgeSegment,
+    end: &EdgeSegment,
+    p: f64,
+) -> EdgeSegment {
+    let point = |pa: (f64, f64), pb: (f64, f64)| morph_point(ms, me, inv_ms, pa, pb, p);
     match (start, end) {
         (EdgeSegment::MoveTo(x0, y0), EdgeSegment::MoveTo(x1, y1)) => {
-            EdgeSegment::MoveTo(point(*x0, *x1), point(*y0, *y1))
+            let q = point((*x0, *y0), (*x1, *y1));
+            EdgeSegment::MoveTo(q.0, q.1)
         }
         (EdgeSegment::LineTo(x0, y0), EdgeSegment::LineTo(x1, y1)) => {
-            EdgeSegment::LineTo(point(*x0, *x1), point(*y0, *y1))
+            let q = point((*x0, *y0), (*x1, *y1));
+            EdgeSegment::LineTo(q.0, q.1)
         }
         (EdgeSegment::CurveTo(cx0, cy0, x0, y0), EdgeSegment::CurveTo(cx1, cy1, x1, y1)) => {
-            EdgeSegment::CurveTo(
-                point(*cx0, *cx1),
-                point(*cy0, *cy1),
-                point(*x0, *x1),
-                point(*y0, *y1),
-            )
+            let c = point((*cx0, *cy0), (*cx1, *cy1));
+            let q = point((*x0, *y0), (*x1, *y1));
+            EdgeSegment::CurveTo(c.0, c.1, q.0, q.1)
         }
         _ => *start,
     }
 }
 
-/// Morph one interior: cloned styles/matrix (validated equal),
-/// every segment point lerped between the keys.
-fn interpolate_interior(start: &ShapeInterior, end: &ShapeInterior, p: f64) -> ShapeInterior {
+/// Morph one interior: cloned styles and start matrix; every
+/// segment point lerps in document space (Phoenix rule).
+fn interpolate_interior(
+    start: &ShapeInterior,
+    end: &ShapeInterior,
+    p: f64,
+) -> Option<ShapeInterior> {
+    let ms = start.matrix.unwrap_or_default();
+    let me = end.matrix.unwrap_or_default();
+    let inv_ms = invert_matrix(&ms)?;
     let mut interior = start.clone();
     for (edge, end_edge) in interior.edges.iter_mut().zip(&end.edges) {
         edge.segments = edge
             .segments
             .iter()
             .zip(&end_edge.segments)
-            .map(|(s, e)| interpolate_segment(s, e, p))
+            .map(|(s, e)| interpolate_segment_m(&ms, &me, &inv_ms, s, e, p))
             .collect();
     }
-    interior
+    Some(interior)
 }
 
 /// Owned morphed element (recursive for groups).
@@ -135,7 +197,7 @@ pub(crate) fn morph_element(
                 start.shape.as_deref()?,
                 end.shape.as_deref()?,
                 progress,
-            )));
+            )?));
         }
         (ElementKind::Group, ElementKind::Group) => {
             let mut members = Vec::with_capacity(start.members.len());

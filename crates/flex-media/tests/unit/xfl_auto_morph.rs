@@ -296,11 +296,16 @@ fn unhinted_automatic_retained_gates() {
     };
     // Restyle across the span gates (fills must match).
     let restyled = auto_morpher(square("#FF0000"), split_end(square("#00FF00")));
-    // Non-identity shape matrix on a differing-structure pair gates.
+    // Singular shape matrix on a differing-structure pair gates
+    // (invertible differing matrices morph; see xfl_matrix_morph).
     let mut moved = split_end(square("#FF0000"));
     moved.matrix = Some(flex_xfl::Matrix2d {
+        a: 0.0,
+        b: 0.0,
+        c: 0.0,
+        d: 0.0,
         tx: 10.0,
-        ..flex_xfl::Matrix2d::default()
+        ty: 0.0,
     });
     let moved = auto_morpher(square("#FF0000"), moved);
     // Undecodable end edge gates.
