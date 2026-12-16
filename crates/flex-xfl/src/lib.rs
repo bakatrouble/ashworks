@@ -19,6 +19,7 @@ mod interior;
 mod model;
 mod package;
 mod parse;
+mod sound;
 mod timeline;
 
 pub use error::XflError;
@@ -31,3 +32,4 @@ pub use model::{
 };
 pub use package::{PackageEntry, XflPackage};
 pub use parse::{parse_document, parse_symbol};
+pub use sound::SoundEnvelopePoint;

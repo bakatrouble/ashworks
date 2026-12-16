@@ -29,6 +29,7 @@ pub(crate) mod xfl_merge;
 pub mod xfl_place;
 pub mod xfl_registration;
 pub(crate) mod xfl_scripts;
+pub(crate) mod xfl_sound;
 pub mod xfl_sprite;
 pub mod xfl_text;
 pub mod zlib;

@@ -1,5 +1,6 @@
-//! XFL `blendMode` attribute → SWF blend mode (shared table for
-//! PlaceObject placements and button records).
+//! XFL authored instance attributes with shared conversion
+//! tables: `blendMode` (PlaceObject placements and button
+//! records) and `cacheAsBitmap` (placements).
 
 use flex_xfl::TimelineElement;
 
@@ -45,4 +46,26 @@ pub(crate) fn authored_blend_mode(element: &TimelineElement) -> AuthoredBlend {
         Some("hardlight") => AuthoredBlend::Blend(swf::BlendMode::HardLight),
         Some(_) => AuthoredBlend::Gated,
     }
+}
+
+/// Authored `cacheAsBitmap`: absent/false (no field), authored
+/// `"true"` (PO3 cache flag), or gated (unknown spelling).
+pub(crate) enum AuthoredCache {
+    Absent,
+    Cached,
+    Gated,
+}
+
+pub(crate) fn authored_cache_as_bitmap(element: &TimelineElement) -> AuthoredCache {
+    match element.raw_attrs.get("cacheAsBitmap").map(String::as_str) {
+        None | Some("false") => AuthoredCache::Absent,
+        Some("true") => AuthoredCache::Cached,
+        Some(_) => AuthoredCache::Gated,
+    }
+}
+
+/// Graphic `loopMode`/`firstFrame` authored on an element:
+/// per-instance playback no placement/record field encodes.
+pub(crate) fn has_graphic_loop_attrs(element: &TimelineElement) -> bool {
+    element.raw_attrs.contains_key("loopMode") || element.raw_attrs.contains_key("firstFrame")
 }

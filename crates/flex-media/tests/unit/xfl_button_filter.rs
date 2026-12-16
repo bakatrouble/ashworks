@@ -109,3 +109,18 @@ fn button_unknown_filter_kind_and_group_filters_gate() {
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
+
+#[test]
+fn button_frame_sound_gates() {
+    // Button-frame sounds publish as a DefineButtonSound tag
+    // (per-state transition sounds), a separate construct from
+    // timeline StartSound placements: gated in this slice.
+    let mut frame = frame_with(vec![shape_element(rect_interior())], 0, None);
+    frame
+        .raw_attrs
+        .insert("soundName".to_string(), "beep.wav".to_string());
+    let button = button_symbol("SoundBtn", vec![frame]);
+    let symbols = vec![button];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+}
