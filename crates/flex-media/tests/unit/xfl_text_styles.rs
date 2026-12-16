@@ -365,3 +365,21 @@ fn tlf_static_link_gates() {
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }
+
+#[test]
+fn static_tab_char_gates() {
+    // Landed-layout probe (follow-up 76): a literal tab
+    // char in classic static text gates at glyph
+    // coverage (no tab glyph path exists); recorded as
+    // the durable pin for the tab inventory-close.
+    if !super::xfl_static_text::sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    let element = text_element(false, "A\tB", "_sans", 80.0, 20.0);
+    let symbol = symbol_with_text("StaticTab", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty());
+}
