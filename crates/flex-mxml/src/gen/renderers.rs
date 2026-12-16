@@ -58,8 +58,17 @@ pub(crate) fn render(
     name: &str,
 ) -> Result<GeneratedUnit, GenError> {
     let mut child_opts = opts.clone();
-    child_opts.class_name = name.to_string();
-    child_opts.package.clear();
+    // A named renderer is a real `.mxml` unit in Java
+    // (`ImplementationCompiler.java:266-280`): its package is the
+    // qname's package part, the class name the simple name. Passing
+    // the dotted qname as the class name emitted invalid
+    // `public class pkg.Rend` declarations.
+    let (package, simple) = match name.rsplit_once('.') {
+        Some((pkg, simple)) => (pkg, simple),
+        None => ("", name),
+    };
+    child_opts.class_name = simple.to_string();
+    child_opts.package = package.to_string();
     child_opts.renderer = true;
     let generated = super::generate(doc, &child_opts)?;
     // Watcher presence is the generation event (bindings collected
