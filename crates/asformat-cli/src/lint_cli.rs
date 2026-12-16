@@ -22,7 +22,7 @@
 //! `docs/workflow/formatter-linter.md` for the full contract.
 
 use crate::lint::{Diagnostic, LintOptions, RuleId, lint_source};
-use crate::lint_config::{ConfigError, apply_config, load_config_file};
+use crate::lint_config::{ConfigError, load_layered};
 use clap::Parser;
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
@@ -118,7 +118,7 @@ fn build_options(
     cli: &Cli,
     config_dir: &Path,
     stderr: &mut dyn Write,
-) -> Result<LintOptions, ExitCode> {
+) -> Result<(LintOptions, Vec<PathBuf>), ExitCode> {
     let enable = parse_rule_names(&cli.enable).map_err(|name| {
         unknown_rule(&name, stderr);
         ExitCode::from(2)
@@ -130,57 +130,33 @@ fn build_options(
         })?
         .into_iter()
         .collect();
-    let mut enabled: BTreeSet<RuleId> = RuleId::ALL.into_iter().collect();
-    // Explicit files always load; the last one's
-    // `skip-local-config-file` value wins among explicit files,
-    // and the CLI flag wins over any of them (documented
-    // simplification of Royale's peek order — see the doc).
-    let mut explicit_skip_local: Option<bool> = None;
-    // `ignore-parsing-problems` follows the same layering as
-    // rules: explicit files (later wins), then local, then CLI.
-    let mut ignore_from_config: Option<bool> = None;
-    for path in &cli.load_config {
-        if let Some(skip) = load_and_apply(path, &mut enabled, &mut ignore_from_config, stderr)? {
-            explicit_skip_local = Some(skip);
-        }
-    }
-    let skip_local = cli.skip_local_config_file || explicit_skip_local.unwrap_or(false);
-    let local = config_dir.join("aslint-config.xml");
-    if !skip_local && local.exists() {
-        // A local file's own `skip-local-config-file` is parsed
-        // (for errors) but cannot un-load itself (see the doc).
-        load_and_apply(&local, &mut enabled, &mut ignore_from_config, stderr)?;
-    }
-    enabled.extend(enable);
-    enabled.retain(|rule| !disable.contains(rule));
+    // Defaults < explicit files < local file (see `load_layered`
+    // in `lint_config`); the command line applies on top below.
+    let mut layered = load_layered(&cli.load_config, config_dir, cli.skip_local_config_file)
+        .map_err(|e| {
+            config_problem(&e, stderr);
+            ExitCode::from(2)
+        })?;
+    layered.enabled.extend(enable);
+    layered.enabled.retain(|rule| !disable.contains(rule));
     let ignore_parsing_problems = cli
         .ignore_parsing_problems
-        .unwrap_or_else(|| ignore_from_config.unwrap_or(false));
-    Ok(LintOptions {
-        enabled,
-        ignore_parsing_problems,
-    })
-}
-
-/// Load one config file, apply its rule toggles and its
-/// `ignore-parsing-problems` value (later source wins), and
-/// return its `skip-local-config-file` value if it set one.
-fn load_and_apply(
-    path: &Path,
-    enabled: &mut BTreeSet<RuleId>,
-    ignore: &mut Option<bool>,
-    stderr: &mut dyn Write,
-) -> Result<Option<bool>, ExitCode> {
-    let cfg = load_config_file(path).map_err(|e| {
-        config_problem(&e, stderr);
-        ExitCode::from(2)
-    })?;
-    if let Some(value) = cfg.ignore_parsing_problems {
-        *ignore = Some(value);
-    }
-    let skip_local = cfg.skip_local;
-    apply_config(enabled, &cfg);
-    Ok(skip_local)
+        .unwrap_or_else(|| layered.ignore_parsing_problems.unwrap_or(false));
+    // `<files>` feeds the same variable CLI positionals fill:
+    // a non-empty CLI list replaces the config list entirely
+    // (Royale's cross-source `storeValue` clear on re-parse).
+    let files = if cli.paths.is_empty() {
+        layered.files
+    } else {
+        cli.paths.clone()
+    };
+    Ok((
+        LintOptions {
+            enabled: layered.enabled,
+            ignore_parsing_problems,
+        },
+        files,
+    ))
 }
 
 fn config_problem(err: &ConfigError, stderr: &mut dyn Write) {
@@ -219,8 +195,8 @@ fn run_cli(
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> ExitCode {
-    let opts = match build_options(cli, config_dir, stderr) {
-        Ok(opts) => opts,
+    let (opts, paths) = match build_options(cli, config_dir, stderr) {
+        Ok(built) => built,
         Err(code) => return code,
     };
     if cli.list_rules {
@@ -234,20 +210,21 @@ fn run_cli(
         }
         return ExitCode::from(0);
     }
-    if cli.paths.is_empty() {
+    if paths.is_empty() {
         let _ = writeln!(
             stderr,
             "aslint: at least one PATH is required (or pass --list-rules)"
         );
         return ExitCode::from(2);
     }
-    // Standard input is a single-file mode.
-    if cli.paths.len() == 1 && cli.paths[0].as_os_str() == "-" {
+    // Standard input is a single-file mode (CLI `-` only; a
+    // config entry resolving to `<dir>/...` never matches).
+    if paths.len() == 1 && paths[0].as_os_str() == "-" {
         return run_stdin_mode(&opts, stdin, stdout, stderr);
     }
     let mut files: Vec<PathBuf> = Vec::new();
     let mut had_error = false;
-    for path in &cli.paths {
+    for path in &paths {
         if let Err(message) = collect(path, &mut files) {
             let _ = writeln!(stderr, "aslint: {message}");
             had_error = true;

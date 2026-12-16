@@ -211,8 +211,8 @@ fn config_problems_are_fatal_exit_2() {
         ),
         (
             "deferred.xml",
-            "<aslint-config><load-config>other.xml</load-config></aslint-config>\n",
-            "unsupported element 'load-config'",
+            "<aslint-config><help>x</help></aslint-config>\n",
+            "unsupported element 'help'",
         ),
         (
             "badbool.xml",

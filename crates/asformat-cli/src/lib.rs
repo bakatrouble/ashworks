@@ -1,4 +1,4 @@
-//! `asformat-cli`: AS3 formatter (slice 1) and linter (slices 2–5)
+//! `asformat-cli`: AS3 formatter (slice 1) and linter (slices 2–6)
 //! for FLEX-21.
 //!
 //! A separate crate, mirroring Royale's split between its compiler
@@ -18,6 +18,7 @@ pub(crate) mod lint_ast;
 pub(crate) mod lint_checks;
 pub mod lint_cli;
 pub(crate) mod lint_config;
+pub(crate) mod lint_config_parse;
 pub(crate) mod lint_suppress;
 pub(crate) mod lint_tokens;
 pub mod spacing;
