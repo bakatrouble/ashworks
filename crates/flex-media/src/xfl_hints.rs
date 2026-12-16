@@ -4,12 +4,13 @@
     reason = "arc-length tables are small; fractions stay within [0, 1]"
 )]
 //! Hint-guided morph resampling (Phoenix `pairSegment` rule):
-//! hints become arc-length fraction knots on both outlines;
-//! the end outline's fractions map piecewise-linearly between
-//! knots; both outlines cut at the union of anchor fractions
-//! and knots; curve parts split at their midpoint. Bounded:
-//! single closed contour per shape, identity shape matrices,
-//! hints snapped to the outline within 2px (40 twips).
+//! hints snap to contours and pair them bijectively (every
+//! contour hint-covered; Phoenix's fill/area leftover pairing
+//! is not attempted), become arc-length fraction knots per
+//! pair; outlines cut at the union of anchor fractions and
+//! knots; curve parts split at their midpoint. Bounded:
+//! closed contours only, identity shape matrices, matching
+//! styles, hints snapped within 2px (40 twips).
 
 use crate::xfl_measure::{Measured, Piece, outline_pieces, piece_point, split_quad, wrap01};
 use crate::xfl_morph::interpolate_segment;
@@ -22,21 +23,15 @@ const SNAP_TWIPS: f64 = 40.0;
 /// Knot fractions plus the first hint's offsets on each outline.
 type KnotMap = (Vec<(f64, f64)>, f64, f64);
 
-/// Hint knots: sorted by start fraction, rebased at the first
-/// hint (offsets returned), strictly increasing in both
-/// coordinates — folding or duplicate hints gate.
-fn build_knots(hints: &[MorphHint], ma: &Measured, mb: &Measured) -> Option<KnotMap> {
-    let mut pairs: Vec<(f64, f64)> = Vec::with_capacity(hints.len());
-    for hint in hints {
-        let start = hint.start_point?;
-        let end = hint.end_point?;
-        let (ua, da) = ma.nearest(start);
-        let (ub, db) = mb.nearest(end);
-        if da > SNAP_TWIPS || db > SNAP_TWIPS {
-            return None;
-        }
-        pairs.push((ua, ub));
-    }
+/// Resolved contour pairs: (start edge, end edge, fractions).
+type ContourPairs = Vec<(usize, usize, Vec<(f64, f64)>)>;
+
+/// Hint knots from snapped fraction pairs: sorted by start
+/// fraction, rebased at the first hint (offsets returned),
+/// strictly increasing in both coordinates — folding or
+/// duplicate hints gate.
+fn build_knots(pairs_in: &[(f64, f64)]) -> Option<KnotMap> {
+    let mut pairs: Vec<(f64, f64)> = pairs_in.to_vec();
     pairs.sort_by(|x, y| x.0.partial_cmp(&y.0).unwrap_or(std::cmp::Ordering::Equal));
     let (off_a, off_b) = pairs.first().copied()?;
     let mut knots = vec![(0.0, 0.0)];
@@ -55,6 +50,82 @@ fn build_knots(hints: &[MorphHint], ma: &Measured, mb: &Measured) -> Option<Knot
     }
     knots.push((1.0, 1.0));
     Some((knots, off_a, off_b))
+}
+
+/// Measured outline per edge (closed, single-contour each).
+fn contour_measures(interior: &ShapeInterior) -> Option<Vec<Measured>> {
+    interior
+        .edges
+        .iter()
+        .map(|edge| outline_pieces(edge).map(Measured::new))
+        .collect()
+}
+
+/// Nearest contour to `p`: (contour index, fraction, distance).
+fn nearest_contour(measured: &[Measured], p: (f64, f64)) -> Option<(usize, f64, f64)> {
+    measured
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let (u, d) = m.nearest(p);
+            (i, u, d)
+        })
+        .min_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))
+}
+
+/// Snap every hint to its nearest contours on both sides:
+/// (start contour, end contour, start fraction, end fraction).
+fn snapped_pairs(
+    ma: &[Measured],
+    mb: &[Measured],
+    hints: &[MorphHint],
+) -> Option<Vec<(usize, usize, f64, f64)>> {
+    let mut out = Vec::with_capacity(hints.len());
+    for hint in hints {
+        let (ia, ua, da) = nearest_contour(ma, hint.start_point?)?;
+        let (ib, ub, db) = nearest_contour(mb, hint.end_point?)?;
+        if da > SNAP_TWIPS || db > SNAP_TWIPS {
+            return None;
+        }
+        out.push((ia, ib, ua, ub));
+    }
+    Some(out)
+}
+
+/// Bijective contour pairing from snapped hints: every start
+/// contour links to exactly one end contour covering all ends;
+/// conflicts or uncovered contours gate. Returns pairs sorted
+/// by start contour: (start, end, fraction pairs).
+fn contour_pairs(
+    snapped: &[(usize, usize, f64, f64)],
+    count_a: usize,
+    count_b: usize,
+) -> Option<ContourPairs> {
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut by_start: BTreeMap<usize, (usize, Vec<(f64, f64)>)> = BTreeMap::new();
+    let mut used_ends: BTreeSet<usize> = BTreeSet::new();
+    for &(ia, ib, ua, ub) in snapped {
+        if let Some((end, fractions)) = by_start.get_mut(&ia) {
+            if *end != ib {
+                return None;
+            }
+            fractions.push((ua, ub));
+        } else {
+            if !used_ends.insert(ib) {
+                return None;
+            }
+            by_start.insert(ia, (ib, vec![(ua, ub)]));
+        }
+    }
+    if by_start.len() != count_a || used_ends.len() != count_b {
+        return None;
+    }
+    Some(
+        by_start
+            .into_iter()
+            .map(|(ia, (ib, fractions))| (ia, ib, fractions))
+            .collect(),
+    )
 }
 
 /// Piecewise-linear fraction map over the knots (Phoenix toB/toA).
@@ -134,14 +205,14 @@ fn emit_pair(pa: &Piece, pb: &Piece, segs_a: &mut Vec<EdgeSegment>, segs_b: &mut
 fn resample_pair(
     edge_a: &ShapeEdge,
     edge_b: &ShapeEdge,
-    hints: &[MorphHint],
+    fractions: &[(f64, f64)],
 ) -> Option<(Vec<EdgeSegment>, Vec<EdgeSegment>)> {
     let ma = Measured::new(outline_pieces(edge_a)?);
     let mb = Measured::new(outline_pieces(edge_b)?);
     if ma.total <= 0.0 || mb.total <= 0.0 {
         return None;
     }
-    let (knots, off_a, off_b) = build_knots(hints, &ma, &mb)?;
+    let (knots, off_a, off_b) = build_knots(fractions)?;
     let mut cuts = vec![0.0];
     for a in ma.anchors() {
         cuts.push(wrap01(a - off_a));
@@ -200,18 +271,38 @@ fn hinted_interiors(
         || e.matrix.unwrap_or_default() != identity
         || s.fills != e.fills
         || s.strokes != e.strokes
-        || s.edges.len() != 1
-        || e.edges.len() != 1
-        || !s.edges[0].decodable
-        || !e.edges[0].decodable
-        || s.edges[0].alternate != e.edges[0].alternate
-        || s.edges[0].fill_style_0 != e.edges[0].fill_style_0
-        || s.edges[0].fill_style_1 != e.edges[0].fill_style_1
-        || s.edges[0].stroke_style != e.edges[0].stroke_style
+        || s.edges.is_empty()
+        || e.edges.is_empty()
     {
         return None;
     }
     Some(((*s).clone(), (*e).clone()))
+}
+
+/// Resolve hinted contour pairs with per-pair style equality:
+/// (start edge, end edge, snapped fractions) sorted by start.
+fn resolve_pairs(
+    s: &ShapeInterior,
+    e: &ShapeInterior,
+    hints: &[MorphHint],
+) -> Option<ContourPairs> {
+    let ma = contour_measures(s)?;
+    let mb = contour_measures(e)?;
+    let snapped = snapped_pairs(&ma, &mb, hints)?;
+    let pairs = contour_pairs(&snapped, ma.len(), mb.len())?;
+    for (ia, ib, _) in &pairs {
+        let (ea, eb) = (&s.edges[*ia], &e.edges[*ib]);
+        if !ea.decodable
+            || !eb.decodable
+            || ea.alternate != eb.alternate
+            || ea.fill_style_0 != eb.fill_style_0
+            || ea.fill_style_1 != eb.fill_style_1
+            || ea.stroke_style != eb.stroke_style
+        {
+            return None;
+        }
+    }
+    Some(pairs)
 }
 
 /// Validate a hinted pair (full resample dry-run gates loudly).
@@ -224,7 +315,9 @@ pub(crate) fn validate_hinted_pair(
         return None;
     }
     let (s, e) = hinted_interiors(start, end)?;
-    resample_pair(&s.edges[0], &e.edges[0], hints)?;
+    for (ia, ib, fractions) in resolve_pairs(&s, &e, hints)? {
+        resample_pair(&s.edges[ia], &e.edges[ib], &fractions)?;
+    }
     Some(())
 }
 
@@ -236,14 +329,17 @@ pub(crate) fn hinted_element(
     hints: &[MorphHint],
 ) -> Option<&'static TimelineElement> {
     let (s, e) = hinted_interiors(start, end)?;
-    let (segs_a, segs_b) = resample_pair(&s.edges[0], &e.edges[0], hints)?;
+    let pairs = resolve_pairs(&s, &e, hints)?;
     let mut element = start.clone();
     let mut interior = s;
-    interior.edges[0].segments = segs_a
-        .iter()
-        .zip(&segs_b)
-        .map(|(a, b)| interpolate_segment(a, b, progress))
-        .collect();
+    for (ia, ib, fractions) in &pairs {
+        let (segs_a, segs_b) = resample_pair(&interior.edges[*ia], &e.edges[*ib], fractions)?;
+        interior.edges[*ia].segments = segs_a
+            .iter()
+            .zip(&segs_b)
+            .map(|(a, b)| interpolate_segment(a, b, progress))
+            .collect();
+    }
     element.shape = Some(Box::new(interior));
     Some(Box::leak(Box::new(element)))
 }
