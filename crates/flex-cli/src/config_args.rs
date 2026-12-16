@@ -117,6 +117,71 @@ pub struct Paths {
     pub namespace: Vec<String>,
 }
 
+/// SWC/RSL class-and-binding lists (FLEX-2 second widening):
+/// `--externs`, `--includes`, `--include-libraries`,
+/// `--include-resource-bundles`, `--runtime-shared-library-path`,
+/// `--runtime-shared-libraries` and `--rsl-domain` — the
+/// `Vec<String>` fields of `mxmlc`'s `SwcRsl` group
+/// (`mxmlc-cli/src/cli/config_args/swc_rsl.rs`) whose shapes are
+/// homogeneous one-value repeatables. `mxmlc`'s `SwcRsl`
+/// remainder stays unexposed: its tri-state toggles
+/// (`static-link-runtime-shared-libraries`,
+/// `include-inheritance-dependencies-only`, `benchmark`), its
+/// scalar `resource-bundle-list`, and `frames.frame` (a
+/// dotted-only spelling with no prefix-less form to expose).
+/// `include-libraries` is `mxmlc`'s single field with compat
+/// `compiler.include-libraries` + GNU alias `include-libraries`;
+/// the modern surface exposes only the alias spelling and
+/// translates to the compat (dotted) form, exactly like
+/// `--library-path`. Every other field forwards prefix-less.
+#[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
+pub struct SwcLists {
+    /// Extern class list (repeatable, comma-separated)
+    #[flex(compat = "externs", value_name = "classname")]
+    pub externs: Vec<String>,
+
+    /// Forced-include class list (repeatable, comma-separated)
+    #[flex(compat = "includes", value_name = "classname", list)]
+    pub includes: Vec<String>,
+
+    /// SWC to force-load at link (repeatable). Translated to
+    /// the pipeline's `--compiler.include-libraries`
+    #[flex(
+        compat = "include-libraries",
+        canonical = "compiler.include-libraries",
+        value_name = "library"
+    )]
+    pub include_libraries: Vec<String>,
+
+    /// Resource bundle to include (repeatable, comma-separated)
+    #[flex(compat = "include-resource-bundles", value_name = "bundle", list)]
+    pub include_resource_bundles: Vec<String>,
+
+    /// Extra SWC-to-RSL URL binding (repeatable
+    /// `swc,rsl-url[,failover]`)
+    #[flex(
+        compat = "runtime-shared-library-path",
+        value_name = "swc,rsl-url",
+        list
+    )]
+    pub runtime_shared_library_path: Vec<String>,
+
+    /// Runtime-shared-library URL without an associated SWC
+    /// (repeatable, comma-separated)
+    #[flex(compat = "runtime-shared-libraries", value_name = "rsl-url,...")]
+    pub runtime_shared_libraries: Vec<String>,
+
+    /// RSL application domain (`swc,domain`, repeatable);
+    /// accepted and recorded (a no-op under the static-link
+    /// default)
+    #[flex(
+        compat = "rsl-domain",
+        canonical = "runtime-shared-library-settings.application-domain",
+        value_name = "swc,domain"
+    )]
+    pub rsl_domain: Vec<String>,
+}
+
 /// Tri-state bool toggles (`--debug`/`--optimize`/`--strict`):
 /// bare flag means `true`, the value needs `=` (the derive's
 /// optional-value bool pattern, identical to the former

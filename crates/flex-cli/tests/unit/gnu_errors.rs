@@ -56,6 +56,21 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "-locale=en_US", "X.as"],
         "unexpected argument '-l'",
     ),
+    // FLEX-2 SWC/RSL lists: the dotted compat spelling is the
+    // translation target only (never an accepted flex flag);
+    // single-dash and `+=` forms stay rejected.
+    (
+        &["build", "--compiler.include-libraries=a.swc", "X.as"],
+        "unexpected argument '--compiler.include-libraries'",
+    ),
+    (
+        &["build", "--externs+=Foo", "X.as"],
+        "unexpected argument '--externs+'",
+    ),
+    (
+        &["build", "-externs=Foo", "X.as"],
+        "unexpected argument '-e'",
+    ),
     // check has no --output (any spelling): probed exit 2.
     (
         &["check", "--output", "out.swf", "X.as"],
@@ -134,6 +149,25 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
     (&["build", "--locale"], "--locale <locale>"),
     (&["build", "--theme"], "--theme <filename>"),
     (&["build", "--namespace"], "--namespace <uri,manifest>"),
+    (&["build", "--externs"], "--externs <classname>"),
+    (&["build", "--includes"], "--includes <classname>"),
+    (
+        &["build", "--include-libraries"],
+        "--include-libraries <library>",
+    ),
+    (
+        &["build", "--include-resource-bundles"],
+        "--include-resource-bundles <bundle>",
+    ),
+    (
+        &["build", "--runtime-shared-library-path"],
+        "--runtime-shared-library-path <swc,rsl-url>",
+    ),
+    (
+        &["build", "--runtime-shared-libraries"],
+        "--runtime-shared-libraries <rsl-url,...>",
+    ),
+    (&["build", "--rsl-domain"], "--rsl-domain <swc,domain>"),
     (&["build", "--target-player"], "--target-player <version>"),
     (
         &["build", "--diagnostics-format"],

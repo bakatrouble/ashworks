@@ -23,6 +23,7 @@ mod gnu_equivalence;
 mod gnu_errors;
 mod help_and_translate;
 mod paths_equivalence;
+mod swc_equivalence;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

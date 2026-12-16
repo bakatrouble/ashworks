@@ -22,6 +22,7 @@
 //! - a positional target starting with `-` is shielded behind `--`.
 
 use super::args::{Command, CommonArgs};
+use super::config_args::SwcLists;
 
 /// Translate a parsed `flex` command into the `mxmlc` argv (without
 /// the program name) that [`crate::run`] forwards to the pipeline.
@@ -82,6 +83,7 @@ fn argv_for(
     push_bool(&mut argv, "optimize", common.toggles.optimize);
     push_bool(&mut argv, "strict", common.toggles.strict);
     push_paths(&mut argv, common);
+    push_swc_lists(&mut argv, &common.swc_lists);
     if let Some(format) = &common.diagnostics.diagnostics_format {
         argv.push(format!("--diagnostics-format={format}"));
     }
@@ -125,6 +127,35 @@ fn push_paths(argv: &mut Vec<String>, common: &CommonArgs) {
     }
     for value in &paths.namespace {
         argv.push(format!("--namespace={value}"));
+    }
+}
+
+/// Emit the SWC/RSL list flags in canonical order: externs,
+/// includes, include-libraries (translated to the pipeline's
+/// dotted compat spelling), include-resource-bundles,
+/// runtime-shared-library-path(s) and rsl-domain forwarded
+/// prefix-less — one `--flag=value` per use, in argv order.
+fn push_swc_lists(argv: &mut Vec<String>, lists: &SwcLists) {
+    for value in &lists.externs {
+        argv.push(format!("--externs={value}"));
+    }
+    for value in &lists.includes {
+        argv.push(format!("--includes={value}"));
+    }
+    for value in &lists.include_libraries {
+        argv.push(format!("--compiler.include-libraries={value}"));
+    }
+    for value in &lists.include_resource_bundles {
+        argv.push(format!("--include-resource-bundles={value}"));
+    }
+    for value in &lists.runtime_shared_library_path {
+        argv.push(format!("--runtime-shared-library-path={value}"));
+    }
+    for value in &lists.runtime_shared_libraries {
+        argv.push(format!("--runtime-shared-libraries={value}"));
+    }
+    for value in &lists.rsl_domain {
+        argv.push(format!("--rsl-domain={value}"));
     }
 }
 

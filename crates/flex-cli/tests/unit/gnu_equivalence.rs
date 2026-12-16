@@ -157,6 +157,25 @@ fn translate_empty_equals_values_stay_accepted_at_flex_layer() {
         (&["build", "--locale="], &["--locale="]),
         (&["build", "--theme="], &["--theme="]),
         (&["build", "--namespace="], &["--namespace="]),
+        (&["build", "--externs="], &["--externs="]),
+        (&["build", "--includes="], &["--includes="]),
+        (
+            &["build", "--include-libraries="],
+            &["--compiler.include-libraries="],
+        ),
+        (
+            &["build", "--include-resource-bundles="],
+            &["--include-resource-bundles="],
+        ),
+        (
+            &["build", "--runtime-shared-library-path="],
+            &["--runtime-shared-library-path="],
+        ),
+        (
+            &["build", "--runtime-shared-libraries="],
+            &["--runtime-shared-libraries="],
+        ),
+        (&["build", "--rsl-domain="], &["--rsl-domain="]),
         (&["build", "--target-player="], &["--target-player="]),
         (
             &["build", "--diagnostics-output="],
@@ -217,6 +236,14 @@ fn translate_canonical_order_normalizes_interleaving() {
             "libs",
             "--theme",
             "t.css",
+            "--rsl-domain",
+            "a.swc,current",
+            "--externs",
+            "Foo",
+            "--include-libraries",
+            "a.swc",
+            "--runtime-shared-libraries",
+            "http://e/a.swf",
         ]),
         [
             "--load-config=c.xml",
@@ -228,6 +255,10 @@ fn translate_canonical_order_normalizes_interleaving() {
             "--locale=en_US",
             "--theme=t.css",
             "--namespace=http://e/a,m.xml",
+            "--externs=Foo",
+            "--compiler.include-libraries=a.swc",
+            "--runtime-shared-libraries=http://e/a.swf",
+            "--rsl-domain=a.swc,current",
             "X.as",
         ]
     );
@@ -252,6 +283,16 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "--locale <locale>",
         "--theme <filename>",
         "--namespace <uri,manifest>",
+        // FLEX-2 SWC/RSL lists (flex-local group).
+        "Extern class list (repeatable, comma-separated)",
+        "SWC to force-load at link (repeatable). Translated to the pipeline's `--compiler.include-libraries`",
+        "--externs <classname>",
+        "--includes <classname>",
+        "--include-libraries <library>",
+        "--include-resource-bundles <bundle>",
+        "--runtime-shared-library-path <swc,rsl-url>",
+        "--runtime-shared-libraries <rsl-url,...>",
+        "--rsl-domain <swc,domain>",
     ];
     let shared_absent = [
         "Flex framework directory (the `mxmlc` `--flexlib`)",
@@ -264,6 +305,7 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "--compiler.theme",
         "--compiler.namespaces.namespace",
         "--compiler.external-library-path <",
+        "--compiler.include-libraries <",
     ];
     for sub in ["build", "check", "dump-config"] {
         let (code, out, err) = run_flex_strs(&[sub, "--help"]);

@@ -14,7 +14,7 @@
 
 use clap::{Args as ClapArgs, Parser, Subcommand};
 
-use super::config_args::{Invocation, Paths, Remainder, Toggles};
+use super::config_args::{Invocation, Paths, Remainder, SwcLists, Toggles};
 
 /// Top-level `flex` command: `build`, `check` and `dump-config`
 /// subcommands over the pipeline, plus `completions`.
@@ -73,6 +73,11 @@ pub struct CommonArgs {
     /// flex-only group).
     #[command(flatten)]
     pub paths: Paths,
+
+    /// SWC/RSL lists (`--externs`/`--includes`/…,
+    /// flex-only group).
+    #[command(flatten)]
+    pub swc_lists: SwcLists,
 
     /// Shared target-player flag (`flex_config::defs`).
     #[command(flatten)]
