@@ -319,7 +319,7 @@ fn optimize_abc_inner(
         TreeShakeRoots::Closed(names) => Some(names),
         _ => None,
     };
-    match super::reach::analyze(&abc0, &irs0, analyze_roots) {
+    match super::reach::analyze_with_jobs(&abc0, &irs0, analyze_roots, jobs) {
         ShakeDecision::Skip(reason) => {
             let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
             stats.tree_shaking_roots = effective;

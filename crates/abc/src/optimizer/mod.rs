@@ -107,7 +107,9 @@ pub mod pool;
 pub mod pool_apply;
 pub mod pool_live;
 pub mod reach;
+pub(crate) mod reach_delta;
 pub(crate) mod reach_names;
+pub(crate) mod reach_par;
 pub(crate) mod reach_site;
 pub mod report;
 pub(crate) mod rewrite;
@@ -134,12 +136,13 @@ pub struct OptimizeConfig {
     /// Passes to run when enabled (default: all stage 3 passes).
     pub passes: PassSelection,
     /// Worker cap for parallel per-body work: the pipeline
-    /// (slice 17), per-body IR decode (slice 18) and
-    /// pool-cleanup per-body internals (slice 19); structured
-    /// decode, tree-shaking reachability, pool-cleanup
-    /// analysis and whole-file verify stay serial. `1`
-    /// (default) keeps the exact serial order/code path,
-    /// mirroring `MergeOptions::jobs`.
+    /// (slice 17), per-body IR decode (slice 18),
+    /// pool-cleanup per-body internals (slice 19) and
+    /// tree-shaking reachability (slice 20); structured
+    /// decode, hazard/bounds prelude, pool-cleanup analysis
+    /// and whole-file verify stay serial. `1` (default)
+    /// keeps the exact serial order/code path, mirroring
+    /// `MergeOptions::jobs`.
     pub jobs: usize,
 }
 

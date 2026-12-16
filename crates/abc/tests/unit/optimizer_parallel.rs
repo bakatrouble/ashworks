@@ -219,6 +219,103 @@ fn optimizer_pool_cleanup_parallel_applied_matches_serial() {
     assert_jobs_agree(&merged, selection, &unknown, "ALL+pool-cleanup applied");
 }
 
+/// Slice 20: Closed tree-shaking with document-class roots only
+/// removes the other classes; the parallel fixpoint must reach
+/// the identical plan/reports as serial at jobs=8.
+#[test]
+fn optimizer_reach_parallel_closed_root_only_matches_serial() {
+    let merged = merged_fixture();
+    let selection = PassSelection::ALL.with(OptimizePass::TreeShaking);
+    let roots = TreeShakeRoots::Closed(vec!["Par0".to_string()]);
+    let serial = cfg(selection, 1)
+        .optimize_reported_with_roots(&merged, &roots)
+        .expect("serial closed root-only");
+    assert!(
+        serial.1.classes_removed > 0,
+        "fixture must exercise removal: {:?}",
+        serial.1
+    );
+    assert_jobs_agree(
+        &merged,
+        selection,
+        &roots,
+        "ALL+tree-shaking Closed(root-only)",
+    );
+}
+
+/// Slice 20 error surface: a `Loader` reference trips the
+/// serial hazard prelude; the skip reason must match at jobs=8.
+#[test]
+fn optimizer_reach_parallel_hazard_surface_matches_serial() {
+    let src = "package { import flash.display.Loader; \
+               public class Hazard { \
+               public function load():void { var l:Loader = new Loader(); } \
+               }}";
+    let input = emit_dead(src);
+    let selection = PassSelection::ALL.with(OptimizePass::TreeShaking);
+    let roots = TreeShakeRoots::Closed(vec!["Hazard".to_string()]);
+    let serial = cfg(selection, 1)
+        .optimize_reported_with_roots(&input, &roots)
+        .expect("serial hazard");
+    let parallel = cfg(selection, 8)
+        .optimize_reported_with_roots(&input, &roots)
+        .expect("parallel hazard");
+    assert_eq!(serial, parallel, "hazard outcome differs jobs=1 vs 8");
+    assert!(
+        serial.1.skipped.iter().any(|s| matches!(
+            s,
+            abc::OptimizeSkip::PassSkipped { pass, reason }
+                if *pass == "tree-shaking"
+                    && *reason == abc::optimizer::reach::SKIP_LOADER
+        )),
+        "expected loader hazard skip: {:?}",
+        serial.1.skipped
+    );
+}
+
+/// Slice 20: a class with a non-trivial initializer is blocked
+/// (kept) even when unrooted; parallel per-candidate phase and
+/// fixpoint must agree with serial on the removal set.
+#[test]
+fn optimizer_reach_parallel_blocked_cinit_matches_serial() {
+    let srcs: Vec<String> = (0..4)
+        .map(|i| {
+            format!(
+                "package {{ public class Keep{i} {{ \
+                 public function f(x:int):int {{ if (x > 3) {{ return x * 2; }} return x + 1; }} \
+                 }} }}"
+            )
+        })
+        .chain(std::iter::once(
+            "package { public class Seeded { \
+             public static var seeded:int = seed(); \
+             private static function seed():int { return 42; } \
+             public function f(x:int):int { return x + seeded; } \
+             }}"
+            .to_string(),
+        ))
+        .collect();
+    let inputs: Vec<Vec<u8>> = srcs.iter().map(|s| emit_dead(s)).collect();
+    let refs: Vec<&[u8]> = inputs.iter().map(Vec::as_slice).collect();
+    let merged = merge_abcs(&refs, &MergeOptions::default()).expect("merge blocked fixture");
+    let selection = PassSelection::ALL.with(OptimizePass::TreeShaking);
+    let roots = TreeShakeRoots::Closed(vec!["Keep0".to_string()]);
+    let serial = cfg(selection, 1)
+        .optimize_reported_with_roots(&merged, &roots)
+        .expect("serial blocked-cinit");
+    assert_eq!(
+        serial.1.classes_removed, 3,
+        "Seeded (blocked cinit) and Keep0 (root) survive: {:?}",
+        serial.1
+    );
+    assert_jobs_agree(
+        &merged,
+        selection,
+        &roots,
+        "ALL+tree-shaking Closed(blocked-cinit)",
+    );
+}
+
 #[test]
 fn optimizer_pool_cleanup_parallel_error_surface_matches_serial() {
     let selection = PassSelection::ALL.with(OptimizePass::PoolCleanup);
