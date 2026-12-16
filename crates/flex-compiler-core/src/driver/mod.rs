@@ -1,5 +1,6 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
+mod batch2_parallel;
 mod bundles;
 mod cache_hook;
 mod generate_parallel;
@@ -15,14 +16,10 @@ use crate::{
     PreLink, Source, Stage, SubCompiler, SymbolTable, Workflow,
 };
 
-/// PreLink repetition cap (`count++ < 1000`, `CompilerAPI.java:1591`).
+/// Repetition caps (`CompilerAPI.java:1591`, `:1628`).
 pub const MAX_PRELINK_ROUNDS: usize = 1000;
-
-/// `getExtraSources` repetition cap (`while (++count < 1000)`,
-/// `CompilerAPI.java:1628`).
 pub const MAX_EXTRA_SOURCE_ROUNDS: usize = 1000;
 
-/// Ready-for-linker payload (`LinkerAPI.link` input after `PreLink`).
 #[derive(Debug)]
 pub struct LinkInput {
     pub units: Vec<CompilationUnit>,
@@ -34,14 +31,12 @@ impl LinkInput {
         self.units.len()
     }
 }
-/// The `CompilerAPI.compile` driver: owns scheduling (`batch1`/`batch2`),
-/// dispatch, `PreLink` looping, extra-source looping, and link handoff.
+/// The `CompilerAPI.compile` driver: scheduling, dispatch, link handoff.
 pub struct Driver<'a> {
     pub config: CompileConfig,
     pub compilers: Vec<&'a dyn SubCompiler>,
     pub benchmark: &'a mut dyn Benchmark,
-    /// `IPreCompileExtension` instances run before the first batch
-    /// (`CompilerAPI.java:1431-1437`).
+    /// `IPreCompileExtension` instances (`CompilerAPI.java:1431-1437`).
     pub extensions: Vec<&'a dyn PreCompileExtension>,
     pub errors: Vec<CompileError>,
     stop_requested: bool,
@@ -58,8 +53,7 @@ impl<'a> Driver<'a> {
         Self::with_extensions(config, compilers, benchmark, Vec::new())
     }
 
-    /// Registers pre-compile extensions that `CompilerAPI.compile` runs on
-    /// the compile inputs before the first batch.
+    /// Registers pre-compile extensions run before the first batch.
     #[must_use]
     pub fn with_extensions(
         config: CompileConfig,
@@ -84,13 +78,11 @@ impl<'a> Driver<'a> {
     }
 
     fn failed(&self) -> bool {
-        // `tooManyErrors()`: cumulative `errorCount() > max_errors`,
-        // checked between batch stages (`CompilerAPI.java:4851-4853`).
+        // `tooManyErrors()` (`CompilerAPI.java:4851-4853`).
         self.stop_requested || unit_setup::error_count(&self.errors) > self.config.max_errors
     }
 
-    /// First compiler whose `is_supported(mime)` holds — mirrors
-    /// `CompilerAPI.getCompiler` linear scan over the `WebTierAPI` array.
+    /// First compiler supporting `source`'s mime (`CompilerAPI.getCompiler`).
     #[must_use]
     pub fn compiler_for(&self, source: &Source) -> Option<&'a dyn SubCompiler> {
         self.compilers
@@ -122,9 +114,7 @@ impl<'a> Driver<'a> {
         let mut sources = roots;
         let mut units: Vec<CompilationUnit> = Vec::new();
 
-        // `CompilerAPI.java:1431-1437`: gather the pre-compile extensions
-        // and run each on the compile inputs before anything else. They
-        // may grow `sources` (the Java `List<Source> sources` argument).
+        // Pre-compile extensions first (`CompilerAPI.java:1431-1437`).
         {
             let mut inputs = PreCompileInputs {
                 sources: &mut sources,
@@ -144,13 +134,10 @@ impl<'a> Driver<'a> {
         self.batch(&mut sources, &mut units, symbols, pre_link)?;
         self.mark("batch");
 
-        // `getMessagingClasses` / `getIncludeClasses` / `getIncludeResources`:
-        // pull `--includes` and messaging-driven roots, then re-batch.
-        // (Spike: resolvers for those live in flex-config/flex-swc; no-op here.)
+        // Include/messaging roots are a spike no-op here.
         self.mark("getIncludeClasses");
 
-        // PreLink loop: `while (runPrelink && count++ < 1000)`
-        // (`CompilerAPI.java:1591`).
+        // PreLink loop (`CompilerAPI.java:1591`).
         let mut rounds = 0_usize;
         loop {
             let more = pre_link.run(&mut sources, &mut units);
@@ -170,9 +157,7 @@ impl<'a> Driver<'a> {
         }
         pre_link.post_run(&mut units);
 
-        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`): the
-        // port's per-unit pass adds no sources (see
-        // [`bundles::get_extra_sources`]), so this converges at once.
+        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`); converges at once.
         let mut extra_rounds = 0_usize;
         loop {
             extra_rounds += 1;
@@ -193,8 +178,7 @@ impl<'a> Driver<'a> {
         Ok(LinkInput { units })
     }
 
-    /// `batch`: `batch1` when `useFileSpec || conservative`, else `batch2`.
-    /// Spike: roots always behave file-spec-like, so the flag alone decides.
+    /// `batch1` when conservative, else `batch2`.
     fn batch(
         &mut self,
         sources: &mut [Source],
@@ -210,9 +194,7 @@ impl<'a> Driver<'a> {
         }
     }
 
-    /// `batch1` (`-conservative`): stage barriers — every source finishes
-    /// `preprocess` before any starts `parse1`, etc. New sources discovered
-    /// mid-pass restart the outer sweep.
+    /// `batch1` (`-conservative`): stage barriers over all sources.
     fn batch1(
         &mut self,
         sources: &[Source],
@@ -258,8 +240,7 @@ impl<'a> Driver<'a> {
         Ok(())
     }
 
-    /// `batch2` (default): dependency-driven (`nextSource` preference
-    /// passes, `maxBudget = 100`); targets run in forward order.
+    /// `batch2` (default): dependency-driven target waves.
     fn batch2(
         &mut self,
         sources: &[Source],
@@ -272,21 +253,39 @@ impl<'a> Driver<'a> {
             if targets.is_empty() {
                 break;
             }
-            for src_idx in targets {
+            let mut tpos = 0;
+            while tpos < targets.len() {
                 if self.failed() {
                     return Err(CompileError::TooManyErrors {
                         count: unit_setup::error_count(&self.errors),
                     });
                 }
-                let s = &sources[src_idx];
-                // Pair source→unit by name, as Java does via
-                // `s.getCompilationUnit()` (`CompilerAPI.java:634`): PreLink
-                // may evict units (`units.retain`), so list positions of the
-                // two collections can diverge.
+                let s = &sources[targets[tpos]];
                 let idx = unit_setup::unit_idx(units, &s.name);
                 let Some(next) = units[idx].workflow.next_pending() else {
+                    tpos += 1;
                     continue;
                 };
+                // Contiguous same-stage run (slice 7); Parse1 never groups.
+                let mut end = tpos + 1;
+                while end < targets.len() {
+                    let idx2 = unit_setup::unit_idx(units, &sources[targets[end]].name);
+                    if units[idx2].workflow.next_pending() == Some(next) {
+                        end += 1;
+                    } else {
+                        break;
+                    }
+                }
+                if self.config.jobs > 1 && end - tpos > 1 && next != Stage::Parse1 {
+                    let run: Vec<(usize, usize)> = targets[tpos..end]
+                        .iter()
+                        .map(|&si| (si, unit_setup::unit_idx(units, &sources[si].name)))
+                        .collect();
+                    if self.batch2_run(next, &run, sources, units, symbols, pre_link)? {
+                        tpos = end;
+                        continue;
+                    }
+                }
                 self.run_stage(next, s, units, idx, symbols, pre_link)?;
                 match next {
                     Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
@@ -297,6 +296,7 @@ impl<'a> Driver<'a> {
                     }
                     _ => {}
                 }
+                tpos += 1;
             }
         }
         self.mark_done(units);

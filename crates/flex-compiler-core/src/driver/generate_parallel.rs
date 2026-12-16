@@ -64,25 +64,44 @@ impl Driver<'_> {
         if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
             return self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
         }
+        if self.generate_split_sweep(&pending, sources, units, symbols, pre_link)? {
+            return Ok(());
+        }
+        self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link)
+    }
+
+    /// Record→replay→emit sweep over an explicit pending list
+    /// (batch1's whole Generate barrier, or one contiguous
+    /// batch2 Generate run — slice 7). `Ok(false)` = not
+    /// admitted / hook declined before any mutation: callers
+    /// fall back to the exact serial sweep.
+    pub(super) fn generate_split_sweep(
+        &mut self,
+        pending: &[(usize, usize)],
+        sources: &[Source],
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
+    ) -> Result<bool, CompileError> {
         if !pending.iter().all(|&(si, _)| {
             self.compiler_for(&sources[si])
                 .is_some_and(SubCompiler::supports_generate_batch)
         }) {
-            return self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
+            return Ok(false);
         }
         // Record phase (parallel, read-only snapshots). A hook
         // returning `None` here has mutated nothing, so the
         // exact serial sweep is still available.
-        let Some(mut prepareds) = self.generate_prepare_all(&pending, sources, units, symbols)
+        let Some(mut prepareds) = self.generate_prepare_all(pending, sources, units, symbols)
         else {
-            return self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
+            return Ok(false);
         };
         // Serial replay in source order (module audit).
         let mut state =
-            self.generate_replay(&pending, sources, units, symbols, pre_link, &mut prepareds);
+            self.generate_replay(pending, sources, units, symbols, pre_link, &mut prepareds);
         // Emit phase (parallel) over prepared, non-hit units.
         let mut emit_results =
-            self.generate_emit_all(&pending, sources, units, symbols, &mut state.ready);
+            self.generate_emit_all(pending, sources, units, symbols, &mut state.ready);
         // Apply loop in source order: workflow bits, benchmark
         // marks, cache stores, first-error handling.
         for (pos, &(si, idx)) in pending.iter().enumerate() {
@@ -113,7 +132,7 @@ impl Driver<'_> {
                 }
             }
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Record phase: prepare every pending unit grouped by

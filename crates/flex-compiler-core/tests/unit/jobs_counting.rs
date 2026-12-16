@@ -1,0 +1,120 @@
+//! Shared counting `AscAdapter` wrapper for the jobs_* tests:
+//! delegates every `SubCompiler` method to a real adapter and
+//! counts batch-hook invocations per hook.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use flex_compiler_core::{
+    AscAdapter, CompilationUnit, CompileError as CE, CompilerSlot, Source, SubCompiler, SymbolTable,
+};
+
+#[derive(Default)]
+pub(crate) struct Counters {
+    pub(crate) pre: AtomicUsize,
+    pub(crate) parse2: AtomicUsize,
+    pub(crate) analyze: AtomicUsize,
+    pub(crate) post: AtomicUsize,
+    pub(crate) prepare: AtomicUsize,
+}
+
+pub(crate) struct CountingAsc {
+    pub(crate) inner: AscAdapter,
+    pub(crate) counts: Arc<Counters>,
+}
+
+impl SubCompiler for CountingAsc {
+    fn name(&self) -> &str {
+        self.inner.name()
+    }
+    fn slot(&self) -> CompilerSlot {
+        self.inner.slot()
+    }
+    fn is_supported(&self, m: &str) -> bool {
+        self.inner.is_supported(m)
+    }
+    fn preprocess(&self, s: &Source) -> Result<(), CE> {
+        self.inner.preprocess(s)
+    }
+    fn preprocess_batch(&self, s: &[&Source], j: usize) -> Option<Vec<Result<(), CE>>> {
+        self.counts.pre.fetch_add(1, Ordering::SeqCst);
+        self.inner.preprocess_batch(s, j)
+    }
+    fn parse1(&self, s: &Source, u: &mut CompilationUnit, t: &mut SymbolTable) -> Result<(), CE> {
+        self.inner.parse1(s, u, t)
+    }
+    fn parse2(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
+        self.inner.parse2(s, u)
+    }
+    fn parse2_batch(
+        &self,
+        i: &mut [(&Source, &mut CompilationUnit)],
+        j: usize,
+    ) -> Option<Vec<Result<(), CE>>> {
+        self.counts.parse2.fetch_add(1, Ordering::SeqCst);
+        self.inner.parse2_batch(i, j)
+    }
+    fn analyze(
+        &self,
+        s: &Source,
+        p: u8,
+        u: &mut CompilationUnit,
+        t: &mut SymbolTable,
+    ) -> Result<(), CE> {
+        self.inner.analyze(s, p, u, t)
+    }
+    fn analyze_batch(
+        &self,
+        i: &mut [(&Source, &mut CompilationUnit)],
+        p: u8,
+        t: &SymbolTable,
+        j: usize,
+    ) -> Option<Vec<Result<(), CE>>> {
+        self.counts.analyze.fetch_add(1, Ordering::SeqCst);
+        self.inner.analyze_batch(i, p, t, j)
+    }
+    fn postprocess_batch(
+        &self,
+        i: &mut [(&Source, &mut CompilationUnit)],
+        j: usize,
+    ) -> Option<Vec<Result<(), CE>>> {
+        self.counts.post.fetch_add(1, Ordering::SeqCst);
+        self.inner.postprocess_batch(i, j)
+    }
+    fn supports_generate_batch(&self) -> bool {
+        self.inner.supports_generate_batch()
+    }
+    fn generate_prepare_batch(
+        &self,
+        i: &[(&Source, &CompilationUnit)],
+        t: &SymbolTable,
+        j: usize,
+    ) -> Option<Vec<Result<flex_compiler_core::adapters::asc_lower::PreparedGenerate, CE>>> {
+        self.counts.prepare.fetch_add(1, Ordering::SeqCst);
+        self.inner.generate_prepare_batch(i, t, j)
+    }
+    fn generate_emit_batch(
+        &self,
+        i: &mut [(&Source, &mut CompilationUnit)],
+        p: &mut [Option<flex_compiler_core::adapters::asc_lower::PreparedGenerate>],
+        t: &SymbolTable,
+        j: usize,
+    ) -> Option<Vec<Result<(), CE>>> {
+        self.inner.generate_emit_batch(i, p, t, j)
+    }
+    fn generate_emit(
+        &self,
+        s: &Source,
+        u: &mut CompilationUnit,
+        p: flex_compiler_core::adapters::asc_lower::PreparedGenerate,
+        t: &SymbolTable,
+    ) -> Result<(), CE> {
+        self.inner.generate_emit(s, u, p, t)
+    }
+    fn generate(&self, s: &Source, u: &mut CompilationUnit, t: &mut SymbolTable) -> Result<(), CE> {
+        self.inner.generate(s, u, t)
+    }
+    fn postprocess(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
+        self.inner.postprocess(s, u)
+    }
+}

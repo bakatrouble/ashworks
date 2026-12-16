@@ -4,13 +4,14 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 
 use flex_compiler_core::{
-    AscAdapter, CompilationUnit, CompileConfig, CompileError as CE, CompilerSlot, CssAdapter,
-    Driver, MxmlAdapter, NoPreLink, PreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter,
-    SymbolTable, mime,
+    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
+    PreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
 };
+
+use super::jobs_counting::{Counters, CountingAsc};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
@@ -186,97 +187,26 @@ fn batch1_generate_first_interface_replay_identical() {
     assert_same_outcome(&serial, &parallel);
 }
 
-/// Counting wrapper: delegates to a real AscAdapter but records
-/// `generate_batch` calls, proving the driver admission +
-/// parallel path actually fires at jobs=4 (and never at jobs=1).
-pub(crate) struct CountingAsc {
-    pub(crate) inner: AscAdapter,
-    pub(crate) calls: Arc<AtomicUsize>,
-}
-
-impl SubCompiler for CountingAsc {
-    fn name(&self) -> &str {
-        self.inner.name()
-    }
-    fn slot(&self) -> CompilerSlot {
-        self.inner.slot()
-    }
-    fn is_supported(&self, m: &str) -> bool {
-        self.inner.is_supported(m)
-    }
-    fn preprocess(&self, s: &Source) -> Result<(), CE> {
-        self.inner.preprocess(s)
-    }
-    fn parse1(&self, s: &Source, u: &mut CompilationUnit, t: &mut SymbolTable) -> Result<(), CE> {
-        self.inner.parse1(s, u, t)
-    }
-    fn parse2(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
-        self.inner.parse2(s, u)
-    }
-    fn analyze(
-        &self,
-        s: &Source,
-        p: u8,
-        u: &mut CompilationUnit,
-        t: &mut SymbolTable,
-    ) -> Result<(), CE> {
-        self.inner.analyze(s, p, u, t)
-    }
-    fn supports_generate_batch(&self) -> bool {
-        self.inner.supports_generate_batch()
-    }
-    fn generate_prepare_batch(
-        &self,
-        items: &[(&Source, &CompilationUnit)],
-        symbols: &SymbolTable,
-        jobs: usize,
-    ) -> Option<Vec<Result<flex_compiler_core::adapters::asc_lower::PreparedGenerate, CE>>> {
-        self.calls.fetch_add(1, Ordering::SeqCst);
-        self.inner.generate_prepare_batch(items, symbols, jobs)
-    }
-    fn generate_emit_batch(
-        &self,
-        items: &mut [(&Source, &mut CompilationUnit)],
-        prepared: &mut [Option<flex_compiler_core::adapters::asc_lower::PreparedGenerate>],
-        symbols: &SymbolTable,
-        jobs: usize,
-    ) -> Option<Vec<Result<(), CE>>> {
-        self.inner
-            .generate_emit_batch(items, prepared, symbols, jobs)
-    }
-    fn generate_emit(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-        prepared: flex_compiler_core::adapters::asc_lower::PreparedGenerate,
-        symbols: &SymbolTable,
-    ) -> Result<(), CE> {
-        self.inner.generate_emit(source, unit, prepared, symbols)
-    }
-    fn generate(&self, s: &Source, u: &mut CompilationUnit, t: &mut SymbolTable) -> Result<(), CE> {
-        self.inner.generate(s, u, t)
-    }
-    fn postprocess(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
-        self.inner.postprocess(s, u)
-    }
-}
-
 #[test]
 fn batch1_generate_parallel_path_taken_and_identical() {
     let specs = iface_specs();
-    let calls = Arc::new(AtomicUsize::new(0));
+    let counts = Arc::new(Counters::default());
     let counting = CountingAsc {
         inner: AscAdapter::new().with_strict(false),
-        calls: Arc::clone(&calls),
+        counts: Arc::clone(&counts),
     };
     let mut pre = NoPreLink;
     let serial = compile_with(1, true, &specs, &counting, &mut pre);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_eq!(calls.load(Ordering::SeqCst), 0, "jobs=1 must stay serial");
+    assert_eq!(
+        counts.prepare.load(Ordering::SeqCst),
+        0,
+        "jobs=1 must stay serial"
+    );
     let parallel = compile_with(4, true, &specs, &counting, &mut pre);
     assert_same_outcome(&serial, &parallel);
     assert!(
-        calls.load(Ordering::SeqCst) >= 1,
+        counts.prepare.load(Ordering::SeqCst) >= 1,
         "jobs=4 must take the admitted generate_batch path"
     );
 }

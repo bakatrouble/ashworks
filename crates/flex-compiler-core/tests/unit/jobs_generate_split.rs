@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use flex_compiler_core::{
     AscAdapter, CacheStats, CompilationUnit, CompileConfig, CssAdapter, DependencyPreLink, Driver,
@@ -14,7 +14,7 @@ use flex_compiler_core::{
     SwcLibpath, SymbolTable, mime,
 };
 
-use super::jobs_generate::CountingAsc;
+use super::jobs_counting::{Counters, CountingAsc};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
@@ -314,10 +314,10 @@ fn stub_symbols() -> SymbolTable {
 /// the split, so the whole sweep stays serial (counter stays 0).
 #[test]
 fn mixed_sweep_falls_back_serial() {
-    let run = |jobs: usize, calls: &Arc<AtomicUsize>| -> Outcome {
+    let run = |jobs: usize, counts: &Arc<Counters>| -> Outcome {
         let counting = CountingAsc {
             inner: AscAdapter::new().with_strict(false),
-            calls: Arc::clone(calls),
+            counts: Arc::clone(counts),
         };
         let (mxml, css, swc) = (MxmlAdapter::new(), CssAdapter::new(), SwcAdapter::new());
         let config = CompileConfig {
@@ -354,12 +354,12 @@ fn mixed_sweep_falls_back_serial() {
         };
         finish(compiled, errors, stats, &symbols, bench.marks.clone())
     };
-    let calls = Arc::new(AtomicUsize::new(0));
-    let serial = run(1, &calls);
-    let parallel = run(4, &calls);
+    let counts = Arc::new(Counters::default());
+    let serial = run(1, &counts);
+    let parallel = run(4, &counts);
     assert_same_outcome(&serial, &parallel);
     assert_eq!(
-        calls.load(Ordering::SeqCst),
+        counts.prepare.load(Ordering::SeqCst),
         0,
         "mixed sweep must never reach generate_prepare_batch"
     );
