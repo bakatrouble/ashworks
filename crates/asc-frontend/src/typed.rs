@@ -193,8 +193,7 @@ impl NamespaceView {
 )]
 pub struct MemberDetail {
     pub name: String,
-    /// Namespaces this trait is defined under (ABC traits carry one;
-    /// interface-alias traits are synthesized by the checker, not here).
+    /// Namespaces (ABC: one; interface-alias traits synthesized by the checker).
     pub namespaces: Vec<NamespaceView>,
     pub has_get: bool,
     pub has_set: bool,
@@ -204,14 +203,16 @@ pub struct MemberDetail {
     pub is_const: bool,
     /// `final` trait (slot final flag, `FlowAnalyzer.java:3795`).
     pub is_final: bool,
-    /// Data slot (`var`/`const` trait) rather than a method or
-    /// accessor: a getter+setter pair shares the get+set shape of a
-    /// slot, so kind checks key on this (`FlowAnalyzer.java:3787`).
+    /// Data slot (`var`/`const` trait) rather than a method or accessor:
+    /// a getter+setter pair shares the get+set shape of a slot, so kind
+    /// checks key on this (`FlowAnalyzer.java:3787`).
     pub is_data: bool,
-    /// Declared parameter types (printed form; `*` untyped/rest).
+    /// Declared parameter types (printed form; `*` untyped/rest); empty for fields/getters.
     pub param_types: Vec<String>,
     /// Declared value/return type (printed form); `None` unrecorded.
     pub value_type: Option<String>,
+    /// Const trait initialized with literal `null` (`:935-967` gate).
+    pub init_null: bool,
 }
 
 /// One class/interface entry visible across units: the shape member checks

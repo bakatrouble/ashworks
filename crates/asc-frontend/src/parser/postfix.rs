@@ -307,7 +307,7 @@ impl Parser {
                         });
                     };
                     let s = e.span;
-                    if let Some(lit) = define_literal(&value) {
+                    if let Some(lit) = super::define_parse::define_literal(&value) {
                         self.bump();
                         e = self.spanned(s, lit);
                         return Ok((e, true));
@@ -351,48 +351,5 @@ impl Parser {
     }
 }
 
-/// Literal node for a `-define` value text (the reference inlines its
-/// generated `config namespace` consts): single-quoted text becomes a
-/// string of the inner text verbatim, double-quoted text a string of
-/// the unescaped inner text, and unquoted `true`/`false`/`null`/numbers
-/// the typed literals (all verified against `-optimize=false` output).
-/// `None` for non-literal text (bare identifiers etc.).
-fn define_literal(value: &str) -> Option<ExprKind> {
-    let t = value.trim();
-    if t.len() >= 2 && t.starts_with('\'') && t.ends_with('\'') {
-        return Some(ExprKind::Str(t[1..t.len() - 1].to_string()));
-    }
-    if t.len() >= 2 && t.starts_with('"') && t.ends_with('"') {
-        return Some(ExprKind::Str(unescape_define_string(&t[1..t.len() - 1])));
-    }
-    match t {
-        "true" => Some(ExprKind::Bool(true)),
-        "false" => Some(ExprKind::Bool(false)),
-        "null" => Some(ExprKind::Null),
-        _ if t.parse::<i64>().is_ok() || t.parse::<u64>().is_ok() || t.parse::<f64>().is_ok() => {
-            Some(ExprKind::Number(t.to_string()))
-        }
-        _ => None,
-    }
-}
-
-/// Backslash escapes in a double-quoted define value (the common set;
-/// unknown escapes keep the escaped character).
-fn unescape_define_string(inner: &str) -> String {
-    let mut out = String::with_capacity(inner.len());
-    let mut chars = inner.chars();
-    while let Some(c) = chars.next() {
-        if c == '\\' {
-            match chars.next() {
-                Some('n') => out.push('\n'),
-                Some('r') => out.push('\r'),
-                Some('t') => out.push('\t'),
-                Some(other) => out.push(other),
-                None => out.push('\\'),
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
+// `define_literal` lives in `define_parse.rs` (shared with the
+// Chumsky grammar's splicing).

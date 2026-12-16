@@ -8,7 +8,7 @@ use flex_config::CliOverrides;
 impl MxmlcArgs {
     pub(crate) fn cli_overrides(&self) -> CliOverrides {
         CliOverrides {
-            target_player: self.output.target_player.clone(),
+            target_player: self.target_player.target_player.clone(),
             swf_version: self.output_extras.swf_version.clone(),
             output: self.output.output.clone(),
             debug: self.compiler.debug_value(),

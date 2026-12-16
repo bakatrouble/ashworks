@@ -10,6 +10,7 @@
 
 mod api;
 mod chumsky_default;
+mod chumsky_defines;
 mod chumsky_members;
 mod chumsky_spike;
 mod chumsky_spike_more;
@@ -44,6 +45,7 @@ mod semantics_deps;
 mod semantics_deps_dotted;
 mod semantics_dotted_scope;
 mod semantics_dup;
+mod semantics_function_assign;
 mod semantics_inherit;
 mod semantics_lookup;
 mod semantics_member_load;
@@ -51,6 +53,7 @@ mod semantics_outside_pkg;
 mod semantics_override;
 mod semantics_override_validate;
 mod semantics_resolve;
+mod semantics_super_context;
 mod semantics_super_protected;
 mod semantics_this;
 mod semantics_undef;

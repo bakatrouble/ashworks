@@ -20,7 +20,10 @@ path = "tests/unit/main.rs"
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
 clap_complete = "4"
+flex-config = { workspace = true }
+flex-config-derive = { workspace = true }
 mxmlc-cli = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 mxmlc-cli = { workspace = true }
