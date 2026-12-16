@@ -175,8 +175,9 @@ fn tlf_text_parses_as_preserved_unknown() {
    <DOMFrame index="0"><elements>
     <DOMTLFText width="80" height="20">
      <tlfFonts/>
-     <markup><tlfTextObject><TextFlow xmlns="http://ns.adobe.com/textLayout/2008">
-      <p><span>Hi</span></p>
+     <markup><tlfTextObject type="Point" editPolicy="readOnly">
+     <TextFlow xmlns="http://ns.adobe.com/textLayout/2008">
+      <p textAlign="justify"><span fontFamily="_sans" fontSize="12">Hi</span></p>
      </TextFlow></tlfTextObject></markup>
     </DOMTLFText>
    </elements></DOMFrame></frames></DOMLayer>

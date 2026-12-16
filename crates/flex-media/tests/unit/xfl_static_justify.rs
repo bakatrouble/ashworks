@@ -178,3 +178,32 @@ fn static_tlf_text_element_gates() {
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
+
+#[test]
+fn static_text_align_last_start_matches_default() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // textAlignLast="start" is the landed default (TLF
+    // START): accepted, paragraph-last line stays left
+    // while line 1 justifies over its internal spaces.
+    let mut element = text_element(false, "A B C\nD E", "_sans", 40.0, 20.0);
+    let run = &mut element.text.as_mut().unwrap().runs[0];
+    run.alignment = Some("justify".to_string());
+    run.raw_attrs
+        .insert("textAlignLast".to_string(), "start".to_string());
+    let symbol = symbol_with_text("StaticAlignLastStart", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    assert_eq!(text.records.len(), 2);
+    let filled: i32 = text.records[0].glyphs.iter().map(|g| g.advance).sum();
+    assert_eq!(filled, 800, "line 1 justified to the box");
+    assert_eq!(
+        text.records[1].glyphs[1].advance,
+        font_glyph_advance(&lowerer, ' '),
+        "paragraph-last line left-aligned"
+    );
+}
