@@ -79,15 +79,27 @@ pub fn error_block_colon_at(path: &str, src: &str, line: u32, col: u32, body: &s
 /// the shape the reference uses for `<fx:Script>` diagnostics.
 #[must_use]
 pub fn error_block_mxml(path: &str, src: &str, offset: usize, body: &str) -> String {
+    let body = body.strip_prefix('\u{1}').unwrap_or(body);
+    if offset == 0 {
+        // Positionless synthetic node (omitted-`trace` empty
+        // statement): the reference's generated-code line map
+        // renders it at line -1 with the file's first line
+        // (probed).
+        let excerpt = src.lines().next().unwrap_or_default();
+        return format!("{path}(-1):  Error: {body}\n\n{excerpt}");
+    }
     let offset = offset.min(src.len());
     let (line, _col, excerpt) = locate(src, offset);
-    let body = body.strip_prefix('\u{1}').unwrap_or(body);
     format!("{path}({line}):  Error: {body}\n\n{excerpt}")
 }
 
 /// Line-only lint warning block for `<fx:Script>` diagnostics.
 #[must_use]
 pub fn warning_block_mxml(path: &str, src: &str, offset: usize, body: &str) -> String {
+    if offset == 0 {
+        let excerpt = src.lines().next().unwrap_or_default();
+        return format!("{path}(-1): Warning: {body}\n\n{excerpt}");
+    }
     let offset = offset.min(src.len());
     let (line, _col, excerpt) = locate(src, offset);
     format!("{path}({line}): Warning: {body}\n\n{excerpt}")

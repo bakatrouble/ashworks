@@ -8,9 +8,18 @@
 //! - Field initializers report each failure twice; bodies once.
 //! - Parameter defaults additionally report
 //!   `Parameter initializer unknown or is not a compile-time
-//!   constant.` for every non-constant `new`/cast/call/identifier
-//!   (even when it resolves — probed), except calls to known
-//!   user functions.
+//!   constant.` once per parameter (even when it resolves —
+//!   probed), except calls to known user functions. The
+//!   reference reports it at the initializer node's position
+//!   (`ConstantEvaluator.java:3230`, `node.init.pos()`), where
+//!   ASC node positions derive from the left operand (binary,
+//!   conditional), the selector (member), the callee (call/new)
+//!   or the token after the operand (unary); a bare `trace()`
+//!   call parses to a positionless empty statement under the
+//!   default `omitTrace` (`NodeFactory.java:274-283`,
+//!   `SymbolTable.java:230`), so trace-rooted initializers
+//!   report at file offset 0 (`(1): col: 1`). See
+//!   `collect_param_default`.
 //! - Casts (`as`/`is`/`instanceof`) report
 //!   `Access of undefined property …`, not type-not-found.
 
