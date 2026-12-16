@@ -18,7 +18,7 @@
     reason = "cumulative sample targets are range-checked (u16/i16) before casting; counts derive from in-memory payloads"
 )]
 
-use crate::xfl_sound::guide_layer_has_sound;
+use crate::xfl_sound::{guide_layer_has_sound, mark44_to_sample};
 use crate::xfl_sprite::Lowerer;
 use flex_xfl::{Frame, Layer};
 use std::collections::HashMap;
@@ -27,22 +27,26 @@ struct StreamSpan {
     start: usize,
     end: usize,
     name: String,
+    in44: Option<f64>,
+    out44: Option<f64>,
 }
 
-/// Authored stream attrs beyond sync/name gate: loops, trim
-/// points, effects, and envelope points have no stream form
-/// in this slice.
+/// Authored stream attrs beyond sync/name/trim points gate:
+/// loops (no in-tree evidence Flash repeats stream data),
+/// effects, and envelope points (stream blocks carry no
+/// envelope; gain-baking is not evidenced) have no stream form.
 fn stream_frame_gated(frame: &Frame) -> bool {
     !frame.sound_envelope.is_empty()
-        || [
-            "soundLoopMode",
-            "soundLoop",
-            "inPoint44",
-            "outPoint44",
-            "soundEffect",
-        ]
-        .iter()
-        .any(|attr| frame.raw_attrs.contains_key(*attr))
+        || ["soundLoopMode", "soundLoop", "soundEffect"]
+            .iter()
+            .any(|attr| frame.raw_attrs.contains_key(*attr))
+}
+
+fn parse_mark(frame: &Frame, attr: &str) -> Option<f64> {
+    frame
+        .raw_attrs
+        .get(attr)
+        .map(|raw| raw.trim().parse::<f64>().unwrap_or(f64::NAN))
 }
 
 fn collect_spans(layers: &[&Layer]) -> Option<Vec<StreamSpan>> {
@@ -63,6 +67,8 @@ fn collect_spans(layers: &[&Layer]) -> Option<Vec<StreamSpan>> {
                 start: frame.index,
                 end: frame.index.saturating_add(frame.duration as usize),
                 name,
+                in44: parse_mark(frame, "inPoint44"),
+                out44: parse_mark(frame, "outPoint44"),
             });
         }
     }
@@ -126,14 +132,37 @@ impl<'a> Lowerer<'a> {
                 num_samples_per_block: per_block,
                 latency_seek: 0,
             };
+            // Trim marks (44.1 kHz units) convert at the sound's
+            // rate; inverted/empty ranges gate loudly.
+            let in_s = match span.in44 {
+                None => 0i64,
+                Some(v) => i64::from(mark44_to_sample(v, rate_hz)?),
+            };
+            let out_s = match span.out44 {
+                None => None,
+                Some(v) => Some(i64::from(mark44_to_sample(v, rate_hz)?)),
+            };
+            if let Some(o) = out_s
+                && in_s >= o
+            {
+                return None;
+            }
             by_frame
                 .entry(span.start)
                 .or_default()
                 .push(swf::Tag::SoundStreamHead2(head));
             if is_mp3 {
-                slice_mp3(span, &payload, rate_hz, ideal, &mut by_frame)?;
+                slice_mp3(span, &payload, rate_hz, ideal, in_s, out_s, &mut by_frame)?;
             } else {
-                slice_pcm(span, &payload, is16, stereo, ideal, &mut by_frame);
+                let frame_bytes = (usize::from(is16) + 1) * (usize::from(stereo) + 1);
+                let total = (payload.len() / frame_bytes) as i64;
+                let end_s = out_s.unwrap_or(total).min(total);
+                if in_s >= end_s {
+                    return None;
+                }
+                let lo = (in_s as usize) * frame_bytes;
+                let hi = (end_s as usize) * frame_bytes;
+                slice_pcm(span, &payload[lo..hi], is16, stereo, ideal, &mut by_frame);
             }
         }
         Some(by_frame)
@@ -178,6 +207,8 @@ fn slice_mp3<'a>(
     payload: &[u8],
     rate_hz: u32,
     ideal: f64,
+    in_s: i64,
+    out_s: Option<i64>,
     by_frame: &mut HashMap<usize, Vec<swf::Tag<'a>>>,
 ) -> Option<()> {
     // Payload from build_sound MP3 path: [0,0] skip prefix
@@ -193,20 +224,37 @@ fn slice_mp3<'a>(
     {
         return None;
     }
+    // Trim at MP3 frame granularity: keep whole frames whose
+    // start lies in [in_s, out_s). Deviation from the authored
+    // marks is under one MP3 frame (SeekSamples refinement is
+    // not modeled); empty trims gate.
+    let end_limit = out_s.unwrap_or(i64::MAX);
+    let mut acc: i64 = 0;
+    let mut included: Vec<usize> = Vec::new();
+    for (i, frame) in frames.iter().enumerate() {
+        if acc >= in_s && acc < end_limit {
+            included.push(i);
+        }
+        acc += frame.samples as i64;
+    }
+    if included.is_empty() {
+        return None;
+    }
     let mut cursor = 0usize;
     let mut written: i64 = 0;
     let mut prev_ideal_end: i64 = 0;
     for k in 0..(span.end - span.start) {
-        if cursor >= frames.len() {
+        if cursor >= included.len() {
             break;
         }
         let ideal_end = ideal_target(k, ideal);
         let mut count = 0usize;
         let mut count_samples: i64 = 0;
-        while cursor + count < frames.len()
-            && written + count_samples + frames[cursor + count].samples as i64 <= ideal_end
+        while cursor + count < included.len()
+            && written + count_samples + frames[included[cursor + count]].samples as i64
+                <= ideal_end
         {
-            count_samples += frames[cursor + count].samples as i64;
+            count_samples += frames[included[cursor + count]].samples as i64;
             count += 1;
         }
         let seek: i16 = if k == 0 {
@@ -218,8 +266,8 @@ fn slice_mp3<'a>(
         let mut block = Vec::new();
         block.extend_from_slice(&sample_count.to_le_bytes());
         block.extend_from_slice(&seek.to_le_bytes());
-        for frame in &frames[cursor..cursor + count] {
-            block.extend_from_slice(frame.data);
+        for &fi in &included[cursor..cursor + count] {
+            block.extend_from_slice(frames[fi].data);
         }
         let data: &'a [u8] = Box::leak(block.into_boxed_slice());
         by_frame
