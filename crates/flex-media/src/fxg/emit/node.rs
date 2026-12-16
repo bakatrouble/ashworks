@@ -183,6 +183,14 @@ fn emit_group(
     grid: Option<super::FxgScalingGrid>,
     in_definition: bool,
 ) -> Result<(), String> {
+    // Java DOM parse throws here (`GroupNode.java:160-163`); the
+    // compile path rejects first in the SAX validator. The direct
+    // emit API mirrors the abort instead of carrying both.
+    if node.attr("rotation").is_some() && super::scaling_grid_of(node).is_some() {
+        return Err(
+            "A Group that defines scale grid cannot specify rotation attribute.".to_string(),
+        );
+    }
     if super::mask::mask_child(node).is_some() {
         return super::mask::emit_masked_group(
             node,
