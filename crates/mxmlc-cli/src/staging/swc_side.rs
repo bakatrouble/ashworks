@@ -20,7 +20,7 @@ use crate::staging::swc_inputs;
 
 /// Effective target-player version (CLI wins, else the resolved config).
 fn player_version<'a>(args: &'a MxmlcArgs, config: &'a FlexConfig) -> &'a str {
-    args.output
+    args.target_player
         .target_player
         .as_deref()
         .unwrap_or(&config.target_player.value)
