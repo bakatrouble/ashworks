@@ -41,6 +41,8 @@ pub use xfl_publish::{
     PublishHeaderOptions, publish_as3_strict, publish_header_options, publish_omit_trace,
 };
 pub(crate) mod xfl_font_embed;
+#[path = "xfl_font_ranges.generated.rs"]
+pub(crate) mod xfl_font_ranges;
 pub(crate) mod xfl_motion_object;
 pub mod xfl_registration;
 pub(crate) mod xfl_scripts;

@@ -2,19 +2,22 @@
 //! `DOMFontItem` (by name, or by stripped name for FFDec's
 //! `*` import marker) publishes an embedded `DefineFont2`
 //! for the authored subset — `embedRanges` 1-based indices
-//! into the FFDec `character_ranges.txt` table plus the
-//! literal `embeddedCharacters` — resolved from the item's
-//! `font` family. Unsupported indices (the point-list
-//! tables 7/8/9/11/12/13 and the 9999 sentinel), malformed
-//! indices, an empty subset, a missing family, and glyphs
-//! the resolved family lacks gate before emission.
+//! into the FFDec `character_ranges.txt` table (9999 =
+//! all ranges) plus the literal `embeddedCharacters` —
+//! resolved from the item's `font` family. Range glyphs
+//! intersect the family (tables contain points no font
+//! carries, e.g. U+0000); range sets with zero coverage,
+//! `embeddedCharacters` the family lacks, malformed
+//! indices, an empty subset, and a missing family gate
+//! before emission.
 
 use crate::xfl_sprite::Lowerer;
 use std::collections::BTreeSet;
 
-/// Spans for one supported `embedRanges` index (FFDec
-/// `character_ranges.txt`, indices 1-based). The point-list
-/// tables (7, 8, 9, 11, 12, 13) and 9999 are unsupported.
+/// Spans for one `embedRanges` index 1..=25 (FFDec
+/// `character_ranges.txt`, indices 1-based; the point-list
+/// tables are generated in `xfl_font_ranges`). The 9999
+/// all-ranges sentinel expands in `authored_embed_charset`.
 fn embed_spans(index: u32) -> Option<Vec<(u32, u32)>> {
     const TAIL: [(u32, u32); 3] = [(0x2000, 0x206F), (0x20A0, 0x20CF), (0x2100, 0x2183)];
     let with_tail = |head: &[(u32, u32)]| -> Vec<(u32, u32)> {
@@ -42,6 +45,9 @@ fn embed_spans(index: u32) -> Option<Vec<(u32, u32)>> {
             (0x30A0, 0x30FF),
             (0xFF61, 0xFF9F),
         ],
+        7 => crate::xfl_font_ranges::RANGE_7.to_vec(),
+        8 => crate::xfl_font_ranges::RANGE_8.to_vec(),
+        9 => crate::xfl_font_ranges::RANGE_9.to_vec(),
         10 => vec![
             (0x20, 0x7E),
             (0x1100, 0x11F9),
@@ -64,6 +70,9 @@ fn embed_spans(index: u32) -> Option<Vec<(u32, u32)>> {
             (0x2026, 0x2026),
             (0xFFE5, 0xFFE5),
         ],
+        11 => crate::xfl_font_ranges::RANGE_11.to_vec(),
+        12 => crate::xfl_font_ranges::RANGE_12.to_vec(),
+        13 => crate::xfl_font_ranges::RANGE_13.to_vec(),
         15 => vec![(0x0E01, 0x0E5B)],
         16 => vec![(0x0900, 0x097F)],
         17 => with_tail(&[(0x20, 0x20), (0xA1, 0xFF)]),
@@ -79,13 +88,21 @@ fn embed_spans(index: u32) -> Option<Vec<(u32, u32)>> {
     })
 }
 
-/// Authored embed subset for one library font, sorted:
-/// `embedRanges` expansion ∪ `embeddedCharacters`.
-/// `None` gates malformed/unsupported indices and the
-/// empty subset (no evidenced default).
-fn authored_embed_charset(item: &flex_xfl::FontItem) -> Option<Vec<char>> {
+/// Authored embed subset for one library font as sorted
+/// (range-derived, `embeddedCharacters`) sets. `9999`
+/// expands to every index 1..=25. `None` gates malformed
+/// indices and the empty subset (no evidenced default).
+fn authored_embed_charset(item: &flex_xfl::FontItem) -> Option<(BTreeSet<char>, BTreeSet<char>)> {
     let ranges = item.raw_attrs.get("embedRanges").map_or("", String::as_str);
-    let mut set: BTreeSet<char> = BTreeSet::new();
+    let mut range_set: BTreeSet<char> = BTreeSet::new();
+    let add_spans = |index: u32, range_set: &mut BTreeSet<char>| -> Option<()> {
+        for (lo, hi) in embed_spans(index)? {
+            for cp in lo..=hi {
+                range_set.insert(char::from_u32(cp)?);
+            }
+        }
+        Some(())
+    };
     if !ranges.is_empty() {
         for token in ranges.split('|') {
             let token = token.trim();
@@ -93,17 +110,20 @@ fn authored_embed_charset(item: &flex_xfl::FontItem) -> Option<Vec<char>> {
                 return None;
             }
             let index: u32 = token.parse().ok()?;
-            for (lo, hi) in embed_spans(index)? {
-                for cp in lo..=hi {
-                    set.insert(char::from_u32(cp)?);
+            if index == 9999 {
+                for idx in 1..=25 {
+                    add_spans(idx, &mut range_set)?;
                 }
+            } else {
+                add_spans(index, &mut range_set)?;
             }
         }
     }
-    if let Some(extra) = item.raw_attrs.get("embeddedCharacters") {
-        set.extend(extra.chars());
-    }
-    (!set.is_empty()).then(|| set.into_iter().collect())
+    let extra_set: BTreeSet<char> = item
+        .raw_attrs
+        .get("embeddedCharacters")
+        .map_or_else(BTreeSet::new, |extra| extra.chars().collect());
+    (!range_set.is_empty() || !extra_set.is_empty()).then_some((range_set, extra_set))
 }
 
 impl<'a> Lowerer<'a> {
@@ -123,7 +143,10 @@ impl<'a> Lowerer<'a> {
         if let Some(id) = self.font_ids.get(&key) {
             return Some(*id);
         }
-        let charset = authored_embed_charset(item)?;
+        let (range_set, extra_set) = authored_embed_charset(item)?;
+        let mut charset_set = range_set.clone();
+        charset_set.extend(&extra_set);
+        let charset: Vec<char> = charset_set.into_iter().collect();
         let family = item.raw_attrs.get("font")?.trim();
         if family.is_empty() {
             return None;
@@ -132,7 +155,15 @@ impl<'a> Lowerer<'a> {
         let transcode =
             crate::font::transcode_font(&bytes, &crate::font::FontOptions::default(), &charset)
                 .ok()?;
-        if !transcode.set.missing.is_empty() {
+        // Range glyphs intersect the family (the tables
+        // contain points no font carries); a range set with
+        // zero coverage, or any authored embeddedCharacter
+        // the family lacks, gates before emission.
+        if transcode.set.missing.iter().any(|c| extra_set.contains(c)) {
+            return None;
+        }
+        let found: BTreeSet<char> = transcode.set.glyphs.iter().map(|g| g.character).collect();
+        if !range_set.is_empty() && found.is_disjoint(&range_set) {
             return None;
         }
         let id = self.alloc()?;

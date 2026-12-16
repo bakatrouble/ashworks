@@ -231,21 +231,21 @@ fn library_font_face_dynamic_gates_document() {
     );
 }
 
-fn sans_family() -> Option<String> {
+pub(super) fn sans_family() -> Option<String> {
     ["DejaVu Sans", "Liberation Sans", "Arial", "Noto Sans"]
         .iter()
         .find(|f| flex_media::find_system_font(f, false, false).is_some())
         .map(|f| (*f).to_string())
 }
 
-fn attrs(pairs: &[(&str, &str)]) -> std::collections::BTreeMap<String, String> {
+pub(super) fn attrs(pairs: &[(&str, &str)]) -> std::collections::BTreeMap<String, String> {
     pairs
         .iter()
         .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
         .collect()
 }
 
-fn library_doc(
+pub(super) fn library_doc(
     face: &str,
     initial: &str,
     font_attrs: std::collections::BTreeMap<String, String>,
@@ -361,17 +361,14 @@ fn starred_library_face_resolves_by_stripped_name() {
 
 #[test]
 fn library_font_dynamic_gates_unevidenced_subsets() {
-    // Unsupported range indices (point-list tables and the
-    // 9999 sentinel), malformed indices, an empty authored
-    // subset, and glyphs the resolved family lacks all gate
-    // before any tag is emitted.
+    // Malformed indices, an empty authored subset, and
+    // embeddedCharacters the resolved family lacks all
+    // gate before any tag is emitted.
     let Some(family) = sans_family() else {
         eprintln!("skip: no sans system font on this box");
         return;
     };
     let cases: Vec<std::collections::BTreeMap<String, String>> = vec![
-        attrs(&[("font", &family), ("embedRanges", "7")]),
-        attrs(&[("font", &family), ("embedRanges", "9999")]),
         attrs(&[("font", &family), ("embedRanges", "bogus")]),
         attrs(&[("font", &family)]),
         attrs(&[

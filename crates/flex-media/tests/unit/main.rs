@@ -87,6 +87,7 @@ mod xfl_static_text;
 mod xfl_style_morph;
 mod xfl_text;
 mod xfl_text_named;
+mod xfl_text_ranges;
 mod xfl_timeline;
 mod xfl_timeline_pkg;
 mod xfl_tween;
