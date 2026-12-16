@@ -37,6 +37,9 @@ pub struct FxgPlacement {
     /// placements after AUTO resolution, `None` for text placements
     /// whose Flex graphic context carries no blend mode).
     pub blend_mode: Option<swf::BlendMode>,
+    /// `PlaceObject3` filter list (Java `placeObject` filter list,
+    /// `FXG2SWFTranscoder.java:663-667`); `None` emits no list.
+    pub filters: Option<Vec<swf::Filter>>,
     /// `PlaceObject3` clip depth: this placement masks everything at
     /// depths up to and including it (the `BitmapFill` clip structure,
     /// Java `FXG2SWFTranscoder.placeDefineShape`:

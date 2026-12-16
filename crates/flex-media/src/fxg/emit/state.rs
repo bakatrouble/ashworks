@@ -157,8 +157,14 @@ pub(super) struct Stage {
 }
 
 impl Stage {
-    pub(super) fn push(&mut self, target: FxgTarget, t: &Transform, alpha: f32) {
-        self.push_cx(target, t, alpha, None);
+    pub(super) fn push(
+        &mut self,
+        target: FxgTarget,
+        t: &Transform,
+        alpha: f32,
+        filters: Option<Vec<swf::Filter>>,
+    ) {
+        self.push_cx(target, t, alpha, None, filters);
     }
 
     /// Push with an explicit placement color transform (leaf
@@ -170,6 +176,7 @@ impl Stage {
         t: &Transform,
         alpha: f32,
         color_transform: Option<swf::ColorTransform>,
+        filters: Option<Vec<swf::Filter>>,
     ) {
         self.depth += 1;
         self.placements.push(FxgPlacement {
@@ -190,6 +197,7 @@ impl Stage {
             // normal (`BlendMode.java:26-45`), so the spelling carries
             // no behavioral difference.
             blend_mode: Some(swf::BlendMode::Normal),
+            filters,
             clip_depth: None,
             target,
         });
@@ -203,6 +211,7 @@ impl Stage {
         target: FxgTarget,
         matrix: swf::Matrix,
         blend_mode: Option<swf::BlendMode>,
+        filters: Option<Vec<swf::Filter>>,
     ) {
         self.depth += 1;
         self.placements.push(FxgPlacement {
@@ -211,6 +220,7 @@ impl Stage {
             alpha: None,
             color_transform: None,
             blend_mode,
+            filters,
             clip_depth: None,
             target,
         });
@@ -242,6 +252,7 @@ impl Stage {
             alpha: None,
             color_transform,
             blend_mode: None,
+            filters: None,
             clip_depth: None,
             target,
         });

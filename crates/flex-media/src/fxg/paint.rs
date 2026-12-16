@@ -196,6 +196,38 @@ pub(crate) fn bitmap_image_needs_clipping(
     exceeds("width", img_w) || exceeds("height", img_h)
 }
 
+/// Java clip-rect dimension for a bitmap element
+/// (`FXG2SWFTranscoder.bitmapWithClip`, `:215-216`):
+/// `(image < node) ? image : node`, with an unset node dimension
+/// (NaN in Java) collapsing to 0.
+pub(crate) fn image_clip_dim(img_px: u32, node: &FxgNode, attr: &str) -> f64 {
+    match node.attr(attr).and_then(|v| v.parse::<f64>().ok()) {
+        Some(n) if f64::from(img_px) < n => f64::from(img_px),
+        Some(n) => n,
+        None => 0.0,
+    }
+}
+
+/// Java invisible-bitmap-rect dimension (the `!visible` arm,
+/// `FXG2SWFTranscoder.java:303-304` when clipping,
+/// `:294-295` otherwise): unset node size falls back to the image.
+pub(crate) fn image_invisible_dim(img_px: u32, node: &FxgNode, attr: &str, clipped: bool) -> f64 {
+    match node.attr(attr).and_then(|v| v.parse::<f64>().ok()) {
+        Some(n) if clipped && f64::from(img_px) < n => f64::from(img_px),
+        Some(n) => n,
+        None => f64::from(img_px),
+    }
+}
+
+/// The image element's display dimension: the node attribute, or
+/// the image size when unset (`ImageHelper.createShapeForImage`,
+/// `:89-93`).
+pub(crate) fn image_display_dim(img_px: u32, node: &FxgNode, attr: &str) -> f64 {
+    node.attr(attr)
+        .and_then(|v| v.parse::<f64>().ok())
+        .unwrap_or(f64::from(img_px))
+}
+
 /// Bitmap fill of a defined image slot; `matrix` is the Java
 /// fill matrix (`bitmapFillMatrix` / `createShapeForImage`).
 pub(crate) fn bitmap_fill(slot: u16, repeating: bool, matrix: swf::Matrix) -> swf::FillStyle {
