@@ -18,6 +18,7 @@
 mod build_equivalence;
 mod check_and_diagnostics;
 mod completions;
+mod defaults_equivalence;
 mod dump_config;
 mod gnu_equivalence;
 mod gnu_errors;

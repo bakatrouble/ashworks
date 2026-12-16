@@ -14,7 +14,9 @@
 
 use clap::{Args as ClapArgs, Parser, Subcommand};
 
-use super::config_args::{Invocation, Paths, Remainder, SwcLists, Toggles};
+use super::config_args::{
+    Invocation, MovieDefaults, OutputScalars, Paths, Remainder, SwcLists, Toggles,
+};
 
 /// Top-level `flex` command: `build`, `check` and `dump-config`
 /// subcommands over the pipeline, plus `completions`.
@@ -78,6 +80,16 @@ pub struct CommonArgs {
     /// flex-only group).
     #[command(flatten)]
     pub swc_lists: SwcLists,
+
+    /// Movie defaults (`--use-network`/`--default-*`,
+    /// flex-only group).
+    #[command(flatten)]
+    pub movie_defaults: MovieDefaults,
+
+    /// Output scalars (`--swf-version`/`--link-report`,
+    /// flex-only group).
+    #[command(flatten)]
+    pub output_scalars: OutputScalars,
 
     /// Shared target-player flag (`flex_config::defs`).
     #[command(flatten)]

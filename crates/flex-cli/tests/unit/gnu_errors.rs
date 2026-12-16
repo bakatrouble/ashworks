@@ -71,6 +71,24 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "-externs=Foo", "X.as"],
         "unexpected argument '-e'",
     ),
+    // FLEX-2 defaults: single-dash and `+=` spellings stay
+    // rejected; duplicates of the single-set scalars reject.
+    (
+        &["build", "-swf-version=27", "X.as"],
+        "unexpected argument '-s'",
+    ),
+    (
+        &["build", "--default-size+=800,600", "X.as"],
+        "unexpected argument '--default-size+'",
+    ),
+    (
+        &["build", "--swf-version=27", "--swf-version=28", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "--use-network=maybe", "X.as"],
+        "invalid value 'maybe' for '--use-network[=<bool>]'",
+    ),
     // check has no --output (any spelling): probed exit 2.
     (
         &["check", "--output", "out.swf", "X.as"],
@@ -168,6 +186,24 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         "--runtime-shared-libraries <rsl-url,...>",
     ),
     (&["build", "--rsl-domain"], "--rsl-domain <swc,domain>"),
+    (&["build", "--swf-version"], "--swf-version <version>"),
+    (&["build", "--link-report"], "--link-report <filename>"),
+    (
+        &["build", "--default-background-color"],
+        "--default-background-color <int>",
+    ),
+    (
+        &["build", "--default-frame-rate"],
+        "--default-frame-rate <int>",
+    ),
+    (
+        &["build", "--default-size"],
+        "a value is required for '--default-size <width> [height]'",
+    ),
+    (
+        &["build", "--default-script-limits"],
+        "a value is required for '--default-script-limits <max-recursion-depth> [max-execution-time]'",
+    ),
     (&["build", "--target-player"], "--target-player <version>"),
     (
         &["build", "--diagnostics-format"],

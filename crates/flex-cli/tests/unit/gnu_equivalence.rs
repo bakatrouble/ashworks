@@ -293,6 +293,14 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "--runtime-shared-library-path <swc,rsl-url>",
         "--runtime-shared-libraries <rsl-url,...>",
         "--rsl-domain <swc,domain>",
+        // FLEX-2 defaults (flex-local groups).
+        "--use-network[=<bool>]",
+        "--default-size <width> [height]",
+        "--default-script-limits <max-recursion-depth> [max-execution-time]",
+        "--default-background-color <int>",
+        "--default-frame-rate <int>",
+        "--swf-version <version>",
+        "--link-report <filename>",
     ];
     let shared_absent = [
         "Flex framework directory (the `mxmlc` `--flexlib`)",

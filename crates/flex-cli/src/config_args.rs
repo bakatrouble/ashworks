@@ -182,6 +182,73 @@ pub struct SwcLists {
     pub rsl_domain: Vec<String>,
 }
 
+/// Movie defaults (FLEX-2 third widening): `--use-network`,
+/// `--default-size`, `--default-background-color`,
+/// `--default-script-limits` and `--default-frame-rate` — the
+/// complete `mxmlc` `MovieDefaults` group
+/// (`mxmlc-cli/src/cli/config_args/defaults.rs`), mirrored on
+/// the derive with the same spellings and arities. The pair
+/// fields are `Option<Vec<String>>` (`num_args = "1..=2"`, so
+/// the space and comma forms parse identically as in `mxmlc`);
+/// translation comma-joins them into the canonical `=` form —
+/// the pipeline flattens comma/space pieces and requires
+/// exactly two, so every probed edge (greedy space-form token
+/// eating, duplicate append, 3-piece and empty values, the
+/// per-flag validation diagnostics) forwards byte-identically
+/// (evidence in `tests/unit/defaults_equivalence.rs`).
+#[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
+pub struct MovieDefaults {
+    /// Generate network-accessible SWFs
+    /// (`--use-network[=true|false]`, default true); `false`
+    /// clears the `USE_NETWORK_SANDBOX` bit
+    #[flex(compat = "use-network", value_name = "bool")]
+    pub use_network: Option<bool>,
+
+    /// Default stage size (`<width> <height>`, space or comma
+    /// form); `[SWF(width, height)]` metadata wins over both
+    #[flex(compat = "default-size", value_names = ["width", "height"], num_args = "1..=2")]
+    pub default_size: Option<Vec<String>>,
+
+    /// Default background color (`0xRRGGBB`, `#RRGGBB` or
+    /// decimal int)
+    #[flex(compat = "default-background-color", value_name = "int")]
+    pub default_background_color: Option<String>,
+
+    /// Default script limits (`<max-recursion-depth>
+    /// <max-execution-time>`, space or comma form)
+    #[flex(
+        compat = "default-script-limits",
+        value_names = ["max-recursion-depth", "max-execution-time"],
+        num_args = "1..=2"
+    )]
+    pub default_script_limits: Option<Vec<String>>,
+
+    /// Default frame rate (positive int)
+    #[flex(compat = "default-frame-rate", value_name = "int")]
+    pub default_frame_rate: Option<String>,
+}
+
+/// Output scalars (FLEX-2 third widening): `--swf-version` and
+/// `--link-report`, the scalar fields of `mxmlc`'s
+/// `OutputExtras` group
+/// (`mxmlc-cli/src/cli/config_args/output.rs`) not already
+/// carried by the `flex` subcommands (`dump-config` is the
+/// dump-config subcommand's `-o`; `target` is `--target`).
+/// `link-report` is `Option<String>` here (not the pipeline's
+/// `Option<PathBuf>`), following the `diagnostics-output`
+/// precedent: an empty `--link-report=` forwards verbatim to
+/// the pipeline's own rejection.
+#[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
+pub struct OutputScalars {
+    /// SWF version (e.g. `27`)
+    #[flex(compat = "swf-version", value_name = "version")]
+    pub swf_version: Option<String>,
+
+    /// Write a link report to this file
+    #[flex(compat = "link-report", value_name = "filename")]
+    pub link_report: Option<String>,
+}
+
 /// Tri-state bool toggles (`--debug`/`--optimize`/`--strict`):
 /// bare flag means `true`, the value needs `=` (the derive's
 /// optional-value bool pattern, identical to the former

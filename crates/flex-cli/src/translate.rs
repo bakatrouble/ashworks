@@ -22,7 +22,7 @@
 //! - a positional target starting with `-` is shielded behind `--`.
 
 use super::args::{Command, CommonArgs};
-use super::config_args::SwcLists;
+use super::config_args::{MovieDefaults, OutputScalars, SwcLists};
 
 /// Translate a parsed `flex` command into the `mxmlc` argv (without
 /// the program name) that [`crate::run`] forwards to the pipeline.
@@ -84,6 +84,7 @@ fn argv_for(
     push_bool(&mut argv, "strict", common.toggles.strict);
     push_paths(&mut argv, common);
     push_swc_lists(&mut argv, &common.swc_lists);
+    push_defaults(&mut argv, &common.movie_defaults, &common.output_scalars);
     if let Some(format) = &common.diagnostics.diagnostics_format {
         argv.push(format!("--diagnostics-format={format}"));
     }
@@ -156,6 +157,43 @@ fn push_swc_lists(argv: &mut Vec<String>, lists: &SwcLists) {
     }
     for value in &lists.rsl_domain {
         argv.push(format!("--rsl-domain={value}"));
+    }
+}
+
+/// Emit the movie-default and output-scalar flags in canonical
+/// order: `use-network`, `default-size`,
+/// `default-background-color`, `default-script-limits`,
+/// `default-frame-rate`, `swf-version`, `link-report`. Scalar
+/// values forward verbatim; the pair-valued defaults are
+/// comma-joined into the single-token `=` form (the pipeline
+/// flattens comma/space pieces and requires exactly two, so
+/// space, comma, duplicate-append and greedy-eating forms all
+/// land on the identical piece sequence).
+fn push_defaults(argv: &mut Vec<String>, defaults: &MovieDefaults, scalars: &OutputScalars) {
+    push_bool(argv, "use-network", defaults.use_network);
+    push_pair(argv, "default-size", defaults.default_size.as_deref());
+    if let Some(value) = &defaults.default_background_color {
+        argv.push(format!("--default-background-color={value}"));
+    }
+    push_pair(
+        argv,
+        "default-script-limits",
+        defaults.default_script_limits.as_deref(),
+    );
+    if let Some(value) = &defaults.default_frame_rate {
+        argv.push(format!("--default-frame-rate={value}"));
+    }
+    if let Some(value) = &scalars.swf_version {
+        argv.push(format!("--swf-version={value}"));
+    }
+    if let Some(value) = &scalars.link_report {
+        argv.push(format!("--link-report={value}"));
+    }
+}
+
+fn push_pair(argv: &mut Vec<String>, name: &str, values: Option<&[String]>) {
+    if let Some(values) = values {
+        argv.push(format!("--{name}={}", values.join(",")));
     }
 }
 
