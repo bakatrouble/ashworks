@@ -22,7 +22,7 @@
 //! The check itself lives in `assign_readonly.rs`.
 
 use super::core::{Resolver, Use, type_head};
-use super::symbols::{Diagnostic, Severity};
+use super::symbols::{Diagnostic, ScopeId, Severity};
 use crate::diag::AscCode;
 use crate::typed::{ClassCatalog, MemberDetail};
 
@@ -81,6 +81,40 @@ impl Resolver {
         false
     }
 
+    /// Whether the receiver's static type is the enclosing class
+    /// itself or one of its subclasses: walk the receiver's base
+    /// chain, not the enclosing class's. A sibling subclass of the
+    /// defining class is *not* in the enclosing class's subtree
+    /// (reference-probed inaccessible from a subclass through an
+    /// `Other`-typed receiver). Protected accessibility through a
+    /// receiver requires this (`FlowAnalyzer.java:4680-4692`,
+    /// `ObjectValue.java:338-339,438-444`).
+    pub(crate) fn receiver_in_enclosing_subtree(
+        &self,
+        ty: &str,
+        scope: ScopeId,
+        file: usize,
+        classes: Option<&dyn ClassCatalog>,
+        enclosing: &str,
+    ) -> bool {
+        let norm = |q: &str| q.trim_start_matches(':').replace(':', ".");
+        let target = norm(enclosing);
+        let mut link = self.trait_link(ty, scope, file, classes);
+        for _ in 0..64 {
+            let Some(found) = link else {
+                return false;
+            };
+            if norm(&found.qname) == target {
+                return true;
+            }
+            let Some(base) = found.base.clone() else {
+                return false;
+            };
+            link = self.trait_link(&base, scope, file, classes);
+        }
+        false
+    }
+
     /// Whether a bare store naming `use_.path` inside `class_name`
     /// targets an inherited const member (`K = …` in a subclass
     /// whose base declares the const — the defining class binds
@@ -93,7 +127,7 @@ impl Resolver {
         classes: Option<&dyn ClassCatalog>,
     ) -> bool {
         let lookup = self.lookup_traits(
-            class_name, &use_.path, false, use_.scope, use_.file, classes,
+            class_name, &use_.path, false, use_.scope, use_.file, classes, false,
         );
         lookup.complete && trait_const_store(&lookup.details)
     }
