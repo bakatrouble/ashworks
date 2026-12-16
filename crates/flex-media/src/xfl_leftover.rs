@@ -5,14 +5,13 @@
 //! zipped; group extras grow/shrink from their middle
 //! (`pointOutline`) instead of pairing.
 
-use crate::xfl_hints::{
-    contour_measures, hint_links, hinted_interiors, resample_core, snapped_pairs,
-};
+use crate::xfl_hints::{hint_links, resample_core, snapped_pairs};
+use crate::xfl_leaves::{hinted_leaves, leaf_layout};
 use crate::xfl_measure::{Measured, outline_pieces, split_quad};
 use flex_xfl::{EdgeSegment, MorphHint, ShapeEdge, ShapeInterior, TimelineElement};
 
-/// Leftover grouping key: (effective fill, negative area, stroke).
-type GroupKey = (u16, bool, u16);
+/// Leftover grouping key: (leaf, effective fill, negative area, stroke).
+type GroupKey = (usize, u16, bool, u16);
 
 /// How one contour pair morphs (Phoenix `buildMorph` order:
 /// hint-linked first, then leftovers by group).
@@ -38,7 +37,7 @@ pub(crate) enum PairPlan {
 /// edges): effective fill index, winding sign, stroke index.
 /// The effective sign flips for fill0-side contours (Phoenix
 /// reverses those pieces into the fill outline).
-fn leftover_key(edge: &ShapeEdge, area: f64) -> (u16, bool, u16) {
+fn leftover_key(leaf: usize, edge: &ShapeEdge, area: f64) -> GroupKey {
     let (fill, negative) = if edge.fill_style_1 != 0 {
         (edge.fill_style_1, area < 0.0)
     } else if edge.fill_style_0 != 0 {
@@ -46,7 +45,7 @@ fn leftover_key(edge: &ShapeEdge, area: f64) -> (u16, bool, u16) {
     } else {
         (0, area < 0.0)
     };
-    (fill, negative, edge.stroke_style)
+    (leaf, fill, negative, edge.stroke_style)
 }
 
 /// Pair style equality for hinted/leftover pairs.
@@ -59,27 +58,37 @@ fn styles_match(a: &ShapeEdge, b: &ShapeEdge) -> bool {
         && a.stroke_style == b.stroke_style
 }
 
-/// Resolve all contour plans: hint-linked pairs first
-/// (bijective, conflicts gate), then leftover contours grouped
-/// by `leftover_key`, stable-sorted by |area| descending and
-/// zipped; group extras shrink/grow from their middle.
+fn edge_at<'x>(
+    leaves: &'x [ShapeInterior],
+    layout: &crate::xfl_leaves::LeafLayout,
+    global: usize,
+) -> &'x ShapeEdge {
+    let (leaf, edge) = layout.locate(global);
+    &leaves[leaf].edges[edge]
+}
+
+/// Resolve all contour plans over flattened leaf contours:
+/// hint-linked pairs first (bijective global indices, same
+/// leaf on both sides), then leftover contours grouped by
+/// `leftover_key` within their leaf, stable-sorted by
+/// |area| descending and zipped; extras shrink/grow.
 pub(crate) fn resolve_plans(
-    s: &ShapeInterior,
-    e: &ShapeInterior,
+    s: &[ShapeInterior],
+    e: &[ShapeInterior],
     hints: &[MorphHint],
 ) -> Option<Vec<PairPlan>> {
     use std::collections::{BTreeMap, BTreeSet};
-    let ma = contour_measures(s)?;
-    let mb = contour_measures(e)?;
-    let inv_a = crate::xfl_morph::invert_matrix(&s.matrix.unwrap_or_default())?;
-    let inv_b = crate::xfl_morph::invert_matrix(&e.matrix.unwrap_or_default())?;
-    let snapped = snapped_pairs(&ma, &mb, hints, &inv_a, &inv_b)?;
+    let la = leaf_layout(s)?;
+    let lb = leaf_layout(e)?;
+    let snapped = snapped_pairs(&la.measures, &la.inv, &lb.measures, &lb.inv, hints)?;
     let linked = hint_links(&snapped)?;
     let mut plans: Vec<PairPlan> = Vec::new();
     let mut used_a: BTreeSet<usize> = BTreeSet::new();
     let mut used_b: BTreeSet<usize> = BTreeSet::new();
     for (ia, ib, fractions) in linked {
-        if !styles_match(&s.edges[ia], &e.edges[ib]) {
+        if la.leaf_of[ia] != lb.leaf_of[ib]
+            || !styles_match(edge_at(s, &la, ia), edge_at(e, &lb, ib))
+        {
             return None;
         }
         used_a.insert(ia);
@@ -87,45 +96,51 @@ pub(crate) fn resolve_plans(
         plans.push(PairPlan::Hinted { ia, ib, fractions });
     }
     let mut groups: BTreeMap<GroupKey, (Vec<usize>, Vec<usize>)> = BTreeMap::new();
-    for (i, edge) in s.edges.iter().enumerate() {
-        if !used_a.contains(&i) {
-            groups
-                .entry(leftover_key(edge, ma[i].signed_area()))
-                .or_default()
-                .0
-                .push(i);
+    for (gi, leaf) in s.iter().enumerate() {
+        for (ei, edge) in leaf.edges.iter().enumerate() {
+            let global = la.starts[gi] + ei;
+            if !used_a.contains(&global) {
+                groups
+                    .entry(leftover_key(gi, edge, la.measures[global].signed_area()))
+                    .or_default()
+                    .0
+                    .push(global);
+            }
         }
     }
-    for (i, edge) in e.edges.iter().enumerate() {
-        if !used_b.contains(&i) {
-            groups
-                .entry(leftover_key(edge, mb[i].signed_area()))
-                .or_default()
-                .1
-                .push(i);
+    for (gi, leaf) in e.iter().enumerate() {
+        for (ei, edge) in leaf.edges.iter().enumerate() {
+            let global = lb.starts[gi] + ei;
+            if !used_b.contains(&global) {
+                groups
+                    .entry(leftover_key(gi, edge, lb.measures[global].signed_area()))
+                    .or_default()
+                    .1
+                    .push(global);
+            }
         }
     }
     for (_, (a_list, b_list)) in groups {
         let mut a_list = a_list;
         let mut b_list = b_list;
         a_list.sort_by(|x, y| {
-            ma[*y]
+            la.measures[*y]
                 .signed_area()
                 .abs()
-                .partial_cmp(&ma[*x].signed_area().abs())
+                .partial_cmp(&la.measures[*x].signed_area().abs())
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         b_list.sort_by(|x, y| {
-            mb[*y]
+            lb.measures[*y]
                 .signed_area()
                 .abs()
-                .partial_cmp(&mb[*x].signed_area().abs())
+                .partial_cmp(&lb.measures[*x].signed_area().abs())
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
         for i in 0..a_list.len().max(b_list.len()) {
             match (a_list.get(i), b_list.get(i)) {
                 (Some(&ia), Some(&ib)) => {
-                    if !styles_match(&s.edges[ia], &e.edges[ib]) {
+                    if !styles_match(edge_at(s, &la, ia), edge_at(e, &lb, ib)) {
                         return None;
                     }
                     plans.push(PairPlan::Leftover { ia, ib });
@@ -195,31 +210,37 @@ pub(crate) fn resample_degenerate(
     Some((real, degenerate))
 }
 
-/// Validate an unhinted automatic pair: every contour pairs
-/// as a leftover (or grow/shrink extra) under the identity-
-/// matrix/style gates of `hinted_interiors`.
+/// Validate an unhinted automatic pair: contours pair as
+/// leftovers (or grow/shrink extras) under the leaf gates.
 pub(crate) fn validate_automatic_pair(
     start: &TimelineElement,
     end: &TimelineElement,
 ) -> Option<()> {
-    let (s, e) = hinted_interiors(start, end)?;
-    let ma = contour_measures(&s)?;
-    let mb = contour_measures(&e)?;
-    for plan in crate::xfl_leftover::resolve_plans(&s, &e, &[])? {
+    let (s_leaves, e_leaves) = hinted_leaves(start, end)?;
+    let la = leaf_layout(&s_leaves)?;
+    let lb = leaf_layout(&e_leaves)?;
+    for plan in resolve_plans(&s_leaves, &e_leaves, &[])? {
         match plan {
             PairPlan::Leftover { ia, ib } => {
-                crate::xfl_leftover::resample_unhinted(&s.edges[ia], &e.edges[ib])?;
+                let (leaf_a, edge_a) = la.locate(ia);
+                let (leaf_b, edge_b) = lb.locate(ib);
+                resample_unhinted(
+                    &s_leaves[leaf_a].edges[edge_a],
+                    &e_leaves[leaf_b].edges[edge_b],
+                )?;
             }
             PairPlan::Shrink { ia } => {
-                crate::xfl_leftover::resample_degenerate(
-                    &s.edges[ia],
-                    crate::xfl_measure::middle_of(&ma[ia]),
+                let (leaf, edge) = la.locate(ia);
+                resample_degenerate(
+                    &s_leaves[leaf].edges[edge],
+                    crate::xfl_measure::middle_of(&la.measures[ia]),
                 )?;
             }
             PairPlan::Grow { ib } => {
-                crate::xfl_leftover::resample_degenerate(
-                    &e.edges[ib],
-                    crate::xfl_measure::middle_of(&mb[ib]),
+                let (leaf, edge) = lb.locate(ib);
+                resample_degenerate(
+                    &e_leaves[leaf].edges[edge],
+                    crate::xfl_measure::middle_of(&lb.measures[ib]),
                 )?;
             }
             PairPlan::Hinted { .. } => return None,

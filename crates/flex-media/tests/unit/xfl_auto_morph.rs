@@ -312,28 +312,9 @@ fn unhinted_automatic_retained_gates() {
     let mut undecodable = split_end(square("#FF0000"));
     undecodable.edges[0].decodable = false;
     let undecodable = auto_morpher(square("#FF0000"), undecodable);
-    // Differing-structure group elements gate (groups are not
-    // routed through automatic pairing).
-    let group = |interior: ShapeInterior| {
-        let mut el = shape_element(interior.clone());
-        el.kind = flex_xfl::ElementKind::Group;
-        let member = shape_element(interior);
-        el.shape = None;
-        el.members = vec![member];
-        el
-    };
-    let mut group_start = frame_with(vec![group(square("#FF0000"))], 0, Some("shape"));
-    group_start.duration = 4;
-    let group_end = frame_with(vec![group(split_end(square("#FF0000")))], 4, None);
-    let grouped = symbol_with(
-        "GroupedMorpher",
-        timeline_with(vec![layer_with(
-            "Art",
-            flex_xfl::LayerType::Normal,
-            vec![group_start, group_end],
-        )]),
-    );
-    for symbol in [restyled, moved, undecodable, grouped] {
+    // Differing-structure groups morph (FLEX-64 follow-up 20
+    // Part B; see xfl_hint_group tests) — not a retained gate.
+    for symbol in [restyled, moved, undecodable] {
         let symbols = vec![symbol];
         let mut lowerer = flex_media::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
