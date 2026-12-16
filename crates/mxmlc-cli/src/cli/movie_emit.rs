@@ -15,10 +15,16 @@ use crate::movie;
 
 /// Link units from the driven input (root = the target's own source);
 /// ABCs are the driver's real `generate` bytes (stub fallback).
+/// At `jobs > 1` each unit builds (incl. its `[Embed]` file reads)
+/// concurrently on the shared movie pool cache and collects in
+/// unit order — the first staging error in unit order surfaces
+/// exactly as serial (slice 25). `jobs <= 1`, singletons and
+/// pool-build failures take the exact serial loop.
 pub(crate) fn link_units(
     driven: &Driven,
     target: &str,
     mime: &str,
+    jobs: usize,
 ) -> Result<Vec<flex_linker::LinkUnit>, String> {
     // Compiled-unit ABC payloads are the driver's real `generate` output;
     // framework classes link their real `library.swf` ABCs (dependency
@@ -26,104 +32,71 @@ pub(crate) fn link_units(
     // `SimpleMovie`/`FlexMovie` frame export), merged per frame like
     // `PostLink` (see the `movie` module).
     let root_name = flex_compiler_core::Source::file(target, mime).name;
-    driven
-        .link_input
-        .units
+    let units = &driven.link_input.units;
+    if jobs > 1
+        && units.len() > 1
+        && let Some(pool) = crate::movie::frame_abcs::cached_pool(jobs.min(units.len()))
+    {
+        let outcomes: Vec<Result<flex_linker::LinkUnit, String>> = pool.install(|| {
+            use rayon::prelude::*;
+            units
+                .par_iter()
+                .map(|unit| build_link_unit(unit, &root_name))
+                .collect()
+        });
+        let mut out = Vec::with_capacity(units.len());
+        for outcome in outcomes {
+            out.push(outcome?);
+        }
+        return Ok(out);
+    }
+    units
         .iter()
-        .map(|unit| {
-            Ok(flex_linker::LinkUnit {
-                name: unit.source_name.clone(),
-                definitions: unit.definitions.clone(),
-                // Java `CompilationUnit.inheritance` → `CULinkable` `pre`.
-                inherits: unit
-                    .dependencies
-                    .iter()
-                    .zip(unit.dependency_kinds.iter())
-                    .filter(|(_, kinds)| kinds.contains('i'))
-                    .map(|(dep, _)| dep.clone())
-                    .collect(),
-                references: unit.dependencies.clone(),
-                dep_kinds: unit.dependency_kinds.clone(),
-                abc: unit
-                    .bytes
-                    .clone()
-                    .unwrap_or_else(flex_linker::minimal_abc_bytes),
-                is_root: unit.source_name == root_name,
-                embeds: unit_embeds(unit)?,
-                extra_classes: unit.extra_classes.clone(),
-                // `CompilationUnit.loaderClass` (`CompilationUnit.java:119`,
-                // `SyntaxTreeEvaluator.java:574-577`): the port records it in
-                // the `mxml.frame_factory` context at parse time
-                // (`adapters/mxml/frame_factory.rs:35`).
-                loader_class: unit
-                    .context
-                    .get("frame.loader_class")
-                    .or_else(|| unit.context.get("mxml.frame_factory"))
-                    .filter(|class| !class.is_empty())
-                    .map(str::to_string),
-                // `CULinkable.java:47` unions the resolved bundle defs into
-                // each script's deps; `FlexMovie.java:137` seeds them on the
-                // frame. Carried here so both consumers can use them.
-                resource_bundles: unit.resource_bundles.clone(),
-            })
-        })
+        .map(|unit| build_link_unit(unit, &root_name))
         .collect()
 }
 
-/// A unit's movie assets as linker assets: the FXG view it registers
-/// (transcoded in the linker) and its `[Embed]` declarations, routed by MIME
-/// relative to the unit's own source directory (`EmbedUtil.transcode`).
-fn unit_embeds(
+/// One driven unit as a [`flex_linker::LinkUnit`] (pure per unit:
+/// field clones plus that unit's embed file reads).
+fn build_link_unit(
     unit: &flex_compiler_core::CompilationUnit,
-) -> Result<Vec<flex_linker::EmbedAsset>, String> {
-    let mut assets: Vec<flex_linker::EmbedAsset> = unit
-        .assets
-        .iter()
-        .filter(|asset| asset.mime == flex_compiler_core::mime::FXG)
-        .map(|asset| {
-            // RichText wrapper classes ride `embed_classes`; the linker
-            // binds each to its text sprite.
-            let embed_pairs: Vec<(String, String)> = unit
-                .embed_classes
-                .iter()
-                .map(|c| (c.qname.clone(), c.code.clone()))
-                .collect();
-            let text_wrappers =
-                flex_linker::fxg_text_wrapper_names(&embed_pairs, &asset.class_name);
-            flex_linker::EmbedAsset::new(
-                &asset.class_name,
-                flex_linker::AssetKind::Fxg {
-                    images: asset
-                        .images
-                        .iter()
-                        .map(|image| (image.source.clone(), image.bytes.clone()))
-                        .collect(),
-                    text_wrappers,
-                },
-                asset.bytes.clone(),
-            )
-        })
-        .collect();
-    if !unit.embeds.is_empty() {
-        let base = std::path::Path::new(&unit.source_name)
-            .parent()
-            .unwrap_or_else(|| std::path::Path::new("."));
-        let specs: Vec<flex_linker::EmbedSpec> = unit
-            .embeds
+    root_name: &str,
+) -> Result<flex_linker::LinkUnit, String> {
+    Ok(flex_linker::LinkUnit {
+        name: unit.source_name.clone(),
+        definitions: unit.definitions.clone(),
+        // Java `CompilationUnit.inheritance` → `CULinkable` `pre`.
+        inherits: unit
+            .dependencies
             .iter()
-            .map(|embed| flex_linker::EmbedSpec {
-                class_name: embed.class_name.clone(),
-                args: embed.args.clone(),
-                positional: Vec::new(),
-            })
-            .collect();
-        let resolved =
-            flex_linker::collect_embed_assets(base, &specs).map_err(|err| err.to_string())?;
-        // Reference `Assets` walk order, not declaration order (see
-        // `unit_embeds::order_unit_embeds`).
-        assets.extend(super::unit_embeds::order_unit_embeds(&resolved));
-    }
-    Ok(assets)
+            .zip(unit.dependency_kinds.iter())
+            .filter(|(_, kinds)| kinds.contains('i'))
+            .map(|(dep, _)| dep.clone())
+            .collect(),
+        references: unit.dependencies.clone(),
+        dep_kinds: unit.dependency_kinds.clone(),
+        abc: unit
+            .bytes
+            .clone()
+            .unwrap_or_else(flex_linker::minimal_abc_bytes),
+        is_root: unit.source_name == root_name,
+        embeds: super::unit_embeds::unit_embeds(unit)?,
+        extra_classes: unit.extra_classes.clone(),
+        // `CompilationUnit.loaderClass` (`CompilationUnit.java:119`,
+        // `SyntaxTreeEvaluator.java:574-577`): the port records it in
+        // the `mxml.frame_factory` context at parse time
+        // (`adapters/mxml/frame_factory.rs:35`).
+        loader_class: unit
+            .context
+            .get("frame.loader_class")
+            .or_else(|| unit.context.get("mxml.frame_factory"))
+            .filter(|class| !class.is_empty())
+            .map(str::to_string),
+        // `CULinkable.java:47` unions the resolved bundle defs into
+        // each script's deps; `FlexMovie.java:137` seeds them on the
+        // frame. Carried here so both consumers can use them.
+        resource_bundles: unit.resource_bundles.clone(),
+    })
 }
 
 /// In-set definitions (Java shared `LinkState`; no version stamp).

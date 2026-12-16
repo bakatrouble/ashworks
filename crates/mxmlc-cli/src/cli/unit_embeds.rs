@@ -45,3 +45,59 @@ pub(super) fn order_unit_embeds(
     }
     ordered
 }
+
+/// A unit's movie assets as linker assets: the FXG view it registers
+/// (transcoded in the linker) and its `[Embed]` declarations, routed by MIME
+/// relative to the unit's own source directory (`EmbedUtil.transcode`).
+pub(super) fn unit_embeds(
+    unit: &flex_compiler_core::CompilationUnit,
+) -> Result<Vec<flex_linker::EmbedAsset>, String> {
+    let mut assets: Vec<flex_linker::EmbedAsset> = unit
+        .assets
+        .iter()
+        .filter(|asset| asset.mime == flex_compiler_core::mime::FXG)
+        .map(|asset| {
+            // RichText wrapper classes ride `embed_classes`; the linker
+            // binds each to its text sprite.
+            let embed_pairs: Vec<(String, String)> = unit
+                .embed_classes
+                .iter()
+                .map(|c| (c.qname.clone(), c.code.clone()))
+                .collect();
+            let text_wrappers =
+                flex_linker::fxg_text_wrapper_names(&embed_pairs, &asset.class_name);
+            flex_linker::EmbedAsset::new(
+                &asset.class_name,
+                flex_linker::AssetKind::Fxg {
+                    images: asset
+                        .images
+                        .iter()
+                        .map(|image| (image.source.clone(), image.bytes.clone()))
+                        .collect(),
+                    text_wrappers,
+                },
+                asset.bytes.clone(),
+            )
+        })
+        .collect();
+    if !unit.embeds.is_empty() {
+        let base = std::path::Path::new(&unit.source_name)
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new("."));
+        let specs: Vec<flex_linker::EmbedSpec> = unit
+            .embeds
+            .iter()
+            .map(|embed| flex_linker::EmbedSpec {
+                class_name: embed.class_name.clone(),
+                args: embed.args.clone(),
+                positional: Vec::new(),
+            })
+            .collect();
+        let resolved =
+            flex_linker::collect_embed_assets(base, &specs).map_err(|err| err.to_string())?;
+        // Reference `Assets` walk order, not declaration order (see
+        // `unit_embeds::order_unit_embeds`).
+        assets.extend(order_unit_embeds(&resolved));
+    }
+    Ok(assets)
+}

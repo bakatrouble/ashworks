@@ -23,8 +23,9 @@ fn linker_units(
     target: &str,
     mime: &str,
     stderr: &mut dyn std::fmt::Write,
+    jobs: usize,
 ) -> Option<Vec<flex_linker::LinkUnit>> {
-    match super::movie_emit::link_units(driven, target, mime) {
+    match super::movie_emit::link_units(driven, target, mime, jobs) {
         Ok(units) => Some(units),
         Err(message) => {
             let _ = writeln!(stderr, "{target}: Error: {message}");
@@ -118,7 +119,7 @@ pub(crate) fn resolve_assembly(
 ) -> Result<ResolvedAssembly, ExitCode> {
     let target = request.target;
     let args: &MxmlcArgs = request.args;
-    let Some(units) = linker_units(driven, target, mime, stderr) else {
+    let Some(units) = linker_units(driven, target, mime, stderr, args.effective_jobs()) else {
         return Err(ExitCode::from(1));
     };
     let local_defs = super::movie_emit::local_definitions(&units);

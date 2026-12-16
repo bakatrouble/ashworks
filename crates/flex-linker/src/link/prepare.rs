@@ -26,13 +26,13 @@ pub fn asset_tag_hint(mime: &str) -> Option<&'static str> {
 /// and cannot go through [`link_flex_movie`]'s stub-ABC frames) can run
 /// the same pipeline: [`prepare_assets`] → [`emit_asset_tags`] →
 /// [`finalize_asset_tags`].
-#[allow(
-    clippy::large_enum_variant,
-    reason = "font-set payloads dwarf byte payloads; boxing would add indirection to the hot emission path"
-)]
 pub enum PreparedAsset {
     Font {
-        set: flex_media::FontGlyphSet,
+        // Slice 27: payloads are immutable after preparation, so
+        // duplicate occurrences share one `Arc` instead of
+        // deep-cloning the glyph set per occurrence (the serial
+        // loop transcoded per occurrence and never cloned).
+        set: std::sync::Arc<flex_media::FontGlyphSet>,
         version: u8,
         /// `DefineFontName.copyright` (name-table notice, fsType text
         /// fallback).
@@ -42,30 +42,30 @@ pub enum PreparedAsset {
     Font4 {
         set_is_bold: bool,
         set_is_italic: bool,
-        cff: Vec<u8>,
+        cff: std::sync::Arc<Vec<u8>>,
     },
     Jpeg {
-        asset: flex_media::JpegAsset,
+        asset: std::sync::Arc<flex_media::JpegAsset>,
     },
     Lossless {
-        asset: flex_media::LosslessAsset,
+        asset: std::sync::Arc<flex_media::LosslessAsset>,
         /// zlib-wrapped pixel data; the SWF writer does not compress
         /// `DefineBitsLossless` payloads, so it is prepared here and the
         /// emitted tag borrows it.
-        zlib: Vec<u8>,
+        zlib: std::sync::Arc<Vec<u8>>,
     },
     Jpeg3 {
-        asset: flex_media::Jpeg3Asset,
+        asset: std::sync::Arc<flex_media::Jpeg3Asset>,
     },
     Mp3 {
-        info: flex_media::Mp3SoundInfo,
-        data: Vec<u8>,
+        info: std::sync::Arc<flex_media::Mp3SoundInfo>,
+        data: std::sync::Arc<Vec<u8>>,
     },
     Svg {
-        build: flex_media::SvgSwfSprite,
+        build: std::sync::Arc<flex_media::SvgSwfSprite>,
     },
     Fxg {
-        build: flex_media::FxgSwf,
+        build: std::sync::Arc<flex_media::FxgSwf>,
     },
     SwfSymbol {
         source: SymbolSource,
@@ -87,7 +87,7 @@ pub(super) fn clone_prepared(payload: &PreparedAsset) -> PreparedAsset {
             copyright,
             name_index,
         } => PreparedAsset::Font {
-            set: set.clone(),
+            set: std::sync::Arc::clone(set),
             version: *version,
             copyright: copyright.clone(),
             name_index: *name_index,
@@ -99,27 +99,27 @@ pub(super) fn clone_prepared(payload: &PreparedAsset) -> PreparedAsset {
         } => PreparedAsset::Font4 {
             set_is_bold: *set_is_bold,
             set_is_italic: *set_is_italic,
-            cff: cff.clone(),
+            cff: std::sync::Arc::clone(cff),
         },
         PreparedAsset::Jpeg { asset } => PreparedAsset::Jpeg {
-            asset: asset.clone(),
+            asset: std::sync::Arc::clone(asset),
         },
         PreparedAsset::Lossless { asset, zlib } => PreparedAsset::Lossless {
-            asset: asset.clone(),
-            zlib: zlib.clone(),
+            asset: std::sync::Arc::clone(asset),
+            zlib: std::sync::Arc::clone(zlib),
         },
         PreparedAsset::Jpeg3 { asset } => PreparedAsset::Jpeg3 {
-            asset: asset.clone(),
+            asset: std::sync::Arc::clone(asset),
         },
         PreparedAsset::Mp3 { info, data } => PreparedAsset::Mp3 {
-            info: info.clone(),
-            data: data.clone(),
+            info: std::sync::Arc::clone(info),
+            data: std::sync::Arc::clone(data),
         },
         PreparedAsset::Svg { build } => PreparedAsset::Svg {
-            build: build.clone(),
+            build: std::sync::Arc::clone(build),
         },
         PreparedAsset::Fxg { build } => PreparedAsset::Fxg {
-            build: build.clone(),
+            build: std::sync::Arc::clone(build),
         },
         PreparedAsset::SwfSymbol { .. } => {
             unreachable!("SwfSymbol representatives are unique and move at replay")
@@ -172,7 +172,7 @@ pub(super) fn prepare_font_asset(
         return Ok(PreparedAsset::Font4 {
             set_is_bold: t.set.is_bold,
             set_is_italic: t.set.is_italic,
-            cff,
+            cff: std::sync::Arc::new(cff),
         });
     }
     // `DefineFont` carries the `fontName` alias; `DefineFontName` carries
@@ -180,7 +180,7 @@ pub(super) fn prepare_font_asset(
     let tag_name = alias.clone().unwrap_or_else(|| a.class_name.clone());
     font_names.push(tag_name);
     Ok(PreparedAsset::Font {
-        set: t.set,
+        set: std::sync::Arc::new(t.set),
         version: if *define_font4_passthrough {
             3
         } else {
@@ -208,7 +208,9 @@ pub(super) fn prepare_png_asset(
     if *compress {
         let asset = transcode_lossless_compressed(&a.bytes, *quality, true)
             .map_err(|e| asset_err(a, e.to_string()))?;
-        Ok(PreparedAsset::Jpeg3 { asset })
+        Ok(PreparedAsset::Jpeg3 {
+            asset: std::sync::Arc::new(asset),
+        })
     } else {
         if quality.is_some() {
             return Err(asset_err(
@@ -218,7 +220,10 @@ pub(super) fn prepare_png_asset(
         }
         let asset = transcode_png(&a.bytes).map_err(|e| asset_err(a, e.to_string()))?;
         let zlib = flex_media::zlib_compress_best(asset.argb.as_slice());
-        Ok(PreparedAsset::Lossless { asset, zlib })
+        Ok(PreparedAsset::Lossless {
+            asset: std::sync::Arc::new(asset),
+            zlib: std::sync::Arc::new(zlib),
+        })
     }
 }
 
@@ -226,7 +231,8 @@ pub(super) fn prepare_png_asset(
 /// `jobs > 1` identical assets (same kind inputs + bytes)
 /// transcode once (content+args dedup) and representatives
 /// transcode concurrently on a cached pool, collected in
-/// asset order; replay clones payloads and re-derives font
+/// asset order; replay shares the immutable `Arc` payloads
+/// (taking the last occurrence's) and re-derives font
 /// name indices per occurrence, so output bytes, font
 /// names and the first error in asset order match the
 /// serial loop exactly. `jobs <= 1`, singletons and
@@ -266,15 +272,17 @@ pub fn prepare_assets(
             AssetKind::Font { .. } => prepare_font_asset(a, &mut font_names, &asset_err)?,
             AssetKind::Jpeg { .. } => {
                 let asset = transcode_jpeg(&a.bytes).map_err(|e| asset_err(a, e.to_string()))?;
-                PreparedAsset::Jpeg { asset }
+                PreparedAsset::Jpeg {
+                    asset: std::sync::Arc::new(asset),
+                }
             }
             AssetKind::Png { .. } => prepare_png_asset(a, &asset_err)?,
             AssetKind::Mp3 => {
                 let (info, stripped) =
                     probe_mp3(&a.bytes).map_err(|e| asset_err(a, e.to_string()))?;
                 PreparedAsset::Mp3 {
-                    info,
-                    data: define_sound_data(stripped),
+                    info: std::sync::Arc::new(info),
+                    data: std::sync::Arc::new(define_sound_data(stripped)),
                 }
             }
             AssetKind::Svg => {
@@ -290,7 +298,9 @@ pub fn prepare_assets(
                 // system font database the same way.
                 let build = svg_to_swf_with_fonts(&a.bytes, 0, 0, &[], true)
                     .map_err(|m| asset_err(a, m))?;
-                PreparedAsset::Svg { build }
+                PreparedAsset::Svg {
+                    build: std::sync::Arc::new(build),
+                }
             }
             AssetKind::Pbj => {
                 // Magic-validated verbatim passthrough (see `flex_media::pbj`).
@@ -300,7 +310,9 @@ pub fn prepare_assets(
             AssetKind::Fxg { images, .. } => {
                 let build =
                     fxg_to_swf_with_images(&a.bytes, 0, images).map_err(|m| asset_err(a, m))?;
-                PreparedAsset::Fxg { build }
+                PreparedAsset::Fxg {
+                    build: std::sync::Arc::new(build),
+                }
             }
             AssetKind::SwfSymbol { symbol, scale9 } => {
                 let source = SymbolSource::load(&a.bytes).map_err(|m| asset_err(a, m))?;

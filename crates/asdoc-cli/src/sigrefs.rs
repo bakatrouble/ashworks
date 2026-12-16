@@ -134,7 +134,7 @@ fn param_refs(
             suppress_values: false,
             rest_collided: None,
         };
-        crate::news::collect_news(
+        crate::paramdefault::collect_param_default(
             src,
             pkg,
             imports,

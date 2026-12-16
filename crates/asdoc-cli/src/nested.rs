@@ -8,7 +8,8 @@ use std::collections::HashSet;
 use asc_frontend::ast::{FunctionDef, Stmt};
 
 use crate::body::{walk_function_body, walk_stmt};
-use crate::news::{ExprScope, collect_news};
+use crate::news::ExprScope;
+use crate::paramdefault::collect_param_default;
 use crate::precollect::WalkState;
 use crate::surface::{NewCtx, RefKind, RefStage, Surface, type_refs};
 
@@ -37,7 +38,7 @@ pub(crate) fn walk_nested_function(
                 suppress_values,
                 rest_collided: Some(&state.rest_collided),
             };
-            collect_news(
+            collect_param_default(
                 src,
                 pkg,
                 imports,
@@ -95,7 +96,7 @@ pub(crate) fn walk_literal(
     };
     for param in &fun.sig.params {
         if let Some(default) = &param.default {
-            crate::news::walk_expr(
+            crate::paramdefault::collect_param_default(
                 src,
                 pkg,
                 imports,
