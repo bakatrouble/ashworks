@@ -38,9 +38,13 @@ pub(crate) struct ClapArgs {
     #[command(flatten)]
     pub tokens: flex_config::defs::InvocationTokens,
 
-    /// Shared output/target/link-report flags (`flex_config::defs`).
+    /// Shared output-file flag (`flex_config::defs`).
     #[command(flatten)]
-    pub output: flex_config::defs::OutputTarget,
+    pub output: flex_config::defs::OutputFile,
+
+    /// Shared target-player flag (`flex_config::defs`).
+    #[command(flatten)]
+    pub target_player: flex_config::defs::TargetPlayer,
 
     /// Shared structured-diagnostics flags (`flex_config::defs`).
     #[command(flatten)]
@@ -104,7 +108,7 @@ impl ClapArgs {
             source_path: expanded(&self.paths.source_path),
             link_report: self.output_remainder.link_report,
             size_report: self.output_remainder.size_report,
-            target_player: self.output.target_player,
+            target_player: self.target_player.target_player,
             locale: expanded(&self.paths.locale),
             locale_scan: Vec::new(),
             keep_as3_metadata: expanded(&self.paths.keep_as3_metadata),

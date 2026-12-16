@@ -36,6 +36,7 @@ pub use error::ConfigError;
 pub use locale_layer::{LocaleOccurrence, fold_locale_layer, locale_occurrences_from_raw};
 
 pub mod compat;
+pub mod convert;
 pub mod defs;
 pub mod group;
 pub mod normalize;

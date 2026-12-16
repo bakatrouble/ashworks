@@ -76,16 +76,27 @@ fn only_flexlib_claims_env() {
 #[test]
 fn compat_command_carries_java_spellings() {
     let command = MxmlcArgs::compat_command();
-    let longs: BTreeSet<String> = command
-        .get_arguments()
-        .filter_map(|arg| arg.get_long().map(ToString::to_string))
-        .collect();
+    // Collapsed pairs (FLEX-161) carry one spelling as the long and
+    // the leaf as a clap alias; accept either surface.
+    let mut spellings: BTreeSet<String> = BTreeSet::new();
+    for arg in command.get_arguments() {
+        if let Some(long) = arg.get_long() {
+            spellings.insert(long.to_string());
+        }
+        if let Some(aliases) = arg.get_aliases() {
+            spellings.extend(aliases.into_iter().map(ToString::to_string));
+        }
+    }
     for want in [
         "output",
         "target-player",
         "compiler.debug",
+        "debug",
         "compiler.library-path",
+        "library-path",
         "compiler.source-path",
+        "source-path",
+        "compiler.locale",
         "locale",
         "check",
         "diagnostics-format",
@@ -93,7 +104,7 @@ fn compat_command_carries_java_spellings() {
         "frames.frame",
     ] {
         assert!(
-            longs.contains(want),
+            spellings.contains(want),
             "missing --{want} in generated command"
         );
     }

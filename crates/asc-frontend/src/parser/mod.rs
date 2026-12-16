@@ -36,8 +36,9 @@ pub mod stmt;
 pub mod ty;
 
 pub use define_parse::{
-    parse_all_handwritten, parse_all_with_defines, parse_handwritten, parse_script_body,
-    parse_script_body_all, parse_with_defines,
+    parse_all_handwritten, parse_all_handwritten_with_defines, parse_all_with_defines,
+    parse_handwritten, parse_handwritten_with_defines, parse_script_body, parse_script_body_all,
+    parse_with_defines,
 };
 
 /// Parse failure with a source position.

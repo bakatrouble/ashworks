@@ -8,6 +8,9 @@
 
 mod compat;
 mod config;
+mod convert;
+mod convert_roundtrip;
+mod convert_values;
 mod defs;
 mod locale;
 mod normalize;

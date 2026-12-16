@@ -22,6 +22,7 @@ pub fn merge_over(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
     base.invocation.merge_over(&upper.invocation);
     base.tokens.merge_over(&upper.tokens);
     base.output.merge_over(&upper.output);
+    base.target_player.merge_over(&upper.target_player);
     base.output_extras.merge_over(&upper.output_extras);
     base.diagnostics.merge_over(&upper.diagnostics);
     base.diagnostics_extras

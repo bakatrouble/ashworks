@@ -21,7 +21,7 @@ impl MxmlcArgs {
             _ => self.paths.locale_occurrences(),
         };
         CliOverrides {
-            target_player: self.output.target_player.clone(),
+            target_player: self.target_player.target_player.clone(),
             swf_version: self.output_extras.swf_version.clone(),
             output: self.output.output.clone(),
             debug: self.compiler.debug_value(),
