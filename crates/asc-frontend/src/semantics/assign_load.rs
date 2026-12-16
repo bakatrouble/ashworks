@@ -11,6 +11,7 @@
 
 use super::assign_readonly::{is_dynamic_type, receiver_display};
 use super::core::{Resolver, Use, UseKind, type_head};
+use super::receiver::base_receiver;
 use super::symbols::{Diagnostic, Severity};
 use crate::diag::AscCode;
 use crate::type_lattice::is_any;
@@ -48,7 +49,15 @@ impl Resolver {
         if !is_static && is_dynamic_type(&ty) {
             return;
         }
-        let lookup = self.lookup_traits(&ty, &use_.path, is_static, use_.scope, use_.file, classes);
+        let lookup = self.lookup_traits(
+            &ty,
+            &use_.path,
+            is_static,
+            use_.scope,
+            use_.file,
+            classes,
+            base_receiver(receiver),
+        );
         if !lookup.complete || lookup.first_partial {
             return;
         }

@@ -50,6 +50,7 @@ mod semantics_outside_pkg;
 mod semantics_override;
 mod semantics_override_validate;
 mod semantics_resolve;
+mod semantics_super_protected;
 mod semantics_this;
 mod semantics_undef;
 mod semantics_undefined_store;
