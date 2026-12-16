@@ -18,9 +18,12 @@
 //! warn-duplicate-variable-def / warn-duplicate-argument-names
 //! / warn-const-not-initialized /
 //! warn-assignment-within-conditional /
-//! warn-negative-uint-literal). Other enabled ASC lint
-//! categories (bad casts, …) are not emitted here; see
-//! `docs/workflow/asdoc.md` §7.
+//! warn-negative-uint-literal). Non-`new` `Array(x)` / `Date(x)`
+//! call-conversion warnings (`kWarning_BadArrayCast` /
+//! `kWarning_BadDateCast`, `LintEvaluator.java:317-326`) are
+//! pushed from the expression walk (`news::cast_call_warning`).
+//! Other enabled ASC lint categories (bad null/bool assignments,
+//! …) are not emitted here; see `docs/workflow/asdoc.md` §7.
 //!
 //! Semantics (probed): lint runs per unit only when that
 //! unit's own constant evaluation produced no errors, after
@@ -49,6 +52,12 @@ pub(crate) const ASSIGN_COND_MSG: &str =
 pub(crate) const CONST_NOT_INIT_MSG: &str = "The constant was not initialized.";
 /// `kWarning_DuplicateVariableDef` text.
 pub(crate) const DUP_VAR_MSG: &str = "Duplicate variable definition.";
+/// `kWarning_BadArrayCast_specific` text (`WarningConstants.java:741`).
+pub(crate) const BAD_ARRAY_CAST_MSG: &str = "Array(x) behaves the same as new Array(x).  To cast a value to type Array use the \
+     expression x as Array instead of Array(x).";
+/// `kWarning_BadDateCast_specific` text (`WarningConstants.java:1181`).
+pub(crate) const BAD_DATE_CAST_MSG: &str = "Date(x) behaves the same as new Date().toString(). To cast a value to type Date use \
+     \"x as Date\" instead of Date(x).";
 
 /// Whether a declared type token's leaf is exactly `uint`
 /// (`uint`, not `Vector.<uint>`).

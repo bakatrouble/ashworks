@@ -78,8 +78,11 @@ pub(crate) fn member_chain(
                 cur = &items[0];
             }
             ExprKind::Call { callee, args } => {
-                for arg in args {
-                    walk_expr(src, pkg, imports, arg, ctx, scope, surface);
+                if !crate::javapos::is_bare_trace(callee) {
+                    crate::news::cast_call_warning(src, callee, surface);
+                    for arg in args {
+                        walk_expr(src, pkg, imports, arg, ctx, scope, surface);
+                    }
                 }
                 match &callee.kind {
                     ExprKind::Member { .. } | ExprKind::Paren(_) | ExprKind::Call { .. } => {
