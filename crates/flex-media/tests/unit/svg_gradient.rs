@@ -184,6 +184,83 @@ fn focal_gradient_supports_offset_focus() {
     }
 }
 
+fn gradient_fields(svg: &str) -> swf::Gradient {
+    gradient(svg)
+}
+
+#[test]
+fn linear_spread_method_maps_to_swf_spread() {
+    for (attr, want) in [
+        ("", swf::GradientSpread::Pad),
+        (r#" spreadMethod="reflect""#, swf::GradientSpread::Reflect),
+        (r#" spreadMethod="repeat""#, swf::GradientSpread::Repeat),
+        (r#" spreadMethod="pad""#, swf::GradientSpread::Pad),
+    ] {
+        let svg = doc(
+            &format!(
+                r#"<linearGradient id="lg" x1="0" y1="0" x2="1" y2="0"{attr}>{STOPS}</linearGradient>"#
+            ),
+            RECT_FILL,
+        );
+        assert_eq!(gradient_fields(&svg).spread, want, "attr: {attr}");
+    }
+}
+
+#[test]
+fn radial_spread_method_maps_to_swf_spread() {
+    let svg = doc(
+        &format!(
+            r#"<radialGradient id="rg" cx="0.5" cy="0.5" r="0.5" spreadMethod="repeat">{STOPS}</radialGradient>"#
+        ),
+        RECT_FILL_RADIAL,
+    );
+    assert_eq!(gradient_fields(&svg).spread, swf::GradientSpread::Repeat);
+}
+
+#[test]
+fn color_interpolation_maps_to_swf_interpolation() {
+    // Absent and explicit sRGB stay Rgb; explicit linearRGB is
+    // representable as SWF LinearRgb and must not be dropped.
+    for (attr, want) in [
+        ("", swf::GradientInterpolation::Rgb),
+        (
+            r#" color-interpolation="sRGB""#,
+            swf::GradientInterpolation::Rgb,
+        ),
+        (
+            r#" color-interpolation="linearRGB""#,
+            swf::GradientInterpolation::LinearRgb,
+        ),
+    ] {
+        let svg = doc(
+            &format!(
+                r#"<linearGradient id="lg" x1="0" y1="0" x2="1" y2="0"{attr}>{STOPS}</linearGradient>"#
+            ),
+            RECT_FILL,
+        );
+        assert_eq!(gradient_fields(&svg).interpolation, want, "attr: {attr}");
+    }
+}
+
+#[test]
+fn gradient_stroke_carries_spread_and_interpolation() {
+    let svg = doc(
+        &format!(
+            r#"<linearGradient id="lg" spreadMethod="reflect" color-interpolation="linearRGB">{STOPS}</linearGradient>"#
+        ),
+        r#"<rect x="2" y="2" width="6" height="6" fill="none" stroke="url(#lg)" stroke-width="2"/>"#,
+    );
+    let b = build(&svg);
+    let swf::FillStyle::LinearGradient(g) = b.shapes[0].styles.line_styles[0].fill_style() else {
+        panic!("gradient stroke lost");
+    };
+    assert_eq!(g.spread, swf::GradientSpread::Reflect);
+    assert_eq!(g.interpolation, swf::GradientInterpolation::LinearRgb);
+}
+
+const RECT_FILL: &str = r#"<rect width="10" height="10" fill="url(#lg)"/>"#;
+const RECT_FILL_RADIAL: &str = r#"<rect width="10" height="10" fill="url(#rg)"/>"#;
+
 #[test]
 fn gradient_stroke_stays_visible_and_samples() {
     let svg = doc(

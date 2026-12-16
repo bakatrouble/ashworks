@@ -56,12 +56,11 @@ use rules::{RuleParams, scan_top_rules};
 use util::{at_rule_header, strip_comments};
 
 /// Validate a stylesheet. `is_document` is true for MXML `<fx:Style>`
-/// (where `PropertyReference` is legal); `stem` is the document class
-/// stem (kept for call-site compatibility; no diagnostic names it);
-/// the text is the raw style source.
+/// (where `PropertyReference` is legal); the text is the raw style
+/// source.
 #[must_use]
-pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32, stem: &str) -> CssCheck {
-    check_stylesheet_compat(text, is_document, line_offset, stem, false)
+pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32) -> CssCheck {
+    check_stylesheet_compat(text, is_document, line_offset, false)
 }
 
 /// [`check_stylesheet`] with the compatibility selector mode:
@@ -73,7 +72,6 @@ pub fn check_stylesheet_compat(
     text: &str,
     is_document: bool,
     line_offset: i32,
-    stem: &str,
     warn_bare_pseudo: bool,
 ) -> CssCheck {
     let mut out = CssCheck::default();
@@ -91,7 +89,6 @@ pub fn check_stylesheet_compat(
         file: &cleaned,
         is_document,
         eof_line,
-        stem,
         namespaces: &namespaces,
         warn_bare_pseudo,
     };

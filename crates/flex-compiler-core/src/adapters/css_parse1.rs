@@ -37,7 +37,7 @@ impl CssAdapter {
                 1,
             ));
         }
-        let check = flex_css::check_stylesheet(&text, false, 0, &file_stem(&source.name));
+        let check = flex_css::check_stylesheet(&text, false, 0);
         let lines: Vec<&str> = text.lines().collect();
         // File-order blocks; the abort path prints warnings too (reference
         // interleaves them with errors), the success path keeps warnings

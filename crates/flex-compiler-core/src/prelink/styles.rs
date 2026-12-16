@@ -156,7 +156,7 @@ impl DependencyPreLink {
             }
         }
         if !advanced {
-            legacy_styles_warnings(&mut self.styles_warnings, &sheets, swc_sheet_count, class);
+            legacy_styles_warnings(&mut self.styles_warnings, &sheets, swc_sheet_count);
         }
         // Java `PreLink.locateStyleDefaults` iterates the compiled units
         // in source order (`flex2/tools/PreLink.java:317-342`), so the
@@ -197,7 +197,6 @@ fn legacy_styles_warnings(
     warnings: &mut Vec<String>,
     sheets: &[(String, String, Vec<String>, usize)],
     swc_sheet_count: usize,
-    class: &str,
 ) {
     // Legacy selector conversion warns for every non-class
     // condition in the SWC sheets (attributed to
@@ -207,7 +206,7 @@ fn legacy_styles_warnings(
     // Warnings replay covers the SWC sheets only (theme sheets
     // attribute to their own files, harvested with the compile).
     for (location, text, _, _) in &sheets[..swc_sheet_count] {
-        let check = flex_css::check_stylesheet_compat(text, false, 0, class, true);
+        let check = flex_css::check_stylesheet_compat(text, false, 0, true);
         for _ in 0..LEGACY_SHEET_REPLAYS {
             for diag in &check.diags {
                 if diag.level == flex_css::CheckLevel::Warning {
