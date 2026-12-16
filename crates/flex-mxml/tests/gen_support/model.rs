@@ -5,13 +5,11 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 use super::custom_rows::apply_custom_rows;
 
 const ATTR_NAMES: &[&str] = &[
-    // `alpha`/`enabled` on `mx.core.UIComponent`; `creationPolicy` on
-    // `spark.components.SkinnableContainer`; `displayPopUp`/`top` on
-    // `spark.components.PopUpAnchor`; `groupName`, `selected` — harvest rows.
+    // `alpha`/`enabled` on `mx.core.UIComponent`; `creationPolicy`,
+    // `displayPopUp`/`top`, `groupName`, `selected` — harvest rows.
     "alpha",
-    // `spark.filters.DropShadowFilter.angle`/`distance` setters
-    // (`DropShadowFilter.as:207,266`); spark `RectangularDropShadow`
-    // `angle`/`distance` (`RectangularDropShadow.as:157,231`).
+    // `spark.filters.DropShadowFilter.angle`/`distance` (`DropShadowFilter.as:207,266`);
+    // spark `RectangularDropShadow` `angle`/`distance` (`RectangularDropShadow.as:157,231`).
     "angle",
     // `mx.olap.OLAPMeasure.aggregator` (`OLAPMeasure.as:131`), `attributeName` (`:236`).
     "aggregator",
@@ -21,13 +19,16 @@ const ATTR_NAMES: &[&str] = &[
     "baseline",
     // `GraphicElement.blendMode` (`GraphicElement.as:530`).
     "blendMode",
+    // `spark.primitives.RectangularDropShadow` corner radii setters
+    // (`RectangularDropShadow.as:270,309,349,388`).
+    "blRadius",
+    "brRadius",
     // Layout constraint on `SpriteVisualElement`/`GraphicElement` (`bottom`);
     // Rect corner radii (`bottomLeftRadiusX` `Rect.as:106`, `bottomRightRadiusX` `:176`).
     "bottom",
     "bottomLeftRadiusX",
     "bottomRightRadiusX",
-    // `BaseDimensionFilter.blurX`/`blurY`/`knockout` setters
-    // (`BaseDimensionFilter.as:76,112,146`); spark `RectangularDropShadow.blurX`/`blurY`.
+    // `BaseDimensionFilter.blurX`/`blurY`/`knockout` (`BaseDimensionFilter.as:76,112,146`).
     "blurX",
     "blurY",
     // `mx.charts.CategoryAxis.categoryField` (`CategoryAxis.as:242`).
@@ -63,8 +64,7 @@ const ATTR_NAMES: &[&str] = &[
     // `spark.effects.animation.Animation.duration` (`Animation.as:310`).
     "duration",
     "enabled",
-    // `editable` on `mx.controls.DataGrid` (`DataGrid.as:1488`);
-    // `focusEnabled` on `mx.core.UIComponent` (`UIComponent.as:5007`).
+    // `editable` (`DataGrid.as:1488`); `focusEnabled` (`UIComponent.as:5007`).
     "editable",
     "encoding",
     "errorText",
@@ -92,7 +92,7 @@ const ATTR_NAMES: &[&str] = &[
     "hasFocusableChildren",
     "headerText",
     "height",
-    // `RichEditableText.heightInLines` setter (`RichEditableText.as:1593`).
+    // `RichEditableText.heightInLines` (`RichEditableText.as:1593`).
     "heightInLines",
     // `VerticalLayout.horizontalAlign` setter (`VerticalLayout.as:340`).
     "horizontalAlign",
@@ -121,7 +121,7 @@ const ATTR_NAMES: &[&str] = &[
     "maximum",
     // `GraphicElement.mask` setter (`GraphicElement.as:1181`).
     "mask",
-    // `mx.core.UIComponent` min/max setters (`UIComponent.as:5479,5535,5597,5660`).
+    // `UIComponent` min/max setters (`UIComponent.as:5479,5535,5597,5660`).
     "maxHeight",
     "maxWidth",
     "method",
@@ -130,8 +130,7 @@ const ATTR_NAMES: &[&str] = &[
     "minViewportInset",
     "minWidth",
     "minimum",
-    // `SolidColorStroke.miterLimit` (`SolidColorStroke.as:334`);
-    // `RichEditableText.multiline` (`RichEditableText.as:1744`).
+    // `SolidColorStroke.miterLimit`/`RichEditableText.multiline` (`:334`/`:1744`).
     "miterLimit",
     "moduleLoader.url",
     "msg.text",
@@ -150,8 +149,7 @@ const ATTR_NAMES: &[&str] = &[
     // `spark.effects.animation.MotionPath.property` (`MotionPath.as:106`).
     "property",
     "propertyName",
-    // `Rect.radiusX`/`radiusY` accessors (`Rect.as:242-247,278-283`).
-    // `GradientEntry.ratio` setter (`GradientEntry.as:192`).
+    // `Rect.radiusX`/`radiusY` (`Rect.as:242-283`); `GradientEntry.ratio` (`:192`).
     "ratio",
     "radiusX",
     "radiusY",
@@ -177,7 +175,7 @@ const ATTR_NAMES: &[&str] = &[
     "testLabel.text",
     "testSWF",
     "text",
-    // `mx.effects.Effect.targets` setter (`Effect.as:919`).
+    // `mx.effects.Effect.targets` (`Effect.as:919`).
     "targets",
     "timeStyle",
     "timeout",
@@ -186,8 +184,10 @@ const ATTR_NAMES: &[&str] = &[
     "top",
     // `Rect.topLeftRadiusX`/`topRightRadiusX` setters
     // (`Rect.as:318,388`; graphite tab/spinner skins).
+    "tlRadius",
     "topLeftRadiusX",
     "topRightRadiusX",
+    "trRadius",
     "trailingZeros",
     "url",
     "useGrouping",
@@ -199,7 +199,7 @@ const ATTR_NAMES: &[&str] = &[
     "visible",
     "waitEvent",
     "waitTarget",
-    // `mx.graphics.SolidColorStroke.weight` setter (`SolidColorStroke.as:467`).
+    // `mx.graphics.SolidColorStroke.weight` (`SolidColorStroke.as:467`).
     "weight",
     // `spark.primitives.Path.winding` setter (`Path.as:257`).
     "winding",
