@@ -1,10 +1,10 @@
 //! Genco lowering of the token-stream formatter.
 //!
-//! This module decides, per piece: new line or same line,
-//! blank-line count (capped), indent string, and the intra-line
-//! separator (`need_space`), emitting onto a `genco_as3::Tokens`
-//! stream instead of a `String` (the state machine the retired
-//! legacy writer had; see `formatter-linter.md` §8):
+//! The legacy emitter (`format.rs` `Formatter`) decides, per
+//! piece: new line or same line, blank-line count (capped),
+//! indent string, and the intra-line separator (`need_space`).
+//! This module replicates those decisions 1:1 onto a
+//! `genco_as3::Tokens` stream instead of a `String`:
 //!
 //! - one raw literal fragment per piece (token/comment text
 //!   verbatim, interiors untouched);
@@ -18,9 +18,8 @@
 //!
 //! Genco renders pending whitespace only when the next literal
 //! flushes, raw literals pass through byte-identical, and a
-//! trailing `push` with nothing after it is dropped — the
-//! observable behaviour the retired legacy string writer
-//! established (corpus-proven equal before retirement). Rendered
+//! trailing `push` with nothing after it is dropped — the same
+//! observable behaviour as the legacy string writer. Rendered
 //! via `genco_as3::FormatOptions::format_file`, which owns the
 //! final-newline rule. Item-oriented genco options (brace
 //! placement, else lines, semicolon/comma spaces, …) govern
@@ -51,7 +50,8 @@ pub fn genco_options(opts: &FormatOptions) -> genco_as3::FormatOptions {
 }
 
 /// Lower the lexed token stream (with trivia gaps) to genco
-/// tokens and render. Sole renderer since follow-up 5.
+/// tokens and render. Mirrors the legacy `Formatter` state
+/// machine in `format.rs` decision for decision.
 pub(crate) fn render_genco(
     src: &str,
     toks: &[Token],
@@ -163,7 +163,7 @@ impl<'a> Lowerer<'a> {
 
     fn emit(&mut self, info: PieceInfo<'a>, text: &str, line_depth: i32) {
         if !self.emitted_any {
-            // First piece: leading newlines/indent dropped.
+            // First piece: leading newlines/indent dropped, as legacy.
             self.pending_newlines = 0;
             self.after_line_comment = false;
             self.tokens.append(text.to_string());
@@ -194,7 +194,7 @@ impl<'a> Lowerer<'a> {
     fn finish(self, rendered: String, src: &str) -> String {
         if !self.emitted_any {
             // Empty/whitespace-only input: genco renders "", the
-            // established rule yields one newline when configured.
+            // legacy rule yields one newline when configured.
             return if self.opts.insert_final_newline && !src.is_empty() {
                 "\n".to_string()
             } else {
