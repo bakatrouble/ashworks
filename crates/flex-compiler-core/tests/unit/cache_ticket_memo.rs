@@ -138,14 +138,24 @@ fn warm_cached_compile_with_tickets_matches_clean() {
         assert!(cold_stats.hits < cold_stats.stores, "cold run misses");
         assert!(cold_stats.stores > 0, "cold run stores");
         let entries = entry_count(&cache);
-        // Settle the known ASC cold->warm key shift, then assert the
-        // steady warm compile is all hits and stores nothing.
-        let mut warm = run(Some(&cache), jobs, &specs);
-        if warm.stats.expect("stats").hits == 0 {
-            warm = run(Some(&cache), jobs, &specs);
-        }
+        // First warm round must hit every unit (inc4b re-audit: the
+        // pre-key-stability cold->warm settling round is gone, so no
+        // settle tolerance here).
+        let warm = run(Some(&cache), jobs, &specs);
         let stats = warm.stats.expect("cache stats");
-        assert!(stats.hits > 0, "warm jobs={jobs} hits: {stats:?}");
+        // Gated units exclude the `_framework_version` pseudo-unit
+        // appended by `post_run` (never reaches a stage gate).
+        let gated = u64::try_from(
+            warm.units
+                .iter()
+                .filter(|u| u.name != "_framework_version")
+                .count(),
+        )
+        .expect("gated");
+        assert_eq!(
+            stats.hits, gated,
+            "first warm hits all (jobs={jobs}): {stats:?}"
+        );
         assert_eq!(stats.stores, 0, "warm stores nothing: {stats:?}");
         assert_eq!(entry_count(&cache), entries, "warm creates no entries");
         assert_eq!(warm.units, clean1.units, "warm jobs={jobs} == clean");

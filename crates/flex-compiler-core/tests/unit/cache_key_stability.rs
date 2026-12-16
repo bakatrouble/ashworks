@@ -6,12 +6,16 @@
 //! census not replayed on hits; analyze-restored promotions not
 //! re-registered), advancing one unit per round. See
 //! `docs/workflow/incremental.md` ("Generate-key stability").
+//! The prelink/batch1 tests are the inc4b re-audit additions:
+//! generated units through `DependencyPreLink` and conservative
+//! batch1 must hit identically on the first warm round.
 
 use std::path::{Path, PathBuf};
 
 use flex_compiler_core::{
-    AscAdapter, CacheStats, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter,
-    NoPreLink, NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
+    AscAdapter, CacheStats, CompilationUnit, CompileConfig, CssAdapter, DependencyPreLink, Driver,
+    MxmlAdapter, NoPreLink, NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SwcLibpath,
+    SymbolTable, mime,
 };
 
 #[derive(Debug, PartialEq)]
@@ -86,8 +90,10 @@ impl Fixture {
                 &format!(
                     "<s:Group xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
                      xmlns:s=\"library://ns.adobe.com/flex/spark\">\
-                     <fx:Script><![CDATA[ public function val():String {{ return \"c{i}\"; }} ]]>\
-                     </fx:Script></s:Group>"
+                     <fx:Script><![CDATA[ [Bindable] public var lab:String; \
+                     [Bindable] public var lab2:String; \
+                     public function val():String {{ return \"c{i}\"; }} ]]>\
+                     </fx:Script><fx:Binding source=\"lab\" destination=\"lab2\"/></s:Group>"
                 ),
             );
         }
@@ -101,6 +107,9 @@ impl Fixture {
             &format!(
                 "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
                  xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:c=\"comps.*\">\
+                 <fx:Script><![CDATA[ [Bindable] public var winTitle:String; \
+                 [Bindable] public var winTitle2:String; ]]></fx:Script>\
+                 <fx:Binding source=\"winTitle\" destination=\"winTitle2\"/>\
                  {tags}</s:Application>"
             ),
         );
@@ -142,6 +151,39 @@ impl Fixture {
         let mut driver = Driver::new(config, compilers, &mut bench);
         let mut symbols = SymbolTable::default();
         let mut pre = NoPreLink;
+        let link = driver
+            .compile(self.roots(), &mut symbols, &mut pre)
+            .expect("compile");
+        Outcome {
+            units: link.units.iter().map(project).collect(),
+            stats: driver.cache_stats(),
+            multinames: symbols.multi_names.len(),
+        }
+    }
+
+    /// Same compile through a ticket-assigning `DependencyPreLink`
+    /// (the CLI shape): PreLink-generated units (FlexInit/Styles/
+    /// watcher utils) join in later batches, so the gate count
+    /// exceeds the root count.
+    fn run_prelink(&self, cache: Option<&Path>, jobs: usize, conservative: bool) -> Outcome {
+        let dir_strings = vec![self.src.to_string_lossy().into_owned()];
+        let sp = SourcePath::from_directories(dir_strings.clone(), false);
+        let asc = AscAdapter::new()
+            .with_source_path(SourcePath::from_directories(dir_strings.clone(), false));
+        let mxml = MxmlAdapter::with_source_path(sp.clone());
+        let (swc, css) = (SwcAdapter::new(), CssAdapter::new());
+        let config = CompileConfig {
+            conservative,
+            incremental_cache_dir: cache.map(Path::to_path_buf),
+            incremental_source_path: vec![self.src.clone()],
+            jobs,
+            ..CompileConfig::default()
+        };
+        let mut bench = NullBenchmark;
+        let compilers: Vec<&dyn SubCompiler> = vec![&asc, &mxml, &swc, &css];
+        let mut driver = Driver::new(config, compilers, &mut bench);
+        let mut symbols = SymbolTable::default();
+        let mut pre = DependencyPreLink::new(sp).with_swc(SwcLibpath::default());
         let link = driver
             .compile(self.roots(), &mut symbols, &mut pre)
             .expect("compile");
@@ -253,4 +295,105 @@ fn body_edit_after_stable_warm_matches_clean_on_mixed_shape() {
     let rewarm = fx.run(Some(&fx.cache()), 1);
     assert_eq!(rewarm.units, clean.units, "re-warm == clean edited");
     assert_eq!(rewarm.stats.expect("cache on").hits, fx.units());
+}
+
+/// Inc4b re-audit: the slice-38 CLI shape's remaining suspects
+/// (generated-unit seeding order, parallel-prepare registrations)
+/// through the real `DependencyPreLink` — generated bundle-info/
+/// watcher units join in later PreLink batches. First warm
+/// round must hit generate+parse for every gated unit (no
+/// settling round), at jobs=1 and jobs=8, with promotions replayed.
+#[test]
+fn generated_units_hit_all_on_first_warm_round_prelink() {
+    for jobs in [1_usize, 8] {
+        let fx = Fixture::new(&format!("pre{jobs}"));
+        let clean = fx.run_prelink(None, jobs, false);
+        let units = u64::try_from(clean.units.len()).expect("units");
+        assert!(
+            units > fx.units(),
+            "pre-link must add generated units (jobs={jobs}): {units} vs roots {}",
+            fx.units()
+        );
+        assert!(
+            clean
+                .units
+                .iter()
+                .any(|u| u.name.contains("WatcherSetupUtil")),
+            "fixture sensitivity: generated watcher units present (jobs={jobs})"
+        );
+        // Gated units = all but the `_framework_version` pseudo-unit
+        // appended by `post_run`, which never reaches a stage gate.
+        let gated = units
+            - u64::try_from(
+                clean
+                    .units
+                    .iter()
+                    .filter(|u| u.name == "_framework_version")
+                    .count(),
+            )
+            .expect("count");
+        let cold = fx.run_prelink(Some(&fx.cache()), jobs, false);
+        assert_eq!(cold.units, clean.units, "cold == clean (jobs={jobs})");
+        assert_eq!(
+            cold.stats.expect("cache on").hits,
+            0,
+            "cold misses (jobs={jobs})"
+        );
+
+        let warm = fx.run_prelink(Some(&fx.cache()), jobs, false);
+        assert_eq!(warm.units, clean.units, "first warm == clean (jobs={jobs})");
+        let stats = warm.stats.expect("cache on");
+        assert_eq!(
+            stats.hits, gated,
+            "first warm hits all generate (jobs={jobs})"
+        );
+        assert_eq!(
+            stats.parse_hits, gated,
+            "first warm hits all parse (jobs={jobs})"
+        );
+        assert_eq!(
+            stats.stores + stats.parse_stores + stats.analyze_stores,
+            0,
+            "first warm stores nothing (jobs={jobs}): {stats:?}"
+        );
+        assert_eq!(
+            warm.multinames, clean.multinames,
+            "promotions replayed with generated units (jobs={jobs})"
+        );
+        let warm2 = fx.run_prelink(Some(&fx.cache()), jobs, false);
+        assert_eq!(
+            warm2.stats.expect("cache on").hits,
+            gated,
+            "steady warm hits"
+        );
+        let _ = std::fs::remove_dir_all(&fx.dir);
+    }
+}
+
+/// Conservative batch1 (stage barriers) takes the same cache gates
+/// through `run_stage`; first warm must hit identically.
+#[test]
+fn conservative_batch1_hits_all_on_first_warm_round() {
+    let fx = Fixture::new("cons");
+    let clean = fx.run_prelink(None, 4, true);
+    let gated = u64::try_from(
+        clean
+            .units
+            .iter()
+            .filter(|u| u.name != "_framework_version")
+            .count(),
+    )
+    .expect("gated");
+    let cold = fx.run_prelink(Some(&fx.cache()), 4, true);
+    assert_eq!(cold.units, clean.units, "batch1 cold == clean");
+    let warm = fx.run_prelink(Some(&fx.cache()), 4, true);
+    assert_eq!(warm.units, clean.units, "batch1 first warm == clean");
+    let stats = warm.stats.expect("cache on");
+    assert_eq!(stats.hits, gated, "batch1 first warm hits all: {stats:?}");
+    assert_eq!(
+        stats.stores + stats.parse_stores + stats.analyze_stores,
+        0,
+        "batch1 first warm stores nothing: {stats:?}"
+    );
+    let _ = std::fs::remove_dir_all(&fx.dir);
 }

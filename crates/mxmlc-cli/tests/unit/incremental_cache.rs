@@ -159,6 +159,7 @@ fn clean_cold_and_warm_cache_outputs_are_identical() {
     let (cold_code, cold_out, cold_err, cold_dump) = compile(&dir, &[], Some(&cache));
     assert_eq!(cold_code, ExitCode::SUCCESS, "cold stderr: {cold_err}");
     assert!(entry_files(&cache).len() >= 2, "per-unit entries persisted");
+    let seeded_entries = entry_files(&cache);
     assert_eq!(cold_dump, clean_dump, "cold-cached == clean");
     assert_eq!(cold_err, clean_err, "stderr parity");
     assert_eq!(
@@ -169,6 +170,13 @@ fn clean_cold_and_warm_cache_outputs_are_identical() {
 
     let (warm_code, warm_out, warm_err, warm_dump) = compile(&dir, &[], Some(&cache));
     assert_eq!(warm_code, ExitCode::SUCCESS, "warm stderr: {warm_err}");
+    // First warm round hits generate for every unit: no new entry
+    // files (inc4b key-stability guardrail at CLI level).
+    assert_eq!(
+        entry_files(&cache),
+        seeded_entries,
+        "first warm stores no new entries (all generate hits)"
+    );
     assert_eq!(warm_dump, clean_dump, "warm-cached == clean (masked tags)");
     assert_eq!(warm_err, clean_err, "cached run stderr identical to clean");
     assert_eq!(
