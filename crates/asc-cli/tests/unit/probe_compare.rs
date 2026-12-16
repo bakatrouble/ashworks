@@ -134,6 +134,17 @@ fn probe_compare_core_cases() {
         |d| d.write_src("Good.as", "var x = 1;\n"),
         &["-log", "src/Good.as"],
     );
+    compare_case(
+        &sdk,
+        "circular",
+        |d| {
+            d.write_src(
+                "C.as",
+                "class A extends B {}\nclass B extends A {}\nclass C extends A {}\n",
+            );
+        },
+        &["src/C.as"],
+    );
     compare_case(&sdk, "help", |_| {}, &["-h"]);
     compare_case(&sdk, "missing", |_| {}, &["src/Missing.as"]);
 }

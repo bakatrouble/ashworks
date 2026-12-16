@@ -12,6 +12,7 @@
 //! `docs/workflow/small-tools.md` for the behavior map and gaps.
 
 pub mod compile;
+pub mod cycle;
 pub mod emit;
 pub mod flags;
 pub mod names;

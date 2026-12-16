@@ -46,6 +46,21 @@ pub fn resolve_all(
     for (spec, inc_text, _) in included {
         texts.insert(spec.clone(), inc_text.clone());
     }
+    // Circular type references (#1113) abort the reference
+    // compile: `sortClasses` reports every class the topological
+    // sort leaves behind and later phases are gated on a zero
+    // error count (`FlowAnalyzer.java:2860-2882`,
+    // `Compiler.java:213-320`), so no other diagnostics follow.
+    // Detection is per program, matching the reference's
+    // per-`ProgramNode` class lists (imported programs are
+    // evaluated separately, `Compiler.java:91-129,181-201`).
+    let circular = circular_rows(display, text, imported, included, main_program);
+    if !circular.is_empty() {
+        return ResolveOutcome {
+            error_rows: circular,
+            lint_rows: Vec::new(),
+        };
+    }
     let mut resolver = Resolver::new();
     resolver.set_strict(flags.use_static_semantics);
     resolver.set_config_defines(&flags.defines());
@@ -69,6 +84,42 @@ pub fn resolve_all(
         error_rows,
         lint_rows,
     }
+}
+
+/// #1113 rows for every circular definition site, in program
+/// order (imports, includes, main) — the order the reference
+/// evaluates imported programs before the main program.
+fn circular_rows(
+    display: &str,
+    text: &str,
+    imported: &[Imported],
+    included: &[Included],
+    main_program: &Program,
+) -> Vec<DiagRow> {
+    let mut rows = Vec::new();
+    let mut check = |program: &Program, file: &str, file_text: &str| {
+        for site in crate::cycle::circular_sites(program) {
+            rows.push(DiagRow::new(
+                Some(1113),
+                format!("Circular type reference was detected in {}.", site.name),
+                file,
+                site.span,
+                &source_line(file_text, site.span.line),
+            ));
+        }
+    };
+    for imp in imported {
+        if let Some(program) = &imp.program {
+            check(program, &imp.display, &imp.text);
+        }
+    }
+    for (spec, inc_text, program) in included {
+        if let Some(program) = program {
+            check(program, spec, inc_text);
+        }
+    }
+    check(main_program, display, text);
+    rows
 }
 
 fn diag_text<'a>(texts: &'a HashMap<String, String>, path: &str) -> &'a str {

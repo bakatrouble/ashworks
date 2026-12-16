@@ -252,3 +252,21 @@ fn parameterized_types_keep_apply_form_on_bindings() {
     assert!(resolution.errors().next().is_none());
     assert!(resolution.warnings().next().is_none());
 }
+
+#[test]
+fn cyclic_hierarchy_resolution_terminates() {
+    // `InterfaceWalker` (ported in `inherit_views.rs`) queued
+    // base/interface edges without a visited check, so resolving
+    // a cyclic hierarchy with members looped forever. The
+    // reference never walks such a hierarchy (its circular check
+    // aborts first, `FlowAnalyzer.java:2860-2882`); this resolver
+    // runs unconditionally, so it must terminate on its own.
+    for src in [
+        "class A extends A { var x = 1; function m() { return this.x; } }",
+        "interface I extends I { function m(); }",
+        "class B extends C implements I {}\ninterface I extends D {}\nclass C extends B {}\nclass D {}",
+    ] {
+        let resolution = resolve_files(&[("Cyc.as", src)]);
+        let _ = resolution.diagnostics.len();
+    }
+}

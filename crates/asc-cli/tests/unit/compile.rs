@@ -184,6 +184,135 @@ fn use_namespace_missing_vs_declared_and_dialect_as3() {
 }
 
 #[test]
+fn circular_self_extends_is_1113_at_name() {
+    let temp = TempDir::new("cycself");
+    temp.write_src("C.as", "class A extends A {}\n");
+    let (code, _, err) = compile(&temp, &["src/C.as"]);
+    assert_eq!(code, 0);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1113: Circular type reference was detected in A.\n   src/C.as, Ln 1, Col 7: \n   class A extends A {}\n   ......^\n\n1 error found\n"
+    );
+    assert!(!temp.path.join("src/C.abc").exists());
+}
+
+#[test]
+fn circular_pair_and_downstream_class() {
+    let temp = TempDir::new("cycpair");
+    temp.write_src(
+        "C.as",
+        "class A extends B {}\nclass B extends C {}\nclass C extends A {}\nclass D extends A {}\n",
+    );
+    let (_, _, err) = compile(&temp, &["src/C.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1113: Circular type reference was detected in A.\n   src/C.as, Ln 1, Col 7: \n   class A extends B {}\n   ......^\n\n[Compiler] Error #1113: Circular type reference was detected in B.\n   src/C.as, Ln 2, Col 7: \n   class B extends C {}\n   ......^\n\n[Compiler] Error #1113: Circular type reference was detected in C.\n   src/C.as, Ln 3, Col 7: \n   class C extends A {}\n   ......^\n\n[Compiler] Error #1113: Circular type reference was detected in D.\n   src/C.as, Ln 4, Col 7: \n   class D extends A {}\n   ......^\n\n4 errors found\n"
+    );
+    // Acyclic chain: no #1113, only the implicit-Object #1017.
+    let temp2 = TempDir::new("acycl");
+    temp2.write_src("C.as", "class A {}\nclass B extends A {}\n");
+    let (_, _, err2) = compile(&temp2, &["src/C.as"]);
+    assert!(!err2.contains("#1113"), "{err2}");
+    assert!(
+        err2.contains("Error #1017: The definition of base class Object"),
+        "{err2}"
+    );
+    assert!(err2.ends_with("1 error found\n"), "{err2}");
+}
+
+#[test]
+fn circular_interfaces_and_implements() {
+    let temp = TempDir::new("cycint");
+    temp.write_src(
+        "I.as",
+        "interface J extends K {}\ninterface K extends J {}\n",
+    );
+    let (_, _, err) = compile(&temp, &["src/I.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1113: Circular type reference was detected in J.\n   src/I.as, Ln 1, Col 11: \n   interface J extends K {}\n   ..........^\n\n[Compiler] Error #1113: Circular type reference was detected in K.\n   src/I.as, Ln 2, Col 11: \n   interface K extends J {}\n   ..........^\n\n2 errors found\n"
+    );
+    let temp2 = TempDir::new("cycmix");
+    temp2.write_src(
+        "M.as",
+        "class A extends B implements I {}\ninterface I extends C {}\nclass B {}\nclass C extends A {}\n",
+    );
+    let (_, _, err2) = compile(&temp2, &["src/M.as"]);
+    assert!(
+        err2.contains("#1113: Circular type reference was detected in A."),
+        "{err2}"
+    );
+    assert!(
+        err2.contains("#1113: Circular type reference was detected in I."),
+        "{err2}"
+    );
+    assert!(
+        err2.contains("#1113: Circular type reference was detected in C."),
+        "{err2}"
+    );
+    assert!(!err2.contains("in B."), "{err2}");
+    assert!(err2.ends_with("3 errors found\n"), "{err2}");
+}
+
+#[test]
+fn circular_implicit_object_self() {
+    let temp = TempDir::new("cycobj");
+    temp.write_src("O.as", "class Object {}\nclass Widget extends Object {}\n");
+    let (_, _, err) = compile(&temp, &["src/O.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1113: Circular type reference was detected in Object.\n   src/O.as, Ln 1, Col 7: \n   class Object {}\n   ......^\n\n[Compiler] Error #1113: Circular type reference was detected in Widget.\n   src/O.as, Ln 2, Col 7: \n   class Widget extends Object {}\n   ......^\n\n2 errors found\n"
+    );
+    // Source order across packages: package member before the
+    // later top-level definition.
+    let temp2 = TempDir::new("cycpkg");
+    temp2.write_src(
+        "P.as",
+        "package foo { class A extends Object {} }\nclass Object {}\n",
+    );
+    let (_, _, err2) = compile(&temp2, &["src/P.as"]);
+    assert_eq!(
+        err2,
+        "\n[Compiler] Error #1113: Circular type reference was detected in A.\n   src/P.as, Ln 1, Col 21: \n   package foo { class A extends Object {} }\n   ....................^\n\n[Compiler] Error #1113: Circular type reference was detected in Object.\n   src/P.as, Ln 2, Col 7: \n   class Object {}\n   ......^\n\n2 errors found\n"
+    );
+}
+
+#[test]
+fn circular_with_members_terminates_and_suppresses_later_phases() {
+    // Members in a cyclic class hang the open-world resolver's
+    // interface walk without the cycle abort (regression shape).
+    let temp = TempDir::new("cycmem");
+    temp.write_src("C.as", "class A extends A { var x:int; }\nvar y:int;\n");
+    let (code, _, err) = compile(&temp, &["src/C.as"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1113: Circular type reference was detected in A.\n   src/C.as, Ln 1, Col 7: \n   class A extends A { var x:int; }\n   ......^\n\n1 error found\n"
+    );
+    assert!(!temp.path.join("src/C.abc").exists());
+    // Strict mode adds nothing once the cycle aborts the compile.
+    let temp2 = TempDir::new("cycstrict");
+    temp2.write_src("C.as", "class A extends A {}\n");
+    let (_, _, err2) = compile(&temp2, &["-strict", "src/C.as"]);
+    assert!(err2.contains("#1113"), "{err2}");
+    assert!(!err2.contains("#1172"), "{err2}");
+    assert!(err2.ends_with("1 error found\n"), "{err2}");
+}
+
+#[test]
+fn circular_in_imported_file_aborts_main_compile() {
+    let temp = TempDir::new("cycimp");
+    temp.write_src("Imp.as", "class A extends A {}\n");
+    temp.write_src("Main.as", "var x:int;\n");
+    let (_, _, err) = compile(&temp, &["-import", "src/Imp.as", "src/Main.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1113: Circular type reference was detected in A.\n   src/Imp.as, Ln 1, Col 7: \n   class A extends A {}\n   ......^\n\n1 error found\n"
+    );
+    assert!(!temp.path.join("src/Main.abc").exists());
+}
+
+#[test]
 fn empty_and_extension_variants() {
     let temp = TempDir::new("empty");
     temp.write_src("E.as", "");

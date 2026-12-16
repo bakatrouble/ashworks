@@ -139,6 +139,16 @@ impl Provider<'_> {
             return hit.clone();
         }
         let mut queue: VecDeque<String> = VecDeque::from([start.clone()]);
+        // Queue-once guard: `InterfaceWalker.processQueue`
+        // (`InterfaceWalker.java:88-107`) queues bases/interfaces
+        // without a visited check, but the reference never walks a
+        // cyclic hierarchy (the circular-reference check aborts
+        // first, `FlowAnalyzer.java:2860-2882`). This resolver runs
+        // unconditionally, so guard here instead of looping forever
+        // on `class A extends A` / interface cycles. First-visit
+        // order (and thus the result) is unchanged for acyclic
+        // hierarchies.
+        let mut queued: HashSet<String> = HashSet::from([start.clone()]);
         let mut seen: HashSet<String> = HashSet::new();
         let mut out: Vec<String> = Vec::new();
         while let Some(qname) = queue.pop_front() {
@@ -150,11 +160,17 @@ impl Provider<'_> {
                 && let Some(base) = &current.base
                 && let Some(base_view) = self.view(base, &hint)
             {
-                queue.push_back(base_view.qname.replace(':', "."));
+                let queued_name = base_view.qname.replace(':', ".");
+                if queued.insert(queued_name.clone()) {
+                    queue.push_back(queued_name);
+                }
             }
             for iface in &current.interfaces {
                 if let Some(iface_view) = self.view(iface, &hint) {
-                    queue.push_back(iface_view.qname.replace(':', "."));
+                    let queued_name = iface_view.qname.replace(':', ".");
+                    if queued.insert(queued_name.clone()) {
+                        queue.push_back(queued_name);
+                    }
                 }
             }
             let key = current.qname.replace(':', ".");
