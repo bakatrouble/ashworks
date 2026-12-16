@@ -44,6 +44,23 @@ impl Resolver {
                 self.push_read_only(use_);
                 return;
             }
+            // Bare store to a method of the enclosing class: the
+            // same inaccessible instance-scope prefix
+            // (`ConstantEvaluator.java:1286-1292`), then the
+            // defined-function error (`:947-967,980-998`) —
+            // reference-probed pair, compound included.
+            if let Some(display) = self.bare_assign_function(use_, &class, classes) {
+                self.push_inaccessible(use_, &display);
+                self.push_function_assign(use_);
+                return;
+            }
+            // Inherited defined const (`FF = …` over a
+            // null-initialized base `Function` const): the
+            // defined-function/class error alone (`:935-967`).
+            if let Some(kind) = self.bare_assign_defined_const(use_, &class, classes) {
+                self.push_defined_const(use_, kind);
+                return;
+            }
             // Inherited const member (`K = …` in a subclass): no
             // binding names it at collection (the defining class
             // binds its own consts, diagnosed there), so the

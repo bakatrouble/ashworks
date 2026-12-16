@@ -164,13 +164,19 @@ fn compound_super_stores_accepted_and_diagnose_like_member_compounds() {
             }
         ",
     );
+    // Slot-null compounds report load+store twice, like every
+    // other member compound (watch42 general compound rule);
+    // const/read-only slots stay once (their GET succeeds).
     assert_eq!(
         errors(&resolution),
         vec![
             (15, undefined("SK", "helpers:Base")),
+            (15, undefined("SK", "helpers:Base")),
             (16, CONST.to_string()),
             (17, READ_ONLY.to_string()),
             (18, inaccessible("priv", "helpers:Base")),
+            (18, inaccessible("priv", "helpers:Base")),
+            (19, undefined("nosuch", "helpers:Base")),
             (19, undefined("nosuch", "helpers:Base")),
         ],
         "{:?}",

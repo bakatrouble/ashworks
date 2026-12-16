@@ -1,6 +1,7 @@
 //! Semantics: Collection: expressions, selectors, types.
 
 use super::core::{Receiver, Resolver, Use, UseKind};
+use super::super_context::SuperPos;
 use super::symbols::{ItemInfo, ScopeId, ScopeKind};
 use super::util::{after_dot, classes_and_interfaces};
 use crate::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, TypeExpression, XmlPart};
@@ -18,8 +19,8 @@ impl Resolver {
             | ExprKind::Str(_)
             | ExprKind::Regex { .. }
             | ExprKind::Error(_)
-            | ExprKind::This
-            | ExprKind::Super => {}
+            | ExprKind::This => {}
+            ExprKind::Super => self.note_super_expr(file, scope, expr),
             ExprKind::Xml { parts, .. } => {
                 for p in parts {
                     if let XmlPart::Expr(e) = p {
@@ -37,9 +38,25 @@ impl Resolver {
             | ExprKind::ToObject(e)
             | ExprKind::Coerce { expr: e, .. }
             | ExprKind::Delete(e)
-            | ExprKind::Void(e)
-            | ExprKind::Unary { operand: e, .. } => {
+            | ExprKind::Void(e) => {
                 self.collect_expr(file, scope, e);
+            }
+            ExprKind::Unary { op, operand } => {
+                // Increment/decrement operands are store targets:
+                // a `super` head there reports its context error
+                // once (`FlowAnalyzer.java:5791-5802` over the
+                // operand's `super` base, reference-probed).
+                use crate::ast::UnOp;
+                if matches!(
+                    op,
+                    UnOp::PreInc | UnOp::PreDec | UnOp::PostInc | UnOp::PostDec
+                ) {
+                    let prev = std::mem::replace(&mut self.super_pos, SuperPos::Store);
+                    self.collect_expr(file, scope, operand);
+                    self.super_pos = prev;
+                } else {
+                    self.collect_expr(file, scope, operand);
+                }
             }
             ExprKind::Iterator(it) => {
                 self.collect_expr(file, scope, &it.object);
@@ -138,7 +155,11 @@ impl Resolver {
                         file,
                     });
                 } else if !self.note_static_call_receiver(file, scope, base) {
+                    // A `super` call base reports its context error
+                    // once (`super.m()` in a static member).
+                    let prev = std::mem::replace(&mut self.super_pos, SuperPos::CallBase);
                     self.collect_expr(file, scope, base);
+                    self.super_pos = prev;
                 }
                 let method = match &selector.kind {
                     // The selector span starts at the `.`; the reference
@@ -166,6 +187,14 @@ impl Resolver {
                 } else {
                     self.collect_selector(file, scope, selector);
                 }
+            }
+            // Direct `super(...)` callee: the statement form
+            // (`SuperStatementNode`, valid only in a direct
+            // constructor body).
+            ExprKind::Super => {
+                let prev = std::mem::replace(&mut self.super_pos, SuperPos::StmtCall);
+                self.collect_expr(file, scope, callee);
+                self.super_pos = prev;
             }
             _ => self.collect_expr(file, scope, callee),
         }

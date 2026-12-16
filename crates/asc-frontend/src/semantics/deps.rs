@@ -62,6 +62,8 @@ impl DepKind {
             | UseKind::AssignTarget
             | UseKind::AssignTargetCompound
             | UseKind::AssignMember
+            | UseKind::SuperExpression
+            | UseKind::SuperStatement
             | UseKind::QualifiedLoad => DepKind::Expression,
         }
     }
@@ -78,9 +80,7 @@ pub struct Dependency {
 }
 
 /// External definition source for name resolution (SWC catalog, driver
-/// symbol table). Trait boundary: this crate never reads SWC or driver
-/// tables directly; the adapter path implements this over the seeded
-/// `SymbolTable` (which already holds every SWC definition in both folds).
+/// symbol table). This crate never reads SWC/driver tables directly.
 pub trait DefinitionCatalog {
     /// `true` when `qname` names a known definition. Implementors accept
     /// both `a.b.C` and `a.b:C` folds.

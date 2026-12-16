@@ -40,7 +40,7 @@ impl Resolver {
         self.collect_selector(file, scope, selector);
     }
 
-    fn note_member_load(
+    pub(crate) fn note_member_load(
         &mut self,
         file: usize,
         scope: ScopeId,
