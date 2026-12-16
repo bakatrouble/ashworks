@@ -95,8 +95,11 @@ pub(crate) fn lint_ast(
         }
         let ctx = Ctx::root(Scope::Package);
         for item in &package.items {
-            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
-                linter.stmt(stmt, ctx);
+            match item {
+                asc_frontend::ast::PackageItem::Stmt(stmt) => linter.stmt(stmt, ctx),
+                asc_frontend::ast::PackageItem::Import(import) => {
+                    linter.check_import_end(import.span.offset);
+                }
             }
         }
     }
@@ -209,6 +212,9 @@ impl AstLinter<'_> {
             && body.is_empty()
         {
             self.note_empty_function_body(def, definition && !is_constructor);
+        }
+        if definition && def.body.is_none() {
+            self.check_sig_end(&def.sig, def.span.offset);
         }
         for param in &def.sig.params {
             lint_naming::check_param_name(self.opts, self.out, self.suppressions, param);
@@ -368,7 +374,10 @@ impl AstLinter<'_> {
         }
         for member in &def.members {
             match member {
-                InterfaceMember::Method { sig, .. } => {
+                InterfaceMember::Method { sig, name_span, .. } => {
+                    if let Some(name_span) = name_span {
+                        self.check_sig_end(sig, name_span.offset);
+                    }
                     for param in &sig.params {
                         lint_naming::check_param_name(
                             self.opts,

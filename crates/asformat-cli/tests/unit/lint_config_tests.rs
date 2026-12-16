@@ -222,9 +222,9 @@ fn config_problems_are_fatal_exit_2() {
             "unknown element 'bogus'",
         ),
         (
-            "unsupported-rule.xml",
-            "<aslint-config><missing-semicolon>true</missing-semicolon></aslint-config>\n",
-            "unsupported rule 'missing-semicolon'",
+            "badbool-semi.xml",
+            "<aslint-config><missing-semicolon>yes</missing-semicolon></aslint-config>\n",
+            "invalid boolean value 'yes' for 'missing-semicolon'",
         ),
         (
             "deferred.xml",

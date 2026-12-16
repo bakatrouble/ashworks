@@ -5,14 +5,11 @@
 //! for-loop, and try-statement shapes. Declaration-level
 //! hooks (naming rules) stay in `lint_ast`.
 
-use crate::lint::RuleId;
 use crate::lint_ast::{AstLinter, Ctx};
 use crate::lint_checks;
-use crate::trivia::{Segment, split_gap};
 use asc_frontend::ast::{
     Case, Expr, ExprKind, ForInBinding, ForInit, Qualified, Selector, SelectorKind, Stmt, XmlPart,
 };
-use asc_frontend::lexer::{Span, TokenKind};
 
 impl AstLinter<'_> {
     pub(crate) fn qualified(&mut self, q: &Qualified) {
@@ -88,6 +85,9 @@ impl AstLinter<'_> {
         }
     }
     pub(crate) fn stmt(&mut self, stmt: &Stmt, ctx: Ctx) {
+        if self.stmt_flow(stmt) {
+            return;
+        }
         match stmt {
             Stmt::Block(stmts) => {
                 if stmts.is_empty() {
@@ -103,87 +103,77 @@ impl AstLinter<'_> {
                     self.toks,
                     import,
                 );
+                self.check_import_end(import.span.offset);
             }
             Stmt::Empty
             | Stmt::Include(_)
-            | Stmt::UseNamespace { .. }
             | Stmt::UsePragma(_)
             | Stmt::BinaryDef(_)
             | Stmt::Error(_)
-            | Stmt::Break { .. }
-            | Stmt::Continue { .. } => {}
-            Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
+            // Flow variants were handled by `stmt_flow` above.
+            | Stmt::If { .. }
+            | Stmt::While { .. }
+            | Stmt::DoWhile { .. }
+            | Stmt::For { .. }
+            | Stmt::ForIn { .. }
+            | Stmt::Switch { .. }
+            | Stmt::Try { .. } => {}
+            Stmt::Expr(expr) | Stmt::DefaultXmlNamespace(expr) => {
                 self.expr(expr);
+                self.check_stmt_end(expr.span.end());
             }
-            Stmt::Var(def) => self.var_def(def, ctx),
+            Stmt::Throw(expr) => {
+                self.check_throw_restricted(expr);
+                self.expr(expr);
+                self.check_stmt_end(expr.span.end());
+            }
+            Stmt::UseNamespace { span, .. } => {
+                self.check_stmt_end(span.end());
+            }
+            Stmt::Break { label, span } | Stmt::Continue { label, span } => {
+                self.check_flow_end(span.offset, label.as_deref());
+            }
+            Stmt::Var(def) => {
+                self.check_var_end(def);
+                self.var_def(def, ctx);
+            }
             Stmt::Function(def) => self.function(def, true, ctx),
             Stmt::Class(def) => self.class(def, ctx),
             Stmt::Interface(def) => self.interface(def, ctx),
-            Stmt::If {
-                cond,
-                then_branch,
-                else_branch,
-            } => self.if_stmt(cond, then_branch, else_branch.as_deref()),
-            Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
-                self.expr(cond);
-                self.stmt(body, Ctx::nested());
-            }
-            Stmt::For {
-                init,
-                cond,
-                step,
-                body,
-            } => self.for_loop(init.as_ref(), cond.as_ref(), step.as_ref(), body),
-            Stmt::ForIn {
-                binding,
-                target,
-                body,
-                ..
-            } => {
-                match binding {
-                    ForInBinding::Var(def) => self.var_def(def, Ctx::nested()),
-                    ForInBinding::Expr(expr) => self.expr(expr),
-                }
-                self.expr(target);
-                self.stmt(body, Ctx::nested());
-            }
-            Stmt::Switch { scrutinee, cases } => {
-                lint_checks::check_switch_default(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    self.toks,
-                    scrutinee,
-                    cases,
-                );
-                self.expr(scrutinee);
-                self.cases(cases);
-            }
-            Stmt::Try {
-                body,
-                catches,
-                finally,
-            } => self.try_stmt(body, catches, finally.as_deref()),
-            Stmt::Return { expr, .. } => {
+            Stmt::Return { expr, span } => {
                 if let Some(expr) = expr {
                     self.expr(expr);
+                    self.check_stmt_end(expr.span.end());
+                } else {
+                    self.check_stmt_end(span.offset);
                 }
             }
             Stmt::Labeled { body, .. } => self.stmt(body, Ctx::nested()),
-            Stmt::SuperCall { args, .. } => {
+            Stmt::SuperCall { args, span } => {
                 for arg in args {
                     self.expr(arg);
+                }
+                if let Some(end) = self.matching_paren_end(span.offset) {
+                    self.check_stmt_end(end);
                 }
             }
             Stmt::With { target, body } => {
                 self.expr(target);
                 self.stmt(body, Ctx::nested());
             }
-            Stmt::NamespaceDef { value, .. } => {
-                if let Some(value) = value {
+            Stmt::NamespaceDef {
+                name_span, value, ..
+            } => match value {
+                Some(value) => {
                     self.expr(value);
+                    self.check_stmt_end(value.span.end());
                 }
-            }
+                None => {
+                    if let Some(name_span) = name_span {
+                        self.check_stmt_end(name_span.end());
+                    }
+                }
+            },
         }
     }
 
@@ -284,6 +274,77 @@ impl AstLinter<'_> {
         }
     }
 
+    /// Flow-statement arms of `stmt` (extracted for the
+    /// line cap): returns `true` when handled.
+    fn stmt_flow(&mut self, stmt: &Stmt) -> bool {
+        match stmt {
+            Stmt::If {
+                cond,
+                then_branch,
+                else_branch,
+            } => {
+                self.if_stmt(cond, then_branch, else_branch.as_deref());
+                true
+            }
+            Stmt::While { cond, body } => {
+                self.expr(cond);
+                self.stmt(body, Ctx::nested());
+                true
+            }
+            Stmt::DoWhile { body, cond } => {
+                self.expr(cond);
+                self.stmt(body, Ctx::nested());
+                self.check_do_while_end(cond);
+                true
+            }
+            Stmt::For {
+                init,
+                cond,
+                step,
+                body,
+            } => {
+                self.for_loop(init.as_ref(), cond.as_ref(), step.as_ref(), body);
+                true
+            }
+            Stmt::ForIn {
+                binding,
+                target,
+                body,
+                ..
+            } => {
+                match binding {
+                    ForInBinding::Var(def) => self.var_def(def, Ctx::nested()),
+                    ForInBinding::Expr(expr) => self.expr(expr),
+                }
+                self.expr(target);
+                self.stmt(body, Ctx::nested());
+                true
+            }
+            Stmt::Switch { scrutinee, cases } => {
+                lint_checks::check_switch_default(
+                    self.opts,
+                    self.out,
+                    self.suppressions,
+                    self.toks,
+                    scrutinee,
+                    cases,
+                );
+                self.expr(scrutinee);
+                self.cases(cases);
+                true
+            }
+            Stmt::Try {
+                body,
+                catches,
+                finally,
+            } => {
+                self.try_stmt(body, catches, finally.as_deref());
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn if_stmt(&mut self, cond: &Expr, then_branch: &Stmt, else_branch: Option<&Stmt>) {
         lint_checks::check_if_boolean(self.opts, self.out, self.suppressions, self.toks, cond);
         self.expr(cond);
@@ -302,86 +363,6 @@ impl AstLinter<'_> {
         self.expr(callee);
         for arg in args {
             self.expr(arg);
-        }
-    }
-
-    /// Consume the next token-adjacent empty brace pair when
-    /// it is the pair opening at `open` (body-brace alignment
-    /// for class/interface/package/function bodies, whose
-    /// pairs must not be mistaken for nested blocks).
-    pub(crate) fn consume_pair(&mut self, open: Span) {
-        if self.empty_braces.get(self.brace_cursor).map(|(s, _)| *s) == Some(open) {
-            self.brace_cursor += 1;
-        }
-    }
-
-    /// First `{` token at or after `offset`.
-    pub(crate) fn first_open_brace_from(&self, offset: usize) -> Option<Span> {
-        self.toks
-            .iter()
-            .find(|tok| matches!(tok.kind, TokenKind::LBrace) && tok.span.offset >= offset)
-            .map(|tok| tok.span)
-    }
-
-    fn open_brace_for_close(&self, close: Span) -> Option<Span> {
-        self.brace_match.get(&close.offset).copied()
-    }
-
-    fn has_comment_between(&self, start: usize, end: usize) -> bool {
-        split_gap(&self.src[start..end]).map_or(true, |segs| {
-            segs.iter()
-                .any(|s| matches!(s, Segment::LineComment(_) | Segment::BlockComment(_)))
-        })
-    }
-
-    /// `empty-function-body`: consume this function's body
-    /// brace pair (alignment), then flag when `flag` (a
-    /// non-constructor definition) and no comment sits inside.
-    pub(crate) fn note_empty_function_body(
-        &mut self,
-        def: &asc_frontend::ast::FunctionDef,
-        flag: bool,
-    ) {
-        let (Some(close), Some(open)) = (
-            def.close_span,
-            def.close_span.and_then(|c| self.open_brace_for_close(c)),
-        ) else {
-            return;
-        };
-        let commented = self.has_comment_between(open.end(), close.offset);
-        self.consume_pair(open);
-        if flag && !commented {
-            lint_checks::push_diag(
-                self.opts,
-                self.out,
-                self.suppressions,
-                RuleId::EmptyFunctionBody,
-                open,
-                def.span.offset,
-                "Function body must not be empty".to_string(),
-            );
-        }
-    }
-
-    /// `empty-nested-block`: consume the next empty brace
-    /// pair (alignment), then flag when the block's parent
-    /// is not a package/type/function body (`ctx.exempt`)
-    /// and no comment sits inside.
-    fn note_empty_block(&mut self, ctx: Ctx) {
-        let Some((open, close_offset)) = self.empty_braces.get(self.brace_cursor).copied() else {
-            return;
-        };
-        self.brace_cursor += 1;
-        if !ctx.exempt && !self.has_comment_between(open.end(), close_offset) {
-            lint_checks::push_diag(
-                self.opts,
-                self.out,
-                self.suppressions,
-                RuleId::EmptyNestedBlock,
-                open,
-                open.offset,
-                "Block must not be empty".to_string(),
-            );
         }
     }
 }

@@ -72,6 +72,8 @@ pub enum RuleId {
     MissingConstructorSuper,
     /// `missing-namespace`: declarations need a namespace.
     MissingNamespace,
+    /// `missing-semicolon`: statements require semicolons.
+    MissingSemicolon,
     /// `missing-type`: variables/params/returns need types.
     MissingType,
     /// `mxml-empty-attr`: MXML attribute values must not

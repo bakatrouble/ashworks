@@ -30,6 +30,7 @@ pub(crate) mod lint_opts;
 pub(crate) mod lint_rule_ids;
 pub(crate) mod lint_scope;
 pub(crate) mod lint_semantic;
+pub(crate) mod lint_semis;
 pub(crate) mod lint_suppress;
 pub(crate) mod lint_tokens;
 pub(crate) mod lint_vars;
