@@ -62,6 +62,7 @@ pub struct DependencyPreLink {
     initial_sources: Vec<String>,
     /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
     pub jobs: usize,
+    ticket_cache: Option<tickets::TicketCache>,
 }
 
 impl DependencyPreLink {
@@ -80,6 +81,7 @@ impl DependencyPreLink {
             styles_warnings_attached: false,
             initial_sources: Vec::new(),
             jobs: 1,
+            ticket_cache: None,
         }
     }
 

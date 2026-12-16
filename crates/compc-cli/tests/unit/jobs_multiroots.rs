@@ -95,3 +95,59 @@ fn multiroot_failing_build_first_error_identical_across_jobs() {
     assert_eq!(serial, parallel, "jobs=1 vs jobs=8 failure differs");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn duplicate_def_roots_jobs_identical() {
+    let dir = scratch("mr-dups");
+    let src_a = dir.join("src-a");
+    let src_b = dir.join("src-b");
+    write_sources(
+        &src_a,
+        &[(
+            "com/acme/Dup.as",
+            "package com.acme { public class Dup { public function Dup() {} public function a():int { return 1; } } }\n",
+        )],
+    );
+    write_sources(
+        &src_b,
+        &[(
+            "com/acme/Dup.as",
+            "package com.acme { public class Dup { public function Dup() {} public function b():int { return 2; } } }\n",
+        )],
+    );
+    let flexlib = flexlib_fixture(&dir, 3);
+    let build = |out_dir: &std::path::Path, flag: Option<&str>| {
+        let mut args = vec![
+            format!("--flexlib={}", flexlib.display()),
+            format!("-output={}", out_dir.display()),
+            "-directory=true".to_string(),
+            format!("-source-path={}", src_a.display()),
+            format!("-source-path={}", src_b.display()),
+            "-include-classes=com.acme.Dup".to_string(),
+        ];
+        if let Some(flag) = flag {
+            args.push(flag.to_string());
+        }
+        let (code, out, err) = super::jobs::run_cli(&args);
+        let catalog = std::fs::read_to_string(out_dir.join("catalog.xml"))
+            .map_or_default(|text| super::jobs::mask_catalog(&text));
+        let swf = std::fs::read(out_dir.join("library.swf")).unwrap_or_default();
+        let mut payloads = flex_swc::library_script_payloads(&swf);
+        payloads.sort();
+        (code, out, err, catalog, payloads)
+    };
+    let unset = build(&dir.join("out-unset"), None);
+    let serial = build(&dir.join("out-1"), Some("-jobs=1"));
+    let parallel = build(&dir.join("out-8"), Some("-jobs=8"));
+    assert_eq!(unset.0, serial.0, "exit differs unset vs jobs=1");
+    assert_eq!(serial.0, parallel.0, "exit differs jobs=1 vs jobs=8");
+    assert_eq!(unset.1, serial.1, "stdout differs unset vs jobs=1");
+    assert_eq!(serial.1, parallel.1, "stdout differs jobs=1 vs jobs=8");
+    assert_eq!(unset.2, serial.2, "stderr differs unset vs jobs=1");
+    assert_eq!(serial.2, parallel.2, "stderr differs jobs=1 vs jobs=8");
+    assert_eq!(unset.3, serial.3, "catalog differs unset vs jobs=1");
+    assert_eq!(serial.3, parallel.3, "catalog differs jobs=1 vs jobs=8");
+    assert_eq!(unset.4, serial.4, "payloads differ unset vs jobs=1");
+    assert_eq!(serial.4, parallel.4, "payloads differ jobs=1 vs jobs=8");
+    let _ = std::fs::remove_dir_all(&dir);
+}

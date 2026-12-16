@@ -225,7 +225,7 @@ fn mask_digest(text: &str) -> String {
     out
 }
 
-fn mask_catalog(text: &str) -> String {
+pub(super) fn mask_catalog(text: &str) -> String {
     let owned = mask_digest(text);
     let mut out = String::with_capacity(owned.len());
     let mut rest = owned.as_str();
