@@ -9,6 +9,7 @@
 mod corpus;
 mod text_run;
 mod xfl;
+mod xfl_blend;
 mod xfl_depth;
 mod xfl_filter;
 mod xfl_interior;
