@@ -60,6 +60,9 @@ impl AstLinter<'_> {
             return;
         };
         if matches!(last.kind, TokenKind::Semi) {
+            if let Some(sink) = &mut self.semi_explicit {
+                sink.push(last.span.offset);
+            }
             return;
         }
         if self
@@ -67,7 +70,13 @@ impl AstLinter<'_> {
             .get(idx)
             .is_some_and(|next| matches!(next.kind, TokenKind::Semi))
         {
+            if let Some(sink) = &mut self.semi_explicit {
+                sink.push(self.toks[idx].span.offset);
+            }
             return;
+        }
+        if let Some(sink) = &mut self.semi_missing {
+            sink.push(last.span.end());
         }
         let span = span_at(self.src, last.span.end(), 0);
         push_diag(
@@ -116,6 +125,9 @@ impl AstLinter<'_> {
             return;
         };
         if matches!(kw.kind, TokenKind::KwThrow) && first.span.line > kw.span.line {
+            if let Some(sink) = &mut self.semi_missing {
+                sink.push(kw.span.end());
+            }
             let span = span_at(self.src, kw.span.end(), 0);
             push_diag(
                 self.opts,
@@ -307,6 +319,35 @@ impl AstLinter<'_> {
             );
         }
     }
+}
+
+/// Formatter entry point (FU16): compute the grammar
+/// sites' missing-semicolon insertion offsets and
+/// explicit-semicolon offsets by walking the AST with
+/// recording sinks (diagnostics produced en route are
+/// discarded; sinks record unconditionally).
+pub(crate) fn semicolon_sites(
+    program: &asc_frontend::ast::Program,
+    toks: &[asc_frontend::lexer::Token],
+    src: &str,
+) -> (Vec<usize>, Vec<usize>) {
+    let comments = crate::lint_comments::comments_in(src, toks);
+    let suppressions = crate::lint_suppress::Suppressions::from_source(src, toks);
+    let opts = crate::lint::LintOptions::only(&[crate::lint::RuleId::MissingSemicolon]);
+    let mut missing = Vec::new();
+    let mut explicit = Vec::new();
+    let mut scratch = Vec::new();
+    crate::lint_ast::lint_ast(
+        program,
+        toks,
+        src,
+        comments,
+        &opts,
+        &suppressions,
+        &mut scratch,
+        Some((&mut missing, &mut explicit)),
+    );
+    (missing, explicit)
 }
 
 fn span_at(src: &str, offset: usize, len: usize) -> Span {

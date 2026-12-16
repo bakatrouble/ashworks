@@ -96,6 +96,8 @@ fn explicit_load_config_and_mode_booleans() {
 
 #[test]
 fn inert_known_options_are_validated_but_accepted() {
+    // Brace/indent options stay inert by design; `semicolons`
+    // now applies (FU16): remove strips the terminator.
     let dir = scratch("inert");
     let cfg = write(
         &dir,
@@ -108,7 +110,8 @@ fn inert_known_options_are_validated_but_accepted() {
         NESTED,
     );
     assert_eq!(code, ExitCode::from(0), "{err}");
-    assert!(out.contains("foo();"), "{out}");
+    assert!(out.contains("foo()\n"), "{out:?}");
+    assert!(!out.contains("foo();"), "{out:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

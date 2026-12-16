@@ -41,7 +41,7 @@ pub mod spacing;
 pub mod trivia;
 
 pub use error::FormatError;
-pub use format::{FormatOptions, format_source, is_formatted};
+pub use format::{FormatOptions, Semicolons, format_source, is_formatted};
 pub use format_mxml::format_mxml;
 pub use lint::{Diagnostic, LineCommentPosition, LintOptions, ParseFailure, RuleId, lint_source};
 pub use lint_mxml::{lint_mxml_source, lint_mxml_source_named};

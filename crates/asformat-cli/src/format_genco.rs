@@ -56,7 +56,11 @@ pub(crate) fn render_genco(
     src: &str,
     toks: &[Token],
     opts: &FormatOptions,
+    insert_offsets: &[usize],
+    remove_offsets: &[usize],
 ) -> Result<String, FormatError> {
+    let inserts: std::collections::HashSet<usize> = insert_offsets.iter().copied().collect();
+    let removes: std::collections::HashSet<usize> = remove_offsets.iter().copied().collect();
     let mut lower = Lowerer::new(opts);
     let mut prev_end = 0usize;
     for tok in toks {
@@ -64,8 +68,22 @@ pub(crate) fn render_genco(
             break;
         }
         lower.gap(&src[prev_end..tok.span.offset])?;
-        let text = token_text(src, tok);
-        lower.piece(PieceInfo::token(&tok.kind, text), text, &tok.kind);
+        if removes.contains(&tok.span.offset) {
+            // REMOVE mode: the semicolon piece is dropped
+            // but the token still drives spacing for the
+            // next piece (Royale emits "" for its text).
+            lower.prev = Some(PieceInfo::token(&tok.kind, ";"));
+        } else {
+            let text = token_text(src, tok);
+            lower.piece(PieceInfo::token(&tok.kind, text), text, &tok.kind);
+            if inserts.contains(&tok.span.end()) {
+                lower.piece(
+                    PieceInfo::token(&TokenKind::Semi, ";"),
+                    ";",
+                    &TokenKind::Semi,
+                );
+            }
+        }
         prev_end = tok.span.end();
     }
     lower.gap(&src[prev_end..])?;

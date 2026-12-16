@@ -397,6 +397,7 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
         opts,
         &suppressions,
         &mut out,
+        None,
     );
     out.sort_by(|a, b| {
         a.offset

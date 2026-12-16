@@ -67,10 +67,15 @@ pub(crate) fn lint_ast(
     opts: &LintOptions,
     suppressions: &Suppressions,
     out: &mut Vec<Diagnostic>,
+    semi_sinks: Option<(&mut Vec<usize>, &mut Vec<usize>)>,
 ) {
     // Package/import hooks run before the walker borrows `out`.
     lint_naming::check_package_head(program, toks, opts, out, suppressions);
     let (brace_match, empty_braces) = brace_pairs(toks);
+    let (semi_missing, semi_explicit) = match semi_sinks {
+        Some((missing, explicit)) => (Some(missing), Some(explicit)),
+        None => (None, None),
+    };
     let mut linter = AstLinter {
         toks,
         src,
@@ -87,6 +92,8 @@ pub(crate) fn lint_ast(
         brace_match,
         empty_braces,
         brace_cursor: 0,
+        semi_missing,
+        semi_explicit,
     };
     for package in &program.packages {
         linter.package_name.clone_from(&package.name);
@@ -146,14 +153,11 @@ pub(crate) struct AstLinter<'a> {
     pub(crate) in_class: bool,
     /// Lexically enclosing class name (constructor detection).
     pub(crate) class_name: Option<String>,
-    /// Direct member variable names of the enclosing class
-    /// (`local-var-shadows-field`).
+    /// Direct member variables of the enclosing class.
     pub(crate) class_fields: Vec<String>,
-    /// Name of the nearest enclosing constructor, if any
-    /// (`no-constructor-dispatch`).
+    /// Nearest enclosing constructor name, if any.
     pub(crate) ctor_name: Option<String>,
-    /// Number of enclosing functions (0 = top/class level;
-    /// `no-this-closure` requires depth at least 1).
+    /// Enclosing-function depth (0 = top/class level).
     pub(crate) function_depth: usize,
     /// Current package name (`Some("")`/None at top level).
     pub(crate) package_name: Option<String>,
@@ -163,10 +167,11 @@ pub(crate) struct AstLinter<'a> {
     pub(crate) brace_match: HashMap<usize, Span>,
     /// Token-adjacent empty brace pairs in source order.
     pub(crate) empty_braces: Vec<(Span, usize)>,
-    /// Consumption cursor into `empty_braces` (walker order
-    /// is source order; every empty pair is consumed once by
-    /// the body that owns it — see `lint_walk`).
+    /// Cursor into `empty_braces` (source-order consumption).
     pub(crate) brace_cursor: usize,
+    /// Formatter semicolon-site sinks (FU16); `None` on lint path.
+    pub(crate) semi_missing: Option<&'a mut Vec<usize>>,
+    pub(crate) semi_explicit: Option<&'a mut Vec<usize>>,
 }
 
 impl AstLinter<'_> {

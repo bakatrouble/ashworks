@@ -41,6 +41,10 @@ struct Cli {
     /// Do not end the output with a final newline.
     #[arg(long)]
     no_final_newline: bool,
+    /// Statement semicolons: insert (Royale default), ignore
+    /// (preserve as authored), or remove.
+    #[arg(long, value_parser = ["insert", "ignore", "remove"])]
+    semicolons: Option<String>,
     /// Load a formatter configuration file (repeatable; later
     /// files win for the same option).
     #[arg(long = "load-config", value_name = "PATH")]
@@ -106,6 +110,10 @@ fn build_format_options(
     }
     if cli.no_final_newline {
         opts.insert_final_newline = false;
+    }
+    if let Some(mode) = &cli.semicolons {
+        // Clap restricts the values; from_name cannot fail.
+        opts.semicolons = crate::format::Semicolons::from_name(mode).unwrap_or_default();
     }
     Ok((opts, write_files, list_files))
 }

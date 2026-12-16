@@ -2,7 +2,7 @@
 //! output plus idempotency (`format(format(x)) == format(x)`) on
 //! every sample.
 
-use asformat_cli::{FormatError, FormatOptions, format_source, is_formatted};
+use asformat_cli::{FormatError, FormatOptions, Semicolons, format_source, is_formatted};
 
 fn fmt(src: &str) -> String {
     format_source(src, &FormatOptions::default()).unwrap()
@@ -70,16 +70,26 @@ fn same_line_spacing_collapses_without_merging_tokens() {
 }
 
 #[test]
-fn asi_newlines_are_preserved() {
-    // `return<newline>x` is a bare return plus a statement in AS3;
-    // joining the lines would change the AST, so it must not happen.
+fn asi_newlines_gain_semicolons_by_default() {
+    // FU16: the default semicolons mode is Royale's INSERT —
+    // missing terminators gain `;` at the grammar sites, but
+    // lines are never joined (`return<newline>x` stays a bare
+    // return plus a statement). IGNORE preserves verbatim.
     let src = "function f():void{\nreturn\nx;\n}\n";
     assert_eq!(
         assert_stable(src),
-        "function f(): void {\n\treturn\n\tx;\n}\n"
+        "function f(): void {\n\treturn;\n\tx;\n}\n"
     );
     assert_eq!(
         assert_stable("var a = 1\nvar b = 2\n"),
+        "var a = 1;\nvar b = 2;\n"
+    );
+    let ignore = FormatOptions {
+        semicolons: Semicolons::Ignore,
+        ..FormatOptions::default()
+    };
+    assert_eq!(
+        format_source("var a = 1\nvar b = 2\n", &ignore).unwrap(),
         "var a = 1\nvar b = 2\n"
     );
 }

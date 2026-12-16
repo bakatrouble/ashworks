@@ -52,6 +52,7 @@ pub(crate) struct ParsedFormatConfig {
     pub(crate) tab_size: Option<usize>,
     pub(crate) max_blank_lines: Option<usize>,
     pub(crate) insert_final_new_line: Option<bool>,
+    pub(crate) semicolons: Option<crate::format::Semicolons>,
     pub(crate) write_files: Option<bool>,
     pub(crate) list_files: Option<bool>,
     pub(crate) skip_local: Option<bool>,
@@ -98,6 +99,9 @@ pub(crate) fn apply_format_config(
     }
     if let Some(value) = cfg.insert_final_new_line {
         opts.insert_final_newline = value;
+    }
+    if let Some(value) = cfg.semicolons {
+        opts.semicolons = value;
     }
     if cfg.write_files == Some(true) {
         *write_files = true;
@@ -340,17 +344,16 @@ impl Parser {
                 }
             }
             "semicolons" => {
-                if !["insert", "ignore", "remove"]
-                    .iter()
-                    .any(|allowed| text.eq_ignore_ascii_case(allowed))
-                {
-                    return Err(self.err(
-                        line,
-                        format!(
-                            "invalid value '{text}' for '{name}' (expected 'insert', 'ignore' or 'remove')"
-                        ),
-                    ));
-                }
+                self.cfg.semicolons = Some(
+                    crate::format::Semicolons::from_name(text).ok_or_else(|| {
+                        self.err(
+                            line,
+                            format!(
+                                "invalid value '{text}' for '{name}' (expected 'insert', 'ignore' or 'remove')"
+                            ),
+                        )
+                    })?,
+                );
             }
             "files" => {
                 if !text.is_empty() {
