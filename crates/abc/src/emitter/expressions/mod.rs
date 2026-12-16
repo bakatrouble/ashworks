@@ -127,7 +127,7 @@ impl super::Emitter<'_> {
                     let qn = if ns_uri.is_empty() {
                         self.qname_public(&short)
                     } else {
-                        self.pool.qname_name_first(&ns_uri, &short)
+                        self.pool.qname_package(&ns_uri, &short)
                     };
                     Self::emit_getlex(fr, qn);
                 } else {

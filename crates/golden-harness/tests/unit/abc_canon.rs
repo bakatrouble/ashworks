@@ -40,10 +40,11 @@ const PATH_A: &str = "00000000746573740010002e0000000004122f746d702f6161613b3b41
 const PATH_B: &str = "00000000746573740010002e0000000004152f746d702f626262622d783b3b4170702e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
 /// Same directory as PATH_A, different basename.
 const PATH_OTHER: &str = "00000000746573740010002e0000000004142f746d702f6161613b3b4f746865722e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
-/// Plain absolute path string (no `;` reconstruction). Its hash under the
-/// pre-mask twin is the literal below; the mask must leave it untouched.
+/// Plain absolute source path string (no `;` reconstruction,
+/// `/tmp/aaa/App.mxml`). Under the plain-form mask it normalizes to
+/// the same `<WORKDIR>;;App.mxml` token as PATH_A, so its hash equals
+/// PATH_A's.
 const PLAIN_ABS: &str = "00000000746573740010002e0000000004112f746d702f6161612f4170702e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
-const PLAIN_ABS_SHA256: &str = "684f3b4e2086eed9a6edebe19f74c620536f1db81513f6daabb321cfbb70e4ee";
 /// `dir;relative;file` reconstruction (BytecodeEmitter.java:171).
 const REL_PATH: &str = "00000000746573740010002e0000000004202f746d702f6161613b6d782f636f6e74726f6c733b44617461477269642e617305776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
 /// Same relative path and basename, different directory.
@@ -111,9 +112,38 @@ fn debug_path_dirs_hash_equal_basenames_stay_sensitive() {
         hash(REL_PATH_OTHER),
         "relative-form basename must stay exact"
     );
-    // Negative: a plain absolute path (no reconstruction) is content and
-    // keeps its pre-mask hash byte-for-byte.
-    assert_eq!(hash(PLAIN_ABS), PLAIN_ABS_SHA256);
+    // Positive: a plain absolutized source path normalizes to the same
+    // `<WORKDIR>;;<basename>` token as the flat reconstruction form.
+    assert_eq!(hash(PLAIN_ABS), hash(PATH_A), "plain abs path must mask");
+}
+
+#[test]
+fn plain_debug_path_mask_scoping() {
+    // Plain-form scoping (mirrored in the Python self-check): directory
+    // masks, basename stays exact; a `;rel;` reconstruction keeps its
+    // relative segment, so it still diverges from the plain form of
+    // the same file.
+    let first = |s: &str| doabc_sha256(&with_first_string(s)).expect("vector parses");
+    assert_eq!(first("/tmp/aaa/Widget.as"), first("/tmp/bbb-x/Widget.as"));
+    assert_eq!(first("/tmp/aaa/Widget.AS"), first("/tmp/bbb/Widget.AS"));
+    assert_eq!(first(r"C:\work\Widget.as"), first("/tmp/bbb/Widget.as"));
+    assert_ne!(first("/tmp/aaa/Widget.AS"), first("/tmp/aaa/Widget.as"));
+    assert_ne!(first("/tmp/aaa/Widget.as"), first("/tmp/aaa/Other.as"));
+    assert_ne!(
+        first("/tmp/aaa;pkg;Widget.as"),
+        first("/tmp/aaa/pkg/Widget.as"),
+        "relative reconstruction keeps its segment exact"
+    );
+    // Exact: non-source suffix, bare basename, plain relative path,
+    // one-separator absolute path, and whitespace-bearing paths.
+    assert_ne!(first("/tmp/aaa/App.txt"), first("/tmp/bbb/App.txt"));
+    assert_ne!(first("App.mxml"), first("/tmp/aaa/App.mxml"));
+    assert_ne!(first("pkg/App.mxml"), first("/tmp/aaa/App.mxml"));
+    assert_ne!(first("pkg/App.mxml"), first("other/App.mxml"));
+    assert_ne!(first("/App.mxml"), first("/tmp/aaa/App.mxml"));
+    assert_ne!(first("/tmp/a a/App.mxml"), first("/tmp/aaa/App.mxml"));
+    assert_ne!(first("/tmp//aaa/App.mxml"), first("/tmp/aaa/App.mxml"));
+    assert_ne!(first("/tmp/aaa/.App.mxml"), first("/tmp/aaa/App.mxml"));
 }
 
 /// BASE with its first pool string (`hello`, length-prefixed `\x05`)

@@ -31,15 +31,16 @@ impl super::Emitter<'_> {
 
     /// Verbatim `DebugFile` name (bare generated TextFile sources:
     /// loader/factory units keep their bare filename instead of the
-    /// `<dir>;;<base>` reconstruction).
+    /// absolutized source path).
     pub fn set_debug_file_verbatim(&mut self, on: bool) {
         self.debug_file_verbatim = on;
     }
 
     /// Source-relative directory of the unit (`com/dir`, `""` for flat
-    /// files): the reference `BytecodeEmitter.DebugFile` splice
-    /// (`source.getRelativePath()`) that turns the absolutized file
-    /// path into `<dir>;<rel>;<base>`.
+    /// files). Retained in the plumbing (callers still record and hash
+    /// it), but it no longer reshapes the `DebugFile` operand: the
+    /// operand is the plain absolutized source path (see
+    /// [`build_debug_file_name`]).
     pub fn set_debug_relative_path(&mut self, rel: Option<String>) {
         self.debug_relative_path = rel;
     }
@@ -290,13 +291,14 @@ impl super::Emitter<'_> {
     }
 }
 
-/// `DebugFile` operand: the absolutized source path reshaped the way
-/// Flex `BytecodeEmitter.DebugFile` does — flat files become
-/// `<dir>;;<base>`, while a sourcepath-relative directory (`rel`,
-/// `source.getRelativePath()`) is spliced in as `<dir>;<rel>;<base>`
-/// (the last `rel` occurrence at or before the final separator is
-/// `;`-delimited; `BytecodeEmitter.java:146-174`).
-fn build_debug_file_name(src: Option<&str>, relative_path: Option<&str>) -> String {
+/// `DebugFile` operand: the plain absolutized source path. Relative
+/// sources are joined onto the current directory and `.` components
+/// are dropped (the operand stays the debugger-facing absolute path);
+/// the reference `BytecodeEmitter.DebugFile` `;;` / `;<rel>;` splice
+/// (`BytecodeEmitter.java:146-174`) is not reproduced — the recorded
+/// relative path (`_relative_path`, kept in the plumbing) no longer
+/// reshapes the operand.
+fn build_debug_file_name(src: Option<&str>, _relative_path: Option<&str>) -> String {
     let Some(src) = src else {
         return String::new();
     };
@@ -309,28 +311,11 @@ fn build_debug_file_name(src: Option<&str>, relative_path: Option<&str>) -> Stri
             Err(_) => path.to_path_buf(),
         }
     };
-    let abs: std::path::PathBuf = abs
-        .components()
+    abs.components()
         .filter(|part| !matches!(part, std::path::Component::CurDir))
-        .collect();
-    let s = abs.to_string_lossy();
-    if let Some(rel) = relative_path.filter(|rel| !rel.is_empty()) {
-        let upto = s.rfind('/').unwrap_or(s.len());
-        if let Some(index) = s[..upto].rfind(rel)
-            && index > 0
-        {
-            return format!(
-                "{};{};{}",
-                &s[..index - 1],
-                rel,
-                &s[index + rel.len() + 1..]
-            );
-        }
-    }
-    match s.rfind('/') {
-        Some(i) => format!("{};;{}", &s[..i], &s[i + 1..]),
-        None => s.into_owned(),
-    }
+        .collect::<std::path::PathBuf>()
+        .to_string_lossy()
+        .into_owned()
 }
 
 /// The `setPosition` line for a statement (its first token's line).

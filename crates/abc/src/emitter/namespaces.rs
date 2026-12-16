@@ -120,7 +120,7 @@ impl<'a> super::Emitter<'a> {
         if ns_uri.is_empty() {
             self.qname_public(&short)
         } else {
-            self.pool.qname_name_first(&ns_uri, &short)
+            self.pool.qname_package(&ns_uri, &short)
         }
     }
 
@@ -169,8 +169,7 @@ impl<'a> super::Emitter<'a> {
             .multiname(Multiname::TypeName { name: base, params })
     }
 
-    /// Late-form (`as`/`is`) type multiname: property-lookup order
-    /// (name first, like `FindProperty`), `None` for `*`/`void`/missing
+    /// Late-form (`as`/`is`) type multiname, `None` for `*`/`void`/missing
     /// types. Parameterized types (`Vector.<T>`) stay on the static
     /// `TypeName` path at the call site (the reference folds those
     /// through `ApplyType`; see the emitter module docs).
@@ -179,7 +178,7 @@ impl<'a> super::Emitter<'a> {
             return None;
         }
         let (ns_uri, short) = self.resolve_type_name(&t.base);
-        Some(self.pool.qname_name_first(&ns_uri, &short))
+        Some(self.pool.qname_package(&ns_uri, &short))
     }
 
     /// Return-type multiname: explicit `:void` is `QName(public, "void")`

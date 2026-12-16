@@ -337,6 +337,22 @@ def _self_check() -> None:
     assert with_first(b"_97hello") != with_first(b"_97world")
     assert with_first(b"_97hello") != with_first(b"_hello")
     assert with_first(b"_97hello") != with_first(b"_0123hello")
+    # ABC-DEBUG-PATH (mirrors the Rust unit test): reconstruction dirs
+    # mask, plain absolutized source paths mask to the same
+    # `<WORKDIR>;;<basename>` token, basenames stay exact, and plain
+    # relative / non-source-suffix absolute paths stay exact.
+    assert with_first(b"/tmp/aaa;;App.mxml") == with_first(b"/tmp/bbb-x;;App.mxml")
+    assert with_first(b"/tmp/aaa/App.mxml") == with_first(b"/tmp/bbb-x/App.mxml")
+    assert with_first(b"/tmp/aaa/App.mxml") == with_first(b"/tmp/aaa;;App.mxml")
+    assert with_first(b"/tmp/aaa/Widget.AS") == with_first(b"/tmp/bbb/Widget.AS")
+    assert with_first(b"C:\\work\\Widget.as") == with_first(b"/tmp/bbb/Widget.as")
+    assert with_first(b"/tmp/aaa/Widget.AS") != with_first(b"/tmp/aaa/Widget.as")
+    assert with_first(b"/tmp/aaa/App.mxml") != with_first(b"/tmp/aaa/Other.mxml")
+    assert with_first(b"/tmp/aaa;pkg;Widget.as") != with_first(b"/tmp/aaa/pkg/Widget.as")
+    assert with_first(b"/tmp/aaa/App.txt") != with_first(b"/tmp/bbb/App.txt")
+    assert with_first(b"App.mxml") != with_first(b"/tmp/aaa/App.mxml")
+    assert with_first(b"pkg/App.mxml") != with_first(b"/tmp/aaa/App.mxml")
+    assert with_first(b"pkg/App.mxml") != with_first(b"other/App.mxml")
     print(f"abc_canon self-check ok (base={h['base']})")
 
 

@@ -98,20 +98,52 @@ class Enc:
         return bytes(self.b)
 
 
+def _plain_debug_path_split(s: str):
+    # Mirror of Rust `parity_mask::plain_debug_path_split`: absolute,
+    # >= 2 separators, no empty segments, no `;`/ASCII whitespace or
+    # control, no `:` outside a drive prefix; basename non-empty, not
+    # `.`-led, ending (ASCII-case-insensitively) in a source suffix.
+    if ";" in s:
+        return None
+    drive = (len(s) >= 3 and s[0].isascii() and s[0].isalpha()
+             and s[1] == ":" and s[2] in "/\\")
+    if not drive and not s.startswith("/"):
+        return None
+    seps, prev_sep = [], False
+    for i, c in enumerate(s):
+        if ord(c) <= 0x20 or ord(c) == 0x7F or (c == ":" and not (drive and i == 1)):
+            return None
+        if c in "/\\":
+            if prev_sep:
+                return None
+            seps.append(i)
+        prev_sep = c in "/\\"
+    if len(seps) < 2:
+        return None
+    dir_seg, basename = s[:seps[-1]], s[seps[-1] + 1:]
+    if not basename or basename.startswith("."):
+        return None
+    for suf in (".as", ".mxml", ".fxg"):
+        tail = "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in basename[-len(suf):])
+        if len(basename) > len(suf) and tail == suf:
+            return (dir_seg, basename)
+    return None
+
+
 def _normalize_debug_path(raw: bytes) -> bytes:
     # Mirror of Rust `parity_mask::normalize_debug_path_bytes`
-    # (ABC-DEBUG-PATH): BytecodeEmitter.java:146-174 reconstruction
-    # forms `<dir>;;<file>` / `<dir>;<relative>;<file>` with an absolute
-    # directory segment have the directory replaced by <WORKDIR>; the
-    # suffix (relative segments + basename) is kept verbatim. Anything
-    # else (including non-UTF-8 and plain absolute paths) is unchanged.
+    # (ABC-DEBUG-PATH): reconstruction forms `<dir>;;<file>` /
+    # `<dir>;<relative>;<file>` (absolute dir) become `<WORKDIR>` +
+    # verbatim suffix; a plain absolutized source path becomes
+    # `<WORKDIR>;;<basename>`; anything else is unchanged.
     try:
         s = raw.decode("utf-8")
     except UnicodeDecodeError:
         return raw
     cut = s.find(";")
     if cut < 0:
-        return raw
+        plain = _plain_debug_path_split(s)
+        return ("<WORKDIR>;;" + plain[1]).encode("utf-8") if plain else raw
     dir_seg, suffix = s[:cut], s[cut + 1:]
     is_abs = (len(dir_seg) > 1 and dir_seg.startswith("/")) or (
         len(dir_seg) >= 3

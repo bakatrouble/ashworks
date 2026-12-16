@@ -229,10 +229,14 @@ pub fn doabc_sha256(payload: &[u8]) -> Result<String, String> {
 
 /// Debug-path shape of one DoABC payload for the fabricated
 /// comparator's stale-hash bridge (`ABC-DEBUG-PATH`): when the unit's
-/// string pool holds at least one reconstructed debug-file name
-/// (`BytecodeEmitter.java:146-174`) and every such name shares one
-/// directory prefix, returns `(directory byte length, entry count)`.
-/// `None` for unparseable payloads, no such strings, or mixed dirs.
+/// string pool holds at least one debug-file name — a reconstructed
+/// name (`BytecodeEmitter.java:146-174`, directory = segment before
+/// the first `;`) or a plain absolutized source path (directory =
+/// segment before the last separator, per
+/// `parity_mask::plain_debug_path_split`) — and every such name shares
+/// one directory prefix, returns `(directory byte length, entry
+/// count)`. `None` for unparseable payloads, no such strings, or
+/// mixed dirs.
 #[must_use]
 pub fn doabc_debug_path_shape(payload: &[u8]) -> Option<(usize, usize)> {
     if payload.len() < 4 {
@@ -246,7 +250,10 @@ pub fn doabc_debug_path_shape(payload: &[u8]) -> Option<(usize, usize)> {
         let Ok(text) = std::str::from_utf8(entry) else {
             continue;
         };
-        let Some((d, _suffix)) = crate::parity_mask::debug_path_split(text) else {
+        let admissible = crate::parity_mask::debug_path_split(text)
+            .map(|(d, _)| d)
+            .or_else(|| crate::parity_mask::plain_debug_path_split(text).map(|(d, _)| d));
+        let Some(d) = admissible else {
             continue;
         };
         if entry.len() >= 128 {

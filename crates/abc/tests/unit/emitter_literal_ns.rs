@@ -48,6 +48,56 @@ fn literal_qualifier_new_uses_plain_namespace_qname() {
     );
 }
 
+/// Position of `s` in the Ruffle string pool (first occurrence).
+fn pool_string_pos(pool: &swf::avm2::types::ConstantPool, s: &str) -> usize {
+    pool.strings
+        .iter()
+        .position(|b| b.as_slice() == s.as_bytes())
+        .unwrap_or_else(|| panic!("{s:?} in string pool"))
+}
+
+/// Interning is standard (namespace URI before the name string) on
+/// both QName paths — pool indices are not observable, so no
+/// name-before-uri order is reproduced. The uri/name tokens are
+/// unique to these fixtures so no earlier path interns either first.
+#[test]
+fn qname_interning_is_uri_before_name() {
+    let (bytes, _) = emit_src(
+        r#"package {
+            public class C {
+                public function make():* {
+                    return new "qq.zzunique"::QqThing(null, null);
+                }
+            }
+        }"#,
+    );
+    let abc = ruffle_abc(&bytes);
+    let pool = &abc.constant_pool;
+    assert!(
+        pool_string_pos(pool, "qq.zzunique") < pool_string_pos(pool, "QqThing"),
+        "literal-qualifier QName must intern uri before name: strings={:?}",
+        pool.strings
+    );
+
+    let (bytes, _) = emit_src(
+        r"package {
+            import qq.zzunique.QqThing;
+            public class C {
+                public function make():* {
+                    return new QqThing(null, null);
+                }
+            }
+        }",
+    );
+    let abc = ruffle_abc(&bytes);
+    let pool = &abc.constant_pool;
+    assert!(
+        pool_string_pos(pool, "qq.zzunique") < pool_string_pos(pool, "QqThing"),
+        "imported bare QName must intern uri before name: strings={:?}",
+        pool.strings
+    );
+}
+
 #[test]
 fn imported_bare_new_keeps_package_qname() {
     let got = construct_qname(

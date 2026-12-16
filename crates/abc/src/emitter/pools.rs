@@ -155,28 +155,26 @@ impl PoolBuilder {
         self.multiname(Multiname::QName { ns, name: n })
     }
 
-    /// Package `QName` with the reference `FindProperty`/`GetProperty`
-    /// interning order: the name string first, then the namespace URI
-    /// (`addNamespace` runs after the name in
-    /// `ActionBlockEmitter.FindProperty`). The class-record super path
-    /// (`addClassName`) stays namespace-first via [`PoolBuilder::qname`];
-    /// both dedup to the same entry once interned.
-    pub(super) fn qname_name_first(&mut self, uri: &str, name: &str) -> u32 {
-        let n = self.string(name);
+    /// Package `QName` for `(uri, name)`, in standard interning order:
+    /// namespace URI first (via [`PoolBuilder::package_ns`]), then the
+    /// name string (via [`PoolBuilder::qname`]). Pool indices are not
+    /// observable (the canonical ABC hash sorts pool keys), so no
+    /// name-before-uri order is reproduced.
+    pub(super) fn qname_package(&mut self, uri: &str, name: &str) -> u32 {
         let pns = self.package_ns(uri);
-        self.multiname(Multiname::QName { ns: pns, name: n })
+        self.qname(pns, name)
     }
 
-    /// Plain-`Namespace(uri)` QName with the same name-first interning
-    /// order as [`PoolBuilder::qname_name_first`]: the reference emits
-    /// this kind for a hand-built `NamespaceValue` whose package flag
-    /// was never set (`ActionBlockEmitter.addNamespace` default
-    /// branch, `ActionBlockEmitter.java:583-605`).
-    pub(super) fn qname_plain_ns_name_first(&mut self, uri: &str, name: &str) -> u32 {
-        let n = self.string(name);
+    /// Plain-`Namespace(uri)` `QName` for `(uri, name)`, likewise
+    /// uri-first: the reference emits this kind for a hand-built
+    /// `NamespaceValue` whose package flag was never set
+    /// (`ActionBlockEmitter.addNamespace` default branch,
+    /// `ActionBlockEmitter.java:583-605`); only the QName *kind* is
+    /// semantic, not its interning order.
+    pub(super) fn qname_plain_ns(&mut self, uri: &str, name: &str) -> u32 {
         let s = self.string(uri);
         let ns = self.namespace(C_NAMESPACE, s);
-        self.multiname(Multiname::QName { ns, name: n })
+        self.qname(ns, name)
     }
 
     pub(super) fn qname_public(&mut self, name: &str) -> u32 {
