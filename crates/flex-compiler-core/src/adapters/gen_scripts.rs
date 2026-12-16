@@ -68,7 +68,10 @@ pub(crate) fn check_generated_scripts(
         return Ok(());
     };
     let segments = script_segments(input.text, &input.generated.code, &doc.root);
-    if segments.is_empty() {
+    // No Script embeds and no bindings: nothing can surface (the
+    // generated-only read-only stores below all originate in
+    // binding reverses/initializers).
+    if segments.is_empty() && !input.generated.has_bindings {
         return Ok(());
     }
     // Multiple constructor definitions (`SyntaxTreeEvaluator.java:
@@ -325,14 +328,35 @@ fn render_script_diagnostics(
             continue;
         }
         let gen_line = usize::try_from(diag.span.line).unwrap_or(usize::MAX);
-        let Some(segment) = segments
+        let segment = segments
             .iter()
-            .find(|s| gen_line >= s.gen_start && gen_line < s.gen_start + s.lines)
-        else {
+            .find(|s| gen_line >= s.gen_start && gen_line < s.gen_start + s.lines);
+        let mxml_line = if let Some(segment) = segment {
+            segment.mxml_start + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX)
+        } else if matches!(
+            diag.code,
+            asc_frontend::diag::AscCode::PropertyIsReadOnly
+                | asc_frontend::diag::AscCode::InaccessiblePropertyReference
+        ) {
+            // Generated-only stores (two-way binding reverses and
+            // their `_bindingExprs` initializers): the reference
+            // ASC pass reports these against the owning element
+            // (`AbstractSyntaxTreeLogAdapter.java:88-119`), reached
+            // here through the compile-only line map recorded at
+            // the assignment sites. Unmapped generated lines stay
+            // silent, like every other generated-only diagnostic.
+            let Ok(gen_line_u32) = u32::try_from(gen_line) else {
+                continue;
+            };
+            let Some(mapped) =
+                super::gen_errors::remap_line(input.text, input.generated, gen_line_u32)
+            else {
+                continue;
+            };
+            mapped
+        } else {
             continue;
         };
-        let mxml_line =
-            segment.mxml_start + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX);
         let message = diag.message.split(" [at ").next().unwrap_or(&diag.message);
         if last_by_line
             .get(&mxml_line)

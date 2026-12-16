@@ -130,6 +130,15 @@ pub enum AscCode {
     /// `kError_UnknownType` (1046) — type name not found in a closed
     /// world (`ErrorConstants.java:51`).
     UnknownType,
+    /// `kError_PropertyIsReadOnly` (1059) — assignment to a
+    /// getter-only property (`ConstantEvaluator.java:973-1004`,
+    /// rendered `ErrorConstants.java:68,273`).
+    PropertyIsReadOnly,
+    /// `kError_InaccessiblePropertyReference` (1178) — bare
+    /// assignment/load naming a getter-only member of the enclosing
+    /// instance (`ConstantEvaluator.java:1286-1292`, rendered
+    /// `ErrorConstants.java:165,370`).
+    InaccessiblePropertyReference,
 }
 
 impl AscCode {

@@ -27,8 +27,10 @@
 //! `with` bodies get a scope in which every load resolves (members are
 //! unknowable statically).
 
+pub mod assign_readonly;
 pub mod calls;
 pub mod checks;
+pub mod class_hierarchy;
 pub mod coerce_args;
 pub mod coerce_compare;
 pub mod coerce_ctrl;
@@ -48,6 +50,7 @@ pub mod deps_call_base;
 pub mod driver;
 pub mod driver_assign;
 pub mod driver_imports;
+pub mod driver_resolve;
 pub mod dup_init;
 pub mod flow_checks;
 pub mod infer;

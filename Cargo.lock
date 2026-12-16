@@ -948,8 +948,12 @@ version = "0.1.0"
 dependencies = [
  "abc",
  "asc-frontend",
+ "flate2",
  "flex-swf",
+ "flex-xfl",
+ "swf",
  "thiserror",
+ "zip",
 ]
 
 [[package]]

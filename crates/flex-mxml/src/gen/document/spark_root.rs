@@ -28,7 +28,7 @@ impl Codegen<'_> {
                 }
             }
         }
-        self.collect_root_state_overrides(attributes);
+        self.collect_root_state_overrides(attributes, root_line);
         for attr in attributes {
             if self.is_state_specific_attr(&attr.name) {
                 continue;
@@ -144,7 +144,7 @@ impl Codegen<'_> {
                         states: self.sibling_states(attributes),
                     });
                 }
-                Node::Binding { attributes, .. } => {
+                Node::Binding { attributes, line } => {
                     let source = super::super::values::strip_braces(
                         &attr_value(attributes, "source").unwrap_or_default(),
                     );
@@ -161,6 +161,7 @@ impl Codegen<'_> {
                             } else {
                                 super::super::TwoWayDest::None
                             },
+                            line: *line,
                         });
                     }
                 }

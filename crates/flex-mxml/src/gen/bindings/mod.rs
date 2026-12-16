@@ -93,7 +93,7 @@ impl Codegen<'_> {
         let mut pairs: Vec<(usize, usize)> = Vec::new();
         // Attribute two-way reverses are appended after every forward
         // entry (reference order), then linked as primaries.
-        let mut attr_pending: Vec<(usize, String, String)> = Vec::new();
+        let mut attr_pending: Vec<(usize, String, String, u32)> = Vec::new();
         for b in &self.bindings.clone() {
             let two_way = b.two_way == super::TwoWayDest::FxRootOnly;
             let fwd = idx;
@@ -105,20 +105,20 @@ impl Codegen<'_> {
                 self.emit_repeatable_entry(e, idx, b, &parents);
                 idx += 1;
                 if two_way {
-                    self.emit_fx_binding_entry(e, idx, &b.dest, &b.source);
+                    self.emit_fx_binding_entry(e, idx, &b.dest, &b.source, b.line);
                     pairs.push((idx - 1, idx));
                     idx += 1;
                 }
                 if b.two_way == super::TwoWayDest::AttrPath {
-                    attr_pending.push((fwd, b.source.clone(), b.dest.clone()));
+                    attr_pending.push((fwd, b.source.clone(), b.dest.clone(), b.line));
                 }
                 continue;
             }
             if b.explicit_setter {
-                self.emit_fx_binding_entry(e, idx, &b.source, &b.dest);
+                self.emit_fx_binding_entry(e, idx, &b.source, &b.dest, b.line);
                 idx += 1;
                 if two_way {
-                    self.emit_fx_binding_entry(e, idx, &b.dest, &b.source);
+                    self.emit_fx_binding_entry(e, idx, &b.dest, &b.source, b.line);
                     pairs.push((idx - 1, idx));
                     idx += 1;
                 }
@@ -168,13 +168,13 @@ impl Codegen<'_> {
             }
             e.push_blank();
             if b.two_way == super::TwoWayDest::AttrPath {
-                attr_pending.push((fwd, b.source.clone(), b.dest.clone()));
+                attr_pending.push((fwd, b.source.clone(), b.dest.clone(), b.line));
             }
             idx += 1;
         }
         let mut attr_pairs: Vec<(usize, usize)> = Vec::new();
-        for (fwd, source, dest) in &attr_pending {
-            Self::emit_attr_reverse_entry(e, idx, source, dest);
+        for (fwd, source, dest, line) in &attr_pending {
+            Self::emit_attr_reverse_entry(e, idx, source, dest, *line);
             attr_pairs.push((*fwd, idx));
             idx += 1;
         }
@@ -204,7 +204,7 @@ impl Codegen<'_> {
     /// One attribute two-way reverse entry (appended after every
     /// forward entry): untyped source function over the destination,
     /// destination setter closure assigning the original source.
-    fn emit_attr_reverse_entry(e: &mut Emitter, idx: usize, source: &str, dest: &str) {
+    fn emit_attr_reverse_entry(e: &mut Emitter, idx: usize, source: &str, dest: &str, line: u32) {
         e.push_line(&format!(
             "        result[{idx}] = new mx.binding.Binding(this,"
         ));
@@ -216,9 +216,14 @@ impl Codegen<'_> {
         e.push_line("            function(_sourceFunctionReturnValue:*):void");
         e.push_line("            {");
         e.push_blank();
-        e.push_line(&format!(
-            "                {source} = _sourceFunctionReturnValue;"
-        ));
+        // Compile-only line map (`DualModeLineNumberMap`): the
+        // reference anchors this generated store at the owning
+        // element's MXML line (`AbstractSyntaxTreeLogAdapter.java:
+        // 88-119`), which is where ASC reports a read-only source.
+        e.embed_text_compile_only(
+            &format!("                {source} = _sourceFunctionReturnValue;"),
+            usize::try_from(line).unwrap_or(0),
+        );
         e.push_line("            },");
         e.push_line(&format!("            \"{source}\""));
         e.push_line("            );");
@@ -272,20 +277,35 @@ impl Codegen<'_> {
         e.push_line("        var destination;");
         for b in &self.bindings {
             if b.explicit_setter {
-                e.push_line(&format!("        {} = {};", b.dest, b.source));
+                e.embed_text_compile_only(
+                    &format!("        {} = {};", b.dest, b.source),
+                    usize::try_from(b.line).unwrap_or(0),
+                );
                 if b.two_way == super::TwoWayDest::FxRootOnly {
-                    e.push_line(&format!("        {} = {};", b.source, b.dest));
+                    e.embed_text_compile_only(
+                        &format!("        {} = {};", b.source, b.dest),
+                        usize::try_from(b.line).unwrap_or(0),
+                    );
                 }
             }
             if b.two_way == super::TwoWayDest::AttrPath {
-                e.push_line(&format!("        {} = {};", b.source, b.dest));
+                e.embed_text_compile_only(
+                    &format!("        {} = {};", b.source, b.dest),
+                    usize::try_from(b.line).unwrap_or(0),
+                );
             }
         }
         e.push_line("    }");
     }
 
     /// Collect one attribute binding (shared by component paths).
-    pub(crate) fn push_attr_binding(&mut self, source: String, dest: String, two_way: bool) {
+    pub(crate) fn push_attr_binding(
+        &mut self,
+        source: String,
+        dest: String,
+        two_way: bool,
+        line: u32,
+    ) {
         self.bindings.push(super::PendingBinding {
             source,
             dest,
@@ -295,6 +315,7 @@ impl Codegen<'_> {
             } else {
                 super::TwoWayDest::None
             },
+            line,
         });
     }
 
