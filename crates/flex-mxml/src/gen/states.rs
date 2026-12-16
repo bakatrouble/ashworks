@@ -214,6 +214,28 @@ impl Codegen<'_> {
         }
     }
 
+    /// Push one `SetProperty` override per expanded state for a
+    /// state-qualified named-property *element* value
+    /// (`<s:stroke.state>`, Java `StatesModel` property overrides):
+    /// the value already lowered (supporting-function call or
+    /// literal), targeting the owner component's symbol.
+    pub(crate) fn push_scoped_named_value(
+        &mut self,
+        target: Option<&str>,
+        state: &str,
+        prop: &str,
+        value: &str,
+    ) {
+        self.import("mx.states.SetProperty");
+        let flags = StateValueFlags {
+            style: false,
+            base_bound: false,
+            clear: false,
+        };
+        let expanded = self.expand_state(state);
+        self.push_state_values(target, &expanded, prop, value, flags);
+    }
+
     /// `@Embed(...)` carrier expression for a state-qualified value,
     /// resolving the base property/style type for `Class` vs `String`.
     fn embed_state_expr(

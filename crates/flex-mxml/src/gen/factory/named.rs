@@ -12,6 +12,7 @@ impl Codegen<'_> {
         target: &str,
         node: &Node,
         class: &str,
+        member: Option<&str>,
     ) -> Result<(), GenError> {
         let info = self.component_info_for(class);
         let Node::Component {
@@ -26,12 +27,23 @@ impl Codegen<'_> {
         if tag.local == "states" {
             return Ok(());
         }
+        // State-qualified property elements (`<s:stroke.state>`):
+        // Java registers a `SetProperty` override on the owner
+        // (StatesModel property overrides), never a dotted
+        // `temp.stroke.state = …` assignment.
+        let (prop, scoped) = match super::super::manifest::analyze_scoped_name(&tag.local) {
+            Some((base, state)) if self.is_state_specific_attr(&tag.local) => {
+                (base.to_string(), Some(state.to_string()))
+            }
+            _ => (tag.local.clone(), None),
+        };
         // Any inline `fx:Component` property value is wrapped in a
         // `ClassFactory` (`InlineComponentBuilder.java:50-54`), not
-        // just `itemRenderer` (`itemEditor` included).
-        if super::super::renderers::inline_factory_assignment(
-            self, target, &tag.local, children, lines,
-        )? {
+        // just `itemRenderer` (`itemEditor` included). Scoped inline
+        // values keep the plain assignment (recorded gap: no corpus
+        // case exercises them).
+        if super::super::renderers::inline_factory_assignment(self, target, &prop, children, lines)?
+        {
             return Ok(());
         }
         // DesignLayer children splice into the named element too
@@ -53,30 +65,37 @@ impl Codegen<'_> {
                     // (`processPropertyText` percent-proxy swap,
                     // AbstractBuilder.java:380-383); otherwise the
                     // assignment targets the percent-proxy property.
-                    let ty = super::super::values::resolved_value_type(&tag.local, info.as_ref());
-                    if let Some(prop) = self.attr_embed_expr(&t, ty.as_deref()) {
-                        lines.push(format!("{target}.{} = {prop};", tag.local));
+                    let ty = super::super::values::resolved_value_type(&prop, info.as_ref());
+                    if let Some(expr) = self.attr_embed_expr(&t, ty.as_deref()) {
+                        self.emit_named_value(lines, target, &prop, &expr, scoped.as_ref(), member);
                     } else {
-                        let (prop, expr) = super::super::values::prop_assignment(
-                            &tag.local,
+                        let (name, expr) = super::super::values::prop_assignment(
+                            &prop,
                             &t,
                             info.as_ref(),
                             self.is_fxg,
                         );
-                        lines.push(format!("{target}.{prop} = {expr};"));
+                        self.emit_named_value(lines, target, &name, &expr, scoped.as_ref(), member);
                     }
                 }
             }
             [single] => {
                 let expr = self.inline_value(single.node, &single.chain)?;
-                if super::super::names::is_array_prop(&tag.local, info.as_ref()) {
+                if super::super::names::is_array_prop(&prop, info.as_ref()) {
                     // Array-typed properties wrap even one child (and the
                     // materialized array consumes a number, like the
                     // reference).
                     let _ = self.next_num("Array");
-                    lines.push(format!("{target}.{} = [{expr}];", tag.local));
+                    self.emit_named_value(
+                        lines,
+                        target,
+                        &prop,
+                        &format!("[{expr}]"),
+                        scoped.as_ref(),
+                        member,
+                    );
                 } else {
-                    lines.push(format!("{target}.{} = {expr};", tag.local));
+                    self.emit_named_value(lines, target, &prop, &expr, scoped.as_ref(), member);
                 }
             }
             many => {
@@ -86,9 +105,39 @@ impl Codegen<'_> {
                 for child in many {
                     parts.push(self.inline_value(child.node, &child.chain)?);
                 }
-                lines.push(format!("{target}.{} = [{}];", tag.local, parts.join(", ")));
+                self.emit_named_value(
+                    lines,
+                    target,
+                    &prop,
+                    &format!("[{}]", parts.join(", ")),
+                    scoped.as_ref(),
+                    member,
+                );
             }
         }
         Ok(())
+    }
+
+    /// Emit one named-property assignment, or — for a scoped element
+    /// (`prop.state`) — one `SetProperty` override per expanded state
+    /// targeting the owner component's symbol (`member`; `None` is
+    /// the document root, `StatesModel.java:1674-1677`).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "threads the named-assignment context (lines, target, prop, expr, scoped state, owner member)"
+    )]
+    fn emit_named_value(
+        &mut self,
+        lines: &mut Vec<String>,
+        target: &str,
+        prop: &str,
+        expr: &str,
+        scoped: Option<&String>,
+        member: Option<&str>,
+    ) {
+        match scoped {
+            Some(state) => self.push_scoped_named_value(member, state, prop, expr),
+            None => lines.push(format!("{target}.{prop} = {expr};")),
+        }
     }
 }
