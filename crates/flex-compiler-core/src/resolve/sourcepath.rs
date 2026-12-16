@@ -394,7 +394,7 @@ pub fn is_subdirectory_of_str_index(directory: &str, directories: &[String]) -> 
 
 /// `FileUtil.getCanonicalFile` (`:346-356`): canonical form, falling
 /// back to the absolute file.
-fn canonical_or_absolute(path: &str) -> String {
+pub(crate) fn canonical_or_absolute(path: &str) -> String {
     let p = Path::new(path);
     std::fs::canonicalize(p).map_or_else(|_| absolutize(p), |c| c.to_string_lossy().into_owned())
 }

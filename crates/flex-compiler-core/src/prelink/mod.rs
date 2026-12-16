@@ -221,8 +221,11 @@ impl PreLink for DependencyPreLink {
         // `assign_ticket_for` early-returns without an SWC catalog.
         self.swc.is_some()
     }
-    /// Inject mixin roots + dependencies discovered from finished units.
-    /// Returns `true` when new sources arrived (driver re-batches).
+
+    fn source_path_warnings(&self) -> Vec<String> {
+        self.source_path.display_warnings()
+    }
+    /// Inject mixin roots + deps from finished units; `true` = re-batch.
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool {
         let mut added = false;
         // Mixin / include pass: resolve each mixin once.

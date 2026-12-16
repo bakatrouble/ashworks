@@ -96,7 +96,6 @@ pub mod config;
 mod config_entries;
 pub mod env;
 pub mod locale;
-pub mod overlap;
 pub mod paths;
 pub mod pull;
 pub mod swc_inputs;

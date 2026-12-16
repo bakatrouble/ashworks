@@ -63,12 +63,12 @@ pub use implements::{
 pub use placeholders::{placeholder_holders, record_generate_census};
 pub use prelink::DependencyPreLink;
 pub use resolve::{
-    AbcCache, AbcMemberTables, MoreThanOneComponent, NamespaceManifests, ResourceBundleHit,
-    ResourceBundlePath, SourceHints, SwcLibpath, SymbolCatalog, as_source_hints, component_info,
-    component_info_with_sources, component_qname, discover_missing_sources, expand_locale_token,
-    expand_path_element, expand_path_list, is_external_qname, is_subdirectory_of_index,
-    is_subdirectory_of_str_index, is_wildcard_spec, mime_extension, mime_for_path,
-    package_of_namespace_uri, source_class_extent, source_class_info,
+    AbcCache, AbcMemberTables, ClasspathOverlap, MoreThanOneComponent, NamespaceManifests,
+    ResourceBundleHit, ResourceBundlePath, SourceHints, SwcLibpath, SymbolCatalog, as_source_hints,
+    component_info, component_info_with_sources, component_qname, discover_missing_sources,
+    expand_locale_token, expand_path_element, expand_path_list, is_external_qname,
+    is_subdirectory_of_index, is_subdirectory_of_str_index, is_wildcard_spec, mime_extension,
+    mime_for_path, package_of_namespace_uri, source_class_extent, source_class_info,
 };
 pub use resolve_state::{MultiName, UnitResolveState};
 pub use source::{

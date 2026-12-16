@@ -279,10 +279,10 @@ pub struct SourcePath {
     pub directories: Vec<String>,
     pub allow_overlap: bool,
     /// Extension search driven by MIME type, in order
-    /// (`SourcePathBase.findFile` `:444-464`). Defaults to
-    /// `WebTierAPI.getSourcePathMimeTypes()` (`WebTierAPI.java:346-349`):
-    /// `{AS, MXML, FXG}`.
+    /// (`SourcePathBase.findFile` `:444-464`; defaults at `WebTierAPI.java:346-349`).
     pub mime_types: Vec<String>,
+    /// Collected `ClasspathOverlap` warnings (`SourcePath.java:351,360`).
+    pub warnings: Vec<crate::ClasspathOverlap>,
     pub(crate) sources: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Source>>>,
     pub(crate) hits: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
     pub(crate) misses: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
@@ -295,6 +295,7 @@ impl Default for SourcePath {
             directories: Vec::new(),
             allow_overlap: false,
             mime_types: Self::default_mime_types(),
+            warnings: Vec::new(),
             sources: std::sync::Arc::default(),
             hits: std::sync::Arc::default(),
             misses: std::sync::Arc::default(),
@@ -330,16 +331,15 @@ impl SourcePath {
         }
     }
 
-    /// Directories + overlap flag with the default mime types
-    /// (`SourcePath(String[], boolean)` at `SourcePath.java:55-59` plus
-    /// `addPathElements`); the constructor the CLI/test literals use.
+    /// Directories + overlap flag, default mime types (`SourcePath.java:55-59`
+    /// plus `addPathElements`); the constructor CLI/test literals use.
     #[must_use]
     pub fn from_directories(directories: Vec<String>, allow_overlap: bool) -> Self {
         SourcePath {
-            directories,
             allow_overlap,
             ..Self::default()
         }
+        .ingest_all(directories)
     }
 
     /// Directories + overlap flag + explicit mime types.
@@ -350,18 +350,22 @@ impl SourcePath {
         mime_types: Vec<String>,
     ) -> Self {
         SourcePath {
-            directories,
             allow_overlap,
             mime_types,
             ..Self::default()
         }
+        .ingest_all(directories)
     }
 
-    /// Append directories verbatim (the `addPathElements` half of the
-    /// Java constructor, minus the overlap bookkeeping the CLI staging
-    /// layer owns).
+    fn ingest_all(mut self, directories: Vec<String>) -> Self {
+        self.ingest_directories(directories);
+        self
+    }
+
+    /// Append directories (`addPathElements`, `SourcePath.java:290-323`):
+    /// overlap warnings collect per call (`resolve/sourcepath_overlap.rs`).
     pub fn add_directories(&mut self, directories: Vec<String>) {
-        self.directories.extend(directories);
+        self.ingest_directories(directories);
     }
 
     /// `SourcePathBase.clearCache()` (`SourcePath.java:570-575`): clears

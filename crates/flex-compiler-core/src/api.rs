@@ -2,8 +2,7 @@
 
 use crate::{CompilationUnit, CompileConfig, CompileError, Source, SymbolTable};
 /// MIME types dispatched by `WebTierAPI.getCompilers`, in array order.
-/// First `is_supported` match wins in [`Driver::compiler_for`], mirroring
-/// `CompilerAPI.getCompiler`.
+/// First `is_supported` match wins in [`Driver::compiler_for`].
 pub mod mime {
     pub const AS: &str = "text/as";
     pub const MXML: &str = "text/mxml";
@@ -182,18 +181,13 @@ pub trait SubCompiler {
         Ok(())
     }
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
-    /// Parse-delta cache eligibility (FLEX-4 slice 4): skip
-    /// `parse1`/`parse2` on a verified hit and replay the delta.
-    /// Sound only when `parse1` writes solely to the unit (plus
-    /// opt-in seeding capture) as a function of the parse key.
-    /// Default `false`; `parse2` validation + context-only.
+    /// Parse-delta cache eligibility (FLEX-4 slice 4): skip `parse1`/`parse2`
+    /// on a verified hit and replay the delta. Default `false`.
     fn parse_caching_eligible(&self) -> bool {
         false
     }
     /// Whether `parse1` registers definitions directly (MXML
-    /// seeding, FLEX-4 slice 8): additions are delta-recorded
-    /// and replayed define-if-absent. Needs the parse key to
-    /// frame every consulted input. Default `false`.
+    /// seeding): additions are delta-recorded. Default `false`.
     fn parse1_seeds_symbols(&self) -> bool {
         false
     }
@@ -344,6 +338,12 @@ pub trait PreLink {
     /// Whether ticket assignment can change a unit's ticket.
     fn assigns_file_private_tickets(&self) -> bool {
         true
+    }
+    /// Source-path overlap warnings (`SourcePath.displayWarnings`,
+    /// `SourcePath.java:601-605`) for the driver to surface at
+    /// compile start (`CompilerAPI.java:1449-1452`); default none.
+    fn source_path_warnings(&self) -> Vec<String> {
+        Vec::new()
     }
 }
 
