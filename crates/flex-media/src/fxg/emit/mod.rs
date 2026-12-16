@@ -260,8 +260,15 @@ pub fn fxg_to_swf_with_images(
             }
         }
         shape_id = dcx.shape_id;
-        out.definitions
-            .push((name, dcx.finish(std::mem::take(&mut dstage.placements))));
+        let mut sprite = dcx.finish(std::mem::take(&mut dstage.placements));
+        // Java `definition()` carries the groupDefinition's
+        // scale grid onto the definition sprite (`:773-777`).
+        if let Some([group]) = defs.get(&name).map(Vec::as_slice)
+            && group.name == "Group"
+        {
+            sprite.scaling_grid = scaling_grid_of(group);
+        }
+        out.definitions.push((name, sprite));
     }
     Ok(out)
 }

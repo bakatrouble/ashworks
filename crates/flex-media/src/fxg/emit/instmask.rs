@@ -32,16 +32,26 @@ pub(super) fn wrap_instance_children(
     nest: u8,
     grid: Option<FxgScalingGrid>,
 ) -> Result<usize, String> {
-    let key = match grid {
+    // Ambient state that changes wrapped content: mask-content
+    // degradation (`in_mask`) and hoisted-filter suppression
+    // (`suppress_filters`) must key separately — reusing a
+    // sprite built under the other context would silently
+    // carry degraded/suppressed content across (fu15 audit).
+    let grid_bits = match grid {
         Some(g) => format!(
-            "{name}|{}:{}:{}:{}",
+            "{}:{}:{}:{}",
             g.0.to_bits(),
             g.1.to_bits(),
             g.2.to_bits(),
             g.3.to_bits()
         ),
-        None => name.to_string(),
+        None => String::new(),
     };
+    let key = format!(
+        "{name}|{grid_bits}|{}:{}",
+        u8::from(cx.in_mask),
+        u8::from(cx.suppress_filters)
+    );
     if let Some(index) = cx.instance_sprites.get(&key) {
         return Ok(*index);
     }
