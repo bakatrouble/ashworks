@@ -221,7 +221,7 @@ fn real_compile(dir: &Path, cache: Option<&Path>, jobs: usize) -> RealOutcome {
     );
     write(
         &src.join("Third.as"),
-        "package {\npublic class Third {\npublic var h:util.Helper;\n}\n}\n",
+        "package {\nimport util.Helper;\npublic class Third {\npublic var h:Helper;\n}\n}\n",
     );
     let dirs = vec![src.clone()];
     let asc = AscAdapter::new().with_source_path(SourcePath::from_directories(
