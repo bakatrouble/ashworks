@@ -1,5 +1,8 @@
 //! `[Embed]` staging tests: metadata args → [`EmbedAsset`] routing.
-use flex_linker::link::{AssetKind, CollectError, EmbedSpec, collect_embed_assets, prepare_assets};
+use flex_linker::link::{
+    AssetKind, CollectError, EmbedSpec, collect_embed_assets, collect_embed_assets_with_context,
+    prepare_assets,
+};
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
@@ -306,4 +309,33 @@ fn collect_error_display_is_byte_identical_and_has_no_source() {
             "{error} must have no source chain"
         );
     }
+}
+
+/// Leading-slash embed sources resolve under the owning source's
+/// path root (`EmbedUtil.java:60-72`) when the caller supplies the
+/// context; the context-free entry point keeps the old
+/// document-dir-only behavior (unresolved).
+#[test]
+fn leading_slash_source_resolves_under_path_root() {
+    let root = scratch("leading-slash");
+    let src_dir = root.join("skins");
+    std::fs::create_dir_all(root.join("assets")).unwrap();
+    std::fs::create_dir_all(&src_dir).unwrap();
+    write_file(&root.join("assets"), "pic.png", b"fake-png-bytes");
+    let spec = spec("Main_ImgP", &[], &["/assets/pic.png"]);
+    let err = collect_embed_assets(&src_dir, std::slice::from_ref(&spec)).unwrap_err();
+    assert_eq!(
+        err,
+        CollectError::Unresolved {
+            embed_path: "/assets/pic.png".to_string()
+        }
+    );
+    let dirs = vec![root.clone()];
+    let path_root = flex_media::path_root_for(&src_dir.join("Skin.as"), &dirs).unwrap();
+    assert_eq!(path_root, root);
+    let ctx =
+        flex_media::EmbedResolveContext::with_roots(&src_dir, Some(&path_root), &dirs);
+    let assets = collect_embed_assets_with_context(&src_dir, &[spec], &ctx).unwrap();
+    assert_eq!(assets.len(), 1);
+    assert_eq!(assets[0].class_name, "Main_ImgP");
 }

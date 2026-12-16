@@ -63,9 +63,22 @@ pub fn collect_embed_assets(
     base_dir: &std::path::Path,
     embeds: &[EmbedSpec],
 ) -> Result<Vec<EmbedAsset>, CollectError> {
+    let ctx = flex_media::EmbedResolveContext::new(base_dir);
+    collect_embed_assets_with_context(base_dir, embeds, &ctx)
+}
+
+/// [`collect_embed_assets`] under an explicit resolve context: the
+/// `AtEmbed.resolveSource` chain (`EmbedUtil.java:60-72`) — leading-
+/// slash sources resolve under the owning source's path root, then
+/// the `SourcePath` directories, then absolute paths.
+pub fn collect_embed_assets_with_context(
+    base_dir: &std::path::Path,
+    embeds: &[EmbedSpec],
+    ctx: &flex_media::EmbedResolveContext<'_>,
+) -> Result<Vec<EmbedAsset>, CollectError> {
     let mut assets = Vec::with_capacity(embeds.len());
     for embed in embeds {
-        if let Some(asset) = collect_one_embed(base_dir, embed)? {
+        if let Some(asset) = collect_one_embed(base_dir, embed, ctx)? {
             assets.push(asset);
         }
     }
@@ -108,6 +121,7 @@ fn declared_style(embed: &EmbedSpec) -> Option<(bool, bool)> {
 fn collect_one_embed(
     base_dir: &std::path::Path,
     embed: &EmbedSpec,
+    ctx: &flex_media::EmbedResolveContext<'_>,
 ) -> Result<Option<EmbedAsset>, CollectError> {
     let mut source = embed_arg(embed, "source").map(str::to_string);
     if source.is_none() {
@@ -139,22 +153,27 @@ fn collect_one_embed(
     let Some(mime) = mime else {
         return Err(CollectError::UnknownKind { embed_path: source });
     };
-    let path = base_dir.join(&source);
     // Compiler-resolved SWC sources (`archive.swc$entry`) read the zip
-    // entry; the entry name drives MIME routing below.
+    // entry; the entry name drives MIME routing below. Other sources
+    // resolve through the `AtEmbed.resolveSource` chain (leading-slash
+    // sources under the path root / SourcePath dirs first).
     let (bytes, entry_source) = if let Some(idx) = source.find(".swc$") {
         let archive = &source[..idx + 4];
         let entry = &source[idx + 5..];
-        let archive_path = base_dir.join(archive);
+        let archive_path = flex_media::resolve_embed(ctx, archive, None)
+            .filter(|p| p.is_file())
+            .unwrap_or_else(|| base_dir.join(archive));
         let bytes =
             read_zip_entry(&archive_path, entry).ok_or_else(|| CollectError::Unresolved {
                 embed_path: source.clone(),
             })?;
         (bytes, entry.to_string())
     } else {
-        if !path.is_file() {
-            return Err(CollectError::Unresolved { embed_path: source });
-        }
+        let path = flex_media::resolve_embed(ctx, &source, None)
+            .filter(|p| p.is_file())
+            .ok_or_else(|| CollectError::Unresolved {
+                embed_path: source.clone(),
+            })?;
         let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
             embed_path: source.clone(),
         })?;

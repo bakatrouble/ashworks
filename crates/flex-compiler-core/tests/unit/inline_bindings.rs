@@ -168,3 +168,58 @@ fn mask_binding_script_scope_resolves() {
     );
     compile_doc(&source).expect("mask binding with script scope must compile");
 }
+
+/// 1x1 transparent PNG (decodes under the `image` crate).
+const PNG_1X1: &[u8] = &[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+    0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+    0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+    0x42, 0x60, 0x82,
+];
+
+#[test]
+fn leading_slash_embed_resolves_under_source_path_root() {
+    // FLEX-35 embed lane: `EmbedUtil.java:60-72` resolves
+    // leading-slash embed sources against the owning source's
+    // path root (the SourcePath entry containing the file), then
+    // the SourcePath dirs. Arcade skins embed
+    // `/assets/flex_skins.swf` symbols this way. Synthetic layout:
+    // <root>/assets/pic.png + <root>/skins/S.mxml with the root on
+    // the adapter SourcePath.
+    use flex_compiler_core::{AscAdapter, CssAdapter, SourcePath, SwcAdapter};
+    let dir = std::env::temp_dir().join(format!(
+        "flex-embed-root-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("assets")).expect("assets dir");
+    std::fs::create_dir_all(dir.join("skins")).expect("skins dir");
+    std::fs::write(dir.join("assets/pic.png"), PNG_1X1).expect("png");
+    let main = dir.join("skins/S.mxml");
+    std::fs::write(
+        &main,
+        "<s:Skin xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\n\
+         <s:BitmapImage source=\"@Embed(source='/assets/pic.png')\"/>\n</s:Skin>",
+    )
+    .expect("mxml");
+    let source_path = SourcePath::from_directories(
+        vec![dir.to_string_lossy().into_owned()],
+        false,
+    );
+    let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
+    let mxml = MxmlAdapter::with_source_path(source_path);
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let roots = vec![Source::file(main, mime::MXML)];
+    let result = driver.compile(roots, &mut symbols, &mut pre);
+    std::fs::remove_dir_all(&dir).ok();
+    result.expect("leading-slash embed resolves under the source-path root");
+}

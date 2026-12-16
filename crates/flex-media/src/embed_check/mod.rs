@@ -25,7 +25,7 @@ use font_loop::check_font;
 use media::{check_fxg, check_image, check_movie, check_sound, check_svg};
 use transcode::transcoder_for;
 
-pub use transcode::EmbedResolveContext;
+pub use transcode::{EmbedResolveContext, path_root_for, resolve_embed};
 
 /// One scraped `[Embed]` block: 1-based position plus ordered params.
 #[derive(Clone, Debug, PartialEq, Eq)]
