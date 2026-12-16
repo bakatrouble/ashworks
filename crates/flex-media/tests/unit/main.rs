@@ -78,6 +78,7 @@ mod xfl_scripts;
 mod xfl_shape_tween;
 mod xfl_skew_tween;
 mod xfl_sound_pkg;
+mod xfl_sound_stream_loop;
 mod xfl_sound_stream_pkg;
 mod xfl_span;
 mod xfl_static_text;

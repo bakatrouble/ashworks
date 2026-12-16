@@ -46,6 +46,7 @@ pub(crate) mod xfl_sound;
 pub mod xfl_sprite;
 pub(crate) mod xfl_static_text;
 pub(crate) mod xfl_stream;
+pub(crate) mod xfl_stream_loop;
 pub mod xfl_text;
 pub(crate) mod xfl_tween;
 pub mod zlib;

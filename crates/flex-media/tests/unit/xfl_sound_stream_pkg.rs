@@ -1,6 +1,7 @@
 //! Stream-sync package tests: PCM cumulative-ideal slicing
 //! and MP3 whole-frame distribution with SeekSamples
-//! (SWF19 frame subdivision), plus overlap/loop gates.
+//! (SWF19 frame subdivision), plus overlap gates
+//! (loop/envelope/seek pins: `xfl_sound_stream_loop`).
 
 use super::xfl_sound_pkg::{mp3_frames, wav_pcm16_mono};
 
@@ -17,7 +18,7 @@ fn stream_tag_kinds(tags: &[swf::Tag<'_>]) -> Vec<String> {
         .collect()
 }
 
-fn pcm_stream_package(
+pub(super) fn pcm_stream_package(
     tag: &str,
     wav: &[u8],
     duration: u32,
@@ -180,7 +181,7 @@ fn mp3_stream_distributes_whole_frames_with_seek_samples() {
 }
 
 #[test]
-fn overlapping_and_envelope_stream_sounds_gate() {
+fn overlapping_stream_sounds_gate() {
     let wav = wav_pcm16_mono(22050, &[1, 2, 3, 4]);
     // Two simultaneous stream layers overlap.
     let extra = r#"<DOMLayer name="Sound2"><frames><DOMFrame index="1" duration="2" soundName="beep.wav" soundSync="stream"><elements/></DOMFrame></frames></DOMLayer>"#;
@@ -190,37 +191,9 @@ fn overlapping_and_envelope_stream_sounds_gate() {
         "overlapping streams gate"
     );
     let _ = std::fs::remove_dir_all(&dir);
-    // Loop attrs on a stream frame gate (streams do not loop).
-    let dir = std::env::temp_dir()
-        .join(format!(
-            "flex-media-sound-pkg-{}-loopgate",
-            std::process::id()
-        ))
-        .join("SoundPkg.xfl");
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("beep.wav"), &wav).unwrap();
-    std::fs::write(
-        dir.join("DOMDocument.xml"),
-        r#"<?xml version="1.0" encoding="utf-8"?>
- <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008">
-  <media><DOMSoundItem name="beep.wav" href="beep.wav"/></media>
-  <timelines><DOMTimeline name="Main Timeline"><layers>
-   <DOMLayer name="Sound"><frames><DOMFrame index="0" duration="2" soundName="beep.wav" soundSync="stream" soundLoopMode="repeat" soundLoop="2"><elements/></DOMFrame></frames></DOMLayer>
-  </layers></DOMTimeline></timelines>
- </DOMDocument>"#,
-    )
-    .unwrap();
-    let package = flex_xfl::XflPackage::open(&dir).unwrap();
-    let doc = package.parse_document().unwrap();
-    assert!(
-        flex_media::lower_document_with_package(&doc, &[], &package).is_none(),
-        "loop attrs on stream gate"
-    );
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn trim_package(
+pub(super) fn trim_package(
     tag: &str,
     media_item: &str,
     frame_attrs: &str,
@@ -317,24 +290,5 @@ fn mp3_stream_trim_drops_whole_frames_before_in_point() {
         })
         .collect();
     assert_eq!(blocks, [(1152u16, 0i16, 4 + 417), (1152, 686, 4 + 417)]);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn envelope_on_stream_gates() {
-    // SWF stream blocks carry no envelope; envelope points on
-    // a stream frame gate loudly (no silent drop, no baked gain).
-    let wav = wav_pcm16_mono(22050, &[1, 2, 3, 4]);
-    let (dir, package, doc) = trim_package(
-        "env-gate",
-        r#"<DOMSoundItem name="beep.wav" href="beep.wav"/>"#,
-        "",
-        r#"<SoundEnvelope><SoundEnvelopePoint mark44="0" level0="32768" level1="32768"/></SoundEnvelope>"#,
-        &[("beep.wav", &wav)],
-    );
-    assert!(
-        flex_media::lower_document_with_package(&doc, &[], &package).is_none(),
-        "envelope on stream gates"
-    );
     let _ = std::fs::remove_dir_all(&dir);
 }
