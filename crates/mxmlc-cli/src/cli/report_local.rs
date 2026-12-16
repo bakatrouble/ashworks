@@ -42,7 +42,7 @@ pub(crate) fn build_local_scripts(
         let bundle_file = bundle_file_ref(&unit.source_name, ctx);
         let display_name = if let Some(file) = bundle_file {
             // Locale bundle: the SWC `<file>` entry that owns the `.properties`
-            // (basename location, FLEX-8 — no machine directory prefix).
+            // (full SWC location, Java-faithful; see `report_location_name`).
             format!(
                 "{}${}",
                 flex_linker::report_location_name(&file.swc_location),

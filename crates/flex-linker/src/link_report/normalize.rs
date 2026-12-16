@@ -1,8 +1,8 @@
 //! `link_report::normalize`: split from `link_report.rs`.
 
 /// Normalize a link-report for comparison: path roots → placeholders,
-/// SWC locations in script names → basenames (FLEX-8: our renderer
-/// emits basenames; reduce the reference side the same way),
+/// SWC locations in script names → basenames (accepts both the
+/// Java full-path form and basename form),
 /// `mod="..."` → `mod="<MOD>"`, CRLF → LF, trailing whitespace per line,
 /// single trailing newline. Mirrors `tests/golden.rs::normalize` PATHS +
 /// LINK-MOD + LINE-ENDINGS (kept local so `flex-linker` has no test-only
@@ -29,7 +29,7 @@ pub fn normalize_link_report(text: &str, flex_home: &str, workdir: &str) -> Stri
 }
 
 /// Reduce `name="…/x.swc(…)"` and `name="…/x.swc$…"` script names to
-/// basename form (the port's renderer shape, FLEX-8).
+/// basename form (tolerates either Java full-path or basename input).
 fn basename_swcs(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;

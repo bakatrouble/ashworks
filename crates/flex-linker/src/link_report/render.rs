@@ -3,17 +3,16 @@ use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
 use std::fmt::Write as _;
 
-/// Canonical report form of an SWC location: its file name only
-/// (FLEX-8 — directory prefixes are machine/cwd artifacts; the
-/// comparator normalizer reduces the reference side the same way).
+/// Report form of an SWC location: the location path as recorded,
+/// matching Java `SwcScript.getSwcLocation()` which `SwcScript.toString()`
+/// embeds verbatim
+/// (`flex2/compiler/swc/SwcScript.java:83-86,154-174`); the
+/// reference link report therefore carries the full SWC path. Comparison
+/// normalizers (`normalize_link_report`, the fabricated Python canon)
+/// reduce machine-specific prefixes.
 #[must_use]
 pub fn report_location_name(location: &str) -> String {
-    location
-        .rsplit(['/', '\\'])
-        .next()
-        .filter(|name| !name.is_empty())
-        .unwrap_or(location)
-        .to_string()
+    location.to_string()
 }
 
 /// Minimal XML attribute/element escaping for report ids and paths
@@ -103,9 +102,9 @@ pub fn framework_script_report(
 ) -> ReportScript {
     let mut defs = script.defs.clone();
     defs.sort();
-    // Basename only (FLEX-8): the full SDK path made the report
-    // machine-dependent; `normalize_link_report` applies the same
-    // reduction to the reference side for comparison.
+    // Full SWC location, matching Java `SwcScript.toString()` which
+    // renders `getSwcLocation() + "(" + defs + ")"`
+    // (`flex2/compiler/swc/SwcScript.java:154-174`).
     let name = format!(
         "{}({})",
         report_location_name(&script.swc_location),
