@@ -204,9 +204,15 @@ impl Resolver {
         }
         // Accessibility (`:3776-3782`): the definition namespaces must
         // contain every matched namespace (protected/protected exempt).
+        // `hasNames` replaces the protected search qualifier per base
+        // level and stops at the first protected match
+        // (`ObjectValue.java:437-465`), so a multi-level protected
+        // chain matches the single protected slot once; the port's
+        // per-level matches all carry protected namespaces (one URI
+        // per declaring class), so the exemption is kind-based.
         let protected_exempt = def_ns.kind == NsKind::Protected
-            && matched_ns.len() == 1
-            && matched_ns[0].kind == NsKind::Protected;
+            && !matched_ns.is_empty()
+            && matched_ns.iter().all(|ns| ns.kind == NsKind::Protected);
         if !protected_exempt && matched_ns.iter().any(|ns| ns != def_ns) {
             push_flow(
                 diags,
