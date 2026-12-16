@@ -55,7 +55,7 @@ fn lib_seed_closure(nodes: &[TicketNode], seeds: &HashSet<usize>) -> HashSet<usi
         if !lib_mint.insert(node) {
             continue;
         }
-        for slot_deps in &nodes[node].deps {
+        for slot_deps in nodes[node].deps.iter() {
             for dep in slot_deps {
                 let Dep::Node(target) = dep else { continue };
                 if matches!(nodes[*target].kind, NodeKind::Swc | NodeKind::Player) {
@@ -217,7 +217,7 @@ where
     let watch_ids: HashSet<usize> = watcher_nodes.iter().copied().collect();
     let mut stack: Vec<usize> = deferred.iter().copied().collect();
     while let Some(node) = stack.pop() {
-        for slot_deps in &nodes[node].deps {
+        for slot_deps in nodes[node].deps.iter() {
             for dep in slot_deps {
                 let Dep::Node(target) = dep else { continue };
                 if reach_no_host_se.contains(target)

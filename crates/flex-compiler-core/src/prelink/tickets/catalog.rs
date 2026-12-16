@@ -6,10 +6,11 @@
 //! and node indices stay per-build: app defs shadow catalog defs
 //! and watcher/unit sets vary by snapshot.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::super::wave_graph::{ScriptInfo, catalog_scripts};
-use super::sim::{NodeKind, TicketNode};
+use super::sim::{Dep, NodeKind, TicketNode};
+use super::wiring::wire_node_deps;
 use crate::GeneratedKind;
 
 /// One catalog script as `(defs, (dep id, kind code) edges)`.
@@ -28,6 +29,10 @@ pub struct Catalog {
     pub player_templates: Vec<TicketNode>,
     pub player_defs: HashSet<String>,
     pub components: HashSet<String>,
+    /// Dotted raw dep name -> template node indices using it, so a
+    /// build with app defs shadowing a name can rewire just those
+    /// nodes instead of rescanning all 26k catalog edges.
+    pub dep_users: HashMap<String, Vec<usize>>,
 }
 
 impl Catalog {
@@ -77,11 +82,47 @@ impl Catalog {
                 })
                 .collect::<Vec<_>>()
         };
+        let mut swc_templates = templates(swc_scripts, "swc", NodeKind::Swc, false);
+        let mut player_templates = templates(player_scripts, "player", NodeKind::Player, true);
+        // Wire the immutable catalog half once against a resolver
+        // built only from catalog/player defs. `build_graph` clones
+        // these pre-wired nodes and rewires only nodes whose raw
+        // dep names are shadowed by that build's app definitions.
+        let swc_len = swc_templates.len();
+        let mut resolver: HashMap<String, Dep> = HashMap::new();
+        for (index, node) in swc_templates.iter().enumerate() {
+            for def in node.defs.iter() {
+                resolver.entry(def.clone()).or_insert(Dep::Node(index));
+            }
+        }
+        for (index, node) in player_templates.iter().enumerate() {
+            for def in node.defs.iter() {
+                resolver
+                    .entry(def.clone())
+                    .or_insert(Dep::Node(swc_len + index));
+            }
+        }
+        let mut dep_users: HashMap<String, Vec<usize>> = HashMap::new();
+        for (index, node) in swc_templates
+            .iter()
+            .chain(player_templates.iter())
+            .enumerate()
+        {
+            for (name, _) in node.raw_deps.iter() {
+                dep_users.entry(name.clone()).or_default().push(index);
+            }
+        }
+        let no_watchers: HashSet<&str> = HashSet::new();
+        let mut cache: HashMap<String, Dep> = HashMap::new();
+        for node in swc_templates.iter_mut().chain(player_templates.iter_mut()) {
+            wire_node_deps(node, &resolver, &no_watchers, &player_defs, &mut cache);
+        }
         Self {
-            swc_templates: templates(swc_scripts, "swc", NodeKind::Swc, false),
-            player_templates: templates(player_scripts, "player", NodeKind::Player, true),
+            swc_templates,
+            player_templates,
             player_defs,
             components,
+            dep_users,
         }
     }
 }

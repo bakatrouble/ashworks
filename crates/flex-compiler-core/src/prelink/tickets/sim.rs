@@ -50,7 +50,7 @@ impl Dep {
     reason = "simulation node flags mirror the reference phase state"
 )]
 pub struct TicketNode {
-    pub(super) name: String,
+    pub(super) name: std::sync::Arc<str>,
     pub(super) kind: NodeKind,
     /// Creation-site role copied from the unit's `Source`
     /// (`GeneratedKind`), used to place the node in the Java PreLink /
@@ -61,7 +61,8 @@ pub struct TicketNode {
     pub(super) generated_kind: GeneratedKind,
     pub(super) defs: Arc<[String]>,
     /// Dependency edges per category slot (`i`/`n`/`s`/`e`).
-    pub deps: [Vec<Dep>; 4],
+    /// Wired edges per slot; `Arc` shares immutable catalog templates.
+    pub deps: std::sync::Arc<[Vec<Dep>; 4]>,
     /// Raw `(name, kind-codes)` edges as recorded, for the generated
     /// companion hooks (watcher matching, deferred seeds).
     pub(super) raw_deps: Arc<[(String, String)]>,
@@ -104,11 +105,11 @@ impl TicketNode {
         size: u32,
     ) -> Self {
         Self {
-            name,
+            name: name.into(),
             kind,
             generated_kind,
             defs: defs.into(),
-            deps: Default::default(),
+            deps: std::sync::Arc::new(Default::default()),
             raw_deps: raw_deps.into(),
             stage: 0,
             typeinfo: false,
