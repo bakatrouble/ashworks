@@ -11,59 +11,11 @@ use super::super::path::geometry_for;
 use super::super::tree::FxgNode;
 use super::image::{ImageLeaf, emit_image_special};
 use super::leaf::{build_shape, emit_bitmap_clip_leaf, push_shape};
+use super::mask::emit_leaf;
 use super::state::{BitmapSlot, FxgCx, Stage};
-use super::transform::Transform;
+use super::transform::{Transform, explicit_color_transform, leaf_color_transform};
 use super::{FxgGroup, FxgPiece, FxgTarget};
 use std::collections::HashMap;
-
-/// Placement color transform for a leaf (Java
-/// `GraphicContentNode.createGraphicContext`): explicit
-/// `<colorTransform>` child wins; else the leaf `alpha` (scaled by
-/// inherited `parent_alpha`) as alpha multiplier; else none.
-fn leaf_color_transform(
-    node: &FxgNode,
-    parent_alpha: f32,
-    invisible: bool,
-) -> Option<swf::ColorTransform> {
-    // Java `graphicContentNode`: `visible="false"` overwrites the
-    // node's color transform with alpha multiplier/offset 0.
-    if invisible {
-        return Some(swf::ColorTransform {
-            a_multiply: swf::Fixed8::from_f32(0.0),
-            ..swf::ColorTransform::IDENTITY
-        });
-    }
-    if let Some(ct) = explicit_color_transform(node) {
-        return Some(ct);
-    }
-    let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
-    (alpha < 1.0).then_some(swf::ColorTransform {
-        a_multiply: swf::Fixed8::from_f32(alpha),
-        ..swf::ColorTransform::IDENTITY
-    })
-}
-
-/// Explicit `<colorTransform>` child transform, shared by leaf
-/// and text placements.
-fn explicit_color_transform(node: &FxgNode) -> Option<swf::ColorTransform> {
-    let ct = node
-        .children
-        .iter()
-        .find(|c| c.name == "colorTransform")
-        .and_then(|c| c.children.iter().find(|k| k.name == "ColorTransform"))?;
-    let mult = |name: &str| swf::Fixed8::from_f32(parse_f32(ct.attr(name), 1.0));
-    let off = |name: &str| parse_f32(ct.attr(name), 0.0).clamp(-255.0, 255.0) as i16;
-    Some(swf::ColorTransform {
-        r_multiply: mult("redMultiplier"),
-        g_multiply: mult("greenMultiplier"),
-        b_multiply: mult("blueMultiplier"),
-        a_multiply: mult("alphaMultiplier"),
-        r_add: off("redOffset"),
-        g_add: off("greenOffset"),
-        b_add: off("blueOffset"),
-        a_add: off("alphaOffset"),
-    })
-}
 
 /// Resolve a shape leaf's `BitmapFill` slot/paint tuple and clip
 /// fill node; `None` gates the leaf (sibling art survives).
@@ -73,7 +25,11 @@ type BitmapFillInputs<'a> = (
     Option<&'a FxgNode>,
 );
 
-fn bitmap_fill_inputs<'a>(node: &'a FxgNode, cx: &mut FxgCx) -> Option<BitmapFillInputs<'a>> {
+fn bitmap_fill_inputs<'a>(
+    node: &'a FxgNode,
+    cx: &mut FxgCx,
+    in_mask: bool,
+) -> Option<BitmapFillInputs<'a>> {
     let Ok(slot) = cx.bitmap_slot(node) else {
         cx.gates.push(FxgGate {
             element: "BitmapFill",
@@ -86,37 +42,40 @@ fn bitmap_fill_inputs<'a>(node: &'a FxgNode, cx: &mut FxgCx) -> Option<BitmapFil
         .iter()
         .find(|c| c.name == "fill")
         .and_then(|f| f.children.iter().find(|c| c.name == "BitmapFill"));
-    // Java `placeDefineShape` clip path (`FXG2SWFTranscoder.java:880`).
-    let clip_fill = fill_node.filter(|f| bitmap_fill_needs_clip(f, cx.file_version_v1));
+    // Java `placeDefineShape` clip path (`FXG2SWFTranscoder.java:880`),
+    // disabled for mask content (`!isPartofClipMask`).
+    let clip_fill = fill_node
+        .filter(|f| bitmap_fill_needs_clip(f, cx.file_version_v1))
+        .filter(|_| !in_mask);
     let bitmap = slot.map(|s| (s.index, s.width, s.height));
     Some((bitmap, slot, clip_fill))
 }
 
-/// Lower one leaf element to a shape placed on `stage`.
-fn emit_leaf(
+/// Leaf shape emission with precomputed transform/filters.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "leaf emit inputs mirror the graphic-context chain"
+)]
+pub(super) fn emit_leaf_inner(
     node: &FxgNode,
-    parent: &Transform,
+    t: &Transform,
     parent_alpha: f32,
     cx: &mut FxgCx,
     stage: &mut Stage,
     grid: Option<super::FxgScalingGrid>,
+    invisible: bool,
+    filters: Option<Vec<swf::Filter>>,
 ) -> Result<(), String> {
-    let local = Transform::from_attrs(&node.attrs);
-    let t = parent.then(&local);
     // Image elements define their raster first; a missing or
     // undecodable image gates the leaf, sibling art survives.
     let is_image = node.name.starts_with("Bitmap") && node.name != "BitmapFill";
-    // Java `graphicContentNode`: invisible shape leaves keep their
-    // records but lose fill and stroke (and get the alpha-0 CXForm).
-    let invisible = node.attr("visible") == Some("false");
-    let filters = leaf_filters(node, &mut cx.gates);
     let image_rect: FxgNode;
     let (geometry_node, image_paint, bitmap, slot, clip_fill) = if is_image {
         let color_transform = leaf_color_transform(node, parent_alpha, invisible);
         // Java `bitmap()` dispatch (`FXG2SWFTranscoder.java:251-310`).
         let slot = match emit_image_special(
             node,
-            &t,
+            t,
             parent_alpha,
             color_transform,
             filters.clone(),
@@ -124,6 +83,7 @@ fn emit_leaf(
             stage,
             grid,
             invisible,
+            cx.in_mask,
         )? {
             ImageLeaf::Handled => return Ok(()),
             ImageLeaf::Plain(slot, rect) => {
@@ -154,7 +114,7 @@ fn emit_leaf(
             None,
         )
     } else {
-        match bitmap_fill_inputs(node, cx) {
+        match bitmap_fill_inputs(node, cx, cx.in_mask) {
             None => return Ok(()),
             Some((bitmap, slot, clip_fill)) => (node, None, bitmap, slot, clip_fill),
         }
@@ -171,7 +131,7 @@ fn emit_leaf(
             node,
             fill_node,
             slot,
-            &t,
+            t,
             parent_alpha,
             color_transform,
             filters,
@@ -197,7 +157,7 @@ fn emit_leaf(
     let index = push_shape(cx, shape);
     stage.push_cx(
         FxgTarget::Shape(index),
-        &t,
+        t,
         parent_alpha,
         color_transform,
         filters,
@@ -223,6 +183,19 @@ fn emit_group(
     grid: Option<super::FxgScalingGrid>,
     in_definition: bool,
 ) -> Result<(), String> {
+    if super::mask::mask_child(node).is_some() {
+        return super::mask::emit_masked_group(
+            node,
+            parent,
+            parent_alpha,
+            defs,
+            cx,
+            stage,
+            nest,
+            grid,
+            in_definition,
+        );
+    }
     // Reference layout: a group is its own frameless DefineSprite.
     // Children place relative to the group origin; the group's
     // transform and alpha ride on its placement in the parent.
@@ -239,7 +212,11 @@ fn emit_group(
     };
     // Group filters ride the group placement (`:454`); the
     // `<filters>` child is consumed here, not re-emitted.
-    let filters = leaf_filters(node, &mut cx.gates);
+    let filters = if cx.suppress_filters {
+        None
+    } else {
+        leaf_filters(node, &mut cx.gates)
+    };
     let identity = Transform::default();
     let mut inner = Stage::default();
     for child in &node.children {
@@ -318,7 +295,7 @@ pub(super) fn emit_node(
             )?;
         }
         "Path" | "Rect" | "Ellipse" | "Line" | "BitmapImage" | "BitmapGraphic" => {
-            emit_leaf(node, parent, parent_alpha, cx, stage, grid)?;
+            emit_leaf(node, parent, parent_alpha, defs, cx, stage, nest, grid)?;
         }
         // Lowered separately into FxgSwf.definitions; skip inline.
         "Definition"

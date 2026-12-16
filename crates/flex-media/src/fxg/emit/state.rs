@@ -35,6 +35,12 @@ pub(super) struct FxgCx {
     /// Graphics `version="1.0"` document (Java `FXGVersion.v1_0`
     /// branches in bitmap fill handling).
     pub(super) file_version_v1: bool,
+    /// Inside mask content (Java `isPartofClipMask`): bitmap
+    /// leaves degrade to solid rects, clip paths disable.
+    pub(super) in_mask: bool,
+    /// The current node's filters were hoisted to a masked
+    /// group's `MaskFilter` sprite; suppress direct carry.
+    pub(super) suppress_filters: bool,
 }
 
 impl FxgCx {
@@ -49,6 +55,8 @@ impl FxgCx {
             gates: Vec::new(),
             images: images.to_vec(),
             file_version_v1: false,
+            in_mask: false,
+            suppress_filters: false,
         }
     }
 
