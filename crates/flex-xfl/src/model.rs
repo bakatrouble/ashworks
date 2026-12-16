@@ -138,8 +138,8 @@ pub struct SymbolItem {
     /// `linkage*` attributes kept raw (`linkageClassName`,
     /// `linkageExportForAS`, …).
     pub linkage_attrs: RawAttrs,
-    /// `scaleGrid` attribute when present (raw "x1 y1 x2 y2" form).
-    pub scale_grid: Option<String>,
+    /// 9-slice corners (left, right, top, bottom) in px when all four `scaleGrid*` attrs parse.
+    pub scale_grid_corners: Option<(f64, f64, f64, f64)>,
     pub timeline: Option<Timeline>,
     pub raw_attrs: RawAttrs,
 }

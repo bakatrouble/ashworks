@@ -11,6 +11,19 @@ fn synth_prim_package(
     flex_xfl::DomDocument,
     Vec<flex_xfl::SymbolItem>,
 ) {
+    synth_prim_package_attrs(tag, "", symbol_xml)
+}
+
+fn synth_prim_package_attrs(
+    tag: &str,
+    symbol_attrs: &str,
+    symbol_xml: &str,
+) -> (
+    std::path::PathBuf,
+    flex_xfl::XflPackage,
+    flex_xfl::DomDocument,
+    Vec<flex_xfl::SymbolItem>,
+) {
     let dir = std::env::temp_dir()
         .join(format!("flex-media-prim-pkg-{}-{tag}", std::process::id()))
         .join("PrimPkg.xfl");
@@ -27,7 +40,7 @@ fn synth_prim_package(
  </DOMDocument>"#;
     let sym_xml = format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
- <DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Prim">
+ <DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Prim" {symbol_attrs}>
   <timeline><DOMTimeline name="Prim"><layers>
    <DOMLayer name="Art"><frames><DOMFrame index="0" duration="1"><elements>
     {symbol_xml}
@@ -144,5 +157,148 @@ fn oval_primitive_lowers_to_curved_filled_shape() {
     assert_eq!(shape.edge_bounds.y_max.get(), 1200);
     assert_eq!(shape.edge_bounds.x_min.get(), 0);
     assert_eq!(shape.edge_bounds.y_min.get(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn grid_tag(lowerer: &flex_media::Lowerer<'_>) -> Option<(usize, u16, swf::Rectangle<swf::Twips>)> {
+    lowerer
+        .defs()
+        .iter()
+        .enumerate()
+        .find_map(|(i, t)| match t {
+            swf::Tag::DefineScalingGrid { id, splitter_rect } => Some((i, *id, *splitter_rect)),
+            _ => None,
+        })
+}
+
+const OVAL_EL: &str = r##"<DOMOvalObject x="0" y="0" objectWidth="100" objectHeight="100"><fill><SolidColor color="#00FF00"/></fill></DOMOvalObject>"##;
+
+#[test]
+fn symbol_scale_grid_emits_after_definition_with_twips_rect() {
+    // Authored corners in pixels (left 10, right 90, top 10,
+    // bottom 60) -> splitter rect in twips (x20), bound to
+    // the symbol sprite id, immediately after its definition.
+    let attrs =
+        r#"scaleGridLeft="10" scaleGridRight="90" scaleGridTop="10.5" scaleGridBottom="60""#;
+    let (dir, _package, _doc, symbols) = synth_prim_package_attrs("grid", attrs, OVAL_EL);
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let sprite_id = lowerer
+        .symbol_sprite(&symbols[0])
+        .expect("gridded symbol lowers");
+    let (grid_at, grid_id, rect) = grid_tag(&lowerer).expect("scaling grid emitted");
+    assert_eq!(grid_id, sprite_id);
+    let sprite_at = lowerer
+        .defs()
+        .iter()
+        .position(|t| matches!(t, swf::Tag::DefineSprite(s) if s.id == sprite_id))
+        .expect("sprite definition");
+    assert_eq!(grid_at, sprite_at + 1, "grid follows its definition");
+    assert_eq!(
+        (
+            rect.x_min.get(),
+            rect.x_max.get(),
+            rect.y_min.get(),
+            rect.y_max.get()
+        ),
+        (200, 1800, 210, 1200)
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    // No authored grid: no tag (byte-unchanged lowering).
+    let (dir, _package, _doc, symbols) = synth_prim_package("grid-none", OVAL_EL);
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    assert!(grid_tag(&lowerer).is_none(), "no grid, no tag");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn malformed_symbol_scale_grids_gate() {
+    for (tag, attrs) in [
+        ("grid-partial", r#"scaleGridLeft="10""#),
+        (
+            "grid-banana",
+            r#"scaleGridLeft="10" scaleGridRight="90" scaleGridTop="10" scaleGridBottom="banana""#,
+        ),
+        (
+            "grid-negative",
+            r#"scaleGridLeft="-5" scaleGridRight="90" scaleGridTop="10" scaleGridBottom="60""#,
+        ),
+        (
+            "grid-inverted",
+            r#"scaleGridLeft="90" scaleGridRight="10" scaleGridTop="10" scaleGridBottom="60""#,
+        ),
+        (
+            "grid-degenerate",
+            r#"scaleGridLeft="10" scaleGridRight="10" scaleGridTop="10" scaleGridBottom="60""#,
+        ),
+        // The single-attr spelling has no evidenced lowering
+        // form: it gates instead of being silently ignored.
+        ("grid-single", r#"scaleGrid="10 10 90 90""#),
+    ] {
+        let (dir, _package, _doc, symbols) = synth_prim_package_attrs(tag, attrs, OVAL_EL);
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{tag} gates");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn button_scale_grid_emits_after_button_definition() {
+    use super::xfl::{frame_with, rect_interior, shape_element};
+    use super::xfl_button::button_symbol;
+    let mut prim = shape_element(rect_interior());
+    prim.kind = flex_xfl::ElementKind::Primitive;
+    let mut button = button_symbol("GridBtn", vec![frame_with(vec![prim], 0, None)]);
+    button.scale_grid_corners = Some((10.0, 90.0, 10.0, 60.0));
+    for (key, value) in [
+        ("scaleGridLeft", "10"),
+        ("scaleGridRight", "90"),
+        ("scaleGridTop", "10"),
+        ("scaleGridBottom", "60"),
+    ] {
+        button.raw_attrs.insert(key.to_string(), value.to_string());
+    }
+    let symbols = vec![button];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let id = lowerer.symbol_sprite(&symbols[0]).expect("button lowers");
+    let defs = lowerer.defs();
+    let button_at = defs
+        .iter()
+        .position(|t| matches!(t, swf::Tag::DefineButton2(b) if b.id == id))
+        .expect("button definition");
+    assert!(
+        matches!(
+            defs.get(button_at + 1),
+            Some(swf::Tag::DefineScalingGrid { id: grid_id, .. }) if *grid_id == id
+        ),
+        "grid follows the button definition"
+    );
+}
+
+#[test]
+fn instance_and_stage_scale_grids_gate() {
+    // Control: the unmutated synthetic document lowers.
+    let (dir, _package, doc, symbols) = synth_prim_package("grid-inst-ok", OVAL_EL);
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.document_tags(&doc).is_some(),
+        "control document lowers"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    // Instance-level grid attrs (no evidenced form) gate.
+    let (dir, _package, mut doc, symbols) = synth_prim_package("grid-inst", OVAL_EL);
+    doc.timelines[0].layers[0].frames[0].elements[0]
+        .raw_attrs
+        .insert("scaleGridLeft".to_string(), "10".to_string());
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.document_tags(&doc).is_none(), "instance grid gates");
+    let _ = std::fs::remove_dir_all(&dir);
+    // Stage/document-level grid attrs have no character to
+    // bind to: gate.
+    let (dir, _package, mut doc, symbols) = synth_prim_package("grid-stage", OVAL_EL);
+    doc.raw_attrs
+        .insert("scaleGridTop".to_string(), "10".to_string());
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.document_tags(&doc).is_none(), "stage grid gates");
     let _ = std::fs::remove_dir_all(&dir);
 }

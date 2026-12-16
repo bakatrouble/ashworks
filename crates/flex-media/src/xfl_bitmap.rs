@@ -100,7 +100,7 @@ impl<'a> Lowerer<'a> {
     /// generator once when configured, else gate as before).
     /// Consumes accumulated `defs`.
     pub fn document_tags(&mut self, document: &'a DomDocument) -> Option<Vec<swf::Tag<'a>>> {
-        self.publish_gate()?;
+        self.publish_gate(document)?;
         // Register the document's own bitmap media choices
         // (explicit `with_bitmap_media` keys win); the publish
         // profile's JPEG quality is the per-item default.

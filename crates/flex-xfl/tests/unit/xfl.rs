@@ -117,7 +117,14 @@ fn symbol_and_instance_with_matrix_zip() {
         star.linkage_attrs.get("linkageClassName").unwrap(),
         "StarAsset"
     );
-    assert_eq!(star.scale_grid.as_deref(), Some("10 10 90 90"));
+    // The single-attr `scaleGrid` spelling is preserved raw
+    // only (no evidenced lowering form); the typed corners
+    // come from the four scaleGrid* attributes.
+    assert_eq!(star.scale_grid_corners, None);
+    assert_eq!(
+        star.raw_attrs.get("scaleGrid").map(String::as_str),
+        Some("10 10 90 90")
+    );
     assert_eq!(star.timeline.as_ref().unwrap().layers.len(), 1);
     let frame = &doc.timelines[0].layers[0].frames[0];
     let instance = &frame.elements[0];
@@ -128,6 +135,38 @@ fn symbol_and_instance_with_matrix_zip() {
     let matrix = instance.matrix.unwrap();
     assert_eq!((matrix.tx, matrix.ty), (100.0, 80.0));
     assert_eq!((matrix.a, matrix.d), (1.0, 1.0));
+}
+
+#[test]
+fn symbol_scale_grid_corners_parse_typed() {
+    let sym = r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Grid" symbolType="movie clip" scaleGridLeft="10.5" scaleGridRight="90" scaleGridTop="5" scaleGridBottom="60">
+ <timeline><DOMTimeline name="Grid"><layers><DOMLayer name="s"><frames><DOMFrame index="0"><elements><DOMShape/></elements></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timeline>
+</DOMSymbolItem>"#;
+    let doc_xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008">
+ <symbols><Include href="LIBRARY/Grid.xml"/></symbols>
+ <timelines><DOMTimeline name="Main"><layers><DOMLayer name="L"><frames><DOMFrame index="0"><elements/></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timelines>
+</DOMDocument>"#;
+    let dir = scratch("symbol-grid");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", doc_xml.as_bytes()),
+            ("LIBRARY/Grid.xml", sym.as_bytes()),
+        ],
+    );
+    let pkg = XflPackage::open(&path).unwrap();
+    let doc = pkg.parse_document().unwrap();
+    let symbols = pkg.resolve_symbols(&doc).unwrap();
+    assert_eq!(symbols[0].scale_grid_corners, Some((10.5, 90.0, 5.0, 60.0)));
+    assert_eq!(
+        symbols[0]
+            .raw_attrs
+            .get("scaleGridLeft")
+            .map(String::as_str),
+        Some("10.5")
+    );
 }
 
 const MEDIA_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>

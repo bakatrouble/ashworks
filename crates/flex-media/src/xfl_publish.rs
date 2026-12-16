@@ -131,7 +131,12 @@ impl Lowerer<'_> {
     /// proven-global statement `trace(...)` calls), so authored
     /// `OmitTraceActions=1` does not gate here; malformed
     /// authored text still gates.
-    pub(crate) fn publish_gate(&self) -> Option<()> {
+    pub(crate) fn publish_gate(&self, document: &flex_xfl::DomDocument) -> Option<()> {
+        // Stage/document-level scale grids have no character
+        // to bind to (see xfl_scale_grid).
+        if crate::xfl_scale_grid::document_scale_grid_gated(document) {
+            return None;
+        }
         let Some(active) = self.publish_settings.as_ref().and_then(|s| s.active()) else {
             return Some(());
         };

@@ -36,6 +36,7 @@ pub(crate) mod xfl_morph;
 pub(crate) mod xfl_paint;
 pub mod xfl_place;
 pub(crate) mod xfl_publish;
+pub(crate) mod xfl_scale_grid;
 pub use xfl_publish::{
     PublishHeaderOptions, publish_as3_strict, publish_header_options, publish_omit_trace,
 };

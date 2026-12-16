@@ -17,6 +17,27 @@ fn parse_xml<'a>(text: &'a str, entry: &'a str) -> Result<roxmltree::Document<'a
     })
 }
 
+/// Typed 9-slice corners (left, right, top, bottom) in
+/// px from the four `scaleGrid*` symbol attrs (JPEXS
+/// schema `DOMSymbolItemType`); partial or non-numeric
+/// authored forms stay `None` here (raw attrs preserved,
+/// lowering gates).
+fn scale_grid_corners(node: Node) -> Option<(f64, f64, f64, f64)> {
+    let get = |name: &str| {
+        attr(node, name)?
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite())
+    };
+    Some((
+        get("scaleGridLeft")?,
+        get("scaleGridRight")?,
+        get("scaleGridTop")?,
+        get("scaleGridBottom")?,
+    ))
+}
+
 fn root_element<'a>(
     doc: &'a roxmltree::Document<'a>,
     expected: &str,
@@ -196,7 +217,7 @@ pub fn parse_symbol(text: &str, entry: &str) -> Result<SymbolItem, XflError> {
             SymbolType::from_attr(attr(root, "symbolType"))
         },
         linkage_attrs,
-        scale_grid: attr(root, "scaleGrid").map(str::to_string),
+        scale_grid_corners: scale_grid_corners(root),
         timeline: child(root, "timeline").map(parse_timeline).transpose()?,
         raw_attrs: raw_attrs(root),
     })

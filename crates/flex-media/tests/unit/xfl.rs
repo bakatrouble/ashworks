@@ -270,7 +270,7 @@ pub(super) fn symbol_with(name: &str, timeline: flex_xfl::Timeline) -> flex_xfl:
         name: Some(name.to_string()),
         symbol_type: flex_xfl::SymbolType::Graphic,
         linkage_attrs: std::collections::BTreeMap::new(),
-        scale_grid: None,
+        scale_grid_corners: None,
         timeline: Some(timeline),
         raw_attrs: std::collections::BTreeMap::new(),
     }

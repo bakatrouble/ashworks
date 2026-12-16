@@ -4,12 +4,9 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! XFL symbol-instance lowering (slices B/C/D/J): library symbols
-//! -> `DefineSprite`s (buttons in `xfl_button`, text in `xfl_text`),
-//! static spans -> placement transitions, shape-record dedup across
-//! symbols, and multi-shape frame merges (slice J). Gated (`None`):
-//! other tweens, scripted frames, masks, components, unresolved
-//! static text, named/multi-run dynamic text, unknowns.
+//! XFL symbol-instance lowering (slices B/C/D/J): library symbols -> `DefineSprite`s
+//! (buttons in `xfl_button`, text in `xfl_text`), static spans -> placement transitions,
+//! shape-record dedup, multi-shape merges. Gated (`None`): other tweens, scripts, masks.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_filters::element_filters;
@@ -126,8 +123,9 @@ impl<'a> Lowerer<'a> {
         if symbol.symbol_type == SymbolType::Component {
             return None;
         }
+        let scale_grid = crate::xfl_scale_grid::authored_scale_grid(symbol)?;
         if symbol.symbol_type == SymbolType::Button {
-            return self.button_char_at(symbol, nesting);
+            return self.button_char_at(symbol, nesting, scale_grid);
         }
         let timeline = symbol.timeline.as_ref()?;
         // Script handling decided before lowering (scriptless
@@ -150,6 +148,7 @@ impl<'a> Lowerer<'a> {
             num_frames,
             tags,
         }));
+        self.emit_symbol_scale_grid(scale_grid, id);
         if let Some((class_name, abc)) = pending_class {
             self.record_timeline_class(class_name, id, abc);
         }
@@ -172,12 +171,10 @@ impl<'a> Lowerer<'a> {
         let mut doc_counter = 0usize;
         flatten_indexed(&timeline.layers, &mut flat, &mut doc_counter, 0)?;
         let layers: Vec<&Layer> = flat.iter().map(|f| f.layer).collect();
-        for layer in &layers {
-            for frame in &layer.frames {
-                // Scripts gate unless the seam accepted them.
-                if frame.script.is_some() && !allow_scripts {
-                    return None;
-                }
+        // Scripts gate unless the seam accepted them.
+        for frame in layers.iter().flat_map(|l| &l.frames) {
+            if frame.script.is_some() && !allow_scripts {
+                return None;
             }
         }
         crate::xfl_tween::validate_tweens(&layers)?;
@@ -345,6 +342,9 @@ impl<'a> Lowerer<'a> {
                 Some(())
             }
             ElementKind::SymbolInstance => {
+                if crate::xfl_scale_grid::instance_scale_grid_gated(element) {
+                    return None;
+                }
                 let reference = element.library_item_ref.as_deref()?;
                 let symbol = *self.symbols.get(reference)?;
                 let character = self.symbol_sprite_at(symbol, nesting + 1)?;

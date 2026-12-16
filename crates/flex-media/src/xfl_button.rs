@@ -23,7 +23,12 @@ type ButtonRecords = Vec<(
 )>;
 
 impl<'a> Lowerer<'a> {
-    pub(crate) fn button_char_at(&mut self, symbol: &'a SymbolItem, nesting: usize) -> Option<u16> {
+    pub(crate) fn button_char_at(
+        &mut self,
+        symbol: &'a SymbolItem,
+        nesting: usize,
+        scale_grid: Option<swf::Rectangle<swf::Twips>>,
+    ) -> Option<u16> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
         }
@@ -47,6 +52,7 @@ impl<'a> Lowerer<'a> {
                 records,
                 actions: Vec::new(),
             })));
+        self.emit_symbol_scale_grid(scale_grid, id);
         // DefineButtonSound follows its DefineButton2 (the tag
         // references the button character just defined).
         let has_sounds = sounds.over_to_up_sound.is_some()
@@ -221,6 +227,9 @@ impl<'a> Lowerer<'a> {
                 Some(())
             }
             ElementKind::SymbolInstance => {
+                if crate::xfl_scale_grid::instance_scale_grid_gated(element) {
+                    return None;
+                }
                 let reference = element.library_item_ref.as_deref()?;
                 let symbol = *self.symbols.get(reference)?;
                 let character = self.symbol_sprite_at(symbol, nesting + 1)?;
