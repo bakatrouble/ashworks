@@ -3,14 +3,15 @@
 //! `asformat` documents). Production entry point is [`run`], wired to
 //! real stdio by `main.rs`; [`run_with_stdin`] keeps tests honest.
 
-use crate::{FormatOptions, format_source};
+use crate::{FormatOptions, format_mxml, format_source};
 use clap::Parser;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// Format ActionScript 3 source files (slice-1 prototype: `.as`
-/// only; see `docs/workflow/formatter-linter.md`).
+/// Format ActionScript 3 source files (`.as` token-stream;
+/// `.mxml` via genco-xml lowering — see
+/// `docs/workflow/formatter-linter.md`).
 #[derive(Debug, Parser)]
 #[allow(
     clippy::struct_excessive_bools,
@@ -39,8 +40,8 @@ struct Cli {
     /// Do not end the output with a final newline.
     #[arg(long)]
     no_final_newline: bool,
-    /// `.as` files or directories (searched recursively), or `-`
-    /// for standard input.
+    /// `.as`/`.mxml` files or directories (searched recursively),
+    /// or `-` for standard input (XML sniffed by leading `<`).
     #[arg(required = true, value_name = "PATH")]
     paths: Vec<PathBuf>,
 }
@@ -147,7 +148,12 @@ fn run_stdin_mode(
         let _ = writeln!(stderr, "asformat: reading stdin: {err}");
         return ExitCode::from(1);
     }
-    match format_source(&src, opts) {
+    let formatted = if src.trim_start().starts_with('<') {
+        format_mxml(&src, opts)
+    } else {
+        format_source(&src, opts)
+    };
+    match formatted {
         Ok(formatted) => {
             let changed = formatted != src;
             if cli.list_files && changed {
@@ -191,7 +197,11 @@ fn process_file(
             };
         }
     };
-    let formatted = match format_source(&src, opts) {
+    let formatted = match if path.extension().is_some_and(|ext| ext == "mxml") {
+        format_mxml(&src, opts)
+    } else {
+        format_source(&src, opts)
+    } {
         Ok(formatted) => formatted,
         Err(err) => {
             let _ = writeln!(stderr, "{}: {err}", path.display());
@@ -219,25 +229,30 @@ fn process_file(
     FileOutcome { had_error, changed }
 }
 
-/// Expand one argument into `.as` files. An explicit non-`.as` file
-/// is an error (MXML formatting is a documented gap); inside a
-/// directory only `.as` files are collected.
+/// Expand one argument into `.as`/`.mxml` files. An explicit
+/// file with any other extension is an error; inside a directory
+/// only `.as`/`.mxml` files are collected.
 fn collect(path: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     if path.is_dir() {
         collect_dir(path, out)
     } else if path.is_file() {
-        if path.extension().is_some_and(|ext| ext == "as") {
+        if formatted_ext(path) {
             out.push(path.to_path_buf());
             Ok(())
         } else {
             Err(format!(
-                "{}: unsupported file (only .as is formatted in slice 1)",
+                "{}: unsupported file (only .as and .mxml are formatted)",
                 path.display()
             ))
         }
     } else {
         Err(format!("{}: no such file or directory", path.display()))
     }
+}
+
+fn formatted_ext(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext == "as" || ext == "mxml")
 }
 
 fn collect_dir(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
@@ -251,7 +266,7 @@ fn collect_dir(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     for entry in entries {
         if entry.is_dir() {
             collect_dir(&entry, out)?;
-        } else if entry.extension().is_some_and(|ext| ext == "as") {
+        } else if formatted_ext(&entry) {
             out.push(entry);
         }
     }

@@ -1,5 +1,5 @@
 //! CLI behaviour through `run_with_stdin`: stdout mode, `--check`,
-//! `--list-files`, `--write-files`, stdin, and the `.mxml` refusal.
+//! `--list-files`, `--write-files`, stdin, and refusals.
 
 use asformat_cli::cli::run_with_stdin;
 use std::io::Cursor;
@@ -69,7 +69,11 @@ fn write_files_rewrites_and_directory_walks_as_files() {
     let skipped = dir.join("C.mxml");
     std::fs::write(&a, "var a=1;\n").unwrap();
     std::fs::write(&b, "var b = 2;\n").unwrap();
-    std::fs::write(&skipped, "<s:Application/>\n").unwrap();
+    std::fs::write(
+        &skipped,
+        "<fx:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\"/>\n",
+    )
+    .unwrap();
     let (code, _, err) = run(&["--write-files", dir.to_str().unwrap()], "");
     assert_eq!(code, ExitCode::from(0), "{err}");
     assert_eq!(std::fs::read_to_string(&a).unwrap(), "var a = 1;\n");
@@ -83,9 +87,10 @@ fn write_files_rewrites_and_directory_walks_as_files() {
 #[test]
 fn mxml_and_parse_errors_are_refused() {
     let dir = scratch("refuse");
-    let mxml = dir.join("App.mxml");
-    std::fs::write(&mxml, "<s:Application/>\n").unwrap();
-    let (code, _, err) = run(&[mxml.to_str().unwrap()], "");
+    // `.mxml` formats (genco-xml path); other extensions refuse.
+    let txt = dir.join("notes.txt");
+    std::fs::write(&txt, "<s:Application/>\n").unwrap();
+    let (code, _, err) = run(&[txt.to_str().unwrap()], "");
     assert_eq!(code, ExitCode::from(1));
     assert!(err.contains("unsupported"), "{err}");
 

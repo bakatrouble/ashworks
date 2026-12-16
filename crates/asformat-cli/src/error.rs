@@ -25,4 +25,8 @@ pub enum FormatError {
     /// an error, never a silent drop.
     #[error("unsupported trivia: {0}")]
     Unsupported(String),
+    /// XML (MXML) parsing failed; formatting is refused rather
+    /// than guessed.
+    #[error("{0}")]
+    Xml(String),
 }

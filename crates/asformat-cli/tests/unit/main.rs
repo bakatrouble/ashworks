@@ -9,6 +9,8 @@
 mod cli_tests;
 mod format_corpus_tests;
 mod format_genco_tests;
+mod format_mxml_corpus_tests;
+mod format_mxml_tests;
 mod format_tests;
 mod lint_cli_tests;
 mod lint_config_tests;
