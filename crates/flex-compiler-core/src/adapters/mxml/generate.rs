@@ -10,7 +10,7 @@ use super::super::asc_lower::{PreparedGenerate, emit_prepared, prepare_finish};
 use super::super::fail;
 use super::MxmlAdapter;
 use super::deps_refresh;
-use super::parse::{self, parse_all_mxml};
+use super::parse;
 use super::renderer_units;
 use crate::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
 
@@ -82,7 +82,7 @@ impl MxmlAdapter {
         // Element-level recovery (`parse_all_mxml`, the parse1/parse2
         // shape): a direct `generate` call on a malformed document
         // reports every sibling error instead of bailing on the first.
-        let mut doc = parse_all_mxml(source, &text)?;
+        let mut doc = (*self.parse_memoized(source, &text)?).clone();
         super::super::external_xml::substitute_model_sources(source, &mut doc);
         let generated = match flex_mxml::r#gen::generate(&doc, &opts) {
             Ok(generated) => generated,
@@ -226,6 +226,23 @@ impl MxmlAdapter {
     /// Slice-8 record half: prologue on a snapshot clone, then
     /// the shared prepare; deltas diffed back to the snapshot.
     pub(super) fn prepare_generate(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        symbols: &SymbolTable,
+    ) -> Result<PreparedGenerate, CompileError> {
+        // FLEX-4 union: record-phase probes captured on this
+        // (possibly worker) thread, transferred via the
+        // prepared entry to `unit.parse_probes` at replay.
+        let session = crate::resolve::ProbeSession::start();
+        let result = self.prepare_generate_inner(source, unit, symbols);
+        let probes = session.finish();
+        let mut prepared = result?;
+        prepared.probes = probes;
+        Ok(prepared)
+    }
+
+    fn prepare_generate_inner(
         &self,
         source: &Source,
         unit: &CompilationUnit,

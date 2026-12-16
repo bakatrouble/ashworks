@@ -169,6 +169,7 @@ fn run_is_quiet_without_source_path_hits() {
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         file_private_ticket: None,
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }];
@@ -222,6 +223,7 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         file_private_ticket: None,
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }

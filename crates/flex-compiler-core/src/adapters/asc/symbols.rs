@@ -110,6 +110,9 @@ pub(crate) fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::S
 pub fn seed_factory_stubs(symbols: &mut crate::SymbolTable) -> bool {
     const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let mut needed: Vec<(&str, &str, &str)> = Vec::new();
+    // (stable dir name below: the stub texts are constants, and
+    // the seeded source paths enter symbol-table fingerprints —
+    // a per-process dir would make cache keys process-relative)
     for line in STUBS.lines() {
         let mut parts = line.splitn(3, '|');
         if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next())
@@ -121,12 +124,18 @@ pub fn seed_factory_stubs(symbols: &mut crate::SymbolTable) -> bool {
     if needed.is_empty() {
         return false;
     }
-    let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
+    let dir = std::env::temp_dir().join("flex-gen-stubs");
     let _ = std::fs::create_dir_all(&dir);
     let mut seeded = false;
     for (qname, file, text) in needed {
         let path = dir.join(file);
-        if std::fs::write(&path, text).is_ok() {
+        // Atomic publish: the stable dir is shared across
+        // processes, so stage beside it and rename into place.
+        let staged = dir.join(format!("{file}.tmp-{}", std::process::id()));
+        let written = std::fs::write(&staged, text)
+            .ok()
+            .and_then(|()| std::fs::rename(&staged, &path).ok());
+        if written.is_some() {
             seeded |= symbols.define(qname, &path.to_string_lossy());
         }
     }

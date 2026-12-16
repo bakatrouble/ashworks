@@ -26,6 +26,11 @@
 //!   UTF-8-text-as-payload shortcut is gone, so the linker's
 //!   `minimal_abc_bytes` empty-fallback never fires for driver output.
 
+use std::collections::{HashMap, VecDeque};
+use std::sync::Arc;
+use std::sync::Mutex;
+
+use crate::cache_hash::Hash64;
 use crate::{CompileError, Source, Stage, SubCompilerFailureKind};
 
 mod asc;
@@ -107,12 +112,115 @@ fn fail_kind(
 /// this only wires the multi-error call and renders its diagnostics.
 /// `CONFIG::name` define values (`-define` pairs; the `AscAdapter` path
 /// passes the CLI set, other adapters the empty set).
+/// In-compile parse memo (slice 6): adapter-owned, keyed by
+/// content hashes of the exact texts+options parsed, so a hit
+/// is the identical tree a fresh parse would produce. Bounded
+/// FIFO; sits below the cross-run cache gates.
+pub(crate) struct ParseMemo<V> {
+    inner: Mutex<ParseMemoInner<V>>,
+}
+
+struct ParseMemoInner<V> {
+    map: HashMap<u64, Arc<V>>,
+    order: VecDeque<u64>,
+    hits: u64,
+    misses: u64,
+}
+
+const PARSE_MEMO_CAP: usize = 128;
+
+impl<V> ParseMemo<V> {
+    pub(crate) fn new() -> Self {
+        ParseMemo {
+            inner: Mutex::new(ParseMemoInner {
+                map: HashMap::new(),
+                order: VecDeque::new(),
+                hits: 0,
+                misses: 0,
+            }),
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, ParseMemoInner<V>> {
+        self.inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(crate) fn get(&self, key: u64) -> Option<Arc<V>> {
+        let mut inner = self.lock();
+        let hit = inner.map.get(&key).map(Arc::clone);
+        match &hit {
+            Some(_) => inner.hits += 1,
+            None => inner.misses += 1,
+        }
+        hit
+    }
+
+    pub(crate) fn insert(&self, key: u64, value: Arc<V>) {
+        let mut inner = self.lock();
+        if !inner.map.contains_key(&key) {
+            if inner.order.len() >= PARSE_MEMO_CAP
+                && let Some(oldest) = inner.order.pop_front()
+            {
+                inner.map.remove(&oldest);
+            }
+            inner.order.push_back(key);
+        }
+        inner.map.insert(key, value);
+    }
+
+    /// `(hits, misses)` since construction (test/diagnostic seam).
+    pub(crate) fn stats(&self) -> (u64, u64) {
+        let inner = self.lock();
+        (inner.hits, inner.misses)
+    }
+}
+
+impl<V> std::fmt::Debug for ParseMemo<V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let inner = self.lock();
+        f.debug_struct("ParseMemo")
+            .field("entries", &inner.map.len())
+            .field("hits", &inner.hits)
+            .field("misses", &inner.misses)
+            .finish()
+    }
+}
+
+impl<V> Default for ParseMemo<V> {
+    fn default() -> Self {
+        ParseMemo::new()
+    }
+}
+
+/// Content-keyed memo key over one text plus option bytes.
+pub(crate) fn memo_text_key(text: &str, extra: &[u8]) -> u64 {
+    let mut hash = Hash64::new("flex-parse-memo-v1");
+    hash.framed(text.as_bytes());
+    hash.framed(extra);
+    hash.finish()
+}
+
+/// ASC memo key: include-expanded text + define pairs, in order.
+fn asc_memo_key(expanded: &str, defines: &[(String, String)]) -> u64 {
+    let mut hash = Hash64::new("flex-asc-parse-memo-v1");
+    hash.framed(expanded.as_bytes());
+    hash.count(u64::try_from(defines.len()).unwrap_or(u64::MAX));
+    for (name, value) in defines {
+        hash.text(name);
+        hash.text(value);
+    }
+    hash.finish()
+}
+
 fn parse_asc_with(
     source: &Source,
     stage: Stage,
     defines: &[(String, String)],
-) -> Result<asc_frontend::ast::Program, CompileError> {
-    parse_asc_with_expanded(source, stage, defines).map(|(program, _)| program)
+    memo: Option<&ParseMemo<asc_frontend::ast::Program>>,
+) -> Result<Arc<asc_frontend::ast::Program>, CompileError> {
+    parse_asc_with_expanded(source, stage, defines, memo).map(|(program, _)| program)
 }
 
 /// [`parse_asc_with`] plus the include-expanded text it parsed (the
@@ -121,7 +229,8 @@ fn parse_asc_with_expanded(
     source: &Source,
     stage: Stage,
     defines: &[(String, String)],
-) -> Result<(asc_frontend::ast::Program, String), CompileError> {
+    memo: Option<&ParseMemo<asc_frontend::ast::Program>>,
+) -> Result<(Arc<asc_frontend::ast::Program>, String), CompileError> {
     let text =
         source_text::load_asc_text(source).map_err(|message| fail(source, stage, message))?;
     // Missing `include "file"` targets error on the original text (the
@@ -144,11 +253,24 @@ fn parse_asc_with_expanded(
     // `include "file";` pastes file text inline before parsing (the ASC
     // scanner behavior), so every stage sees the same expanded tree.
     let (expanded, segments) = asc::expand_includes_mapped(source, &text);
-    let mut program = None;
+    let mut program: Option<Arc<asc_frontend::ast::Program>> = None;
     if errors.is_empty() {
+        // In-compile memo (slice 6): identical expanded text +
+        // defines ⇒ identical tree; errors are never memoized
+        // (an erroring parse aborts the compile at this stage).
+        let key = memo.map(|_| asc_memo_key(&expanded, defines));
+        if let (Some(memo), Some(key)) = (memo, key)
+            && let Some(hit) = memo.get(key)
+        {
+            return Ok((hit, expanded));
+        }
         match asc_frontend::parser::parse_all_with_defines(&expanded, defines) {
             Ok(parsed) => {
-                program = Some(parsed);
+                let rc = Arc::new(parsed);
+                if let (Some(memo), Some(key)) = (memo, key) {
+                    memo.insert(key, Arc::clone(&rc));
+                }
+                program = Some(rc);
             }
             Err(syntax) => {
                 for error in syntax {
@@ -215,15 +337,10 @@ fn include_origin<'a>(
 }
 
 /// Per-use dependency QNames over one ASC tree: exactly the definitions
-/// actually referenced (resolved against imports, package, global scope,
-/// and the SWC/sibling catalog via the trait boundary), never wildcard
-/// specs. Mirrors the `unit.inheritance/namespaces/types/expressions`
-/// sets `As3Compiler` fills — kinds collapse to the unit dependency list
-/// here (only `i` would be a prerequisite edge, and the linker's catalog
-/// already carries that split for transitive deps). Callers additionally
-/// merge [`flex_as3::dependencies::program_dependencies`] (the declarative
-/// `i`/`s` half over the lowered skeleton); both use the same `i`/`n`/`s`/`e`
-/// codes.
+/// actually referenced (imports/package/global/catalog via the trait
+/// boundary), never wildcard specs; kinds use the unit `i`/`n`/`s`/`e`
+/// codes. Callers additionally merge `program_dependencies` (the
+/// declarative `i`/`s` skeleton half).
 pub(crate) fn asc_dependency_qnames(
     program: &asc_frontend::ast::Program,
     source_name: &str,

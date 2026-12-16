@@ -19,76 +19,25 @@ use super::asc_lower::{as3_phase, lower_asc_program, run_as3_extensions};
 use super::{fail, parse_asc_with};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
-/// `As3Compiler` + the eight extension passes (slot [`CompilerSlot::Asc`]).
-///
-/// `parse1` runs the real `asc-frontend` parser and registers top-level
-/// QNames + import/base dependencies. `analyze` runs the real
-/// `semantics::Resolver` plus the matching `flex-as3` extension phase over
-/// [`lower_asc_program`] output. `generate` runs the Generate-phase passes
-/// and emits real ABC bytes via [`crate::abc_emit`].
-#[derive(Debug)]
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "strict/omit-trace/debug/optimize/keep-embed are independent compiler-configuration toggles, not a state machine"
-)]
-pub struct AscAdapter {
-    /// `compiler.strict` (`-strict`, default true): undefined calls become
-    /// `Call to a possibly undefined method …` errors.
-    pub strict: bool,
-    /// Mirror of `compiler.omit-trace-statements` (reference default on).
-    pub omit_trace_statements: bool,
-    /// Mirror of `compiler.debug` (reference mxmlc default off).
-    pub debug: bool,
-    /// Mirror of `compiler.optimize` (effective default on:
-    /// `frameworks/flex-config.xml:117` sets `<optimize>true</optimize>`
-    /// over the `CompilerConfiguration.java:1463` field default).
-    /// Gates the go-to-definition `file=` item via `!optimize`
-    /// (`As3Compiler.java:678-679`).
-    pub optimize: bool,
-    /// `-compiler.keep-as3-metadata` names `Embed`
-    /// (`BytecodeEmitter`'s `keepEmbed` gate; reference default off).
-    pub keep_embed_metadata: bool,
-    /// `-compiler.keep-generated-actionscript`: forces AST generation
-    /// off (`CompilerConfiguration.java:1067-1071`), so synthetic
-    /// MXML-document units compile from generated text and their
-    /// namespace-variable loads take the plain kind (see the
-    /// `mxml_document` gate in `generate`).
-    pub keep_generated_actionscript: bool,
-    /// `-define=CONFIG::name,value` pairs: `CONFIG::name { … }` blocks
-    /// splice only when truthy, undefined names error at parse.
-    pub defines: Vec<(String, String)>,
-    /// Player/framework ABC member tables (lazily parsed per defining
-    /// SWC, cached per compile): inherited player members (`message`,
-    /// `dispatchEvent`) resolve instead of erroring, while genuinely
-    /// unknown names still error.
-    abc: crate::resolve::AbcCache,
-    /// Compiler source path; fused into per-use resolution catalogs
-    /// (`SymbolCatalog::with_source_path`, mirroring `CompilerAPI.
-    /// hasDefinition`/`hasPackage` over `SourcePath`) so same-package
-    /// sibling `.as` files resolve without being SWC seeds
-    /// (`CompilerAPI.java:3387-3410`; `SourcePath.java:146-214`).
-    source_path: Option<crate::SourcePath>,
-}
-
-impl Default for AscAdapter {
-    fn default() -> Self {
-        AscAdapter {
-            strict: true,
-            omit_trace_statements: true,
-            debug: false,
-            optimize: true,
-            keep_embed_metadata: false,
-            keep_generated_actionscript: false,
-            defines: Vec::new(),
-            abc: crate::resolve::AbcCache::new(),
-            source_path: None,
-        }
-    }
-}
+mod constructors;
+pub use constructors::AscAdapter;
 
 impl SubCompiler for AscAdapter {
     fn name(&self) -> &'static str {
         "asc"
+    }
+
+    // `parse1_with` takes the symbol table read-only (definitions
+    // register via the driver's resolveInheritance from the unit);
+    // its catalog-dependent dep edges re-derive live at analyze.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
+    // `analyze_with` takes the symbol table read-only (audit in
+    // `analyze.rs`); all four passes write only the unit.
+    fn analyze_caching_eligible(&self) -> bool {
+        true
     }
 
     fn slot(&self) -> CompilerSlot {
@@ -100,7 +49,7 @@ impl SubCompiler for AscAdapter {
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
-        parse_asc_with(source, Stage::Preprocess, &self.defines).map(|_| ())
+        parse_asc_with(source, Stage::Preprocess, &self.defines, self.memo()).map(|_| ())
     }
 
     fn preprocess_batch(
@@ -207,7 +156,7 @@ impl SubCompiler for AscAdapter {
         // `parse2` in Java re-enters the ASC parser for the second half;
         // the spike re-parses to validate (trees are released between
         // phases in `batch2`, same as Java's early tree release).
-        parse_asc_with(source, Stage::Parse2, &self.defines).map(|_| {
+        parse_asc_with(source, Stage::Parse2, &self.defines, self.memo()).map(|_| {
             unit.context.set("asc.parse2", "ok");
         })
     }
@@ -219,7 +168,16 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        self.analyze_with(source, pass, unit, symbols)
+        // Slice 10: record source-path probes per pass (the
+        // catalog resolves bare/wildcard references through
+        // `find_file`); records accumulate for the analyze delta.
+        let session = crate::resolve::ProbeSession::start();
+        let result = self.analyze_with(source, pass, unit, symbols);
+        let probes = session.finish();
+        if result.is_ok() {
+            unit.parse_probes.extend(probes);
+        }
+        result
     }
 
     fn parse2_batch(

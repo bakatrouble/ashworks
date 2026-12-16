@@ -17,6 +17,14 @@
 //! corpus staging plan (`golden_harness::corpus_stage`: main source at
 //! its `root:`-relative path plus `pkg:`/`sib:` siblings; relative
 //! compile arg from the staged workdir, like the blessing runs).
+//!
+//! Cases run in parallel (dynamic work queue over `std::thread::scope`,
+//! mirroring the golden-harness fabricated runner): indexed results are
+//! printed in case order after all workers join, so observable output
+//! matches the serial loop. Workers = `FLEXSDK_PARITY_JOBS` (parsed
+//! `>= 1`, invalid/0 ignored), else `min(available_parallelism, case
+//! count)`. Each case keeps its own scratch dir (case name + pid keys
+//! stay distinct within a process) and its own subprocess.
 
 #![allow(
     clippy::unwrap_used,
@@ -232,6 +240,52 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
     }
 }
 
+/// Worker count: `FLEXSDK_PARITY_JOBS` override (invalid/0 ignored),
+/// else machine parallelism, capped at the case count, at least 1.
+fn parity_jobs(case_count: usize) -> usize {
+    let machine = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let wanted = std::env::var("FLEXSDK_PARITY_JOBS")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|&n| n >= 1)
+        .unwrap_or(machine);
+    wanted.min(case_count).max(1)
+}
+
+/// Run `check_case` over all cases on a dynamic work queue (see module
+/// doc); tallies come back in case order, exactly as the serial loop
+/// produced them.
+fn run_cases(
+    cases: &[String],
+    cases_root: &Path,
+    sdk_src: &Path,
+    flex_home: &str,
+) -> Vec<CaseTally> {
+    let jobs = parity_jobs(cases.len());
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut indexed: Vec<(usize, CaseTally)> = Vec::new();
+    std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(jobs);
+        for _ in 0..jobs {
+            let next = &next;
+            handles.push(scope.spawn(move || {
+                let mut local = Vec::new();
+                loop {
+                    let idx = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(case) = cases.get(idx) else { break };
+                    local.push((idx, check_case(case, cases_root, sdk_src, flex_home)));
+                }
+                local
+            }));
+        }
+        for handle in handles {
+            indexed.extend(handle.join().expect("parity worker panicked"));
+        }
+    });
+    indexed.sort_by_key(|entry| entry.0);
+    indexed.into_iter().map(|(_, tally)| tally).collect()
+}
+
 #[test]
 fn swf_parity_matrix() {
     let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
@@ -260,13 +314,13 @@ fn swf_parity_matrix() {
     cases.sort();
     assert!(!cases.is_empty(), "no compiling blessed cases found");
 
+    let tallies = run_cases(&cases, &cases_root, &sdk_src, &flex_home);
     let mut byte_identical = 0usize;
     let mut tag_stream = 0usize;
     let mut allow_listed = 0usize;
     let mut divergent_cases: Vec<String> = Vec::new();
-    let mut rows: Vec<String> = Vec::new();
-    for case in &cases {
-        let tally = check_case(case, &cases_root, &sdk_src, &flex_home);
+    let mut rows: Vec<String> = Vec::with_capacity(tallies.len());
+    for (case, tally) in cases.iter().zip(tallies) {
         byte_identical += usize::from(tally.byte_identical);
         tag_stream += usize::from(tally.tag_stream);
         allow_listed += usize::from(tally.allow_listed);

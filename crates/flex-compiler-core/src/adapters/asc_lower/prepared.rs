@@ -24,6 +24,10 @@ pub struct PreparedGenerate {
     /// their `generate` has no finish tail, so the prepared
     /// tree stays empty and emit assigns these bytes).
     pub(in crate::adapters) payload: Option<std::sync::Arc<Vec<u8>>>,
+    /// Record-phase source-path probes (FLEX-4 slice 10 union:
+    /// captured on the prepare worker thread, applied to the
+    /// unit at replay so the generate payload can store them).
+    pub(in crate::adapters) probes: Vec<crate::resolve::ProbeRecord>,
 }
 
 impl PreparedGenerate {
@@ -31,6 +35,7 @@ impl PreparedGenerate {
     /// `records::GenerateRecords::apply`).
     pub(crate) fn apply_records(&self, unit: &mut CompilationUnit) {
         self.records.apply(unit);
+        unit.parse_probes.clone_from(&self.probes);
     }
 
     /// Payload-only prepared entry (SWC passthrough, slice 9):
@@ -51,6 +56,7 @@ impl PreparedGenerate {
             source_eof_line: 0,
             debug_line_map: None,
             payload,
+            probes: Vec::new(),
         }
     }
 

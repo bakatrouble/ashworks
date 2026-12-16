@@ -40,6 +40,7 @@ fn unit(
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         generated_kind: kind,
         file_private_ticket: None,
         resolve_state: UnitResolveState::default(),

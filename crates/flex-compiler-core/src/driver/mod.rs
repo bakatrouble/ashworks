@@ -211,11 +211,16 @@ impl<'a> Driver<'a> {
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
             // Slice 2/3a/4/5 barriers parallelize in batch1 (`*_parallel`).
-            if stage == Stage::Parse1 && self.config.jobs > 1 {
+            // Parse-cache on: parse barriers stay serial so the
+            // per-unit gate in `run_stage` sees every unit.
+            if stage == Stage::Parse1 && self.config.jobs > 1 && self.cache.is_none() {
                 self.batch1_parse1(sources, units, symbols, pre_link)?;
             } else if stage == Stage::Preprocess && self.config.jobs > 1 {
                 self.batch1_preprocess(sources, units, symbols, pre_link)?;
-            } else if stage_parallel::is_parallel_stage(stage) && self.config.jobs > 1 {
+            } else if stage_parallel::is_parallel_stage(stage)
+                && self.config.jobs > 1
+                && self.cache.is_none()
+            {
                 self.batch1_stage(stage, sources, units, symbols, pre_link)?;
             } else {
                 for s in sources {
@@ -274,7 +279,15 @@ impl<'a> Driver<'a> {
             crate::unit::mark_first_interface_dep(units, unit_idx, &generated_before);
             pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
         }
-        // Persistent cache gate at generate entry (after fills).
+        // Parse-cache gate (slice 4), analyze gate (slice 5),
+        // then generate gate (after fills).
+        if self.parse_gate(stage, source, &mut units[unit_idx], symbols)
+            || self.analyze_gate(stage, source, &mut units[unit_idx], symbols)
+        {
+            units[unit_idx].workflow.set(stage);
+            self.mark_source(stage, &source.name);
+            return Ok(());
+        }
         let gate = self.cache_gate(stage, source, &mut units[unit_idx], symbols);
         if matches!(gate, Some(cache_hook::Gate::Hit)) {
             units[unit_idx].workflow.set(stage);
@@ -306,6 +319,8 @@ impl<'a> Driver<'a> {
         if let Some(p) = &pending {
             cache_hook::store_after(&mut self.cache, p, &units[unit_idx]);
         }
+        self.finish_parse(stage, &source.name, &units[unit_idx], symbols);
+        self.finish_analyze_stage(stage, &source.name, &units[unit_idx]);
         units[unit_idx].workflow.set(stage);
         self.mark_source(stage, &source.name);
         Ok(())

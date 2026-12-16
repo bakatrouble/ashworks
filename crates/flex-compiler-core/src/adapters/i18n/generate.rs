@@ -7,7 +7,7 @@ use super::super::asc_lower::{PreparedGenerate, emit_prepared, prepare_finish};
 use super::super::fail;
 use super::I18nAdapter;
 use super::props::PropEntry;
-use super::{bundle_package, bundle_short_name, diag, emit_bundle_source_typed, props};
+use super::{bundle_package, bundle_short_name, diag, emit_bundle_source_typed};
 use crate::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
 
 impl I18nAdapter {
@@ -29,7 +29,7 @@ impl I18nAdapter {
             let text = source
                 .load_text()
                 .map_err(|message| fail(source, Stage::Analyze1, message))?;
-            let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+            let parsed = self.memoized_parse(&text);
             let short = bundle_short_name(&source.name);
             let package = bundle_package(&source.name);
             let per_locale: Vec<(String, Vec<PropEntry>)> = self
@@ -67,7 +67,7 @@ impl I18nAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
-        let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+        let parsed = self.memoized_parse(&text);
         let _ = diag::prop_diagnostics(source, &text, &parsed)?;
         let short = bundle_short_name(&source.name);
         let package = bundle_package(&source.name);

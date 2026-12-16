@@ -133,8 +133,7 @@ pub trait SubCompiler {
     fn slot(&self) -> CompilerSlot;
     fn is_supported(&self, mime: &str) -> bool;
     fn preprocess(&self, source: &Source) -> Result<(), CompileError>;
-    /// Batch `preprocess` hook (parallelization slice 3a, FLEX-1):
-    /// validate independent sources concurrently. `sources` are in
+    /// Batch `preprocess` hook (FLEX-1 slice 3a).
     fn preprocess_batch(
         &self,
         _sources: &[&Source],
@@ -148,8 +147,7 @@ pub trait SubCompiler {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
-    /// Batch `parse1` hook (parallelization slice 2, FLEX-1): parse
-    /// independent units concurrently against a read-only symbol
+    /// Batch `parse1` hook (FLEX-1 slice 2).
     fn parse1_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -158,8 +156,7 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Batch2 two-phase `parse1` admission (slice 11): phase A
-    /// reads no symbols, so the driver may parallelize it.
+    /// Batch2 two-phase `parse1` admission (FLEX-1 slice 11).
     fn supports_parse1_two_phase(&self) -> bool {
         false
     }
@@ -185,8 +182,29 @@ pub trait SubCompiler {
         Ok(())
     }
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
-    /// Batch `parse2` hook (parallelization slice 4, FLEX-1): same
-    /// contract as [`parse1_batch`], minus the symbol snapshot
+    /// Parse-delta cache eligibility (FLEX-4 slice 4): skip
+    /// `parse1`/`parse2` on a verified hit and replay the delta.
+    /// Sound only when `parse1` writes solely to the unit (plus
+    /// opt-in seeding capture) as a function of the parse key.
+    /// Default `false`; `parse2` validation + context-only.
+    fn parse_caching_eligible(&self) -> bool {
+        false
+    }
+    /// Whether `parse1` registers definitions directly (MXML
+    /// seeding, FLEX-4 slice 8): additions are delta-recorded
+    /// and replayed define-if-absent. Needs the parse key to
+    /// frame every consulted input. Default `false`.
+    fn parse1_seeds_symbols(&self) -> bool {
+        false
+    }
+    /// Analyze-delta eligibility (FLEX-4 slice 5): skip all
+    /// passes on a verified hit; sound only when passes write
+    /// solely to the unit as a function of the analyze key.
+    /// No-op adapters stay out. Default `false`.
+    fn analyze_caching_eligible(&self) -> bool {
+        false
+    }
+    /// Batch `parse2` hook (FLEX-1 slice 4).
     fn parse2_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -201,8 +219,7 @@ pub trait SubCompiler {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
-    /// Batch `analyze` hook (parallelization slice 4, FLEX-1):
-    /// analyze one pass over independent units concurrently against
+    /// Batch `analyze` hook (FLEX-1 slice 4).
     fn analyze_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -212,9 +229,7 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Batch `postprocess` hook (parallelization slice 4, FLEX-1):
-    /// same contract as [`parse2_batch`]. `None` (the default)
-    /// means unsupported: serial.
+    /// Batch `postprocess` hook (FLEX-1 slice 4).
     fn postprocess_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -222,14 +237,12 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Whether this compiler supports the slice-6 split
-    /// `generate` hooks below. The driver admits parallel
+    /// Whether this compiler supports the split `generate` hooks.
     fn supports_generate_batch(&self) -> bool {
         false
     }
-    /// Record half for one unit (slice 6/8): record deltas +
-    /// prepared tree from a read-only snapshot, mutating
-    /// nothing. Default: unsupported.
+    /// Record half for one unit: deltas from a read-only snapshot,
+    /// mutating nothing. Default: unsupported.
     fn generate_prepare_one(
         &self,
         source: &Source,
@@ -243,10 +256,7 @@ pub trait SubCompiler {
             kind: crate::SubCompilerFailureKind::Other,
         })
     }
-    /// Record half of batch `generate` (slice 6, FLEX-1):
-    /// default maps `generate_prepare_one` over a rayon pool
-    /// via `rayon_batch` in concrete impls (the trait default
-    /// cannot rayon over `&Self` for non-`Sync` doubles).
+    /// Record half of batch `generate` (FLEX-1 slice 6).
     fn generate_prepare_batch(
         &self,
         _items: &[(&Source, &CompilationUnit)],
@@ -255,8 +265,7 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
         None
     }
-    /// Emit half for one prepared unit (slice 6/8). Default:
-    /// unsupported.
+    /// Emit half for one prepared unit. Default: unsupported.
     fn generate_emit_one(
         &self,
         source: &Source,
@@ -271,9 +280,7 @@ pub trait SubCompiler {
             kind: crate::SubCompilerFailureKind::Other,
         })
     }
-    /// Emit half of batch `generate` (slice 6, FLEX-1). Default
-    /// `None`; concrete impls map `generate_emit_one` via
-    /// `rayon_batch_zip_mut`.
+    /// Emit half of batch `generate` (FLEX-1 slice 6).
     fn generate_emit_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -283,8 +290,7 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Serial emit half for one prepared unit (driver fallback
-    /// when the emit pool cannot start). Default: unsupported.
+    /// Serial emit half (driver fallback). Default: unsupported.
     fn generate_emit(
         &self,
         source: &Source,
@@ -308,8 +314,7 @@ pub trait SubCompiler {
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
 }
 
-/// Pre-link hook. Mirrors `flex2.compiler.PreLink` (`run` returns `true`
-/// when new sources were added and pre-link must run again; `post_run`
+/// Pre-link hook (mirrors `flex2.compiler.PreLink`).
 pub trait PreLink {
     /// Returns `true` if more sources were injected (run again).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
@@ -318,8 +323,7 @@ pub trait PreLink {
     /// of `CompilerAPI.compile`, `flex2/compiler/CompilerAPI.java:1483-1508`)
     /// before the first batch; default no-op.
     fn set_initial_sources(&mut self, _sources: &[String]) {}
-    /// Assign the exact file-private namespace ticket for
-    /// `units[idx]` before its `generate` stage (the reference mints
+    /// Assign the file-private namespace ticket before `generate`.
     fn assign_file_private_tickets(
         &mut self,
         _units: &mut [CompilationUnit],
@@ -327,8 +331,7 @@ pub trait PreLink {
         _factor: u32,
     ) {
     }
-    /// Whether `assign_file_private_tickets` can change a unit's
-    /// ticket (slice 5 admission for parallel `generate`: ticket
+    /// Whether ticket assignment can change a unit's ticket.
     fn assigns_file_private_tickets(&self) -> bool {
         true
     }
@@ -347,8 +350,7 @@ impl PreLink for NoPreLink {
     }
 }
 
-/// Compile inputs handed to a pre-compile extension. The fields are the
-/// Rust equivalents of the argument list of `IPreCompileExtension.run`
+/// Compile inputs handed to a pre-compile extension.
 pub struct PreCompileInputs<'a> {
     pub sources: &'a mut Vec<Source>,
     pub symbols: &'a mut SymbolTable,
@@ -357,8 +359,7 @@ pub struct PreCompileInputs<'a> {
     pub pre_link: &'a mut dyn PreLink,
 }
 
-/// Pre-compile extension hook. Java discovers these from the JAR manifest
-/// via `ExtensionManager.getPreCompileExtensions(...)` and runs every one
+/// Pre-compile extension hook (Java: JAR-manifest discovery).
 pub trait PreCompileExtension {
     fn run(&self, inputs: &mut PreCompileInputs<'_>);
 }

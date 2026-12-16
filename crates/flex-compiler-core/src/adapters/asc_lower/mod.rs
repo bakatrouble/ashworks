@@ -286,6 +286,7 @@ pub(super) fn prepare_finish(
         source_eof_line,
         debug_line_map: None,
         payload: None,
+        probes: Vec::new(),
     })
 }
 

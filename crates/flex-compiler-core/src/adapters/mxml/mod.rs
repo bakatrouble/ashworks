@@ -47,6 +47,9 @@ pub struct MxmlAdapter {
     show_binding_warnings: bool,
     /// `-compiler.warnings` master switch (binding warnings too).
     warnings: bool,
+    /// In-compile MXML parse memo (slice 6): shared by
+    /// parse1/parse2/generate.
+    parse_memo: super::ParseMemo<flex_mxml::dom::Document>,
 }
 
 pub(super) mod component_tags;
@@ -63,7 +66,6 @@ use renderer_units::record_generated_context;
 use super::asc_lower::finish_generate_with;
 use super::fail;
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use parse::parse_all_mxml;
 
 impl SubCompiler for MxmlAdapter {
     fn name(&self) -> &'static str {
@@ -76,6 +78,15 @@ impl SubCompiler for MxmlAdapter {
 
     fn is_supported(&self, mime: &str) -> bool {
         mime == crate::mime::MXML
+    }
+
+    // Slice 8: key framing covers harvest/seeding/scrape inputs.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
+    fn parse1_seeds_symbols(&self) -> bool {
+        true
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
@@ -92,9 +103,19 @@ impl SubCompiler for MxmlAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        // Slice 12: prepare+tail composition (see parse1.rs).
-        let doc = self.parse1_prepare_with(source, unit)?;
-        self.parse1_tail_with(source, unit, symbols, &doc)
+        // Slice 12 composition (see parse1.rs), wrapped in the
+        // slice-9 probe session (serial path; batch2 two-phase
+        // runs only with the cache off — driver/batch2.rs).
+        let session = crate::resolve::ProbeSession::start();
+        let result = (|| {
+            let doc = self.parse1_prepare_with(source, unit)?;
+            self.parse1_tail_with(source, unit, symbols, &doc)
+        })();
+        let probes = session.finish();
+        if result.is_ok() {
+            unit.parse_probes = probes;
+        }
+        result
     }
 
     // Slice 12 rung (a): MXML parse1 splits catalog-free
@@ -147,7 +168,7 @@ impl SubCompiler for MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse2, message))?;
-        parse_all_mxml(source, &text).map(|_| {
+        self.parse_memoized(source, &text).map(|_| {
             unit.context.set("mxml.parse2", "ok");
         })
     }
@@ -173,14 +194,24 @@ impl SubCompiler for MxmlAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let (program, code, debug_line_map) = self.generate_prologue(source, unit, symbols)?;
-        finish_generate_with(
-            source,
-            unit,
-            &program,
-            &code,
-            self.emit_options(debug_line_map),
-        )
+        // Slice 10 union: recorded generate probes
+        // (deps_refresh catalog lookups) ride the delta.
+        let session = crate::resolve::ProbeSession::start();
+        let result = (|| {
+            let (program, code, debug_line_map) = self.generate_prologue(source, unit, symbols)?;
+            finish_generate_with(
+                source,
+                unit,
+                &program,
+                &code,
+                self.emit_options(debug_line_map),
+            )
+        })();
+        let probes = session.finish();
+        if result.is_ok() {
+            unit.parse_probes = probes;
+        }
+        result
     }
 
     fn parse2_batch(
