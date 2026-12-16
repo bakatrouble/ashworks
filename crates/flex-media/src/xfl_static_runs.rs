@@ -18,7 +18,13 @@ pub(crate) fn validate_run(run: &flex_xfl::TextRun) -> Option<StaticAlign> {
     // (TLF-model property) gate here, not by glyph coverage.
     let attrs = &run.raw_attrs;
     let tal = attrs.get("textAlignLast").is_some_and(|v| v != "start");
-    let gated = tal || run.characters.contains('\u{2028}') || run.characters.contains('\u{2029}');
+    // Static glyphs carry no underline form (dynamic
+    // fields encode `<u>`; TLF static underline gates).
+    let underlined = attrs.get("underline").is_some_and(|v| v == "true");
+    let gated = tal
+        || underlined
+        || run.characters.contains('\u{2028}')
+        || run.characters.contains('\u{2029}');
     if gated {
         return None;
     }

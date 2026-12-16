@@ -230,31 +230,35 @@ pub(crate) fn validate_pair(
     Some(())
 }
 
-/// Shape/classic-span looped self-pair: both ends are the same
-/// symbol instance (`validate_pair` identity: library ref,
-/// name, filters, blend/cache, matrix gates) with bakeable
-/// graphic-loop specs at both ends (specs may differ).
-/// Each frame's variant is computed from the placed
-/// element's own attrs: interior frames place the
-/// matrix-interpolated clone of the start element (start
-/// spec verbatim), the end keyframe places the authored
-/// end element (end spec) with span_start at the span
-/// frame — the plain-placement computation for that
-/// element. Every other morph pair keeps the landed gates.
+/// Shape/classic-span instance self-pair: both ends are
+/// the same symbol instance (`validate_pair` identity:
+/// library ref, name, filters, blend/cache, matrix gates)
+/// with non-gated graphic-loop specs at both ends (specs
+/// may differ; Plain needs no variant carriage, bakeable
+/// specs bake per frame). Each frame's variant is
+/// computed from the placed element's own attrs:
+/// interior frames place the matrix-interpolated clone
+/// of the start element (start spec verbatim), the end
+/// keyframe places the authored end element (end spec)
+/// with span_start at the span frame — the
+/// plain-placement computation for that element. Gated
+/// specs and every other morph pair keep the landed
+/// gates.
 pub(crate) fn looped_self_pair(
     start: &TimelineElement,
     end: &TimelineElement,
     scale_attr: Option<&str>,
     spec: RotationSpec,
 ) -> bool {
+    use crate::xfl_blend::AuthoredGraphicLoop;
     if start.kind != ElementKind::SymbolInstance
         || end.kind != ElementKind::SymbolInstance
         || validate_pair(start, end, scale_attr, spec).is_none()
     {
         return false;
     }
-    crate::xfl_blend::authored_graphic_loop(start).is_bake()
-        && crate::xfl_blend::authored_graphic_loop(end).is_bake()
+    crate::xfl_blend::authored_graphic_loop(start) != AuthoredGraphicLoop::Gated
+        && crate::xfl_blend::authored_graphic_loop(end) != AuthoredGraphicLoop::Gated
 }
 
 fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
@@ -293,8 +297,8 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
             && end_element.kind == ElementKind::SymbolInstance
         {
             // Top-level instance pair not admitted above
-            // (plain/gated spec or scale-gated): decisive
-            // gate, never the morph arm's scale-free path.
+            // (gated spec or scale-gated): decisive gate,
+            // never the morph arm's scale-free path.
             return None;
         } else if morph && crate::xfl_morph::validate_morph_pair(start, end_element).is_none() {
             // Differing structures without hints: automatic pairing

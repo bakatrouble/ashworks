@@ -4,7 +4,8 @@
 )]
 //! Graphic-loop corrective/tween-span pins: motion/
 //! classic, motion-object and shape self-pair spans
-//! bake; differing/hinted shape pairs gate. Sound-
+//! bake; plain-spec pairs lower without variants
+//! (xfl_plain_tween); hinted shape pairs gate. Sound-
 //! bearing symbols: see xfl_graphic and stream-package pins.
 
 use super::xfl::{frame_with, instance_element, layer_with, symbol_with, timeline_with};
@@ -140,45 +141,6 @@ fn graphic_loop_inside_shape_tween_bakes() {
     assert_ne!(frames[0].0, frames[1].0);
     assert_eq!(frames[2].0, frames[0].0);
     assert_eq!(frames[3].0, frames[1].0, "end keyframe counts span elapsed");
-}
-
-#[test]
-fn graphic_loop_inside_shape_tween_differing_pair_gates() {
-    // A shape-span pair that does not pair the looped
-    // instance with itself (different firstFrame at the
-    // end keyframe) stays gated upstream: interior clones
-    // carry the START loop spec, so a divergent end spec
-    // has no evidenced per-frame meaning.
-    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
-    let mut start_inst = instance_element("GSym", Matrix2d::default());
-    start_inst
-        .raw_attrs
-        .insert("loop".to_string(), "loop".to_string());
-    start_inst
-        .raw_attrs
-        .insert("firstFrame".to_string(), "1".to_string());
-    let mut end_inst = instance_element("GSym", Matrix2d::default());
-    end_inst
-        .raw_attrs
-        .insert("loop".to_string(), "loop".to_string());
-    end_inst
-        .raw_attrs
-        .insert("firstFrame".to_string(), "0".to_string());
-    let mut start_frame = frame_with(vec![start_inst], 0, Some("shape"));
-    start_frame.duration = 3;
-    let end_frame = frame_with(vec![end_inst], 3, None);
-    let parent = symbol_with(
-        "Parent",
-        timeline_with(vec![layer_with(
-            "L",
-            flex_xfl::LayerType::Normal,
-            vec![start_frame, end_frame],
-        )]),
-    );
-    let symbols = vec![graphic, parent];
-    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_media::Lowerer::new(leaked);
-    assert!(lowerer.symbol_sprite(&leaked[1]).is_none());
 }
 
 #[test]

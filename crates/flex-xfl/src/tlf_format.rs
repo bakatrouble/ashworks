@@ -6,8 +6,14 @@
 use crate::timeline::attr;
 use roxmltree::Node;
 
-pub(crate) const CHAR_ATTRS: &[&str] =
-    &["fontFamily", "fontSize", "color", "fontWeight", "fontStyle"];
+pub(crate) const CHAR_ATTRS: &[&str] = &[
+    "fontFamily",
+    "fontSize",
+    "color",
+    "fontWeight",
+    "fontStyle",
+    "textDecoration",
+];
 pub(crate) const PARA_ATTRS: &[&str] = &[
     "textAlign",
     "direction",
@@ -24,6 +30,7 @@ pub(crate) struct CharFmt {
     pub(crate) color: Option<String>,
     pub(crate) bold: Option<bool>,
     pub(crate) italic: Option<bool>,
+    pub(crate) underline: Option<bool>,
 }
 
 impl CharFmt {
@@ -42,6 +49,9 @@ impl CharFmt {
         }
         if other.italic.is_some() {
             self.italic = other.italic;
+        }
+        if other.underline.is_some() {
+            self.underline = other.underline;
         }
     }
 }
@@ -113,6 +123,13 @@ pub(crate) fn parse_char_attrs(node: Node) -> Option<CharFmt> {
         fmt.italic = Some(match v {
             "normal" => false,
             "italic" => true,
+            _ => return None,
+        });
+    }
+    if let Some(v) = attr(node, "textDecoration") {
+        fmt.underline = Some(match v {
+            "none" => false,
+            "underline" => true,
             _ => return None,
         });
     }

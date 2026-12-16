@@ -249,21 +249,11 @@ fn non_motion_tweens_and_bad_spans_gate() {
         ..Matrix2d::default()
     };
     let cases: Vec<flex_xfl::SymbolItem> = vec![
-        // Classic/shape/motion-object kinds stay gated.
-        mover_symbol(
-            instance(start_m, 1.0),
-            instance(end_m, 1.0),
-            4,
-            "classic",
-            None,
-        ),
-        mover_symbol(
-            instance(start_m, 1.0),
-            instance(end_m, 1.0),
-            4,
-            "shape",
-            None,
-        ),
+        // Motion-object span on instances without curve
+        // tracks stays gated. (Classic/shape instance
+        // pairs without loop attrs are Plain-spec pairs
+        // and lower via clone interpolation — see
+        // xfl_plain_tween.)
         mover_symbol(
             instance(start_m, 1.0),
             instance(end_m, 1.0),
@@ -310,7 +300,12 @@ fn non_motion_tweens_and_bad_spans_gate() {
     }
 }
 
-fn looped_grouped(tx: f64, mode: &str, first: &str, depth: usize) -> flex_xfl::TimelineElement {
+pub(super) fn looped_grouped(
+    tx: f64,
+    mode: &str,
+    first: &str,
+    depth: usize,
+) -> flex_xfl::TimelineElement {
     let mut inst = instance_element(
         "GSym",
         Matrix2d {
@@ -330,7 +325,7 @@ fn looped_grouped(tx: f64, mode: &str, first: &str, depth: usize) -> flex_xfl::T
     group
 }
 
-fn mover_tx(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<i32> {
+pub(super) fn mover_tx(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<i32> {
     placements_by_frame(lowerer, sprite_id)
         .iter()
         .map(|frame| frame[0].matrix.map_or(0, |m| m.tx.get()))
@@ -380,20 +375,4 @@ fn graphic_loop_shape_span_group_members_bake() {
         }
         assert_eq!(mover_tx(&lowerer, sprite_id), vec![0, 600, 1200, 1800]);
     }
-}
-
-#[test]
-fn graphic_loop_shape_span_group_member_plain_end_gates() {
-    // End member Plain (loop+firstFrame=0) gates the pair.
-    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
-    let parent = mover_symbol(
-        looped_grouped(0.0, "loop", "1", 1),
-        looped_grouped(90.0, "loop", "0", 1),
-        3,
-        "shape",
-        None,
-    );
-    let symbols = vec![graphic, parent];
-    let mut lowerer = flex_media::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }

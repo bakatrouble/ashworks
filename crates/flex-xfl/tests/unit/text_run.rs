@@ -292,3 +292,39 @@ fn tlf_text_outside_subset_gates() {
         assert!(element.text.is_none(), "{name} gates at parse");
     }
 }
+
+/// Rule: TLF `textDecoration` (SDK `TextDecoration`:
+/// none/underline) cascades like other char attrs:
+/// underline carries as the classic `underline` run
+/// attr, none is a no-op, other values gate at parse.
+#[test]
+fn tlf_text_decoration_cascades_to_underline_attr() {
+    let element = tlf_element(
+        "tlf-decoration-underline",
+        r#"type="Point" editPolicy="readOnly""#,
+        "",
+        r#"<p><span textDecoration="underline">Hi</span></p>"#,
+    );
+    let text = element.text.expect("underline TLF converts");
+    assert_eq!(
+        text.runs[0].raw_attrs.get("underline").map(String::as_str),
+        Some("true")
+    );
+
+    let element = tlf_element(
+        "tlf-decoration-none",
+        r#"type="Point" editPolicy="readOnly""#,
+        "",
+        r#"<p><span textDecoration="none">Hi</span></p>"#,
+    );
+    let text = element.text.expect("none TLF converts");
+    assert!(!text.runs[0].raw_attrs.contains_key("underline"));
+
+    let element = tlf_element(
+        "tlf-decoration-invalid",
+        r#"type="Point" editPolicy="readOnly""#,
+        "",
+        r#"<p><span textDecoration="blink">Hi</span></p>"#,
+    );
+    assert!(element.text.is_none(), "unknown decoration gates");
+}

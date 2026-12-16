@@ -11,168 +11,15 @@
 //! set the tag style flags). Faces matching a document
 //! library font embed (`xfl_font_embed`). Static text
 //! lowers in `xfl_static_text`; multi-run dynamic text
-//! lowers with first-run field format (lesser styles,
-//! underline, unknown `*` markers, empty faces, unknown
-//! alignments, and malformed indent/margins gate;
-//! url/target anchor attrs encode as `<a>`).
+//! lowers with first-run field format (unknown `*`
+//! markers, empty faces, unknown alignments, and
+//! malformed indent/margins gate; url/target anchor
+//! attrs encode as `<a>`, style and underline variance
+//! as absolute `<b>`/`<i>`/`<u>` wraps — serializers
+//! in `xfl_text_html`).
 
 use crate::xfl_sprite::Lowerer;
-use std::fmt::Write as _;
-
-fn escape_xml(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
-/// Attribute-value escaping for anchor href/target.
-fn escape_attr(text: &str) -> String {
-    escape_xml(text).replace('"', "&quot;")
-}
-
-/// Opening `<a>` tag for a run's url/target raw attrs
-/// (FFDec writes these run attrs from `<a href target>`;
-/// TLF importer defaults a missing target to `_self`, so
-/// an absent target emits no attribute). Empty = no anchor.
-fn anchor_open_tag(run: &flex_xfl::TextRun) -> String {
-    let url = run.raw_attrs.get("url").filter(|v| !v.is_empty());
-    let target = run.raw_attrs.get("target").filter(|v| !v.is_empty());
-    if url.is_none() && target.is_none() {
-        return String::new();
-    }
-    let mut tag = String::from("<a");
-    for (name, value) in [("href", url), ("target", target)] {
-        if let Some(value) = value {
-            let _ = write!(tag, " {name}=\"{}\"", escape_attr(value));
-        }
-    }
-    tag.push('>');
-    tag
-}
-
-/// Effective (bold, italic) for one run under landed
-/// rules: generic faces ignore style attrs.
-fn effective_style(run: &flex_xfl::TextRun, face: &str) -> (bool, bool) {
-    if matches!(face, "_sans" | "_serif" | "_typewriter") {
-        return (false, false);
-    }
-    (
-        crate::xfl_static_text::run_flag(run, "bold"),
-        crate::xfl_static_text::run_flag(run, "italic"),
-    )
-}
-
-/// Opening `<font>` tag for one run (landed defaults:
-/// letterSpacing 0, kerning 1; size from `size` else
-/// `bitmapSize`/20, color default `#000000`).
-fn font_open_tag(run: &flex_xfl::TextRun, face: &str) -> String {
-    let size = run
-        .size
-        .or_else(|| run.bitmap_size.map(|bitmap| bitmap / 20.0))
-        .map_or_else(String::new, crate::xfl_static_text::fmt_points);
-    let color = run.fill_color.as_deref().unwrap_or("#000000");
-    format!(
-        "<font face=\"{face}\" size=\"{size}\" color=\"{color}\" letterSpacing=\"0.000000\" kerning=\"1\">"
-    )
-}
-
-/// Flash initial-text HTML for a single run, one `<p>` per
-/// paragraph (characters split on CR/LF): empty paragraphs are
-/// `<p align="…"></p>`, content paragraphs wrap a `<font>` with
-/// letterSpacing/kerning defaults. A CR at the start of a run yields
-/// an empty centered paragraph before the text paragraph.
-fn initial_text<'a>(
-    align: &str,
-    textformat: &str,
-    run: &'a flex_xfl::TextRun,
-    face: &str,
-) -> &'a str {
-    let close = if textformat.is_empty() {
-        ""
-    } else {
-        "</textformat>"
-    };
-    let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
-    let paragraphs: Vec<String> = normalized
-        .split('\n')
-        .map(|paragraph| {
-            if paragraph.is_empty() {
-                format!("{textformat}<p align=\"{align}\"></p>{close}")
-            } else {
-                let escaped = escape_xml(paragraph);
-                let anchor = anchor_open_tag(run);
-                let close_anchor = if anchor.is_empty() { "" } else { "</a>" };
-                format!(
-                    "{textformat}<p align=\"{align}\">{}{anchor}{escaped}{close_anchor}</font></p>{close}",
-                    font_open_tag(run, face)
-                )
-            }
-        })
-        .collect();
-    Box::leak(paragraphs.concat().into_boxed_str())
-}
-
-/// Paragraph-aware initial HTML for multi-run dynamic
-/// text: paragraphs flow across runs (a run's first piece
-/// continues the current paragraph; each later piece opens
-/// a new one with that run's alignment). A paragraph keeps
-/// its opening run's alignment; each segment wears its
-/// run's `<font>` plus relative `<b>`/`<i>` wraps.
-fn multi_run_html(data: &flex_xfl::TextData, displays: &[&str], wraps: &[(bool, bool)]) -> String {
-    let mut paragraphs: Vec<(String, String, Vec<String>)> = Vec::new();
-    for ((run, display), &(wrap_bold, wrap_italic)) in data.runs.iter().zip(displays).zip(wraps) {
-        let align = crate::xfl_static_text::dynamic_align(run).unwrap_or("left");
-        let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
-        for (i, piece) in normalized.split('\n').enumerate() {
-            if i > 0 || paragraphs.is_empty() {
-                let textformat =
-                    crate::xfl_static_text::textformat_open_tag(run).unwrap_or_default();
-                paragraphs.push((align.to_string(), textformat, Vec::new()));
-            }
-            if piece.is_empty() {
-                continue;
-            }
-            let mut segment = font_open_tag(run, display);
-            let anchor = anchor_open_tag(run);
-            segment.push_str(&anchor);
-            if wrap_bold {
-                segment.push_str("<b>");
-            }
-            if wrap_italic {
-                segment.push_str("<i>");
-            }
-            segment.push_str(&escape_xml(piece));
-            if wrap_italic {
-                segment.push_str("</i>");
-            }
-            if wrap_bold {
-                segment.push_str("</b>");
-            }
-            if !anchor.is_empty() {
-                segment.push_str("</a>");
-            }
-            segment.push_str("</font>");
-            if let Some((_, _, segments)) = paragraphs.last_mut() {
-                segments.push(segment);
-            }
-        }
-    }
-    let mut html = String::new();
-    for (align, textformat, segments) in &paragraphs {
-        html.push_str(textformat);
-        html.push_str("<p align=\"");
-        html.push_str(align);
-        html.push_str("\">");
-        for segment in segments {
-            html.push_str(segment);
-        }
-        html.push_str("</p>");
-        if !textformat.is_empty() {
-            html.push_str("</textformat>");
-        }
-    }
-    html
-}
+use crate::xfl_text_html::{effective_style, initial_text, multi_run_html};
 
 impl<'a> Lowerer<'a> {
     /// Empty device-font character for a generic or named
@@ -267,36 +114,31 @@ impl<'a> Lowerer<'a> {
     /// from the first run (FFDec export seeds run attrs
     /// from the bound font/layout — the publish inverse);
     /// initial HTML composes via `multi_run_html`.
-    /// Effective styles (generics ignore style, as landed)
-    /// must be supersets of the first run's: added bold/
-    /// italic ride `<b>`/`<i>` segments (TLF exporter
-    /// nesting FONT>B>I), but HTML has no un-bold/un-italic
-    /// form, so lesser styles gate. Library runs emit
-    /// their embedded chars per (item, effective style) —
-    /// the player resolves HTML faces by name against
-    /// embedded chars and device substitution. Anchored
-    /// runs encode `<a href target>` inside the segment
-    /// `<font>` (TLF exporter nesting); underline raw
-    /// attrs gate (no authored form evidenced). All gates
-    /// fire before any allocation.
+    /// Style wraps are absolute (TLF exporter nests
+    /// `<b>`/`<i>`/`<u>` per span; player HTML fields
+    /// default non-bold/non-italic/non-underlined and
+    /// tags scope to their contents), so lesser styles
+    /// encode by omission and underline rides `<u>`.
+    /// Library runs emit their embedded chars per
+    /// (item, effective style) — the player resolves
+    /// HTML faces by name+span style against embedded
+    /// chars and device substitution. Anchored runs
+    /// encode `<a href target>` inside the segment
+    /// `<font>` (TLF exporter nesting). All gates fire
+    /// before any allocation.
     fn multi_run_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<u16> {
         let first = &data.runs[0];
-        let (bold0, italic0) = effective_style(first, first.face.as_deref()?);
+        first.face.as_deref()?;
         // Validate every run before any allocation; collect
         // display faces and style wraps for composition.
         let mut displays: Vec<&'a str> = Vec::with_capacity(data.runs.len());
-        let mut wraps: Vec<(bool, bool)> = Vec::with_capacity(data.runs.len());
+        let mut wraps: Vec<(bool, bool, bool)> = Vec::with_capacity(data.runs.len());
         for run in &data.runs {
             let face = run.face.as_deref()?;
             let (bold, italic) = effective_style(run, face);
             if face.is_empty()
-                || (bold0 && !bold)
-                || (italic0 && !italic)
                 || crate::xfl_static_text::dynamic_align(run).is_none()
                 || crate::xfl_static_text::textformat_open_tag(run).is_none()
-                || ["underline"]
-                    .iter()
-                    .any(|k| run.raw_attrs.get(*k).is_some_and(|v| !v.is_empty()))
             {
                 return None;
             }
@@ -305,7 +147,8 @@ impl<'a> Lowerer<'a> {
             if face.ends_with('*') && !is_library {
                 return None;
             }
-            wraps.push((bold && !bold0, italic && !italic0));
+            let underline = crate::xfl_static_text::run_flag(run, "underline");
+            wraps.push((bold, italic, underline));
             displays.push(if is_library { stripped } else { face });
         }
         let html = multi_run_html(data, &displays, &wraps);

@@ -61,6 +61,9 @@ fn make_run(
     if resolved.italic.unwrap_or(false) {
         raw.insert("italic".to_string(), "true".to_string());
     }
+    if resolved.underline.unwrap_or(false) {
+        raw.insert("underline".to_string(), "true".to_string());
+    }
     for (name, value) in [
         ("indent", para.indent.unwrap_or(0.0)),
         ("leftMargin", left_margin),

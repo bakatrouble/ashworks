@@ -1,14 +1,17 @@
 //! Multi-run dynamic text pins: field format/font come
 //! from the first run (FFDec export seeds run attrs from
 //! the bound font/layout — the publish inverse); initial
-//! HTML composes the landed per-run serializer. Bold/
-//! italic variance and mixed library/device runs gate
-//! (no evidenced HTML encoding; see `xfl_text`).
+//! HTML composes the landed per-run serializer: bold/
+//! italic/underline wraps are absolute per TLF exporter
+//! (see `xfl_text`); mixed library/device runs lower.
 
 use super::xfl_text::{edit_text, symbol_with_text, text_element};
 use super::xfl_text_named::{attrs, library_doc, sans_family};
 
-fn multi_symbol(name: &str, runs: Vec<flex_xfl::TextRun>) -> flex_media::Lowerer<'static> {
+pub(super) fn multi_symbol(
+    name: &str,
+    runs: Vec<flex_xfl::TextRun>,
+) -> flex_media::Lowerer<'static> {
     let mut element = text_element(true, "", "_sans", 40.0, 20.0);
     element.text.as_mut().unwrap().runs = runs;
     let symbol = symbol_with_text(name, element);
@@ -21,7 +24,7 @@ fn multi_symbol(name: &str, runs: Vec<flex_xfl::TextRun>) -> flex_media::Lowerer
     lowerer
 }
 
-fn run(face: &str, chars: &str) -> flex_xfl::TextRun {
+pub(super) fn run(face: &str, chars: &str) -> flex_xfl::TextRun {
     flex_xfl::TextRun {
         characters: chars.to_string(),
         face: Some(face.to_string()),
@@ -31,7 +34,7 @@ fn run(face: &str, chars: &str) -> flex_xfl::TextRun {
     }
 }
 
-fn initial_html(lowerer: &flex_media::Lowerer<'_>) -> String {
+pub(super) fn initial_html(lowerer: &flex_media::Lowerer<'_>) -> String {
     String::from_utf8_lossy(edit_text(lowerer).initial_text().unwrap().as_bytes()).into_owned()
 }
 
@@ -109,20 +112,18 @@ fn multi_run_bold_italic_variance_nests_b_over_i() {
 }
 
 #[test]
-fn multi_run_unbold_variance_gates_before_emission() {
-    // No HTML form clears the field's bold (TLF importer
-    // only sets BOLD; no un-bold tag exists): a plain run
-    // after a bold field run cannot be encoded -> gate.
+fn multi_run_unbold_variance_encodes_absolute_b_tag() {
+    // TLF exporter wraps bold spans absolutely (<B> per
+    // bold span); the player resolves span style (HTML
+    // fields default non-bold), so a plain run after a
+    // bold run simply carries no <b>.
     let mut bold = run("Arial", "AB");
     bold.raw_attrs
         .insert("bold".to_string(), "true".to_string());
-    let mut element = text_element(true, "", "_sans", 40.0, 20.0);
-    element.text.as_mut().unwrap().runs = vec![bold, run("Arial", "CD")];
-    let symbol = symbol_with_text("MUnbold", element);
-    let symbols = vec![symbol];
-    let mut lowerer = flex_media::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
-    assert!(lowerer.defs().is_empty());
+    let lowerer = multi_symbol("MUnbold", vec![bold, run("Arial", "CD")]);
+    let html = initial_html(&lowerer);
+    assert!(html.contains("<b>AB</b></font>"), "{html}");
+    assert!(html.contains(">CD</font>"), "{html}");
 }
 
 #[test]
@@ -358,18 +359,15 @@ fn multi_run_anchor_reopens_per_paragraph() {
 }
 
 #[test]
-fn multi_run_underline_still_gates() {
-    // No authored underline form is evidenced (absent
-    // from the classic schema and FFDec export drops it).
+fn multi_run_underline_encodes_u_tag() {
+    // Authored underline run attr encodes as <u> inside
+    // the segment <font> (TLF exporter <U/> nesting).
     let mut underlined = run("Arial", "CD");
     underlined
         .raw_attrs
         .insert("underline".to_string(), "true".to_string());
-    let mut element = text_element(true, "", "_sans", 40.0, 20.0);
-    element.text.as_mut().unwrap().runs = vec![run("Arial", "AB"), underlined];
-    let symbol = symbol_with_text("MUnderline", element);
-    let symbols = vec![symbol];
-    let mut lowerer = flex_media::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
-    assert!(lowerer.defs().is_empty());
+    let lowerer = multi_symbol("MUnderline", vec![run("Arial", "AB"), underlined]);
+    let html = initial_html(&lowerer);
+    assert!(html.contains(">AB</font>"), "{html}");
+    assert!(html.contains("<u>CD</u></font>"), "{html}");
 }
