@@ -126,6 +126,22 @@ impl<'a> Lowerer<'a> {
                 swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
                 _ => None,
             })?;
+            // Sound tags would be dropped/desynced by
+            // per-frame variant substitution (stream blocks
+            // are frame-bound; event starts are dropped by
+            // snapshots): decline baking before commitment.
+            if sprite.tags.iter().any(|t| {
+                matches!(
+                    t,
+                    swf::Tag::StartSound(_)
+                        | swf::Tag::StartSound2 { .. }
+                        | swf::Tag::SoundStreamHead(_)
+                        | swf::Tag::SoundStreamHead2(_)
+                        | swf::Tag::SoundStreamBlock(_)
+                )
+            }) {
+                return None;
+            }
             (sprite.num_frames, frame_snapshots(&sprite.tags))
         };
         let frame = graphic_frame(spec, span_start, parent_frame, u32::from(num_frames))?;

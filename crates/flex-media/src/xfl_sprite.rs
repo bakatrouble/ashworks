@@ -164,7 +164,32 @@ impl<'a> Lowerer<'a> {
                         element,
                         self.frame_rate,
                     )?;
-                    let span_tweened = !matches!(frame.tween_type.as_deref(), None | Some("none"));
+                    // Loop baking is orthogonal to classic
+                    // frame-span interpolation (synthetic
+                    // elements clone the authored instance,
+                    // loop attrs included); shape-tween and
+                    // motion-object spans gate (different
+                    // span sources, semantics unevidenced).
+                    let loop_bake_ok = matches!(
+                        frame.tween_type.as_deref(),
+                        None | Some("none" | "motion" | "classic")
+                    );
+                    // Span start: at a tween end keyframe the
+                    // covering frame is the span's last frame,
+                    // so elapsed counts from the span frame.
+                    let span_start = layer
+                        .frames
+                        .iter()
+                        .rev()
+                        .find(|p| {
+                            p.index < frame.index
+                                && p.index + p.duration as usize == frame.index
+                                && matches!(
+                                    p.tween_type.as_deref(),
+                                    Some("motion" | "classic" | "shape" | "motion object")
+                                )
+                        })
+                        .map_or(frame.index, |p| p.index);
                     self.place_element(
                         placed,
                         &Matrix2d::default(),
@@ -174,9 +199,9 @@ impl<'a> Lowerer<'a> {
                         &mut frame_shapes,
                         merge_ok,
                         nesting,
-                        frame.index,
+                        span_start,
                         f,
-                        span_tweened,
+                        loop_bake_ok,
                     )?;
                 }
             }
@@ -214,7 +239,7 @@ impl<'a> Lowerer<'a> {
         nesting: usize,
         span_start: usize,
         parent_frame: usize,
-        span_tweened: bool,
+        loop_bake_ok: bool,
     ) -> Option<()> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
@@ -264,7 +289,7 @@ impl<'a> Lowerer<'a> {
                     nesting + 1,
                     span_start,
                     parent_frame,
-                    span_tweened,
+                    loop_bake_ok,
                 )?;
             }
             return Some(());
@@ -306,9 +331,9 @@ impl<'a> Lowerer<'a> {
                 let reference = element.library_item_ref.as_deref()?;
                 let symbol = *self.symbols.get(reference)?;
                 // Graphic loop baking needs a graphic symbol
-                // outside tween spans (interaction unevidenced).
+                // in a bakeable span kind (see timeline_tags).
                 if graphic_loop.is_bake()
-                    && (span_tweened || symbol.symbol_type != SymbolType::Graphic)
+                    && (!loop_bake_ok || symbol.symbol_type != SymbolType::Graphic)
                 {
                     return None;
                 }

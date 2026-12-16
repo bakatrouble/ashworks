@@ -9,7 +9,7 @@ use super::xfl::{
 };
 use flex_xfl::Matrix2d;
 
-fn graphic_symbol(name: &str, colors: &[&str]) -> flex_xfl::SymbolItem {
+pub(super) fn graphic_symbol(name: &str, colors: &[&str]) -> flex_xfl::SymbolItem {
     let frames = colors
         .iter()
         .enumerate()
@@ -53,7 +53,10 @@ fn parent_with_instance(
 
 /// Character placed at depth 1 on each parent frame
 /// (simulating placement transitions).
-fn placed_characters_per_frame(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<u16> {
+pub(super) fn placed_characters_per_frame(
+    lowerer: &flex_media::Lowerer<'_>,
+    sprite_id: u16,
+) -> Vec<u16> {
     let sprite = lowerer
         .defs()
         .iter()
@@ -78,7 +81,7 @@ fn placed_characters_per_frame(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16
     frames
 }
 
-trait PlaceActionId {
+pub(super) trait PlaceActionId {
     fn id(&self) -> Option<u16>;
 }
 
