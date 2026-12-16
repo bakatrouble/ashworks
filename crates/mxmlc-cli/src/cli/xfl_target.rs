@@ -27,6 +27,41 @@ pub(crate) fn is_xfl_target(target: &str) -> bool {
     }
 }
 
+/// Movie config with header-owned publish settings applied
+/// (compression/version); defaults untouched when the
+/// profile does not author them. `None` reports + gates.
+fn publish_movie_config(
+    package: &xfl::XflPackage,
+    target: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<flex_linker::FlexMovieConfig> {
+    let mut config = flex_linker::FlexMovieConfig::default();
+    match package.parse_publish_settings() {
+        Ok(Some(settings)) => {
+            let Some(opts) = flex_media::publish_header_options(&settings) else {
+                let _ = writeln!(
+                    stderr,
+                    "{target}: Error: unsupported publish header settings"
+                );
+                return None;
+            };
+            if let Some(compress) = opts.compress {
+                config.compress = compress;
+            }
+            config.lzma = opts.lzma;
+            if let Some(version) = opts.version {
+                config.swf_version = version;
+            }
+            Some(config)
+        }
+        Ok(None) => Some(config),
+        Err(_) => {
+            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+            None
+        }
+    }
+}
+
 /// Open an XFL package, lower its document and hand the symbol/document
 /// registration records plus staged `DefineSprite` defs to the timeline
 /// consumer. The document ABC becomes the single app frame's primary ABC;
@@ -102,6 +137,13 @@ pub(crate) fn compile_xfl_target(
         .iter()
         .flat_map(|unit| unit.definitions.iter().cloned())
         .collect();
+    // Header-owned publish settings (compression/version)
+    // derive from the package profile onto the movie config;
+    // malformed authored values gate loudly here as in
+    // tag lowering.
+    let Some(movie_config) = publish_movie_config(&package, target, stderr) else {
+        return ExitCode::from(1);
+    };
     // `--check`: package open + document lowering above already
     // produced this path's diagnostics; skip the movie link, the SWF
     // write and the progress line.
@@ -117,7 +159,7 @@ pub(crate) fn compile_xfl_target(
             externs: &externs,
             bootstrap: &bootstrap,
             extra_frames: &[],
-            config: flex_linker::FlexMovieConfig::default(),
+            config: movie_config,
             debug: request.config.compiler.debug.value,
             optimize: request.config.compiler.optimize.value,
             optimizer: None,

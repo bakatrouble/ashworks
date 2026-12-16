@@ -139,3 +139,57 @@ fn unownable_publish_settings_gate_the_document() {
     };
     assert!(lower_with(Some(header_owned)).is_some());
 }
+
+#[test]
+fn publish_header_options_derive_from_profile() {
+    use flex_media::PublishHeaderOptions;
+    // No profile / no flash section: config defaults untouched.
+    let empty = flex_xfl::PublishSettings { profiles: vec![] };
+    assert_eq!(
+        flex_media::publish_header_options(&empty),
+        Some(PublishHeaderOptions {
+            compress: None,
+            lzma: false,
+            version: None
+        })
+    );
+    // CompressMovie=0 -> FWS selection; Version sets exact byte.
+    let mut flash = flash_props(Some(80));
+    flash.compress_movie = Some(false);
+    flash.version = Some(21);
+    let opts = flex_media::publish_header_options(&settings_with(flash)).expect("options");
+    assert_eq!(opts.compress, Some(false));
+    assert!(!opts.lzma);
+    assert_eq!(opts.version, Some(21));
+    // CompressMovie=1 + CompressionType=LZMA.
+    let mut flash = flash_props(Some(80));
+    flash.compress_movie = Some(true);
+    flash.compression_type = Some(true);
+    let opts = flex_media::publish_header_options(&settings_with(flash)).expect("options");
+    assert_eq!(opts.compress, Some(true));
+    assert!(opts.lzma);
+}
+
+#[test]
+fn publish_header_options_gate_malformed() {
+    // Present-but-unparseable header settings gate loudly
+    // (never silently dropped).
+    let mut banana_compress = flash_props(Some(80));
+    banana_compress
+        .raw
+        .insert("CompressMovie".to_string(), "banana".to_string());
+    let mut banana_version = flash_props(Some(80));
+    banana_version
+        .raw
+        .insert("Version".to_string(), "banana".to_string());
+    let mut big_version = flash_props(Some(80));
+    big_version.version = Some(300);
+    let mut zero_version = flash_props(Some(80));
+    zero_version.version = Some(0);
+    for flash in [banana_compress, banana_version, big_version, zero_version] {
+        let settings = settings_with(flash);
+        assert!(flex_media::publish_header_options(&settings).is_none());
+        // And the document gate agrees.
+        assert!(lower_with(Some(settings)).is_none());
+    }
+}

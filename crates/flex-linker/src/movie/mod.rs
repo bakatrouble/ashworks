@@ -100,6 +100,9 @@ pub struct FlexMovieConfig {
     pub product_date: Option<u64>,
     /// Zlib (`CWS`) when true, uncompressed (`FWS`) when false.
     pub compress: bool,
+    /// LZMA (`ZWS`) instead of Zlib when both this and
+    /// `compress` are true (XFL publish `CompressionType`).
+    pub lzma: bool,
 }
 
 impl Default for FlexMovieConfig {
@@ -123,6 +126,7 @@ impl Default for FlexMovieConfig {
             product_build: FLEX_BUILD_NUMBER,
             product_date: None,
             compress: true,
+            lzma: false,
         }
     }
 }

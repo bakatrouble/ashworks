@@ -349,6 +349,7 @@ pub fn movie_config(
         product_build: flex_linker::FLEX_BUILD_NUMBER,
         product_date: None,
         compress,
+        lzma: false,
     }
 }
 /// `-projector=<file>`: the reference prepends the projector stub file

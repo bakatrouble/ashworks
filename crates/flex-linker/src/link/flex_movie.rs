@@ -236,6 +236,8 @@ pub fn link_flex_movie<S: std::hash::BuildHasher>(
             product_build: config.product_build,
             product_date: None,
             compress: config.compress,
+            // The AS3 LinkConfig path has no LZMA source.
+            lzma: false,
         },
         top_level_class: Some(top_level_class),
         frames,

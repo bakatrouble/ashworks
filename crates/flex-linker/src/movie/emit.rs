@@ -209,10 +209,12 @@ pub fn emit_movie(spec: FlexMovieSpec<'_>) -> Result<Vec<u8>, swf::error::Error>
     }
 
     let header = swf::Header {
-        compression: if config.compress {
-            swf::Compression::Zlib
-        } else {
+        compression: if !config.compress {
             swf::Compression::None
+        } else if config.lzma {
+            swf::Compression::Lzma
+        } else {
+            swf::Compression::Zlib
         },
         version: config.swf_version,
         stage_size: swf::Rectangle {
