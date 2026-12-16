@@ -244,3 +244,147 @@ fn graphic_loop_unevidenced_forms_gate() {
     let mut lowerer = flex_media::Lowerer::new(leaked);
     assert!(lowerer.symbol_sprite(&leaked[1]).is_none());
 }
+
+/// Looped-graphic document fixture: authored sound
+/// (`soundName=snd.wav` + `sound_attrs`) on one graphic
+/// frame; returns the lowered tag stream (defs included).
+fn sound_doc_lower(
+    sound_frame: usize,
+    sound_attrs: &[(&str, &str)],
+    loop_attrs: &[(&str, &str)],
+) -> Option<Vec<swf::Tag<'static>>> {
+    let mut graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let frame = &mut graphic.timeline.as_mut().unwrap().layers[0].frames[sound_frame];
+    for (k, v) in [("soundName", "snd.wav")]
+        .into_iter()
+        .chain(sound_attrs.iter().copied())
+    {
+        frame.raw_attrs.insert(k.to_string(), v.to_string());
+    }
+    let mut instance = instance_element("GSym", Matrix2d::default());
+    for (k, v) in loop_attrs {
+        instance
+            .raw_attrs
+            .insert((*k).to_string(), (*v).to_string());
+    }
+    let mut root_frame = frame_with(vec![instance], 0, None);
+    root_frame.duration = 3;
+    let sound = flex_xfl::MediaItem {
+        kind: flex_xfl::MediaKind::Sound,
+        name: Some("snd.wav".to_string()),
+        href: Some("snd.wav".to_string()),
+        compression_type: None,
+        quality: None,
+        raw_attrs: std::collections::BTreeMap::new(),
+    };
+    let doc: &'static flex_xfl::DomDocument = Box::leak(Box::new(flex_xfl::DomDocument {
+        stage: flex_xfl::Stage::default(),
+        raw_attrs: std::collections::BTreeMap::new(),
+        folders: vec![],
+        media: vec![sound],
+        fonts: vec![],
+        symbol_includes: vec![],
+        timelines: vec![timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![root_frame],
+        )])],
+    }));
+    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![graphic].into_boxed_slice());
+    let wav = super::xfl_sound_pkg::wav_pcm16_mono(22050, &[0; 800]);
+    let resolver: flex_media::FileResolver<'static> =
+        Box::new(move |name| (name == "snd.wav").then(|| wav.clone()));
+    flex_media::Lowerer::new_with_resolver(symbols, Some(resolver)).document_tags(doc)
+}
+
+fn root_sequence(tags: &[swf::Tag<'_>]) -> Vec<u16> {
+    let mut current = 0u16;
+    let mut frames = Vec::new();
+    for tag in tags {
+        match tag {
+            swf::Tag::PlaceObject(place) if place.depth == 1 => {
+                current = place.action.id().unwrap_or(current);
+            }
+            swf::Tag::ShowFrame => frames.push(current),
+            _ => {}
+        }
+    }
+    frames
+}
+
+/// (sound id, sync event, loops) of one sprite's StartSounds.
+fn sprite_sounds(tags: &[swf::Tag<'_>], sprite_id: u16) -> Vec<(u16, swf::SoundEvent, u16)> {
+    tags.iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("variant sprite")
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::StartSound(start) => {
+                Some((start.id, start.sound_info.event, start.sound_info.num_loops))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn sound_char_id(tags: &[swf::Tag<'_>]) -> u16 {
+    tags.iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSound(sound) => Some(sound.id),
+            _ => None,
+        })
+        .expect("sound char")
+}
+
+#[test]
+fn graphic_loop_over_event_sound_symbol_bakes() {
+    // Event sound on graphic frame 0 (loop x3): carried
+    // verbatim into the frame-0 variant only.
+    let tags = sound_doc_lower(0, &[("soundLoop", "3")], &[("loop", "play once")])
+        .expect("event sound bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[1]);
+    let sound_id = sound_char_id(&tags);
+    assert_eq!(
+        sprite_sounds(&tags, sequence[0]),
+        vec![(sound_id, swf::SoundEvent::Event, 3)]
+    );
+    assert!(sprite_sounds(&tags, sequence[1]).is_empty());
+}
+
+#[test]
+fn graphic_loop_over_start_sound_on_later_frame_bakes() {
+    // Start-sync sound on graphic frame 1: silent frame-0
+    // variant, Start-mode sound in the frame-1 variant.
+    let tags = sound_doc_lower(1, &[("soundSync", "start")], &[("loop", "play once")])
+        .expect("start sound bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[1]);
+    assert!(sprite_sounds(&tags, sequence[0]).is_empty());
+    assert_eq!(
+        sprite_sounds(&tags, sequence[1]),
+        vec![(sound_char_id(&tags), swf::SoundEvent::Start, 1)]
+    );
+}
+
+#[test]
+fn graphic_loop_over_stream_and_stop_sound_symbols_gate() {
+    // Stream sounds are frame-sequence-bound; stop-sync
+    // interacts outside the variant: both decline baking
+    // (plain placement still lowers the same fixture).
+    for attrs in [&[("soundSync", "stream")][..], &[("soundSync", "stop")][..]] {
+        assert!(
+            sound_doc_lower(0, attrs, &[("loop", "play once")]).is_none(),
+            "{attrs:?}"
+        );
+        assert!(sound_doc_lower(0, attrs, &[]).is_some(), "{attrs:?} plain");
+    }
+}

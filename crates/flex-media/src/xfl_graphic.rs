@@ -11,7 +11,9 @@
 //! frame; single frame holds firstFrame). Variants are
 //! derived by simulating the symbol sprite's own tag
 //! stream to per-frame placement snapshots — behavioral
-//! equivalence, no timeline refactor.
+//! equivalence, no timeline refactor. Event/Start
+//! StartSounds ride their authored frame's snapshot
+//! verbatim; stream and stop-sync sounds decline.
 
 use crate::xfl_blend::AuthoredGraphicLoop;
 use crate::xfl_sprite::Lowerer;
@@ -74,9 +76,13 @@ fn clone_place<'t>(place: &swf::PlaceObject<'t>) -> swf::PlaceObject<'t> {
 /// Per-frame placement snapshots of a sprite tag stream:
 /// simulate PlaceObject/RemoveObject state, snapshot at
 /// each ShowFrame. Snapshot tags are Place placements
-/// (variant sprites start empty).
+/// (variant sprites start empty) followed by that frame's
+/// event StartSounds in stream order (player executes
+/// them on variant instantiation, as on reaching the
+/// authored frame).
 fn frame_snapshots<'t>(tags: &[swf::Tag<'t>]) -> Vec<Vec<swf::Tag<'t>>> {
     let mut active: BTreeMap<u16, swf::PlaceObject<'_>> = BTreeMap::new();
+    let mut pending_sounds: Vec<swf::Tag<'t>> = Vec::new();
     let mut snapshots = Vec::new();
     for tag in tags {
         match tag {
@@ -86,8 +92,11 @@ fn frame_snapshots<'t>(tags: &[swf::Tag<'t>]) -> Vec<Vec<swf::Tag<'t>>> {
             swf::Tag::RemoveObject(remove) => {
                 active.remove(&remove.depth);
             }
+            swf::Tag::StartSound(start) => {
+                pending_sounds.push(swf::Tag::StartSound(start.clone()));
+            }
             swf::Tag::ShowFrame => {
-                let snapshot = active
+                let mut snapshot: Vec<swf::Tag<'t>> = active
                     .values()
                     .map(|place| {
                         let mut place = clone_place(place);
@@ -99,6 +108,7 @@ fn frame_snapshots<'t>(tags: &[swf::Tag<'t>]) -> Vec<Vec<swf::Tag<'t>>> {
                         swf::Tag::PlaceObject(Box::new(place))
                     })
                     .collect();
+                snapshot.append(&mut pending_sounds);
                 snapshots.push(snapshot);
             }
             _ => {}
@@ -126,19 +136,20 @@ impl<'a> Lowerer<'a> {
                 swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
                 _ => None,
             })?;
-            // Sound tags would be dropped/desynced by
-            // per-frame variant substitution (stream blocks
-            // are frame-bound; event starts are dropped by
-            // snapshots): decline baking before commitment.
-            if sprite.tags.iter().any(|t| {
-                matches!(
-                    t,
-                    swf::Tag::StartSound(_)
-                        | swf::Tag::StartSound2 { .. }
-                        | swf::Tag::SoundStreamHead(_)
-                        | swf::Tag::SoundStreamHead2(_)
-                        | swf::Tag::SoundStreamBlock(_)
-                )
+            // Event/Start StartSounds ride their frame's
+            // snapshot (see frame_snapshots). Stream tags
+            // are frame-sequence-bound (a chopped 1-frame
+            // variant cannot carry stream continuity),
+            // stop-sync interacts with sounds outside the
+            // variant, and StartSound2 is unevidenced:
+            // decline baking before commitment.
+            if sprite.tags.iter().any(|t| match t {
+                swf::Tag::StartSound(start) => start.sound_info.event == swf::SoundEvent::Stop,
+                swf::Tag::StartSound2 { .. }
+                | swf::Tag::SoundStreamHead(_)
+                | swf::Tag::SoundStreamHead2(_)
+                | swf::Tag::SoundStreamBlock(_) => true,
+                _ => false,
             }) {
                 return None;
             }

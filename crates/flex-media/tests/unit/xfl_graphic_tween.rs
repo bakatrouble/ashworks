@@ -2,75 +2,14 @@
     clippy::cast_possible_truncation,
     reason = "test fixtures use small authored values"
 )]
-//! Graphic-loop corrective/tween-span pins: sound-bearing
-//! symbols decline baking; motion/classic, motion-object
-//! and shape self-pair spans bake; differing/hinted shape
-//! pairs gate.
+//! Graphic-loop corrective/tween-span pins: motion/
+//! classic, motion-object and shape self-pair spans
+//! bake; differing/hinted shape pairs gate. Sound-
+//! bearing symbols: see the xfl_graphic event/stream pins.
 
 use super::xfl::{frame_with, instance_element, layer_with, symbol_with, timeline_with};
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
 use flex_xfl::Matrix2d;
-
-#[test]
-fn graphic_loop_over_sound_symbol_gates() {
-    // Corrective: variant baking drops non-placement tags;
-    // a symbol whose sprite stream carries sound tags must
-    // decline baking (whole lowering gates) rather than
-    // silently lose audio. Sound-free symbols still bake.
-    use super::xfl_sound_pkg::wav_pcm16_mono;
-    let mut graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
-    let frame = &mut graphic.timeline.as_mut().unwrap().layers[0].frames[0];
-    frame
-        .raw_attrs
-        .insert("soundName".to_string(), "snd.wav".to_string());
-    let doc_with = |loop_attrs: &[(&str, &str)]| {
-        let mut instance = instance_element("GSym", Matrix2d::default());
-        for (k, v) in loop_attrs {
-            instance
-                .raw_attrs
-                .insert((*k).to_string(), (*v).to_string());
-        }
-        let mut frame = frame_with(vec![instance], 0, None);
-        frame.duration = 3;
-        flex_xfl::DomDocument {
-            stage: flex_xfl::Stage::default(),
-            raw_attrs: std::collections::BTreeMap::new(),
-            folders: vec![],
-            media: vec![flex_xfl::MediaItem {
-                kind: flex_xfl::MediaKind::Sound,
-                name: Some("snd.wav".to_string()),
-                href: Some("snd.wav".to_string()),
-                compression_type: None,
-                quality: None,
-                raw_attrs: std::collections::BTreeMap::new(),
-            }],
-            fonts: vec![],
-            symbol_includes: vec![],
-            timelines: vec![timeline_with(vec![layer_with(
-                "L",
-                flex_xfl::LayerType::Normal,
-                vec![frame],
-            )])],
-        }
-    };
-    let lower = |doc: &flex_xfl::DomDocument, graphic: &flex_xfl::SymbolItem| {
-        let symbols: &'static [flex_xfl::SymbolItem] =
-            Box::leak(vec![graphic.clone()].into_boxed_slice());
-        let wav = wav_pcm16_mono(22050, &[0; 800]);
-        let resolver: flex_media::FileResolver<'static> =
-            Box::new(move |name: &str| (name == "snd.wav").then(|| wav.clone()));
-        let mut lowerer = flex_media::Lowerer::new_with_resolver(symbols, Some(resolver));
-        lowerer.document_tags(doc).is_some()
-    };
-    assert!(
-        !lower(&doc_with(&[("loop", "play once")]), &graphic),
-        "loop-baked sound symbol gates"
-    );
-    assert!(
-        lower(&doc_with(&[]), &graphic),
-        "plain placement keeps the sound"
-    );
-}
 
 #[test]
 fn graphic_loop_inside_motion_tween_bakes() {
