@@ -83,6 +83,29 @@ fn ambiguous_parse_triggers() {
 }
 
 #[test]
+fn dotted_single_and_double_dash_agree() {
+    // FLEX-161: `-compiler.x` and `--compiler.x` normalize to the
+    // same token (Java `CommandLineConfigurator.java:143` treats
+    // one/two dashes alike); the derive's clap alias then resolves
+    // leaf and dotted spellings onto one field. The leaf
+    // `library-path` token (a real mxmlc alias since FLEX-161)
+    // keeps its `LIST_VARS` ambiguity verdict.
+    for dotted in ["compiler.debug", "compiler.source-path", "compiler.locale"] {
+        let single = format!("-{dotted}");
+        let double = format!("--{dotted}");
+        assert_eq!(
+            normalize_java_flags(&argv(&[&single])),
+            normalize_java_flags(&argv(&[&double])),
+            "{dotted}"
+        );
+    }
+    assert_eq!(
+        ambiguous_list_var(&normalize_java_flags(&argv(&["-library-path", "a", "b"]))),
+        Some("compiler.library-path")
+    );
+}
+
+#[test]
 fn split_multi_cases() {
     let cases: Vec<(Vec<&str>, Option<Vec<&str>>)> = vec![
         (vec![], None),

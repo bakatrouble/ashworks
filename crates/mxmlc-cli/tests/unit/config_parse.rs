@@ -114,11 +114,9 @@ const ACCEPT_CASES: &[&[&str]] = &[
         "Main.mxml",
     ],
     &["-optimizer.passes=nop-removal", "Main.mxml"],
-    &[
-        "--keep",
-        "--compiler.keep-generated-actionscript=true",
-        "Main.mxml",
-    ],
+    // Dual *single-set* spellings (`--keep` +
+    // `--compiler.keep-generated-actionscript`) now reject (FLEX-161;
+    // pinned in `config_alias` / `matrix_rejects`).
     &["--define=NS::x,1", "--compiler.define=NS::y,2", "Main.mxml"],
     &[
         "--metadata.title=Hi",
@@ -137,11 +135,8 @@ const ACCEPT_CASES: &[&[&str]] = &[
         "--compiler.show-binding-warnings",
         "Main.mxml",
     ],
-    &[
-        "--show-deprecation-warnings=true",
-        "--compiler.show-deprecation-warnings=false",
-        "Main.mxml",
-    ],
+    // Dual show-deprecation spellings now reject (FLEX-161; see
+    // `config_alias`).
     &["--incremental-cache-dir=/tmp/cache", "Main.mxml"],
     &["-jobs=4", "Main.mxml"],
     &["--jobs=2", "Main.mxml"],
@@ -161,16 +156,16 @@ fn matrix_accepts() {
 
 #[test]
 fn matrix_rejects() {
-    // Unknown, duplicate, missing value, bad bool/format, and the
-    // two documented quirks (normalized longs with no field).
+    // Unknown, duplicate, missing value, bad bool/format. The two
+    // former quirks (`-library-path=x`, `-compiler.theme=x.css`)
+    // now accept via the leaf/dotted aliases (FLEX-161; Java
+    // accepts both) — see `config_alias`.
     for raw in [
         &["--nope=1", "Main.mxml"][..],
         &["--output=a", "--output=b", "Main.mxml"][..],
         &["--output"][..],
         &["--debug=maybe", "Main.mxml"][..],
         &["--diagnostics-format=yaml", "Main.mxml"][..],
-        &["-library-path=x", "Main.mxml"][..],
-        &["-compiler.theme=x.css", "Main.mxml"][..],
         // Attached short value is not a spelling (normalize rewrites
         // multi-char single-dash forms to unknown longs), as before.
         &["-j4", "Main.mxml"][..],
@@ -251,23 +246,22 @@ fn bools_bare_equals_and_resolved_accessors() {
             .debug_value(),
         Some(false)
     );
-    // Short spelling wins over dotted (cli_overrides semantics).
-    let parsed = parse_ok(&["--debug=false", "--compiler.debug=true", "Main.mxml"]);
-    assert_eq!(parsed.compiler.debug_value(), Some(false));
-    // keep-generated: long, then `-keep`, then dotted.
-    let parsed = parse_ok(&[
+    // Dual single-set spellings reject (FLEX-161; Java
+    // `IllegalMultipleSet`). Formerly "short spelling wins".
+    parse_err(&["--debug=false", "--compiler.debug=true", "Main.mxml"]);
+    parse_err(&[
         "--compiler.keep-generated-actionscript=true",
         "--keep=false",
         "Main.mxml",
     ]);
-    assert_eq!(parsed.compiler.keep_generated_value(), Some(false));
-    // define order: short first, then dotted (driver arity chain).
+    // define order: argv order across spellings (allow-multiple).
     let parsed = parse_ok(&["--compiler.define=NS::y,2", "--define=NS::x,1", "Main.mxml"]);
     assert_eq!(
         parsed.compiler.define_values(),
-        vec!["NS::x,1".to_string(), "NS::y,2".to_string()]
+        vec!["NS::y,2".to_string(), "NS::x,1".to_string()]
     );
-    // locale: short wins via split_multi, dotted is the fallback.
+    // locale: both spellings merge in argv order via split_multi
+    // (Java `cfgLocale` merge; formerly short-wins).
     let parsed = parse_ok(&[
         "--compiler.locale=ja_JP",
         "--locale=en_US,fr_FR",
@@ -275,7 +269,11 @@ fn bools_bare_equals_and_resolved_accessors() {
     ]);
     assert_eq!(
         parsed.paths.locale_values(),
-        Some(vec!["en_US".to_string(), "fr_FR".to_string()])
+        Some(vec![
+            "ja_JP".to_string(),
+            "en_US".to_string(),
+            "fr_FR".to_string()
+        ])
     );
 }
 
