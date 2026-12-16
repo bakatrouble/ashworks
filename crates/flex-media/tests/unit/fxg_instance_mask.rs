@@ -136,6 +136,75 @@ fn instance_alpha_mask_gates_mask_but_places_sprite() {
 }
 
 #[test]
+fn two_masked_instances_share_definition_sprite() {
+    // Fu14 reuse: Java defines the definition sprite once
+    // (`placeObjectInstance` `:743-752`); the port memoizes the
+    // wrapped sprite per definition + grid context.
+    let view = doc(&format!(
+        "{DEF}<MyDef x=\"10\" y=\"10\">{MASK}</MyDef><MyDef x=\"60\" y=\"10\">{MASK}</MyDef>"
+    ));
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("two masked instances");
+    // mask sprite, shared instance sprite, mask sprite
+    assert_eq!(swf.main.groups.len(), 3, "order: {:?}", swf.main.order);
+    let inst_targets: Vec<FxgTarget> = swf
+        .main
+        .placements
+        .iter()
+        .filter(|p| p.clip_depth.is_none())
+        .map(|p| p.target)
+        .collect();
+    assert_eq!(inst_targets.len(), 2);
+    assert_eq!(
+        inst_targets[0], inst_targets[1],
+        "one shared definition sprite"
+    );
+    // Per-instance transforms still differ.
+    assert_eq!(swf.main.placements[1].matrix.tx.get(), 200);
+    assert_eq!(swf.main.placements[3].matrix.tx.get(), 1200);
+    // Each mask clips only its own instance (leaf depth + 1).
+    assert_eq!(swf.main.placements[0].clip_depth, Some(2));
+    assert_eq!(swf.main.placements[2].clip_depth, Some(4));
+}
+
+#[test]
+fn different_definitions_never_share() {
+    let view = doc(&format!(
+        "{DEF}<Library><Definition name=\"OtherDef\"><Group><Rect x=\"0\" y=\"0\" width=\"20\" height=\"20\"><fill><SolidColor color=\"#00FF00\"/></fill></Rect></Group></Definition></Library><MyDef>{MASK}</MyDef><OtherDef>{MASK}</OtherDef>"
+    ));
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("two definitions");
+    // mask, MyDef sprite, mask, OtherDef sprite
+    assert_eq!(swf.main.groups.len(), 4, "order: {:?}", swf.main.order);
+    assert_ne!(
+        swf.main.placements[1].target, swf.main.placements[3].target,
+        "distinct definitions get distinct sprites"
+    );
+}
+
+#[test]
+fn wrapped_definition_carries_scale_grid() {
+    // Java `definition()` carries the groupDefinition scale
+    // grid onto the definition sprite (`:773-777`).
+    let def = "<Library><Definition name=\"GridDef\"><Group scaleGridLeft=\"10\" scaleGridTop=\"5\"><Rect width=\"40\" height=\"30\"><fill><SolidColor color=\"#FF0000\"/></fill></Rect></Group></Definition></Library>";
+    let view = doc(&format!("{def}<GridDef>{MASK}</GridDef>"));
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("grid definition instance");
+    let FxgTarget::Group(inst_index) = swf.main.placements[1].target else {
+        panic!("instance placement is a group sprite");
+    };
+    let inst = &swf.main.groups[inst_index];
+    assert_eq!(inst.scaling_grid, Some((10.0, 5.0, 0.0, 0.0)));
+}
+
+#[test]
+fn inline_definition_group_carries_scale_grid_too() {
+    // Inline parity: the definition Group lowered via
+    // emit_group already sets the sprite grid (fu7 path).
+    let def = "<Library><Definition name=\"GridDef\"><Group scaleGridLeft=\"10\" scaleGridTop=\"5\"><Rect width=\"40\" height=\"30\"><fill><SolidColor color=\"#FF0000\"/></fill></Rect></Group></Definition></Library>";
+    let view = doc(&format!("{def}<GridDef/>"));
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("inline grid instance");
+    assert_eq!(swf.main.groups[0].scaling_grid, Some((10.0, 5.0, 0.0, 0.0)));
+}
+
+#[test]
 fn unmasked_instance_still_inlines() {
     // Control: the inline path is unchanged for unmasked uses.
     let view = doc(&format!("{DEF}<MyDef x=\"10\" y=\"10\"/>"));
