@@ -39,6 +39,7 @@ pub(crate) mod conflict;
 pub(crate) mod conflictlocal;
 pub(crate) mod conflicttop;
 pub(crate) mod constdefault;
+pub(crate) mod controlwalk;
 pub mod diag;
 pub mod discover;
 pub mod extract_as;

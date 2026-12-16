@@ -23,6 +23,7 @@ mod conflict3;
 mod e2e;
 mod emit;
 mod extract;
+mod forin;
 mod inherit;
 mod lint;
 mod lint2;
