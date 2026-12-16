@@ -6,7 +6,7 @@ use super::flexinit_harvest::{FlexInitHarvest, harvested_flex_init};
 use super::fonts_harvest::collected_fonts;
 use super::harvest::{
     as_factory, collected_bundles, css_batch, extend_mixins, harvest_roots, harvested_metadata,
-    loader_mixins, push_watcher_unit,
+    loader_mixins, parse_watcher_chains, push_watcher_unit, split_dotted,
 };
 use super::main_role::MainRole;
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
@@ -79,6 +79,7 @@ impl DependencyPreLink {
                 as_factory(config, &bundle_names, window.as_deref(), &mut batch);
             }
         }
+        push_secondary_watchers(role, units, &mut batch);
         extra_units::push(units, &mut batch);
         if !config.include_resource_bundles.is_empty() {
             batch.push((
@@ -182,6 +183,43 @@ impl DependencyPreLink {
             flex_init_harvest,
             external_bundles,
         )
+    }
+}
+
+/// Watcher-setup units for every compiled MXML unit carrying bindings
+/// other than the main unit (whose role batch already minted its own).
+/// Java generates the util per bindable host unit at that unit's
+/// generate time (`DataBindingExtension.java:153-160`,
+/// `generateWatcherSetupUtilClasses` `:966-988`), then
+/// `CompilerAPI.addGeneratedSources` registers it as a generated
+/// source of the host unit (`CompilerAPI.java:3497-3535`) — a
+/// packaged component pulled in by the host is a host unit like any
+/// other, not only the compile target. The generation event rides
+/// on the unit context (`mxml.has_bindings` + `mxml.class` +
+/// `mxml.watcher_chains`, recorded at MXML generate), so no unit's
+/// generated text is re-derived here.
+fn push_secondary_watchers(role: &MainRole, units: &[CompilationUnit], batch: &mut GeneratedBatch) {
+    let main: Option<(String, String)> = match role {
+        MainRole::MxmlLoader { package, class, .. }
+        | MainRole::MxmlComponent { package, class, .. } => Some((package.clone(), class.clone())),
+        MainRole::Css { .. } | MainRole::As { .. } => None,
+    };
+    for unit in units {
+        if unit.context.get("mxml.has_bindings") != Some("true") {
+            continue;
+        }
+        let Some(raw) = unit.context.get("mxml.class") else {
+            continue;
+        };
+        let (package, class) = split_dotted(raw);
+        if main.as_ref() == Some(&(package.clone(), class.clone())) {
+            continue;
+        }
+        let chains = unit
+            .context
+            .get("mxml.watcher_chains")
+            .and_then(parse_watcher_chains);
+        push_watcher_unit(&package, &class, chains.as_ref(), batch);
     }
 }
 

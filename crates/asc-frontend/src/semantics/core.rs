@@ -1,5 +1,6 @@
 //! Semantics: Resolver core types, constants, and trait impls.
 
+use super::super_context::{FnCtx, SuperPos};
 use super::symbols::{Binding, BindingKind, Diagnostic, PackageSymbols, Scope, ScopeId, ScopeKind};
 use crate::lexer::Span;
 use std::collections::{HashMap, HashSet};
@@ -15,27 +16,17 @@ pub(crate) enum UseKind {
     Base,
     /// `ns::` / `@ns::` qualifier (warning when unresolved).
     Qualifier,
-    /// Namespace qualifier on an expression (`ns::name`, `ns::[expr]`).
-    /// Resolved on the analysis side by
-    /// `FlowAnalyzer.evaluate(QualifiedIdentifierNode)`
-    /// (`FlowAnalyzer.java:225-370`); an unresolvable user namespace is
-    /// the reference `kError_UndefinedNamespace` (id 1043, "Undefined
-    /// namespace."), not the open-world qualifier warning. Kept distinct
-    /// from [`UseKind::Qualifier`] (definition attributes) so the two
-    /// diagnostic paths stay faithful. Both map to the `n`-kind dependency.
+    /// Namespace qualifier on an expression (`ns::name`): unresolved
+    /// user namespace is `kError_UndefinedNamespace` (1043,
+    /// `FlowAnalyzer.java:225-370`), distinct from [`UseKind::Qualifier`].
     NamespaceQualifier,
     /// `use namespace N;` directive (error when unresolved:
     /// `kError_UndefinedNamespace`, "Namespace was not found or is not a
     /// compile-time constant.").
     UseDirective,
-    /// Bare-identifier call callee (`f(args)`). Mirrors the
-    /// `CallExpressionNode` strict check in `ConstantEvaluator`: an
-    /// unresolvable callee is `kError_Strict_PlainUndefinedMethod`
-    /// ("Call to a possibly undefined method %s.", id 1180) — an error,
-    /// not a warning. UpperCamel callees stay warnings when nothing binds
-    /// the name (they may be off-path sibling types acting as casts — the
-    /// open-world rule); a broken-import binding proves the name is not a
-    /// type, so it errors like any other call.
+    /// Bare-identifier call callee (`f(args)`): unresolvable is
+    /// `kError_Strict_PlainUndefinedMethod` (1180); unbound UpperCamel
+    /// callees stay open-world warnings (possible sibling-type casts).
     BareCall,
     /// `new X(args)`: callee is checked like a bare call.
     NewCall,
@@ -47,31 +38,21 @@ pub(crate) enum UseKind {
     MethodCall,
     /// General member load (`recv.prop`): GET-branch slot check (`ConstantEvaluator.java:800-820`).
     LoadMember,
-    /// Explicit-`this` member read/write (`this.x`, `this.x = 1`) at
-    /// direct-method depth. Mirrors
-    /// `kError_Strict_UndefinedProperty` phrasing ("Access of possibly
-    /// undefined property %s through a reference with static type %s."):
-    /// the strict member check the reference applies to typed receivers.
-    /// Nested closures and script level stay silent (the reference
-    /// resolves `this` through the scope set there), as do dynamic
-    /// classes — both guards live in `method_resolves` / collection.
+    /// Explicit-`this` member read/write at direct-method depth
+    /// (strict undefined-property phrasing); nested closures, script
+    /// level, and dynamic classes stay silent.
     MemberAccess,
-    /// Bare-identifier call receiver (`Helper` in `Helper.run()`).
-    /// Diagnostics match [`UseKind::Load`], but the reference records no
-    /// dependency edge here: the receiver never triggers source discovery
-    /// (a static-call-only sibling is neither linked nor even parsed —
-    /// verified by direct reference runs), so resolution stays silent.
+    /// Bare-identifier call receiver (`Helper` in `Helper.run()`):
+    /// diagnostics match [`UseKind::Load`], no dependency edge (the
+    /// receiver never triggers source discovery in the reference).
     CallBase,
     /// Fully-qualified value reference (`spark.skins.spark.ApplicationSkin`
     /// with a non-local head). A dependency when the dotted name is a known
     /// definition; silent when it is not (a package path or a member read).
     QualifiedLoad,
-    /// Bare assignment target (`s = …`) that resolved nowhere at
-    /// collection time. Mirrors the `ConstantEvaluator`
-    /// member-expression strict check for `SetExpressionNode`
-    /// selectors (`ConstantEvaluator.java:1307-1316`): in strict
-    /// mode an unresolved target is `kError_UnfoundProperty`
-    /// (1120), re-resolved at finish so hoisted declarations count.
+    /// Bare assignment target (`s = …`) unresolved at collection:
+    /// strict check `kError_UnfoundProperty` (1120,
+    /// `ConstantEvaluator.java:1307-1316`), re-resolved at finish.
     AssignTarget,
     /// Compound assignment target (`s += …`): the reference
     /// evaluates the target as both a load and a set, reporting
@@ -81,6 +62,11 @@ pub(crate) enum UseKind {
     /// Member assignment target (`recv.prop = …`): read-only slot check
     /// (`ConstantEvaluator.java:973-1004`); unknowable/dynamic silent.
     AssignMember,
+    /// A `super` expression in a rejected context (1006,
+    /// `FlowAnalyzer.java:5791-5802`; see `super_context.rs`).
+    SuperExpression,
+    /// A `super(...)` statement outside a direct constructor (1007).
+    SuperStatement,
 }
 
 /// Check-time classification of a bare-name receiver (see
@@ -205,6 +191,12 @@ pub struct Resolver {
     /// `return <value>;` inside `void` is `Return value must be undefined.`
     /// (Java `FlowAnalyzer` return check, same-file shape).
     pub(crate) fn_returns: Vec<Option<String>>,
+    /// Enclosing-function contexts for the `super`-context check.
+    pub(crate) fn_ctxs: Vec<FnCtx>,
+    /// Current `super`-head collection position (see `SuperPos`).
+    pub(crate) super_pos: SuperPos,
+    /// Null-initialized `const` bindings by scope (1168/1188 gate).
+    pub(crate) const_null_inits: HashSet<(ScopeId, String)>,
     /// Declared annotation per bound name (`(scope, name)` → printed type,
     /// `*` when absent). Covers `var`/`const` bindings, function parameters,
     /// and `catch` parameters. Mirrors the declared-type half of the
@@ -356,6 +348,9 @@ impl Resolver {
             diagnostics: Vec::new(),
             enclosing: Vec::new(),
             fn_returns: Vec::new(),
+            fn_ctxs: Vec::new(),
+            super_pos: SuperPos::default(),
+            const_null_inits: HashSet::new(),
             decl_types: HashMap::new(),
             flow_types: HashMap::new(),
             var_order: Vec::new(),

@@ -1,7 +1,8 @@
 //! `asc-frontend`: `macromedia.asc.parser` + `semantics` (spike).
 //!
 //! Ports the ASC frontend entry surface at small scale:
-//! - [`lexer`] mirrors `Scanner.java` + `Tokens.java` (hand-written tokenizer).
+//! - [`lexer`] mirrors `Scanner.java` + `Tokens.java` with Logos and
+//!   context-sensitive literal scanners.
 //! - [`ast`] mirrors the `*Node.java` family (one Rust type per node group).
 //! - [`parser`] mirrors `Parser.parseProgram` / `parseDirectives` (recursive descent
 //!   over the smallest compilable ActionScript subset).

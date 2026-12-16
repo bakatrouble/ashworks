@@ -69,6 +69,16 @@ impl Resolver {
         // Stable: collection already walks in source order; the sort only
         // guards against future out-of-order collectors.
         uses.sort_by_key(|u| (u.span.line, u.span.column));
+        // `super`-context errors are FlowAnalyzer-shaped (same
+        // phase as the inherited-conflict pass above): they fire
+        // even when that pass did, unlike the ConstantEvaluator
+        // groups below.
+        let (supers, uses): (Vec<Use>, Vec<Use>) = uses
+            .into_iter()
+            .partition(|u| matches!(u.kind, UseKind::SuperExpression | UseKind::SuperStatement));
+        for use_ in &supers {
+            self.check_use(use_, catalog, classes);
+        }
         let (methods, rest): (Vec<Use>, Vec<Use>) = uses.into_iter().partition(|u| {
             matches!(
                 u.kind,
@@ -145,6 +155,12 @@ impl Resolver {
             // a getter-only trait over a complete base chain.
             UseKind::AssignMember => {
                 self.check_assign_member_use(use_, classes);
+                return;
+            }
+            // `super` context (`FlowAnalyzer.java:5791-5851`):
+            // decided at collection (see `super_context.rs`).
+            UseKind::SuperExpression | UseKind::SuperStatement => {
+                self.push_super_context(use_);
                 return;
             }
             UseKind::UseDirective => {

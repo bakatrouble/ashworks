@@ -1,0 +1,186 @@
+//! Logos token definitions for ordinary ActionScript tokens.
+
+use super::token::TokenKind;
+use logos::Logos;
+
+#[derive(Logos, Debug, PartialEq)]
+pub(crate) enum RawToken {
+    #[regex(r"[_$\p{Alphabetic}][_$\p{Alphabetic}0-9]*")]
+    Identifier,
+    #[regex(r"0[xX][0-9a-fA-F]+")]
+    #[regex(r"[0-9]+(\.[0-9]*)?([eE][+-]?[0-9]+)?")]
+    #[regex(r"\.[0-9]+([eE][+-]?[0-9]+)?")]
+    Number,
+    #[regex(r"0[xX]", priority = 10)]
+    InvalidHex,
+    #[token("\"")]
+    #[token("'")]
+    Quote,
+    #[token("...")]
+    DotDotDot,
+    #[token(">>>")]
+    ShrU,
+    #[token("===")]
+    EqEqEq,
+    #[token("!==")]
+    BangEqEq,
+    #[token("<<=")]
+    ShlAssign,
+    #[token(">>=")]
+    ShrAssign,
+    #[token(">>>=")]
+    ShrUAssign,
+    #[token("::")]
+    ColonColon,
+    #[token("..")]
+    DotDot,
+    #[token("=>")]
+    Arrow,
+    #[token("==")]
+    EqEq,
+    #[token("!=")]
+    BangEq,
+    #[token("<=")]
+    LtEq,
+    #[token(">=")]
+    GtEq,
+    #[token("&&")]
+    AmpAmp,
+    #[token("||")]
+    PipePipe,
+    #[token("<<")]
+    Shl,
+    #[token(">>")]
+    Shr,
+    #[token("++")]
+    PlusPlus,
+    #[token("--")]
+    MinusMinus,
+    #[token("+=")]
+    PlusAssign,
+    #[token("-=")]
+    MinusAssign,
+    #[token("*=")]
+    StarAssign,
+    #[token("/=")]
+    SlashAssign,
+    #[token("%=")]
+    PercentAssign,
+    #[token("&=")]
+    AmpAssign,
+    #[token("|=")]
+    PipeAssign,
+    #[token("^=")]
+    CaretAssign,
+    #[token("(")]
+    LParen,
+    #[token(")")]
+    RParen,
+    #[token("{")]
+    LBrace,
+    #[token("}")]
+    RBrace,
+    #[token("[")]
+    LBracket,
+    #[token("]")]
+    RBracket,
+    #[token("@")]
+    At,
+    #[token(";")]
+    Semi,
+    #[token(",")]
+    Comma,
+    #[token(":")]
+    Colon,
+    #[token(".")]
+    Dot,
+    #[token("?")]
+    Question,
+    #[token("=")]
+    Assign,
+    #[token("+")]
+    Plus,
+    #[token("-")]
+    Minus,
+    #[token("*")]
+    Star,
+    #[token("/")]
+    Slash,
+    #[token("%")]
+    Percent,
+    #[token("<")]
+    Lt,
+    #[token(">")]
+    Gt,
+    #[token("&")]
+    Amp,
+    #[token("|")]
+    Pipe,
+    #[token("^")]
+    Caret,
+    #[token("!")]
+    Bang,
+    #[token("~")]
+    Tilde,
+}
+
+impl RawToken {
+    pub(crate) fn punctuation(self) -> Option<TokenKind> {
+        Some(match self {
+            Self::DotDotDot => TokenKind::DotDotDot,
+            Self::ShrU => TokenKind::ShrU,
+            Self::EqEqEq => TokenKind::EqEqEq,
+            Self::BangEqEq => TokenKind::BangEqEq,
+            Self::ShlAssign => TokenKind::ShlAssign,
+            Self::ShrAssign => TokenKind::ShrAssign,
+            Self::ShrUAssign => TokenKind::ShrUAssign,
+            Self::ColonColon => TokenKind::ColonColon,
+            Self::DotDot => TokenKind::DotDot,
+            Self::Arrow => TokenKind::Arrow,
+            Self::EqEq => TokenKind::EqEq,
+            Self::BangEq => TokenKind::BangEq,
+            Self::LtEq => TokenKind::LtEq,
+            Self::GtEq => TokenKind::GtEq,
+            Self::AmpAmp => TokenKind::AmpAmp,
+            Self::PipePipe => TokenKind::PipePipe,
+            Self::Shl => TokenKind::Shl,
+            Self::Shr => TokenKind::Shr,
+            Self::PlusPlus => TokenKind::PlusPlus,
+            Self::MinusMinus => TokenKind::MinusMinus,
+            Self::PlusAssign => TokenKind::PlusAssign,
+            Self::MinusAssign => TokenKind::MinusAssign,
+            Self::StarAssign => TokenKind::StarAssign,
+            Self::SlashAssign => TokenKind::SlashAssign,
+            Self::PercentAssign => TokenKind::PercentAssign,
+            Self::AmpAssign => TokenKind::AmpAssign,
+            Self::PipeAssign => TokenKind::PipeAssign,
+            Self::CaretAssign => TokenKind::CaretAssign,
+            Self::LParen => TokenKind::LParen,
+            Self::RParen => TokenKind::RParen,
+            Self::LBrace => TokenKind::LBrace,
+            Self::RBrace => TokenKind::RBrace,
+            Self::LBracket => TokenKind::LBracket,
+            Self::RBracket => TokenKind::RBracket,
+            Self::At => TokenKind::At,
+            Self::Semi => TokenKind::Semi,
+            Self::Comma => TokenKind::Comma,
+            Self::Colon => TokenKind::Colon,
+            Self::Dot => TokenKind::Dot,
+            Self::Question => TokenKind::Question,
+            Self::Assign => TokenKind::Assign,
+            Self::Plus => TokenKind::Plus,
+            Self::Minus => TokenKind::Minus,
+            Self::Star => TokenKind::Star,
+            Self::Slash => TokenKind::Slash,
+            Self::Percent => TokenKind::Percent,
+            Self::Lt => TokenKind::Lt,
+            Self::Gt => TokenKind::Gt,
+            Self::Amp => TokenKind::Amp,
+            Self::Pipe => TokenKind::Pipe,
+            Self::Caret => TokenKind::Caret,
+            Self::Bang => TokenKind::Bang,
+            Self::Tilde => TokenKind::Tilde,
+            Self::Identifier | Self::Number | Self::InvalidHex | Self::Quote => return None,
+        })
+    }
+}

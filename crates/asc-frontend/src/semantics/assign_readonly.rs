@@ -14,7 +14,8 @@
 //!
 //! Reachability, probed against the reference binary:
 //! - direct script assignments and generated reverses alike, plain
-//!   and compound (`+=` reports once);
+//!   and compound (compound const/read-only/function stores report
+//!   once; slot-null compounds report load+store — watch42);
 //! - slot-null stores on known non-dynamic receivers report
 //!   possibly-undefined (`:1006-1016`), or inaccessible when the
 //!   name exists at this staticness under an inapplicable
@@ -22,11 +23,9 @@
 //!   static traits through instances, instance traits through
 //!   the class form, absent names. Class-form lookup sees only
 //!   the named class's own statics (plus the `Function` traits
-//!   for the const fallback). Loads of general receivers are
-//!   not recorded uses in this pass (only explicit-`this`
-//!   loads and method calls are), so the load side of the same
-//!   Java branches (`GetExpressionNode.java:800-820`) stays
-//!   silent here — probed and documented, stores only;
+//!   for the const fallback). Compound targets also record the
+//!   GET side (watch42: `collect_assign.rs`); the load check is
+//!   `assign_load.rs`'s slot walk over the same lookup;
 //! - single-level receivers (`rep.currentItem`, `h.ro`) and deeper
 //!   chains whose intermediate member types are known
 //!   (`holder.inner.ro`); a chain ending on an `Object`/`*`/`XML`
@@ -57,8 +56,9 @@
 //!   before the read-only branch (`:969-971`, ahead of
 //!   `:973-1004`). `Class`-/`Function`-typed consts take the
 //!   earlier defined-class/defined-function branches
-//!   (`:935-967`) and never reach the const-var branch, so they
-//!   stay silent here (the assignment-to-function residual);
+//!   (`:935-967`, 1188/1168) when null-initialized and stay
+//!   silent otherwise (reference-probed, watch42); method traits
+//!   report the defined-function error (`:947-967,980-998`);
 //! - class-form receivers (`String.length = …`) additionally
 //!   resolve through the `Function` class traits: class objects
 //!   are functions, and `length` is a const slot there
@@ -66,7 +66,7 @@
 //!   class itself stay invisible through the class form
 //!   (`Holder.K = …` is possibly-undefined in the reference).
 
-use super::assign_const::trait_const_store;
+use super::assign_const::{trait_const_store, trait_defined_const_store, trait_function_store};
 use super::assign_lookup::{TraitLookup, getter_only_shape};
 use super::core::{Receiver, Resolver, Use, type_head};
 use super::receiver::base_receiver;
@@ -95,16 +95,6 @@ pub(crate) fn receiver_display(is_static: bool, lookup: &TraitLookup, ty: &str) 
     match qname.rfind('.') {
         Some(i) => format!("{}:{}", &qname[..i], &qname[i + 1..]),
         None => qname.to_string(),
-    }
-}
-
-/// Whether a receiver chain is headed by an explicit `this`
-/// (through plain member segments).
-fn receiver_is_this(receiver: &Receiver) -> bool {
-    match receiver {
-        Receiver::This { .. } => true,
-        Receiver::Member { base, .. } => receiver_is_this(base),
-        _ => false,
     }
 }
 
@@ -146,6 +136,16 @@ impl Resolver {
             classes,
             base_receiver(receiver),
         );
+        // Defined-class/defined-function const slots claim the
+        // store first (`ConstantEvaluator.java:935-967`):
+        // null-initialized `Class`/`Function` consts only
+        // (reference-probed; other initializers stay silent).
+        if lookup.complete
+            && let Some(kind) = trait_defined_const_store(&lookup.details)
+        {
+            self.push_defined_const(use_, kind);
+            return;
+        }
         // Const slots report before the read-only branch
         // (`ConstantEvaluator.java:969-971` ahead of `:973-1004`):
         // the SET slot lookup finds the const slot itself.
@@ -165,19 +165,32 @@ impl Resolver {
                 self.push_const_assign(use_);
                 return;
             }
+            // A `Function` method store through the class form
+            // (class objects are functions, ibid.).
+            if fallback.complete && trait_function_store(&fallback.details) {
+                self.push_function_assign(use_);
+                return;
+            }
+        }
+        // Defined-function slots (`ConstantEvaluator.java:
+        // 947-967` SET slot, `:980-998` GET slot with no setter):
+        // method names through instance/class/`super`/`this`
+        // receivers alike (reference-probed).
+        if lookup.complete && trait_function_store(&lookup.details) {
+            self.push_function_assign(use_);
+            return;
         }
         if lookup.complete && trait_getter_only(&lookup.details) {
             self.push_read_only(use_);
             return;
         }
         // Slot-null branch (`ConstantEvaluator.java:1006-1016`):
-        // skipped for `this`-headed chains: their explicit-`this`
-        // load use (`MemberAccess`) owns slot-null on both sides.
-        if !receiver_is_this(receiver)
-            && lookup.complete
-            && !lookup.first_partial
-            && lookup.details.is_empty()
-        {
+        // skipped only for a direct `this` receiver: its
+        // explicit-`this` load use (`MemberAccess`) owns slot-null
+        // there on both sides. Deeper `this.` chains own their
+        // final segment here (the GET side is the recorded load).
+        let direct_this = matches!(receiver, Receiver::This { .. });
+        if !direct_this && lookup.complete && !lookup.first_partial && lookup.details.is_empty() {
             let display = receiver_display(is_static, &lookup, &ty);
             let protected_inaccessible = lookup.seen_protected_matching
                 && (lookup.protected_receiver_mismatch
@@ -192,11 +205,10 @@ impl Resolver {
                 || protected_inaccessible
             {
                 self.push_inaccessible(use_, &display);
-            } else if !(lookup.seen_matching || receiver_is_this(receiver) && !lookup.seen_any) {
-                // Absent names on a `this`-headed chain are
-                // already diagnosed by the explicit-`this` load
-                // check (`MemberAccess` uses, counts preserved);
-                // mismatched-staticness names are not.
+            } else if !lookup.seen_matching {
+                // Absent and mismatched-staticness names alike:
+                // direct-`this` chains never reach here (their
+                // `MemberAccess` load use owns the diagnosis).
                 self.push_undefined_member(use_, &display);
             }
         }

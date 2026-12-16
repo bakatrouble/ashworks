@@ -9,12 +9,17 @@ pattern, not a quality defect).
 Pipeline:
 1. Enumerate `#[test]` functions with body spans.
 2. Deterministic signals per test: body lines, assertion count,
-   exact-long-string assertions, and duplicate clusters (token Jaccard
-   >= 0.7 over literal-stripped bodies, union-find).
+   exact-long-string assertions, duplicate clusters (token Jaccard
+   >= 0.7 over literal-stripped bodies, union-find), and mergeable
+   clusters (same file, shared specific callees, Jaccard in
+   [--merge-min, 0.7): same skeleton/setup with complementary
+   inputs/asserts -- candidates for one table-driven test).
 3. Flag tests that are long (>70 lines), assert-heavy (>12 asserts),
-   exact-string-heavy (>=3), or inside a duplicate cluster.
+   exact-string-heavy (>=3), inside a duplicate cluster, or inside a
+   mergeable cluster.
 4. `jev score` per flagged test (focused -> unnecessary) and `jev
-   choice` per duplicate cluster (redundant vs distinct). Results cache
+   choice` per duplicate cluster (redundant vs distinct) and per
+   mergeable cluster (mergeable vs distinct). Results cache
    by snippet hash in `target/jev-test-quality-cache.jsonl`.
 
 Jev verdicts are review leads, not proof — snapshot-style asserts that
@@ -67,6 +72,32 @@ DUP_OPTIONS = {
     "redundant": "Redundant: same behaviour asserted twice; one test could be deleted or merged",
     "distinct": "Distinct: similar shape but different behaviour/edge pinned",
 }
+QUESTION_MERGE = (
+    "Could these two Rust unit tests be merged into one table-driven test "
+    "(same setup/shape calling the same code, complementary inputs or "
+    "assertions), or do they pin distinct behaviours that should stay "
+    "separate tests?"
+)
+MERGE_OPTIONS = {
+    "mergeable": "Mergeable: same setup/shape over shared callees with complementary cases; one table-driven test could replace both",
+    "distinct": "Distinct: shared callees/shape but different behaviours; merging would lose clarity",
+}
+MERGE_MIN_SIM = 0.35
+MERGE_MAX_SIM = 0.7  # exclusive: >= 0.7 is a duplicate cluster
+CALL_RE = re.compile(r'(?<![A-Za-z0-9_.:])([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)\s*\(')
+NOT_CALLABLE = {"if", "while", "for", "match", "return", "fn", "let", "else"}
+
+
+def callees_of(body):
+    """Free-function callees in `body` (literals/comments stripped).
+
+    Method calls (`x.foo(`) and macros (`assert_eq!(`) do not count.
+    """
+    t = re.sub(r'"(?:\\.|[^"\\])*"', ' STR ', body)
+    t = re.sub(r"'(?:\\.|[^'\\])'", ' CHR ', t)
+    t = re.sub(r'//[^\n]*', '', t)
+    return {m.split("::")[-1] for m in CALL_RE.findall(t)
+            if m.split("::")[-1] not in NOT_CALLABLE}
 
 
 def char_literal_end(line, start):
@@ -172,6 +203,7 @@ def test_functions(path):
                 "skipped_snapshot": skipped,
                 "snippet": text[:MAX_SNIPPET],
                 "body": text,
+                "callees": callees_of(text),
             })
             i = end + 1
         else:
@@ -222,6 +254,70 @@ def duplicate_clusters(fns):
     return clusters
 
 
+def mergeable_clusters(fns, min_sim=MERGE_MIN_SIM):
+    """Same-file tests that could merge into one table-driven test.
+
+    A pair qualifies when: same file, both assert, body lengths within
+    3x, at least one shared *specific* callee (callees used by more
+    than a quarter of all tests are generic plumbing, not a shared
+    skeleton), and token Jaccard in [min_sim, MERGE_MAX_SIM) -- below
+    the duplicate band, so the pair shares setup/shape but pins
+    complementary inputs/asserts rather than the same behaviour.
+    """
+    if not fns:
+        return []
+    freq = {}
+    for f in fns:
+        for c in f.get("callees", ()):
+            freq[c] = freq.get(c, 0) + 1
+    generic = {c for c, n in freq.items() if n > max(10, len(fns) // 4)}
+    toks = [norm_tokens(f["body"]) for f in fns]
+    by_file = {}
+    for idx, f in enumerate(fns):
+        by_file.setdefault(f["file"], []).append(idx)
+    parent = list(range(len(fns)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    pairs = []
+    for idxs in by_file.values():
+        for ia, a in enumerate(idxs):
+            for b in idxs[ia + 1:]:
+                if fns[a]["asserts"] < 1 or fns[b]["asserts"] < 1:
+                    continue
+                la, lb = fns[a]["lines"], fns[b]["lines"]
+                if min(la, lb) < 3 or max(la, lb) > 3 * min(la, lb):
+                    continue
+                shared = (fns[a].get("callees", set()) & fns[b].get("callees", set())) - generic
+                if not shared or not toks[a] or not toks[b]:
+                    continue
+                sim = len(toks[a] & toks[b]) / len(toks[a] | toks[b])
+                if min_sim <= sim < MERGE_MAX_SIM:
+                    pairs.append((a, b, sim, sorted(shared)))
+                    ra, rb = find(a), find(b)
+                    if ra != rb:
+                        parent[rb] = ra
+    groups = {}
+    for idx in range(len(fns)):
+        groups.setdefault(find(idx), []).append(idx)
+    clusters = []
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        member_pairs = [p for p in pairs if p[0] in members and p[1] in members]
+        shared_all = sorted({c for _, _, _, cs in member_pairs for c in cs})
+        clusters.append({
+            "members": members,
+            "similarity": max((s for _, _, s, _ in member_pairs), default=0.0),
+            "shared_callees": shared_all,
+        })
+    return clusters
+
+
 def jev_call(args, retries=3):
     last = None
     for attempt in range(retries):
@@ -253,10 +349,10 @@ def jev_score(snippet):
         return None, f"unparsable jev output: {out!r}"
 
 
-def jev_choice_dups(a, b):
+def jev_choice_dups(a, b, question=QUESTION_DUP, options=DUP_OPTIONS):
     state = f"TEST A ({a['file']}:{a['line']} fn {a['name']}):\n{a['snippet'][:1000]}\n\nTEST B ({b['file']}:{b['line']} fn {b['name']}):\n{b['snippet'][:1000]}"
-    cmd = ["jev", "choice", "-q", QUESTION_DUP, "-s", state]
-    for key, desc in DUP_OPTIONS.items():
+    cmd = ["jev", "choice", "-q", question, "-s", state]
+    for key, desc in options.items():
         cmd += ["-o", f"{key}={desc}"]
     out, err = jev_call(cmd)
     if err:
@@ -289,6 +385,8 @@ def load_cache(path):
             cache[("score", row.get("hash"))] = row
             if row.get("kind") == "dup":
                 cache[("dup", row.get("hash"))] = row
+            if row.get("kind") == "merge":
+                cache[("merge", row.get("hash"))] = row
     return cache
 
 
@@ -297,6 +395,8 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="list flagged tests/clusters, no jev calls")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--merge-min", type=float, default=MERGE_MIN_SIM,
+                        help="minimum token Jaccard for mergeable clusters (upper bound is the 0.7 duplicate band)")
     parser.add_argument("--cache", type=pathlib.Path, default=DEFAULT_CACHE)
     parser.add_argument("--out", type=pathlib.Path, default=None)
     args = parser.parse_args(argv)
@@ -314,6 +414,11 @@ def main(argv=None):
     for ci, cluster in enumerate(clusters):
         for m in cluster["members"]:
             in_cluster[m] = ci
+    merge_clusters = mergeable_clusters(active, args.merge_min)
+    in_merge = {}
+    for mi, cluster in enumerate(merge_clusters):
+        for m in cluster["members"]:
+            in_merge[m] = mi
     flagged = []
     for idx, f in enumerate(active):
         reasons = []
@@ -325,11 +430,15 @@ def main(argv=None):
             reasons.append("exact-strings")
         if idx in in_cluster:
             reasons.append(f"dup-cluster-{in_cluster[idx]}")
+        if idx in in_merge:
+            reasons.append(f"mergeable-{in_merge[idx]}")
         if reasons:
-            f = {**f, "reasons": reasons, "dup_cluster": in_cluster.get(idx)}
+            f = {**f, "reasons": reasons, "dup_cluster": in_cluster.get(idx),
+                 "merge_cluster": in_merge.get(idx)}
             flagged.append(f)
     print(f"unit test fns: {len(fns)} (snapshot/golden skipped: {len(skipped)}), "
-          f"flagged: {len(flagged)}, duplicate clusters: {len(clusters)}", file=sys.stderr)
+          f"flagged: {len(flagged)}, duplicate clusters: {len(clusters)}, "
+          f"mergeable clusters: {len(merge_clusters)}", file=sys.stderr)
 
     if args.dry_run:
         for f in flagged:
@@ -338,6 +447,10 @@ def main(argv=None):
         for ci, cluster in enumerate(clusters):
             names = ", ".join(f"{active[m]['file']}:{active[m]['line']} {active[m]['name']}" for m in cluster["members"])
             print(f"CLUSTER {ci} sim={cluster['similarity']:.2f}: {names}")
+        for mi, cluster in enumerate(merge_clusters):
+            names = ", ".join(f"{active[m]['file']}:{active[m]['line']} {active[m]['name']}" for m in cluster["members"])
+            print(f"MERGE {mi} sim={cluster['similarity']:.2f} "
+                  f"shared={','.join(cluster['shared_callees'])}: {names}")
         return 0
 
     cache = load_cache(args.cache)
@@ -397,6 +510,36 @@ def main(argv=None):
                 row = {**entry, "choice": choice, "confidence": confidence}
                 dup_results.append(row)
                 new_rows.append({"kind": "dup", "hash": digest, **row})
+
+    merge_results = []
+    merge_jobs = []
+    for mi, cluster in enumerate(merge_clusters):
+        a, b = cluster["members"][0], cluster["members"][1]
+        fa, fb = active[a], active[b]
+        digest = hashlib.sha256((fa["snippet"] + "\0" + fb["snippet"] + "\0merge").encode()).hexdigest()
+        hit = cache.get(("merge", digest))
+        entry = {"cluster": mi, "similarity": round(cluster["similarity"], 3),
+                 "shared_callees": cluster["shared_callees"],
+                 "a": f"{fa['file']}:{fa['line']} {fa['name']}", "b": f"{fb['file']}:{fb['line']} {fb['name']}"}
+        if hit:
+            merge_results.append({**entry, "choice": hit.get("choice"), "confidence": hit.get("confidence"), "cached": True})
+        else:
+            merge_jobs.append((digest, fa, fb, entry))
+    if merge_jobs:
+        print(f"judging {len(merge_jobs)} mergeable clusters via jev...", file=sys.stderr)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+            futures = {pool.submit(jev_choice_dups, fa, fb, QUESTION_MERGE, MERGE_OPTIONS): (d, e) for d, fa, fb, e in merge_jobs}
+            for future in concurrent.futures.as_completed(futures):
+                digest, entry = futures[future]
+                choice, confidence, err = future.result()
+                if err:
+                    errors += 1
+                    print(f"merge error cluster {entry['cluster']}: {err}", file=sys.stderr)
+                    merge_results.append({**entry, "choice": "error", "error": err})
+                    continue
+                row = {**entry, "choice": choice, "confidence": confidence}
+                merge_results.append(row)
+                new_rows.append({"kind": "merge", "hash": digest, **row})
     if new_rows:
         args.cache.parent.mkdir(parents=True, exist_ok=True)
         with args.cache.open("a", encoding="utf-8") as fh:
@@ -405,13 +548,16 @@ def main(argv=None):
 
     results.sort(key=lambda r: -(r["score"] or 0))
     dup_results.sort(key=lambda r: r["cluster"])
+    merge_results.sort(key=lambda r: r["cluster"])
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("w", encoding="utf-8") as fh:
             for row in results:
                 fh.write(json.dumps(row, sort_keys=True) + "\n")
             for row in dup_results:
-                fh.write(json.dumps(row, sort_keys=True) + "\n")
+                fh.write(json.dumps({"kind": "dup", **row}, sort_keys=True) + "\n")
+            for row in merge_results:
+                fh.write(json.dumps({"kind": "merge", **row}, sort_keys=True) + "\n")
 
     counts = {}
     for row in results:
@@ -431,13 +577,22 @@ def main(argv=None):
     for row in dup_results:
         if row["choice"] == "redundant":
             print(f"REDUNDANT conf={row.get('confidence')} sim={row['similarity']} {row['a']} <-> {row['b']}")
+    merge_counts = {}
+    for row in merge_results:
+        merge_counts[row["choice"]] = merge_counts.get(row["choice"], 0) + 1
+    print(f"mergeable clusters judged: {len(merge_results)} {dict(merge_counts)}")
+    for row in merge_results:
+        if row["choice"] == "mergeable":
+            print(f"MERGEABLE conf={row.get('confidence')} sim={row['similarity']} "
+                  f"shared={','.join(row['shared_callees'])} {row['a']} <-> {row['b']}")
     return 1 if errors else 0
 
 
 def public(f):
     return {"file": f["file"], "line": f["line"], "name": f["name"], "lines": f["lines"],
             "asserts": f["asserts"], "exact_string_asserts": f["exact_string_asserts"],
-            "reasons": f["reasons"], "dup_cluster": f.get("dup_cluster")}
+            "reasons": f["reasons"], "dup_cluster": f.get("dup_cluster"),
+            "merge_cluster": f.get("merge_cluster")}
 
 
 if __name__ == "__main__":
