@@ -1,0 +1,31 @@
+[package]
+name = "asc-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "asc"
+path = "src/main.rs"
+
+[lib]
+name = "asc_cli"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+abc = { workspace = true }
+asc-frontend = { workspace = true }
+flex-compiler-core = { workspace = true }
+
+[dev-dependencies]
+flex-swf = { workspace = true }
+flate2 = "1"
+zip = { workspace = true, features = ["unreserved"] }
+
+[lints]
+workspace = true
