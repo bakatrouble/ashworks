@@ -26,7 +26,6 @@ Usage:
 """
 
 import argparse
-import hashlib
 import json
 import pathlib
 import re
@@ -36,9 +35,15 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from test_quality import ROOT  # noqa: E402
 
 DEFAULT_PATH = ROOT / "scripts" / "parity-allowlist.jsonl"
+DEFAULT_RULES_PATH = ROOT / "scripts" / "parity-rules.jsonl"
+DEFAULT_CACHE = ROOT / "target" / "jev-byte-parity-cache.jsonl"
 SDK_ROOT = ROOT / "apache-flex-sdk-4.16.1-src"
 CITATION_RE = re.compile(r"^(?P<path>.+\.java):(?P<line>[1-9]\d*)$")
 REQUIRED = ("file", "name", "hash", "citation", "reason")
+RULE_REQUIRED = ("id", "citation", "name_regex", "verdicts", "expected_matches",
+                 "expected_crates")
+SRC_KIND = "choice-src"
+SRC_QVER = "parity-maintenance-src-v2"
 
 
 def load(path):
@@ -89,17 +94,7 @@ def validate(entries, current):
 
     Returns a list of {entry, status, message}; status is ok/stale/invalid.
     """
-    # Rows come in two shapes: all_src rows carry "hash", while
-    # source_functions rows carry "body" (hash it the same way all_src
-    # does). Rows with neither key are skipped, so a shape mismatch
-    # reports entries stale instead of crashing with KeyError.
-    known = set()
-    for row in current:
-        digest = row.get("hash")
-        if digest is None and isinstance(row.get("body"), str):
-            digest = hashlib.sha256(row["body"].encode()).hexdigest()
-        if row.get("file") and row.get("name") and digest:
-            known.add((row["file"], row["name"], digest))
+    known = {(row["file"], row["name"], row["hash"]) for row in current}
     out = []
     for entry in entries:
         missing = [field for field in REQUIRED if not entry.get(field)]
@@ -126,6 +121,93 @@ def mask_map(validated):
     }
 
 
+def load_verdicts(cache_path=DEFAULT_CACHE):
+    """Body-hash -> jev verdict for the current production question."""
+    verdicts = {}
+    if cache_path.is_file():
+        for line in cache_path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("kind") == SRC_KIND and row.get("qver") == SRC_QVER:
+                verdicts[row.get("hash")] = row.get("verdict")
+    return verdicts
+
+
+def rule_matches(fn, rule):
+    """True when one function's BODY (not its doc comments) fits the rule."""
+    if not re.search(rule["name_regex"], fn["name"]):
+        return False
+    body = fn["body"]
+    if not all(re.search(pat, body) for pat in rule.get("body_all", [])):
+        return False
+    alternatives = rule.get("body_any", [])
+    if alternatives and not any(re.search(pat, body) for pat in alternatives):
+        return False
+    return not any(re.search(pat, body) for pat in rule.get("forbid", []))
+
+
+def validate_rules(rules, functions, verdicts):
+    """Check generic rules against current functions; fail loudly on drift."""
+    out = []
+    for rule in rules:
+        missing = [field for field in RULE_REQUIRED if field not in rule]
+        if missing:
+            out.append({"rule": rule, "status": "invalid", "matched": [],
+                        "message": f"missing fields: {', '.join(missing)}"})
+            continue
+        ok, message = resolve_java(rule["citation"])
+        if not ok:
+            out.append({"rule": rule, "status": "invalid", "matched": [],
+                        "message": message})
+            continue
+        matched = [fn for fn in functions if rule_matches(fn, rule)]
+        masked = [fn for fn in matched if verdicts.get(fn["hash"]) in rule["verdicts"]]
+        hits = [(fn["file"], fn["line"], fn["name"]) for fn in masked]
+        problems = []
+        if len(masked) != rule["expected_matches"]:
+            problems.append(
+                f"expected {rule['expected_matches']} matches, got {len(masked)}"
+            )
+        crates = sorted({fn["file"].split("/")[1] for fn in masked})
+        if crates != sorted(rule["expected_crates"]):
+            problems.append(f"expected crates {rule['expected_crates']}, got {crates}")
+        if len(masked) > rule.get("cap", 50):
+            problems.append(f"exceeded cap {rule['cap']}")
+        out.append({
+            "rule": rule, "matched": hits,
+            "status": "invalid" if problems else "ok",
+            "message": "; ".join(problems) if problems else "",
+        })
+    return out
+
+
+def validate_rules_with_hashes(rules, functions, verdicts):
+    """Like validate_rules, but retains body hashes for the mask map."""
+    results = validate_rules(rules, functions, verdicts)
+    for row in results:
+        targets = set(map(tuple, row["matched"]))
+        row["hashes"] = {
+            fn["hash"] for fn in functions
+            if (fn["file"], fn["line"], fn["name"]) in targets
+        }
+    return results
+
+
+def mask_from_rules(validated_rules):
+    out = {}
+    for row in validated_rules:
+        if row["status"] != "ok":
+            continue
+        for file, _line, _name in row["matched"]:
+            for digest in row.get("hashes", ()):
+                out[(file, digest)] = {
+                    "id": row["rule"]["id"], "citation": row["rule"]["citation"],
+                }
+    return out
+
+
 def current_functions():
     """All production function identities; imports the classifier lazily."""
     from classify_byte_parity import all_src  # noqa: PLC0415
@@ -135,25 +217,43 @@ def current_functions():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="validate the allow-list")
+    parser.add_argument("--check", action="store_true", help="validate the allow-list and rules")
     parser.add_argument("--path", type=pathlib.Path, default=DEFAULT_PATH)
+    parser.add_argument("--rules", type=pathlib.Path, default=DEFAULT_RULES_PATH)
     args = parser.parse_args(argv)
     if not args.check:
         parser.error("give --check")
 
+    functions = current_functions() if (args.path.is_file() or args.rules.is_file()) else []
+    verdicts = load_verdicts()
     entries, errors = load(args.path)
-    results = validate(entries, current_functions()) if entries else []
+    results = validate(entries, functions) if entries else []
+    rules, rule_errors = load(args.rules)
+    rule_results = validate_rules_with_hashes(rules, functions, verdicts) if rules else []
     counts = {"ok": 0, "stale": 0, "invalid": 0}
     for row in results:
         counts[row["status"]] += 1
         if row["status"] != "ok":
             entry = row["entry"]
             print(f"{row['status']}: {entry.get('file')}:{entry.get('name')} — {row['message']}")
-    for error in errors:
+    rule_counts = {"ok": 0, "invalid": 0}
+    for row in rule_results:
+        rule_counts[row["status"]] += 1
+        rule = row["rule"]
+        print(f"rule {rule['id']}: {len(row['matched'])} matched"
+              + (f" — {row['message']}" if row["message"] else ""))
+        for file, line, name in row["matched"]:
+            print(f"  {file}:{line} {name}")
+    for error in errors + rule_errors:
         print(error)
-    print(json.dumps({"entries": len(entries), "statuses": counts,
-                      "parse_errors": len(errors)}, sort_keys=True))
-    return 0 if not errors and not counts["stale"] and not counts["invalid"] else 1
+    print(json.dumps({
+        "entries": len(entries), "statuses": counts, "parse_errors": len(errors),
+        "rules": len(rules), "rule_statuses": rule_counts,
+        "rule_parse_errors": len(rule_errors),
+    }, sort_keys=True))
+    ok = (not errors and not rule_errors and not counts["stale"]
+          and not counts["invalid"] and not rule_counts["invalid"])
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
