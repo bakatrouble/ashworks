@@ -25,11 +25,39 @@ pub(crate) fn optimize_frame_abcs(
     roots: &abc::TreeShakeRoots,
     reports: &mut Vec<abc::OptimizeReport>,
 ) {
-    let (bytes, report) = match config.optimize_reported_with_roots(&frame.data, roots) {
-        Ok(pair) => pair,
-        Err(error) => (
-            frame.data.clone(),
-            abc::OptimizeReport {
+    let (bytes, report) = optimize_blob(&frame.data, config, roots, true);
+    frame.data = bytes;
+    if let Some(report) = report {
+        reports.push(report);
+    }
+    let multi_unit =
+        abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
+    for (_, bytes) in &mut frame.extra {
+        let (optimized, report) = optimize_blob(bytes, config, &multi_unit, false);
+        *bytes = optimized;
+        if let Some(report) = report {
+            reports.push(report);
+        }
+    }
+}
+
+/// One ABC blob through the optimizer (slice 21): pure given
+/// the blob bytes, config and root supply. Returns the bytes
+/// to keep plus the report to record — `None` only for a
+/// per-script `extra` blob the reported form rejected (kept
+/// silently, exactly as the serial loop above always did);
+/// a main blob always records a report (the constructed
+/// `Unavailable` form on rejection).
+fn optimize_blob(
+    bytes: &[u8],
+    config: abc::OptimizeConfig,
+    roots: &abc::TreeShakeRoots,
+    is_main: bool,
+) -> (Vec<u8>, Option<abc::OptimizeReport>) {
+    match config.optimize_reported_with_roots(bytes, roots) {
+        Ok(pair) => (pair.0, Some(pair.1)),
+        Err(error) => {
+            let report = abc::OptimizeReport {
                 requested: true,
                 outcome: abc::OptimizeOutcome::Unavailable,
                 selected_passes: config.passes.names(),
@@ -56,21 +84,139 @@ pub(crate) fn optimize_frame_abcs(
                 } else {
                     abc::TreeShakeRoots::NotSelected
                 },
-                bytes_in: frame.data.len(),
-                bytes_out: frame.data.len(),
-            },
-        ),
-    };
-    frame.data = bytes;
-    reports.push(report);
-    let multi_unit =
-        abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
-    for (_, bytes) in &mut frame.extra {
-        if let Ok((optimized, report)) = config.optimize_reported_with_roots(bytes, &multi_unit) {
-            *bytes = optimized;
+                bytes_in: bytes.len(),
+                bytes_out: bytes.len(),
+            };
+            (bytes.to_vec(), is_main.then_some(report))
+        }
+    }
+}
+
+/// Run the stage 4/5b optimizer over every frame ABC in
+/// loader/app/extra order, collecting reports in that order
+/// (slice 21). Merged shapes take the exact serial-over-frames
+/// path (inner per-body parallelism, slices 17–20). The
+/// debug/unmerged shape — many small per-script blobs —
+/// instead precomputes every blob concurrently at unit level
+/// (inner optimizer jobs=1 per task, so pools never nest),
+/// collects in frame order, and applies bytes/reports in
+/// frame order on this thread: identical SWF and reports at
+/// every jobs value. `jobs <= 1` never spawns the pool.
+pub(crate) fn optimize_frames_jobs(
+    loader: &mut Option<FrameAbcs>,
+    merged: &mut FrameAbcs,
+    extras: &mut [Option<FrameAbcs>],
+    config: abc::OptimizeConfig,
+    jobs: usize,
+    shake_roots: &abc::TreeShakeRoots,
+    reports: &mut Vec<abc::OptimizeReport>,
+) {
+    let mut config = config;
+    config.jobs = jobs;
+    let unmerged = loader.as_ref().is_some_and(|f| !f.extra.is_empty())
+        || !merged.extra.is_empty()
+        || extras.iter().flatten().any(|f| !f.extra.is_empty());
+    if jobs > 1 && unmerged {
+        let multi_unit =
+            abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
+        let mut tasks: Vec<(&[u8], &abc::TreeShakeRoots, bool)> = Vec::new();
+        if let Some(frame) = loader.as_ref() {
+            collect_tasks(frame, shake_roots, &multi_unit, &mut tasks);
+        }
+        collect_tasks(merged, shake_roots, &multi_unit, &mut tasks);
+        for frame in extras.iter().flatten() {
+            collect_tasks(frame, shake_roots, &multi_unit, &mut tasks);
+        }
+        if tasks.len() > 1
+            && let Some(pool) = cached_pool(jobs.min(tasks.len()))
+        {
+            let mut task_config = config;
+            task_config.jobs = 1;
+            let outcomes: Vec<(Vec<u8>, Option<abc::OptimizeReport>)> = pool.install(|| {
+                use rayon::prelude::*;
+                tasks
+                    .par_iter()
+                    .map(|&(bytes, roots, is_main)| {
+                        optimize_blob(bytes, task_config, roots, is_main)
+                    })
+                    .collect()
+            });
+            let mut outcomes = outcomes.into_iter();
+            if let Some(frame) = loader.as_mut() {
+                apply_outcomes(frame, &mut outcomes, reports);
+            }
+            apply_outcomes(merged, &mut outcomes, reports);
+            for frame in extras.iter_mut().flatten() {
+                apply_outcomes(frame, &mut outcomes, reports);
+            }
+            return;
+        }
+    }
+    if let Some(loader) = loader {
+        optimize_frame_abcs(loader, config, shake_roots, reports);
+    }
+    optimize_frame_abcs(merged, config, shake_roots, reports);
+    for extra in extras.iter_mut().flatten() {
+        optimize_frame_abcs(extra, config, shake_roots, reports);
+    }
+}
+
+fn collect_tasks<'a>(
+    frame: &'a FrameAbcs,
+    shake_roots: &'a abc::TreeShakeRoots,
+    multi_unit: &'a abc::TreeShakeRoots,
+    tasks: &mut Vec<(&'a [u8], &'a abc::TreeShakeRoots, bool)>,
+) {
+    tasks.push((&frame.data, shake_roots, true));
+    for (_, bytes) in &frame.extra {
+        tasks.push((bytes, multi_unit, false));
+    }
+}
+
+fn apply_outcomes(
+    frame: &mut FrameAbcs,
+    outcomes: &mut std::vec::IntoIter<(Vec<u8>, Option<abc::OptimizeReport>)>,
+    reports: &mut Vec<abc::OptimizeReport>,
+) {
+    if let Some((bytes, report)) = outcomes.next() {
+        frame.data = bytes;
+        if let Some(report) = report {
             reports.push(report);
         }
     }
+    for (_, bytes) in &mut frame.extra {
+        if let Some((optimized, report)) = outcomes.next() {
+            *bytes = optimized;
+            if let Some(report) = report {
+                reports.push(report);
+            }
+        }
+    }
+}
+
+/// Process-wide rayon pool cache (mirrors the abc merge cache,
+/// slices 15/17): one pool per thread count for the movie
+/// unit-level fan-out; build failures stay uncached and the
+/// caller keeps the serial path.
+fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+    use std::sync::{Arc, LazyLock, Mutex};
+    static POOLS: LazyLock<Mutex<std::collections::HashMap<usize, Arc<rayon::ThreadPool>>>> =
+        LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
+    if let Ok(map) = POOLS.lock()
+        && let Some(pool) = map.get(&threads)
+    {
+        return Some(Arc::clone(pool));
+    }
+    let pool = Arc::new(
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?,
+    );
+    if let Ok(mut map) = POOLS.lock() {
+        map.insert(threads, Arc::clone(&pool));
+    }
+    Some(pool)
 }
 
 /// Merge one frame's ABC refs (fallback stub on merge failure/empty).

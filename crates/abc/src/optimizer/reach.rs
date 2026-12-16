@@ -122,13 +122,69 @@ fn trait_keeps(
     changed
 }
 
+/// Plan tail shared by the serial and parallel paths:
+/// removal lists in index order, sites sorted by
+/// (body, start) with the overlap decline.
+pub(super) fn finish_plan(
+    sites: &[Option<DefinitionSite>],
+    keep_class: &[bool],
+    keep_method: &[bool],
+) -> ShakeDecision {
+    let remove_classes: Vec<u32> = (0..keep_class.len())
+        .filter(|&c| !keep_class[c])
+        .map(|c| u32::try_from(c).unwrap_or(u32::MAX))
+        .collect();
+    // Overlapping windows (same script-init body) cannot be excised
+    // blindly; decline the whole file rather than guess.
+    let mut plan_sites: Vec<DefinitionSite> = Vec::new();
+    for &c in &remove_classes {
+        match sites[c as usize] {
+            Some(site) => plan_sites.push(site),
+            None => return ShakeDecision::Skip(BLOCK_DEFINITION),
+        }
+    }
+    plan_sites.sort_by_key(|s| (s.body, s.start));
+    for w in plan_sites.windows(2) {
+        if w[0].body == w[1].body && w[1].start <= w[0].end {
+            return ShakeDecision::Skip(SKIP_OVERLAP);
+        }
+    }
+    let remove_methods: Vec<u32> = (0..keep_method.len())
+        .filter(|&m| !keep_method[m])
+        .map(|m| u32::try_from(m).unwrap_or(u32::MAX))
+        .collect();
+    ShakeDecision::Plan(TreeShakePlan {
+        remove_classes,
+        remove_methods,
+        sites: plan_sites,
+    })
+}
+
 /// Whole-file reachability decision (see module doc).
+#[must_use]
+pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDecision {
+    analyze_with_jobs(abc, irs, roots, 1)
+}
+
+/// [`analyze`] with a worker cap (slice 20): at `jobs > 1` the
+/// per-candidate phase, roots seeding, body-table build and
+/// keep fixpoint run as parallel delta iterations (see
+/// `super::reach_par` — monotone transfers, unique least
+/// fixpoint, identical plan/report). The hazard/bounds
+/// prelude stays serial in both paths; `jobs <= 1` (and
+/// pool-build failure) take the exact serial loop below.
 #[allow(
     clippy::too_many_lines,
     clippy::cognitive_complexity,
     reason = "one whole-file keep fixpoint: seeding, trait/signature/body scans share the keep sets"
 )]
-pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDecision {
+#[must_use]
+pub fn analyze_with_jobs(
+    abc: &Abc,
+    irs: &[IrMethod],
+    roots: Option<&[String]>,
+    jobs: usize,
+) -> ShakeDecision {
     if irs.len() != abc.bodies.len() || abc.instances.len() != abc.classes.len() {
         return ShakeDecision::Skip(SKIP_BODY_TABLE);
     }
@@ -148,6 +204,11 @@ pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDe
         .iter()
         .map(|i| class_name(&abc.pool, i.name))
         .collect();
+    if jobs > 1
+        && let Some(decision) = super::reach_par::analyze_parallel(abc, irs, &names, roots, jobs)
+    {
+        return decision;
+    }
     // Per-candidate blocks, decided before closure so a blocked
     // class roots its whole reference subtree.
     let mut keep_class = vec![false; nclass];
@@ -330,32 +391,5 @@ pub fn analyze(abc: &Abc, irs: &[IrMethod], roots: Option<&[String]>) -> ShakeDe
         }
     }
 
-    let remove_classes: Vec<u32> = (0..nclass)
-        .filter(|&c| !keep_class[c])
-        .map(|c| u32::try_from(c).unwrap_or(u32::MAX))
-        .collect();
-    // Overlapping windows (same script-init body) cannot be excised
-    // blindly; decline the whole file rather than guess.
-    let mut plan_sites: Vec<DefinitionSite> = Vec::new();
-    for &c in &remove_classes {
-        match sites[c as usize] {
-            Some(site) => plan_sites.push(site),
-            None => return ShakeDecision::Skip(BLOCK_DEFINITION),
-        }
-    }
-    plan_sites.sort_by_key(|s| (s.body, s.start));
-    for w in plan_sites.windows(2) {
-        if w[0].body == w[1].body && w[1].start <= w[0].end {
-            return ShakeDecision::Skip(SKIP_OVERLAP);
-        }
-    }
-    let remove_methods: Vec<u32> = (0..keep_method.len())
-        .filter(|&m| !keep_method[m])
-        .map(|m| u32::try_from(m).unwrap_or(u32::MAX))
-        .collect();
-    ShakeDecision::Plan(TreeShakePlan {
-        remove_classes,
-        remove_methods,
-        sites: plan_sites,
-    })
+    finish_plan(&sites, &keep_class, &keep_method)
 }

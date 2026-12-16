@@ -274,7 +274,7 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
 /// had no pool at all; caching by thread count avoids a
 /// fresh build per merge. Build failures stay uncached
 /// (caller falls back to the serial emit path).
-fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+pub(crate) fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
     use std::sync::{Arc, LazyLock, Mutex};
     static POOLS: LazyLock<Mutex<std::collections::HashMap<usize, Arc<rayon::ThreadPool>>>> =
         LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));

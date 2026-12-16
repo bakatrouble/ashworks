@@ -34,7 +34,9 @@ pub struct MovieLinkInputs<'a> {
     /// base; linked libraries' catalog lists union onto it).
     pub keep_metadata: Vec<String>,
     /// `-jobs` worker cap for parallel merge remapping
-    /// (slice 15); `1` keeps the serial merge.
+    /// (slice 15), the optimizer per-body stages
+    /// (slices 17–20) and the unmerged-shape unit fan-out
+    /// (slice 21); `1` keeps all of them serial.
     pub jobs: usize,
     /// XFL §3 timeline registration records (from lowering).
     /// Empty for every non-XFL compile — the emitter behavior is
@@ -173,6 +175,7 @@ pub fn link_movie_reported(
             &mut merged,
             &mut extra_abcs,
             config,
+            jobs,
             &shake_roots,
             &mut optimize_reports,
         );
@@ -280,21 +283,29 @@ fn movie_shake_roots(
 
 /// Run the stage 4/5b optimizer over every frame ABC in
 /// loader/app/extra order, collecting one report per ABC.
+/// `-jobs` (already on `MovieLinkInputs`) caps the ABC
+/// optimizer's inner per-body parallelism (slice 17) and,
+/// for the debug/unmerged shape, the unit-level fan-out
+/// (slice 21, in `frame_abcs`); frame order and reports are
+/// unchanged at every jobs value.
 fn optimize_frames(
     loader: &mut Option<super::frame_abcs::FrameAbcs>,
     merged: &mut super::frame_abcs::FrameAbcs,
     extras: &mut [Option<super::frame_abcs::FrameAbcs>],
     config: abc::OptimizeConfig,
+    jobs: usize,
     shake_roots: &abc::TreeShakeRoots,
     reports: &mut Vec<abc::OptimizeReport>,
 ) {
-    if let Some(loader) = loader {
-        super::frame_abcs::optimize_frame_abcs(loader, config, shake_roots, reports);
-    }
-    super::frame_abcs::optimize_frame_abcs(merged, config, shake_roots, reports);
-    for extra in extras.iter_mut().flatten() {
-        super::frame_abcs::optimize_frame_abcs(extra, config, shake_roots, reports);
-    }
+    super::frame_abcs::optimize_frames_jobs(
+        loader,
+        merged,
+        extras,
+        config,
+        jobs,
+        shake_roots,
+        reports,
+    );
 }
 
 /// Build the [`flex_linker::FlexMovieConfig`] from resolved [`MovieSettings`]

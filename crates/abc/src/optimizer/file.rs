@@ -18,7 +18,7 @@ use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
 
 use super::emit::emit_method_body;
 use super::ir::{IrError, IrMethod, decode_method_body};
-use super::passes::{PASS_POOL_CLEANUP, PASS_TREE_SHAKING, PassSelection, optimize_method_with};
+use super::passes::{PASS_POOL_CLEANUP, PASS_TREE_SHAKING, PassSelection};
 use super::reach::{SKIP_CANDIDATE_REJECTED, ShakeDecision};
 pub use super::report::OptimizeStats;
 use super::report::TreeShakeRoots;
@@ -62,7 +62,42 @@ fn local_floor(abc: &Abc, method: u32) -> Result<u32, IrError> {
 /// Decode every body of one ABC file into IR (method-table order of
 /// the file's body table preserved).
 pub fn decode_abc_ir(bytes: &[u8]) -> Result<(Abc, Vec<IrMethod>), IrError> {
+    decode_abc_ir_with_jobs(bytes, 1)
+}
+
+/// [`decode_abc_ir`] with a worker cap (slice 18): the structured
+/// decode stays serial (same first error), then each body's IR
+/// decode — a pure function of the decoded pool/model and the
+/// body's method-table floor — precomputes concurrently on the
+/// merge pool cache at `jobs > 1`. Results collect in body
+/// order and the first error in body order surfaces, exactly
+/// as serial; `jobs <= 1`, singletons and pool-build failures
+/// take the exact serial loop above.
+pub(super) fn decode_abc_ir_with_jobs(
+    bytes: &[u8],
+    jobs: usize,
+) -> Result<(Abc, Vec<IrMethod>), IrError> {
     let abc = decode_abc(bytes).map_err(|e| IrError::File(e.to_string()))?;
+    if jobs > 1
+        && abc.bodies.len() > 1
+        && let Some(pool) = crate::merge::cached_pool(jobs.min(abc.bodies.len()))
+    {
+        let results: Vec<Result<IrMethod, IrError>> = pool.install(|| {
+            use rayon::prelude::*;
+            abc.bodies
+                .par_iter()
+                .map(|b| {
+                    let floor = local_floor(&abc, b.method)?;
+                    decode_method_body(&abc.pool, abc.minor, floor, &to_verify_body(b))
+                })
+                .collect()
+        });
+        let mut out = Vec::with_capacity(results.len());
+        for result in results {
+            out.push(result?);
+        }
+        return Ok((abc, out));
+    }
     let mut out = Vec::with_capacity(abc.bodies.len());
     for b in &abc.bodies {
         let floor = local_floor(&abc, b.method)?;
@@ -215,11 +250,27 @@ pub fn optimize_abc_with_root_set(
     selection: PassSelection,
     roots: &TreeShakeRoots,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    let (out, mut stats) = optimize_abc_inner(bytes, selection, roots)?;
+    optimize_abc_with_root_set_jobs(bytes, selection, roots, 1)
+}
+
+/// [`optimize_abc_with_root_set`] with a worker cap for the
+/// per-body decode (slice 18), pipeline (slice 17) and
+/// pool-cleanup per-body internals (slice 19): `jobs <= 1` is
+/// the exact serial path; `jobs > 1` precomputes bodies
+/// concurrently and collects/errors in body order. The
+/// structured decode, tree-shaking reachability, pool-cleanup
+/// analysis and whole-file verify stay serial.
+pub fn optimize_abc_with_root_set_jobs(
+    bytes: &[u8],
+    selection: PassSelection,
+    roots: &TreeShakeRoots,
+    jobs: usize,
+) -> Result<(Vec<u8>, OptimizeStats), IrError> {
+    let (out, mut stats) = optimize_abc_inner(bytes, selection, roots, jobs)?;
     if !selection.contains(OptimizePass::PoolCleanup) {
         return Ok((out, stats));
     }
-    match super::pool_apply::cleanup_output(&out) {
+    match super::pool_apply::cleanup_output_with_jobs(&out, jobs) {
         super::pool_apply::PoolCleanupOutcome::Unchanged => {
             stats.ran_passes = stats.ran_passes.with(OptimizePass::PoolCleanup);
             Ok((out, stats))
@@ -243,10 +294,11 @@ fn optimize_abc_inner(
     bytes: &[u8],
     selection: PassSelection,
     roots: &TreeShakeRoots,
+    jobs: usize,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    let (abc0, irs0) = decode_abc_ir(bytes)?;
+    let (abc0, irs0) = decode_abc_ir_with_jobs(bytes, jobs)?;
     if !selection.contains(OptimizePass::TreeShaking) {
-        let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+        let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
         stats.tree_shaking_roots = TreeShakeRoots::NotSelected;
         return Ok((out, stats));
     }
@@ -255,7 +307,7 @@ fn optimize_abc_inner(
         other => other.clone(),
     };
     if let TreeShakeRoots::NotClosed(reason) = effective {
-        let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+        let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
         stats.tree_shaking_roots = TreeShakeRoots::NotClosed(reason);
         stats.record_skip(super::OptimizeSkip::PassSkipped {
             pass: PASS_TREE_SHAKING,
@@ -267,9 +319,9 @@ fn optimize_abc_inner(
         TreeShakeRoots::Closed(names) => Some(names),
         _ => None,
     };
-    match super::reach::analyze(&abc0, &irs0, analyze_roots) {
+    match super::reach::analyze_with_jobs(&abc0, &irs0, analyze_roots, jobs) {
         ShakeDecision::Skip(reason) => {
-            let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
             stats.tree_shaking_roots = effective;
             stats.record_skip(super::OptimizeSkip::PassSkipped {
                 pass: PASS_TREE_SHAKING,
@@ -278,7 +330,7 @@ fn optimize_abc_inner(
             Ok((out, stats))
         }
         ShakeDecision::Plan(plan) if plan.remove_classes.is_empty() => {
-            let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
             stats.tree_shaking_roots = effective;
             stats.ran_passes = stats.ran_passes.with(OptimizePass::TreeShaking);
             Ok((out, stats))
@@ -289,7 +341,7 @@ fn optimize_abc_inner(
                 .and_then(|applied| {
                     let (classes_removed, methods_removed) =
                         (applied.classes_removed, applied.methods_removed);
-                    run_pipeline(applied.abc, &applied.irs, selection)
+                    super::pipeline::run_pipeline(applied.abc, &applied.irs, selection, jobs)
                         .ok()
                         .filter(|(out, _)| crate::verify::verify_abc(out).is_ok_and(|r| r.is_ok()))
                         .map(|(out, mut stats)| {
@@ -303,7 +355,7 @@ fn optimize_abc_inner(
             if let Some(pair) = shaken {
                 return Ok(pair);
             }
-            let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            let (out, mut stats) = super::pipeline::run_pipeline(abc0, &irs0, selection, jobs)?;
             stats.tree_shaking_roots = effective;
             stats.record_skip(super::OptimizeSkip::PassSkipped {
                 pass: PASS_TREE_SHAKING,
@@ -312,86 +364,4 @@ fn optimize_abc_inner(
             Ok((out, stats))
         }
     }
-}
-
-/// Per-body stage 3 pipeline over an already-decoded model (the
-/// stage 1–4 behavior, unchanged): passes per body with
-/// all-or-nothing emit+verify fallback, then canonical encode.
-fn run_pipeline(
-    mut abc: Abc,
-    irs: &[IrMethod],
-    selection: PassSelection,
-) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    let mut stats = OptimizeStats {
-        bodies: u32::try_from(irs.len()).unwrap_or(u32::MAX),
-        ..OptimizeStats::default()
-    };
-    let mut emitteds: Vec<MethodBody> = Vec::with_capacity(irs.len());
-    {
-        let pool: &ConstantPool = &abc.pool;
-        for (i, ir) in irs.iter().enumerate() {
-            let mut emitted: Option<MethodBody> = None;
-            match optimize_method_with(pool, ir, selection) {
-                Ok((candidate, mstats)) if mstats.any_change() => {
-                    stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
-                    for skip in &mstats.skips {
-                        stats.record_skip(super::OptimizeSkip::PassSkipped {
-                            pass: skip.pass,
-                            reason: skip.reason,
-                        });
-                    }
-                    match emit_verified(pool, &abc, &candidate, i) {
-                        Ok(e) => {
-                            stats.transformed_bodies = stats.transformed_bodies.saturating_add(1);
-                            stats.nops_removed =
-                                stats.nops_removed.saturating_add(mstats.nops_removed);
-                            stats.jumps_threaded =
-                                stats.jumps_threaded.saturating_add(mstats.jumps_threaded);
-                            stats.jumps_removed =
-                                stats.jumps_removed.saturating_add(mstats.jumps_removed);
-                            stats.dead_removed =
-                                stats.dead_removed.saturating_add(mstats.dead_removed);
-                            emitted = Some(e);
-                        }
-                        Err(error) => {
-                            stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
-                            stats.record_skip(super::OptimizeSkip::CandidateRejected {
-                                body: i,
-                                reason: error.to_string(),
-                            });
-                        }
-                    }
-                }
-                Ok((_, mstats)) => {
-                    stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
-                    for skip in &mstats.skips {
-                        stats.record_skip(super::OptimizeSkip::PassSkipped {
-                            pass: skip.pass,
-                            reason: skip.reason,
-                        });
-                    }
-                    if mstats.passes_skipped > 0 {
-                        stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
-                    }
-                }
-                Err(error) => {
-                    stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
-                    stats.record_skip(super::OptimizeSkip::CandidateRejected {
-                        body: i,
-                        reason: error.to_string(),
-                    });
-                }
-            }
-            let emitted = match emitted {
-                Some(e) => e,
-                None => emit_verified(pool, &abc, ir, i)?,
-            };
-            emitteds.push(emitted);
-        }
-    }
-    for (i, emitted) in emitteds.into_iter().enumerate() {
-        apply_emitted(&mut abc, i, emitted)?;
-    }
-    let out = encode_abc(&abc).map_err(|e| IrError::File(e.to_string()))?;
-    Ok((out, stats))
 }
