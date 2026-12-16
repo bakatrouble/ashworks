@@ -17,6 +17,7 @@ use super::xfl::{
     frame_with, instance_element, layer_with, rect_interior, shape_element, symbol_with,
     timeline_with,
 };
+use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
 use flex_xfl::Matrix2d;
 
 fn ball_symbol() -> flex_xfl::SymbolItem {
@@ -235,4 +236,111 @@ fn malformed_rotation_specs_gate() {
             "rotate={rotate:?} times={times:?} must gate"
         );
     }
+}
+
+fn looped_parent(
+    start: flex_xfl::TimelineElement,
+    end: flex_xfl::TimelineElement,
+    tween: &str,
+    frame_attrs: &[(&str, &str)],
+) -> flex_xfl::SymbolItem {
+    let mut start_frame = frame_with(vec![start], 0, Some(tween));
+    start_frame.duration = 2;
+    for (k, v) in frame_attrs {
+        start_frame
+            .raw_attrs
+            .insert((*k).to_string(), (*v).to_string());
+    }
+    let end_frame = frame_with(vec![end], 2, None);
+    symbol_with(
+        "Mover",
+        timeline_with(vec![layer_with(
+            "Move",
+            flex_xfl::LayerType::Normal,
+            vec![start_frame, end_frame],
+        )]),
+    )
+}
+
+fn looped_inst(matrix: Matrix2d) -> flex_xfl::TimelineElement {
+    let mut inst = instance_element("GSym", matrix);
+    inst.raw_attrs
+        .insert("loop".to_string(), "loop".to_string());
+    inst.raw_attrs
+        .insert("firstFrame".to_string(), "1".to_string());
+    inst
+}
+
+#[test]
+fn classic_looped_pair_honors_directed_rotation() {
+    // Classic looped pair + clockwise spec: the interior
+    // clone interpolates directed (170 -> 190 through
+    // 180, mid a=-1), not Auto shortest (through 0, a=+1);
+    // variant chars cycle 1,0,1 alongside.
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let parent = looped_parent(
+        looped_inst(rot(170.0)),
+        looped_inst(rot(-170.0)),
+        "classic",
+        &[("motionTweenRotate", "clockwise")],
+    );
+    let symbols = vec![graphic, parent];
+    let matrices = frame_matrices(&symbols);
+    assert_eq!(matrices.len(), 3, "{matrices:?}");
+    assert!(
+        close(matrices[1].a.to_f32(), -1.0),
+        "mid a={:?}",
+        matrices[1].a
+    );
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let sprite_id = lowerer
+        .symbol_sprite(&symbols[1])
+        .expect("classic looped mover lowers");
+    let sequence = placed_characters_per_frame(&lowerer, sprite_id);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[0]);
+}
+
+#[test]
+fn classic_looped_pair_scale_false_gates() {
+    // motionTweenScale=false + scale change gates a
+    // classic looped pair exactly as in shape spans
+    // (validate_pair identity via the looped branch).
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let scaled = |a: f64| {
+        looped_inst(Matrix2d {
+            a,
+            ..Matrix2d::default()
+        })
+    };
+    let parent = looped_parent(
+        scaled(1.0),
+        scaled(2.0),
+        "classic",
+        &[("motionTweenScale", "false")],
+    );
+    let symbols = vec![graphic, parent];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
+}
+
+#[test]
+fn classic_hinted_looped_pair_gates() {
+    // Hints are the shape-morph route (shape leaves
+    // only): a hinted classic looped pair gates there.
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let mut parent = looped_parent(
+        looped_inst(Matrix2d::default()),
+        looped_inst(Matrix2d {
+            tx: 90.0,
+            ..Matrix2d::default()
+        }),
+        "classic",
+        &[],
+    );
+    parent.timeline.as_mut().unwrap().layers[0].frames[0].has_morph_hints = true;
+    let symbols = vec![graphic, parent];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }

@@ -347,3 +347,49 @@ fn graphic_loop_shape_span_differing_specs_bake_per_frame() {
     }
     assert_eq!(txs, vec![0, 600, 1200, 1800], "tx per frame");
 }
+
+#[test]
+fn graphic_loop_classic_span_differing_specs_bake() {
+    // Classic-span looped self-pair (differing specs):
+    // interior frames carry the start spec via the clone
+    // (loop+firstFrame=1: 1,2,0), end keyframe its own
+    // play-once spec at elapsed=duration (-> frame 2).
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00", "#0000FF"]);
+    let inst = |tx: f64, mode: &str, first: &str| {
+        let mut inst = instance_element(
+            "GSym",
+            Matrix2d {
+                tx,
+                ..Matrix2d::default()
+            },
+        );
+        inst.raw_attrs.insert("loop".to_string(), mode.to_string());
+        inst.raw_attrs
+            .insert("firstFrame".to_string(), first.to_string());
+        inst
+    };
+    let mut start_frame = frame_with(vec![inst(0.0, "loop", "1")], 0, Some("classic"));
+    start_frame.duration = 3;
+    let end_frame = frame_with(vec![inst(90.0, "play once", "0")], 3, None);
+    let parent = symbol_with(
+        "Parent",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![start_frame, end_frame],
+        )]),
+    );
+    let symbols = vec![graphic, parent];
+    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(leaked);
+    let parent_id = lowerer
+        .symbol_sprite(&leaked[1])
+        .expect("classic looped pair bakes");
+    let sequence = placed_characters_per_frame(&lowerer, parent_id);
+    assert_eq!(sequence.len(), 4, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_ne!(sequence[1], sequence[2]);
+    assert_ne!(sequence[0], sequence[2]);
+    assert_eq!(sequence[3], sequence[1], "end frame uses end spec");
+    assert_ne!(sequence[3], sequence[0]);
+}

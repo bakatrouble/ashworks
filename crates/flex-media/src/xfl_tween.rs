@@ -230,7 +230,7 @@ pub(crate) fn validate_pair(
     Some(())
 }
 
-/// Shape-span looped self-pair: both ends are the same
+/// Shape/classic-span looped self-pair: both ends are the same
 /// symbol instance (`validate_pair` identity: library ref,
 /// name, filters, blend/cache, matrix gates) with bakeable
 /// graphic-loop specs at both ends (specs may differ).
@@ -283,10 +283,19 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
         if morph && frame.has_morph_hints {
             crate::xfl_hints::validate_hinted_pair(start, end_element, &frame.morph_hints)?;
         } else if morph
-            && frame.tween_type.as_deref() == Some("shape")
+            && matches!(frame.tween_type.as_deref(), Some("shape" | "classic"))
             && looped_self_pair(start, end_element, scale_attr, spec)
         {
             // Looped self-pair: admitted via the clone path.
+        } else if morph
+            && matches!(frame.tween_type.as_deref(), Some("shape" | "classic"))
+            && start.kind == ElementKind::SymbolInstance
+            && end_element.kind == ElementKind::SymbolInstance
+        {
+            // Top-level instance pair not admitted above
+            // (plain/gated spec or scale-gated): decisive
+            // gate, never the morph arm's scale-free path.
+            return None;
         } else if morph && crate::xfl_morph::validate_morph_pair(start, end_element).is_none() {
             // Differing structures without hints: automatic pairing
             // under the retained invertible-matrix/style gates.
