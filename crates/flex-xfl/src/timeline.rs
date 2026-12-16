@@ -77,6 +77,7 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
     let kind_name = local(node);
     let kind = element_kind(kind_name);
     let is_shape = kind == ElementKind::Shape;
+    let is_primitive = kind == ElementKind::Primitive;
     let is_group = kind == ElementKind::Group;
     let is_text = kind == ElementKind::Text;
     let text_content = (kind == ElementKind::Text).then(|| {
@@ -119,7 +120,13 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
             .collect(),
         text_content,
         text: is_text.then(|| parse_text(node, kind_name == "DOMDynamicText")),
-        shape: is_shape.then(|| Box::new(crate::interior::parse_interior(node))),
+        shape: if is_shape {
+            Some(Box::new(crate::interior::parse_interior(node)))
+        } else if is_primitive {
+            crate::primitive::synthesize(node, kind_name, parse_matrix(node))
+        } else {
+            None
+        },
         filters: parse_filters(node),
         members: if is_group {
             child(node, "members").map_or_else(

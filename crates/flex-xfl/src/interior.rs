@@ -57,7 +57,7 @@ fn gradient_entries(node: Node) -> Vec<GradientEntry> {
 }
 
 /// Paint element (`SolidColor` / gradients / other) → typed kind.
-fn parse_paint(node: Node) -> FillKind {
+pub(crate) fn parse_paint(node: Node) -> FillKind {
     match local(node) {
         "SolidColor" => FillKind::Solid {
             color: attr(node, "color").map(str::to_string),
@@ -80,7 +80,7 @@ fn parse_paint(node: Node) -> FillKind {
     }
 }
 
-fn first_element_child<'a>(node: Node<'a, '_>) -> Option<Node<'a, 'a>> {
+pub(crate) fn first_element_child<'a>(node: Node<'a, '_>) -> Option<Node<'a, 'a>> {
     node.children().find(Node::is_element)
 }
 
@@ -160,6 +160,24 @@ fn parse_edge(node: Node) -> ShapeEdge {
     }
 }
 
+/// (weight, paint) for one stroke element node: solid and
+/// gradient strokes carry their paint under `<fill>`; other
+/// stroke kinds stay unmodeled (lowering gates them).
+pub(crate) fn stroke_parts(stroke_node: Option<Node>) -> (Option<f64>, FillKind) {
+    let paint = stroke_node.and_then(|s| {
+        if local(s) == "SolidStroke" || local(s).contains("GradientStroke") {
+            child(s, "fill").and_then(first_element_child)
+        } else {
+            None
+        }
+    });
+    let weight = stroke_node.and_then(|s| parse_f64(attr(s, "weight")));
+    (
+        weight,
+        paint.map_or(FillKind::Unknown(String::new()), parse_paint),
+    )
+}
+
 /// Parse one `DOMShape` node's typed interior.
 pub(crate) fn parse_interior(node: Node) -> ShapeInterior {
     let fills = child(node, "fills").map_or_default(|fills| {
@@ -180,17 +198,11 @@ pub(crate) fn parse_interior(node: Node) -> ShapeInterior {
             .enumerate()
             .map(|(i, entry)| {
                 let stroke_node = first_element_child(*entry);
-                let paint = stroke_node.and_then(|s| {
-                    if local(s) == "SolidStroke" || local(s).contains("GradientStroke") {
-                        child(s, "fill").and_then(first_element_child)
-                    } else {
-                        None
-                    }
-                });
+                let (weight, paint) = stroke_parts(stroke_node);
                 StrokeStyleEntry {
                     index: parse_index(*entry, u16::try_from(i + 1).unwrap_or(u16::MAX)),
-                    weight: stroke_node.and_then(|s| parse_f64(attr(s, "weight"))),
-                    paint: paint.map_or(FillKind::Unknown(String::new()), parse_paint),
+                    weight,
+                    paint,
                     stroke_raw_attrs: stroke_node.map_or_default(raw_attrs),
                     raw_attrs: raw_attrs(*entry),
                 }

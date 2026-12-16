@@ -190,7 +190,13 @@ fn fit_quad(p0: Pt, p1: Pt, p2: Pt, p3: Pt, depth: u32, out: &mut Vec<EdgeSegmen
 }
 
 /// Convert one cubic Bezier to quadratic CurveTo segments.
-fn cubic_to_quads(p0: Pt, p1: Pt, p2: Pt, p3: Pt, out: &mut Vec<EdgeSegment>) -> Option<()> {
+pub(crate) fn cubic_to_quads(
+    p0: Pt,
+    p1: Pt,
+    p2: Pt,
+    p3: Pt,
+    out: &mut Vec<EdgeSegment>,
+) -> Option<()> {
     if [p0, p1, p2, p3]
         .iter()
         .any(|p| !p.0.is_finite() || !p.1.is_finite())
