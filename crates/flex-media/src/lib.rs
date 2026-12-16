@@ -34,6 +34,7 @@ pub mod xfl_sprite;
 pub(crate) mod xfl_static_text;
 pub(crate) mod xfl_stream;
 pub mod xfl_text;
+pub(crate) mod xfl_tween;
 pub mod zlib;
 
 pub use embed_check::{

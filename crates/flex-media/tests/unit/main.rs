@@ -64,5 +64,6 @@ mod xfl_static_text;
 mod xfl_text;
 mod xfl_timeline;
 mod xfl_timeline_pkg;
+mod xfl_tween;
 
 mod svg_text_font;
