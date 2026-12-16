@@ -244,7 +244,7 @@ impl Codegen<'_> {
                         &|q| self.component_info_for(q),
                     ) =>
                 {
-                    routed.insert(fc.node as *const Node);
+                    routed.insert(std::ptr::from_ref::<Node>(fc.node));
                     self.build_declaration(fc.node, &fc.chain)?;
                 }
                 _ => {}
@@ -254,7 +254,7 @@ impl Codegen<'_> {
         let attrs = attributes.to_vec();
         let owned: Vec<Node> = children
             .iter()
-            .filter(|child| !routed.contains(&(*child as *const Node)))
+            .filter(|child| !routed.contains(&std::ptr::from_ref::<Node>(*child)))
             .cloned()
             .collect();
         self.descriptor_lines = self.descriptor_declaration(&class, &attrs, &owned, root_line)?;

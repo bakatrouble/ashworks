@@ -321,9 +321,7 @@ pub(crate) fn chain_typing_error(
             Segment::Prop(name) => {
                 if let Some(prop) = info.properties.get(name) {
                     current = prop.type_name.clone().map(|t| t.replace(':', "."));
-                } else if info.methods.contains(name) {
-                    return None;
-                } else if owner_is_dynamic(&owner, tables) {
+                } else if info.methods.contains(name) || owner_is_dynamic(&owner, tables) {
                     return None;
                 } else {
                     return Some(format!(
