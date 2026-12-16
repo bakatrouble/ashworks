@@ -18,8 +18,10 @@ pub mod adapters;
 mod api;
 mod cache;
 mod cache_codec;
+mod cache_external;
 mod cache_hash;
 mod cache_mxml_codec;
+mod cache_ops;
 mod cache_parse;
 mod cache_parse_codec;
 mod cache_payload;
@@ -49,6 +51,7 @@ pub use api::{
     PreLink, RecordingBenchmark, Stage, SubCompiler, mime,
 };
 pub use cache::{Freshness, IncrementalCache};
+pub use cache_ops::{CacheDirSize, CachePrunePolicy, PruneReport};
 pub use cache_store::{CacheStats, PersistentCache};
 pub use codegen::PreLinkConfig;
 pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
