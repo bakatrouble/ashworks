@@ -140,6 +140,59 @@ fn bevel(data: &flex_xfl::BevelData) -> Option<swf::Filter> {
     })))
 }
 
+/// Shared gradient-filter lowering (one SWF record shape
+/// for gradient bevel and gradient glow): bevel paired
+/// defaults (blur 5, angle 45, distance 5, strength 1,
+/// quality 1 as 4-bit passes, type absent = inner).
+/// Entry count must fit the writer's u8 count (1..=255);
+/// malformed entry colors and unknown types gate.
+fn gradient_filter(data: &flex_xfl::GradientFilterData, glow: bool) -> Option<swf::Filter> {
+    if data.entries.is_empty() || data.entries.len() > 255 {
+        return None;
+    }
+    let mut colors = Vec::with_capacity(data.entries.len());
+    for stop in &data.entries {
+        let color = bevel_color(stop.color.as_deref(), stop.alpha, (0, 0, 0))?;
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "ratio clamped to 0..=255 before casting"
+        )]
+        let ratio = (stop.ratio.unwrap_or(0.0) * 255.0)
+            .round()
+            .clamp(0.0, 255.0) as u8;
+        colors.push(swf::GradientRecord { ratio, color });
+    }
+    let passes = filter_passes(data.quality, 1.0, 15.0)?;
+    let mut flags = swf::GradientFilterFlags::from_passes(passes);
+    flags.set(swf::GradientFilterFlags::COMPOSITE_SOURCE, true);
+    flags.set(swf::GradientFilterFlags::KNOCKOUT, data.knockout);
+    match data.bevel_type.as_deref() {
+        None | Some("inner") => {
+            flags.set(swf::GradientFilterFlags::INNER_SHADOW, true);
+        }
+        Some("outer") => {}
+        Some("full") => {
+            flags.set(swf::GradientFilterFlags::ON_TOP, true);
+        }
+        Some(_) => return None,
+    }
+    let record = Box::new(swf::GradientFilter {
+        colors,
+        blur_x: swf::Fixed16::from_f64(data.blur_x.unwrap_or(5.0)),
+        blur_y: swf::Fixed16::from_f64(data.blur_y.unwrap_or(5.0)),
+        angle: swf::Fixed16::from_f64(data.angle.unwrap_or(45.0).to_radians()),
+        distance: swf::Fixed16::from_f64(data.distance.unwrap_or(5.0)),
+        strength: swf::Fixed8::from_f64(data.strength.unwrap_or(1.0)),
+        flags,
+    });
+    Some(if glow {
+        swf::Filter::GradientGlowFilter(record)
+    } else {
+        swf::Filter::GradientBevelFilter(record)
+    })
+}
+
 /// Convert an element's parsed `<filters>` to SWF filters.
 /// `None` gates (unknown filter kind); an empty vec means the
 /// element carries no filters. Drop-shadow defaults are the
@@ -156,6 +209,8 @@ pub(crate) fn element_filters(element: &flex_xfl::TimelineElement) -> Option<Vec
             flex_xfl::FilterKind::Glow(data) => glow(data),
             flex_xfl::FilterKind::Blur(data) => blur(data),
             flex_xfl::FilterKind::Bevel(data) => bevel(data),
+            flex_xfl::FilterKind::GradientBevel(data) => gradient_filter(data, false),
+            flex_xfl::FilterKind::GradientGlow(data) => gradient_filter(data, true),
             flex_xfl::FilterKind::Unknown(_) => return None,
         }?;
         out.push(filter);
