@@ -21,6 +21,17 @@ struct AccessCtx {
     enclosing: Option<String>,
     /// Normalized QNames of the enclosing class and its ancestors.
     chain: HashSet<String>,
+    /// A protected trait is applicable only when the receiver's
+    /// static type is the enclosing class or a subclass of it, or
+    /// the access is explicitly `super`/`this`. The reference opens
+    /// only the enclosing class's protected namespace at a member
+    /// access (`FlowAnalyzer.java:4680-4692`); `super` additionally
+    /// rewrites the reference's namespace to the base's
+    /// (`FlowAnalyzer.java:6451-6468`, called at `:705-707`), and
+    /// `hasName` walks a receiver's prototypes with that namespace
+    /// (`ObjectValue.java:338-339,438-444`). A receiver typed as a
+    /// supertype cannot see the subclass namespace.
+    protected_receiver_ok: bool,
 }
 
 /// Trait evidence for one member name over a class chain.
@@ -60,6 +71,11 @@ pub(crate) struct TraitLookup {
     /// Qualified name of the class whose link contributed the
     /// first protected matching trait (the subclass gate).
     pub(crate) protected_defining_qname: Option<String>,
+    /// A protected trait at this staticness was skipped solely
+    /// because the receiver is typed as a supertype of the
+    /// enclosing class (the slot-null branch must report
+    /// inaccessible, not possibly-undefined).
+    pub(crate) protected_receiver_mismatch: bool,
     /// Qualified name of the receiver's own class (first link),
     /// for the possibly-undefined message's static type.
     pub(crate) receiver_qname: Option<String>,
@@ -135,6 +151,14 @@ fn record_detail(
             lookup.protected_defining_qname = Some(link.qname.clone());
         }
     }
+    if !access.protected_receiver_ok
+        && detail
+            .namespaces
+            .iter()
+            .any(|ns| matches!(ns.kind, NsKind::Protected | NsKind::StaticProtected))
+    {
+        lookup.protected_receiver_mismatch = true;
+    }
 }
 
 /// Normalized QName comparison (`helpers:Holder` ≡ `helpers.Holder`).
@@ -156,6 +180,11 @@ impl Resolver {
             pkg: pkg.to_string(),
             enclosing: None,
             chain: HashSet::new(),
+            // Filled by `lookup_traits` once the receiver's own
+            // class link is known (class-form receivers are always
+            // allowed — static protected members are visible through
+            // the defining class object, reference-probed).
+            protected_receiver_ok: true,
         };
         let mut current = self.enclosing_class(scope);
         let mut link = current
@@ -184,8 +213,8 @@ impl Resolver {
 /// Namespace accessibility for a trait: public and own-package
 /// internal traits apply; private traits apply only inside their
 /// defining class; protected traits apply from the defining class
-/// and its subclasses (enclosing-class gate, conservative for
-/// receiver typing as in `enclosing_is_subclass_of`).
+/// and its subclasses *and* only through a receiver typed as the
+/// enclosing class or one of its subclasses (or `super`/`this`).
 fn trait_accessible(detail: &MemberDetail, defining_qname: &str, access: &AccessCtx) -> bool {
     let applies = |ns: &NamespaceView| -> bool {
         match ns.kind {
@@ -197,7 +226,7 @@ fn trait_accessible(detail: &MemberDetail, defining_qname: &str, access: &Access
             }
             NsKind::Protected | NsKind::StaticProtected => {
                 let owner = ns_uri_or(ns, defining_qname);
-                ns.uri.is_empty() || access.chain.contains(&owner)
+                (ns.uri.is_empty() || access.chain.contains(&owner)) && access.protected_receiver_ok
             }
         }
     };
@@ -220,6 +249,14 @@ impl Resolver {
     /// for base links: a setter may live in an unseen ancestor
     /// (split accessors), so an unresolved base keeps the caller
     /// silent instead of diagnosing read-only.
+    /// `base_receiver` marks an explicit `super` access, whose
+    /// protected namespace is rewritten to the base class's
+    /// (`FlowAnalyzer.java:705-707,6451-6468`) regardless of the
+    /// receiver's displayed static type.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "lookup inputs are the shared store/load/call context; bundling would hide the receiver-staticness axes"
+    )]
     pub(crate) fn lookup_traits(
         &self,
         ty: &str,
@@ -228,9 +265,10 @@ impl Resolver {
         scope: ScopeId,
         file: usize,
         classes: Option<&dyn ClassCatalog>,
+        base_receiver: bool,
     ) -> TraitLookup {
         let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
-        let access = self.access_context(scope, &pkg, file, classes);
+        let mut access = self.access_context(scope, &pkg, file, classes);
         let mut lookup = TraitLookup {
             details: Vec::new(),
             defining: None,
@@ -241,6 +279,7 @@ impl Resolver {
             seen_internal_matching: false,
             seen_protected_matching: false,
             protected_defining_qname: None,
+            protected_receiver_mismatch: false,
             receiver_qname: None,
             first_partial: false,
         };
@@ -250,6 +289,17 @@ impl Resolver {
         };
         lookup.receiver_qname = Some(first.qname.clone());
         lookup.first_partial = first.partial;
+        // Class-form slot lookup reads the named class's own
+        // statics; static protected members of a base class remain
+        // visible there (`Holder.SP` from a subclass compiles), so
+        // the receiver-type gate is instance-only.
+        if !is_static {
+            let receiver = norm_qname(&first.qname);
+            access.protected_receiver_ok = base_receiver
+                || access.enclosing.as_deref().is_none_or(|enclosing| {
+                    self.receiver_in_enclosing_subtree(&receiver, scope, file, classes, enclosing)
+                });
+        }
         // A dynamic receiver class resolves slots dynamically
         // (`ObjectValue.isDynamic`): its own traits still type
         // intermediate chain segments, but completeness stays

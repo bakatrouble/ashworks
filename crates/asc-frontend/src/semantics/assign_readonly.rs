@@ -69,9 +69,10 @@
 use super::assign_const::trait_const_store;
 use super::assign_lookup::{TraitLookup, getter_only_shape};
 use super::core::{Receiver, Resolver, Use, type_head};
-use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
+use super::receiver::base_receiver;
+use super::symbols::{Diagnostic, ScopeId, ScopeKind, Severity};
 use crate::diag::AscCode;
-use crate::type_lattice::{is_any, short_name};
+use crate::type_lattice::short_name;
 use crate::typed::{ClassCatalog, MemberDetail};
 
 /// Receiver types whose member slots the reference resolves
@@ -136,7 +137,15 @@ impl Resolver {
         if !is_static && is_dynamic_type(&ty) {
             return;
         }
-        let lookup = self.lookup_traits(&ty, &use_.path, is_static, use_.scope, use_.file, classes);
+        let lookup = self.lookup_traits(
+            &ty,
+            &use_.path,
+            is_static,
+            use_.scope,
+            use_.file,
+            classes,
+            base_receiver(receiver),
+        );
         // Const slots report before the read-only branch
         // (`ConstantEvaluator.java:969-971` ahead of `:973-1004`):
         // the SET slot lookup finds the const slot itself.
@@ -150,7 +159,7 @@ impl Resolver {
             // `Function` class traits (`Function.length` /
             // `String.length` const slots, reference-probed).
             let fallback = self.lookup_traits(
-                "Function", &use_.path, false, use_.scope, use_.file, classes,
+                "Function", &use_.path, false, use_.scope, use_.file, classes, false,
             );
             if fallback.complete && trait_const_store(&fallback.details) {
                 self.push_const_assign(use_);
@@ -171,12 +180,13 @@ impl Resolver {
         {
             let display = receiver_display(is_static, &lookup, &ty);
             let protected_inaccessible = lookup.seen_protected_matching
-                && lookup
-                    .protected_defining_qname
-                    .as_deref()
-                    .is_some_and(|defining| {
-                        !self.enclosing_is_subclass_of(use_, defining, classes)
-                    });
+                && (lookup.protected_receiver_mismatch
+                    || lookup
+                        .protected_defining_qname
+                        .as_deref()
+                        .is_some_and(|defining| {
+                            !self.enclosing_is_subclass_of(use_, defining, classes)
+                        }));
             if lookup.seen_private_matching
                 || lookup.seen_internal_matching
                 || protected_inaccessible
@@ -202,7 +212,7 @@ impl Resolver {
         classes: Option<&dyn ClassCatalog>,
     ) -> Option<String> {
         let lookup = self.lookup_traits(
-            class_name, &use_.path, false, use_.scope, use_.file, classes,
+            class_name, &use_.path, false, use_.scope, use_.file, classes, false,
         );
         if lookup.complete && trait_getter_only(&lookup.details) {
             Some(
@@ -271,117 +281,6 @@ impl Resolver {
             match self.scopes[scope.0].parent {
                 Some(parent) => scope = parent,
                 None => return false,
-            }
-        }
-    }
-
-    /// Static type of a receiver value: `(type head, is_static)`
-    /// where `is_static` marks a class reference (`Helper.sro`),
-    /// so the final trait lookup reads the static trait list.
-    /// `None` for dynamic or unknowable receivers (untyped,
-    /// `Object`/`XML`-typed, broken imports, nested-closure
-    /// `this` — the reference resolves those through the scope
-    /// set, `ConstantEvaluator.java:1035-1060`).
-    pub(crate) fn receiver_base_type(
-        &self,
-        receiver: &Receiver,
-        use_: &Use,
-        classes: Option<&dyn ClassCatalog>,
-    ) -> Option<(String, bool)> {
-        match receiver {
-            Receiver::This { scope, class_name } => {
-                if self.fn_depth(*scope) != 1 {
-                    return None;
-                }
-                let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
-                let info = self
-                    .packages
-                    .get(&pkg)
-                    .and_then(|symbols| symbols.classes.get(class_name))
-                    .filter(|info| info.file == use_.file)?;
-                if info.is_dynamic {
-                    return None;
-                }
-                Some((class_name.clone(), false))
-            }
-            // `new C()` and cast receivers: instance traits.
-            Receiver::Class(name) | Receiver::Cast(name) => Some((name.clone(), false)),
-            Receiver::StaticClass(name) => Some((name.clone(), true)),
-            Receiver::Super { scope, class_name } => {
-                if self.fn_depth(*scope) != 1 {
-                    return None;
-                }
-                let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
-                let info = self
-                    .packages
-                    .get(&pkg)
-                    .and_then(|symbols| symbols.classes.get(class_name))
-                    .filter(|info| info.file == use_.file)?;
-                if info.is_dynamic {
-                    return None;
-                }
-                let base = info.base.clone()?;
-                let head = type_head(&base).to_string();
-                if is_any(&head) || head == "void" || is_dynamic_type(&head) {
-                    None
-                } else {
-                    Some((head, false))
-                }
-            }
-            Receiver::Local { scope, name } => {
-                // Explicit-import class heads (`Helper.sro = …`):
-                // `local_receiver_link` gates imports on a catalog
-                // it does not receive here, so resolve the class
-                // name directly — the trait lookup below stays
-                // silent when no such class/trait is known.
-                if let Some((_, BindingKind::Import { path, .. })) =
-                    self.binding_scope_of(*scope, name)
-                {
-                    return Some((short_name(&path).to_string(), true));
-                }
-                // Declared type only — never the flow-narrowed type
-                // (`static_type_of`): an untyped local is `*` to the
-                // slot lookup even when its initializer's type is
-                // inferable (reference-probed silent above).
-                let (bscope, kind) = self.binding_scope_of(*scope, name)?;
-                match kind {
-                    BindingKind::Class | BindingKind::Interface => Some((name.clone(), true)),
-                    // Playerglobal builtin class heads (`Number.MAX_VALUE`,
-                    // `String.length`): the catalog is the only witness
-                    // that the builtin name is a class at all.
-                    BindingKind::Builtin => {
-                        let pkg = self.scopes[scope.0].package.clone();
-                        classes?.resolve_class(pkg.as_deref(), name)?;
-                        Some((name.clone(), true))
-                    }
-                    BindingKind::Var | BindingKind::Const | BindingKind::Param => {
-                        let ty = self.decl_types.get(&(bscope, name.clone()))?;
-                        let head = type_head(ty).to_string();
-                        if is_any(ty) || ty == "void" || is_dynamic_type(&head) {
-                            None
-                        } else {
-                            Some((head, false))
-                        }
-                    }
-                    _ => None,
-                }
-            }
-            Receiver::Member { scope, base, name } => {
-                let (ty, is_static) = self.receiver_base_type(base, use_, classes)?;
-                if is_dynamic_type(&ty) {
-                    return None;
-                }
-                let lookup = self.lookup_traits(&ty, name, is_static, *scope, use_.file, classes);
-                let value_type = lookup
-                    .details
-                    .iter()
-                    .find_map(|d| d.value_type.clone().filter(|v| !v.is_empty()))?;
-                let head = type_head(&value_type).to_string();
-                if is_any(&head) || value_type == "void" || is_dynamic_type(&head) {
-                    None
-                } else {
-                    Some((head, false))
-                }
             }
         }
     }
