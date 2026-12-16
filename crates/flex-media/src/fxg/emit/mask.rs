@@ -28,8 +28,7 @@ pub(super) fn mask_child(node: &FxgNode) -> Option<&FxgNode> {
 
 /// The mask's effective clip content: the first `MaskingNode`
 /// child (Java `MaskPropertyNode.addChild`: `GroupNode` or a
-/// `PlaceObjectNode` definition instance). `None` when an
-/// instance precedes any `Group`, or no masking child exists.
+/// `PlaceObjectNode` definition instance, `mask()` `:576-580`).
 pub(super) fn effective_mask<'a>(
     mask: &'a FxgNode,
     defs: &HashMap<String, Vec<FxgNode>>,
@@ -37,7 +36,6 @@ pub(super) fn effective_mask<'a>(
     mask.children
         .iter()
         .find(|c| c.name == "Group" || defs.contains_key(c.name.as_str()))
-        .filter(|c| c.name == "Group")
 }
 
 /// Non-clip mask children, forwarded to the masked node as
@@ -55,10 +53,9 @@ pub(super) fn forwarded_children<'a>(
 }
 
 /// Whether the mask can lower as a SWF clip subtree. Gates
-/// alpha/luminosity (advanced-graphics AS3 symbols unmodeled)
-/// and definition-instance masks (no single placement to clip
-/// in the inline-instance lowering); other non-`Group` content
-/// simply forwards (see `forwarded_children`).
+/// alpha/luminosity (advanced-graphics AS3 symbols
+/// unmodeled); other non-masking content simply forwards
+/// (see `forwarded_children`).
 pub(super) fn mask_usable(
     masked: &FxgNode,
     mask: &FxgNode,
@@ -71,18 +68,6 @@ pub(super) fn mask_usable(
         gates.push(FxgGate {
             element: "mask",
             reason: "alpha/luminosity masks need Flex advanced-graphics symbols; mask not emitted",
-        });
-        return false;
-    }
-    if effective_mask(mask, defs).is_none()
-        && mask
-            .children
-            .first()
-            .is_some_and(|c| defs.contains_key(c.name.as_str()))
-    {
-        gates.push(FxgGate {
-            element: "mask",
-            reason: "definition-instance mask clip is not emitted; instance placed unclipped",
         });
         return false;
     }
@@ -111,13 +96,18 @@ pub(super) fn emit_mask_into(
     grid: Option<FxgScalingGrid>,
     clip_count: usize,
 ) -> Result<bool, String> {
-    if group.name != "Group" {
-        return Ok(false);
-    }
     let before = stage.placements.len();
     let prev_in_mask = cx.in_mask;
     cx.in_mask = true;
-    let result = emit_node(group, parent, 1.0, defs, cx, stage, nest, grid, false);
+    let result = if group.name == "Group" {
+        emit_node(group, parent, 1.0, defs, cx, stage, nest, grid, false)
+    } else if let Some(children) = defs.get(group.name.as_str()) {
+        super::instmask::emit_instance_mask_content(
+            group, children, parent, defs, cx, stage, nest, grid,
+        )
+    } else {
+        Ok(())
+    };
     cx.in_mask = prev_in_mask;
     result?;
     if stage.placements.len() == before + 1 {
