@@ -13,7 +13,7 @@ use super::super::embed;
 use super::super::mxml_model;
 use super::super::{dotted, fail};
 use super::MxmlAdapter;
-use super::parse::{absolute_source_path, harvest_root_attrs, parse_all_mxml};
+use super::parse::{absolute_source_path, harvest_root_attrs};
 use crate::{CompilationUnit, CompileError, Source, Stage};
 
 impl MxmlAdapter {
@@ -27,7 +27,7 @@ impl MxmlAdapter {
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
         super::super::mxml_styles::check_mxml_styles(source, &text)?;
-        let doc = parse_all_mxml(source, &text)?;
+        let doc = (*self.parse_memoized(source, &text)?).clone();
         // `MxmlScanner.processingInstruction` warnings ride the unit
         // diagnostics (file-level shape, printed in driver order).
         for data in &doc.pi_warnings {

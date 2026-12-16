@@ -109,7 +109,15 @@ pub(crate) fn run_driver(
         keep_generated,
         &locales,
         &source_path,
+        &manifests,
     );
+    // Slice 3: the directories `generate` probes (package-form
+    // classes, named renderers) join the cache key material.
+    let cache_source_path: Vec<std::path::PathBuf> = source_path
+        .directories
+        .iter()
+        .map(std::path::PathBuf::from)
+        .collect();
 
     let mut pre_link = match libpath {
         Some(libpath) => DependencyPreLink::new(source_path).with_swc(libpath),
@@ -123,6 +131,7 @@ pub(crate) fn run_driver(
         strict,
         incremental_cache_dir: cache_dir,
         incremental_options: cache_options,
+        incremental_source_path: cache_source_path,
         jobs: request.args.effective_jobs(),
         ..CompileConfig::default()
     };

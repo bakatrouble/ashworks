@@ -42,7 +42,8 @@ impl AscAdapter {
         source: &Source,
         unit: &mut CompilationUnit,
     ) -> Result<asc_frontend::ast::Program, crate::CompileError> {
-        let program = crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines)?;
+        let program =
+            crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines, self.memo())?;
         check_class_filename(source, &program)?;
         // QNames + per-use dependencies straight from the real tree (mirrors
         // `resolveInheritance` input: `findInheritance` over parse1 output).
@@ -69,7 +70,9 @@ impl AscAdapter {
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
         // references record no dependency edge in the tail either.
-        let mut dep_program = program.clone();
+        // Memoized parse returns a shared tree (slice 6): the
+        // payload clone is the one deep copy prepare owns.
+        let mut dep_program = (*program).clone();
         if self.omit_trace_statements && !self.debug {
             strip_trace_statements(&mut dep_program);
         }

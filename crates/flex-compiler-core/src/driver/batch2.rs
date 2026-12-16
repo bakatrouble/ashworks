@@ -46,7 +46,17 @@ impl Driver<'_> {
                         break;
                     }
                 }
-                if self.config.jobs > 1 && end - tpos > 1 {
+                // FLEX-4 union restriction: the hook paths below
+                // (two-phase Parse1 tails, batch analyze/parse2)
+                // bypass the per-unit cache gates in `run_stage`,
+                // so with the cache on only the gate-integrated
+                // Generate split may parallelize; everything else
+                // takes the serial step (exact pre-merge inc
+                // semantics under cache).
+                if self.config.jobs > 1
+                    && end - tpos > 1
+                    && (next == Stage::Generate || self.cache.is_none())
+                {
                     let run: Vec<(usize, usize)> = targets[tpos..end]
                         .iter()
                         .map(|&si| (si, unit_setup::unit_idx(units, &sources[si].name)))

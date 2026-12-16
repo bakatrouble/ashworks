@@ -1,8 +1,6 @@
-//! Cache hashing: the stable FNV-1a hasher and the three unit
-//! fingerprints (public signature, pre-`generate` unit state,
-//! symbol table) the persistent cache keys are built from. Split
-//! from `cache_payload` for the layout cap; see `cache_store` for
-//! how the hashes compose into a key.
+//! Cache hashing: the stable FNV-1a hasher and the unit
+//! fingerprints (signature, pre-`generate` state, symbols) the
+//! persistent cache keys are built from; see `cache_store`.
 
 use std::collections::HashSet;
 
@@ -292,13 +290,10 @@ fn components_hash(hash: &mut Hash64, unit: &CompilationUnit) {
 }
 
 /// Fingerprint of everything a `generate` call can observe on the
-/// unit itself before it runs: the driver-filled fields
-/// (`placeholders`, `external_classes`, entry ordinals, file-private
-/// ticket, interface-first-dep), the parse/analyze census, context
-/// attributes, and dependency registrations. Cross-unit inputs enter
-/// through `external_classes` and the symbol table (hashed by the
-/// caller), so a changed dependency signature changes this hash —
-/// dependency-aware invalidation at unit granularity.
+/// unit itself before it runs: driver-filled fields, census,
+/// context attributes, and dependency registrations. Cross-unit
+/// inputs enter through `external_classes` and the symbol table
+/// (hashed by the caller), so a changed signature changes it.
 pub(crate) fn unit_state_hash(unit: &CompilationUnit) -> u64 {
     let mut hash = Hash64::new("flex-unit-state-v1");
     hash.texts(unit.definitions.iter().map(String::as_str));
@@ -335,9 +330,8 @@ pub(crate) fn unit_state_hash(unit: &CompilationUnit) -> u64 {
     hash.texts(unit.resource_bundle_history.iter().map(String::as_str));
     hash.texts(unit.resource_bundles.iter().map(String::as_str));
     hash.texts(unit.mxml_known_defs.iter().map(String::as_str));
-    // Component-view contents (slice 2, Gap 3): a SWC/manifest change
-    // that alters a view without touching source, symbols, or external
-    // classes must still miss the cache.
+    // Component-view contents (slice 2): a view-only SWC/manifest
+    // change must still miss the cache.
     components_hash(&mut hash, unit);
     hash.count(u64::try_from(unit.embeds.len()).unwrap_or(u64::MAX));
     for embed in &unit.embeds {
@@ -346,6 +340,20 @@ pub(crate) fn unit_state_hash(unit: &CompilationUnit) -> u64 {
         for (key, value) in &embed.args {
             hash.text(key);
             hash.text(value);
+        }
+    }
+    // Parse1-captured movie assets (slice 3): FXG bitmap images read
+    // at parse1 (`bitmap_images`) ride the payload, so their bytes
+    // are pre-generate state.
+    hash.count(u64::try_from(unit.assets.len()).unwrap_or(u64::MAX));
+    for asset in &unit.assets {
+        hash.text(&asset.class_name);
+        hash.text(&asset.mime);
+        hash.framed(&asset.bytes);
+        hash.count(u64::try_from(asset.images.len()).unwrap_or(u64::MAX));
+        for image in &asset.images {
+            hash.text(&image.source);
+            hash.framed(&image.bytes);
         }
     }
     census_hash(&mut hash, unit);

@@ -41,10 +41,14 @@ impl AscAdapter {
         // the same multi-error recovery: a direct `generate` call on a
         // broken unit reports every syntax diagnostic, exactly like
         // preprocess/parse1/analyze (`parse_asc_with`).
-        let (mut program, text) = parse_asc_with_expanded(source, Stage::Generate, &self.defines)?;
+        let (rc, text) =
+            parse_asc_with_expanded(source, Stage::Generate, &self.defines, self.memo())?;
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements
         // (reference `NodeFactory.callExpression`).
+        // Memoized parse returns a shared tree (slice 6): clone
+        // once for the owned prologue result (strip mutates).
+        let mut program = (*rc).clone();
         if self.omit_trace_statements && !self.debug {
             strip_trace_statements(&mut program);
         }
@@ -99,6 +103,22 @@ impl AscAdapter {
         source: &Source,
         unit: &mut CompilationUnit,
     ) -> Result<(), CompileError> {
+        // FLEX-4 union: serial generate probes ride the payload
+        // (overwrites analyze records; analyze delta already stored).
+        let session = crate::resolve::ProbeSession::start();
+        let result = self.generate_with_inner(source, unit);
+        let probes = session.finish();
+        if result.is_ok() {
+            unit.parse_probes = probes;
+        }
+        result
+    }
+
+    fn generate_with_inner(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+    ) -> Result<(), CompileError> {
         let (program, text, code) = self.parse_for_generate(source)?;
         unit.record_frame_metadata(&text);
         unit.generated_text = Some(code);
@@ -109,6 +129,21 @@ impl AscAdapter {
     /// Slice-6 record half: prepare deltas + patched program
     /// against the unit snapshot, mutating nothing.
     pub(super) fn prepare_generate(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+    ) -> Result<PreparedGenerate, CompileError> {
+        // FLEX-4 union: record-phase probes via the prepared
+        // entry (worker-thread session, applied at replay).
+        let session = crate::resolve::ProbeSession::start();
+        let result = self.prepare_generate_inner(source, unit);
+        let probes = session.finish();
+        let mut prepared = result?;
+        prepared.probes = probes;
+        Ok(prepared)
+    }
+
+    fn prepare_generate_inner(
         &self,
         source: &Source,
         unit: &CompilationUnit,

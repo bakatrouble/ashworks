@@ -17,7 +17,7 @@ use crate::config::Config;
 pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig {
     let incremental_options = format!(
         "debug={};optimize={};strict={};flexlib={};target_player={};\
-         source_path={:?};keep_as3_metadata={:?};locales={:?}",
+         source_path={:?};keep_as3_metadata={:?};locales={:?};library_path={:?}",
         config.debug,
         config.optimize,
         config.strict,
@@ -26,6 +26,7 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
         args.source_path,
         config.keep_as3_metadata,
         config.locales,
+        config.library_path,
     );
     CompileConfig {
         jobs: args.effective_jobs(),
@@ -34,6 +35,11 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
             .as_deref()
             .map(std::path::PathBuf::from),
         incremental_options,
+        incremental_source_path: args
+            .source_path
+            .iter()
+            .map(std::path::PathBuf::from)
+            .collect(),
         ..CompileConfig::default()
     }
 }

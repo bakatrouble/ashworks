@@ -209,6 +209,141 @@ fn edits_invalidate_like_a_clean_compile() {
 }
 
 #[test]
+fn nested_include_edit_invalidates_through_the_cache() {
+    // Slice 3: the method body lives in a second-level include
+    // (`Main.as` → `frag.as` → `sub/frag2.as`); editing only the
+    // leaf must miss the cache and match a clean compile, while
+    // an unchanged warm run still hits (identical masked dump).
+    let dir = scratch("nested-inc");
+    let cache = dir.join("cache");
+    std::fs::create_dir_all(dir.join("src")).expect("src dir");
+    std::fs::create_dir_all(dir.join("sub")).expect("sub dir");
+    std::fs::create_dir_all(dir.join("frameworks")).ok();
+    std::fs::write(
+        dir.join("Main.as"),
+        "package {\npublic class Main {\ninclude \"frag.as\";\n}\n}\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("frag.as"), "include \"sub/frag2.as\";\n").unwrap();
+    let write_leaf = |body: &str| {
+        std::fs::write(
+            dir.join("sub").join("frag2.as"),
+            format!("public function greet():String {{ return \"{body}\"; }}\n"),
+        )
+        .unwrap();
+    };
+    write_leaf("v1");
+    let (code, _, err, v1_dump) = compile(&dir, &[], Some(&cache));
+    assert_eq!(code, ExitCode::SUCCESS, "v1 stderr: {err}");
+    assert!(!v1_dump.is_empty(), "v1 produced a SWF");
+
+    write_leaf("v2");
+    let (code, _, err, cached_v2) = compile(&dir, &[], Some(&cache));
+    assert_eq!(code, ExitCode::SUCCESS, "v2 stderr: {err}");
+    let (_, _, _, clean_v2) = compile(&dir, &[], None);
+    assert_eq!(cached_v2, clean_v2, "nested include edit: cached == clean");
+    assert_ne!(cached_v2, v1_dump, "leaf edit changes the SWF");
+
+    let (code, _, err, warm_v2) = compile(&dir, &[], Some(&cache));
+    assert_eq!(code, ExitCode::SUCCESS, "warm stderr: {err}");
+    assert_eq!(warm_v2, clean_v2, "unchanged leaf still hits");
+}
+
+#[test]
+fn system_font_resolution_flip_invalidates_through_the_cache() {
+    // Slice 3: the resolved `systemFont` path is recorded into
+    // the embed args at `generate` (`records.rs` via
+    // `embed_source::resolve_system_font`) and the linker
+    // transcodes the font from that restored path. Flipping
+    // `FLEX_SYSTEM_FONT_DIRS` (the hermetic fontdb override)
+    // between two dirs whose Arial faces are different files
+    // must miss and match a clean compile under the new dir.
+    let find_font = |names: &[&str]| {
+        names
+            .iter()
+            .map(|name| PathBuf::from(format!("/usr/share/fonts/TTF/{name}")))
+            .find(|path| path.exists())
+    };
+    let (Some(font_regular), Some(font_bold)) = (
+        find_font(&["Arial.TTF"]),
+        find_font(&["Arialbd.TTF", "Ariali.TTF"]),
+    ) else {
+        return; // no host TTFs to copy: nothing to resolve against
+    };
+    let dir = scratch("font-flip");
+    let cache = dir.join("cache");
+    std::fs::create_dir_all(dir.join("src")).expect("src");
+    std::fs::create_dir_all(dir.join("frameworks")).ok();
+    std::fs::write(
+        dir.join("Main.as"),
+        "package {\npublic class Main {\n\
+         [Embed(systemFont='Arial', fontName='Arial', mimeType='application/x-font')]\n\
+         public static var fontAsset:Class;\n\
+         public function run():String { return \"x\"; }\n}\n}\n",
+    )
+    .unwrap();
+    let fonts = |name: &str, src: &Path| {
+        let path = dir.join(name);
+        std::fs::create_dir_all(&path).expect("font dir");
+        std::fs::copy(src, path.join("font.ttf")).expect("copy font");
+        path
+    };
+    let (fonts_a, fonts_b) = (
+        fonts("fonts-a", &font_regular),
+        fonts("fonts-b", &font_bold),
+    );
+    // Compile through the real binary so the env flip is
+    // process-local (no in-process env mutation).
+    let compile_bin = |font_dirs: &Path, cache: Option<&Path>| {
+        let output = dir.join("out.swf");
+        let mut args: Vec<String> = vec![
+            "--flexlib".to_string(),
+            dir.join("frameworks").to_string_lossy().into_owned(),
+            "--load-config".to_string(),
+            fixture_config().to_string_lossy().into_owned(),
+            format!("-source-path={}", dir.join("src").display()),
+            format!("-output={}", output.display()),
+        ];
+        if let Some(cache) = cache {
+            args.push(format!("--incremental-cache-dir={}", cache.display()));
+        }
+        args.push(dir.join("Main.as").to_string_lossy().into_owned());
+        let spawned = std::process::Command::new(env!("CARGO_BIN_EXE_mxmlc-cli"))
+            .args(&args)
+            .env("FLEX_SYSTEM_FONT_DIRS", font_dirs)
+            .output()
+            .expect("spawn mxmlc-cli");
+        let dump = if output.exists() {
+            let bytes = std::fs::read(&output).expect("read SWF");
+            std::fs::remove_file(&output).ok();
+            masked_tag_dump(&bytes)
+        } else {
+            Vec::new()
+        };
+        (
+            spawned.status.success(),
+            dump,
+            cache.map_or(0, |path| entry_files(path).len()),
+        )
+    };
+    let (ok_a, dump_a, entries_a) = compile_bin(&fonts_a, Some(&cache));
+    assert!(ok_a, "fonts-a compile succeeds");
+    assert!(!dump_a.is_empty(), "fonts-a produced a SWF");
+    let (ok_warm, dump_warm, entries_warm) = compile_bin(&fonts_a, Some(&cache));
+    assert!(ok_warm, "warm compile succeeds");
+    assert_eq!(dump_warm, dump_a, "unchanged resolution hits");
+    assert_eq!(entries_warm, entries_a, "warm run stores nothing new");
+
+    let (ok_b, dump_b, entries_b) = compile_bin(&fonts_b, Some(&cache));
+    assert!(ok_b, "fonts-b compile succeeds");
+    assert_ne!(dump_b, dump_a, "resolved face is recorded at generate");
+    assert!(entries_b > entries_a, "flip persisted new entries");
+    let (ok_clean, dump_clean, _) = compile_bin(&fonts_b, None);
+    assert!(ok_clean, "clean compile succeeds");
+    assert_eq!(dump_b, dump_clean, "resolution flip: cached == clean");
+}
+
+#[test]
 fn check_mode_and_keep_generated_never_touch_the_cache() {
     let dir = scratch("excluded");
     let cache = dir.join("cache");

@@ -18,11 +18,9 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
 #[derive(Debug, Default)]
 pub struct FxgAdapter {
     source_path: Option<crate::SourcePath>,
-    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
-    /// `keepEmbed` gate) for generated units.
+    /// `-compiler.keep-as3-metadata` names `Embed` for generated units.
     pub(super) keep_embed_metadata: bool,
-    /// `-compiler.keep-generated-actionscript` config (skeleton and
-    /// `-interface.as` write sites); `None` writes nothing.
+    /// `-compiler.keep-generated-actionscript` config.
     pub(super) keep_generated: Option<crate::codegen::PreLinkConfig>,
 }
 
@@ -58,8 +56,7 @@ impl FxgAdapter {
 }
 
 impl FxgAdapter {
-    /// `(package, class)` of a view: from the source-path-relative name when
-    /// the adapter has a source path, else from the source name as given.
+    /// `(package, class)` of a view (source-path-relative or raw name).
     pub(super) fn class_for(&self, source: &Source) -> (String, String) {
         let relative = self
             .source_path
@@ -133,6 +130,12 @@ fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage> {
 impl SubCompiler for FxgAdapter {
     fn name(&self) -> &'static str {
         "fxg"
+    }
+
+    // `parse1` is text + beside-file `@Embed` images only (both
+    // content-framed); no symbol reads or writes.
+    fn parse_caching_eligible(&self) -> bool {
+        true
     }
 
     fn slot(&self) -> CompilerSlot {
@@ -352,8 +355,7 @@ impl SubCompiler for FxgAdapter {
     }
 }
 
-/// The `-interface.as` stub for a text-bearing view: the reference
-/// `InterfaceDef` skeleton with the fixed ATE `_temp*` carrier vars.
+/// The `-interface.as` stub for a text-bearing view.
 pub(super) fn interface_source(package: &str, class: &str) -> String {
     let package_decl = if package.is_empty() {
         "package \n{\n\n".to_string()
@@ -365,8 +367,7 @@ pub(super) fn interface_source(package: &str, class: &str) -> String {
     )
 }
 
-/// First `name="value"` attribute in the document (the `Graphic` root
-/// opens first), formatted Java-`double` style (`100` → `100.0`).
+/// First `name="value"` attribute (Java-`double` style, `100` → `100.0`).
 pub(super) fn graphic_dim(text: &str, name: &str) -> Option<String> {
     let at = text.find(name)?;
     let rest = text[at + name.len()..].trim_start();
@@ -386,7 +387,7 @@ pub(super) fn graphic_dim(text: &str, name: &str) -> Option<String> {
     }
 }
 
-/// Excerpt line for a block (`FileUtil.readLine` semantics).
+/// Excerpt line for a block.
 fn excerpt_for(lines: &[&str], line: u32) -> String {
     if line < 1 {
         return lines.first().copied().unwrap_or("").to_string();

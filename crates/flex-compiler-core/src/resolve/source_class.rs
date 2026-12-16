@@ -18,6 +18,8 @@ use asc_frontend::ast::{
 };
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
+use super::source_class_meta::merge_class_meta;
+
 /// Type names that never resolve through the sibling file's package.
 const GLOBAL_TYPES: &[&str] = &[
     "*", "Array", "Boolean", "Date", "Error", "Function", "int", "Number", "Object", "RegExp",
@@ -29,7 +31,7 @@ const GLOBAL_TYPES: &[&str] = &[
 /// `DataBindingFirstPassEvaluator.java:125-164`): `event=` or a sole
 /// positional parameter names the event, bare defaults to
 /// `propertyChange`; `[Bindable(style="true")]` contributes none.
-fn meta_events(metas: &[MetaData], id: &str, committing: bool) -> Vec<(String, bool)> {
+pub(super) fn meta_events(metas: &[MetaData], id: &str, committing: bool) -> Vec<(String, bool)> {
     let mut events: Vec<(String, bool)> = Vec::new();
     for meta in metas.iter().filter(|m| m.id == id) {
         let item = |key: &str| {
@@ -82,7 +84,7 @@ fn meta_style(metas: &[MetaData]) -> bool {
     })
 }
 
-fn has_meta(metas: &[MetaData], id: &str) -> bool {
+pub(super) fn has_meta(metas: &[MetaData], id: &str) -> bool {
     metas.iter().any(|m| m.id == id)
 }
 
@@ -206,17 +208,6 @@ fn merge_function(info: &mut ComponentInfo, func: &FunctionDef, resolver: &TypeR
             if !slot.contains(event) {
                 slot.push(event.clone());
             }
-        }
-    }
-}
-
-fn merge_class_meta(info: &mut ComponentInfo, metas: &[MetaData]) {
-    if has_meta(metas, "Bindable") {
-        info.class_bindable = true;
-    }
-    for event in meta_events(metas, "Bindable", true) {
-        if !info.class_bindable_events.contains(&event) {
-            info.class_bindable_events.push(event);
         }
     }
 }

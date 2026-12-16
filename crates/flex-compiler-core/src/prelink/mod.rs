@@ -391,6 +391,7 @@ impl PreLink for DependencyPreLink {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            parse_probes: Vec::new(),
             generated_kind: GeneratedKind::FrameworkVersion,
             file_private_ticket: None,
         });

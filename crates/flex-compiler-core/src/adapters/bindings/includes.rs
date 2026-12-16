@@ -17,7 +17,13 @@ pub(crate) fn expand_script_includes(
     lines: &[&str],
     bodies: &mut [String],
 ) -> Result<(), CompileError> {
-    let on_disk = source.file_path.is_some() || std::path::Path::new(&source.name).exists();
+    let on_disk = source.file_path.is_some() || {
+        let candidate = std::path::Path::new(&source.name);
+        let exists = candidate.exists();
+        // Slice 10: inline-source cwd corner (see `absolute_source_path`).
+        crate::resolve::probe::record_path_exists(candidate, exists);
+        exists
+    };
     let mut cursor = 0usize;
     for body in bodies.iter_mut() {
         let start_line = u32::try_from(text[cursor.min(text.len())..].find(body.as_str()).map_or(

@@ -92,13 +92,12 @@ pub struct CompilationUnit {
     /// units, each with its creation-site [`GeneratedKind`].
     pub embed_classes: Vec<UnitEmbedClass>,
     /// MXML component table for attribute validation: `(class qname,
-    /// merged component view)` for every component tag in this document,
-    /// built in `parse1` when SWC definitions are seeded. Empty keeps the
-    /// unchecked lowering.
+    /// merged component view)` per tag, built in `parse1`.
     pub mxml_components: Vec<(String, flex_mxml::r#gen::ComponentInfo)>,
-    /// Definition names known at `parse1` (SWC seeds), for the component
-    /// existence half of validation.
+    /// Definition names known at `parse1` (SWC seeds).
     pub mxml_known_defs: Vec<String>,
+    /// Source-path probes `parse1` touched (slice 9 recording).
+    pub parse_probes: Vec<crate::resolve::ProbeRecord>,
     /// Creation-site role copied from the unit's `Source`
     /// ([`GeneratedKind`]): post-compile consumers (version check,
     /// styles dep wiring) branch on this, never on `source_name`.
@@ -179,6 +178,7 @@ impl CompilationUnit {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            parse_probes: Vec::new(),
             generated_kind: source.generated_kind,
             file_private_ticket: None,
         }

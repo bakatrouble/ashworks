@@ -21,96 +21,8 @@ use super::asc_lower::finish_generate_with;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
-/// `I18nCompiler` codegen path (slot [`CompilerSlot::I18n`]).
-#[derive(Debug, Clone)]
-pub struct I18nAdapter {
-    /// `-locale` values (default `en_US`, like the shipped config).
-    pub locales: Vec<String>,
-    /// `-keep-generated-actionscript` config; `None` writes nothing.
-    keep_generated: Option<crate::codegen::PreLinkConfig>,
-    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
-    /// `keepEmbed` gate) for generated units.
-    keep_embed_metadata: bool,
-    /// `-compiler.resource-hack` (`CompilerConfiguration.java:1502-1520`):
-    /// bundle constructors call `super()` with no arguments.
-    resource_hack: bool,
-    /// Compatibility version below 3.0 (`PropertyText.flex2Compatible`,
-    flex2_compatible: bool,
-}
-
-impl Default for I18nAdapter {
-    fn default() -> Self {
-        Self {
-            locales: vec!["en_US".to_string()],
-            keep_generated: None,
-            keep_embed_metadata: false,
-            resource_hack: false,
-            flex2_compatible: false,
-        }
-    }
-}
-
-impl I18nAdapter {
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    #[must_use]
-    pub fn with_locales(locales: Vec<String>) -> Self {
-        if locales.is_empty() {
-            Self::default()
-        } else {
-            Self {
-                locales,
-                keep_generated: None,
-                keep_embed_metadata: false,
-                resource_hack: false,
-                flex2_compatible: false,
-            }
-        }
-    }
-
-    /// Adapter that also writes kept bundle sources under
-    /// `-keep-generated-actionscript` (`I18nCompiler` write site).
-    #[must_use]
-    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
-        self.keep_generated = Some(config);
-        self
-    }
-
-    /// Set the `Embed` keep gate for generated-unit emission.
-    #[must_use]
-    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
-        self.keep_embed_metadata = keep;
-        self
-    }
-
-    /// Set the `-compiler.resource-hack` gate (`I18nCompiler.codegenSuper`,
-    /// `I18nCompiler.java:417-432`).
-    #[must_use]
-    pub fn with_resource_hack(mut self, hack: bool) -> Self {
-        self.resource_hack = hack;
-        self
-    }
-
-    /// Set flex2 compatibility from the mxml compatibility-version
-    #[must_use]
-    pub fn with_compatibility_version(mut self, version: Option<&str>) -> Self {
-        self.flex2_compatible = version.is_some_and(|v| {
-            let mut triple = [0u32; 3];
-            for (slot, part) in triple.iter_mut().zip(v.split('.')) {
-                match part.trim().parse::<u32>() {
-                    Ok(value) => *slot = value,
-                    Err(_) => return false,
-                }
-            }
-            let packed = (triple[0] << 24) + (triple[1] << 16) + triple[2];
-            packed != 0 && packed < 0x0300_0000
-        });
-        self
-    }
-}
+mod constructors;
+pub use constructors::I18nAdapter;
 
 /// Bundle short name from a source path (`core.properties` → `core`).
 #[must_use]
@@ -193,6 +105,17 @@ impl SubCompiler for I18nAdapter {
         "i18n"
     }
 
+    // Slice 7: `parse1` is text+options pure (locale definitions,
+    // bundle name, entry count) and writes only the unit. Its
+    // one filesystem probe — `Embed` source existence in
+    // `prop_diagnostics` — only gates the error path (never
+    // cached), and resolvable embed files are content-framed by
+    // the slice-3 literal scan (`source=`/positional), so a
+    // deletion changes the parse key and re-errors live.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::I18n
     }
@@ -217,7 +140,7 @@ impl SubCompiler for I18nAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
-        let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+        let parsed = self.memoized_parse(&text);
         let warnings = prop_diagnostics(source, &text, &parsed)?;
         unit.diagnostics.extend(warnings);
         let short = bundle_short_name(&source.name);
