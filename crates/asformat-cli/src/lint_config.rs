@@ -8,9 +8,10 @@
 //! (legacy `flex-config` too), unknown elements are fatal, and
 //! booleans convert by trim+lowercase equality with
 //! `true`/`false` (duplicates in one source illegal, a later
-//! source replaces an earlier one). Here: the eight implemented
-//! rules plus `skip-local-config-file`; Royale's other 36 rule
-//! elements are `unsupported rule` errors and its non-rule
+//! source replaces an earlier one). Here (slice 5): the eight
+//! implemented rules plus `skip-local-config-file` and
+//! `ignore-parsing-problems`; Royale's other 36 rule elements
+//! are `unsupported rule` errors and its remaining non-rule
 //! variables/subtrees `unsupported element` errors.
 //! System-property configuration is not loaded. Fatal problems
 //! exit 2 here (Royale exits 4; see the doc).
@@ -26,7 +27,7 @@ use std::path::Path;
 const UNSUPPORTED_RULES: &str = "class-name constant-name empty-comment empty-function-body empty-nested-block field-name function-name interface-name line-comment-position local-var-param-name local-var-shadows-field max-block-depth max-params missing-asdoc missing-constructor-super missing-namespace missing-semicolon missing-type mxml-empty-attr mxml-id no-any-type no-boolean-equality no-constructor-dispatch no-constructor-return-type no-dynamic-class no-string-event no-this-closure no-trace no-void-operator no-wildcard-import override-super package-name static-constants strict-equality switch-default vars-on-top";
 
 /// Royale non-rule variables deferred by this slice.
-const DEFERRED_VARS: &str = "load-config files ignore-parsing-problems help version";
+const DEFERRED_VARS: &str = "load-config files help version";
 
 /// One fatal configuration problem, rendered by the CLI as
 /// `aslint: <source>[:<line>]: <message>` on stderr (exit 2).
@@ -54,6 +55,8 @@ impl std::error::Error for ConfigError {}
 pub(crate) struct ParsedConfig {
     pub(crate) entries: Vec<(RuleId, bool)>,
     pub(crate) skip_local: Option<bool>,
+    /// `ignore-parsing-problems` (slice 5), when the file sets it.
+    pub(crate) ignore_parsing_problems: Option<bool>,
 }
 
 /// Apply one file's toggles in order: a later file replaces an
@@ -83,6 +86,7 @@ pub(crate) fn load_config_file(path: &Path) -> Result<ParsedConfig, ConfigError>
 enum ElemKind {
     Rule(RuleId),
     SkipLocal,
+    IgnoreParsingProblems,
 }
 
 struct OpenElem {
@@ -296,6 +300,9 @@ impl Parser {
         if name == "skip-local-config-file" {
             return Ok(ElemKind::SkipLocal);
         }
+        if name == "ignore-parsing-problems" {
+            return Ok(ElemKind::IgnoreParsingProblems);
+        }
         if UNSUPPORTED_RULES.split_whitespace().any(|r| r == name) {
             let valid: Vec<&str> = RuleId::ALL.iter().map(|r| r.name()).collect();
             return Err(self.err(
@@ -352,6 +359,9 @@ impl Parser {
         match elem.kind {
             ElemKind::Rule(rule) => self.cfg.entries.push((rule, value)),
             ElemKind::SkipLocal => self.cfg.skip_local = Some(value),
+            ElemKind::IgnoreParsingProblems => {
+                self.cfg.ignore_parsing_problems = Some(value);
+            }
         }
         Ok(())
     }

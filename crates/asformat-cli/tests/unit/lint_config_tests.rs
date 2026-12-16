@@ -211,8 +211,8 @@ fn config_problems_are_fatal_exit_2() {
         ),
         (
             "deferred.xml",
-            "<aslint-config><ignore-parsing-problems>true</ignore-parsing-problems></aslint-config>\n",
-            "unsupported element 'ignore-parsing-problems'",
+            "<aslint-config><load-config>other.xml</load-config></aslint-config>\n",
+            "unsupported element 'load-config'",
         ),
         (
             "badbool.xml",

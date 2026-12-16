@@ -10,10 +10,12 @@
 //! surface and exit codes untouched.
 //!
 //! Exit codes: 0 = clean; 1 = lint findings (no parse failures);
-//! 2 = a parse failure was reported, or a fatal error (missing or
-//! unsupported file, unknown rule name, CLI misuse, or a fatal
-//! configuration problem — Royale exits 4 for those; see the
-//! doc). Diagnostics
+//! 2 = a parse failure was reported (unless
+//! `--ignore-parsing-problems` is in effect, slice 5 — then an
+//! unparseable file produces no diagnostic and cannot force
+//! exit 2), or a fatal error (missing or unsupported file,
+//! unknown rule name, CLI misuse, or a fatal configuration
+//! problem — Royale exits 4 for those; see the doc). Diagnostics
 //! (including parse failures) go to stdout, one per line as
 //! `path:line:column: rule: message`, in file input order then
 //! position order; fatal errors go to stderr. See
@@ -44,24 +46,28 @@ struct Cli {
     /// List rules with their effective state, then exit.
     #[arg(long)]
     list_rules: bool,
-    /// Load a configuration file (repeatable; later files win
-    /// for the same rule). Relative paths resolve against the
-    /// working directory.
+    /// Load a config file (repeatable; later files win per rule).
     #[arg(long = "load-config", value_name = "PATH")]
     load_config: Vec<PathBuf>,
-    /// Do not load a local `aslint-config.xml` from the working
-    /// directory (explicit `--load-config` files still load).
+    /// Skip a local `aslint-config.xml` (explicit files still load).
     #[arg(long = "skip-local-config-file")]
     skip_local_config_file: bool,
+    /// Ignore parsing problems (bare = true; or `=true`/`=false`).
+    #[arg(
+        long = "ignore-parsing-problems",
+        value_name = "BOOL",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    ignore_parsing_problems: Option<bool>,
     /// `.as` files or directories (searched recursively), or `-`
     /// for standard input.
     #[arg(value_name = "PATH")]
     paths: Vec<PathBuf>,
 }
 
-/// Run with an injected stdin (tests pass a cursor). Local
-/// config discovery looks in the process working directory,
-/// like Royale's `user.dir` resolver.
+/// Run with injected stdin; local discovery uses the cwd.
 pub fn run_with_stdin(
     args: &[String],
     stdin: &mut dyn Read,
@@ -71,9 +77,7 @@ pub fn run_with_stdin(
     run_with_stdin_in_dir(args, stdin, stdout, stderr, Path::new("."))
 }
 
-/// [`run_with_stdin`] with an explicit directory for local
-/// `aslint-config.xml` discovery (tests pass a scratch dir so
-/// discovery never depends on the test process's cwd).
+/// [`run_with_stdin`] with an explicit local-discovery dir.
 pub fn run_with_stdin_in_dir(
     args: &[String],
     stdin: &mut dyn Read,
@@ -132,34 +136,51 @@ fn build_options(
     // and the CLI flag wins over any of them (documented
     // simplification of Royale's peek order — see the doc).
     let mut explicit_skip_local: Option<bool> = None;
+    // `ignore-parsing-problems` follows the same layering as
+    // rules: explicit files (later wins), then local, then CLI.
+    let mut ignore_from_config: Option<bool> = None;
     for path in &cli.load_config {
-        let cfg = load_config_file(path).map_err(|e| {
-            config_problem(&e, stderr);
-            ExitCode::from(2)
-        })?;
-        if let Some(skip) = cfg.skip_local {
+        if let Some(skip) = load_and_apply(path, &mut enabled, &mut ignore_from_config, stderr)? {
             explicit_skip_local = Some(skip);
         }
-        apply_config(&mut enabled, &cfg);
     }
     let skip_local = cli.skip_local_config_file || explicit_skip_local.unwrap_or(false);
-    if !skip_local {
-        let local = config_dir.join("aslint-config.xml");
-        if local.exists() {
-            let cfg = load_config_file(&local).map_err(|e| {
-                config_problem(&e, stderr);
-                ExitCode::from(2)
-            })?;
-            // A local file's own `skip-local-config-file` is
-            // parsed (for duplicate/boolean errors) but cannot
-            // un-load itself; like Royale, it has no effect once
-            // the file is being loaded.
-            apply_config(&mut enabled, &cfg);
-        }
+    let local = config_dir.join("aslint-config.xml");
+    if !skip_local && local.exists() {
+        // A local file's own `skip-local-config-file` is parsed
+        // (for errors) but cannot un-load itself (see the doc).
+        load_and_apply(&local, &mut enabled, &mut ignore_from_config, stderr)?;
     }
     enabled.extend(enable);
     enabled.retain(|rule| !disable.contains(rule));
-    Ok(LintOptions { enabled })
+    let ignore_parsing_problems = cli
+        .ignore_parsing_problems
+        .unwrap_or_else(|| ignore_from_config.unwrap_or(false));
+    Ok(LintOptions {
+        enabled,
+        ignore_parsing_problems,
+    })
+}
+
+/// Load one config file, apply its rule toggles and its
+/// `ignore-parsing-problems` value (later source wins), and
+/// return its `skip-local-config-file` value if it set one.
+fn load_and_apply(
+    path: &Path,
+    enabled: &mut BTreeSet<RuleId>,
+    ignore: &mut Option<bool>,
+    stderr: &mut dyn Write,
+) -> Result<Option<bool>, ExitCode> {
+    let cfg = load_config_file(path).map_err(|e| {
+        config_problem(&e, stderr);
+        ExitCode::from(2)
+    })?;
+    if let Some(value) = cfg.ignore_parsing_problems {
+        *ignore = Some(value);
+    }
+    let skip_local = cfg.skip_local;
+    apply_config(enabled, &cfg);
+    Ok(skip_local)
 }
 
 fn config_problem(err: &ConfigError, stderr: &mut dyn Write) {

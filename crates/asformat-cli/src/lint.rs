@@ -1,8 +1,10 @@
-//! The AS3 linter (FLEX-21 slices 2–3): Royale's default-enabled
+//! The AS3 linter (FLEX-21 slices 2–5): Royale's default-enabled
 //! rule set over the slice-1 trivia/token layer plus
 //! `asc-frontend`'s parser AST, with Royale's
 //! `// @linter:off` / `// @linter:on` suppression directives
-//! (slice 3, `lint_suppress`).
+//! (slice 3, `lint_suppress`), `aslint-config.xml` loading
+//! (slice 4, `lint_config`) and `ignore-parsing-problems`
+//! (slice 5, [`LintOptions::ignore_parsing_problems`]).
 //!
 //! Audit summary (full table in `docs/workflow/formatter-linter.md`):
 //! all eight default-enabled Royale rules are syntactic — Royale's
@@ -79,19 +81,28 @@ impl RuleId {
     }
 }
 
-/// Which rules are on. The default is Royale's default-enabled set:
-/// all eight [`RuleId::ALL`] rules (Royale enables exactly these
-/// out of the box; see the doc appendix).
+/// Which rules are on, and how parse failures are handled. The
+/// default rule set is Royale's default-enabled set: all eight
+/// [`RuleId::ALL`] rules (Royale enables exactly these out of
+/// the box; see the doc appendix).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LintOptions {
     /// The active rule set.
     pub enabled: BTreeSet<RuleId>,
+    /// Royale's `ignore-parsing-problems` (slice 5): when `true`,
+    /// an unparseable source lints to an empty result instead of
+    /// failing with [`ParseFailure`]. Default `false`, following
+    /// Royale's code (`Configuration.java` field initializer)
+    /// over its docs page, which claims `true` — see
+    /// `docs/workflow/formatter-linter.md` §7 addendum.
+    pub ignore_parsing_problems: bool,
 }
 
 impl Default for LintOptions {
     fn default() -> Self {
         Self {
             enabled: RuleId::ALL.into_iter().collect(),
+            ignore_parsing_problems: false,
         }
     }
 }
@@ -109,6 +120,7 @@ impl LintOptions {
     pub fn only(rules: &[RuleId]) -> Self {
         Self {
             enabled: rules.iter().copied().collect(),
+            ignore_parsing_problems: false,
         }
     }
 
@@ -219,20 +231,32 @@ impl ParseFailure {
 
 /// Lint one AS3 compilation unit. Fails with the first lex/parse
 /// diagnostic when the input does not parse (never a partial
-/// result); on success returns every finding from the enabled
-/// rules that is not suppressed by a `// @linter:off` directive
-/// (see `lint_suppress`), sorted by offset, then line/column,
-/// then rule name, then message — deterministic for a given
-/// input and options.
+/// result), unless `opts.ignore_parsing_problems` is set — then
+/// an unparseable source returns an empty result (slice 5; no
+/// partial-AST linting, unlike Royale's repairing parser). On
+/// success returns every finding from the enabled rules that is
+/// not suppressed by a `// @linter:off` directive (see
+/// `lint_suppress`), sorted by offset, then line/column, then
+/// rule name, then message — deterministic for a given input
+/// and options.
 pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, ParseFailure> {
     // Same parse gate as the formatter: `parse` maps lex
     // diagnostics to `ParseError`, and a successful parse implies
     // the strict tokenize below also succeeds (the `from_lex`
     // mapping is defensive only).
-    let program = parse(src).map_err(ParseFailure::from_parse)?;
-    let toks = asc_frontend::lexer::tokenize(src).map_err(ParseFailure::from_lex)?;
-    // Slice 3: directives never suppress parse failures (the gate
-    // above already returned), only rule findings.
+    let program = match parse(src) {
+        Ok(program) => program,
+        Err(_) if opts.ignore_parsing_problems => return Ok(Vec::new()),
+        Err(err) => return Err(ParseFailure::from_parse(err)),
+    };
+    let toks = match asc_frontend::lexer::tokenize(src) {
+        Ok(toks) => toks,
+        Err(_) if opts.ignore_parsing_problems => return Ok(Vec::new()),
+        Err(err) => return Err(ParseFailure::from_lex(err)),
+    };
+    // Slice 3: directives never suppress parse failures (only
+    // `ignore_parsing_problems`, above, turns one into an empty
+    // result), only rule findings.
     let suppressions = Suppressions::from_source(src, &toks);
     let mut out = Vec::new();
     lint_tokens::lint_tokens(&toks, opts, &suppressions, &mut out);
