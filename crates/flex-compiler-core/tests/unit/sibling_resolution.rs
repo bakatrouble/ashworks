@@ -305,6 +305,65 @@ fn sibling_mxml_superclass_members_resolve_bare() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+const STYLED_THING_AS: &str = r#"package spark.views.styleTest {
+    [Style(name="myStyle", type="Number", inherit="no")]
+    [Style(name="otherStyle", type="String", inherit="yes", format="Color")]
+    public class StyledThing {
+        public function StyledThing() {}
+    }
+}
+"#;
+
+const STYLED_MAIN_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:styleTest="spark.views.styleTest.*">
+    <fx:Declarations>
+        <styleTest:StyledThing id="thing" myStyle="12"/>
+    </fx:Declarations>
+</s:Application>
+"#;
+
+/// A `[Style]`-declared attribute on a sibling `.as` component used
+/// as an MXML attribute: validation folds the sibling through the
+/// source-path level (its unit seeds the census after this
+/// document's parse1), so the fold must carry `[Style]` metadata
+/// like the SWC harvest does — otherwise the attribute reads as
+/// unknown (`Cannot resolve attribute …`, FLEX-151 matrix case).
+/// Control: an undeclared attribute on the same tag still errors.
+#[test]
+fn sibling_style_attribute_resolves_from_source_fold() {
+    let dir = scratch_dir("styled");
+    let pkg = dir.join("spark/views/styleTest");
+    std::fs::create_dir_all(&pkg).unwrap();
+    std::fs::write(pkg.join("StyledThing.as"), STYLED_THING_AS).unwrap();
+    std::fs::write(dir.join("Main.mxml"), STYLED_MAIN_MXML).unwrap();
+    let staged = "spark/views/styleTest/StyledThing.as";
+    let input = compile_main(&dir, &[staged]).expect("sibling [Style] attribute compiles");
+    assert!(
+        input
+            .units
+            .iter()
+            .any(|unit| unit.source_name.ends_with("StyledThing.as")),
+        "StyledThing.as unit linked: {:?}",
+        input
+            .units
+            .iter()
+            .map(|u| &u.source_name)
+            .collect::<Vec<_>>()
+    );
+    std::fs::write(
+        dir.join("Main.mxml"),
+        STYLED_MAIN_MXML.replace("myStyle", "bogusStyle"),
+    )
+    .unwrap();
+    let err = compile_main(&dir, &[staged]).expect_err("undeclared attribute must fail");
+    let rendered = format!("{err:?}");
+    assert!(
+        rendered.contains("Cannot resolve attribute 'bogusStyle'"),
+        "diagnostic names the undeclared attribute: {rendered}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// Control: a type with no sibling file, import, or SWC definition
 /// still errors naming the type (the reference's two diagnostics).
 #[test]

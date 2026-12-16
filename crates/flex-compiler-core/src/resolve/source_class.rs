@@ -219,6 +219,27 @@ fn merge_class_meta(info: &mut ComponentInfo, metas: &[MetaData]) {
             info.class_bindable_events.push(event);
         }
     }
+    // `[Style(name=..., type=..., format=...)]` (mirrors the SWC
+    // harvest in `abc_meta::harvest_class_meta`): validation reads
+    // sibling classes through this source fold before their units
+    // seed the census, so style attributes on source-defined
+    // components resolve only when the fold carries them.
+    for meta in metas.iter().filter(|m| m.id == "Style") {
+        let item = |key: &str| {
+            meta.items
+                .iter()
+                .find(|item| item.key.as_deref() == Some(key))
+                .map(|item| item.value.clone())
+        };
+        if let Some(name) = item("name") {
+            info.styles
+                .entry(name.clone())
+                .or_insert_with(|| item("type"));
+            info.style_formats
+                .entry(name)
+                .or_insert_with(|| item("format"));
+        }
+    }
 }
 
 fn merge_class(info: &mut ComponentInfo, def: &ClassDef, resolver: &TypeResolver) {
