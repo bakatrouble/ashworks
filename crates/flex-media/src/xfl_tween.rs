@@ -230,6 +230,30 @@ pub(crate) fn validate_pair(
     Some(())
 }
 
+/// Shape-span looped self-pair: both ends are the same
+/// symbol instance (`validate_pair` identity: library ref,
+/// name, filters, blend/cache, matrix gates) carrying the
+/// identical bakeable graphic-loop spec. Interior frames
+/// place the matrix-interpolated clone of the start
+/// element (loop attrs verbatim), so spec equality is what
+/// makes the end keyframe's authored placement coincide.
+/// Every other morph pair keeps the landed gates.
+fn looped_self_pair(
+    start: &TimelineElement,
+    end: &TimelineElement,
+    scale_attr: Option<&str>,
+    spec: RotationSpec,
+) -> bool {
+    if start.kind != ElementKind::SymbolInstance
+        || end.kind != ElementKind::SymbolInstance
+        || validate_pair(start, end, scale_attr, spec).is_none()
+    {
+        return false;
+    }
+    let start_loop = crate::xfl_blend::authored_graphic_loop(start);
+    start_loop.is_bake() && start_loop == crate::xfl_blend::authored_graphic_loop(end)
+}
+
 fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
     if frame.duration == 0 {
         return None;
@@ -255,6 +279,11 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
     for (start, end_element) in frame.elements.iter().zip(&end.elements) {
         if morph && frame.has_morph_hints {
             crate::xfl_hints::validate_hinted_pair(start, end_element, &frame.morph_hints)?;
+        } else if morph
+            && frame.tween_type.as_deref() == Some("shape")
+            && looped_self_pair(start, end_element, scale_attr, spec)
+        {
+            // Looped self-pair: admitted via the clone path.
         } else if morph && crate::xfl_morph::validate_morph_pair(start, end_element).is_none() {
             // Differing structures without hints: automatic pairing
             // under the retained invertible-matrix/style gates.

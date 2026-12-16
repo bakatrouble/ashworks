@@ -3,8 +3,9 @@
     reason = "test fixtures use small authored values"
 )]
 //! Graphic-loop corrective/tween-span pins: sound-bearing
-//! symbols decline baking; classic motion/classic spans
-//! bake orthogonally, shape/motion-object spans gate.
+//! symbols decline baking; motion/classic, motion-object
+//! and shape self-pair spans bake; differing/hinted shape
+//! pairs gate.
 
 use super::xfl::{frame_with, instance_element, layer_with, symbol_with, timeline_with};
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
@@ -130,16 +131,142 @@ fn graphic_loop_inside_motion_tween_bakes() {
 }
 
 #[test]
-fn graphic_loop_inside_shape_tween_gates() {
+fn graphic_loop_inside_shape_tween_bakes() {
+    // Identical self-pair in a shape span: the looped
+    // instance pairs with itself at both ends (same
+    // loop/firstFrame attrs); interior frames place the
+    // matrix-interpolated clone (tx 0,30,60 px) while the
+    // graphic character cycles 1,0,1,0; the end keyframe
+    // places the authored element (tx 90 px) with elapsed
+    // counted from the span frame (predecessor rule).
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let looped = |tx: f64| {
+        let mut inst = instance_element(
+            "GSym",
+            Matrix2d {
+                tx,
+                ..Matrix2d::default()
+            },
+        );
+        inst.raw_attrs
+            .insert("loop".to_string(), "loop".to_string());
+        inst.raw_attrs
+            .insert("firstFrame".to_string(), "1".to_string());
+        inst
+    };
+    let mut start_frame = frame_with(vec![looped(0.0)], 0, Some("shape"));
+    start_frame.duration = 3;
+    let end_frame = frame_with(vec![looped(90.0)], 3, None);
+    let parent = symbol_with(
+        "Parent",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![start_frame, end_frame],
+        )]),
+    );
+    let symbols = vec![graphic, parent];
+    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(leaked);
+    let parent_id = lowerer
+        .symbol_sprite(&leaked[1])
+        .expect("shape span self-pair bakes");
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == parent_id => Some(s),
+            _ => None,
+        })
+        .expect("parent sprite");
+    let mut current = (0u16, 0i32);
+    let mut frames: Vec<(u16, i32)> = Vec::new();
+    for tag in &sprite.tags {
+        match tag {
+            swf::Tag::PlaceObject(place) if place.depth == 1 => {
+                let id = super::xfl_graphic::PlaceActionId::id(&place.action).unwrap_or(current.0);
+                let tx = place.matrix.map_or(current.1, |m| m.tx.get());
+                current = (id, tx);
+            }
+            swf::Tag::ShowFrame => frames.push(current),
+            _ => {}
+        }
+    }
+    assert_eq!(frames.len(), 4, "{frames:?}");
+    assert_eq!(
+        frames.iter().map(|f| f.1).collect::<Vec<_>>(),
+        vec![0, 600, 1200, 1800],
+        "matrix-interpolated clone tx per frame"
+    );
+    assert_ne!(frames[0].0, frames[1].0);
+    assert_eq!(frames[2].0, frames[0].0);
+    assert_eq!(frames[3].0, frames[1].0, "end keyframe counts span elapsed");
+}
+
+#[test]
+fn graphic_loop_inside_shape_tween_differing_pair_gates() {
+    // A shape-span pair that does not pair the looped
+    // instance with itself (different firstFrame at the
+    // end keyframe) stays gated upstream: interior clones
+    // carry the START loop spec, so a divergent end spec
+    // has no evidenced per-frame meaning.
     let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
     let mut start_inst = instance_element("GSym", Matrix2d::default());
     start_inst
         .raw_attrs
-        .insert("loop".to_string(), "play once".to_string());
-    let end_inst = instance_element("GSym", Matrix2d::default());
+        .insert("loop".to_string(), "loop".to_string());
+    start_inst
+        .raw_attrs
+        .insert("firstFrame".to_string(), "1".to_string());
+    let mut end_inst = instance_element("GSym", Matrix2d::default());
+    end_inst
+        .raw_attrs
+        .insert("loop".to_string(), "loop".to_string());
+    end_inst
+        .raw_attrs
+        .insert("firstFrame".to_string(), "0".to_string());
     let mut start_frame = frame_with(vec![start_inst], 0, Some("shape"));
-    start_frame.duration = 2;
-    let end_frame = frame_with(vec![end_inst], 2, None);
+    start_frame.duration = 3;
+    let end_frame = frame_with(vec![end_inst], 3, None);
+    let parent = symbol_with(
+        "Parent",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![start_frame, end_frame],
+        )]),
+    );
+    let symbols = vec![graphic, parent];
+    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(leaked);
+    assert!(lowerer.symbol_sprite(&leaked[1]).is_none());
+}
+
+#[test]
+fn graphic_loop_inside_hinted_shape_span_gates() {
+    // Hinted morph spans route through shape-leaf pairing
+    // upstream (hinted_leaves admits shape/primitive leaves
+    // only), so a looped instance pair gates there even
+    // though the specs match: no evidenced hinted form.
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
+    let looped = |tx: f64| {
+        let mut inst = instance_element(
+            "GSym",
+            Matrix2d {
+                tx,
+                ..Matrix2d::default()
+            },
+        );
+        inst.raw_attrs
+            .insert("loop".to_string(), "loop".to_string());
+        inst.raw_attrs
+            .insert("firstFrame".to_string(), "1".to_string());
+        inst
+    };
+    let mut start_frame = frame_with(vec![looped(0.0)], 0, Some("shape"));
+    start_frame.duration = 3;
+    start_frame.has_morph_hints = true;
+    let end_frame = frame_with(vec![looped(90.0)], 3, None);
     let parent = symbol_with(
         "Parent",
         timeline_with(vec![layer_with(

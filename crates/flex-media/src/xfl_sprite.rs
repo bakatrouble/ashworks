@@ -168,10 +168,10 @@ impl<'a> Lowerer<'a> {
                     // placed element clones the authored
                     // instance (loop attrs included): classic
                     // spans and motion-object evaluation clone it.
-                    // Shape-tween spans gate (morph pair claims span).
+                    // Shape spans: only self-paired looped (xfl_tween).
                     let loop_bake_ok = matches!(
                         frame.tween_type.as_deref(),
-                        None | Some("none" | "motion" | "classic" | "motion object")
+                        None | Some("none" | "motion" | "classic" | "shape" | "motion object")
                     );
                     // Span start: at a tween end keyframe the
                     // covering frame is the span's last frame,
