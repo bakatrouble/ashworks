@@ -1,11 +1,12 @@
-//! Two-way bindings whose source is a const member: the
-//! generated reverse store (`holder.inner.KS =
+//! Two-way bindings whose generated reverse store is invalid
+//! (const member, or a name with no slot at the receiver's
+//! staticness): the reverse store (`holder.inner.KS =
 //! _sourceFunctionReturnValue`) is an ordinary set expression
-//! to ASC, so the const diagnostic surfaces at the binding
-//! element's line through the compile-only line map
+//! to ASC, so the diagnostic surfaces at the binding element's
+//! line through the compile-only line map
 //! (`AbstractSyntaxTreeLogAdapter.java:88-119`, the same
 //! surfacing as getter-only read-only stores). One-way reads
-//! of the same const stay clean.
+//! of the same members stay clean.
 
 #![allow(
     clippy::unwrap_used,
@@ -56,7 +57,7 @@ fn write_siblings(dir: &std::path::Path) {
     std::fs::create_dir_all(&pkg).unwrap();
     std::fs::write(
         pkg.join("Holder.as"),
-        "package helpers {\npublic class Holder {\npublic var inner:Inner;\n}\n}\n",
+        "package helpers {\npublic class Holder {\npublic var field:int;\npublic static const SK:int = 2;\npublic var inner:Inner;\n}\n}\n",
     )
     .unwrap();
     std::fs::write(
@@ -118,6 +119,43 @@ fn twoway_binding_to_transitive_const_surfaces_const_error() {
         err.matches(CONST_MESSAGE).count(),
         1,
         "const diagnostic must surface once at the element line:\n{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn twoway_binding_static_via_instance_surfaces_undefined() {
+    // The generated reverse store `holder.SK = …` finds no slot
+    // on the instance receiver (possibly-undefined, surfaced at
+    // the element line like the read-only/const stores).
+    let dir = scratch_dir("twowayundef");
+    write_siblings(&dir);
+    let err = compile_doc(&dir, &doc("@{holder.SK}"))
+        .expect_err("two-way reverse store to a static through an instance must error");
+    assert_eq!(
+        err.matches(
+            "Access of possibly undefined property SK through a reference with static type helpers:Holder."
+        )
+        .count(),
+        1,
+        "undefined diagnostic must surface once at the element line:\n{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn twoway_binding_instance_via_class_surfaces_undefined() {
+    let dir = scratch_dir("twowayundefclass");
+    write_siblings(&dir);
+    let err = compile_doc(&dir, &doc("@{Holder.field}"))
+        .expect_err("two-way reverse store to an instance member via the class must error");
+    assert_eq!(
+        err.matches(
+            "Access of possibly undefined property field through a reference with static type Class."
+        )
+        .count(),
+        1,
+        "undefined diagnostic must surface once at the element line:\n{err}"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

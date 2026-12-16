@@ -44,6 +44,7 @@ mod semantics_outside_pkg;
 mod semantics_resolve;
 mod semantics_this;
 mod semantics_undef;
+mod semantics_undefined_store;
 mod semantics_validate;
 mod trivia_audit;
 mod type_lattice;

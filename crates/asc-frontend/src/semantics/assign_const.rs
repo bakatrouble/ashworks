@@ -49,6 +49,38 @@ pub(crate) fn trait_const_store(details: &[MemberDetail]) -> bool {
 }
 
 impl Resolver {
+    /// Whether the class enclosing `use_` is `defining_qname` or
+    /// a subclass of it (the protected-access gate: protected
+    /// slots are reachable from the defining class and its
+    /// subclasses, inaccessible elsewhere —
+    /// `ConstantEvaluator.java:1011-1015`).
+    pub(crate) fn enclosing_is_subclass_of(
+        &self,
+        use_: &Use,
+        defining_qname: &str,
+        classes: Option<&dyn ClassCatalog>,
+    ) -> bool {
+        let Some(enc) = self.enclosing_class(use_.scope) else {
+            return false;
+        };
+        let norm = |q: &str| q.trim_start_matches(':').replace(':', ".");
+        let target = norm(defining_qname);
+        let mut current = self.trait_link(&enc, use_.scope, use_.file, classes);
+        for _ in 0..64 {
+            let Some(link) = current else {
+                return false;
+            };
+            if norm(&link.qname) == target {
+                return true;
+            }
+            let Some(base) = link.base.clone() else {
+                return false;
+            };
+            current = self.trait_link(&base, use_.scope, use_.file, classes);
+        }
+        false
+    }
+
     /// Whether a bare store naming `use_.path` inside `class_name`
     /// targets an inherited const member (`K = …` in a subclass
     /// whose base declares the const — the defining class binds

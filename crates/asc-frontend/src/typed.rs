@@ -200,8 +200,7 @@ pub struct MemberDetail {
     pub has_set: bool,
     pub has_method: bool,
     pub is_static: bool,
-    /// `const` data trait (distinguishes const slots from getters,
-    /// which share the get-only shape).
+    /// `const` data trait (vs getters' get-only shape).
     pub is_const: bool,
     /// Data slot (`var`/`const` trait) rather than a method or
     /// accessor: a getter+setter pair shares the get+set shape of a
@@ -209,19 +208,20 @@ pub struct MemberDetail {
     pub is_data: bool,
     /// Declared parameter types for method/function traits, in
     /// printed (dotted) form; `*` for untyped/`*`/rest parameters.
-    /// Empty for fields and getters. Mirrors the ASC
-    /// `ArgumentListNode` expected types (`ConstantEvaluator`
-    /// argument coercion pass).
+    /// Empty for fields and getters.
     pub param_types: Vec<String>,
     /// Declared value type for field/const/getter traits (printed
-    /// form), or the return type for method traits; `None` when the
-    /// declaration is untyped or the producer did not record one.
+    /// form), or return type for methods; `None` when unrecorded.
     pub value_type: Option<String>,
 }
 
 /// One class/interface entry visible across units: the shape member checks
 /// and assignability walks need. QNames are dotted (`pkg.Class`).
 #[derive(Clone, Debug, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "ABC class flags are independent"
+)]
 pub struct ClassView {
     pub qname: String,
     /// Direct superclass QName (dotted), for a class that declares one.
@@ -231,13 +231,17 @@ pub struct ClassView {
     /// Method/field names.
     pub members: Vec<String>,
     /// Per-trait namespace/access detail for inherited-slot matching.
-    /// Empty for views built from name-only tables (the inherited
-    /// conflict check stays silent).
+    /// Empty for name-only tables (inherited-conflict stays silent).
     pub member_details: Vec<MemberDetail>,
     /// Interface entry (its `interfaces` are the extended interfaces).
     pub is_interface: bool,
     /// `final class` (extending it is `Base class is final.`).
     pub is_final: bool,
+    /// `dynamic class`: slot lookups resolve dynamically; missing-slot checks stay silent.
+    pub is_dynamic: bool,
+    /// Trait list is partial (synthesized `.mxml` surface): absence stays silent;
+    /// listed-trait checks (getter-only, const) still fire.
+    pub partial_traits: bool,
 }
 
 /// Cross-unit class table. Trait boundary: this crate never reads SWC or
@@ -314,6 +318,8 @@ impl SharedTables {
                         member_details: info.member_details.clone(),
                         is_interface,
                         is_final: info.is_final,
+                        is_dynamic: info.is_dynamic,
+                        partial_traits: false,
                     });
                 }
             }

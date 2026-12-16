@@ -67,9 +67,8 @@ fn const_member_stores_error_var_setter_getter_controls() {
     // Instance/compound/static/nested const stores report the
     // const diagnostic; the var field and setter stay clean, the
     // getter-only segment keeps its read-only diagnostic, and an
-    // instance const named through the class form finds no static
-    // slot (silent here; the reference reports it possibly-
-    // undefined instead).
+    // instance const named through the class form finds no
+    // static slot (possibly-undefined through Class).
     assert_eq!(
         errors(&resolution),
         vec![
@@ -78,6 +77,11 @@ fn const_member_stores_error_var_setter_getter_controls() {
             (21, CONST.to_string()),
             (22, CONST.to_string()),
             (25, READ_ONLY.to_string()),
+            (
+                26,
+                "Access of possibly undefined property K through a reference with static type Class."
+                    .to_string()
+            ),
         ],
         "{:?}",
         resolution.diagnostics

@@ -5,8 +5,6 @@
 //! this table parses the defining SWC's `library.swf` traits on demand
 //! so cross-file member checks answer from real traits. Unparseable,
 //! off-SWC, or nameless answers `None` (conservative silence stands).
-//! Reads are lazy per archive, parsed once per compile, and the cache
-//! is `Sync` (slice 2; see the duplicate-parse policy on [`AbcCache`]).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -23,7 +21,10 @@ use crate::SymbolTable;
 /// file cannot be read or does not parse. `.mxml` documents resolve from
 /// their synthesized generated-class text; `.as` files parse as written.
 fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> {
-    let text = if location.to_ascii_lowercase().ends_with(".mxml") {
+    // Synthesized `.mxml` views are partial (script/id surface
+    // only): mark them so slot-null diagnoses stay silent.
+    let partial_traits = location.to_ascii_lowercase().ends_with(".mxml");
+    let text = if partial_traits {
         super::mxml_class::mxml_superclass(location, canonical)?.text
     } else {
         std::fs::read_to_string(location).ok()?
@@ -43,6 +44,8 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
                 member_details: info.member_details.clone(),
                 is_interface: false,
                 is_final: info.is_final,
+                is_dynamic: info.is_dynamic,
+                partial_traits,
             });
         }
         for info in symbols.interfaces.values() {
@@ -54,6 +57,8 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
                 member_details: info.member_details.clone(),
                 is_interface: true,
                 is_final: info.is_final,
+                is_dynamic: info.is_dynamic,
+                partial_traits,
             });
         }
     }
@@ -63,18 +68,17 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
 /// Per-compile ABC cache: the SWC reader plus one parsed class map per
 /// defining archive. Lives in the ASC adapter; tables borrow it per pass.
 ///
-/// Concurrency (slice 2): `Sync` for parallel stages. No map lock is held
-/// across a parse/SWC load, and the SWC lock is never taken under a map lock.
-/// Duplicate-parse policy: misses parse unlocked (concurrent misses may parse
-/// twice); first insert wins, duplicates discarded — parses are pure functions
-/// of the bytes. A poisoned lock degrades to "always miss", never wrong.
+/// Concurrency (slice 2): `Sync` for parallel stages (SWC lock never
+/// held under a map lock). Misses parse unlocked (concurrent misses may
+/// parse twice); first insert wins — parses are pure. A poisoned lock
+/// degrades to "always miss", never wrong.
 #[derive(Debug, Default)]
 pub struct AbcCache {
     swc: Mutex<flex_swc::SwcCache>,
     parsed: RwLock<HashMap<String, HashMap<String, StoredClass>>>,
     /// Package-level function QNames per SWC (see [`AbcCache::is_package_function`]).
     package_functions: RwLock<HashMap<String, HashSet<String>>>,
-    /// Sibling `.as` units parsed once per compile; `None` = unparseable (not retried).
+    /// Sibling units parsed once per compile; `None` = unparseable.
     sources: RwLock<HashMap<String, Option<SharedTables>>>,
 }
 
@@ -84,8 +88,7 @@ impl AbcCache {
         Self::default()
     }
 
-    /// Apply `read` to the resolved table of the source unit at `location`,
-    /// parsing and resolving that file on first use.
+    /// Apply `read` to the source unit's table, parsing it on first use.
     fn with_source<T>(
         &self,
         location: &str,
@@ -119,8 +122,7 @@ impl AbcCache {
         cached_or_parse(&self.parsed, location, || self.parse_library(location))
     }
 
-    /// `library.swf` bytes for the SWC at `location` (`None` for non-SWC
-    /// locations and any unreadable step).
+    /// `library.swf` bytes for the SWC at `location` (`None` otherwise).
     fn library_bytes(&self, location: &str) -> Option<Vec<u8>> {
         let path = Path::new(location);
         if path
@@ -130,8 +132,7 @@ impl AbcCache {
         {
             return None;
         }
-        // One lock hold for load+read: concurrent loads of the same
-        // archive serialize here (the second then hits the cache).
+        // One lock hold for load+read (concurrent loads serialize).
         let mut swc = self.swc.lock().ok()?;
         let archive_location = swc.load(path).ok()?;
         swc.get(&archive_location)
@@ -180,8 +181,7 @@ impl AbcCache {
 
     /// `true` when `qname` resolves via `symbols` to an SWC package-level
     /// function (`flash.utils.getTimer`): Java records no dep for resolved
-    /// free-function calls, so the harvest drops those. Own-source (`.as`)
-    /// definitions never answer `true` (dropping them could break closure).
+    /// free-function calls. Own-source definitions never answer `true`.
     #[must_use]
     pub fn is_package_function(&self, symbols: &SymbolTable, qname: &str) -> bool {
         let dotted = qname.replace(':', ".");
@@ -227,9 +227,7 @@ fn cached_or_parse<T: Clone>(
 
 /// Player-generic fold: `playerglobal`'s `__AS3__.vec.Vector` carries no
 /// traits — members live on the `Vector$int/$uint/$double/$object`
-/// specializations (32 each, verified by ABC dump). Merge them into the
-/// generic entry (the only `$`-split generic) or every `Vector.<T>` call
-/// in generated code errors as possibly-undefined.
+/// specializations. Merge them into the generic entry.
 fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
     use super::abc_parse::MemberInfo;
     const GENERIC: &str = "__AS3__.vec.Vector";
@@ -382,6 +380,8 @@ impl ClassCatalog for AbcMemberTables<'_> {
             member_details: stored.member_details.clone(),
             is_interface: stored.is_interface,
             is_final: stored.is_final,
+            is_dynamic: stored.is_dynamic,
+            partial_traits: false,
         })
     }
 
