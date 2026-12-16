@@ -58,6 +58,7 @@ mod xfl_document_timeline;
 mod xfl_filter;
 mod xfl_gradient;
 mod xfl_hint_morph;
+mod xfl_hint_multi;
 mod xfl_merge;
 mod xfl_prim_pkg;
 mod xfl_publish;

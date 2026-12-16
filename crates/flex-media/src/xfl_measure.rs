@@ -191,6 +191,20 @@ impl Measured {
 
     /// Subcurve between fractions `from..to` (within one piece;
     /// cuts at every anchor make intervals piece-local).
+    /// Signed area enclosed (Phoenix `signedArea`, 8 samples/piece).
+    pub(crate) fn signed_area(&self) -> f64 {
+        let mut area = 0.0;
+        for piece in &self.pieces {
+            let mut previous = piece.start;
+            for i in 1..=8u32 {
+                let p = piece_point(piece, f64::from(i) / 8.0);
+                area += previous.0 * p.1 - p.0 * previous.1;
+                previous = p;
+            }
+        }
+        0.5 * area
+    }
+
     pub(crate) fn part(&self, from: f64, to: f64) -> Piece {
         let middle = wrap01(f64::midpoint(from, to)) * self.total;
         let half = 0.5 * (to - from) * self.total;
@@ -203,6 +217,66 @@ impl Measured {
 
 /// Pieces of one closed single-contour edge (`None` gates open
 /// or multi-contour edges).
+/// Points spread evenly round an outline from `offset`.
+pub(crate) fn samples(m: &Measured, offset: f64, count: usize) -> Vec<Pt> {
+    (0..count)
+        .map(|i| m.at(offset + i as f64 / count as f64))
+        .collect()
+}
+
+/// Centroid of points (origin when empty).
+pub(crate) fn centroid(points: &[Pt]) -> Pt {
+    let sum = points
+        .iter()
+        .fold((0.0, 0.0), |acc, p| (acc.0 + p.0, acc.1 + p.1));
+    if points.is_empty() {
+        sum
+    } else {
+        (sum.0 / points.len() as f64, sum.1 / points.len() as f64)
+    }
+}
+
+/// Outline middle: centroid of 32 arc-length samples (Phoenix `middleOf`).
+pub(crate) fn middle_of(m: &Measured) -> Pt {
+    centroid(&samples(m, 0.0, 32))
+}
+
+/// Unhinted closed-pair offsets (Phoenix `pairSegment`): A starts
+/// at its leftmost anchor (then topmost); B at the candidate
+/// (its anchors plus 48 uniform fractions) minimizing
+/// centroid-centered sample distance at 32 samples.
+pub(crate) fn unhinted_offsets(ma: &Measured, mb: &Measured) -> (f64, f64) {
+    let anchors_a = ma.anchors();
+    let mut start = 0usize;
+    for (i, frac) in anchors_a.iter().enumerate() {
+        let p = ma.at(*frac);
+        let best = ma.at(anchors_a[start]);
+        if p.0 < best.0 - 1e-9 || ((p.0 - best.0).abs() <= 1e-9 && p.1 < best.1) {
+            start = i;
+        }
+    }
+    let off_a = anchors_a[start];
+    let points_a = samples(ma, off_a, 32);
+    let center_a = centroid(&points_a);
+    let center_b = centroid(&samples(mb, 0.0, 32));
+    let mut candidates = mb.anchors();
+    candidates.extend((0..48).map(|i| f64::from(i) / 48.0));
+    let mut best = (f64::INFINITY, 0.0);
+    for cand in candidates {
+        let mut cost = 0.0;
+        for (i, pa) in points_a.iter().enumerate() {
+            let pb = mb.at(cand + i as f64 / 32.0);
+            let dx = (pa.0 - center_a.0) - (pb.0 - center_b.0);
+            let dy = (pa.1 - center_a.1) - (pb.1 - center_b.1);
+            cost += dx * dx + dy * dy;
+        }
+        if cost < best.0 {
+            best = (cost, cand);
+        }
+    }
+    (off_a, best.1)
+}
+
 pub(crate) fn outline_pieces(edge: &ShapeEdge) -> Option<Vec<Piece>> {
     if !edge.decodable {
         return None;
