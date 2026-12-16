@@ -1,35 +1,21 @@
-//! AST-shape rules: `no-duplicate-keys`, `no-if-boolean`,
-//! `unsafe-negation`, `valid-typeof`, and (FLEX-21 follow-ups)
-//! `no-trace`, `no-void-operator`, `no-wildcard-import`,
-//! `no-boolean-equality`, `strict-equality`,
-//! `switch-default`, the naming-pattern rules in
-//! `lint_naming`, and the declaration-scope rules in
-//! `lint_scope` / `lint_bodies` (hooked from the walker
-//! below). The `stmt`/`expr` dispatch itself lives in
-//! `lint_walk` (second impl block, split for the line cap).
+//! AST-shape rules (see `formatter-linter.md` §6 for the
+//! full table): declaration hooks live here; `stmt`/`expr`
+//! dispatch in `lint_walk`; checks in `lint_checks`,
+//! `lint_naming`, `lint_scope`, `lint_bodies`, `lint_vars`,
+//! `lint_docs` (missing-asdoc). The `stmt`/`expr` dispatch
+//! itself lives in `lint_walk` (second impl block).
 //!
-//! Each mirrors the corresponding Royale node visitor,
-//! including its directness: a parenthesized operand is a
-//! distinct node here and in Royale, so e.g. `if ((true))`
-//! and `(typeof x) == "int"` are not flagged. No rule here
-//! needs name resolution: every test is on node kinds,
-//! literal payloads, attribute tokens, or token spans.
-//! Function-object (closure) expressions are not
-//! `FunctionID` nodes in Royale, so the function-scoped
-//! checks below gate on statement-level definitions.
+//! Each mirrors its Royale visitor incl. directness
+//! (parenthesized operands stay `Paren` nodes in both); no
+//! name resolution anywhere. Closures are not `FunctionID`
+//! nodes in Royale, so function-scoped checks gate on
+//! statement-level definitions (`definition` parameter).
 //!
-//! Positions the AST cannot supply: object-literal keys
-//! (recovered by `lint_tokens::object_key_span`), the
-//! `switch`/`import` keywords and empty-block braces
-//! (recovered from the token stream; see `lint_walk`).
-//!
-//! Walker context carried for the scope rules: the block
-//! context (`Ctx`: whether a statement's parent node is a
-//! package/type/function body — the `empty-nested-block`
-//! exemption — and which declaration scope it sits in, for
-//! `missing-namespace` / `field-name` / `static-constants`),
-//! the enclosing class name (constructor detection), and
-//! the current package name (qualified names).
+//! Positions the AST cannot supply (object keys, keyword
+//! tokens, braces, doc comments) are recovered from the
+//! token stream / trivia gaps — see the modules. Walker
+//! context: block exemption + declaration scope (`Ctx`),
+//! enclosing class/package names, source, brace cursor.
 
 use crate::lint::{Diagnostic, LintOptions};
 use crate::lint_bodies;
@@ -86,6 +72,7 @@ pub(crate) fn lint_ast(
     program: &Program,
     toks: &[Token],
     src: &str,
+    comments: Vec<crate::lint_comments::CommentInfo>,
     opts: &LintOptions,
     suppressions: &Suppressions,
     out: &mut Vec<Diagnostic>,
@@ -96,6 +83,7 @@ pub(crate) fn lint_ast(
     let mut linter = AstLinter {
         toks,
         src,
+        comments,
         opts,
         suppressions,
         out,
@@ -165,6 +153,8 @@ pub(crate) struct AstLinter<'a> {
     pub(crate) class_name: Option<String>,
     /// Current package name (`Some("")`/None at top level).
     pub(crate) package_name: Option<String>,
+    /// Extracted comments (missing-asdoc attachment tests).
+    pub(crate) comments: Vec<crate::lint_comments::CommentInfo>,
     /// RBrace offset -> LBrace span.
     pub(crate) brace_match: HashMap<usize, Span>,
     /// Token-adjacent empty brace pairs in source order.
@@ -232,6 +222,9 @@ impl AstLinter<'_> {
                     def.span,
                 );
             }
+            if ctx.scope != Scope::Other {
+                self.check_asdoc(&def.attrs, def.span);
+            }
             if let Some(init) = &binding.init {
                 self.expr(init);
             }
@@ -275,6 +268,12 @@ impl AstLinter<'_> {
                 is_constructor,
             );
             if is_constructor {
+                lint_bodies::check_no_constructor_return_type(
+                    self.opts,
+                    self.out,
+                    self.suppressions,
+                    def,
+                );
                 lint_bodies::check_missing_constructor_super(
                     self.opts,
                     self.out,
@@ -285,6 +284,9 @@ impl AstLinter<'_> {
             }
             if direct_member {
                 lint_bodies::check_override_super(self.opts, self.out, self.suppressions, def);
+            }
+            if entry.scope != Scope::Other {
+                self.check_asdoc(&def.attrs, def.span);
             }
             if let Some(body) = &def.body {
                 crate::lint_vars::check_vars_on_top(self.opts, self.out, self.suppressions, body);
@@ -349,6 +351,9 @@ impl AstLinter<'_> {
                 def.span,
             );
         }
+        if entry.scope == Scope::Package {
+            self.check_asdoc(&def.attrs, def.span);
+        }
         if let Some(open) = self.first_open_brace_from(def.span.offset) {
             self.consume_pair(open);
         }
@@ -373,6 +378,9 @@ impl AstLinter<'_> {
                 &def.name,
                 def.span,
             );
+        }
+        if entry.scope == Scope::Package {
+            self.check_asdoc(&def.attrs, def.span);
         }
         if let Some(open) = self.first_open_brace_from(def.span.offset) {
             self.consume_pair(open);

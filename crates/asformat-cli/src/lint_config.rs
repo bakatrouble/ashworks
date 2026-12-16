@@ -24,7 +24,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// Royale rule elements `aslint` does not implement (space-separated).
-pub(crate) const UNSUPPORTED_RULES: &str = "empty-comment line-comment-position local-var-param-name local-var-shadows-field max-block-depth max-params missing-asdoc missing-semicolon mxml-empty-attr mxml-id no-constructor-dispatch no-constructor-return-type no-string-event no-this-closure";
+pub(crate) const UNSUPPORTED_RULES: &str = "line-comment-position local-var-param-name local-var-shadows-field max-block-depth max-params missing-semicolon mxml-empty-attr mxml-id no-constructor-dispatch no-string-event no-this-closure";
 
 /// Royale non-rule variables deferred by this slice.
 pub(crate) const DEFERRED_VARS: &str = "help version";

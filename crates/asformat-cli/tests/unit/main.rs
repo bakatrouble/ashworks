@@ -15,5 +15,6 @@ mod lint_subset2_tests;
 mod lint_subset_tests;
 mod lint_suppress_tests;
 mod lint_tests;
+mod lint_trivia_tests;
 mod roundtrip_tests;
 mod trivia_tests;

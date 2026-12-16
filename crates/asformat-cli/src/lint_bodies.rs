@@ -56,6 +56,37 @@ pub(crate) fn check_missing_constructor_super(
     }
 }
 
+/// `no-constructor-return-type`: a constructor (direct
+/// class member named as the class, not an accessor)
+/// declaring a return type. Position is the name token,
+/// as in Royale's name-expression problem.
+pub(crate) fn check_no_constructor_return_type(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    def: &FunctionDef,
+) {
+    if def.is_getter || def.is_setter {
+        return;
+    }
+    if let Some(ty) = &def.sig.return_type {
+        let span = def.name_span.unwrap_or(def.span);
+        let name = def.name.as_deref().unwrap_or_default();
+        push_diag(
+            opts,
+            out,
+            suppressions,
+            RuleId::NoConstructorReturnType,
+            span,
+            def.span.offset,
+            format!(
+                "Constructor '{name}' must not specify '{}' return type",
+                ty.qualified()
+            ),
+        );
+    }
+}
+
 /// `override-super`: an `override` method whose body is
 /// exactly one `super.<own-name>(…)` call statement.
 pub(crate) fn check_override_super(

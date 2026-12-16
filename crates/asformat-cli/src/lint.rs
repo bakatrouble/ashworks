@@ -33,6 +33,8 @@ pub enum RuleId {
     /// `constant-name`: constant names match
     /// `^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`.
     ConstantName,
+    /// `empty-comment`: comments must not be empty.
+    EmptyComment,
     /// `empty-function-body`: function bodies must not be empty.
     EmptyFunctionBody,
     /// `empty-nested-block`: nested blocks must not be empty.
@@ -47,6 +49,8 @@ pub enum RuleId {
     /// `interface-name`: interface names match
     /// `^I[A-Z][a-zA-Z0-9]*$`.
     InterfaceName,
+    /// `missing-asdoc`: public APIs must have ASDoc comments.
+    MissingAsDoc,
     /// `missing-constructor-super`: constructors must call
     /// `super()`.
     MissingConstructorSuper,
@@ -58,6 +62,9 @@ pub enum RuleId {
     NoAnyType,
     /// `no-boolean-equality`: `==`/`!=` against `true`/`false`.
     NoBooleanEquality,
+    /// `no-constructor-return-type`: constructors must not
+    /// specify a return type.
+    NoConstructorReturnType,
     /// `no-duplicate-keys`: duplicate object-literal keys.
     NoDuplicateKeys,
     /// `no-dynamic-class`: classes must not be `dynamic`.
@@ -98,20 +105,23 @@ pub enum RuleId {
 
 impl RuleId {
     /// Every rule, in the appendix (alphabetical) order.
-    pub const ALL: [RuleId; 30] = [
+    pub const ALL: [RuleId; 33] = [
         RuleId::ClassName,
         RuleId::ConstantName,
+        RuleId::EmptyComment,
         RuleId::EmptyFunctionBody,
         RuleId::EmptyNestedBlock,
         RuleId::EmptyStatement,
         RuleId::FieldName,
         RuleId::FunctionName,
         RuleId::InterfaceName,
+        RuleId::MissingAsDoc,
         RuleId::MissingConstructorSuper,
         RuleId::MissingNamespace,
         RuleId::MissingType,
         RuleId::NoAnyType,
         RuleId::NoBooleanEquality,
+        RuleId::NoConstructorReturnType,
         RuleId::NoDuplicateKeys,
         RuleId::NoDynamicClass,
         RuleId::NoIfBoolean,
@@ -137,17 +147,20 @@ impl RuleId {
         match self {
             RuleId::ClassName => "class-name",
             RuleId::ConstantName => "constant-name",
+            RuleId::EmptyComment => "empty-comment",
             RuleId::EmptyFunctionBody => "empty-function-body",
             RuleId::EmptyNestedBlock => "empty-nested-block",
             RuleId::EmptyStatement => "empty-statement",
             RuleId::FieldName => "field-name",
             RuleId::FunctionName => "function-name",
             RuleId::InterfaceName => "interface-name",
+            RuleId::MissingAsDoc => "missing-asdoc",
             RuleId::MissingConstructorSuper => "missing-constructor-super",
             RuleId::MissingNamespace => "missing-namespace",
             RuleId::MissingType => "missing-type",
             RuleId::NoAnyType => "no-any-type",
             RuleId::NoBooleanEquality => "no-boolean-equality",
+            RuleId::NoConstructorReturnType => "no-constructor-return-type",
             RuleId::NoDuplicateKeys => "no-duplicate-keys",
             RuleId::NoDynamicClass => "no-dynamic-class",
             RuleId::NoIfBoolean => "no-if-boolean",
@@ -365,9 +378,19 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
     // `ignore_parsing_problems`, above, turns one into an empty
     // result), only rule findings.
     let suppressions = Suppressions::from_source(src, &toks);
+    let comments = crate::lint_comments::comments_in(src, &toks);
     let mut out = Vec::new();
     lint_tokens::lint_tokens(&toks, opts, &suppressions, &mut out);
-    lint_ast::lint_ast(&program, &toks, src, opts, &suppressions, &mut out);
+    crate::lint_comments::check_empty_comments(opts, &mut out, &suppressions, &comments);
+    lint_ast::lint_ast(
+        &program,
+        &toks,
+        src,
+        comments,
+        opts,
+        &suppressions,
+        &mut out,
+    );
     out.sort_by(|a, b| {
         a.offset
             .cmp(&b.offset)
