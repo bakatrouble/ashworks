@@ -147,12 +147,22 @@ impl Parser {
         } else if matches!(self.peek_kind(), TokenKind::Semi) {
             self.bump();
             (None, None)
-        } else if self.peek().newline_before {
+        } else if self.peek().newline_before || matches!(self.peek_kind(), TokenKind::Eof) {
+            // Body-less form; at EOF the reference stays silent here
+            // (only the enclosing unclosed blocks report rightbrace).
             (None, None)
         } else {
-            return Err(self.err(
-                "Syntax error: missing left brace ({) before the function body.".to_string(),
-            ));
+            let error = self.err("Syntax error: missing left brace ({) before the function body.");
+            if !self.recover {
+                return Err(error);
+            }
+            // Recovery: record, skip to the statement terminator, and
+            // continue with a body-less declaration so following members
+            // still parse (the member loop resync would otherwise
+            // re-parse the skipped `var …` and invent a second error).
+            self.errors.push(error);
+            self.skip_to_match(&TokenKind::Semi);
+            (None, None)
         };
         Ok(Stmt::Function(FunctionDef {
             attrs,

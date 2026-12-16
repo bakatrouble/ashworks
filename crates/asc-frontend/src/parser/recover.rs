@@ -133,6 +133,56 @@ impl Parser {
             }
         }
     }
+
+    /// Missing `>` type-argument close (Java `match(GREATERTHAN_TOKEN)`):
+    /// `kError_Parser_ExpectedToken` ("expecting greaterthan before %s").
+    /// In recovery mode record and skip to the `>` close like `expect`
+    /// does via `skiperror`, so the enclosing construct (parameter list,
+    /// class header, type arguments) reports its own follow-on
+    /// diagnostics instead of aborting the parse.
+    pub(crate) fn missing_gt_close(&mut self, other: &TokenKind) -> PResult<()> {
+        let error = self.err(format!(
+            "Syntax error: expecting {} before {}.",
+            TokenKind::Gt.reference_name(),
+            other.reference_found()
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        self.skip_to_gt_close();
+        Ok(())
+    }
+
+    /// Recovery skip for a missing `>`: consume through the next
+    /// gt-family token (splitting it like a successful close), stop
+    /// unconsumed at `{`/`}`/EOF (the caller reports against those), and
+    /// consume a `;` and stop (Java `skiperror` terminator behavior).
+    /// Every other token is consumed, so the skip always terminates.
+    fn skip_to_gt_close(&mut self) {
+        loop {
+            match self.peek_kind().clone() {
+                TokenKind::Gt
+                | TokenKind::Shr
+                | TokenKind::ShrU
+                | TokenKind::GtEq
+                | TokenKind::ShrAssign
+                | TokenKind::ShrUAssign => {
+                    // The success path cannot fail on a gt-family token.
+                    let _ = self.expect_gt_close();
+                    return;
+                }
+                TokenKind::Eof | TokenKind::RBrace | TokenKind::LBrace => return,
+                TokenKind::Semi => {
+                    self.bump();
+                    return;
+                }
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+    }
 }
 
 impl Parser {

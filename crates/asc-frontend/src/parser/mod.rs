@@ -376,7 +376,7 @@ impl Parser {
                 self.inject(TokenKind::ShrAssign);
                 Ok(())
             }
-            other => Err(self.err(format!("expected `>`, found {other}"))),
+            other => self.missing_gt_close(&other),
         }
     }
 }
