@@ -320,9 +320,9 @@ impl Parser {
                 break;
             }
         }
-        // Java `parseAnnotatableDirectiveOrPragmaOrInclude` (VAR case):
-        // the definition's `matchSemicolon` is unconditional, never gated.
-        self.expect_terminator()?;
+        // No terminator here: Java `parseVariableDefinition` leaves the
+        // semicolon to the caller (directive `matchSemicolon`, or the
+        // for-header `match(SEMICOLON)` in `parse_for`).
         Ok(Stmt::Var(VarDef {
             attrs,
             metadata,

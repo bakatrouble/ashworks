@@ -231,22 +231,18 @@ impl Parser {
         } else if matches!(self.peek_kind(), TokenKind::KwVar | TokenKind::KwConst) {
             let attrs = Vec::new();
             match self.parse_var(attrs, Vec::new())? {
-                Stmt::Var(v) => {
-                    // `parse_var` consumed the `;`; that is exactly the
-                    // for-header separator, so nothing more to consume.
-                    Some(ForInit::Var(v))
-                }
+                Stmt::Var(v) => Some(ForInit::Var(v)),
                 _ => unreachable!(),
             }
         } else {
             let e = self.parse_expr()?;
             Some(ForInit::Expr(e))
         };
-        // If init was a `var` the first `;` is already consumed.
-        let var_init = matches!(init, Some(ForInit::Var(_)));
-        if !var_init {
-            self.expect(&TokenKind::Semi)?;
-        }
+        // Java `parseForStatement` runs `match(SEMICOLON)` after the init
+        // in all forms (`Parser.java:3871`); `parse_var` leaves the
+        // separator to this match (its `{`-retract keeps the condition's
+        // object literal single-open).
+        self.expect(&TokenKind::Semi)?;
         let cond = if matches!(self.peek_kind(), TokenKind::Semi) {
             None
         } else {

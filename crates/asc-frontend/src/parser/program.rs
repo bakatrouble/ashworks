@@ -279,7 +279,12 @@ impl Parser {
             TokenKind::KwClass => self.parse_class(attrs, metadata),
             TokenKind::KwInterface => self.parse_interface(attrs, metadata),
             TokenKind::KwFunction => self.parse_function_decl(attrs, metadata),
-            TokenKind::KwVar | TokenKind::KwConst => self.parse_var(attrs, metadata),
+            TokenKind::KwVar | TokenKind::KwConst => {
+                let stmt = self.parse_var(attrs, metadata)?;
+                // Java VAR-case `matchSemicolon` (unconditional, never gated).
+                self.expect_terminator()?;
+                Ok(stmt)
+            }
             TokenKind::KwNamespace => {
                 self.bump();
                 self.parse_namespace_def(attrs, metadata, false)
