@@ -44,6 +44,15 @@ pub(crate) fn root_ref(
     if scope.suppress_values {
         return;
     }
+    // Rest-collided parameters: every reference is ambiguous
+    // (probed, including after a same-name local declaration).
+    if scope
+        .rest_collided
+        .is_some_and(|collided| collided.contains(name))
+    {
+        crate::conflict::ambig_ref(surface, name, offset);
+        return;
+    }
     if scope.locals.contains(name) {
         // Calling a non-function-typed local reports the plain
         // undefined-method error (probed for members; bare

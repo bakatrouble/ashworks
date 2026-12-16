@@ -10,6 +10,7 @@ name = "flex_linker"
 path = "src/lib.rs"
 
 [dependencies]
+rayon = { workspace = true }
 abc = { workspace = true }
 swf = { workspace = true }
 quick-xml = { workspace = true }

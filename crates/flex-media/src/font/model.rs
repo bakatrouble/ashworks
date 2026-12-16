@@ -27,7 +27,7 @@ pub struct GlyphOutline {
 }
 
 /// Whole-face extraction result for one charset pass.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct FontGlyphSet {
     pub family: String,
     pub units_per_em: u16,

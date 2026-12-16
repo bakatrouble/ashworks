@@ -7,6 +7,7 @@
 
 mod define_dedup;
 mod emission_order;
+mod emit_parallel;
 mod framework;
 mod inheritance;
 mod java_hash_oracle;
@@ -25,6 +26,7 @@ mod linker_fidelity;
 mod movie_blessed;
 mod movie_layout;
 mod postlink;
+mod prepare_parallel;
 mod probe_as3type;
 mod probe_graph;
 mod probe_miscres;

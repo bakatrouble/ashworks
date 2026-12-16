@@ -32,11 +32,13 @@
 mod collect;
 mod console;
 mod emit;
+mod emit_par;
 mod finalize;
 mod flex_movie;
 mod inner;
 mod java_hash;
 mod prepare;
+mod prepare_par;
 mod rsl;
 mod sprites;
 mod topo;
@@ -46,6 +48,7 @@ mod types;
 pub use collect::{CollectError, EmbedSpec, collect_embed_assets, fxg_text_wrapper_names};
 pub use console::link_console;
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
+pub use emit_par::emit_asset_tags_with_jobs;
 pub use finalize::{
     css_embed_asset_order, cursor_embed_class_name, finalize_asset_tags,
     finalize_asset_tags_partitioned, fxg_top_ids, swc_binary_asset_map, swc_contains_entry,
@@ -53,7 +56,7 @@ pub use finalize::{
 };
 pub use flex_movie::{FlexBootstrap, link_flex_movie};
 pub use java_hash::JavaHashSet;
-pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets};
+pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets, prepare_assets_with_jobs};
 pub use rsl::{
     RslLink, append_pool_strings, render_rsls_xml, rsl_abc_bytes, rsl_links_for,
     splice_rsls_into_report,

@@ -6,7 +6,10 @@ use std::path::Path;
 
 use super::chains::{ChainsError, dotted_multiname};
 use super::harvest::{each_abc, with_library_bytes};
-use super::member_data::{MemberInfoMap, declared_member, merge_member_info_maps};
+use super::member_data::{
+    MemberInfoMap, declared_member, insert_library_member, multiname_candidates,
+};
+use super::member_merge::merge_member_info_maps;
 
 /// Split member tables harvested from one `library.swf`: instance
 /// traits, static (class) traits, direct supers and the dynamic
@@ -28,6 +31,9 @@ pub struct LibraryMemberTables {
     pub supers: HashMap<String, String>,
     /// Dotted names of dynamic (unsealed) classes.
     pub dynamic: HashSet<String>,
+    /// Dotted class -> dotted direct interfaces in declaration
+    /// order (absent when the class implements none).
+    pub interfaces: HashMap<String, Vec<String>>,
 }
 
 /// Split instance/static member tables from one `library.swf`.
@@ -46,14 +52,23 @@ pub fn member_tables_from_library_swf(swf_bytes: &[u8]) -> LibraryMemberTables {
             if let Some(super_name) = dotted_multiname(pool, inst.super_name) {
                 tables.supers.entry(dotted.clone()).or_insert(super_name);
             }
+            if !inst.interfaces.is_empty() {
+                // Interface lists use scope-set Multinames;
+                // `multiname_candidates` expands each set to its
+                // Package namespaces (the consumer filters to
+                // candidates that actually declare the member).
+                let ifaces: Vec<String> = inst
+                    .interfaces
+                    .iter()
+                    .flat_map(|index| multiname_candidates(pool, *index))
+                    .collect();
+                if !ifaces.is_empty() {
+                    tables.interfaces.entry(dotted.clone()).or_insert(ifaces);
+                }
+            }
             for trait_ref in &inst.traits {
                 if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    tables
-                        .instance
-                        .entry(dotted.clone())
-                        .or_default()
-                        .entry(local)
-                        .or_insert(member);
+                    insert_library_member(&mut tables.instance, &dotted, local, &member);
                 }
             }
         }
@@ -68,12 +83,7 @@ pub fn member_tables_from_library_swf(swf_bytes: &[u8]) -> LibraryMemberTables {
             };
             for trait_ref in &class.traits {
                 if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    tables
-                        .statics
-                        .entry(dotted.clone())
-                        .or_default()
-                        .entry(local)
-                        .or_insert(member);
+                    insert_library_member(&mut tables.statics, &dotted, local, &member);
                 }
             }
         }
@@ -93,6 +103,9 @@ pub fn merge_member_tables(tables: &mut LibraryMemberTables, other: LibraryMembe
     merge_member_info_maps(&mut tables.statics, other.statics);
     for (class, sup) in other.supers {
         tables.supers.entry(class).or_insert(sup);
+    }
+    for (class, ifaces) in other.interfaces {
+        tables.interfaces.entry(class).or_insert(ifaces);
     }
     tables.dynamic.extend(other.dynamic);
 }

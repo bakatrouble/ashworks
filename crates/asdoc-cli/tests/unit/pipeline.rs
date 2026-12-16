@@ -72,7 +72,9 @@ fn doc_classes_and_doc_sources_pull_dependencies_from_source_path() {
     let _ = std::fs::remove_dir_all(&out);
 
     // Without source-path the base class resolves nowhere: the
-    // reference aborts compilation (no output), exit = error count.
+    // reference aborts compilation (no output), exit = error
+    // count. The header error reports alongside the dangling
+    // `override` errors (unresolved base chain, still checked).
     let out2 = crate::scratch("deps-out2");
     let (code, _stdout, stderr) = run_cli(&[
         "-doc-sources",
@@ -82,12 +84,12 @@ fn doc_classes_and_doc_sources_pull_dependencies_from_source_path() {
         "-keep-xml=true",
         "-skip-xsl=true",
     ]);
-    assert_eq!(code, ExitCode::from(1), "stderr: {stderr}");
+    assert_eq!(code, ExitCode::from(4), "stderr: {stderr}");
+    let p = sub.display();
     assert_eq!(
         stderr,
         format!(
-            "{}(7): col: 30 Error: The definition of base class Base was not found.\n\n    public class Sub extends Base\n                             ^\n\n",
-            sub.display()
+            "{p}(7): col: 30 Error: The definition of base class Base was not found.\n\n    public class Sub extends Base\n                             ^\n\n{p}(13): col: 34 Error: Method marked override must override another method.\n\n        override public function m(x:int):String {{ return \"\"; }}\n                                 ^\n\n{p}(16): col: 38 Error: Method marked override must override another method.\n\n        override public function get g():String {{ return \"\"; }}\n                                     ^\n\n{p}(19): col: 38 Error: Method marked override must override another method.\n\n        override public function set g(v:String):void {{}}\n                                     ^\n\n"
         )
     );
     assert!(!out2.join("toplevel.xml").exists());

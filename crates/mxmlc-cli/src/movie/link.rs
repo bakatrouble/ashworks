@@ -133,7 +133,7 @@ pub fn link_movie_reported(
         .iter()
         .map(|frame| frame.slot(has_loader))
         .collect();
-    let (prepared, font_names) = flex_linker::prepare_assets(&staged_assets)?;
+    let (prepared, font_names) = flex_linker::prepare_assets_with_jobs(&staged_assets, jobs)?;
     let assets = super::asset_block::prepare_asset_block(
         &prepared,
         &staged_assets,
@@ -141,6 +141,7 @@ pub fn link_movie_reported(
         num_frames,
         &font_names,
         bootstrap,
+        jobs,
     )?;
     let assets = super::asset_block::AssetBlock {
         defs_tags,
