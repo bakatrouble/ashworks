@@ -43,6 +43,7 @@ mod watcher_casts;
 mod watcher_extended;
 mod watcher_identity;
 mod watcher_ops;
+mod watcher_packaged;
 mod watcher_remain;
 mod watcher_repeater;
 mod watcher_root_events;
