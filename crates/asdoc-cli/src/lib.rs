@@ -24,6 +24,7 @@
 //! signature, field references), exiting with the error count.
 
 pub mod args;
+pub mod body;
 pub(crate) mod clap_args;
 pub mod comment;
 pub mod config;
@@ -37,13 +38,18 @@ pub mod html;
 pub mod inherit;
 pub mod json;
 pub mod manifest;
+pub mod member;
 pub mod model;
 pub mod news;
+pub mod precollect;
 pub mod resolve;
 pub mod select;
+pub mod sigrefs;
 pub mod surface;
 pub mod swcinput;
+pub mod universe;
 pub mod validate;
+pub mod walk;
 pub mod xml;
 pub mod xml_meta;
 
@@ -269,9 +275,9 @@ pub(crate) fn parse_file(path: &Path) -> ParsedFile {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("mxml"));
     if is_mxml {
         return match extract_mxml::extract_mxml(&src, &displayed) {
-            Ok(document) => ParsedFile {
+            Ok((document, surface)) => ParsedFile {
                 document: Some(document),
-                surface: None,
+                surface: Some(surface),
                 src,
                 blocks: Vec::new(),
             },
@@ -286,7 +292,7 @@ pub(crate) fn parse_file(path: &Path) -> ParsedFile {
     match asc_frontend::parser::parse_all(&src) {
         Ok(program) => ParsedFile {
             document: Some(extract_as::extract_source(&src, &displayed, &program)),
-            surface: Some(surface::analyze_surface(&src, &program)),
+            surface: Some(walk::analyze_surface(&src, &program)),
             src,
             blocks: Vec::new(),
         },

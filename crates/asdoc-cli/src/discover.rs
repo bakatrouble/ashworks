@@ -171,3 +171,25 @@ pub fn find_type_file(dotted: &str, source_roots: &[String]) -> Option<PathBuf> 
     }
     None
 }
+
+/// Whether `path` sits under a `-source-path` root: the reference
+/// `SourcePath`/`SourceList` ownership behind the definition-count
+/// check (`Source.java:246-254`, split by
+/// `SourceList.calculatePathRoot`, `SourceList.java:107-120`).
+/// Files outside every root are `FileSpec`-owned and exempt.
+pub(crate) fn is_source_owned(path: &Path, source_roots: &[String]) -> bool {
+    let absolute = absolutize(path);
+    source_roots
+        .iter()
+        .any(|root| absolute.starts_with(absolutize(Path::new(root))))
+}
+
+fn absolutize(path: &Path) -> PathBuf {
+    std::fs::canonicalize(path).unwrap_or_else(|_| {
+        if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            std::env::current_dir().unwrap_or_default().join(path)
+        }
+    })
+}

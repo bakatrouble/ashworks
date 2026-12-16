@@ -49,6 +49,16 @@ pub fn error_block_colon_at(path: &str, src: &str, line: u32, col: u32, body: &s
     )
 }
 
+/// MXML-generated-code error block (`logError(path, line, msg)`,
+/// `ConsoleLogger.java:179-186`): line only, no column/caret —
+/// the shape the reference uses for `<fx:Script>` diagnostics.
+#[must_use]
+pub fn error_block_mxml(path: &str, src: &str, offset: usize, body: &str) -> String {
+    let offset = offset.min(src.len());
+    let (line, _col, excerpt) = locate(src, offset);
+    format!("{path}({line}):  Error: {body}\n\n{excerpt}")
+}
+
 /// File-level error block (`{path}: Error: {body}`, no position).
 #[must_use]
 pub fn file_error_block(path: &str, body: &str) -> String {

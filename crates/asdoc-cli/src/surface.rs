@@ -23,20 +23,25 @@
 //!   constant.`), probed against the reference binary.
 //! - rendering: `diag` (`ConsoleLogger.java:179-186,284-294`).
 
-use asc_frontend::ast::{
-    Expr, FunctionSig, InterfaceMember, PackageItem, Param, Program, Stmt, TypeExpression,
-};
+use std::collections::{HashMap, HashSet};
 
-use crate::resolve::candidates_for;
+use asc_frontend::ast::{ClassDef, Stmt};
+
+pub(crate) use crate::sigrefs::{BUILTINS, VALUE_BUILTINS, leaf_of, literal_sig_refs, type_refs};
 
 /// Compilation stage a surface reference belongs to. Stages run
-/// globally in this order (probed: a header error in any file
-/// suppresses signature/field errors in every file, and so on).
+/// globally in this order (all probed): a header error in any file
+/// suppresses every later stage; a named-signature error suppresses
+/// literal-signature, field and body errors; a literal-signature
+/// error suppresses field and body errors; field errors do **not**
+/// suppress body errors (both report, field blocks first).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RefStage {
     Header,
     Signature,
+    LiteralSig,
     Field,
+    Body,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -46,20 +51,150 @@ pub(crate) enum RefKind {
     Type,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug)]
 pub(crate) enum NewCtx {
     FieldInit,
-    ParamDefault,
+    ParamDefault { start: usize, stage: RefStage },
+    Body,
 }
 
-/// One unresolved-checkable surface reference: candidate dotted
-/// names it may resolve to, and the `(byte offset, message body)`
-/// diagnostics to emit (in order) when it resolves nowhere.
+impl NewCtx {
+    #[must_use]
+    pub(crate) fn stage(self) -> RefStage {
+        match self {
+            NewCtx::FieldInit => RefStage::Field,
+            NewCtx::ParamDefault { stage, .. } => stage,
+            NewCtx::Body => RefStage::Body,
+        }
+    }
+
+    /// Field initializers report each failure twice (probed).
+    #[must_use]
+    pub(crate) fn repeat(self) -> usize {
+        match self {
+            NewCtx::FieldInit => 2,
+            NewCtx::ParamDefault { .. } | NewCtx::Body => 1,
+        }
+    }
+}
+
+/// Receiver side of a member-access check (`a.b.c`, `this.b`,
+/// `Type.b`), resolved in `select` against member tables built
+/// from the parsed universe.
+#[derive(Clone, Debug)]
+pub enum MemberRoot {
+    /// `this.…` in the named owner class (dotted).
+    This(String),
+    /// Receiver declared with a type token (candidates).
+    Typed(Vec<String>),
+    /// Receiver spelled as a type name (root identifier plus its
+    /// candidates, including dotted prefixes of the full chain).
+    TypeName(String, Vec<String>),
+}
+
+/// Member-existence check payload (see `select` resolution).
+#[derive(Clone, Debug)]
+pub struct MemberCheck {
+    pub root: MemberRoot,
+    /// `(member name, byte offset of the name)` per selector.
+    pub chain: Vec<(String, usize)>,
+    pub call_last: bool,
+    /// Field-initializer `this` reports static type `Class`
+    /// (probed), not the owner class.
+    pub display_class: bool,
+}
+
+/// One checkable surface reference: candidate dotted names it may
+/// resolve to, and the `(byte offset, message body)` diagnostics
+/// to emit (in order) when it resolves nowhere.
 #[derive(Clone, Debug)]
 pub struct SurfaceRef {
     pub stage: RefStage,
     pub candidates: Vec<String>,
     pub diagnostics: Vec<(usize, String)>,
+    /// Emit diagnostics even when the reference resolves
+    /// (parameter-initializer constant checks).
+    pub unconditional: bool,
+    /// A candidate file under `-source-path` counts as resolved
+    /// (type references and simple names pull units; dotted
+    /// expression references do not — probed).
+    pub allow_file: bool,
+    /// Root identifier name for value references (ancestry lookup).
+    pub ident: Option<String>,
+    /// Owner type (dotted) whose inherited members may bind
+    /// `ident`; suppressed entirely when the owner's ancestry is
+    /// open (SWC/unknown base — probed shapes in `select`).
+    pub ancestry_for: Option<String>,
+    pub member_check: Option<MemberCheck>,
+    /// Times each diagnostic repeats (field initializers: 2).
+    pub repeat: usize,
+}
+
+impl SurfaceRef {
+    #[must_use]
+    pub(crate) fn new(
+        stage: RefStage,
+        candidates: Vec<String>,
+        diagnostics: Vec<(usize, String)>,
+    ) -> Self {
+        Self {
+            stage,
+            candidates,
+            diagnostics,
+            unconditional: false,
+            allow_file: true,
+            ident: None,
+            ancestry_for: None,
+            member_check: None,
+            repeat: 1,
+        }
+    }
+}
+
+/// Static class facts the expression/body walkers need about the
+/// enclosing class definition.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ClassInfo {
+    /// Dotted owner name (`pkg.Name`, or `Name` in default package).
+    pub owner: String,
+    pub members: HashSet<String>,
+    /// Field name → declared type token (member receiver typing).
+    pub member_types: HashMap<String, String>,
+    pub dynamic: bool,
+}
+
+#[must_use]
+pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
+    let owner = if pkg.is_empty() {
+        def.name.clone()
+    } else {
+        format!("{pkg}.{}", def.name)
+    };
+    let mut info = ClassInfo {
+        owner,
+        dynamic: def.attrs.iter().any(|a| a == "dynamic"),
+        ..ClassInfo::default()
+    };
+    for member in &def.members {
+        match member {
+            Stmt::Function(fun) => {
+                if let Some(name) = &fun.name {
+                    info.members.insert(name.clone());
+                }
+            }
+            Stmt::Var(var) => {
+                for binding in &var.bindings {
+                    info.members.insert(binding.name.clone());
+                    if let Some(ty) = &binding.ty {
+                        info.member_types
+                            .insert(binding.name.clone(), ty.qualified());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    info
 }
 
 /// Surface facts for one parsed unit.
@@ -70,305 +205,4 @@ pub struct Surface {
     /// (`QNameList.add`, `QNameList.java:59-67`).
     pub definitions: Vec<String>,
     pub refs: Vec<SurfaceRef>,
-}
-
-/// Top-level playerglobal/builtins bound in the global scope
-/// (`asc-frontend` `semantics::util::BUILTINS`, the type subset).
-/// Qualified names are never builtins.
-pub(crate) const BUILTINS: &[&str] = &[
-    "Array",
-    "Boolean",
-    "Class",
-    "Date",
-    "Error",
-    "ArgumentError",
-    "DefinitionError",
-    "EvalError",
-    "RangeError",
-    "ReferenceError",
-    "SecurityError",
-    "SyntaxError",
-    "TypeError",
-    "URIError",
-    "VerifyError",
-    "Function",
-    "int",
-    "uint",
-    "Number",
-    "Object",
-    "RegExp",
-    "String",
-    "Vector",
-    "XML",
-    "XMLList",
-    "Namespace",
-    "QName",
-    "Math",
-];
-
-#[must_use]
-pub fn analyze_surface(src: &str, program: &Program) -> Surface {
-    let mut surface = Surface::default();
-    for package in &program.packages {
-        let name = package.name.clone().unwrap_or_default();
-        let imports = crate::extract_as::collect_imports(package);
-        for item in &package.items {
-            let PackageItem::Stmt(stmt) = item else {
-                continue;
-            };
-            visit_stmt(src, &name, &imports, stmt, &mut surface);
-        }
-    }
-    for stmt in &program.statements {
-        visit_stmt(src, "", &[], stmt, &mut surface);
-    }
-    surface
-}
-
-fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &mut Surface) {
-    match stmt {
-        Stmt::Class(def) => {
-            push_definition(surface, pkg, &def.name, &def.attrs);
-            if let Some(base) = &def.base {
-                type_refs(
-                    src,
-                    pkg,
-                    imports,
-                    base,
-                    RefStage::Header,
-                    RefKind::BaseClass,
-                    surface,
-                );
-            }
-            for iface in &def.interfaces {
-                type_refs(
-                    src,
-                    pkg,
-                    imports,
-                    iface,
-                    RefStage::Header,
-                    RefKind::Interface,
-                    surface,
-                );
-            }
-            for member in &def.members {
-                visit_member(src, pkg, imports, member, surface);
-            }
-        }
-        Stmt::Interface(def) => {
-            push_definition(surface, pkg, &def.name, &def.attrs);
-            for base in &def.bases {
-                type_refs(
-                    src,
-                    pkg,
-                    imports,
-                    base,
-                    RefStage::Header,
-                    RefKind::Interface,
-                    surface,
-                );
-            }
-            for member in &def.members {
-                let InterfaceMember::Method { sig, .. } = member else {
-                    continue;
-                };
-                sig_refs(src, pkg, imports, sig, surface);
-            }
-        }
-        Stmt::Function(fun) => {
-            if let Some(name) = &fun.name {
-                push_definition(surface, pkg, name, &fun.attrs);
-            }
-            sig_refs(src, pkg, imports, &fun.sig, surface);
-        }
-        Stmt::Var(var) => {
-            for binding in &var.bindings {
-                push_definition(surface, pkg, &binding.name, &var.attrs);
-                visit_binding(
-                    src,
-                    pkg,
-                    imports,
-                    binding.ty.as_ref(),
-                    binding.init.as_ref(),
-                    surface,
-                );
-            }
-        }
-        Stmt::NamespaceDef {
-            attrs,
-            name,
-            is_config: false,
-            ..
-        } => {
-            push_definition(surface, pkg, name, attrs);
-        }
-        _ => {}
-    }
-}
-
-fn visit_member(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &mut Surface) {
-    match stmt {
-        Stmt::Function(fun) => {
-            sig_refs(src, pkg, imports, &fun.sig, surface);
-        }
-        Stmt::Var(var) => {
-            for binding in &var.bindings {
-                visit_binding(
-                    src,
-                    pkg,
-                    imports,
-                    binding.ty.as_ref(),
-                    binding.init.as_ref(),
-                    surface,
-                );
-            }
-        }
-        _ => {}
-    }
-}
-
-fn visit_binding(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    ty: Option<&TypeExpression>,
-    init: Option<&Expr>,
-    surface: &mut Surface,
-) {
-    if let Some(ty) = ty {
-        type_refs(
-            src,
-            pkg,
-            imports,
-            ty,
-            RefStage::Field,
-            RefKind::Type,
-            surface,
-        );
-    }
-    if let Some(init) = init {
-        crate::news::collect_news(src, pkg, imports, init, NewCtx::FieldInit, surface);
-    }
-}
-
-fn sig_refs(src: &str, pkg: &str, imports: &[String], sig: &FunctionSig, surface: &mut Surface) {
-    for param in &sig.params {
-        param_refs(src, pkg, imports, param, surface);
-    }
-    if let Some(ret) = &sig.return_type {
-        type_refs(
-            src,
-            pkg,
-            imports,
-            ret,
-            RefStage::Signature,
-            RefKind::Type,
-            surface,
-        );
-    }
-}
-
-fn param_refs(src: &str, pkg: &str, imports: &[String], param: &Param, surface: &mut Surface) {
-    if let Some(ty) = &param.ty {
-        type_refs(
-            src,
-            pkg,
-            imports,
-            ty,
-            RefStage::Signature,
-            RefKind::Type,
-            surface,
-        );
-    }
-    if let Some(default) = &param.default {
-        crate::news::collect_news(src, pkg, imports, default, NewCtx::ParamDefault, surface);
-    }
-}
-
-fn push_definition(surface: &mut Surface, pkg: &str, name: &str, attrs: &[String]) {
-    if attrs.iter().any(|a| a == "private") {
-        return;
-    }
-    let qualified = if pkg.is_empty() {
-        name.to_string()
-    } else {
-        format!("{pkg}:{name}")
-    };
-    if !surface.definitions.contains(&qualified) {
-        surface.definitions.push(qualified);
-    }
-}
-
-pub(crate) fn type_refs(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    ty: &TypeExpression,
-    stage: RefStage,
-    kind: RefKind,
-    surface: &mut Surface,
-) {
-    type_refs_at(src, pkg, imports, ty, stage, kind, None, surface);
-}
-
-/// `anchor` is the outermost type's leaf offset: generic argument
-/// errors report at the outer type's position (probed:
-/// `Vector.<MissingElem>` anchors at `Vector`).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "anchor-threaded recursive type walk keeps the shared context explicit"
-)]
-fn type_refs_at(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    ty: &TypeExpression,
-    stage: RefStage,
-    kind: RefKind,
-    anchor: Option<usize>,
-    surface: &mut Surface,
-) {
-    let _ = src;
-    let base = &ty.base;
-    let (leaf, leaf_off) = leaf_of(base);
-    let anchor = anchor.unwrap_or_else(|| ty.span.offset + leaf_off);
-    let unqualified = !base.contains('.') && !base.contains(':');
-    if base != "*" && base != "void" && !(unqualified && BUILTINS.contains(&base.as_str())) {
-        let body = match kind {
-            RefKind::BaseClass => format!("The definition of base class {leaf} was not found."),
-            RefKind::Interface => format!("Interface {leaf} was not found."),
-            RefKind::Type => {
-                format!("Type was not found or was not a compile-time constant: {leaf}.")
-            }
-        };
-        surface.refs.push(SurfaceRef {
-            stage,
-            candidates: candidates_for(pkg, imports, base),
-            diagnostics: vec![(anchor, body)],
-        });
-    }
-    for arg in &ty.args {
-        type_refs_at(
-            src,
-            pkg,
-            imports,
-            arg,
-            stage,
-            RefKind::Type,
-            Some(anchor),
-            surface,
-        );
-    }
-}
-
-/// `(leaf name, byte offset of the leaf within `base`)`.
-fn leaf_of(base: &str) -> (&str, usize) {
-    let mut cut = 0;
-    if let Some(pos) = base.rfind('.') {
-        cut = pos + 1;
-    }
-    if let Some(pos) = base.rfind("::") {
-        cut = cut.max(pos + 2);
-    }
-    (&base[cut..], cut)
 }

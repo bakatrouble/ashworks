@@ -6,6 +6,9 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod body;
+mod body2;
+mod body_mxml;
 mod cli;
 mod compile;
 mod compile_new;

@@ -1,157 +1,287 @@
-//! `new` initializers in field declarations and parameter
-//! defaults: the expression half of the compile surface. Messages
-//! probed against the reference binary: field initializers report
-//! a failed `new` twice (`Call to a possibly undefined method …` /
-//! `Access of undefined property …`), parameter defaults report it
-//! once plus `Parameter initializer unknown or is not a
-//! compile-time constant.`
+//! Expression-position surface references: `new` initializers,
+//! casts, `Vector.<T>` in expression position, root identifier
+//! value references, member-access checks and function literals,
+//! in field-initializer, parameter-default and body contexts.
+//! Messages and stage placement probed against the reference
+//! binary (see `docs/workflow/asdoc.md` §7).
+//!
+//! - Field initializers report each failure twice; bodies once.
+//! - Parameter defaults additionally report
+//!   `Parameter initializer unknown or is not a compile-time
+//!   constant.` for every non-constant `new`/cast/call/identifier
+//!   (even when it resolves — probed), except calls to known
+//!   user functions.
+//! - Casts (`as`/`is`/`instanceof`) report
+//!   `Access of undefined property …`, not type-not-found.
 
-use asc_frontend::ast::{Expr, ExprKind, XmlPart};
+use std::collections::{HashMap, HashSet};
+
+use asc_frontend::ast::{Expr, ExprKind, SelectorKind, XmlPart};
 
 use crate::resolve::candidates_for;
-use crate::surface::{BUILTINS, NewCtx, RefKind, RefStage, Surface, SurfaceRef, type_refs};
+use crate::surface::{
+    BUILTINS, ClassInfo, NewCtx, RefStage, Surface, SurfaceRef, VALUE_BUILTINS, leaf_of,
+};
 
-/// Walk one surface initializer expression collecting every
-/// nested `new` reference (method bodies are not surface).
+pub(crate) const PARAM_INIT_MSG: &str =
+    "Parameter initializer unknown or is not a compile-time constant.";
+
+/// Lexical scope facts for expression walking.
+pub(crate) struct ExprScope<'a> {
+    pub locals: &'a HashSet<String>,
+    pub local_types: &'a HashMap<String, String>,
+    pub class: Option<&'a ClassInfo>,
+    /// Inside `with`: bare value references are suppressed
+    /// (probed); type references are not.
+    pub suppress_values: bool,
+}
+
+/// Walk one surface expression collecting references.
 pub(crate) fn collect_news(
     src: &str,
     pkg: &str,
     imports: &[String],
     expr: &Expr,
     ctx: NewCtx,
+    scope: &ExprScope<'_>,
+    surface: &mut Surface,
+) {
+    walk_expr(src, pkg, imports, expr, ctx, scope, surface);
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
+)]
+pub(crate) fn walk_expr(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    expr: &Expr,
+    ctx: NewCtx,
+    scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
     match &expr.kind {
         ExprKind::New { callee, args } => {
-            classify_callee(src, pkg, imports, callee, ctx, surface);
+            classify_new_callee(src, pkg, imports, callee, ctx, scope, surface);
             for arg in args {
-                collect_news(src, pkg, imports, arg, ctx, surface);
+                walk_expr(src, pkg, imports, arg, ctx, scope, surface);
             }
         }
         ExprKind::Call { callee, args } => {
-            collect_news(src, pkg, imports, callee, ctx, surface);
-            for arg in args {
-                collect_news(src, pkg, imports, arg, ctx, surface);
-            }
+            walk_call(src, pkg, imports, callee, args, ctx, scope, surface);
         }
-        ExprKind::Array(items) | ExprKind::Paren(items) => {
-            for item in items {
-                collect_news(src, pkg, imports, item, ctx, surface);
-            }
+        ExprKind::Member { .. } => {
+            crate::member::member_chain(src, pkg, imports, expr, false, ctx, scope, surface);
         }
-        ExprKind::Vector { ty, items } => {
-            type_refs(
+        ExprKind::Ident(name) => {
+            root_ref(
+                name,
+                expr.span.offset,
+                false,
                 src,
                 pkg,
                 imports,
-                ty,
-                RefStage::Field,
-                RefKind::Type,
+                ctx,
+                scope,
                 surface,
             );
+        }
+        ExprKind::As { value, ty }
+        | ExprKind::Is { value, ty }
+        | ExprKind::InstanceOf { value, ty } => {
+            walk_expr(src, pkg, imports, value, ctx, scope, surface);
+            crate::member::cast_refs(src, pkg, imports, ty, ctx, surface);
+        }
+        ExprKind::Vector { ty, items } => {
+            crate::member::vector_arg_refs(src, pkg, imports, ty, ctx, surface);
             for item in items {
-                collect_news(src, pkg, imports, item, ctx, surface);
+                walk_expr(src, pkg, imports, item, ctx, scope, surface);
+            }
+        }
+        ExprKind::Function(fun) => {
+            crate::body::walk_literal(src, pkg, imports, fun, ctx, scope, surface);
+        }
+        ExprKind::Array(items) | ExprKind::Paren(items) => {
+            for item in items {
+                walk_expr(src, pkg, imports, item, ctx, scope, surface);
             }
         }
         ExprKind::Object(pairs) => {
             for (_, value) in pairs {
-                collect_news(src, pkg, imports, value, ctx, surface);
+                walk_expr(src, pkg, imports, value, ctx, scope, surface);
             }
         }
         ExprKind::Binary { left, right, .. } => {
-            collect_news(src, pkg, imports, left, ctx, surface);
-            collect_news(src, pkg, imports, right, ctx, surface);
+            walk_expr(src, pkg, imports, left, ctx, scope, surface);
+            walk_expr(src, pkg, imports, right, ctx, scope, surface);
         }
         ExprKind::Conditional {
             cond,
             then_branch,
             else_branch,
         } => {
-            collect_news(src, pkg, imports, cond, ctx, surface);
-            collect_news(src, pkg, imports, then_branch, ctx, surface);
-            collect_news(src, pkg, imports, else_branch, ctx, surface);
+            walk_expr(src, pkg, imports, cond, ctx, scope, surface);
+            walk_expr(src, pkg, imports, then_branch, ctx, scope, surface);
+            walk_expr(src, pkg, imports, else_branch, ctx, scope, surface);
         }
         ExprKind::Assign { target, value, .. } => {
-            collect_news(src, pkg, imports, target, ctx, surface);
-            collect_news(src, pkg, imports, value, ctx, surface);
+            walk_expr(src, pkg, imports, target, ctx, scope, surface);
+            walk_expr(src, pkg, imports, value, ctx, scope, surface);
         }
         ExprKind::Unary { operand, .. }
         | ExprKind::Void(operand)
         | ExprKind::Delete(operand)
         | ExprKind::Box(operand)
         | ExprKind::ToObject(operand) => {
-            collect_news(src, pkg, imports, operand, ctx, surface);
+            walk_expr(src, pkg, imports, operand, ctx, scope, surface);
         }
         ExprKind::Coerce { expr, .. } => {
-            collect_news(src, pkg, imports, expr, ctx, surface);
-        }
-        ExprKind::As { value, ty }
-        | ExprKind::Is { value, ty }
-        | ExprKind::InstanceOf { value, ty } => {
-            collect_news(src, pkg, imports, value, ctx, surface);
-            type_refs(
-                src,
-                pkg,
-                imports,
-                ty,
-                RefStage::Field,
-                RefKind::Type,
-                surface,
-            );
-        }
-        ExprKind::Member { base, .. } => {
-            collect_news(src, pkg, imports, base, ctx, surface);
+            walk_expr(src, pkg, imports, expr, ctx, scope, surface);
         }
         ExprKind::Xml { parts, .. } => {
             for part in parts {
                 if let XmlPart::Expr(inner) = part {
-                    collect_news(src, pkg, imports, inner, ctx, surface);
+                    walk_expr(src, pkg, imports, inner, ctx, scope, surface);
                 }
+            }
+        }
+        ExprKind::Qualified(q) => {
+            if let Some(computed) = &q.computed {
+                walk_expr(src, pkg, imports, computed, ctx, scope, surface);
             }
         }
         _ => {}
     }
 }
 
-fn classify_callee(
+pub(crate) fn param_init_ref(stage: RefStage, offset: usize) -> SurfaceRef {
+    let mut reference = SurfaceRef::new(
+        stage,
+        Vec::new(),
+        vec![(offset, PARAM_INIT_MSG.to_string())],
+    );
+    reference.unconditional = true;
+    reference
+}
+
+/// Root identifier in value or call position. Emits nothing when
+/// the name is locally bound (locals, own-class members, builtins);
+/// otherwise a conditional reference whose resolution `select`
+/// completes against the universe (with ancestry handling).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
+)]
+fn root_ref(
+    name: &str,
+    offset: usize,
+    is_call: bool,
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    ctx: NewCtx,
+    scope: &ExprScope<'_>,
+    surface: &mut Surface,
+) {
+    let _ = src;
+    if scope.suppress_values || scope.locals.contains(name) {
+        return;
+    }
+    if let Some(class) = scope.class
+        && class.members.contains(name)
+    {
+        return;
+    }
+    if BUILTINS.contains(&name) || VALUE_BUILTINS.contains(&name) {
+        if let NewCtx::ParamDefault { stage, .. } = ctx {
+            surface.refs.push(param_init_ref(stage, offset));
+        }
+        return;
+    }
+    let body = if is_call {
+        format!("Call to a possibly undefined method {name}.")
+    } else {
+        format!("Access of undefined property {name}.")
+    };
+    let mut diagnostics = vec![(offset, body)];
+    if let NewCtx::ParamDefault { .. } = ctx {
+        diagnostics.push((offset, PARAM_INIT_MSG.to_string()));
+    }
+    let mut reference =
+        SurfaceRef::new(ctx.stage(), candidates_for(pkg, imports, name), diagnostics);
+    reference.ident = Some(name.to_string());
+    reference.ancestry_for = scope.class.map(|class| class.owner.clone());
+    reference.repeat = ctx.repeat();
+    surface.refs.push(reference);
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
+)]
+fn classify_new_callee(
     src: &str,
     pkg: &str,
     imports: &[String],
     callee: &Expr,
     ctx: NewCtx,
+    scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
+    // `new Vector.<T>(…)` — callee is a templatized member.
+    if let ExprKind::Member { base, selector } = &callee.kind
+        && let SelectorKind::ApplyType(args) = &selector.kind
+    {
+        let base_text = src
+            .get(base.span.offset..base.span.end())
+            .unwrap_or_default()
+            .trim();
+        let anchor = base.span.offset + leaf_of(base_text).1;
+        for arg in args {
+            crate::member::vector_arg_refs_at(src, pkg, imports, arg, ctx, anchor, false, surface);
+        }
+        if let NewCtx::ParamDefault { stage, .. } = ctx {
+            surface.refs.push(param_init_ref(stage, anchor));
+        }
+        return;
+    }
     let text = src
         .get(callee.span.offset..callee.span.end())
         .unwrap_or_default()
         .trim();
     let start = callee.span.offset;
     if is_ident(text) {
-        if BUILTINS.contains(&text) {
+        let bound = scope.locals.contains(text)
+            || scope
+                .class
+                .is_some_and(|class| class.members.contains(text));
+        if bound || BUILTINS.contains(&text) || VALUE_BUILTINS.contains(&text) {
+            if let NewCtx::ParamDefault { stage, .. } = ctx {
+                surface.refs.push(param_init_ref(stage, start));
+            }
             return;
         }
-        let call = format!("Call to a possibly undefined method {text}.");
-        let diagnostics = match ctx {
-            // Field initializers report the call twice (probed).
-            NewCtx::FieldInit => vec![(start, call.clone()), (start, call)],
-            NewCtx::ParamDefault => vec![
-                (start, call),
-                (
-                    start,
-                    "Parameter initializer unknown or is not a compile-time constant.".to_string(),
-                ),
-            ],
-        };
-        surface.refs.push(SurfaceRef {
-            stage: RefStage::Field,
-            candidates: candidates_for(pkg, imports, text),
-            diagnostics,
-        });
+        let mut reference = SurfaceRef::new(
+            ctx.stage(),
+            candidates_for(pkg, imports, text),
+            vec![(
+                start,
+                format!("Call to a possibly undefined method {text}."),
+            )],
+        );
+        reference.repeat = ctx.repeat();
+        surface.refs.push(reference);
+        if let NewCtx::ParamDefault { stage, .. } = ctx {
+            surface.refs.push(param_init_ref(stage, start));
+        }
         return;
     }
-    // Dotted callee (`other.Thing`): the first segment must itself
-    // be a bound type name; a package path alone is not a value
-    // (probed: `Access of undefined property other.`).
+    // Dotted callee (`other.Thing`): resolved only when the full
+    // dotted name is a loaded type, or the first segment is a
+    // bound type name (probed); otherwise Access at the first
+    // segment. Dotted expression references never pull units.
     if text.contains("::") {
         return;
     }
@@ -164,22 +294,23 @@ fn classify_callee(
         return;
     }
     let leaf_off = text.rfind('.').map_or(0, |pos| pos + 1);
-    let access = format!("Access of undefined property {first}.");
-    let diagnostics = match ctx {
-        NewCtx::FieldInit => vec![(start, access.clone()), (start, access)],
-        NewCtx::ParamDefault => vec![
-            (start, access),
-            (
-                start + leaf_off,
-                "Parameter initializer unknown or is not a compile-time constant.".to_string(),
-            ),
-        ],
-    };
-    surface.refs.push(SurfaceRef {
-        stage: RefStage::Field,
-        candidates: candidates_for(pkg, imports, first),
-        diagnostics,
-    });
+    let mut candidates = vec![segments.join(".")];
+    for candidate in candidates_for(pkg, imports, first) {
+        if !candidates.contains(&candidate) {
+            candidates.push(candidate);
+        }
+    }
+    let mut reference = SurfaceRef::new(
+        ctx.stage(),
+        candidates,
+        vec![(start, format!("Access of undefined property {first}."))],
+    );
+    reference.allow_file = false;
+    reference.repeat = ctx.repeat();
+    surface.refs.push(reference);
+    if let NewCtx::ParamDefault { stage, .. } = ctx {
+        surface.refs.push(param_init_ref(stage, start + leaf_off));
+    }
 }
 
 fn is_ident(text: &str) -> bool {
@@ -191,4 +322,42 @@ fn is_ident(text: &str) -> bool {
         && text
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '$'))
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
+)]
+fn walk_call(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    callee: &Expr,
+    args: &[Expr],
+    ctx: NewCtx,
+    scope: &ExprScope<'_>,
+    surface: &mut Surface,
+) {
+    match &callee.kind {
+        ExprKind::Ident(name) => {
+            root_ref(
+                name,
+                callee.span.offset,
+                true,
+                src,
+                pkg,
+                imports,
+                ctx,
+                scope,
+                surface,
+            );
+        }
+        ExprKind::Member { .. } => {
+            crate::member::member_chain(src, pkg, imports, callee, true, ctx, scope, surface);
+        }
+        _ => walk_expr(src, pkg, imports, callee, ctx, scope, surface),
+    }
+    for arg in args {
+        walk_expr(src, pkg, imports, arg, ctx, scope, surface);
+    }
 }

@@ -17,7 +17,9 @@ fn widget_document() -> Document {
 fn mxml_document() -> Document {
     let path = crate::fixture("mxml/Comp.mxml");
     let src = std::fs::read_to_string(&path).unwrap();
-    asdoc_cli::extract_mxml::extract_mxml(&src, &path.display().to_string()).unwrap()
+    asdoc_cli::extract_mxml::extract_mxml(&src, &path.display().to_string())
+        .unwrap()
+        .0
 }
 
 #[test]

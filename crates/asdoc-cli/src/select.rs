@@ -13,20 +13,14 @@
 //! `Sub.as` + source-path documents `Base`).
 //!
 //! Compilation is staged like the reference batch workflow
-//! (`CompilerAPI.java:252-359,3044-3055`, probed): every reachable
-//! unit is parsed first; then the externally-visible-definition
-//! count check runs for source-path/`SourceList`-owned files; then
-//! unresolved surface references abort in header, signature and
-//! field/initializer order. Any stage with errors aborts before
-//! output and the exit code is the error count
-//! (`ASDoc.main`, `ASDoc.java:52-56`); later stages never report.
+//! (`CompilerAPI.java:252-359,3044-3055`, probed): parse, then the
+//! externally-visible-definition count check, then unresolved
+//! references in header, signature, literal-signature (barriers),
+//! field and body order (field errors do not suppress body
+//! errors). Exit code is the error count (`ASDoc.java:52-56`).
 //! The closure is always parsed for compilation —
-//! `-exclude-dependencies` only limits which units are documented
-//! (probed: a missing type inside an undocumented dependency still
-//! aborts). The closure follows extends/implements,
-//! member/parameter types and `new` initializers through same-package,
-//! explicit-import and wildcard import lookups; casts and
-//! method-body references are not followed (documented gaps).
+//! `-exclude-dependencies` only limits documented units (probed:
+//! errors in undocumented dependencies still abort).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -36,6 +30,7 @@ use crate::discover::{self, DiscoverError};
 use crate::model::{Document, TypeDef};
 use crate::resolve::referenced_names;
 use crate::surface::{self, RefStage};
+use crate::universe::Universe;
 
 /// Successful selection/extraction result.
 #[derive(Debug, Default)]
@@ -66,6 +61,7 @@ struct FileResult {
     /// Parse/read error blocks (stage 1).
     blocks: Vec<String>,
     root: bool,
+    is_mxml: bool,
 }
 
 /// Select and extract every documented source for `args`.
@@ -133,8 +129,12 @@ pub fn collect<S: std::hash::BuildHasher>(
         if parsed.blocks.is_empty()
             && let Some(part) = &parsed.document
         {
-            deps = dependency_paths(part, &args.source_path);
+            deps = dependency_paths(part, parsed.surface.as_ref(), &args.source_path);
         }
+        let is_mxml = path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("mxml"));
         results.push(FileResult {
             path: path.clone(),
             part: parsed.document,
@@ -142,6 +142,7 @@ pub fn collect<S: std::hash::BuildHasher>(
             src: parsed.src,
             blocks: parsed.blocks,
             root,
+            is_mxml,
         });
         for dep in deps {
             if seen.insert(dep.clone()) {
@@ -165,8 +166,9 @@ pub fn collect<S: std::hash::BuildHasher>(
 }
 
 /// Staged compile checks (see module docs): parse blocks, then the
-/// definition-count rule, then unresolved surface references in
-/// header/signature/field order. The first failing stage aborts.
+/// definition-count rule, then unresolved references in
+/// header/signature/literal-signature (barriers), field and body
+/// order. The first failing barrier stage aborts.
 fn check_stages<S: std::hash::BuildHasher>(
     args: &AsdocArgs,
     results: &[FileResult],
@@ -184,7 +186,7 @@ fn check_stages<S: std::hash::BuildHasher>(
         let Some(surface) = &result.surface else {
             continue;
         };
-        if !is_source_owned(&result.path, &args.source_path) {
+        if result.is_mxml || !discover::is_source_owned(&result.path, &args.source_path) {
             continue;
         }
         let path = result.path.display().to_string();
@@ -209,65 +211,54 @@ fn check_stages<S: std::hash::BuildHasher>(
     if !blocks.is_empty() {
         return Err(SelectFailure::CompileAborted(blocks));
     }
-    let universe: HashSet<String> = results
+    let documents: Vec<&Document> = results
         .iter()
         .filter_map(|result| result.part.as_ref())
-        .flat_map(|doc| {
-            doc.packages
-                .iter()
-                .flat_map(|pkg| pkg.types.iter().map(TypeDef::dotted))
-        })
         .collect();
-    let resolved = |candidates: &[String]| {
-        candidates.iter().any(|candidate| {
-            universe.contains(candidate)
-                || swc_classes.contains(candidate)
-                || discover::find_type_file(candidate, &args.source_path).is_some()
-        })
-    };
-    for stage in [RefStage::Header, RefStage::Signature, RefStage::Field] {
-        let mut blocks = Vec::new();
-        for result in results {
-            let Some(surface) = &result.surface else {
-                continue;
-            };
-            for reference in surface.refs.iter().filter(|r| r.stage == stage) {
-                if resolved(&reference.candidates) {
-                    continue;
-                }
-                let path = result.path.display().to_string();
-                for (offset, body) in &reference.diagnostics {
-                    blocks.push(crate::diag::error_block(&path, &result.src, *offset, body));
-                }
-            }
-        }
+    let mut universe = crate::universe::Universe::build(&documents, swc_classes, &args.source_path);
+    for stage in [RefStage::Header, RefStage::Signature, RefStage::LiteralSig] {
+        let blocks = collect_stage(stage, results, &mut universe);
         if !blocks.is_empty() {
             return Err(SelectFailure::CompileAborted(blocks));
         }
     }
-    Ok(())
+    // Field errors do not suppress body errors (probed); both
+    // stages report, field blocks first.
+    let mut blocks = collect_stage(RefStage::Field, results, &mut universe);
+    blocks.extend(collect_stage(RefStage::Body, results, &mut universe));
+    if blocks.is_empty() {
+        Ok(())
+    } else {
+        Err(SelectFailure::CompileAborted(blocks))
+    }
 }
 
-/// Whether `path` sits under a `-source-path` root: the reference
-/// `SourcePath`/`SourceList` ownership behind the definition-count
-/// check (`Source.java:246-254`, split by
-/// `SourceList.calculatePathRoot`, `SourceList.java:107-120`).
-/// Files outside every root are `FileSpec`-owned and exempt.
-fn is_source_owned(path: &Path, source_roots: &[String]) -> bool {
-    let absolute = absolutize(path);
-    source_roots
-        .iter()
-        .any(|root| absolute.starts_with(absolutize(Path::new(root))))
-}
-
-fn absolutize(path: &Path) -> PathBuf {
-    std::fs::canonicalize(path).unwrap_or_else(|_| {
-        if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            std::env::current_dir().unwrap_or_default().join(path)
+/// Render one stage's diagnostics across all units.
+fn collect_stage<S: std::hash::BuildHasher>(
+    stage: RefStage,
+    results: &[FileResult],
+    universe: &mut Universe<'_, S>,
+) -> Vec<String> {
+    let mut blocks = Vec::new();
+    for result in results {
+        let Some(surface) = &result.surface else {
+            continue;
+        };
+        let path = result.path.display().to_string();
+        for reference in surface.refs.iter().filter(|r| r.stage == stage) {
+            let diagnostics = crate::universe::resolve_reference(reference, universe);
+            for _ in 0..reference.repeat {
+                for (offset, body) in &diagnostics {
+                    blocks.push(if result.is_mxml {
+                        crate::diag::error_block_mxml(&path, &result.src, *offset, body)
+                    } else {
+                        crate::diag::error_block(&path, &result.src, *offset, body)
+                    });
+                }
+            }
         }
-    })
+    }
+    blocks
 }
 
 fn push_file(selected: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>, file: &Path) {
@@ -287,19 +278,36 @@ fn missing_class_error(raw: &str) -> SelectFailure {
     }
 }
 
-/// Source files referenced by `part`'s declaration surface that
-/// exist under the `-source-path` roots.
-fn dependency_paths(part: &Document, source_roots: &[String]) -> Vec<PathBuf> {
+/// Source files referenced by `part`'s declaration surface and
+/// by its compile-surface references (types, body references,
+/// static receivers) that exist under the `-source-path` roots.
+fn dependency_paths(
+    part: &Document,
+    surface: Option<&surface::Surface>,
+    source_roots: &[String],
+) -> Vec<PathBuf> {
     let mut paths = Vec::new();
+    let push_candidate = |candidate: &str, paths: &mut Vec<PathBuf>| {
+        if let Some(path) = discover::find_type_file(candidate, source_roots)
+            && !paths.contains(&path)
+        {
+            paths.push(path);
+        }
+    };
     for pkg in &part.packages {
         for ty in &pkg.types {
             for ref_name in referenced_names(ty) {
                 for candidate in reference_candidates(ty, &ref_name) {
-                    if let Some(path) = discover::find_type_file(&candidate, source_roots)
-                        && !paths.contains(&path)
-                    {
-                        paths.push(path);
-                    }
+                    push_candidate(&candidate, &mut paths);
+                }
+            }
+        }
+    }
+    if let Some(surface) = surface {
+        for reference in &surface.refs {
+            if reference.allow_file {
+                for candidate in &reference.candidates {
+                    push_candidate(candidate, &mut paths);
                 }
             }
         }
