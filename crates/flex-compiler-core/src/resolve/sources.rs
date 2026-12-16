@@ -267,6 +267,21 @@ fn source_provides(source: &Source, qname: &str) -> bool {
     dotted == want || dotted.ends_with(&format!(".{want}")) || trimmed == want
 }
 
+/// Canonical-path equality with a plain-string fast path (include-set
+/// paths are canonicalized at harvest; staging candidates may not be).
+fn same_file(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    match (
+        std::path::Path::new(a).canonicalize(),
+        std::path::Path::new(b).canonicalize(),
+    ) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => false,
+    }
+}
+
 /// Collect QName dependencies not yet satisfied by `sources`, `symbols`,
 /// or the SWC libpath, and resolveable to new [`Source`]s.
 ///
@@ -311,7 +326,16 @@ pub fn discover_missing_sources(
             // file wins even when its package uses a framework prefix
             // (`spark.views.styleTest.ADVStyleTestEvent`). A miss stays
             // a miss; external framework names are SWC-satisfied above.
+            // Files this unit splices in via `include "…"` are part of
+            // the unit itself (the reference records them with
+            // `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`,
+            // never as compilation units), so a dependency they
+            // satisfy in-file never stages their file.
             if let Some(resolved) = path.resolve_source(dep)
+                && !unit
+                    .file_includes
+                    .iter()
+                    .any(|inc| same_file(inc, &resolved.name))
                 && !sources
                     .iter()
                     .chain(missing.iter())

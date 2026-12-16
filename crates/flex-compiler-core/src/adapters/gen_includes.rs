@@ -92,6 +92,6 @@ pub(crate) fn expand_generated_includes(
             });
         }
     }
-    let (code, segments) = asc::expand_includes_mapped(source, &generated.code);
+    let (code, segments, _) = asc::expand_includes_mapped(source, &generated.code);
     Ok(ExpandedGenerated { code, segments })
 }

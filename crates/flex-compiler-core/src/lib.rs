@@ -44,7 +44,7 @@ mod workflow;
 
 pub use adapters::{
     AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, STANDARD_EXTERNS, SwcAdapter,
-    seed_factory_stubs,
+    included_file_paths, seed_factory_stubs,
 };
 pub use api::{
     Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreCompileExtension, PreCompileInputs,

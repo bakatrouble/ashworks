@@ -41,7 +41,7 @@ impl AscAdapter {
         // the same multi-error recovery: a direct `generate` call on a
         // broken unit reports every syntax diagnostic, exactly like
         // preprocess/parse1/analyze (`parse_asc_with`).
-        let (rc, text) =
+        let (rc, text, _) =
             parse_asc_with_expanded(source, Stage::Generate, &self.defines, self.memo())?;
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements

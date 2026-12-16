@@ -45,6 +45,14 @@ impl AscAdapter {
         let program =
             crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines, self.memo())?;
         check_class_filename(source, &program)?;
+        // Files spliced in by `include "…"` belong to this unit (the
+        // reference records them via `Source.addFileIncludes`,
+        // `SyntaxTreeEvaluator.java:178`); PreLink staging consults
+        // this set so an included file whose definitions the expanded
+        // tree references is never re-staged as its own unit.
+        if let Ok(text) = crate::adapters::source_text::load_asc_text(source) {
+            unit.file_includes = super::included_file_paths(source, &text);
+        }
         // QNames + per-use dependencies straight from the real tree (mirrors
         // `resolveInheritance` input: `findInheritance` over parse1 output).
         // Definitions only from the declaration walk — dependencies come
