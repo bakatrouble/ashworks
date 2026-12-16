@@ -5,7 +5,7 @@
 use std::process::ExitCode;
 
 use flex_compiler_core::{
-    CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, NullBenchmark, Source,
+    Benchmark, CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, Source,
     SubCompiler, SubCompilerFailureKind, SwcAdapter, SymbolTable,
 };
 
@@ -50,6 +50,7 @@ pub(crate) fn run_driver(
     text: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    bench: &mut dyn Benchmark,
 ) -> Result<Driven, ExitCode> {
     let target = request.target;
     let strict = request.config.compiler.strict.value;
@@ -102,7 +103,6 @@ pub(crate) fn run_driver(
         &manifests,
     );
     let swc_adapter = SwcAdapter::new();
-    let mut benchmark = NullBenchmark;
     let mut symbols = symbols;
     // Persistent per-unit cache (slice 1): opt-in via
     // `--incremental-cache-dir`; `None` keeps the clean pipeline.
@@ -135,6 +135,9 @@ pub(crate) fn run_driver(
         conservative: false,
         strict,
         warnings,
+        benchmark_details: flex_compiler_core::benchmark_details_value(
+            request.args.swc_rsl.benchmark_compiler_details.as_deref(),
+        ),
         incremental_cache_dir: cache_dir,
         incremental_options: cache_options,
         incremental_source_path: cache_source_path.clone(),
@@ -151,7 +154,7 @@ pub(crate) fn run_driver(
             &css,
             &fxg,
         ],
-        &mut benchmark,
+        bench,
     );
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
@@ -180,6 +183,12 @@ pub(crate) fn run_driver(
             return Err(mapped);
         }
     };
+    // Driver `benchmark2` marks print before the `Files:` line the
+    // caller emits next (`OutputTime`); stdout order matches Java's
+    // live log order.
+    for line in driver.benchmark.drain_lines() {
+        let _ = writeln!(stdout, "{line}");
+    }
     // `displayWarnings` (overlap) precede compile diagnostics.
     for warning in &driver.warnings {
         let _ = writeln!(stderr, "{warning}\n");

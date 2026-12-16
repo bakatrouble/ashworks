@@ -16,6 +16,7 @@
 pub mod abc_emit;
 pub mod adapters;
 mod api;
+mod benchmark;
 mod cache;
 mod cache_codec;
 mod cache_external;
@@ -48,8 +49,12 @@ pub use adapters::{
     included_file_paths, seed_factory_stubs,
 };
 pub use api::{
-    Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreCompileExtension, PreCompileInputs,
-    PreLink, RecordingBenchmark, Stage, SubCompiler, mime,
+    CompilerSlot, NoPreLink, PreCompileExtension, PreCompileInputs, PreLink, Stage, SubCompiler,
+    mime,
+};
+pub use benchmark::{
+    Benchmark, BenchmarkClock, InstantClock, NullBenchmark, RecordingBenchmark, TimingBenchmark,
+    benchmark_details_value,
 };
 pub use cache::{Freshness, IncrementalCache};
 pub use cache_ops::{CacheDirSize, CachePrunePolicy, PruneReport};

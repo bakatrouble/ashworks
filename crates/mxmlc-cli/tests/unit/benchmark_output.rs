@@ -1,0 +1,184 @@
+//! `-benchmark` structure tests (FLEX-74 §10): real Java-format
+//! timings. Structure only — line shapes, Java order, digit-ms
+//! values, non-decreasing running totals. No wall-clock assertion.
+
+use std::process::ExitCode;
+
+use super::check_mode::{compile, run_both, scratch};
+
+/// Mask digit-ms runs (`12ms` -> `<N>ms`) for real-timing parity.
+fn mask_ms(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_digit() {
+            let mut j = i;
+            while j < bytes.len() && bytes[j].is_ascii_digit() {
+                j += 1;
+            }
+            if text[j..].starts_with("ms") {
+                out.extend_from_slice(b"<N>ms");
+                i = j + 2;
+                continue;
+            }
+            out.extend_from_slice(&bytes[i..j]);
+            i = j;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).unwrap_or_default()
+}
+
+/// Digit runs immediately followed by `ms` on one output line.
+fn ms_values(line: &str) -> Vec<u64> {
+    let bytes = line.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_digit() {
+            let mut j = i;
+            while j < bytes.len() && bytes[j].is_ascii_digit() {
+                j += 1;
+            }
+            if line[j..].starts_with("ms") {
+                out.push(line[i..j].parse().expect("digit run parses"));
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+fn assert_subsequence(lines: &[&str], prefixes: &[&str], stdout: &str) {
+    let mut at = 0;
+    for want in prefixes {
+        let found = lines[at..].iter().position(|l| l.starts_with(want));
+        assert!(
+            found.is_some(),
+            "missing {want:?} after offset {at} in:\n{stdout}"
+        );
+        at += found.unwrap() + 1;
+    }
+}
+
+#[test]
+fn benchmark_details_output_structure() {
+    // Real Java-format timings (FLEX-74 §10): structure only — line
+    // shapes, Java order, digit-ms values, non-decreasing running
+    // totals. No wall-clock value is ever asserted.
+    let dir = scratch("bench-details");
+    std::fs::write(dir.join("Solo.as"), "package { public class Solo {} }\n").unwrap();
+    let run = |extra: &[&str]| {
+        let owned: Vec<String> = extra.iter().map(|s| (*s).to_string()).collect();
+        let (code, out, err) = compile(&dir, "Solo.as", &owned, false);
+        assert_eq!(code, ExitCode::SUCCESS, "{err}");
+        out
+    };
+    // Details off: the plain -benchmark shape only (no phase lines).
+    let plain = run(&["-benchmark=true"]);
+    assert!(
+        !plain.contains("Compiling phase"),
+        "details off must not emit phase lines:\n{plain}"
+    );
+    assert_subsequence(
+        &plain.lines().collect::<Vec<_>>(),
+        &[
+            "Initial setup: ",
+            "start loading swcs ",
+            "Loaded ",
+            "precompile: ",
+            "Files: ",
+            "Linking...",
+            "Optimizing...",
+            "SWF Encoding...",
+            "postcompile: ",
+            "Total time: ",
+            "Peak memory usage: ",
+        ],
+        &plain,
+    );
+    // Details 1: coarse phase lines in Java compile order.
+    let coarse = run(&["-benchmark=true", "-benchmark-compiler-details=1"]);
+    let lines: Vec<&str> = coarse.lines().collect();
+    assert_subsequence(
+        &lines,
+        &[
+            "Initial setup: ",
+            "start loading swcs ",
+            "Loaded ",
+            "precompile: ",
+            "Compiling phase Start... ",
+            "Compiling phase addVerticesToGraphs... ",
+            "Compiling phase GetCommonBuiltInClassesTime... ",
+            "Compiling phase batch... ",
+            "Compiling phase getMessagingClasses... ",
+            "Compiling phase GetIncludeClassesTime... ",
+            "Compiling phase GetIncludeResourcesTime... ",
+            "Files: ",
+            "Linking...",
+            "SWF Encoding...",
+            "postcompile: ",
+            "Total time: ",
+            "Peak memory usage: ",
+        ],
+        &coarse,
+    );
+    for line in &lines {
+        if line.contains("ms") {
+            assert!(!ms_values(line).is_empty(), "ms shape broken: {line:?}");
+        }
+    }
+    let totals: Vec<u64> = lines
+        .iter()
+        .filter_map(|l| l.split("Running Total: ").nth(1))
+        .map(|t| {
+            t.strip_suffix("ms")
+                .expect("total ends ms")
+                .parse()
+                .expect("total digits")
+        })
+        .collect();
+    assert!(totals.len() >= 2, "totals present: {coarse}");
+    assert!(
+        totals.windows(2).all(|w| w[0] <= w[1]),
+        "running totals non-decreasing: {totals:?}\n{coarse}"
+    );
+    // Details 5: per-source BatchTime lines appear.
+    let verbose = run(&["-benchmark=true", "-benchmark-compiler-details=5"]);
+    assert!(
+        verbose.contains(", phase generate... "),
+        "per-source generate line missing:\n{verbose}"
+    );
+    assert!(
+        verbose.contains(", phase parse1... "),
+        "per-source parse1 line missing:\n{verbose}"
+    );
+}
+
+#[test]
+fn benchmark_error_output_exact_parity() {
+    // `Files:` stays in check mode; error matches byte-for-byte,
+    // real timings match modulo ms values.
+    let dir = scratch("bench-err");
+    std::fs::write(
+        dir.join("SwfMetaApp.as"),
+        "package {\n [SWF(scriptRecursionLimit=\"abc\")]\n public class SwfMetaApp { public function SwfMetaApp() {} } }\n",
+    )
+    .unwrap();
+    let extra = vec!["-benchmark=true".to_string()];
+    let (normal, check) = run_both(&dir, "SwfMetaApp.as", &extra);
+    assert_eq!(normal.0, ExitCode::from(1), "normal stderr: {}", normal.2);
+    assert_eq!(check.0, ExitCode::from(1), "check stderr: {}", check.2);
+    assert_eq!(check.2, normal.2, "stderr parity");
+    assert_eq!(
+        mask_ms(&check.1),
+        mask_ms(&normal.1),
+        "stdout parity modulo timings"
+    );
+    assert!(check.1.contains("Files: "), "check stdout: {}", check.1);
+}

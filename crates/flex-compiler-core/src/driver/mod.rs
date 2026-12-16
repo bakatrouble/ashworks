@@ -127,8 +127,7 @@ impl<'a> Driver<'a> {
 
     fn mark_source(&mut self, stage: Stage, source: &str) {
         if self.config.benchmark_details > 4 {
-            let label = format!("{stage:?}:{source}");
-            self.benchmark.mark(&label);
+            self.benchmark.mark_source(&format!("{stage:?}"), source);
         }
     }
 

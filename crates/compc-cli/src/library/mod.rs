@@ -19,6 +19,7 @@ use crate::config::Config;
 use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
+pub(crate) mod bench_wire;
 pub(crate) mod bundles;
 pub(crate) mod cache_wire;
 pub(crate) mod catalog;
@@ -26,6 +27,7 @@ pub(crate) mod defs;
 pub mod digest;
 pub(crate) mod export;
 pub mod factory;
+pub(crate) mod payload;
 
 pub use factory::root_source;
 
@@ -156,116 +158,11 @@ fn unit_catalog_script(unit: &Unit) -> flex_swc::CatalogScript {
     }
 }
 
-/// Compile the root sources (plus the generated root class) through
-/// the real driver and attach each unit's ABC payload, matched by
-/// definition overlap. Any failure leaves payloads unset (the export
-/// falls back to minimal ABCs, the pre-wiring behavior); the catalog
-/// path above is parse-based and untouched either way.
-fn compile_payloads(
-    args: &CompcArgs,
-    config: &Config,
-    roots: &Roots,
-    root_class: &str,
-    root_text: &str,
-    units: &mut [Unit],
-    stderr: &mut dyn std::fmt::Write,
-) {
-    use flex_compiler_core::{
-        AscAdapter, DependencyPreLink, Driver, NullBenchmark, PreLinkConfig, Source, SourcePath,
-        SubCompiler, SwcLibpath, SymbolTable,
-    };
-    let libs = Path::new(&config.flexlib).join("libs");
-    let player_dir = libs.join("player").join(&config.target_player);
-    let mut dirs = vec![libs];
-    if player_dir.is_dir() {
-        dirs.push(player_dir);
-    }
-    // Port-only `-jobs` (FLEX-1): the framework bulk load and the
-    // driver hook below honor the same knob as `mxmlc`; the
-    // libpath also carries it into per-path `load_one` dir scans.
-    let jobs = args.effective_jobs();
-    let Ok(mut libpath) = SwcLibpath::load_flat_with_jobs(&dirs, jobs) else {
-        return;
-    };
-    let mut symbols = SymbolTable::default();
-    libpath.seed_symbols(&mut symbols);
-    for swc in args
-        .include_libraries
-        .iter()
-        .chain(config.library_path.iter())
-    {
-        if libpath.load_one(Path::new(swc)).is_ok() {
-            libpath.seed_symbols(&mut symbols);
-        }
-    }
-    let source_path =
-        SourcePath::from_directories(args.source_path.clone(), config.allow_source_path_overlap);
-    // compc `compiler.debug` defaults on (`DefaultsConfigurator
-    // .loadCompcDefaults:81`): Debug* ops, debug names, go-to metadata.
-    let mut asc = AscAdapter::new().with_source_path(source_path.clone());
-    asc.debug = config.debug;
-    asc.omit_trace_statements = config.omit_trace_statements;
-    asc.optimize = config.optimize;
-    asc.strict = config.strict;
-    let mut bench = NullBenchmark;
-    let mut driver = Driver::new(
-        cache_wire::driver_config(args, config),
-        vec![&asc as &dyn SubCompiler],
-        &mut bench,
-    );
-    let mut sources: Vec<Source> = roots
-        .sources
-        .iter()
-        .map(|root| {
-            let mut source = Source::file(root.path.clone(), flex_compiler_core::mime::AS);
-            source.relative_path = Some(crate::roots::relative_dir(&root.source_name));
-            source
-        })
-        .collect();
-    // Generated root TextFile source is non-debuggable in Java
-    // (`CompcPreLink.java:396-401`): no Debug* ops, names/metadata stay.
-    let mut root_source = Source::inline(
-        format!("{root_class}.as"),
-        flex_compiler_core::mime::AS,
-        root_text.to_string(),
-    );
-    root_source.is_debuggable = false;
-    sources.push(root_source);
-    let mut pre_link = DependencyPreLink::new(source_path)
-        .with_swc(libpath)
-        .with_jobs(jobs)
-        .with_config(PreLinkConfig {
-            is_library: true,
-            ..Default::default()
-        });
-    let compiled = driver.compile(sources, &mut symbols, &mut pre_link);
-    // `displayWarnings` (`CompilerAPI.java:1449-1452`): this harvest
-    // is compc's only driver compile, so overlap lines surface here
-    // on the stderr channel `main` already plumbs in.
-    for warning in &driver.warnings {
-        let _ = writeln!(stderr, "{warning}\n");
-    }
-    let Ok(input) = compiled else {
-        return;
-    };
-    let norm = |defs: &[String]| -> std::collections::HashSet<String> {
-        defs.iter().map(|d| d.replace(':', ".")).collect()
-    };
-    for unit in units.iter_mut() {
-        if unit.abc.is_some() {
-            continue;
-        }
-        let want = norm(&unit.defs);
-        unit.abc = input
-            .units
-            .iter()
-            .filter(|cu| cu.bytes.is_some())
-            .find(|cu| norm(&cu.definitions).iter().any(|d| want.contains(d)))
-            .and_then(|cu| cu.bytes.clone());
-    }
-}
-
 /// Build the library and write the configured output.
+#[allow(
+    clippy::too_many_lines,
+    reason = "linear library pipeline (catalog → payloads → export → benchmark tail) split only by the stage helpers it calls"
+)]
 pub fn build(
     args: &CompcArgs,
     config: &Config,
@@ -273,6 +170,7 @@ pub fn build(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
+    let mut session = bench_wire::BenchSession::new(args);
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
     for swc in &args.include_libraries {
@@ -317,15 +215,20 @@ pub fn build(
     let root_index = units.len();
     units.push(root_unit);
     units.extend(bundle_units);
-    compile_payloads(
+    payload::compile_payloads(
         args,
         config,
         roots,
         &root_class,
         &root_text,
         &mut units,
+        stdout,
         stderr,
+        session.bench(),
     );
+    // Java `startTime(POSTCOMPILE)` after `compile` (`Compc.java:370`),
+    // before `SwcAPI.exportSwc`.
+    session.bench().start_timed("postcompile");
 
     let inputs: Vec<UnitDefs> = units
         .iter()
@@ -371,6 +274,13 @@ pub fn build(
     // writes are the only skipped tail.
     if !args.is_check_mode() {
         let output = args.output.as_deref().unwrap_or_default();
+        // Java `benchmark("Exporting " + location + "...")` inside
+        // `SwcAPI.exportSwc` (`SwcAPI.java:350`); printed before the
+        // output progress line `write_output` emits.
+        session
+            .bench()
+            .mark_plain(&format!("Exporting {output}..."));
+        bench_wire::drain_to(session.bench(), stdout);
         export::write_output(
             args,
             output,
@@ -385,6 +295,7 @@ pub fn build(
         )?;
         export::write_placeholder(args.link_report.as_deref(), "<report>\n</report>\n");
         export::write_placeholder(args.size_report.as_deref(), "");
+        bench_wire::finish_tail(session.bench(), stdout);
     }
     Ok(())
 }

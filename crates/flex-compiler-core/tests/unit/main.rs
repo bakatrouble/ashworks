@@ -143,6 +143,7 @@ mod watcher_dep;
 mod watcher_identity;
 mod xfl_adapter;
 
+mod benchmark_timing;
 mod binding_chains;
 mod binding_twoway_syntax;
 mod bindpkg_watchers;

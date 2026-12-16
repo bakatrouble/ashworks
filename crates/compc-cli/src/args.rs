@@ -65,6 +65,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "omit-trace-statements",
     "compiler.omit-trace-statements",
     "benchmark",
+    "benchmark-compiler-details",
     "strict",
     "allow-source-path-overlap",
     "compiler.allow-source-path-overlap",
@@ -132,6 +133,11 @@ pub struct CompcArgs {
     /// Port-only `-jobs[=<n>]` worker count (raw; `None` = serial).
     /// See `crate::jobs_flag` for the semantics.
     pub jobs: Option<String>,
+    /// `-benchmark` raw toggle text (covered-set tolerant shape; see
+    /// `config_args::toggles::Toggles::benchmark`).
+    pub benchmark: Option<String>,
+    /// `-benchmark-compiler-details` raw int text (default 0).
+    pub benchmark_compiler_details: Option<String>,
     pub flexlib: Option<String>,
     pub configname: Option<String>,
     pub load_config: Vec<String>,

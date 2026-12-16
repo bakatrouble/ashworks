@@ -374,27 +374,4 @@ pub trait PreCompileExtension {
     fn run(&self, inputs: &mut PreCompileInputs<'_>);
 }
 
-/// Timing hook. Mirrors `flex2.compiler.util.Benchmark`
-/// (`benchmark`/`benchmark2` gated by `benchmarkCompilerDetails`).
-pub trait Benchmark {
-    fn mark(&mut self, label: &str);
-}
-
-/// Discards all marks (benchmark disabled, the default).
-pub struct NullBenchmark;
-
-impl Benchmark for NullBenchmark {
-    fn mark(&mut self, _label: &str) {}
-}
-
-/// Records marks in order — used by tests and `--benchmark` wiring.
-#[derive(Debug, Default)]
-pub struct RecordingBenchmark {
-    pub marks: Vec<String>,
-}
-
-impl Benchmark for RecordingBenchmark {
-    fn mark(&mut self, label: &str) {
-        self.marks.push(label.to_string());
-    }
-}
+// The `Benchmark` timing hook lives in `benchmark.rs` (`Benchmark.java`).
