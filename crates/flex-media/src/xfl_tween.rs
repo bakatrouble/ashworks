@@ -182,7 +182,16 @@ pub(crate) fn placed_element<'x>(
             &frame.morph_hints,
         ),
         Some((end, progress)) => {
-            interpolated_element(element, &end.elements[element_index], progress)
+            let end_element = &end.elements[element_index];
+            if element.kind != ElementKind::SymbolInstance
+                && !crate::xfl_morph::identical_structure(element, end_element)
+            {
+                // Unhinted differing structures: automatic pairing
+                // (leftover plans with empty hints).
+                crate::xfl_hints::hinted_element(element, end_element, progress, &[])
+            } else {
+                interpolated_element(element, end_element, progress)
+            }
         }
         None => Some(element),
     }
@@ -259,8 +268,12 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
     for (start, end_element) in frame.elements.iter().zip(&end.elements) {
         if morph && frame.has_morph_hints {
             crate::xfl_hints::validate_hinted_pair(start, end_element, &frame.morph_hints)?;
+        } else if morph && crate::xfl_morph::validate_morph_pair(start, end_element).is_none() {
+            // Differing structures without hints: automatic pairing
+            // under the retained identity-matrix/style gates.
+            crate::xfl_leftover::validate_automatic_pair(start, end_element)?;
         } else if morph {
-            crate::xfl_morph::validate_morph_pair(start, end_element)?;
+            // Identical structures keep the indexwise path.
         } else {
             validate_pair(start, end_element, scale_attr, rotate_attr)?;
         }

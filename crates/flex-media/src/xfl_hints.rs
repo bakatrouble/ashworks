@@ -252,7 +252,7 @@ fn resample_pair(
     Some(resample_core(&ma, &mb, &knots, off_a, off_b))
 }
 
-fn hinted_interiors(
+pub(crate) fn hinted_interiors(
     start: &TimelineElement,
     end: &TimelineElement,
 ) -> Option<(ShapeInterior, ShapeInterior)> {
@@ -334,6 +334,8 @@ pub(crate) fn validate_hinted_pair(
 }
 
 /// Synthetic hinted element for an intermediate span frame.
+/// With empty `hints` this is the automatic (unhinted) path:
+/// all plans are leftover/grow/shrink by construction.
 pub(crate) fn hinted_element(
     start: &TimelineElement,
     end: &TimelineElement,

@@ -49,6 +49,12 @@ fn validate_interior_pair(start: &TimelineElement, end: &TimelineElement) -> Opt
         .then_some(())
 }
 
+/// Whether an unhinted pair keeps the identical-structure
+/// indexwise path (groups included, as before).
+pub(crate) fn identical_structure(start: &TimelineElement, end: &TimelineElement) -> bool {
+    validate_morph_pair(start, end).is_some()
+}
+
 pub(crate) fn validate_morph_pair(start: &TimelineElement, end: &TimelineElement) -> Option<()> {
     match (&start.kind, &end.kind) {
         (ElementKind::Shape | ElementKind::Primitive, _) => validate_interior_pair(start, end),

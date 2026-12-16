@@ -161,11 +161,6 @@ fn mismatched_and_off_outline_hints_gate() {
         let mut lowerer = flex_media::Lowerer::new(&symbols);
         assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     }
-    // Untouched differing structures still gate (slice 13 rule).
-    let mut unhinted = hinted_morpher(vec![]);
-    let frame = &mut unhinted.timeline.as_mut().unwrap().layers[0].frames[0];
-    frame.has_morph_hints = false;
-    let symbols = vec![unhinted];
-    let mut lowerer = flex_media::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    // Differing structures without hints morph via automatic
+    // pairing (follow-up 18, see `xfl_auto_morph`).
 }
