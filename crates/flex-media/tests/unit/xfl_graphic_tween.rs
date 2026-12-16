@@ -322,3 +322,68 @@ fn graphic_loop_inside_motion_object_span_bakes() {
     assert_eq!(frames[3].0, frames[1].0);
     assert_eq!(frames[4].0, frames[0].0, "end keyframe counts span elapsed");
 }
+
+#[test]
+fn graphic_loop_over_stop_sound_symbol_bakes() {
+    use super::xfl_graphic::{root_sequence, sound_char_id, sound_doc_lower, sprite_sounds};
+    // Stop-sync on frame 1, play once: silent frame-0
+    // variant; the Stop tag rides the frame-1 variant,
+    // held (same character) on the third frame so it
+    // cannot refire there.
+    let tags = sound_doc_lower(&[(1, &[("soundSync", "stop")])], &[("loop", "play once")])
+        .expect("stop sound bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[1], "held frame-1 variant: no refire");
+    assert!(sprite_sounds(&tags, sequence[0]).is_empty());
+    assert_eq!(
+        sprite_sounds(&tags, sequence[1]),
+        vec![(sound_char_id(&tags), swf::SoundEvent::Stop, 1)]
+    );
+    // Stop on frame 0, loop from firstFrame=1: shown
+    // frames are 1,0,1 — the frame-0 variant (with the
+    // Stop tag) shows at the wrap re-entry only.
+    let tags = sound_doc_lower(
+        &[(0, &[("soundSync", "stop")])],
+        &[("loop", "loop"), ("firstFrame", "1")],
+    )
+    .expect("stop wrap bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[0], "wrap re-shows frame 1");
+    assert!(sprite_sounds(&tags, sequence[0]).is_empty());
+    assert_eq!(
+        sprite_sounds(&tags, sequence[1]),
+        vec![(sound_char_id(&tags), swf::SoundEvent::Stop, 1)]
+    );
+}
+
+#[test]
+fn graphic_loop_over_start_then_stop_cross_frame_bakes() {
+    // Start on frame 0, Stop on frame 1 (same sound):
+    // the cross-frame sequence survives variant chopping.
+    use super::xfl_graphic::{root_sequence, sound_char_id, sound_doc_lower, sprite_sounds};
+    let tags = sound_doc_lower(
+        &[
+            (0, &[("soundSync", "start")][..]),
+            (1, &[("soundSync", "stop")][..]),
+        ],
+        &[("loop", "play once")],
+    )
+    .expect("start-stop bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[1]);
+    let sound_id = sound_char_id(&tags);
+    assert_eq!(
+        sprite_sounds(&tags, sequence[0]),
+        vec![(sound_id, swf::SoundEvent::Start, 1)]
+    );
+    assert_eq!(
+        sprite_sounds(&tags, sequence[1]),
+        vec![(sound_id, swf::SoundEvent::Stop, 1)]
+    );
+}
