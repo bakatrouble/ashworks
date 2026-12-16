@@ -2,19 +2,19 @@
 //! from `cache_codec`/`cache_store` for the layout cap).
 
 use crate::cache_codec::Reader;
-use crate::cache_codec::{
-    put_assets, put_bytes, put_embeds, put_len, put_opt_text, put_pairs, put_text, put_texts,
-};
+use crate::cache_codec::{put_assets, put_embeds, put_pairs, put_texts};
 use crate::cache_hash::{Hash64, symbols_hash};
+use crate::cache_mxml_codec::put_mxml_model;
+use crate::cache_parse_codec::{put_census, put_opt_bytes, put_resolve_state};
 use crate::cache_payload::ParsedPayload;
 use crate::cache_probe::content_fingerprint;
 use crate::cache_store::{ParsePending, PersistentCache, source_identity, write_atomic};
-use crate::resolve_state::{MultiName, UnitResolveState};
 use crate::{CompilationUnit, CompilerSlot, Source, SymbolTable, mime};
 
-/// Parsed-unit entries (slice 4): distinct magic/version.
+/// Parsed-unit entries (slice 4): distinct magic/version. v2
+/// (slice 8) appends the MXML component model + seeded symbols.
 const PARSE_MAGIC: &[u8; 8] = b"FLXPARSE";
-const PARSE_VERSION: u32 = 1;
+const PARSE_VERSION: u32 = 2;
 
 impl ParsedPayload {
     pub(crate) fn encode(&self, key: u64, content_hash: u64) -> Vec<u8> {
@@ -48,6 +48,12 @@ impl ParsedPayload {
         put_resolve_state(&mut w, &self.resolve_state);
         put_pairs(&mut w, &self.parse2_context_attrs);
         w.push(u8::from(self.parse2_has_asc_context));
+        put_mxml_model(
+            &mut w,
+            &self.mxml_components,
+            &self.mxml_known_defs,
+            &self.seeded_symbols,
+        );
         w
     }
 
@@ -69,7 +75,7 @@ impl ParsedPayload {
         }
         let key = r.u64()?;
         let content_hash = r.u64()?;
-        let payload = ParsedPayload {
+        let mut payload = ParsedPayload {
             bytes: match r.u8()? {
                 0 => None,
                 1 => Some(r.bytes()?.to_vec()),
@@ -95,152 +101,18 @@ impl ParsedPayload {
             resolve_state: r.resolve_state()?,
             parse2_context_attrs: r.pairs()?,
             parse2_has_asc_context: r.boolean()?,
+            mxml_components: Vec::new(),
+            mxml_known_defs: Vec::new(),
+            seeded_symbols: Vec::new(),
         };
+        let (mxml_components, mxml_known_defs, seeded_symbols) = r.mxml_model()?;
+        payload.mxml_components = mxml_components;
+        payload.mxml_known_defs = mxml_known_defs;
+        payload.seeded_symbols = seeded_symbols;
         if r.pos != bytes.len() {
             return None;
         }
         Some((key, content_hash, payload))
-    }
-}
-
-fn put_opt_bytes(w: &mut Vec<u8>, value: Option<&Vec<u8>>) {
-    match value {
-        Some(bytes) => {
-            w.push(1);
-            put_bytes(w, bytes);
-        }
-        None => w.push(0),
-    }
-}
-
-fn put_multiname(w: &mut Vec<u8>, name: &MultiName) {
-    put_texts(w, &name.namespaces);
-    put_text(w, &name.local);
-}
-
-fn put_multinames(w: &mut Vec<u8>, names: &[MultiName]) {
-    put_len(w, names.len());
-    for name in names {
-        put_multiname(w, name);
-    }
-}
-
-fn put_histories(w: &mut Vec<u8>, history: &[(MultiName, String)]) {
-    put_len(w, history.len());
-    for (name, qname) in history {
-        put_multiname(w, name);
-        put_text(w, qname);
-    }
-}
-
-fn put_resolve_state(w: &mut Vec<u8>, state: &UnitResolveState) {
-    put_multinames(w, &state.inheritance);
-    put_multinames(w, &state.namespaces);
-    put_multinames(w, &state.types);
-    put_multinames(w, &state.expressions);
-    put_histories(w, &state.inheritance_history);
-    put_histories(w, &state.namespace_history);
-    put_histories(w, &state.type_history);
-    put_histories(w, &state.expression_history);
-    put_texts(w, &state.import_packages);
-    put_texts(w, &state.import_definitions);
-    put_len(w, state.ambiguous.len());
-    for (name, first, second) in &state.ambiguous {
-        put_multiname(w, name);
-        put_text(w, first);
-        put_text(w, second);
-    }
-}
-
-fn put_census(w: &mut Vec<u8>, census: &[abc::emitter::ClassCensus]) {
-    put_len(w, census.len());
-    for row in census {
-        put_text(w, &row.dotted);
-        w.push(u8::from(row.dynamic));
-        put_opt_text(w, row.base.as_ref());
-        w.push(u8::from(row.interface));
-        put_texts(w, &row.iface_bases);
-        let mut members: Vec<String> = row.members.iter().cloned().collect();
-        members.sort();
-        put_texts(w, &members);
-    }
-}
-
-impl Reader<'_> {
-    fn multiname(&mut self) -> Option<MultiName> {
-        Some(MultiName {
-            namespaces: self.texts()?,
-            local: self.text()?,
-        })
-    }
-
-    fn multinames(&mut self) -> Option<Vec<MultiName>> {
-        let count = self.len()?;
-        let mut out = Vec::with_capacity(count.min(1 << 16));
-        for _ in 0..count {
-            out.push(self.multiname()?);
-        }
-        Some(out)
-    }
-
-    fn histories(&mut self) -> Option<Vec<(MultiName, String)>> {
-        let count = self.len()?;
-        let mut out = Vec::with_capacity(count.min(1 << 16));
-        for _ in 0..count {
-            out.push((self.multiname()?, self.text()?));
-        }
-        Some(out)
-    }
-
-    fn resolve_state(&mut self) -> Option<UnitResolveState> {
-        let inheritance = self.multinames()?;
-        let namespaces = self.multinames()?;
-        let types = self.multinames()?;
-        let expressions = self.multinames()?;
-        let inheritance_history = self.histories()?;
-        let namespace_history = self.histories()?;
-        let type_history = self.histories()?;
-        let expression_history = self.histories()?;
-        let import_packages = self.texts()?;
-        let import_definitions = self.texts()?;
-        let ambiguous_count = self.len()?;
-        let mut ambiguous = Vec::with_capacity(ambiguous_count.min(1 << 16));
-        for _ in 0..ambiguous_count {
-            ambiguous.push((self.multiname()?, self.text()?, self.text()?));
-        }
-        Some(UnitResolveState {
-            inheritance,
-            namespaces,
-            types,
-            expressions,
-            inheritance_history,
-            namespace_history,
-            type_history,
-            expression_history,
-            import_packages,
-            import_definitions,
-            ambiguous,
-        })
-    }
-
-    fn census(&mut self) -> Option<Vec<abc::emitter::ClassCensus>> {
-        let count = self.len()?;
-        let mut out = Vec::with_capacity(count.min(1 << 16));
-        for _ in 0..count {
-            out.push(abc::emitter::ClassCensus {
-                dotted: self.text()?,
-                dynamic: self.boolean()?,
-                base: match self.u8()? {
-                    0 => None,
-                    1 => Some(self.text()?),
-                    _ => return None,
-                },
-                interface: self.boolean()?,
-                iface_bases: self.texts()?,
-                members: self.texts()?.into_iter().collect(),
-            });
-        }
-        Some(out)
     }
 }
 
@@ -256,9 +128,10 @@ impl PersistentCache {
         &mut self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &SymbolTable,
+        symbols: &mut SymbolTable,
         slot: CompilerSlot,
         compiler_name: &str,
+        seeds_symbols: bool,
     ) -> Option<bool> {
         let (key, content_hash) = self.parse_key(source, symbols, slot, compiler_name)?;
         let stored = std::fs::read(self.parsed_entry_path(key))
@@ -269,6 +142,13 @@ impl PersistentCache {
             && stored_content == content_hash
         {
             payload.restore_parse1(unit);
+            // Slice 8: replay the captured seeding effects with
+            // `define`'s own first-wins rule, mirroring the live
+            // seeding exactly (already-present names keep their
+            // earlier registration, as in a cold compile).
+            for (qname, origin) in &payload.seeded_symbols {
+                symbols.define(qname, origin);
+            }
             self.stats.parse_hits += 1;
             self.parse_pending.insert(
                 source.name.clone(),
@@ -277,6 +157,7 @@ impl PersistentCache {
                     content_hash,
                     restored: true,
                     payload: Some(payload),
+                    pre_definitions: None,
                 },
             );
             return Some(true);
@@ -288,6 +169,7 @@ impl PersistentCache {
                 content_hash,
                 restored: false,
                 payload: None,
+                pre_definitions: seeds_symbols.then(|| symbols.definitions.clone()),
             },
         );
         Some(false)
@@ -337,11 +219,42 @@ impl PersistentCache {
 
     /// Capture the post-`parse1` delta of a live-parsed unit
     /// into its pending slot (store deferred to `parse2` success).
-    pub(crate) fn finish_parse1(&mut self, source_name: &str, unit: &CompilationUnit) {
-        if let Some(pending) = self.parse_pending.get_mut(source_name)
-            && !pending.restored
-        {
-            pending.payload = Some(ParsedPayload::capture(unit));
+    /// For seeding adapters (slice 8) the definitions `parse1`
+    /// added over the entry snapshot ride the delta; a changed
+    /// pre-existing value cannot be replayed define-if-absent,
+    /// so it poisons the entry (no store).
+    pub(crate) fn finish_parse1(
+        &mut self,
+        source_name: &str,
+        unit: &CompilationUnit,
+        symbols: &SymbolTable,
+    ) {
+        let Some(pending) = self.parse_pending.get_mut(source_name) else {
+            return;
+        };
+        if pending.restored {
+            return;
+        }
+        pending.payload = Some(ParsedPayload::capture(unit));
+        let Some(pre) = pending.pre_definitions.take() else {
+            return;
+        };
+        let poisoned = pre
+            .iter()
+            .any(|(qname, origin)| symbols.definitions.get(qname) != Some(origin));
+        if poisoned {
+            pending.payload = None;
+            return;
+        }
+        let mut seeded: Vec<(String, String)> = symbols
+            .definitions
+            .iter()
+            .filter(|(qname, _)| !pre.contains_key(*qname))
+            .map(|(qname, origin)| (qname.clone(), origin.clone()))
+            .collect();
+        seeded.sort();
+        if let Some(payload) = pending.payload.as_mut() {
+            payload.seeded_symbols = seeded;
         }
     }
 
@@ -394,6 +307,22 @@ impl PersistentCache {
                     Ok(Some(_))
                 ))]);
             }
+        }
+        // Slice 8 (MXML only): frame the broader inputs `parse1`
+        // consults beyond the fingerprint — census-origin file
+        // contents (SWC ABC payloads, source folds, frame-factory
+        // scrapes) and the probe-tree census (every `find_file`
+        // outcome, seeding candidates included). See
+        // `docs/workflow/incremental.md`.
+        if source.mime == mime::MXML {
+            let tree = self
+                .source_tree
+                .get_or_init(|| crate::cache_probe::source_tree_hash(&self.probe_path));
+            hash.count(*tree);
+            hash.count(crate::cache_probe::census_origins_hash(
+                symbols,
+                &self.origin_hashes,
+            ));
         }
         Some((hash.finish(), content_hash))
     }

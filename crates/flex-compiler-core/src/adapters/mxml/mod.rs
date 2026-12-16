@@ -15,35 +15,23 @@
     reason = "debug/optimize/keep-embed/strict are independent compiler-configuration toggles, not a state machine"
 )]
 pub struct MxmlAdapter {
-    /// Source path used to answer package-form child tags (`<f:x0/>` under
-    /// `fxg.views.*`); `None` keeps those tags unresolvable.
+    /// Source path for package-form tags (`<f:x0/>`); `None` = unresolvable.
     source_path: Option<crate::SourcePath>,
-    /// `-keep-generated-actionscript` config (`ImplementationCompiler` /
-    /// `InterfaceCompiler` write sites); `None` writes nothing.
+    /// `-keep-generated-actionscript` config; `None` writes nothing.
     keep_generated: Option<crate::codegen::PreLinkConfig>,
-    /// `-compiler.debug`: debug names/metadata and `Debug*` ops (with
-    /// generated lines mapped back to MXML lines) for generated units.
+    /// `-compiler.debug`: debug names/metadata for generated units.
     debug: bool,
-    /// `-compiler.optimize` (effective default on,
-    /// `frameworks/flex-config.xml:117`): gates the go-to-definition
-    /// `file=` item via `!optimize` (`As3Compiler.java:678-679`).
+    /// `-compiler.optimize`: gates the go-to `file=` item via `!optimize`.
     optimize: bool,
-    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
-    /// `keepEmbed` gate) for generated units.
+    /// `-compiler.keep-as3-metadata` names `Embed` for generated units.
     keep_embed_metadata: bool,
-    /// `-compiler.strict` (reference default on): generated-unit
-    /// member references take scope-set operands when off (see
-    /// `abc::Emitter::set_strict`), like plain-AS units delegating
-    /// to `As3Compiler` under the same configuration.
+    /// `-compiler.strict`: scope-set member operands when off.
     strict: bool,
     /// ABC cache: package-function dep filter (see ASC adapter).
     abc: crate::resolve::AbcCache,
     /// Compile target name (`MxmlDocument.getIsMain()`).
     main_source: Option<String>,
-    /// `-compiler.show-binding-warnings` (default on,
-    /// `CompilerConfiguration.java:1604-1619`): gates the data-binding
-    /// first-pass warnings (`ImplementationCompiler.java:111`;
-    /// `DataBindingFirstPassEvaluator.java:543,1033`).
+    /// `-compiler.show-binding-warnings`: gates binding warnings.
     show_binding_warnings: bool,
     /// `-compiler.warnings` master switch (binding warnings too).
     warnings: bool,
@@ -78,6 +66,15 @@ impl SubCompiler for MxmlAdapter {
 
     fn is_supported(&self, mime: &str) -> bool {
         mime == crate::mime::MXML
+    }
+
+    // Slice 8: key framing covers harvest/seeding/scrape inputs.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
+    fn parse1_seeds_symbols(&self) -> bool {
+        true
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
@@ -184,7 +181,6 @@ impl SubCompiler for MxmlAdapter {
         _unit: &mut CompilationUnit,
         _symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        // Runs over generated AS3 via the ASC pipeline in the real driver.
         Ok(())
     }
 

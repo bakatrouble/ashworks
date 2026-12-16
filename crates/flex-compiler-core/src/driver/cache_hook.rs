@@ -151,7 +151,7 @@ impl Driver<'_> {
         stage: Stage,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &SymbolTable,
+        symbols: &mut SymbolTable,
     ) -> bool {
         match stage {
             Stage::Preprocess => {
@@ -176,12 +176,17 @@ impl Driver<'_> {
                 }
                 let (slot, name) = (compiler.slot(), compiler.name());
                 match self.cache.as_mut() {
-                    Some(cache) => {
-                        matches!(
-                            cache.parse_gate1(source, unit, symbols, slot, name),
-                            Some(true)
-                        )
-                    }
+                    Some(cache) => matches!(
+                        cache.parse_gate1(
+                            source,
+                            unit,
+                            symbols,
+                            slot,
+                            name,
+                            compiler.parse1_seeds_symbols(),
+                        ),
+                        Some(true)
+                    ),
                     None => false,
                 }
             }
@@ -195,12 +200,18 @@ impl Driver<'_> {
 
     /// Post-stage parse bookkeeping: capture after live `parse1`,
     /// persist after live `parse2` (see `PersistentCache`).
-    pub(super) fn finish_parse(&mut self, stage: Stage, source_name: &str, unit: &CompilationUnit) {
+    pub(super) fn finish_parse(
+        &mut self,
+        stage: Stage,
+        source_name: &str,
+        unit: &CompilationUnit,
+        symbols: &SymbolTable,
+    ) {
         let Some(cache) = self.cache.as_mut() else {
             return;
         };
         match stage {
-            Stage::Parse1 => cache.finish_parse1(source_name, unit),
+            Stage::Parse1 => cache.finish_parse1(source_name, unit, symbols),
             Stage::Parse2 => cache.finish_parse2(source_name, unit),
             _ => {}
         }

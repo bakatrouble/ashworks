@@ -177,6 +177,16 @@ pub(crate) struct ParsedPayload {
     pub(crate) assets: Vec<UnitAsset>,
     pub(crate) census: Vec<abc::emitter::ClassCensus>,
     pub(crate) resolve_state: UnitResolveState,
+    /// MXML component-model harvest (`mxml_components`, slice 8):
+    /// merged views `parse1` collected into the unit. Empty for
+    /// adapters that do not harvest.
+    pub(crate) mxml_components: Vec<(String, flex_mxml::r#gen::ComponentInfo)>,
+    /// Census snapshot the harvest recorded (`mxml_known_defs`).
+    pub(crate) mxml_known_defs: Vec<String>,
+    /// Definitions `parse1` itself registered into the symbol
+    /// table (slice 8 seeding capture; driver-diffed at
+    /// `finish_parse1`), replayed define-if-absent on restore.
+    pub(crate) seeded_symbols: Vec<(String, String)>,
     /// Context attributes as of successful `parse2` (filled at
     /// store time; parse2's only unit effect in-tree).
     pub(crate) parse2_context_attrs: Vec<(String, String)>,
@@ -220,6 +230,9 @@ impl ParsedPayload {
             assets: unit.assets.clone(),
             census: unit.class_census.clone(),
             resolve_state: unit.resolve_state.clone(),
+            mxml_components: unit.mxml_components.clone(),
+            mxml_known_defs: unit.mxml_known_defs.clone(),
+            seeded_symbols: Vec::new(),
             parse2_context_attrs: Vec::new(),
             parse2_has_asc_context: false,
         }
@@ -265,6 +278,8 @@ impl ParsedPayload {
         unit.assets.clone_from(&self.assets);
         unit.class_census.clone_from(&self.census);
         unit.resolve_state = self.resolve_state.clone();
+        unit.mxml_components.clone_from(&self.mxml_components);
+        unit.mxml_known_defs.clone_from(&self.mxml_known_defs);
     }
 
     /// Replay the post-`parse2` context (the only effect the

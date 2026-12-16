@@ -361,7 +361,7 @@ impl<'a> Driver<'a> {
         if let Some(p) = &pending {
             cache_hook::store_after(&mut self.cache, p, &units[unit_idx]);
         }
-        self.finish_parse(stage, &source.name, &units[unit_idx]);
+        self.finish_parse(stage, &source.name, &units[unit_idx], symbols);
         self.finish_analyze_stage(stage, &source.name, &units[unit_idx]);
         units[unit_idx].workflow.set(stage);
         self.mark_source(stage, &source.name);

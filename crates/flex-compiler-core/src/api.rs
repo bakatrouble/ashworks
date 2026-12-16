@@ -129,13 +129,23 @@ pub trait SubCompiler {
     /// hit and replay the captured post-`parse1` unit delta
     /// instead. Only sound when the adapter's `parse1` writes
     /// solely to the unit (never to the symbol table beyond what
-    /// `resolveInheritance` re-registers from `unit.definitions`)
-    /// and its delta is a function of the parse key (content,
-    /// options fingerprint, entry symbols, probe path). Default
-    /// `false`; adapters whose parse reads broader live state
-    /// (symbol-seeding source-path walks, SWC member tables) stay
-    /// out. `parse2` must be validation + context-only.
+    /// `resolveInheritance` re-registers from `unit.definitions`,
+    /// or the opt-in seeding capture below) and its delta is a
+    /// function of the parse key (content, options fingerprint,
+    /// entry symbols, probe path). Default `false`. `parse2` must
+    /// be validation + context-only.
     fn parse_caching_eligible(&self) -> bool {
+        false
+    }
+    /// Whether `parse1` registers definitions directly into the
+    /// symbol table (MXML source-path seeding, slice 8): the
+    /// driver then snapshots the census at `parse1` entry,
+    /// records the added definitions into the parsed delta, and
+    /// replays them (define-if-absent, mirroring the seeding
+    /// itself) on a restore. Only meaningful together with
+    /// [`parse_caching_eligible`]; the parse key must frame every
+    /// input the seeding consults. Default `false`.
+    fn parse1_seeds_symbols(&self) -> bool {
         false
     }
     /// Analyze-delta cache eligibility (incremental slice 5):
