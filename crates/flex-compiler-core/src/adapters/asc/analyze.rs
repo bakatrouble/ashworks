@@ -57,7 +57,13 @@ impl AscAdapter {
             let text = source
                 .load_text()
                 .map_err(|message| fail(source, stage, message))?;
-            super::super::embed::validate_embeds(source, program, &text, symbols)?;
+            super::super::embed::validate_embeds(
+                source,
+                program,
+                &text,
+                symbols,
+                self.source_path.as_ref(),
+            )?;
         }
         // Real name resolution (`FlowAnalyzer` fa_part1 + `resolveInheritance`).
         let mut lowered = lower_asc_program(program);

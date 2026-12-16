@@ -105,7 +105,13 @@ impl MxmlAdapter {
         // Transcoding and binding validation run on the parsed document
         // (parse errors keep their existing shape and position in the
         // pipeline; these passes only fire on well-formed documents).
-        embed::validate_mxml_embeds(source, &text, symbols, &self.defines)?;
+        embed::validate_mxml_embeds(
+            source,
+            &text,
+            symbols,
+            &self.defines,
+            self.source_path.as_ref(),
+        )?;
         super::super::bindings::validate_mxml_bindings(
             source,
             &text,

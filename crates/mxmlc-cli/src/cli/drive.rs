@@ -32,6 +32,9 @@ pub(crate) struct Driven {
     pub(crate) runtime_urls: Vec<String>,
     /// Staged root count (benchmark `Files:` composition).
     pub(crate) root_count: usize,
+    /// Source-path directories (embed resolution chains,
+    /// `EmbedUtil.java:60-72`).
+    pub(crate) source_path_dirs: Vec<std::path::PathBuf>,
 }
 
 /// Run the driver over the staged roots and the post-driver check.
@@ -132,7 +135,7 @@ pub(crate) fn run_driver(
         strict,
         incremental_cache_dir: cache_dir,
         incremental_options: cache_options,
-        incremental_source_path: cache_source_path,
+        incremental_source_path: cache_source_path.clone(),
         jobs: request.args.effective_jobs(),
         ..CompileConfig::default()
     };
@@ -198,6 +201,7 @@ pub(crate) fn run_driver(
         rsl_configured,
         runtime_urls,
         root_count,
+        source_path_dirs: cache_source_path,
     })
 }
 

@@ -171,6 +171,46 @@ impl<'a> EmbedResolveContext<'a> {
             resolved_paths: empty_resolved(),
         }
     }
+
+    /// Context with the Java chain inputs populated
+    /// (`EmbedUtil.java:60-72`): the owning source's path root plus
+    /// the `SourcePath` directories (owner resolver).
+    #[must_use]
+    pub fn with_roots(
+        base_dir: &'a Path,
+        path_root: Option<&'a Path>,
+        source_path_dirs: &'a [PathBuf],
+    ) -> Self {
+        EmbedResolveContext {
+            base_dir,
+            path_root,
+            source_path_dirs,
+            resolved_paths: empty_resolved(),
+        }
+    }
+}
+
+/// `Source.getPathRoot()` equivalent: the first source-path entry
+/// (in order, `SourcePathBase.findFile` iteration) that contains
+/// `file`. Both paths are absolutized against the current directory
+/// lexically (no symlink canonicalization, matching the harness's
+/// virtual-workdir model); `None` when no entry contains the file.
+#[must_use]
+pub fn path_root_for(file: &Path, dirs: &[PathBuf]) -> Option<PathBuf> {
+    let abs_file = absolutize_path(file);
+    dirs.iter()
+        .map(|dir| absolutize_path(dir))
+        .find(|dir| abs_file.starts_with(dir))
+}
+
+fn absolutize_path(path: &Path) -> PathBuf {
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join(path)
+    }
 }
 
 fn empty_resolved() -> &'static std::collections::HashMap<String, PathBuf> {
@@ -324,7 +364,7 @@ pub(crate) fn resolve_transcoder_source(
 /// `resolve_transcoder_source` in the `Option` shape the checkers use:
 /// every `ResolveError` reads as the unable-to-resolve diagnostic the
 /// reference logs for that failure class.
-pub(crate) fn resolve_embed(
+pub fn resolve_embed(
     ctx: &EmbedResolveContext<'_>,
     source: &str,
     resolved_source: Option<&str>,

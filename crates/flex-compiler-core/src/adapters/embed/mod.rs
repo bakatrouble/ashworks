@@ -14,7 +14,9 @@ mod scrape;
 
 use std::path::{Path, PathBuf};
 
-use flex_media::{EmbedDiag, EmbedMeta, check_embed};
+use flex_media::{
+    EmbedDiag, EmbedMeta, EmbedResolveContext, check_embed_with_context,
+};
 
 use super::report;
 use crate::{CompileError, Source};
@@ -82,6 +84,37 @@ fn class_known(symbols: &crate::SymbolTable, base_dir: &Path, name: &str) -> boo
         || skin_file_exists(base_dir, name)
 }
 
+/// Absolutized `SourcePath` directories plus the owning file's path
+/// root (`flex_media::path_root_for`, first containing entry).
+fn embed_roots(
+    source: &Source,
+    source_path: Option<&crate::SourcePath>,
+) -> (Vec<PathBuf>, Option<PathBuf>) {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let dirs: Vec<PathBuf> = source_path.map_or_else(Vec::new, |sp| {
+        sp.directories
+            .iter()
+            .map(|d| {
+                let p = Path::new(d);
+                if p.is_absolute() {
+                    p.to_path_buf()
+                } else {
+                    cwd.join(p)
+                }
+            })
+            .collect()
+    });
+    let root = source.file_path.as_deref().and_then(|file| {
+        let abs = if file.is_absolute() {
+            file.to_path_buf()
+        } else {
+            cwd.join(file)
+        };
+        flex_media::path_root_for(&abs, &dirs)
+    });
+    (dirs, root)
+}
+
 /// Directory relative embed sources resolve against (the file's parent,
 /// absolutized so transcoding messages never stack `.` segments; bare
 /// names resolve against the current directory).
@@ -112,6 +145,7 @@ pub fn validate_embeds(
     program: &asc_frontend::ast::Program,
     text: &str,
     symbols: &crate::SymbolTable,
+    source_path: Option<&crate::SourcePath>,
 ) -> Result<(), CompileError> {
     if source.file_path.is_none() {
         return Ok(());
@@ -126,11 +160,13 @@ pub fn validate_embeds(
     }
     let path = display_path(source);
     let base_dir = base_dir_of(source);
+    let (dirs, root) = embed_roots(source, source_path);
+    let ctx = EmbedResolveContext::with_roots(&base_dir, root.as_deref(), &dirs);
     let lines: Vec<&str> = text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
     let mut errors = 0usize;
     for meta in &metas {
-        let diags: Vec<EmbedDiag> = check_embed(&base_dir, meta, &|name| {
+        let diags: Vec<EmbedDiag> = check_embed_with_context(&ctx, meta, &|name| {
             class_known(symbols, &base_dir, name)
         });
         for diag in &diags {
@@ -169,6 +205,7 @@ pub fn validate_mxml_embeds(
     text: &str,
     symbols: &crate::SymbolTable,
     defines: &[(String, String)],
+    source_path: Option<&crate::SourcePath>,
 ) -> Result<(), CompileError> {
     if source.file_path.is_none() {
         return Ok(());
@@ -180,10 +217,12 @@ pub fn validate_mxml_embeds(
     }
     let path = display_path(source);
     let base_dir = base_dir_of(source);
+    let (dirs, root) = embed_roots(source, source_path);
+    let ctx = EmbedResolveContext::with_roots(&base_dir, root.as_deref(), &dirs);
     let lines: Vec<&str> = text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
     for meta in &metas {
-        let diags: Vec<EmbedDiag> = check_embed(&base_dir, meta, &|name| {
+        let diags: Vec<EmbedDiag> = check_embed_with_context(&ctx, meta, &|name| {
             class_known(symbols, &base_dir, name)
         });
         for diag in &diags {
@@ -202,7 +241,7 @@ pub fn validate_mxml_embeds(
     // file-wide. Every failed embed contributes its pair, so the
     // error count continues past the first failure.
     for meta in &script_metas {
-        let diags: Vec<EmbedDiag> = check_embed(&base_dir, meta, &|name| {
+        let diags: Vec<EmbedDiag> = check_embed_with_context(&ctx, meta, &|name| {
             class_known(symbols, &base_dir, name)
         });
         for diag in &diags {

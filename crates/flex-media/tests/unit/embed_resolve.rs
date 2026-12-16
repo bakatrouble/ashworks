@@ -15,7 +15,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use flex_media::{EmbedMeta, EmbedResolveContext, check_embed, check_embed_with_context};
+use flex_media::{
+    EmbedMeta, EmbedResolveContext, check_embed, check_embed_with_context, path_root_for,
+};
 
 /// Temp dir with a unique name per test; removed on drop.
 struct Dir(PathBuf);
@@ -173,6 +175,23 @@ fn leading_slash_searches_path_root_then_source_dirs() {
         messages(diags).is_empty(),
         "source-path dirs resolve the leading-slash source"
     );
+}
+
+/// `Source.getPathRoot()`: the first source-path entry containing
+/// the file wins; `None` when no entry contains it.
+#[test]
+fn path_root_for_picks_first_containing_entry() {
+    let dir = Dir::new();
+    let file = dir.write("a/b/Skin.as", b"package {}");
+    let dirs = vec![dir.0.clone(), dir.0.join("a")];
+    assert_eq!(path_root_for(&file, &dirs), Some(dir.0.clone()));
+    let dirs_rev = vec![dir.0.join("a"), dir.0.clone()];
+    assert_eq!(path_root_for(&file, &dirs_rev), Some(dir.0.join("a")));
+    assert_eq!(
+        path_root_for(&std::env::temp_dir().join("elsewhere-xyz.as"), &dirs),
+        None
+    );
+    assert_eq!(path_root_for(&file, &[]), None);
 }
 
 /// `cm-i-bad-attr-00` shape through the embed-check path: the

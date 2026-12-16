@@ -41,7 +41,7 @@ pub(crate) fn link_units(
             use rayon::prelude::*;
             units
                 .par_iter()
-                .map(|unit| build_link_unit(unit, &root_name))
+                .map(|unit| build_link_unit(unit, &root_name, &driven.source_path_dirs))
                 .collect()
         });
         let mut out = Vec::with_capacity(units.len());
@@ -52,7 +52,7 @@ pub(crate) fn link_units(
     }
     units
         .iter()
-        .map(|unit| build_link_unit(unit, &root_name))
+        .map(|unit| build_link_unit(unit, &root_name, &driven.source_path_dirs))
         .collect()
 }
 
@@ -61,6 +61,7 @@ pub(crate) fn link_units(
 fn build_link_unit(
     unit: &flex_compiler_core::CompilationUnit,
     root_name: &str,
+    source_path_dirs: &[std::path::PathBuf],
 ) -> Result<flex_linker::LinkUnit, String> {
     Ok(flex_linker::LinkUnit {
         name: unit.source_name.clone(),
@@ -80,7 +81,7 @@ fn build_link_unit(
             .clone()
             .unwrap_or_else(flex_linker::minimal_abc_bytes),
         is_root: unit.source_name == root_name,
-        embeds: super::unit_embeds::unit_embeds(unit)?,
+        embeds: super::unit_embeds::unit_embeds(unit, source_path_dirs)?,
         extra_classes: unit.extra_classes.clone(),
         // `CompilationUnit.loaderClass` (`CompilationUnit.java:119`,
         // `SyntaxTreeEvaluator.java:574-577`): the port records it in
