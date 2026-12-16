@@ -7,8 +7,9 @@
 //! XFL `DOMShape` lowering (slices A/I/K/M): solid/gradient
 //! fills+strokes (`xfl_gradient`) and decoded `edges`-DSL edges
 //! (incl. `#` morph quads) -> `DefineShape` records, near-flat
-//! quads straightened. Cubics-only shapes gate; `cubics` edges
-//! beside an `edges` edge are the alternate outline, skipped.
+//! quads straightened. Cubics-only edges arrive pre-converted
+//! to quads by flex-xfl; `cubics` edges beside an `edges` edge
+//! are the alternate outline, skipped.
 
 use flex_xfl::{EdgeSegment, Matrix2d, ShapeInterior};
 use std::collections::HashMap;

@@ -13,6 +13,7 @@
 //! Every node keeps its raw attribute map; unknown elements are
 //! preserved as `ElementKind::Unknown`, never dropped.
 
+mod cubics;
 mod error;
 mod filters;
 mod interior;

@@ -296,8 +296,9 @@ pub enum EdgeSegment {
 }
 
 /// One `<Edge>`: style refs + decoded segments when the compact
-/// `edges` string DSL decodes cleanly. Cubic (`cubics` attr) and
-/// morph-token (`#…`) edges keep raw strings with `decodable=false`.
+/// DSL decodes cleanly (`edges` quads/lines, or `cubics`-only
+/// cubics converted to quads). Malformed strings keep raw
+/// strings with `decodable=false`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShapeEdge {
     pub fill_style_0: u16,

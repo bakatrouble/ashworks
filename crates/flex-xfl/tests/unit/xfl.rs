@@ -321,8 +321,10 @@ fn shape_interior_parses_edges() {
         edge.segments[3],
         flex_xfl::EdgeSegment::CurveTo(100.0, 75.0, 50.0, 75.0)
     ));
-    // Cubic edges stay raw-preserved and undecodable in this slice.
-    assert!(!shape.edges[1].decodable);
+    // Cubics edge beside an edges edge decodes but is alternate
+    // (skipped at lowering); raw string preserved.
+    assert!(shape.edges[1].decodable);
+    assert!(shape.edges[1].alternate);
     assert!(shape.edges[1].cubics_raw.is_some());
 }
 
