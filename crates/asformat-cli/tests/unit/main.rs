@@ -7,12 +7,19 @@
 )]
 
 mod cli_tests;
+mod format_config_tests;
+mod format_corpus_tests;
 mod format_genco_tests;
+mod format_mxml_corpus_tests;
+mod format_mxml_tests;
 mod format_tests;
 mod lint_cli_tests;
+mod lint_closeout_tests;
 mod lint_config_tests;
 mod lint_enum_tests;
+mod lint_ignore_tests;
 mod lint_int_tests;
+mod lint_loadfiles_tests;
 mod lint_mxml_tests;
 mod lint_script_tests;
 mod lint_semantic_tests;

@@ -13,6 +13,7 @@
 pub mod cli;
 pub mod error;
 pub mod format;
+pub(crate) mod format_config;
 pub(crate) mod format_genco;
 pub mod format_mxml;
 pub mod lint;

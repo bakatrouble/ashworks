@@ -3,6 +3,7 @@
 //! `asformat` documents). Production entry point is [`run`], wired to
 //! real stdio by `main.rs`; [`run_with_stdin`] keeps tests honest.
 
+use crate::format_config::{apply_format_config, load_format_config_file};
 use crate::{FormatOptions, format_mxml, format_source};
 use clap::Parser;
 use std::io::{Read, Write};
@@ -40,27 +41,73 @@ struct Cli {
     /// Do not end the output with a final newline.
     #[arg(long)]
     no_final_newline: bool,
+    /// Load a formatter configuration file (repeatable; later
+    /// files win for the same option).
+    #[arg(long = "load-config", value_name = "PATH")]
+    load_config: Vec<PathBuf>,
+    /// Do not load a local `asformat-config.xml` from the
+    /// working directory (explicit `--load-config` files
+    /// still load).
+    #[arg(long = "skip-local-config-file")]
+    skip_local_config_file: bool,
     /// `.as`/`.mxml` files or directories (searched recursively),
     /// or `-` for standard input (XML sniffed by leading `<`).
     #[arg(required = true, value_name = "PATH")]
     paths: Vec<PathBuf>,
 }
 
-impl Cli {
-    fn options(&self) -> FormatOptions {
-        let mut opts = FormatOptions {
-            use_spaces: self.use_spaces,
-            insert_final_newline: !self.no_final_newline,
-            ..FormatOptions::default()
-        };
-        if let Some(tab_size) = self.tab_size {
-            opts.tab_size = tab_size;
-        }
-        if let Some(max_blank) = self.max_blank_lines {
-            opts.max_blank_lines = max_blank;
-        }
-        opts
+/// Build the effective formatter options (FU15, mirroring
+/// Royale's `Configurator` load order): defaults, explicit
+/// `--load-config` files in order, local
+/// `asformat-config.xml` unless skipped, then the command
+/// line re-applied on top. Config problems are fatal
+/// (exit 2), like the linter's.
+fn build_format_options(
+    cli: &Cli,
+    config_dir: &Path,
+    stderr: &mut dyn Write,
+) -> Result<(FormatOptions, bool, bool), ExitCode> {
+    fn config_problem(err: &crate::format_config::FormatConfigError, stderr: &mut dyn Write) {
+        let _ = writeln!(stderr, "asformat: {err}");
     }
+    let mut opts = FormatOptions::default();
+    let mut write_files = cli.write_files;
+    let mut list_files = cli.list_files;
+    let mut explicit_skip_local: Option<bool> = None;
+    for path in &cli.load_config {
+        let cfg = load_format_config_file(path).map_err(|e| {
+            config_problem(&e, stderr);
+            ExitCode::from(2)
+        })?;
+        if let Some(skip) = cfg.skip_local {
+            explicit_skip_local = Some(skip);
+        }
+        apply_format_config(&mut opts, &cfg, &mut write_files, &mut list_files);
+    }
+    let skip_local = cli.skip_local_config_file || explicit_skip_local.unwrap_or(false);
+    if !skip_local {
+        let local = config_dir.join("asformat-config.xml");
+        if local.exists() {
+            let cfg = load_format_config_file(&local).map_err(|e| {
+                config_problem(&e, stderr);
+                ExitCode::from(2)
+            })?;
+            apply_format_config(&mut opts, &cfg, &mut write_files, &mut list_files);
+        }
+    }
+    if cli.use_spaces {
+        opts.use_spaces = true;
+    }
+    if let Some(tab_size) = cli.tab_size {
+        opts.tab_size = tab_size;
+    }
+    if let Some(max_blank) = cli.max_blank_lines {
+        opts.max_blank_lines = max_blank;
+    }
+    if cli.no_final_newline {
+        opts.insert_final_newline = false;
+    }
+    Ok((opts, write_files, list_files))
 }
 
 /// Run with an injected stdin (tests pass a cursor).
@@ -69,6 +116,18 @@ pub fn run_with_stdin(
     stdin: &mut dyn Read,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
+) -> ExitCode {
+    run_with_stdin_in_dir(args, stdin, stdout, stderr, Path::new("."))
+}
+
+/// Run with an injected stdin and config directory (the
+/// local `asformat-config.xml` discovery root).
+pub fn run_with_stdin_in_dir(
+    args: &[String],
+    stdin: &mut dyn Read,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    config_dir: &Path,
 ) -> ExitCode {
     let cli = match Cli::try_parse_from(
         std::iter::once("asformat").chain(args.iter().map(String::as_str)),
@@ -80,7 +139,7 @@ pub fn run_with_stdin(
             return ExitCode::from(code);
         }
     };
-    run_cli(&cli, stdin, stdout, stderr)
+    run_cli(&cli, config_dir, stdin, stdout, stderr)
 }
 
 /// Run with the process's real stdin.
@@ -91,14 +150,18 @@ pub fn run(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) -> E
 
 fn run_cli(
     cli: &Cli,
+    config_dir: &Path,
     stdin: &mut dyn Read,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> ExitCode {
-    let opts = cli.options();
+    let (opts, write_files, list_files) = match build_format_options(cli, config_dir, stderr) {
+        Ok(values) => values,
+        Err(code) => return code,
+    };
     // Standard input is a single-file mode.
     if cli.paths.len() == 1 && cli.paths[0].as_os_str() == "-" {
-        return run_stdin_mode(cli, &opts, stdin, stdout, stderr);
+        return run_stdin_mode(cli, &opts, write_files, list_files, stdin, stdout, stderr);
     }
     let mut files: Vec<PathBuf> = Vec::new();
     let mut had_error = false;
@@ -111,7 +174,7 @@ fn run_cli(
     if had_error {
         return ExitCode::from(1);
     }
-    if !cli.write_files && !cli.check && files.len() != 1 {
+    if !write_files && !cli.check && files.len() != 1 {
         let _ = writeln!(
             stderr,
             "asformat: {} files given; pass --write-files or --check to format more than one file",
@@ -121,7 +184,7 @@ fn run_cli(
     }
     let mut any_changed = false;
     for path in &files {
-        let outcome = process_file(cli, &opts, path, stdout, stderr);
+        let outcome = process_file(cli, &opts, write_files, list_files, path, stdout, stderr);
         had_error |= outcome.had_error;
         any_changed |= outcome.changed;
     }
@@ -135,11 +198,13 @@ fn run_cli(
 fn run_stdin_mode(
     cli: &Cli,
     opts: &FormatOptions,
+    write_files: bool,
+    list_files: bool,
     stdin: &mut dyn Read,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> ExitCode {
-    if cli.write_files {
+    if write_files {
         let _ = writeln!(stderr, "asformat: --write-files cannot be used with stdin");
         return ExitCode::from(1);
     }
@@ -156,7 +221,7 @@ fn run_stdin_mode(
     match formatted {
         Ok(formatted) => {
             let changed = formatted != src;
-            if cli.list_files && changed {
+            if list_files && changed {
                 let _ = writeln!(stdout, "-");
             }
             if cli.check && changed {
@@ -183,6 +248,8 @@ struct FileOutcome {
 fn process_file(
     cli: &Cli,
     opts: &FormatOptions,
+    write_files: bool,
+    list_files: bool,
     path: &Path,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
@@ -212,18 +279,18 @@ fn process_file(
         }
     };
     let changed = formatted != src;
-    if cli.list_files && changed {
+    if list_files && changed {
         let _ = writeln!(stdout, "{}", path.display());
     }
     let mut had_error = false;
-    if cli.write_files
+    if write_files
         && !cli.check
         && changed
         && let Err(err) = std::fs::write(path, &formatted)
     {
         let _ = writeln!(stderr, "{}: {err}", path.display());
         had_error = true;
-    } else if !cli.check && !cli.write_files {
+    } else if !cli.check && !write_files {
         let _ = write!(stdout, "{formatted}");
     }
     FileOutcome { had_error, changed }
