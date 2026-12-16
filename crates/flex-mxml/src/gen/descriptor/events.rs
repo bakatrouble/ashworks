@@ -46,7 +46,9 @@ impl Codegen<'_> {
     ) -> Vec<String> {
         let styles: Vec<&Attribute> = attributes
             .iter()
-            .filter(|a| is_style_attr(&a.name, info))
+            // State-specific styles render as `SetStyle` overrides
+            // (`Model.setStyle`, Model.java:489), not here.
+            .filter(|a| !self.is_state_specific_attr(&a.name) && is_style_attr(&a.name, info))
             .collect();
         if styles.is_empty() {
             return Vec::new();
