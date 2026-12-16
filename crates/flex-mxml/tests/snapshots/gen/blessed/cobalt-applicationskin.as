@@ -166,7 +166,7 @@ public class ApplicationSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -174,7 +174,7 @@ public class ApplicationSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -196,7 +196,7 @@ public class ApplicationSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -536,13 +536,13 @@ private function _ApplicationSkin_Group4_i(): spark.components.Group
         else
             mx_internal::_ApplicationSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

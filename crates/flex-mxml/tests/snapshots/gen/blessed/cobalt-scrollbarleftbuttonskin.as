@@ -242,7 +242,7 @@ public class ScrollBarLeftButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -250,7 +250,7 @@ public class ScrollBarLeftButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -272,7 +272,7 @@ public class ScrollBarLeftButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -638,13 +638,13 @@ private function _ScrollBarLeftButtonSkin_GradientEntry17_c(): mx.graphics.Gradi
         else
             mx_internal::_ScrollBarLeftButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

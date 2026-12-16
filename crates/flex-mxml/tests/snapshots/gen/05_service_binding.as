@@ -127,14 +127,14 @@ new mx.core.UIComponentDescriptor({
         mx_internal::_document = this;
 
 
-        var bindings:Array = _ServiceBinding_bindingsSetup();
-        var watchers:Array = [];
+        var bindings: Array = _ServiceBinding_bindingsSetup();
+        var watchers: Array = [];
 
-        var target:Object = this;
+        var target: Object = this;
 
         if (_watcherSetupUtil == null)
         {
-            var watcherSetupUtilClass:Object = getDefinitionByName("_ServiceBindingWatcherSetupUtil");
+            var watcherSetupUtilClass: Object = getDefinitionByName("_ServiceBindingWatcherSetupUtil");
             watcherSetupUtilClass["init"](null);
         }
 
@@ -177,7 +177,7 @@ new mx.core.UIComponentDescriptor({
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -185,7 +185,7 @@ new mx.core.UIComponentDescriptor({
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -207,7 +207,7 @@ new mx.core.UIComponentDescriptor({
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
         mx_internal::setDocumentDescriptor(_documentDescriptor_);
 
@@ -232,9 +232,9 @@ private function _ServiceBinding_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
 
 
     //  binding mgmt
-    private function _ServiceBinding_bindingsSetup():Array
+    private function _ServiceBinding_bindingsSetup(): Array
     {
-        var result:Array = [];
+        var result: Array = [];
 
         result[0] = new mx.binding.Binding(this,
             function():*
@@ -253,7 +253,7 @@ private function _ServiceBinding_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
 
 
 
-    private function _ServiceBinding_bindingExprs():void
+    private function _ServiceBinding_bindingExprs(): void
     {
         var destination;
         msg.text = nameInput.text;
@@ -279,13 +279,13 @@ private function _ServiceBinding_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
         else
             mx_internal::_ServiceBinding_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }
@@ -295,19 +295,19 @@ private function _ServiceBinding_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
     /**
      * @private
      **/
-    mx_internal var _bindings : Array = [];
+    mx_internal var _bindings: Array = [];
     /**
      * @private
      **/
-    mx_internal var _watchers : Array = [];
+    mx_internal var _watchers: Array = [];
     /**
      * @private
      **/
-    mx_internal var _bindingsByDestination : Object = {};
+    mx_internal var _bindingsByDestination: Object = {};
     /**
      * @private
      **/
-    mx_internal var _bindingsBeginWithWord : Object = {};
+    mx_internal var _bindingsBeginWithWord: Object = {};
 
 }
 

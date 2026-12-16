@@ -84,7 +84,7 @@ fn paren_text_is_property_only_events_listen() {
     );
     assert!(
         code.contains(
-            "public function ___ParenText_Label1_click(event:flash.events.MouseEvent):void"
+            "public function ___ParenText_Label1_click(event: flash.events.MouseEvent): void"
         ),
         "event method must name the TagN and type the event:\n{code}"
     );

@@ -116,7 +116,7 @@ fn scoped_event_becomes_seteventhandler_override() {
         "state handler missing:\n{code}"
     );
     assert!(
-        code.contains("public function __b1_click_b(event:flash.events.MouseEvent):void"),
+        code.contains("public function __b1_click_b(event: flash.events.MouseEvent): void"),
         "state handler method missing:\n{code}"
     );
     assert!(

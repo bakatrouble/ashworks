@@ -39,16 +39,16 @@ public class AlertTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var alertButton : mx.controls.Button;
+	public var alertButton: mx.controls.Button;
 	[Bindable]
-	public var testButton : mx.controls.Button;
+	public var testButton: mx.controls.Button;
 	[Bindable]
-	public var testLabel : mx.controls.Label;
+	public var testLabel: mx.controls.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "AlertTests.mxml:0,0";
 

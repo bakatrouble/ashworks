@@ -37,12 +37,12 @@ public class CheckBoxTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var testCheckBox : spark.components.CheckBox;
+	public var testCheckBox: spark.components.CheckBox;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "CheckBoxTests.mxml:0,0";
 

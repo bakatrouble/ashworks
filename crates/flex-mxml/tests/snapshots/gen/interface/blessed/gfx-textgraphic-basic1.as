@@ -39,11 +39,11 @@ public class TextGraphicBasic1 extends mx.containers.Canvas
 
 
 	[Bindable]
-	public var textGraphic1 : spark.components.RichText;
+	public var textGraphic1: spark.components.RichText;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

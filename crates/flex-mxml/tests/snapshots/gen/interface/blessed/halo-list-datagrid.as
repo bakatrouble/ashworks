@@ -41,14 +41,14 @@ public class ListAndDataGridTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testList : mx.controls.List;
+	public var testList: mx.controls.List;
 	[Bindable]
-	public var testDataGrid : mx.controls.DataGrid;
+	public var testDataGrid: mx.controls.DataGrid;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ListAndDataGridTests.mxml:0,0";
 

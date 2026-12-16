@@ -50,20 +50,20 @@ public class ADGTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testList : mx.controls.List;
+	public var testList: mx.controls.List;
 	[Bindable]
-	public var testADG : mx.controls.AdvancedDataGrid;
+	public var testADG: mx.controls.AdvancedDataGrid;
 	[Bindable]
-	public var testADG2 : mx.controls.AdvancedDataGrid;
+	public var testADG2: mx.controls.AdvancedDataGrid;
 	[Bindable]
-	public var addNodeButton : mx.controls.Button;
+	public var addNodeButton: mx.controls.Button;
 	[Bindable]
-	public var testADG3 : mx.controls.AdvancedDataGrid;
+	public var testADG3: mx.controls.AdvancedDataGrid;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ADGTests.mxml:0,0";
 

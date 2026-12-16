@@ -1,12 +1,8 @@
 //! Data bindings: setup prologue plus `emitBindingsSetup`.
 //!
-//! Two shapes (`ClassDefLib.vm`): the 5-argument
-//! `new Binding(this, null, null, "dest", "source")` for bare document
-//! sources, and the function form (source- and destination-type-directed
-//! like `getDestinationTypeName`) otherwise. Watcher trees live in the
-//! companion `_WatcherSetupUtil` file the reference also emits; the main
-//! file only wires `_watcherSetupUtil` (that companion is not emitted
-//! yet — tracked in `spike-mxml-gen.md`).
+//! Two shapes (`ClassDefLib.vm`): 5-argument for bare document
+//! sources, function form otherwise. Watcher trees live in the
+//! companion `_WatcherSetupUtil` file (not yet emitted).
 
 use super::names::binding_dest_type;
 use super::{Codegen, Emitter};
@@ -54,16 +50,42 @@ impl Codegen<'_> {
                 self.opts.class_name
             )
         };
-        e.push_line(&format!("        var bindings:Array = {setup_fn}();"));
-        e.push_line("        var watchers:Array = [];");
+        let bindings_decl = super::genco_render::var_or(
+            "",
+            "bindings",
+            Some("Array"),
+            Some(&format!("{setup_fn}()")),
+            format!("var bindings:Array = {setup_fn}();"),
+        );
+        e.push_line(&format!("        {bindings_decl}"));
+        let watchers_decl = super::genco_render::var_or(
+            "",
+            "watchers",
+            Some("Array"),
+            Some("[]"),
+            "var watchers:Array = [];".to_string(),
+        );
+        e.push_line(&format!("        {watchers_decl}"));
         e.push_blank();
-        e.push_line("        var target:Object = this;");
+        let target_decl = super::genco_render::var_or(
+            "",
+            "target",
+            Some("Object"),
+            Some("this"),
+            "var target:Object = this;".to_string(),
+        );
+        e.push_line(&format!("        {target_decl}"));
         e.push_blank();
         e.push_line("        if (_watcherSetupUtil == null)");
         e.push_line("        {");
-        e.push_line(&format!(
-            "            var watcherSetupUtilClass:Object = getDefinitionByName(\"{watcher_name}\");"
-        ));
+        let util_decl = super::genco_render::var_or(
+            "",
+            "watcherSetupUtilClass",
+            Some("Object"),
+            Some(&format!("getDefinitionByName(\"{watcher_name}\")")),
+            format!("var watcherSetupUtilClass:Object = getDefinitionByName(\"{watcher_name}\");"),
+        );
+        e.push_line(&format!("            {util_decl}"));
         e.push_line("            watcherSetupUtilClass[\"init\"](null);");
         e.push_line("        }");
         e.push_blank();
@@ -94,11 +116,23 @@ impl Codegen<'_> {
     /// `null` source function plus the source name instead).
     pub(crate) fn emit_bindings_setup(&mut self, e: &mut Emitter) {
         let class_name = self.opts.class_name.clone();
-        e.push_line(&format!(
-            "    private function _{class_name}_bindingsSetup():Array"
-        ));
+        let setup_sig = super::genco_render::signature_or(
+            "private",
+            &format!("_{class_name}_bindingsSetup"),
+            &[],
+            Some("Array"),
+            format!("private function _{class_name}_bindingsSetup():Array"),
+        );
+        e.push_line(&format!("    {setup_sig}"));
         e.push_line("    {");
-        e.push_line("        var result:Array = [];");
+        let result_decl = super::genco_render::var_or(
+            "",
+            "result",
+            Some("Array"),
+            Some("[]"),
+            "var result:Array = [];".to_string(),
+        );
+        e.push_line(&format!("        {result_decl}"));
         e.push_blank();
         let mut idx = 0usize;
         let mut pairs: Vec<(usize, usize)> = Vec::new();
@@ -183,13 +217,24 @@ impl Codegen<'_> {
             }
             idx += 1;
         }
+        Self::emit_setup_tail(e, idx, &pairs, &attr_pending);
+    }
+
+    /// Tail of `emit_bindings_setup`: attribute two-way reverse
+    /// entries, then counterpart/primary linking, then close.
+    fn emit_setup_tail(
+        e: &mut Emitter,
+        mut idx: usize,
+        pairs: &[(usize, usize)],
+        attr_pending: &[(usize, String, String, u32)],
+    ) {
         let mut attr_pairs: Vec<(usize, usize)> = Vec::new();
-        for (fwd, source, dest, line) in &attr_pending {
+        for (fwd, source, dest, line) in attr_pending {
             Self::emit_attr_reverse_entry(e, idx, source, dest, *line);
             attr_pairs.push((*fwd, idx));
             idx += 1;
         }
-        for (fwd, rev) in &pairs {
+        for (fwd, rev) in pairs {
             e.push_line(&format!(
                 "        result[{rev}].twoWayCounterpart = result[{fwd}];"
             ));
@@ -277,15 +322,27 @@ impl Codegen<'_> {
     pub(crate) fn emit_binding_exprs(&mut self, e: &mut Emitter) {
         let class_name = self.opts.class_name.clone();
         e.push_blank();
-        e.push_line(&format!(
-            "    private function _{class_name}_bindingExprs():void"
-        ));
+        let exprs_sig = super::genco_render::signature_or(
+            "private",
+            &format!("_{class_name}_bindingExprs"),
+            &[],
+            Some("void"),
+            format!("private function _{class_name}_bindingExprs():void"),
+        );
+        e.push_line(&format!("    {exprs_sig}"));
         e.push_line("    {");
         // `generateBindingExprsFunction` seeds the body with an
         // untyped `var destination;` (`ImplementationGenerator.java:
         // 778-785`); ASC materializes it as the prologue local even
         // though no statement assigns it.
-        e.push_line("        var destination;");
+        let destination_decl = super::genco_render::var_or(
+            "",
+            "destination",
+            None,
+            None,
+            "var destination;".to_string(),
+        );
+        e.push_line(&format!("        {destination_decl}"));
         for b in &self.bindings {
             if b.explicit_setter {
                 e.embed_text_compile_only(

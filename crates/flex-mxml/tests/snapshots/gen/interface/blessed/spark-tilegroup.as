@@ -47,14 +47,14 @@ public class TileGroupTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var testTileGroup : spark.components.TileGroup;
+	public var testTileGroup: spark.components.TileGroup;
 	[Bindable]
-	public var btn5 : spark.components.Button;
+	public var btn5: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TileGroupTests.mxml:0,0";
 

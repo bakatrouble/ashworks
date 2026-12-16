@@ -119,7 +119,7 @@ public class TitleWindowTests
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -127,7 +127,7 @@ public class TitleWindowTests
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -149,7 +149,7 @@ public class TitleWindowTests
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -221,7 +221,7 @@ private function _TitleWindowTests_Button1_i(): spark.components.Button
 /**
  * @private
  **/
-public function __popUp_close(event:flash.events.Event):void
+public function __popUp_close(event: flash.events.Event): void
 {
 	pua.displayPopUp=false;
 }
@@ -240,7 +240,7 @@ private function _TitleWindowTests_Button2_i(): spark.components.Button
 /**
  * @private
  **/
-public function __popUpButton_click(event:flash.events.MouseEvent):void
+public function __popUpButton_click(event: flash.events.MouseEvent): void
 {
 	pua.displayPopUp=true;
 }
@@ -258,13 +258,13 @@ public function __popUpButton_click(event:flash.events.MouseEvent):void
         else
             mx_internal::_TitleWindowTests_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

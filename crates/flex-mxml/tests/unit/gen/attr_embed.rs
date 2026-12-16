@@ -41,7 +41,7 @@ fn embed_attribute_emits_carrier_and_reads_identifier() {
         .map(|(p, _)| format!("_embed_mxml_{p}"))
         .expect("carrier declaration");
     assert!(
-        code.contains(&format!("private var {prop}:Class;")),
+        code.contains(&format!("private var {prop}: Class;")),
         "{code}"
     );
 }
@@ -61,7 +61,7 @@ fn embed_string_lvalue_uses_s_suffix_and_string_type() {
         code.contains("temp.text = _embed_mxml_x_png_s_"),
         "String lvalue must carry the _s suffix:\n{code}"
     );
-    assert!(code.contains(":String;"), "{code}");
+    assert!(code.contains(": String;"), "{code}");
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn embed_mangled_name_hashes_args_and_resolved_file() {
     let hash = attrs ^ flex_css::java_hash::java_string_hash(&canonical);
     let expected = flex_css::java_hash::create_mangled_name("_embed_mxml_basicImage_jpg", hash);
     assert!(
-        code.contains(&format!("private var {expected}:Class;")),
+        code.contains(&format!("private var {expected}: Class;")),
         "expected {expected}:\n{code}"
     );
     let _ = std::fs::remove_dir_all(&dir);

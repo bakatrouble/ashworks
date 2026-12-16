@@ -302,7 +302,8 @@ impl<'a> InterfaceGen<'a> {
         }
         e.push_line("{");
         for import in &self.imports {
-            e.embed_text_compile_only(&format!("import {import};"), 0);
+            let line = super::genco_render::import_or(import);
+            e.embed_text_compile_only(&line, 0);
         }
         e.push_blank();
         e.embed_text(
@@ -310,7 +311,12 @@ impl<'a> InterfaceGen<'a> {
             0,
         );
         e.push_line("{");
-        e.push_line(&format!("\tpublic function {class_name}() {{}}"));
+        let ctor = super::genco_render::empty_function_or(
+            "public",
+            &class_name,
+            format!("public function {class_name}() {{}}"),
+        );
+        e.push_line(&format!("\t{ctor}"));
         e.push_blank();
         e.push_blank();
         for (id, ty) in &self.members {
@@ -327,19 +333,39 @@ impl<'a> InterfaceGen<'a> {
             // The reference imports member types without dots verbatim
             // (`import Object;`); dotted ones are already collected.
             if !ty.contains('.') {
-                e.embed_text_compile_only(&format!("import {ty};"), 0);
+                let line = super::genco_render::import_or(ty);
+                e.embed_text_compile_only(&line, 0);
             }
             e.push_line("\t[Bindable]");
-            e.push_line(&format!("\tpublic var {id} : {ty};"));
+            let decl = super::genco_render::var_or(
+                "public",
+                id,
+                Some(ty),
+                None,
+                format!("public var {id} : {ty};"),
+            );
+            e.push_line(&format!("\t{decl}"));
         }
         e.push_blank();
-        e.push_line("\tmx_internal var _bindings : Array;");
-        e.push_line("\tmx_internal var _watchers : Array;");
-        e.push_line("\tmx_internal var _bindingsByDestination : Object;");
-        e.push_line("\tmx_internal var _bindingsBeginWithWord : Object;");
+        for (fixed_name, fixed_ty) in [
+            ("_bindings", "Array"),
+            ("_watchers", "Array"),
+            ("_bindingsByDestination", "Object"),
+            ("_bindingsBeginWithWord", "Object"),
+        ] {
+            let decl = super::genco_render::var_or(
+                "mx_internal",
+                fixed_name,
+                Some(fixed_ty),
+                None,
+                format!("mx_internal var {fixed_name} : {fixed_ty};"),
+            );
+            e.push_line(&format!("\t{decl}"));
+        }
         e.push_blank();
         if self.has_script {
-            e.push_line(&format!("include \"{class_name}.mxml:0,0\";"));
+            let include = super::genco_render::include_or(&format!("{class_name}.mxml:0,0"));
+            e.push_line(&include);
             e.push_blank();
         }
         e.push_line("}}");

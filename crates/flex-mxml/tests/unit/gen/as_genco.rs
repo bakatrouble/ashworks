@@ -51,6 +51,16 @@ fn member_var_signature_differs_only_by_colon_spacing() {
 }
 
 #[test]
+fn generated_line_counts_pinned() {
+    // Line-count invariant: migration preserves total generated
+    // line counts exactly (one rendered line per manual line).
+    let member = generate_doc("", "<mx:Button id=\"btn\" label=\"x\"/>");
+    assert_eq!(member.lines().count(), 188);
+    let support = generate_doc("<fx:XML id=\"xdata\"><root><a>1</a></root></fx:XML>", "");
+    assert_eq!(support.lines().count(), 182);
+}
+
+#[test]
 fn support_def_signature_differs_only_by_colon_spacing() {
     let code = generate_doc("<fx:XML id=\"xdata\"><root><a>1</a></root></fx:XML>", "");
     let migrated = lines_with(&code, "private function _AsGenco_XML");

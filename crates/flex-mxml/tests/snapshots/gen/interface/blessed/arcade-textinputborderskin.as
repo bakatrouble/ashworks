@@ -45,20 +45,20 @@ public class TextInputBorderSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var borderStroke : mx.graphics.SolidColorStroke;
+	public var borderStroke: mx.graphics.SolidColorStroke;
 	[Bindable]
-	public var background : spark.primitives.Rect;
+	public var background: spark.primitives.Rect;
 	[Bindable]
-	public var bgFill : mx.graphics.SolidColor;
+	public var bgFill: mx.graphics.SolidColor;
 	[Bindable]
-	public var shadow : spark.primitives.Rect;
+	public var shadow: spark.primitives.Rect;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TextInputBorderSkin.mxml:0,0";
 

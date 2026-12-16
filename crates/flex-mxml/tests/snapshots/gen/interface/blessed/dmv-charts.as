@@ -52,24 +52,24 @@ public class ChartsTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testColumnChart : mx.charts.ColumnChart;
+	public var testColumnChart: mx.charts.ColumnChart;
 	[Bindable]
-	public var series1 : mx.charts.series.ColumnSeries;
+	public var series1: mx.charts.series.ColumnSeries;
 	[Bindable]
-	public var series2 : mx.charts.series.ColumnSeries;
+	public var series2: mx.charts.series.ColumnSeries;
 	[Bindable]
-	public var testBarChart : mx.charts.BarChart;
+	public var testBarChart: mx.charts.BarChart;
 	[Bindable]
-	public var bSeries1 : mx.charts.series.BarSeries;
+	public var bSeries1: mx.charts.series.BarSeries;
 	[Bindable]
-	public var bSeries2 : mx.charts.series.BarSeries;
+	public var bSeries2: mx.charts.series.BarSeries;
 	[Bindable]
-	public var testPieChart : mx.charts.PieChart;
+	public var testPieChart: mx.charts.PieChart;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ChartsTests.mxml:0,0";
 

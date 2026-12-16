@@ -38,14 +38,14 @@ public class FTETextTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testFTELabel : mx.controls.Label;
+	public var testFTELabel: mx.controls.Label;
 	[Bindable]
-	public var testFTENumericStepper : mx.controls.NumericStepper;
+	public var testFTENumericStepper: mx.controls.NumericStepper;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "FTETextTests.mxml:0,0";
 

@@ -125,7 +125,7 @@ public class PanelControlBarTests
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -133,7 +133,7 @@ public class PanelControlBarTests
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -155,7 +155,7 @@ public class PanelControlBarTests
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -214,7 +214,7 @@ private function _PanelControlBarTests_Button1_i(): spark.components.Button
 /**
  * @private
  **/
-public function __controlButton_click(event:flash.events.MouseEvent):void
+public function __controlButton_click(event: flash.events.MouseEvent): void
 {
 	controlTextInput.text = 'control clicked'
 }
@@ -272,7 +272,7 @@ private function _PanelControlBarTests_Button2_i(): spark.components.Button
 /**
  * @private
  **/
-public function __contentButton_click(event:flash.events.MouseEvent):void
+public function __contentButton_click(event: flash.events.MouseEvent): void
 {
 	contentTextInput.text = 'content clicked'
 }
@@ -290,13 +290,13 @@ public function __contentButton_click(event:flash.events.MouseEvent):void
         else
             mx_internal::_PanelControlBarTests_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

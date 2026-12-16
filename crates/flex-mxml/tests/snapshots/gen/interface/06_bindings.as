@@ -42,22 +42,22 @@ public class Bindings extends spark.components.Application
 
 
 	[Bindable]
-	public var nameInput : spark.components.TextInput;
+	public var nameInput: spark.components.TextInput;
 	[Bindable]
-	public var msg : spark.components.Label;
+	public var msg: spark.components.Label;
 	[Bindable]
-	public var city : spark.components.Label;
+	public var city: spark.components.Label;
 	[Bindable]
-	public var totalLabel : spark.components.Label;
+	public var totalLabel: spark.components.Label;
 	[Bindable]
-	public var xmllabel : spark.components.Label;
+	public var xmllabel: spark.components.Label;
 	[Bindable]
-	public var echo : spark.components.Label;
+	public var echo: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "Bindings.mxml:0,0";
 

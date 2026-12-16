@@ -37,12 +37,12 @@ public class DropDownListTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var testCombo : spark.components.DropDownList;
+	public var testCombo: spark.components.DropDownList;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "DropDownListTests.mxml:0,0";
 

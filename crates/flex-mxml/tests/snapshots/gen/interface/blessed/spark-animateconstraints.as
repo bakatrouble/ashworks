@@ -116,53 +116,53 @@ public class AnimateConstraintsTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var b1 : spark.components.Button;
+	public var b1: spark.components.Button;
 	[Bindable]
-	public var b2 : spark.components.Button;
+	public var b2: spark.components.Button;
 	[Bindable]
-	public var b3 : spark.components.Button;
+	public var b3: spark.components.Button;
 	[Bindable]
-	public var b3a : spark.components.Button;
+	public var b3a: spark.components.Button;
 	[Bindable]
-	public var b3b : spark.components.Button;
+	public var b3b: spark.components.Button;
 	[Bindable]
-	public var b4 : spark.components.Button;
+	public var b4: spark.components.Button;
 	[Bindable]
-	public var b5 : spark.components.Button;
+	public var b5: spark.components.Button;
 	[Bindable]
-	public var b6 : spark.components.Button;
+	public var b6: spark.components.Button;
 	[Bindable]
-	public var b6a : spark.components.Button;
+	public var b6a: spark.components.Button;
 	[Bindable]
-	public var b6b : spark.components.Button;
+	public var b6b: spark.components.Button;
 	[Bindable]
-	public var b7 : spark.components.Button;
+	public var b7: spark.components.Button;
 	[Bindable]
-	public var b8 : spark.components.Button;
+	public var b8: spark.components.Button;
 	[Bindable]
-	public var b9 : spark.components.Button;
+	public var b9: spark.components.Button;
 	[Bindable]
-	public var b10 : spark.components.Button;
+	public var b10: spark.components.Button;
 	[Bindable]
-	public var b11 : spark.components.Button;
+	public var b11: spark.components.Button;
 	[Bindable]
-	public var b12 : spark.components.Button;
+	public var b12: spark.components.Button;
 	[Bindable]
-	public var b13 : spark.components.Button;
+	public var b13: spark.components.Button;
 	[Bindable]
-	public var b14 : spark.components.Button;
+	public var b14: spark.components.Button;
 	[Bindable]
-	public var b15 : spark.components.Button;
+	public var b15: spark.components.Button;
 	[Bindable]
-	public var b16 : spark.components.Button;
+	public var b16: spark.components.Button;
 	[Bindable]
-	public var b17 : spark.components.Button;
+	public var b17: spark.components.Button;
 	[Bindable]
-	public var b18 : spark.components.Button;
+	public var b18: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

@@ -40,14 +40,14 @@ public class MenuTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testMenuButton : mx.controls.Button;
+	public var testMenuButton: mx.controls.Button;
 	[Bindable]
-	public var testMenuLabel : mx.controls.Label;
+	public var testMenuLabel: mx.controls.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "MenuTests.mxml:0,0";
 

@@ -37,12 +37,12 @@ public class TextAreaTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testTextArea : mx.controls.TextArea;
+	public var testTextArea: mx.controls.TextArea;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TextAreaTests.mxml:0,0";
 

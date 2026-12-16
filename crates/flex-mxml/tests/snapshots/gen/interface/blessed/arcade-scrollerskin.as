@@ -38,13 +38,13 @@ public class ScrollerSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var verticalScrollBar : spark.components.VScrollBar;
+	public var verticalScrollBar: spark.components.VScrollBar;
 	[Bindable]
-	public var horizontalScrollBar : spark.components.HScrollBar;
+	public var horizontalScrollBar: spark.components.HScrollBar;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

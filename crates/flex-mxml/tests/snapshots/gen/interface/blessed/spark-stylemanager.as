@@ -40,14 +40,14 @@ public class StyleManagerTests extends spark.components.Group
 
 
 	[Bindable]
-	public var testTextInput : spark.components.TextInput;
+	public var testTextInput: spark.components.TextInput;
 	[Bindable]
-	public var moduleLoader : mx.modules.ModuleLoader;
+	public var moduleLoader: mx.modules.ModuleLoader;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "StyleManagerTests.mxml:0,0";
 

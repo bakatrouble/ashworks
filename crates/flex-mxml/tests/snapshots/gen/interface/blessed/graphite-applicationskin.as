@@ -57,20 +57,20 @@ public class ApplicationSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var backgroundRect : spark.primitives.Rect;
+	public var backgroundRect: spark.primitives.Rect;
 	[Bindable]
-	public var bgRectFill : mx.graphics.SolidColor;
+	public var bgRectFill: mx.graphics.SolidColor;
 	[Bindable]
-	public var topGroup : spark.components.Group;
+	public var topGroup: spark.components.Group;
 	[Bindable]
-	public var controlBarGroup : spark.components.Group;
+	public var controlBarGroup: spark.components.Group;
 	[Bindable]
-	public var contentGroup : spark.components.Group;
+	public var contentGroup: spark.components.Group;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ApplicationSkin.mxml:0,0";
 

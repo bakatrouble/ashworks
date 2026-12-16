@@ -39,16 +39,16 @@ public class ImageTests extends spark.components.Group
 
 
 	[Bindable]
-	public var bitmapGroup : spark.components.VGroup;
+	public var bitmapGroup: spark.components.VGroup;
 	[Bindable]
-	public var image1 : spark.components.Image;
+	public var image1: spark.components.Image;
 	[Bindable]
-	public var image2 : spark.components.Image;
+	public var image2: spark.components.Image;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ImageTests.mxml:0,0";
 

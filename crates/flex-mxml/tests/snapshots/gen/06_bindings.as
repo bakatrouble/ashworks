@@ -112,14 +112,14 @@ public class Bindings
         mx_internal::_document = this;
 
 
-        var bindings:Array = _Bindings_bindingsSetup();
-        var watchers:Array = [];
+        var bindings: Array = _Bindings_bindingsSetup();
+        var watchers: Array = [];
 
-        var target:Object = this;
+        var target: Object = this;
 
         if (_watcherSetupUtil == null)
         {
-            var watcherSetupUtilClass:Object = getDefinitionByName("_BindingsWatcherSetupUtil");
+            var watcherSetupUtilClass: Object = getDefinitionByName("_BindingsWatcherSetupUtil");
             watcherSetupUtilClass["init"](null);
         }
 
@@ -163,7 +163,7 @@ public class Bindings
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -171,7 +171,7 @@ public class Bindings
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -193,7 +193,7 @@ public class Bindings
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -285,9 +285,9 @@ private function _Bindings_Label5_i(): spark.components.Label
 
 
     //  binding mgmt
-    private function _Bindings_bindingsSetup():Array
+    private function _Bindings_bindingsSetup(): Array
     {
-        var result:Array = [];
+        var result: Array = [];
 
         result[0] = new mx.binding.Binding(this,
             function():*
@@ -346,7 +346,7 @@ private function _Bindings_Label5_i(): spark.components.Label
 
 
 
-    private function _Bindings_bindingExprs():void
+    private function _Bindings_bindingExprs(): void
     {
         var destination;
         echo.text = nameInput.text;
@@ -372,13 +372,13 @@ private function _Bindings_Label5_i(): spark.components.Label
         else
             mx_internal::_Bindings_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }
@@ -388,19 +388,19 @@ private function _Bindings_Label5_i(): spark.components.Label
     /**
      * @private
      **/
-    mx_internal var _bindings : Array = [];
+    mx_internal var _bindings: Array = [];
     /**
      * @private
      **/
-    mx_internal var _watchers : Array = [];
+    mx_internal var _watchers: Array = [];
     /**
      * @private
      **/
-    mx_internal var _bindingsByDestination : Object = {};
+    mx_internal var _bindingsByDestination: Object = {};
     /**
      * @private
      **/
-    mx_internal var _bindingsBeginWithWord : Object = {};
+    mx_internal var _bindingsBeginWithWord: Object = {};
 
 }
 

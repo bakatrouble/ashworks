@@ -48,15 +48,15 @@ public class ButtonSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var innerFill : spark.primitives.Rect;
+	public var innerFill: spark.primitives.Rect;
 	[Bindable]
-	public var labelDisplay : spark.components.Label;
+	public var labelDisplay: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

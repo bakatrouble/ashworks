@@ -38,13 +38,13 @@ public class Style extends spark.components.Application
 
 
 	[Bindable]
-	public var ok : spark.components.Button;
+	public var ok: spark.components.Button;
 	[Bindable]
-	public var msg : spark.components.Label;
+	public var msg: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

@@ -38,13 +38,13 @@ public class MyModule extends mx.modules.Module
 
 
 	[Bindable]
-	public var ok : mx.controls.Button;
+	public var ok: mx.controls.Button;
 	[Bindable]
-	public var msg : mx.controls.Label;
+	public var msg: mx.controls.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

@@ -52,16 +52,16 @@ public class RadioButtonSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var dot : spark.primitives.Path;
+	public var dot: spark.primitives.Path;
 	[Bindable]
-	public var dotFill : mx.graphics.SolidColor;
+	public var dotFill: mx.graphics.SolidColor;
 	[Bindable]
-	public var labelDisplay : spark.components.Label;
+	public var labelDisplay: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "RadioButtonSkin.mxml:0,0";
 

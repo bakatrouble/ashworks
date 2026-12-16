@@ -40,14 +40,14 @@ public class MenuBarTests extends mx.containers.Panel
 
 
 	[Bindable]
-	public var testMenuBar : mx.controls.MenuBar;
+	public var testMenuBar: mx.controls.MenuBar;
 	[Bindable]
-	public var testMenuLabel : mx.controls.Label;
+	public var testMenuLabel: mx.controls.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "MenuBarTests.mxml:0,0";
 

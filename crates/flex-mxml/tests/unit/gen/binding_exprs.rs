@@ -60,7 +60,7 @@ fn binding_exprs_seeds_var_destination() {
     let code = generate(&doc, &opts).unwrap().code;
     assert!(
         code.contains(
-            "private function _BindExprs_bindingExprs():void\n    {\n        var destination;\n        lab.text = ti.text;"
+            "private function _BindExprs_bindingExprs(): void\n    {\n        var destination;\n        lab.text = ti.text;"
         ),
         "bindingExprs must seed `var destination;` before its assignments:\n{code}"
     );

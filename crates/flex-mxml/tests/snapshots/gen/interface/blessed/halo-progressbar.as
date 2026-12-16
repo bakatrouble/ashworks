@@ -37,12 +37,12 @@ public class ProgressBarTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testProgressBar : mx.controls.ProgressBar;
+	public var testProgressBar: mx.controls.ProgressBar;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ProgressBarTests.mxml:0,0";
 

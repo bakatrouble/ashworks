@@ -25,11 +25,22 @@ impl Codegen<'_> {
                     .join(", ")
             };
             e.push_line(&format!("    [Embed({params})]"));
-            if embed.full_params {
-                e.push_line(&format!("    private var {}:Class;", embed.prop));
+            let (modifiers, fallback) = if embed.full_params {
+                ("private", format!("private var {}:Class;", embed.prop))
             } else {
-                e.push_line(&format!("    private static var {}:Class;", embed.prop));
-            }
+                (
+                    "private static",
+                    format!("private static var {}:Class;", embed.prop),
+                )
+            };
+            let decl = super::super::genco_render::var_or(
+                modifiers,
+                &embed.prop,
+                Some("Class"),
+                None,
+                fallback,
+            );
+            e.push_line(&format!("    {decl}"));
         }
     }
 
@@ -46,7 +57,14 @@ impl Codegen<'_> {
                 .join(", ");
             e.push_line(&format!("    [Embed({params})]"));
             let ty = if embed.str_type { "String" } else { "Class" };
-            e.push_line(&format!("    private var {}:{ty};", embed.prop));
+            let decl = super::super::genco_render::var_or(
+                "private",
+                &embed.prop,
+                Some(ty),
+                None,
+                format!("private var {}:{ty};", embed.prop),
+            );
+            e.push_line(&format!("    {decl}"));
         }
     }
 
@@ -102,13 +120,32 @@ impl Codegen<'_> {
             "            mx_internal::_{class_name}_StylesInit_done = true;"
         ));
         e.push_line("            ");
-        e.push_line("        var style:CSSStyleDeclaration;");
-        e.push_line("        var effects:Array;");
+        for (local_name, local_ty) in [("style", "CSSStyleDeclaration"), ("effects", "Array")] {
+            let decl = super::super::genco_render::var_or(
+                "",
+                local_name,
+                Some(local_ty),
+                None,
+                format!("var {local_name}:{local_ty};"),
+            );
+            e.push_line(&format!("        {decl}"));
+        }
         e.push_line("                    ");
         e.push_blank();
-        e.push_line("        var conditions:Array;");
-        e.push_line("        var condition:CSSCondition;");
-        e.push_line("        var selector:CSSSelector;");
+        for (local_name, local_ty) in [
+            ("conditions", "Array"),
+            ("condition", "CSSCondition"),
+            ("selector", "CSSSelector"),
+        ] {
+            let decl = super::super::genco_render::var_or(
+                "",
+                local_name,
+                Some(local_ty),
+                None,
+                format!("var {local_name}:{local_ty};"),
+            );
+            e.push_line(&format!("        {decl}"));
+        }
         e.push_blank();
         super::super::scaffold::emit_style_rules(e, style_rules);
         // No document-level `Font.registerFont`: the reference

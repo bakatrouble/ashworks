@@ -48,26 +48,26 @@ public class DateTimeFormatterTests extends spark.components.Group
 
 
 	[Bindable]
-	public var dtFormatterNoLocaleInline : spark.formatters.DateTimeFormatter;
+	public var dtFormatterNoLocaleInline: spark.formatters.DateTimeFormatter;
 	[Bindable]
-	public var dtFormatter : spark.formatters.DateTimeFormatter;
+	public var dtFormatter: spark.formatters.DateTimeFormatter;
 	[Bindable]
-	public var dtFormatterShortDate : spark.formatters.DateTimeFormatter;
+	public var dtFormatterShortDate: spark.formatters.DateTimeFormatter;
 	[Bindable]
-	public var dtFormatterShortTime : spark.formatters.DateTimeFormatter;
+	public var dtFormatterShortTime: spark.formatters.DateTimeFormatter;
 	[Bindable]
-	public var dtFormatterPattern : spark.formatters.DateTimeFormatter;
+	public var dtFormatterPattern: spark.formatters.DateTimeFormatter;
 	[Bindable]
-	public var getLocale : spark.components.Label;
+	public var getLocale: spark.components.Label;
 	[Bindable]
-	public var dateShort : spark.components.TextInput;
+	public var dateShort: spark.components.TextInput;
 	[Bindable]
-	public var timeShort : spark.components.TextInput;
+	public var timeShort: spark.components.TextInput;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "DateTimeFormatterTests.mxml:0,0";
 

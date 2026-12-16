@@ -39,14 +39,14 @@ public class CurrencyValidatorTests extends spark.components.Group
 
 
 	[Bindable]
-	public var cv : spark.validators.CurrencyValidator;
+	public var cv: spark.validators.CurrencyValidator;
 	[Bindable]
-	public var tb1 : spark.components.TextInput;
+	public var tb1: spark.components.TextInput;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "CurrencyValidatorTests.mxml:0,0";
 

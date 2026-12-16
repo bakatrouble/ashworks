@@ -69,24 +69,24 @@ public class RadioButtonSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var border : spark.primitives.Ellipse;
+	public var border: spark.primitives.Ellipse;
 	[Bindable]
-	public var innerBorder : spark.primitives.Ellipse;
+	public var innerBorder: spark.primitives.Ellipse;
 	[Bindable]
-	public var insetBorder : spark.primitives.Ellipse;
+	public var insetBorder: spark.primitives.Ellipse;
 	[Bindable]
-	public var fill : spark.primitives.Ellipse;
+	public var fill: spark.primitives.Ellipse;
 	[Bindable]
-	public var dotDropShadow : spark.primitives.Ellipse;
+	public var dotDropShadow: spark.primitives.Ellipse;
 	[Bindable]
-	public var dot : spark.primitives.Ellipse;
+	public var dot: spark.primitives.Ellipse;
 	[Bindable]
-	public var labelDisplay : spark.components.Label;
+	public var labelDisplay: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "RadioButtonSkin.mxml:0,0";
 

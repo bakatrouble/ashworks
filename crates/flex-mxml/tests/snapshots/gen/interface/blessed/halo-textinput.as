@@ -37,12 +37,12 @@ public class TextInputTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testTextInput : mx.controls.TextInput;
+	public var testTextInput: mx.controls.TextInput;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TextInputTests.mxml:0,0";
 

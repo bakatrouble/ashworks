@@ -53,16 +53,16 @@ public class FormTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var form1 : spark.components.Form;
+	public var form1: spark.components.Form;
 	[Bindable]
-	public var formItem1 : spark.components.FormItem;
+	public var formItem1: spark.components.FormItem;
 	[Bindable]
-	public var formItem2 : spark.components.FormItem;
+	public var formItem2: spark.components.FormItem;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "FormTests.mxml:0,0";
 

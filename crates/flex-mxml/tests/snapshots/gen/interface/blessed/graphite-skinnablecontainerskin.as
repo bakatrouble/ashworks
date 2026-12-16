@@ -43,14 +43,14 @@ public class SkinnableContainerSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var bgFill : mx.graphics.SolidColor;
+	public var bgFill: mx.graphics.SolidColor;
 	[Bindable]
-	public var contentGroup : spark.components.Group;
+	public var contentGroup: spark.components.Group;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "SkinnableContainerSkin.mxml:0,0";
 

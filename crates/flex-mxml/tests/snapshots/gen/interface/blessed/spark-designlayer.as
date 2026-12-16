@@ -39,15 +39,15 @@ public class DesignLayerTests extends spark.components.Group
 
 
 	[Bindable]
-	public var myLayer : mx.core.DesignLayer;
+	public var myLayer: mx.core.DesignLayer;
 	[Bindable]
-	public var myInnerLayer : mx.core.DesignLayer;
+	public var myInnerLayer: mx.core.DesignLayer;
 	[Bindable]
-	public var testDLButton : spark.components.Button;
+	public var testDLButton: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

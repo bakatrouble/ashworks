@@ -37,12 +37,12 @@ public class ColorPickerTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testColorPicker : mx.controls.ColorPicker;
+	public var testColorPicker: mx.controls.ColorPicker;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ColorPickerTests.mxml:0,0";
 

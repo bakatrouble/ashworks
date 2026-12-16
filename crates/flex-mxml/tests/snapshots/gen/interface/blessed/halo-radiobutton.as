@@ -40,18 +40,18 @@ public class RadioButtonTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var halo : mx.controls.RadioButtonGroup;
+	public var halo: mx.controls.RadioButtonGroup;
 	[Bindable]
-	public var testRadio1 : mx.controls.RadioButton;
+	public var testRadio1: mx.controls.RadioButton;
 	[Bindable]
-	public var testRadio2 : mx.controls.RadioButton;
+	public var testRadio2: mx.controls.RadioButton;
 	[Bindable]
-	public var testRadio3 : mx.controls.RadioButton;
+	public var testRadio3: mx.controls.RadioButton;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "RadioButtonTests.mxml:0,0";
 

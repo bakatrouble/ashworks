@@ -42,21 +42,21 @@ public class LayoutDirectionTests extends spark.components.Group
 
 
 	[Bindable]
-	public var testGroup : spark.components.VGroup;
+	public var testGroup: spark.components.VGroup;
 	[Bindable]
-	public var mx_datechooser : mx.controls.DateChooser;
+	public var mx_datechooser: mx.controls.DateChooser;
 	[Bindable]
-	public var spark_textinput : spark.components.TextInput;
+	public var spark_textinput: spark.components.TextInput;
 	[Bindable]
-	public var spark_button : spark.components.Button;
+	public var spark_button: spark.components.Button;
 	[Bindable]
-	public var spark_checkbox : spark.components.CheckBox;
+	public var spark_checkbox: spark.components.CheckBox;
 	[Bindable]
-	public var spark_image : spark.primitives.BitmapImage;
+	public var spark_image: spark.primitives.BitmapImage;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

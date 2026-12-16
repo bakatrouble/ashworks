@@ -38,14 +38,14 @@ public class AdvancedStyleClientTests extends spark.components.Group
 
 
 	[Bindable]
-	public var componentADV : spark.views.styleTest.ADVStyleTestClass;
+	public var componentADV: spark.views.styleTest.ADVStyleTestClass;
 	[Bindable]
-	public var componentADVInline : spark.views.styleTest.ADVStyleTestClass;
+	public var componentADVInline: spark.views.styleTest.ADVStyleTestClass;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "AdvancedStyleClientTests.mxml:0,0";
 

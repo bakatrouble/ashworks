@@ -37,12 +37,12 @@ public class TextInputTests extends spark.components.Group
 
 
 	[Bindable]
-	public var testTextInput : spark.components.TextInput;
+	public var testTextInput: spark.components.TextInput;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TextInputTests.mxml:0,0";
 

@@ -37,12 +37,12 @@ public class NumericStepperTests extends mx.containers.Panel
 
 
 	[Bindable]
-	public var testNumStep : spark.components.NumericStepper;
+	public var testNumStep: spark.components.NumericStepper;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "NumericStepperTests.mxml:0,0";
 

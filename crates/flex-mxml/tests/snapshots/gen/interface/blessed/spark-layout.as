@@ -39,11 +39,11 @@ public class LayoutTests extends spark.components.Group
 
 
 	[Bindable]
-	public var b1 : mx.controls.Button;
+	public var b1: mx.controls.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

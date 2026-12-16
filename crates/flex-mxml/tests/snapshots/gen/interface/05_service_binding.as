@@ -39,15 +39,15 @@ public class ServiceBinding extends mx.core.Application
 
 
 	[Bindable]
-	public var nameInput : mx.controls.TextInput;
+	public var nameInput: mx.controls.TextInput;
 	[Bindable]
-	public var msg : mx.controls.Label;
+	public var msg: mx.controls.Label;
 	[Bindable]
-	public var go : mx.controls.Button;
+	public var go: mx.controls.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

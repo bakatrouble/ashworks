@@ -39,21 +39,21 @@ public class DeclarationsEdge extends spark.components.Application
 
 
 	[Bindable]
-	public var fmt : spark.formatters.CurrencyFormatter;
+	public var fmt: spark.formatters.CurrencyFormatter;
 	[Bindable]
-	public var dp : mx.collections.ArrayCollection;
+	public var dp: mx.collections.ArrayCollection;
 import Object;
 	[Bindable]
-	public var opts : Object;
+	public var opts: Object;
 import Number;
 	[Bindable]
-	public var pi : Number;
+	public var pi: Number;
 	[Bindable]
-	public var ok : spark.components.Button;
+	public var ok: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

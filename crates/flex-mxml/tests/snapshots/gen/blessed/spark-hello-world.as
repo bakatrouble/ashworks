@@ -96,7 +96,7 @@ public class HelloWorld
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -104,7 +104,7 @@ public class HelloWorld
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -126,7 +126,7 @@ public class HelloWorld
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -305,7 +305,7 @@ private function _HelloWorld_Label1_c(): spark.components.Label
 /**
  * @private
  **/
-public function ___HelloWorld_Application1_creationComplete(event:mx.events.FlexEvent):void
+public function ___HelloWorld_Application1_creationComplete(event: mx.events.FlexEvent): void
 {
 	creationCompleteHandler()
 }
@@ -323,13 +323,13 @@ public function ___HelloWorld_Application1_creationComplete(event:mx.events.Flex
         else
             mx_internal::_HelloWorld_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

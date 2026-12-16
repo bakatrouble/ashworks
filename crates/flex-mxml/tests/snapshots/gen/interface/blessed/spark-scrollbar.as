@@ -41,16 +41,16 @@ public class ScrollBarTests extends spark.components.Group
 
 
 	[Bindable]
-	public var enabler : spark.components.CheckBox;
+	public var enabler: spark.components.CheckBox;
 	[Bindable]
-	public var testVScrollBar : spark.components.VScrollBar;
+	public var testVScrollBar: spark.components.VScrollBar;
 	[Bindable]
-	public var testHScrollBar : spark.components.HScrollBar;
+	public var testHScrollBar: spark.components.HScrollBar;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ScrollBarTests.mxml:0,0";
 

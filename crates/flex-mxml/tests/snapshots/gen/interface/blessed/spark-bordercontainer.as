@@ -38,12 +38,12 @@ public class BorderContainerTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var testBorder : spark.components.BorderContainer;
+	public var testBorder: spark.components.BorderContainer;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "BorderContainerTests.mxml:0,0";
 

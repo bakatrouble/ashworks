@@ -40,14 +40,14 @@ public class ButtonBarTests extends spark.components.Group
 
 
 	[Bindable]
-	public var testButtonBar : spark.components.ButtonBar;
+	public var testButtonBar: spark.components.ButtonBar;
 	[Bindable]
-	public var testViewStack : mx.containers.ViewStack;
+	public var testViewStack: mx.containers.ViewStack;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ButtonBarTests.mxml:0,0";
 

@@ -134,7 +134,7 @@ new mx.core.UIComponentDescriptor({
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -142,7 +142,7 @@ new mx.core.UIComponentDescriptor({
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -164,7 +164,7 @@ new mx.core.UIComponentDescriptor({
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
         mx_internal::setDocumentDescriptor(_documentDescriptor_);
 
@@ -213,7 +213,7 @@ new mx.core.UIComponentDescriptor({
 /**
  * @private
  **/
-public function ___TreeTests_VBox1_initialize(event:mx.events.FlexEvent):void
+public function ___TreeTests_VBox1_initialize(event: mx.events.FlexEvent): void
 {
 	initTreeComponent()
 }
@@ -221,7 +221,7 @@ public function ___TreeTests_VBox1_initialize(event:mx.events.FlexEvent):void
 /**
  * @private
  **/
-public function __addNodeButton_click(event:flash.events.MouseEvent):void
+public function __addNodeButton_click(event: flash.events.MouseEvent): void
 {
 	insertItemInTree()
 }
@@ -239,13 +239,13 @@ public function __addNodeButton_click(event:flash.events.MouseEvent):void
         else
             mx_internal::_TreeTests_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

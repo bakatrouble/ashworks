@@ -151,7 +151,14 @@ pub(crate) fn emit_module_factory(
     e.push_line("    /**");
     e.push_line("     * @private");
     e.push_line("     **/ ");
-    e.push_line("    private var __moduleFactoryInitialized:Boolean = false;");
+    let initialized_decl = super::genco_render::var_or(
+        "private",
+        "__moduleFactoryInitialized",
+        Some("Boolean"),
+        Some("false"),
+        "private var __moduleFactoryInitialized:Boolean = false;".to_string(),
+    );
+    e.push_line(&format!("    {initialized_decl}"));
     e.push_blank();
     e.push_line("    /**");
     e.push_line("     * @private");
@@ -159,7 +166,14 @@ pub(crate) fn emit_module_factory(
     e.push_line("     * until a module factory is set. Without the correct module factory set");
     e.push_line("     * the style declaration will end up in the wrong style manager.");
     e.push_line("     **/ ");
-    e.push_line("    override public function set moduleFactory(factory:IFlexModuleFactory):void");
+    let setter_sig = super::genco_render::signature_or(
+        "override public",
+        "set moduleFactory",
+        &[("factory", Some("IFlexModuleFactory"))],
+        Some("void"),
+        "override public function set moduleFactory(factory:IFlexModuleFactory):void".to_string(),
+    );
+    e.push_line(&format!("    {setter_sig}"));
     e.push_line("    {");
     e.push_line("        super.moduleFactory = factory;");
     e.push_line("        ");
@@ -216,7 +230,14 @@ pub(crate) fn emit_initialize(e: &mut Emitter, halo: bool) {
     e.push_line("    /**");
     e.push_line("     * @private");
     e.push_line("     **/");
-    e.push_line("    override public function initialize():void");
+    let initialize_sig = super::genco_render::signature_or(
+        "override public",
+        "initialize",
+        &[],
+        Some("void"),
+        "override public function initialize():void".to_string(),
+    );
+    e.push_line(&format!("    {initialize_sig}"));
     e.push_line("    {");
     if halo {
         e.push_line("        mx_internal::setDocumentDescriptor(_documentDescriptor_);");
@@ -237,10 +258,17 @@ pub(crate) fn emit_event_method(e: &mut Emitter, method: &EventMethod) {
     e.push_line("/**");
     e.push_line(" * @private");
     e.push_line(" **/");
-    e.push_line(&format!(
-        "public function {}(event:{}):void",
-        method.name, method.event_ty
-    ));
+    let event_sig = super::genco_render::signature_or(
+        "public",
+        &method.name,
+        &[("event", Some(method.event_ty.as_str()))],
+        Some("void"),
+        format!(
+            "public function {}(event:{}):void",
+            method.name, method.event_ty
+        ),
+    );
+    e.push_line(&event_sig);
     e.push_line("{");
     for line in method.body.split('\n') {
         e.push_line(&format!("\t{line}"));
@@ -252,21 +280,23 @@ pub(crate) fn emit_event_method(e: &mut Emitter, method: &EventMethod) {
 /// `_bindingsBeginWithWord` fields (binding support tail, with the
 /// reference initializers).
 pub(crate) fn emit_binding_vars(e: &mut Emitter) {
-    e.push_line("    /**");
-    e.push_line("     * @private");
-    e.push_line("     **/");
-    e.push_line("    mx_internal var _bindings : Array = [];");
-    e.push_line("    /**");
-    e.push_line("     * @private");
-    e.push_line("     **/");
-    e.push_line("    mx_internal var _watchers : Array = [];");
-    e.push_line("    /**");
-    e.push_line("     * @private");
-    e.push_line("     **/");
-    e.push_line("    mx_internal var _bindingsByDestination : Object = {};");
-    e.push_line("    /**");
-    e.push_line("     * @private");
-    e.push_line("     **/");
-    e.push_line("    mx_internal var _bindingsBeginWithWord : Object = {};");
+    for (fixed_name, fixed_ty, fixed_init) in [
+        ("_bindings", "Array", "[]"),
+        ("_watchers", "Array", "[]"),
+        ("_bindingsByDestination", "Object", "{}"),
+        ("_bindingsBeginWithWord", "Object", "{}"),
+    ] {
+        e.push_line("    /**");
+        e.push_line("     * @private");
+        e.push_line("     **/");
+        let decl = super::genco_render::var_or(
+            "mx_internal",
+            fixed_name,
+            Some(fixed_ty),
+            Some(fixed_init),
+            format!("mx_internal var {fixed_name} : {fixed_ty} = {fixed_init};"),
+        );
+        e.push_line(&format!("    {decl}"));
+    }
     e.push_blank();
 }

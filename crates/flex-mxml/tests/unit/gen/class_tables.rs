@@ -87,7 +87,7 @@ fn renamed_event_resolves_from_harvested_event_table() {
         "ping must wire as an event:\n{code}"
     );
     assert!(
-        code.contains("(event:Object)"),
+        code.contains("(event: Object)"),
         "ping handler must take the harvested Object type:\n{code}"
     );
 }

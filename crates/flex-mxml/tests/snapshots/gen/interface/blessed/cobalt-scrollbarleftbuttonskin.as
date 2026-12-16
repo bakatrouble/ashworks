@@ -75,23 +75,23 @@ public class ScrollBarLeftButtonSkin extends spark.components.supportClasses.Ski
 
 
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var innerBorder : spark.primitives.Rect;
+	public var innerBorder: spark.primitives.Rect;
 	[Bindable]
-	public var insetBorder : spark.primitives.Rect;
+	public var insetBorder: spark.primitives.Rect;
 	[Bindable]
-	public var fill : spark.primitives.Rect;
+	public var fill: spark.primitives.Rect;
 	[Bindable]
-	public var arrowShadow : spark.primitives.Path;
+	public var arrowShadow: spark.primitives.Path;
 	[Bindable]
-	public var arrow : spark.primitives.Path;
+	public var arrow: spark.primitives.Path;
 	[Bindable]
-	public var arrowOverlay : spark.primitives.Path;
+	public var arrowOverlay: spark.primitives.Path;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

@@ -37,11 +37,11 @@ public class StyleManagerModuleTest extends mx.modules.Module
 
 
 	[Bindable]
-	public var moduleTestTextInput : spark.components.TextInput;
+	public var moduleTestTextInput: spark.components.TextInput;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

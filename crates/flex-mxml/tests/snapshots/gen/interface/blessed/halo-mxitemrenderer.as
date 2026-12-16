@@ -44,14 +44,14 @@ public class MXItemRendererTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testTree : mx.controls.Tree;
+	public var testTree: mx.controls.Tree;
 	[Bindable]
-	public var testDataGrid : mx.controls.DataGrid;
+	public var testDataGrid: mx.controls.DataGrid;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "MXItemRendererTests.mxml:0,0";
 

@@ -95,14 +95,14 @@ public class FormTests
         mx_internal::_document = this;
 
 
-        var bindings:Array = _FormTests_bindingsSetup();
-        var watchers:Array = [];
+        var bindings: Array = _FormTests_bindingsSetup();
+        var watchers: Array = [];
 
-        var target:Object = this;
+        var target: Object = this;
 
         if (_watcherSetupUtil == null)
         {
-            var watcherSetupUtilClass:Object = getDefinitionByName("_FormTestsWatcherSetupUtil");
+            var watcherSetupUtilClass: Object = getDefinitionByName("_FormTestsWatcherSetupUtil");
             watcherSetupUtilClass["init"](null);
         }
 
@@ -145,7 +145,7 @@ public class FormTests
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -153,7 +153,7 @@ public class FormTests
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -175,7 +175,7 @@ public class FormTests
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -383,9 +383,9 @@ private function _FormTests_TextInput4_c(): spark.components.TextInput
 
 
     //  binding mgmt
-    private function _FormTests_bindingsSetup():Array
+    private function _FormTests_bindingsSetup(): Array
     {
-        var result:Array = [];
+        var result: Array = [];
 
         result[0] = new mx.binding.Binding(this,
             null,
@@ -419,13 +419,13 @@ private function _FormTests_TextInput4_c(): spark.components.TextInput
         else
             mx_internal::_FormTests_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }
@@ -435,19 +435,19 @@ private function _FormTests_TextInput4_c(): spark.components.TextInput
     /**
      * @private
      **/
-    mx_internal var _bindings : Array = [];
+    mx_internal var _bindings: Array = [];
     /**
      * @private
      **/
-    mx_internal var _watchers : Array = [];
+    mx_internal var _watchers: Array = [];
     /**
      * @private
      **/
-    mx_internal var _bindingsByDestination : Object = {};
+    mx_internal var _bindingsByDestination: Object = {};
     /**
      * @private
      **/
-    mx_internal var _bindingsBeginWithWord : Object = {};
+    mx_internal var _bindingsBeginWithWord: Object = {};
 
 }
 

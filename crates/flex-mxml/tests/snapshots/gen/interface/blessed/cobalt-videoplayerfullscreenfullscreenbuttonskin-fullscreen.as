@@ -126,19 +126,19 @@ public class VideoPlayerFullScreenFullScreenButtonSkin extends spark.components.
 
 
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var innerBorder : spark.primitives.Rect;
+	public var innerBorder: spark.primitives.Rect;
 	[Bindable]
-	public var insetBorder : spark.primitives.Rect;
+	public var insetBorder: spark.primitives.Rect;
 	[Bindable]
-	public var fill : spark.primitives.Rect;
+	public var fill: spark.primitives.Rect;
 	[Bindable]
-	public var fullScreenSymbol : spark.components.Group;
+	public var fullScreenSymbol: spark.components.Group;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

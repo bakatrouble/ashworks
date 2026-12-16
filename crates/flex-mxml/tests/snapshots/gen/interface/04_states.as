@@ -39,13 +39,13 @@ public class States extends spark.components.Application
 
 
 	[Bindable]
-	public var go : spark.components.Button;
+	public var go: spark.components.Button;
 	[Bindable]
-	public var back : spark.components.Button;
+	public var back: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

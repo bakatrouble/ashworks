@@ -132,7 +132,7 @@ public class LayoutDirectionTests
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -140,7 +140,7 @@ public class LayoutDirectionTests
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -162,7 +162,7 @@ public class LayoutDirectionTests
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -242,7 +242,7 @@ private function _LayoutDirectionTests_BitmapImage1_i(): spark.primitives.Bitmap
 	return temp;
 }
     [Embed(source="../../basicImage.jpg")]
-    private var _embed_mxml_______basicImage_jpg_2088342021:Class;
+    private var _embed_mxml_______basicImage_jpg_2088342021: Class;
 
 
 
@@ -257,13 +257,13 @@ private function _LayoutDirectionTests_BitmapImage1_i(): spark.primitives.Bitmap
         else
             mx_internal::_LayoutDirectionTests_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

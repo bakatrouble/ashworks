@@ -43,24 +43,24 @@ public class NumberFormatterTests extends spark.components.Group
 
 
 	[Bindable]
-	public var nfFormatterNoLocaleInline : spark.formatters.NumberFormatter;
+	public var nfFormatterNoLocaleInline: spark.formatters.NumberFormatter;
 	[Bindable]
-	public var nfFormatter : spark.formatters.NumberFormatter;
+	public var nfFormatter: spark.formatters.NumberFormatter;
 	[Bindable]
-	public var nfFormatterDecimalSeparator : spark.formatters.NumberFormatter;
+	public var nfFormatterDecimalSeparator: spark.formatters.NumberFormatter;
 	[Bindable]
-	public var nfFormatterDigitsType : spark.formatters.NumberFormatter;
+	public var nfFormatterDigitsType: spark.formatters.NumberFormatter;
 	[Bindable]
-	public var nfFormatterFractionalDigits : spark.formatters.NumberFormatter;
+	public var nfFormatterFractionalDigits: spark.formatters.NumberFormatter;
 	[Bindable]
-	public var nfLabel : spark.components.Label;
+	public var nfLabel: spark.components.Label;
 	[Bindable]
-	public var getLocale : spark.components.Label;
+	public var getLocale: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "NumberFormatterTests.mxml:0,0";
 

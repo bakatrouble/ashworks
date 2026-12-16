@@ -39,16 +39,16 @@ public class StringToolsTests extends spark.components.Group
 
 
 	[Bindable]
-	public var stringToolsNoLocaleInline : spark.globalization.StringTools;
+	public var stringToolsNoLocaleInline: spark.globalization.StringTools;
 	[Bindable]
-	public var stringTools : spark.globalization.StringTools;
+	public var stringTools: spark.globalization.StringTools;
 	[Bindable]
-	public var getLocale : spark.components.Label;
+	public var getLocale: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "StringToolsTests.mxml:0,0";
 

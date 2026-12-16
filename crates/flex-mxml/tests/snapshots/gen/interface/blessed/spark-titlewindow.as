@@ -42,18 +42,18 @@ public class TitleWindowTests extends spark.components.Group
 
 
 	[Bindable]
-	public var pua : spark.components.PopUpAnchor;
+	public var pua: spark.components.PopUpAnchor;
 	[Bindable]
-	public var popUp : spark.components.TitleWindow;
+	public var popUp: spark.components.TitleWindow;
 	[Bindable]
-	public var titleWindowButton : spark.components.Button;
+	public var titleWindowButton: spark.components.Button;
 	[Bindable]
-	public var popUpButton : spark.components.Button;
+	public var popUpButton: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TitleWindowTests.mxml:0,0";
 

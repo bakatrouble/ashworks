@@ -67,36 +67,36 @@ public class PanelBorderSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var dropShadow : spark.primitives.RectangularDropShadow;
+	public var dropShadow: spark.primitives.RectangularDropShadow;
 	[Bindable]
-	public var contentMask : spark.components.Group;
+	public var contentMask: spark.components.Group;
 	[Bindable]
-	public var contentMaskRect : spark.primitives.Rect;
+	public var contentMaskRect: spark.primitives.Rect;
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var borderStroke : mx.graphics.SolidColorStroke;
+	public var borderStroke: mx.graphics.SolidColorStroke;
 	[Bindable]
-	public var contents : spark.components.Group;
+	public var contents: spark.components.Group;
 	[Bindable]
-	public var background : spark.primitives.Rect;
+	public var background: spark.primitives.Rect;
 	[Bindable]
-	public var backgroundFill : mx.graphics.SolidColor;
+	public var backgroundFill: mx.graphics.SolidColor;
 	[Bindable]
-	public var tbbg : spark.primitives.Rect;
+	public var tbbg: spark.primitives.Rect;
 	[Bindable]
-	public var tbhi : spark.primitives.Rect;
+	public var tbhi: spark.primitives.Rect;
 	[Bindable]
-	public var tbdiv : spark.primitives.Rect;
+	public var tbdiv: spark.primitives.Rect;
 	[Bindable]
-	public var cbbg : spark.primitives.Rect;
+	public var cbbg: spark.primitives.Rect;
 	[Bindable]
-	public var cbdiv : spark.primitives.Rect;
+	public var cbdiv: spark.primitives.Rect;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "PanelBorderSkin.mxml:0,0";
 

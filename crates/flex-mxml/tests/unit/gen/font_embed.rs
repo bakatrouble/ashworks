@@ -18,7 +18,7 @@ fn font_face_full_params_and_suffix_for_url_and_local_sources() {
             "[Embed(_file='/tmp/x/Main.mxml', fontName='MfFace', original='f.ttf', \
              _resolvedSource='/tmp/x/f.ttf', mimeType='application/x-font', \
              source='/tmp/x/f.ttf', _line='3')]",
-            "private var _embed__font_MfFace_medium_normal_2058046872:Class;",
+            "private var _embed__font_MfFace_medium_normal_2058046872: Class;",
             true,
         ),
         (
@@ -26,7 +26,7 @@ fn font_face_full_params_and_suffix_for_url_and_local_sources() {
             "LocFace",
             "[Embed(_file='/tmp/x/Main.mxml', fontName='LocFace', systemFont='Arial', \
              mimeType='application/x-font', _line='3')]",
-            "private var _embed__font_LocFace_medium_normal_1765999893:Class;",
+            "private var _embed__font_LocFace_medium_normal_1765999893: Class;",
             false,
         ),
     ] {
@@ -63,7 +63,7 @@ fn pathless_font_face_keeps_legacy_reduced_params() {
         .expect("path-less font-face doc must generate");
     assert!(
         out.code
-            .contains("private static var _embed__font_MfFace_medium_normal:Class;"),
+            .contains("private static var _embed__font_MfFace_medium_normal: Class;"),
         "{}",
         out.code
     );

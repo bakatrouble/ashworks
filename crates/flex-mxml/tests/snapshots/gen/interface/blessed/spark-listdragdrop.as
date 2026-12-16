@@ -39,16 +39,16 @@ public class ListDragDropTests extends spark.components.Group
 
 
 	[Bindable]
-	public var hg : spark.components.HGroup;
+	public var hg: spark.components.HGroup;
 	[Bindable]
-	public var dragFrom : spark.components.List;
+	public var dragFrom: spark.components.List;
 	[Bindable]
-	public var l2 : spark.components.List;
+	public var l2: spark.components.List;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ListDragDropTests.mxml:0,0";
 

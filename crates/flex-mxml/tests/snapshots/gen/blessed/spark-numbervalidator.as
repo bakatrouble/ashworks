@@ -79,14 +79,14 @@ public class NumberValidatorTests
         mx_internal::_document = this;
 
 
-        var bindings:Array = _NumberValidatorTests_bindingsSetup();
-        var watchers:Array = [];
+        var bindings: Array = _NumberValidatorTests_bindingsSetup();
+        var watchers: Array = [];
 
-        var target:Object = this;
+        var target: Object = this;
 
         if (_watcherSetupUtil == null)
         {
-            var watcherSetupUtilClass:Object = getDefinitionByName("_NumberValidatorTestsWatcherSetupUtil");
+            var watcherSetupUtilClass: Object = getDefinitionByName("_NumberValidatorTestsWatcherSetupUtil");
             watcherSetupUtilClass["init"](null);
         }
 
@@ -130,7 +130,7 @@ public class NumberValidatorTests
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -138,7 +138,7 @@ public class NumberValidatorTests
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -160,7 +160,7 @@ public class NumberValidatorTests
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -204,9 +204,9 @@ private function _NumberValidatorTests_TextInput1_i(): spark.components.TextInpu
 
 
     //  binding mgmt
-    private function _NumberValidatorTests_bindingsSetup():Array
+    private function _NumberValidatorTests_bindingsSetup(): Array
     {
-        var result:Array = [];
+        var result: Array = [];
 
         result[0] = new mx.binding.Binding(this,
             function():Array
@@ -244,13 +244,13 @@ private function _NumberValidatorTests_TextInput1_i(): spark.components.TextInpu
         else
             mx_internal::_NumberValidatorTests_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }
@@ -260,19 +260,19 @@ private function _NumberValidatorTests_TextInput1_i(): spark.components.TextInpu
     /**
      * @private
      **/
-    mx_internal var _bindings : Array = [];
+    mx_internal var _bindings: Array = [];
     /**
      * @private
      **/
-    mx_internal var _watchers : Array = [];
+    mx_internal var _watchers: Array = [];
     /**
      * @private
      **/
-    mx_internal var _bindingsByDestination : Object = {};
+    mx_internal var _bindingsByDestination: Object = {};
     /**
      * @private
      **/
-    mx_internal var _bindingsBeginWithWord : Object = {};
+    mx_internal var _bindingsBeginWithWord: Object = {};
 
 }
 

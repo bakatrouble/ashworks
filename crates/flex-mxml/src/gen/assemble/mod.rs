@@ -20,9 +20,7 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
 
         let style_rules = self.prepare_styles();
-        // `MxmlDocument.getIsFlexApplication` (`MxmlDocument.java:743-748`):
-        // container, or (v>=4) simple-style component; without a harvested
-        // view the main-document approximation stands.
+        // `MxmlDocument.getIsFlexApplication` (`MxmlDocument.java:743-748`).
         let flex_application = match &root_info {
             Some(info) => {
                 let has = |name: &str| info.ancestors.contains(name) || self.root_class == name;
@@ -161,7 +159,8 @@ impl Codegen<'_> {
         e.push_blank();
         for import in &self.imports {
             // Compile-error-only mapping, like ClassDef.vm's import loop.
-            e.embed_text_compile_only(&format!("import {import};"), 0);
+            let line = super::genco_render::import_or(import);
+            e.embed_text_compile_only(&line, 0);
         }
         if !self.imports.is_empty() {
             // `[ResourceBundle]` occupies the leading metadata blank.
@@ -232,14 +231,19 @@ impl Codegen<'_> {
         e.push_line("    /**");
         e.push_line("     * @private");
         e.push_line("     **/");
-        e.push_line(&format!("    public function {class_name}()"));
+        let ctor = super::genco_render::signature_or(
+            "public",
+            class_name,
+            &[],
+            None,
+            format!("public function {class_name}()"),
+        );
+        e.push_line(&format!("    {ctor}"));
         e.push_line("    {");
         e.push_line("        super();");
         e.push_blank();
         if visual && !self.opts.renderer {
-            // `ClassDef.vm`: the document must be set before `initialize()`
-            // because children can access their parent's document in
-            // `executeBindings()`.
+            // `ClassDef.vm`: document set before `initialize()`.
             e.push_line("        mx_internal::_document = this;");
             e.push_blank();
             e.push_blank();
@@ -280,18 +284,10 @@ impl Codegen<'_> {
             e.push_blank();
             e.push_blank();
         } else if self.is_2006 {
-            // Version-gated states declaration: `MxmlDocument.
-            // getStatesDeclaration` (`MxmlDocument.java:1023-1027`)
-            // returns an empty fragment list below version 4, so a
-            // 2006 document's constructor closes with only the
-            // `emitInitialBindingExecutions` macro blanks (4). At
-            // version >= 4, `StatesGenerator.
-            // getStatesInitializerFragments` (`StatesGenerator.java:
-            // 75-90`) additionally emits four `"\n"` separator
-            // fragments (8 blank lines through the `ClassDef.vm`
-            // foreach), for 12 total. Verified against `mxmlc -keep`
-            // output for `mx:Application`/`mx:VBox` (2006, 4 blanks)
-            // vs `s:Application`/`s:Group` (2009, 12 blanks).
+            // Version-gated states blanks: `MxmlDocument.
+            // getStatesDeclaration` (`MxmlDocument.java:1023-1027`) is
+            // empty below v4 (4 blanks); `StatesGenerator.java:75-90`
+            // adds 8 at v>=4 (12 total; `mxmlc -keep` verified).
             for _ in 0..4 {
                 e.push_blank();
             }
@@ -353,10 +349,7 @@ impl Codegen<'_> {
             "    //  supporting function definitions for properties, events, styles, effects",
         );
         let mut entries: Vec<super::SupportEntry> = Vec::new();
-        // DesignLayer creators lead the support stream (their
-        // declarations register ahead of ordinary sub-definitions;
-        // `generateDesignLayerInitializers`,
-        // ImplementationGenerator.java:2176-2188).
+        // DesignLayer creators lead (`ImplementationGenerator.java:2176-2188`).
         entries.extend(self.layers.defs.iter().cloned());
         for defs_in in self.decl_defs.values() {
             entries.extend(defs_in.iter().cloned());

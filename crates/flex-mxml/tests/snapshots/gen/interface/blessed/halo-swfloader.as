@@ -37,12 +37,12 @@ public class SWFLoaderTests extends mx.containers.Canvas
 
 
 	[Bindable]
-	public var testLoader : mx.controls.SWFLoader;
+	public var testLoader: mx.controls.SWFLoader;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "SWFLoaderTests.mxml:0,0";
 

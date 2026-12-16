@@ -56,19 +56,19 @@ public class TitleWindowCloseButtonSkin extends spark.components.supportClasses.
 
 
 	[Bindable]
-	public var dropShadow : spark.primitives.RectangularDropShadow;
+	public var dropShadow: spark.primitives.RectangularDropShadow;
 	[Bindable]
-	public var cbshad : spark.primitives.Rect;
+	public var cbshad: spark.primitives.Rect;
 	[Bindable]
-	public var xSymbol : spark.components.Group;
+	public var xSymbol: spark.components.Group;
 	[Bindable]
-	public var xFill1 : mx.graphics.SolidColor;
+	public var xFill1: mx.graphics.SolidColor;
 	[Bindable]
-	public var xFill2 : mx.graphics.SolidColor;
+	public var xFill2: mx.graphics.SolidColor;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

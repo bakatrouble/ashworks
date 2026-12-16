@@ -37,12 +37,12 @@ public class ImageTests extends mx.containers.Canvas
 
 
 	[Bindable]
-	public var testImage : mx.controls.Image;
+	public var testImage: mx.controls.Image;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ImageTests.mxml:0,0";
 

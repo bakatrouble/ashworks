@@ -47,20 +47,20 @@ public class PanelControlBarTests extends spark.components.Group
 
 
 	[Bindable]
-	public var testPanel : spark.components.Panel;
+	public var testPanel: spark.components.Panel;
 	[Bindable]
-	public var contentTextInput : spark.components.TextInput;
+	public var contentTextInput: spark.components.TextInput;
 	[Bindable]
-	public var contentButton : spark.components.Button;
+	public var contentButton: spark.components.Button;
 	[Bindable]
-	public var controlTextInput : spark.components.TextInput;
+	public var controlTextInput: spark.components.TextInput;
 	[Bindable]
-	public var controlButton : spark.components.Button;
+	public var controlButton: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "PanelControlBarTests.mxml:0,0";
 

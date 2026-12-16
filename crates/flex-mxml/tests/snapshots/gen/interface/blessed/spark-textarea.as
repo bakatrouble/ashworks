@@ -37,12 +37,12 @@ public class TextAreaTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var testTextArea : spark.components.TextArea;
+	public var testTextArea: spark.components.TextArea;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TextAreaTests.mxml:0,0";
 

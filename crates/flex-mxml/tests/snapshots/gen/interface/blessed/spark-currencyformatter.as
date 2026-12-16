@@ -43,24 +43,24 @@ public class CurrencyFormatterTests extends spark.components.Group
 
 
 	[Bindable]
-	public var cfFormatterNoLocaleInline : spark.formatters.CurrencyFormatter;
+	public var cfFormatterNoLocaleInline: spark.formatters.CurrencyFormatter;
 	[Bindable]
-	public var cfFormatter : spark.formatters.CurrencyFormatter;
+	public var cfFormatter: spark.formatters.CurrencyFormatter;
 	[Bindable]
-	public var cfFormatterDecimalSeparator : spark.formatters.CurrencyFormatter;
+	public var cfFormatterDecimalSeparator: spark.formatters.CurrencyFormatter;
 	[Bindable]
-	public var cfFormatterDigitsType : spark.formatters.CurrencyFormatter;
+	public var cfFormatterDigitsType: spark.formatters.CurrencyFormatter;
 	[Bindable]
-	public var cfFormatterFractionalDigits : spark.formatters.CurrencyFormatter;
+	public var cfFormatterFractionalDigits: spark.formatters.CurrencyFormatter;
 	[Bindable]
-	public var cfLabel : spark.components.Label;
+	public var cfLabel: spark.components.Label;
 	[Bindable]
-	public var getLocale : spark.components.Label;
+	public var getLocale: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "CurrencyFormatterTests.mxml:0,0";
 

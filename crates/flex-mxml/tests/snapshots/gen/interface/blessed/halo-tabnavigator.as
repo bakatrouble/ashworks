@@ -43,18 +43,18 @@ public class TabNavigatorTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testTabNavigator : mx.containers.TabNavigator;
+	public var testTabNavigator: mx.containers.TabNavigator;
 	[Bindable]
-	public var pageLabel1 : mx.controls.Label;
+	public var pageLabel1: mx.controls.Label;
 	[Bindable]
-	public var pageLabel2 : mx.controls.Label;
+	public var pageLabel2: mx.controls.Label;
 	[Bindable]
-	public var pageLabel3 : spark.components.Label;
+	public var pageLabel3: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "TabNavigatorTests.mxml:0,0";
 

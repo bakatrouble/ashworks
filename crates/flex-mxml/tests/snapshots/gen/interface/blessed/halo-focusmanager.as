@@ -43,24 +43,24 @@ public class FocusManagerTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testButton : mx.controls.Button;
+	public var testButton: mx.controls.Button;
 	[Bindable]
-	public var testLabel : mx.controls.Label;
+	public var testLabel: mx.controls.Label;
 	[Bindable]
-	public var testCheckBox : mx.controls.CheckBox;
+	public var testCheckBox: mx.controls.CheckBox;
 	[Bindable]
-	public var halo1 : mx.controls.RadioButtonGroup;
+	public var halo1: mx.controls.RadioButtonGroup;
 	[Bindable]
-	public var testRadio1 : mx.controls.RadioButton;
+	public var testRadio1: mx.controls.RadioButton;
 	[Bindable]
-	public var testRadio2 : mx.controls.RadioButton;
+	public var testRadio2: mx.controls.RadioButton;
 	[Bindable]
-	public var testRadio3 : mx.controls.RadioButton;
+	public var testRadio3: mx.controls.RadioButton;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "FocusManagerTests.mxml:0,0";
 

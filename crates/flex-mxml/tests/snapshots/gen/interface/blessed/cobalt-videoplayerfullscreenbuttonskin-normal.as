@@ -146,41 +146,41 @@ public class VideoPlayerFullScreenButtonSkin extends spark.components.supportCla
 
 
 	[Bindable]
-	public var border : spark.primitives.Rect;
+	public var border: spark.primitives.Rect;
 	[Bindable]
-	public var innerBorder : spark.primitives.Rect;
+	public var innerBorder: spark.primitives.Rect;
 	[Bindable]
-	public var insetBorder : spark.primitives.Rect;
+	public var insetBorder: spark.primitives.Rect;
 	[Bindable]
-	public var fill : spark.primitives.Rect;
+	public var fill: spark.primitives.Rect;
 	[Bindable]
-	public var fullScreenSymbol : spark.components.Group;
+	public var fullScreenSymbol: spark.components.Group;
 	[Bindable]
-	public var fullScreenSymbolFill1 : mx.graphics.SolidColor;
+	public var fullScreenSymbolFill1: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolFill2 : mx.graphics.SolidColor;
+	public var fullScreenSymbolFill2: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolFill3 : mx.graphics.SolidColor;
+	public var fullScreenSymbolFill3: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolTopLeftFill1 : mx.graphics.SolidColor;
+	public var fullScreenSymbolTopLeftFill1: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolTopLeftFill2 : mx.graphics.SolidColor;
+	public var fullScreenSymbolTopLeftFill2: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolTopRightFill1 : mx.graphics.SolidColor;
+	public var fullScreenSymbolTopRightFill1: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolTopRightFill2 : mx.graphics.SolidColor;
+	public var fullScreenSymbolTopRightFill2: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolBottomLeftFill1 : mx.graphics.SolidColor;
+	public var fullScreenSymbolBottomLeftFill1: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolBottomLeftFill2 : mx.graphics.SolidColor;
+	public var fullScreenSymbolBottomLeftFill2: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolBottomRightFill1 : mx.graphics.SolidColor;
+	public var fullScreenSymbolBottomRightFill1: mx.graphics.SolidColor;
 	[Bindable]
-	public var fullScreenSymbolBottomRightFill2 : mx.graphics.SolidColor;
+	public var fullScreenSymbolBottomRightFill2: mx.graphics.SolidColor;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

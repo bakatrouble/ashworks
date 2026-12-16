@@ -56,19 +56,19 @@ public class EasingTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var bd : mx.effects.Parallel;
+	public var bd: mx.effects.Parallel;
 	[Bindable]
-	public var m1 : spark.effects.Move;
+	public var m1: spark.effects.Move;
 	[Bindable]
-	public var m2 : spark.effects.Move;
+	public var m2: spark.effects.Move;
 	[Bindable]
-	public var bl : spark.components.Group;
+	public var bl: spark.components.Group;
 	[Bindable]
-	public var rl : spark.components.Group;
+	public var rl: spark.components.Group;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

@@ -126,11 +126,11 @@ fn repeater_interface_members_are_array_typed() {
     let opts = GenOptions::new("", "RepeaterTests");
     let interface = generate_interface(&doc, &opts).unwrap();
     assert!(
-        interface.contains("public var rep : Array;"),
+        interface.contains("public var rep: Array;"),
         "interface rep is Array:\n{interface}"
     );
     assert!(
-        interface.contains("public var lab : Array;"),
+        interface.contains("public var lab: Array;"),
         "interface lab is Array:\n{interface}"
     );
 }

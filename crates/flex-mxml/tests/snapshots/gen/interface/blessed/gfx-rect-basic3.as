@@ -40,11 +40,11 @@ public class RectBasic3 extends mx.containers.Canvas
 
 
 	[Bindable]
-	public var rect1 : spark.primitives.Rect;
+	public var rect1: spark.primitives.Rect;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

@@ -42,18 +42,18 @@ public class RadioButtonTests extends spark.components.Panel
 
 
 	[Bindable]
-	public var spark : spark.components.RadioButtonGroup;
+	public var spark: spark.components.RadioButtonGroup;
 	[Bindable]
-	public var testRadio1 : spark.components.RadioButton;
+	public var testRadio1: spark.components.RadioButton;
 	[Bindable]
-	public var testRadio2 : spark.components.RadioButton;
+	public var testRadio2: spark.components.RadioButton;
 	[Bindable]
-	public var testRadio3 : spark.components.RadioButton;
+	public var testRadio3: spark.components.RadioButton;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "RadioButtonTests.mxml:0,0";
 

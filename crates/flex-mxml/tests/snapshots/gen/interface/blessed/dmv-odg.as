@@ -64,14 +64,14 @@ public class ODGTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var myMXMLCube : mx.olap.OLAPCube;
+	public var myMXMLCube: mx.olap.OLAPCube;
 	[Bindable]
-	public var testODG : mx.controls.OLAPDataGrid;
+	public var testODG: mx.controls.OLAPDataGrid;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ODGTests.mxml:0,0";
 

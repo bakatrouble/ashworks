@@ -49,18 +49,18 @@ public class FXG2RuntimeTests extends spark.components.Group
 
 
 	[Bindable]
-	public var graphic1 : spark.primitives.Graphic;
+	public var graphic1: spark.primitives.Graphic;
 	[Bindable]
-	public var rect1 : spark.primitives.Rect;
+	public var rect1: spark.primitives.Rect;
 	[Bindable]
-	public var bitmapGroup : spark.components.Group;
+	public var bitmapGroup: spark.components.Group;
 	[Bindable]
-	public var image1 : spark.primitives.BitmapImage;
+	public var image1: spark.primitives.BitmapImage;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "FXG2RuntimeTests.mxml:0,0";
 

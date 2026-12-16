@@ -42,16 +42,16 @@ public class CollectionTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testDataGrid : mx.controls.DataGrid;
+	public var testDataGrid: mx.controls.DataGrid;
 	[Bindable]
-	public var loadButton : mx.controls.Button;
+	public var loadButton: mx.controls.Button;
 	[Bindable]
-	public var filterButton : mx.controls.Button;
+	public var filterButton: mx.controls.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "CollectionTests.mxml:0,0";
 

@@ -108,11 +108,11 @@ public class FullScreenButtonSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var fullScreenSymbol : spark.components.Group;
+	public var fullScreenSymbol: spark.components.Group;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

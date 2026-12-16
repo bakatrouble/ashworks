@@ -45,34 +45,34 @@ public class DataGridTests extends spark.components.Group
 
 
 	[Bindable]
-	public var dp : mx.collections.ArrayCollection;
+	public var dp: mx.collections.ArrayCollection;
 import Object;
 	[Bindable]
-	public var obj1 : Object;
+	public var obj1: Object;
 import Object;
 	[Bindable]
-	public var obj2 : Object;
+	public var obj2: Object;
 	[Bindable]
-	public var columns : mx.collections.ArrayCollection;
+	public var columns: mx.collections.ArrayCollection;
 	[Bindable]
-	public var col1 : spark.components.gridClasses.GridColumn;
+	public var col1: spark.components.gridClasses.GridColumn;
 	[Bindable]
-	public var col2 : spark.components.gridClasses.GridColumn;
+	public var col2: spark.components.gridClasses.GridColumn;
 	[Bindable]
-	public var col3 : spark.components.gridClasses.GridColumn;
+	public var col3: spark.components.gridClasses.GridColumn;
 	[Bindable]
-	public var col5 : spark.components.gridClasses.GridColumn;
+	public var col5: spark.components.gridClasses.GridColumn;
 	[Bindable]
-	public var col6 : spark.components.gridClasses.GridColumn;
+	public var col6: spark.components.gridClasses.GridColumn;
 	[Bindable]
-	public var col4 : spark.components.gridClasses.GridColumn;
+	public var col4: spark.components.gridClasses.GridColumn;
 	[Bindable]
-	public var testdg : spark.components.DataGrid;
+	public var testdg: spark.components.DataGrid;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "DataGridTests.mxml:0,0";
 

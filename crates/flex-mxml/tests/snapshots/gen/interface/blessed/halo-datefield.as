@@ -37,12 +37,12 @@ public class DateFieldTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testDateField : mx.controls.DateField;
+	public var testDateField: mx.controls.DateField;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "DateFieldTests.mxml:0,0";
 

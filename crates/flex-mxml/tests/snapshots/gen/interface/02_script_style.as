@@ -37,12 +37,12 @@ public class ScriptStyle extends spark.components.Application
 
 
 	[Bindable]
-	public var ok : spark.components.Button;
+	public var ok: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ScriptStyle.mxml:0,0";
 

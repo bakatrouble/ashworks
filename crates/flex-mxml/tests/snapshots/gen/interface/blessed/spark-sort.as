@@ -40,18 +40,18 @@ public class SortTests extends spark.components.Group
 
 
 	[Bindable]
-	public var mySparkSortField : spark.collections.SortField;
+	public var mySparkSortField: spark.collections.SortField;
 	[Bindable]
-	public var mySparkSort : spark.collections.Sort;
+	public var mySparkSort: spark.collections.Sort;
 	[Bindable]
-	public var myMXSortField : mx.collections.SortField;
+	public var myMXSortField: mx.collections.SortField;
 	[Bindable]
-	public var myMXSort : spark.collections.Sort;
+	public var myMXSort: spark.collections.Sort;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "SortTests.mxml:0,0";
 

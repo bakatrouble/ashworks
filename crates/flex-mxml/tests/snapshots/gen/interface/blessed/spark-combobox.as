@@ -37,12 +37,12 @@ public class ComboBoxTests extends spark.components.SkinnableContainer
 
 
 	[Bindable]
-	public var testCombo : spark.components.ComboBox;
+	public var testCombo: spark.components.ComboBox;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ComboBoxTests.mxml:0,0";
 

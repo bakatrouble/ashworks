@@ -41,16 +41,16 @@ public class DeferredInstantiationTests extends spark.components.Group
 
 
 	[Bindable]
-	public var deferredContent : spark.components.SkinnableContainer;
+	public var deferredContent: spark.components.SkinnableContainer;
 	[Bindable]
-	public var button1 : spark.components.Button;
+	public var button1: spark.components.Button;
 	[Bindable]
-	public var button2 : spark.components.Button;
+	public var button2: spark.components.Button;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "DeferredInstantiationTests.mxml:0,0";
 

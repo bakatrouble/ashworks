@@ -37,12 +37,12 @@ public class ComboBoxTests extends mx.containers.VBox
 
 
 	[Bindable]
-	public var testCombo : mx.controls.ComboBox;
+	public var testCombo: mx.controls.ComboBox;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "ComboBoxTests.mxml:0,0";
 

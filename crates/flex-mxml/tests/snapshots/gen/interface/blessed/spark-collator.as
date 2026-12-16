@@ -41,20 +41,20 @@ public class CollatorTests extends spark.components.Group
 
 
 	[Bindable]
-	public var matchingCollatorNoLocaleInline : spark.globalization.MatchingCollator;
+	public var matchingCollatorNoLocaleInline: spark.globalization.MatchingCollator;
 	[Bindable]
-	public var matchingCollator : spark.globalization.MatchingCollator;
+	public var matchingCollator: spark.globalization.MatchingCollator;
 	[Bindable]
-	public var sortingCollatorNoLocaleInline : spark.globalization.SortingCollator;
+	public var sortingCollatorNoLocaleInline: spark.globalization.SortingCollator;
 	[Bindable]
-	public var sortingCollator : spark.globalization.SortingCollator;
+	public var sortingCollator: spark.globalization.SortingCollator;
 	[Bindable]
-	public var getLocale : spark.components.Label;
+	public var getLocale: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 include "CollatorTests.mxml:0,0";
 
