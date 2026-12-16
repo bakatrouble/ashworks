@@ -324,18 +324,18 @@ impl PersistentCache {
                 ))]);
             }
         }
-        // Slice 8 (MXML only): frame census-origin file contents
-        // (SWC ABC payloads, source folds, frame-factory scrapes).
-        // Slice 9: `find_file` outcomes are no longer tree-framed
-        // here — they ride the delta as recorded probes and are
-        // re-verified at `parse_gate1` (see `verify_probes`).
-        if source.mime == mime::MXML {
-            hash.count(crate::cache_probe::census_origins_hash(
-                symbols,
-                &self.origin_hashes,
-                false,
-            ));
-        }
+        // Census-origin contents framing: MXML frames every
+        // framed extension (slice 8: harvest/folds/scrapes);
+        // other adapters frame `.swc` origins only (slice 11:
+        // ASC `parse1`'s package-function filter reads SWC ABC
+        // script traits behind census names). Slice 9:
+        // `find_file` outcomes ride the delta as recorded probes
+        // re-verified at `parse_gate1`, not tree-framed here.
+        hash.count(crate::cache_probe::census_origins_hash(
+            symbols,
+            &self.origin_hashes,
+            source.mime != mime::MXML,
+        ));
         Some((hash.finish(), content_hash))
     }
 }
