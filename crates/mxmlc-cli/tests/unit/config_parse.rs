@@ -267,16 +267,17 @@ fn bools_bare_equals_and_resolved_accessors() {
         parsed.compiler.define_values(),
         vec!["NS::x,1".to_string(), "NS::y,2".to_string()]
     );
-    // locale: short wins via split_multi, dotted is the fallback.
+    // locale: both spellings contribute (dotted first in the
+    // fallback; FLEX-163 details in `config_env_merge`).
     let parsed = parse_ok(&[
         "--compiler.locale=ja_JP",
         "--locale=en_US,fr_FR",
         "Main.mxml",
     ]);
-    assert_eq!(
-        parsed.paths.locale_values(),
-        Some(vec!["en_US".to_string(), "fr_FR".to_string()])
-    );
+    let occ = parsed.paths.locale_occurrences().expect("locale layer");
+    let folded_all = flex_config::fold_locale_layer(&[], &occ);
+    let folded: Vec<&str> = folded_all.iter().map(String::as_str).collect();
+    assert_eq!(folded, ["en_US", "fr_FR", "ja_JP"]);
 }
 
 #[test]

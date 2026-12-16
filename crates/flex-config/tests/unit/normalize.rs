@@ -4,7 +4,9 @@
 //! (it lives here because a proc-macro crate cannot export
 //! runtime items; see `src/group.rs`).
 
-use flex_config::normalize::{ambiguous_list_var, normalize_java_flags, split_multi};
+use flex_config::normalize::{
+    ambiguous_list_var, normalize_java_flags, scan_locale_occurrences, split_multi,
+};
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()
@@ -41,6 +43,46 @@ fn append_markers_stripped() {
         normalize_java_flags(&argv(&["-l+=libs"])),
         vec!["-l=libs".to_string()]
     );
+    // Double-dash append spelling (Java accepts either dash form).
+    assert_eq!(
+        normalize_java_flags(&argv(&["--locale+=ja_JP"])),
+        vec!["--locale=ja_JP".to_string()]
+    );
+}
+
+#[test]
+fn scan_locale_occurrences_preserves_order_and_append() {
+    use flex_config::LocaleOccurrence as Occ;
+    let found = scan_locale_occurrences(&argv(&[
+        "-locale=fr_FR,de_DE",
+        "--compiler.locale+=ja_JP",
+        "-locale",
+        "es_ES",
+        "--locale=",
+        "-output=x.swf",
+        "--",
+        "-locale=ko_KR",
+    ]));
+    assert_eq!(
+        found,
+        vec![
+            Occ::plain(vec!["fr_FR".to_string(), "de_DE".to_string()]),
+            Occ::appended(vec!["ja_JP".to_string()]),
+            Occ::plain(vec!["es_ES".to_string()]),
+            Occ::plain(vec![]),
+        ]
+    );
+    // Bare flag (next token is another option) -> empty occurrence.
+    assert_eq!(
+        scan_locale_occurrences(&argv(&["-locale", "-output=x.swf"])),
+        vec![Occ::plain(vec![])]
+    );
+    // `+token` space form consumes its value; unrelated flags ignored.
+    assert_eq!(
+        scan_locale_occurrences(&argv(&["+flexlib", "/sdk", "-output=x.swf"])),
+        vec![]
+    );
+    assert_eq!(scan_locale_occurrences(&argv(&[])), vec![]);
 }
 
 #[test]

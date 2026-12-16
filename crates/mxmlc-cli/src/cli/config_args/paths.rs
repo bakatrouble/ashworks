@@ -19,12 +19,14 @@ pub struct Paths {
     pub source_path: Vec<String>,
 
     /// Locales (repeatable, comma-separated); expands `{locale}` in
-    /// paths and loads `locale/<locale>` RB SWCs.
+    /// paths and loads `locale/<locale>` RB SWCs. Layer merge
+    /// replaces (Java plain-layer rule, FLEX-163).
     #[flex(
         compat = "locale",
         canonical = "compiler.locale",
         value_name = "locale",
-        list
+        list,
+        replace
     )]
     pub locale: Vec<String>,
 
@@ -91,7 +93,7 @@ pub struct Paths {
     pub compiler_namespaces_namespace: Vec<String>,
 
     /// Compiler locales via the dotted spelling (Java `-compiler.locale`).
-    #[flex(compat = "compiler.locale", value_name = "locale", list)]
+    #[flex(compat = "compiler.locale", value_name = "locale", list, replace)]
     pub compiler_locale: Vec<String>,
 }
 
@@ -105,11 +107,17 @@ impl Paths {
         out
     }
 
-    /// Effective locale values via `split_multi` (short spelling wins,
-    /// mirroring `Args::cli_overrides`); `None` when neither was given.
+    /// Locale occurrences from the parsed fields (dotted field
+    /// first, then the short field, so the short spelling's values
+    /// lead under the Java prepend fold); `None` when neither was
+    /// given. The driver normally overrides this fallback with the
+    /// raw-argv scan (`scan_locale_occurrences`, which preserves
+    /// argv interleave and `+=` flags the fields lose); see
+    /// `cli_overrides`.
     #[must_use]
-    pub fn locale_values(&self) -> Option<Vec<String>> {
-        flex_config::normalize::split_multi(&self.locale)
-            .or_else(|| flex_config::normalize::split_multi(&self.compiler_locale))
+    pub fn locale_occurrences(&self) -> Option<Vec<flex_config::LocaleOccurrence>> {
+        let mut occurrences = flex_config::locale_occurrences_from_raw(&self.compiler_locale);
+        occurrences.extend(flex_config::locale_occurrences_from_raw(&self.locale));
+        (!occurrences.is_empty()).then_some(occurrences)
     }
 }

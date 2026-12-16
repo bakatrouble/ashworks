@@ -59,12 +59,14 @@ pub struct LibraryPaths {
     )]
     pub source_path: Vec<String>,
 
-    /// Locales (Java `-compiler.locale`).
+    /// Locales (Java `-compiler.locale`). Layer merge replaces
+    /// (Java plain-layer rule, FLEX-163).
     #[flex(
         compat = "compiler.locale",
         gnu = "locale",
         value_name = "locale",
-        num_args = "0..=1"
+        num_args = "0..=1",
+        replace
     )]
     pub locale: Vec<String>,
 
