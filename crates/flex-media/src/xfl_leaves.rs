@@ -61,8 +61,7 @@ pub(crate) fn hinted_leaves(
         let e = eb.shape.as_deref()?;
         if crate::xfl_morph::invert_matrix(&s.matrix.unwrap_or_default()).is_none()
             || crate::xfl_morph::invert_matrix(&e.matrix.unwrap_or_default()).is_none()
-            || s.fills != e.fills
-            || s.strokes != e.strokes
+            || !crate::xfl_morph::styles_compatible(s, e)
             || s.edges.is_empty()
             || e.edges.is_empty()
         {

@@ -169,7 +169,7 @@ fn group_shape_tween_morphs_members() {
 }
 
 #[test]
-fn mismatched_hinted_and_restyled_shape_tweens_gate() {
+fn mismatched_hinted_shape_tweens_gate() {
     let mut cases: Vec<flex_xfl::SymbolItem> = Vec::new();
     // Differing structures no longer gate here: unhinted ones
     // morph via automatic pairing (see `xfl_auto_morph`).
@@ -186,10 +186,8 @@ fn mismatched_hinted_and_restyled_shape_tweens_gate() {
         "shape",
         None,
     ));
-    // Restyle across the span gates (fills must match).
-    let mut restyled = quad_element(END);
-    restyled.shape.as_mut().unwrap().fills[0].fill = solid("#00FF00");
-    cases.push(morpher_symbol(quad_element(START), restyled, "shape", None));
+    // Solid restyles morph with lerped styles (see
+    // `xfl_style_morph`) — not a retained gate.
     // Singular matrix gates (invertible differing matrices morph
     // in document space; see `xfl_matrix_morph`).
     let mut moved = quad_element(END);
