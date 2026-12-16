@@ -171,6 +171,59 @@ fn publish_header_options_derive_from_profile() {
 }
 
 #[test]
+fn document_class_matching_derived_lowers_mismatch_gates() {
+    // Derived document class is `<pkg>.MainTimeline` (see
+    // prepare_document_class). An authored DocumentClass
+    // equal to it is a no-op; any other authored class is
+    // a root override this lowering cannot honor -> gate.
+    let lower_pkg = |document_class: &str| {
+        let document = document_with_bitmap();
+        let resolver: flex_media::FileResolver<'static> =
+            Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()));
+        let mut flash = flash_props(Some(80));
+        flash.document_class = Some(document_class.to_string());
+        let lowerer = flex_media::Lowerer::new_with_resolver(&[], Some(resolver))
+            .with_document_package("Test_fla".to_string())
+            .with_publish_settings(settings_with(flash));
+        let mut lowerer = lowerer;
+        lowerer.document_tags(&document).is_some()
+    };
+    assert!(lower_pkg("Test_fla.MainTimeline"));
+    assert!(!lower_pkg("com.example.Main"));
+    assert!(!lower_pkg("MainTimeline"));
+    // Authored DocumentClass with no known package cannot
+    // be verified against the derived name -> gate.
+    let mut flash = flash_props(Some(80));
+    flash.document_class = Some("Test_fla.MainTimeline".to_string());
+    assert!(lower_with(Some(settings_with(flash))).is_none());
+}
+
+#[test]
+fn as3_strict_and_optimize_dispositions() {
+    // AS3Strict derivation: authored 0/1 -> Some(bool);
+    // absent -> None (unauthored); malformed -> gate.
+    let mut strict0 = flash_props(Some(80));
+    strict0.as3_strict = Some(false);
+    assert_eq!(
+        flex_media::publish_as3_strict(&settings_with(strict0)),
+        Some(Some(false))
+    );
+    let mut strict_bad = flash_props(Some(80));
+    strict_bad
+        .raw
+        .insert("AS3Strict".to_string(), "banana".to_string());
+    assert!(flex_media::publish_as3_strict(&settings_with(strict_bad)).is_none());
+    // AS3Optimize=true has no optimizer-selection owner on
+    // the XFL path -> document gates; false/absent lower.
+    let mut opt = flash_props(Some(80));
+    opt.as3_optimize = Some(true);
+    assert!(lower_with(Some(settings_with(opt))).is_none());
+    let mut opt_off = flash_props(Some(80));
+    opt_off.as3_optimize = Some(false);
+    assert!(lower_with(Some(settings_with(opt_off))).is_some());
+}
+
+#[test]
 fn publish_header_options_gate_malformed() {
     // Present-but-unparseable header settings gate loudly
     // (never silently dropped).

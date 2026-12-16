@@ -62,6 +62,55 @@ fn publish_movie_config(
     }
 }
 
+/// Remap every symbol's `DefineSprite` id in place, from
+/// the synthetic root id 101 (document id 0 stays fixed).
+fn remap_sprite_ids(tags: &mut Vec<swf::Tag<'_>>) -> HashMap<u16, u16> {
+    let mut remap = HashMap::new();
+    for (index, id) in flex_media::defined_sprite_ids(tags).into_iter().enumerate() {
+        remap.insert(id, 101 + u16::try_from(index).unwrap_or(u16::MAX));
+    }
+    for tag in tags {
+        if let swf::Tag::DefineSprite(sprite) = tag
+            && let Some(new_id) = remap.get(&sprite.id)
+        {
+            sprite.id = *new_id;
+        }
+    }
+    remap
+}
+
+/// Authored AS3Strict override from the publish profile:
+/// outer `None` = already-reported gate; inner `None` =
+/// unauthored (caller keeps its strict setting).
+#[allow(
+    clippy::option_option,
+    reason = "outer None = reported gate; inner None = unauthored"
+)]
+fn publish_strict_override(
+    package: &xfl::XflPackage,
+    target: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<Option<bool>> {
+    match package.parse_publish_settings() {
+        Ok(Some(settings)) => {
+            if let Some(strict) = flex_media::publish_as3_strict(&settings) {
+                Some(strict)
+            } else {
+                let _ = writeln!(
+                    stderr,
+                    "{target}: Error: unsupported publish header settings"
+                );
+                None
+            }
+        }
+        Ok(None) => Some(None),
+        Err(_) => {
+            let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+            None
+        }
+    }
+}
+
 /// Open an XFL package, lower its document and hand the symbol/document
 /// registration records plus staged `DefineSprite` defs to the timeline
 /// consumer. The document ABC becomes the single app frame's primary ABC;
@@ -79,7 +128,13 @@ pub(crate) fn compile_xfl_target(
             return ExitCode::from(1);
         }
     };
-    let opts = EmitOptions {
+    // AS3Strict from the publish profile overrides the
+    // emitter strict default when authored (malformed
+    // authored text gates loudly here as in tag lowering).
+    let Some(strict_override) = publish_strict_override(&package, target, stderr) else {
+        return ExitCode::from(1);
+    };
+    let mut opts = EmitOptions {
         debug: request.config.compiler.debug.value,
         // `MetaDataEvaluator(debug, !optimize)` (`As3Compiler.java:678-679`).
         go_to_file: !request.config.compiler.optimize.value,
@@ -92,6 +147,9 @@ pub(crate) fn compile_xfl_target(
             .any(|name| name == "Embed"),
         ..EmitOptions::default()
     };
+    if let Some(strict) = strict_override {
+        opts.strict = strict;
+    }
     let Some((mut tags, classes)) = xfl::lower_document(&document, &symbols, &package, &opts, None)
     else {
         let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
@@ -108,20 +166,7 @@ pub(crate) fn compile_xfl_target(
     // Java's generated ids are not stable across packages; remap every
     // symbol's `DefineSprite` id and its registration record identically,
     // starting at the synthetic root id 101 (document id 0 stays fixed).
-    let mut remap = HashMap::new();
-    for (index, id) in flex_media::defined_sprite_ids(&tags)
-        .into_iter()
-        .enumerate()
-    {
-        remap.insert(id, 101 + u16::try_from(index).unwrap_or(u16::MAX));
-    }
-    for tag in &mut tags {
-        if let swf::Tag::DefineSprite(sprite) = tag
-            && let Some(new_id) = remap.get(&sprite.id)
-        {
-            sprite.id = *new_id;
-        }
-    }
+    let remap = remap_sprite_ids(&mut tags);
     let records = flex_media::remap_registration_records(
         &flex_media::registration_records(&tags, &classes),
         |id| remap.get(&id).copied().unwrap_or(id),

@@ -82,6 +82,15 @@ pub struct PublishFlashProps {
     pub debugging_permitted: Option<bool>,
     /// `<DocumentClass>` (adapter-owned downstream).
     pub document_class: Option<String>,
+    /// `<AS3Strict>` (adapter-owned downstream).
+    pub as3_strict: Option<bool>,
+    /// `<AS3Optimize>` (adapter-owned downstream).
+    pub as3_optimize: Option<bool>,
+    /// `<PackagePaths>` (preserved; no sourcepath consumer
+    /// on the XFL generation path).
+    pub package_paths: Option<String>,
+    /// `<AS3PackagePaths>` (preserved, as above).
+    pub as3_package_paths: Option<String>,
     /// Every direct element's text value, by local name.
     pub raw: BTreeMap<String, String>,
 }
@@ -127,6 +136,16 @@ fn parse_flash(section: Node) -> PublishFlashProps {
         debugging_permitted: bool_value(&raw, "DebuggingPermitted"),
         document_class: raw
             .get("DocumentClass")
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty()),
+        as3_strict: bool_value(&raw, "AS3Strict"),
+        as3_optimize: bool_value(&raw, "AS3Optimize"),
+        package_paths: raw
+            .get("PackagePaths")
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty()),
+        as3_package_paths: raw
+            .get("AS3PackagePaths")
             .map(|v| v.trim().to_string())
             .filter(|v| !v.is_empty()),
         raw,
