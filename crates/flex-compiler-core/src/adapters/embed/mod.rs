@@ -14,9 +14,7 @@ mod scrape;
 
 use std::path::{Path, PathBuf};
 
-use flex_media::{
-    EmbedDiag, EmbedMeta, EmbedResolveContext, check_embed_with_context,
-};
+use flex_media::{EmbedDiag, EmbedMeta, EmbedResolveContext, check_embed_with_context};
 
 use super::report;
 use crate::{CompileError, Source};
@@ -166,9 +164,8 @@ pub fn validate_embeds(
     let mut blocks: Vec<String> = Vec::new();
     let mut errors = 0usize;
     for meta in &metas {
-        let diags: Vec<EmbedDiag> = check_embed_with_context(&ctx, meta, &|name| {
-            class_known(symbols, &base_dir, name)
-        });
+        let diags: Vec<EmbedDiag> =
+            check_embed_with_context(&ctx, meta, &|name| class_known(symbols, &base_dir, name));
         for diag in &diags {
             let excerpt = if diag.excerpt_empty {
                 String::new()
@@ -222,9 +219,8 @@ pub fn validate_mxml_embeds(
     let lines: Vec<&str> = text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
     for meta in &metas {
-        let diags: Vec<EmbedDiag> = check_embed_with_context(&ctx, meta, &|name| {
-            class_known(symbols, &base_dir, name)
-        });
+        let diags: Vec<EmbedDiag> =
+            check_embed_with_context(&ctx, meta, &|name| class_known(symbols, &base_dir, name));
         for diag in &diags {
             let block = report::file_error(&path, &diag.message);
             blocks.push(match &diag.prefix {
@@ -241,9 +237,8 @@ pub fn validate_mxml_embeds(
     // file-wide. Every failed embed contributes its pair, so the
     // error count continues past the first failure.
     for meta in &script_metas {
-        let diags: Vec<EmbedDiag> = check_embed_with_context(&ctx, meta, &|name| {
-            class_known(symbols, &base_dir, name)
-        });
+        let diags: Vec<EmbedDiag> =
+            check_embed_with_context(&ctx, meta, &|name| class_known(symbols, &base_dir, name));
         for diag in &diags {
             let block = if diag.message.starts_with("no transcoder registered") {
                 report::file_error(&path, &diag.message)

@@ -191,10 +191,7 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
     let mut pargs = vec![format!("-output={}", dir.join("output.swf").display())];
     if let Some(case) = &corpus_case {
         for entry in case.source_path_entries() {
-            pargs.push(format!(
-                "-source-path+={}",
-                dir.join(entry).display()
-            ));
+            pargs.push(format!("-source-path+={}", dir.join(entry).display()));
         }
     }
     pargs.push(staged_rel);

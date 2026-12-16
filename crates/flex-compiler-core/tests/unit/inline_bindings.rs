@@ -188,10 +188,7 @@ fn leading_slash_embed_resolves_under_source_path_root() {
     // <root>/assets/pic.png + <root>/skins/S.mxml with the root on
     // the adapter SourcePath.
     use flex_compiler_core::{AscAdapter, CssAdapter, SourcePath, SwcAdapter};
-    let dir = std::env::temp_dir().join(format!(
-        "flex-embed-root-{}",
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("flex-embed-root-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("assets")).expect("assets dir");
     std::fs::create_dir_all(dir.join("skins")).expect("skins dir");
@@ -204,10 +201,7 @@ fn leading_slash_embed_resolves_under_source_path_root() {
          <s:BitmapImage source=\"@Embed(source='/assets/pic.png')\"/>\n</s:Skin>",
     )
     .expect("mxml");
-    let source_path = SourcePath::from_directories(
-        vec![dir.to_string_lossy().into_owned()],
-        false,
-    );
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
     let mxml = MxmlAdapter::with_source_path(source_path);
     let mut bench = NullBenchmark;

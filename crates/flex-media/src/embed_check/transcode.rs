@@ -2,8 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// Transcoder identity: Rust kind name (for `UnsupportedAttribute`)
-/// plus the supported attribute set.
+/// Transcoder identity: Rust kind name plus supported attributes.
 pub(crate) struct Transcoder {
     pub(crate) kind: &'static str,
     pub(crate) attrs: &'static [&'static str],
@@ -112,11 +111,8 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
     Some(t)
 }
 
-/// Resolve `source` against `base_dir` for reading. SWC archive sources
-/// (`<archive>.swc$<entry>`, the compiler's resolved embed form) resolve
-/// to the archive file itself. This is the default-context face of
-/// [`resolve_transcoder_source`]: the owning file's directory is the
-/// only relative base, and the resolved-paths cache is empty.
+/// Resolve `source` against `base_dir` (archives → archive file).
+/// Default-context face of [`resolve_transcoder_source`].
 pub(crate) fn resolve_source(base_dir: &Path, source: &str) -> Option<PathBuf> {
     let resolved_paths = std::collections::HashMap::new();
     let ctx = EmbedResolveContext {
@@ -133,35 +129,28 @@ pub(crate) fn resolve_source(base_dir: &Path, source: &str) -> Option<PathBuf> {
 pub(crate) enum ResolveError {
     /// No `source` argument (`MissingSource`, `:188-191`).
     MissingSource,
-    /// The chain found nothing (`UnableToResolve`, `:163-166`); carries
-    /// the original, pre-`file:`-strip path.
+    /// Chain found nothing (`UnableToResolve`, `:163-166`); original path.
     UnableToResolve(String),
-    /// The chain produced a network file (`NetworkTranscodingSource`,
-    /// `:167-170`); carries the original path.
+    /// Network file (`NetworkTranscodingSource`, `:167-170`); original path.
     NetworkFile(String),
 }
 
-/// Everything the Java chain reads from the toolkit at resolve time:
-/// the owning file's directory, the source's path root, the owning
-/// `SourcePath` directories, and the `ThreadLocalToolkit` resolved-path
-/// cache (`addResolvedPath`/`getResolvedPath`).
+/// Java chain inputs at resolve time: owner directory, path root,
+/// `SourcePath` dirs, and the resolved-paths cache.
 #[derive(Clone, Copy, Debug)]
 pub struct EmbedResolveContext<'a> {
     /// Parent directory of the owning file (the `file` resolver base).
     pub base_dir: &'a Path,
     /// `Source.getPathRoot()` for leading-slash sources.
     pub path_root: Option<&'a Path>,
-    /// `SourcePath.resolve` directories (the owner when it is a
-    /// `SinglePathResolver`).
+    /// `SourcePath.resolve` dirs (owner as `SinglePathResolver`).
     pub source_path_dirs: &'a [PathBuf],
     /// Resolved-source cache (`_resolvedSource` → file).
     pub resolved_paths: &'a std::collections::HashMap<String, PathBuf>,
 }
 
 impl<'a> EmbedResolveContext<'a> {
-    /// Default context over `base_dir` alone (no path root, no
-    /// source-path dirs, empty resolved cache) — the inputs the
-    /// production callers have today.
+    /// Default context over `base_dir` alone (no path root/dirs).
     #[must_use]
     pub fn new(base_dir: &'a Path) -> Self {
         EmbedResolveContext {
@@ -172,9 +161,8 @@ impl<'a> EmbedResolveContext<'a> {
         }
     }
 
-    /// Context with the Java chain inputs populated
-    /// (`EmbedUtil.java:60-72`): the owning source's path root plus
-    /// the `SourcePath` directories (owner resolver).
+    /// Chain inputs populated (`EmbedUtil.java:60-72`): path root +
+    /// `SourcePath` directories (owner resolver).
     #[must_use]
     pub fn with_roots(
         base_dir: &'a Path,
@@ -190,11 +178,9 @@ impl<'a> EmbedResolveContext<'a> {
     }
 }
 
-/// `Source.getPathRoot()` equivalent: the first source-path entry
-/// (in order, `SourcePathBase.findFile` iteration) that contains
-/// `file`. Both paths are absolutized against the current directory
-/// lexically (no symlink canonicalization, matching the harness's
-/// virtual-workdir model); `None` when no entry contains the file.
+/// `Source.getPathRoot()` equivalent: first source-path entry (in
+/// order) containing `file`; paths absolutized lexically (no symlink
+/// canonicalization, matching the harness virtual-workdir model).
 #[must_use]
 pub fn path_root_for(file: &Path, dirs: &[PathBuf]) -> Option<PathBuf> {
     let abs_file = absolutize_path(file);
@@ -222,16 +208,12 @@ fn empty_resolved() -> &'static std::collections::HashMap<String, PathBuf> {
 /// One `SinglePathResolver` base of the embed chain.
 #[derive(Clone, Debug)]
 enum Base {
-    /// `LocalFile` (`LocalFile.java:137-160`): a directory base joins,
-    /// a file base resolves against its parent.
+    /// `LocalFile` (`LocalFile.java:137-160`): dir joins, file = parent.
     FileLike(PathBuf),
-    /// `SourcePath.resolve` (`SourcePath.java:246-264`): leading-slash
-    /// paths only, searched under each directory.
+    /// `SourcePath.resolve` (`SourcePath.java:246-264`): leading-slash only.
     SourceDirs(Vec<PathBuf>),
-    /// `LocalFilePathResolver` (`LocalFilePathResolver.java:65-75`):
-    /// existing absolute paths only. Stands in for the global
-    /// `ThreadLocalToolkit` resolver chain, whose URL/SWC members have
-    /// no Rust embed-check inputs.
+    /// `LocalFilePathResolver` (`LocalFilePathResolver.java:65-75`): absolute
+    /// paths only; stands in for the toolkit chain (no URL/SWC members here).
     AbsoluteOnly,
 }
 
@@ -261,17 +243,14 @@ fn base_resolve(base: &Base, path: &str) -> Option<PathBuf> {
     }
 }
 
-/// `PathResolver.checkSinglePathResolvers` (`PathResolver.java:129-145`):
-/// first base that resolves wins.
+/// `PathResolver.checkSinglePathResolvers` (`PathResolver.java:129-145`).
 fn chain_resolve(bases: &[Base], path: &str) -> Option<PathBuf> {
     bases.iter().find_map(|base| base_resolve(base, path))
 }
 
-/// `Source.Resolver` fallback (`Source.java:444-483`, delegate-less
-/// case): relative paths resolve against the owning file; a
-/// leading-slash path then retries under the path root with the slash
-/// stripped (the `>= 4.5` compatibility branch; the port's default
-/// compatibility is 4.16).
+/// `Source.Resolver` fallback (`Source.java:444-483`): relative paths
+/// against the owner file; leading-slash retries under the path root
+/// (`>= 4.5` branch; port default compatibility is 4.16).
 fn source_fallback(ctx: &EmbedResolveContext<'_>, source_path: &str) -> Option<PathBuf> {
     if !source_path.starts_with('/')
         && let Some(found) = base_resolve(&Base::FileLike(ctx.base_dir.to_path_buf()), source_path)
@@ -290,10 +269,9 @@ fn source_fallback(ctx: &EmbedResolveContext<'_>, source_path: &str) -> Option<P
     None
 }
 
-/// `AtEmbed.resolveSource` (`AtEmbed.java:430-465`): leading-slash
-/// sources try the path root, then the owner `SourcePath`, then the
-/// global resolver; other sources try the owning file, then the
-/// global resolver; `Source.resolve` is the final fallback either way.
+/// `AtEmbed.resolveSource` (`AtEmbed.java:430-465`): leading-slash tries
+/// path root → owner `SourcePath` → global; others owner file → global;
+/// `Source.resolve` fallback either way.
 fn atembed_resolve_source(ctx: &EmbedResolveContext<'_>, source_path: &str) -> Option<PathBuf> {
     let mut bases: Vec<Base> = Vec::new();
     if source_path.starts_with('/') {
@@ -310,8 +288,7 @@ fn atembed_resolve_source(ctx: &EmbedResolveContext<'_>, source_path: &str) -> O
     chain_resolve(&bases, source_path).or_else(|| source_fallback(ctx, source_path))
 }
 
-/// SWC archive form (`<archive>.swc$<entry>`): resolves to the archive
-/// file under the owning directory when relative.
+/// SWC archive form (`<archive>.swc$<entry>`): archive under owner dir.
 fn archive_resolve(base_dir: &Path, source: &str) -> Option<PathBuf> {
     let (archive, _) = split_archive_entry(source)?;
     let path = Path::new(archive);
@@ -323,12 +300,9 @@ fn archive_resolve(base_dir: &Path, source: &str) -> Option<PathBuf> {
     joined.is_file().then_some(joined)
 }
 
-/// `AbstractTranscoder.resolveSource` (`:174-197`) over the
-/// `AtEmbed` chain: a `_resolvedSource` cache hit (or an existing
-/// absolute resolved name, the `EmbedUtil` FlexInit fallback,
-/// `EmbedUtil.java:105-118`) wins outright; otherwise the `source`
-/// argument resolves through `resolve` (`:156-172`), which strips a
-/// `file:` prefix and rejects network sources.
+/// `AbstractTranscoder.resolveSource` (`:174-197`) over the `AtEmbed`
+/// chain: cache hit / existing absolute resolved name wins; else the
+/// `source` resolves via `resolve` (`:156-172`, `file:` strip, no network).
 pub(crate) fn resolve_transcoder_source(
     ctx: &EmbedResolveContext<'_>,
     source: Option<&str>,
@@ -361,9 +335,9 @@ pub(crate) fn resolve_transcoder_source(
         .ok_or_else(|| ResolveError::UnableToResolve(source.to_string()))
 }
 
-/// `resolve_transcoder_source` in the `Option` shape the checkers use:
-/// every `ResolveError` reads as the unable-to-resolve diagnostic the
-/// reference logs for that failure class.
+/// `Option` shape for checkers: every `ResolveError` reads as the
+/// unable-to-resolve diagnostic.
+#[must_use]
 pub fn resolve_embed(
     ctx: &EmbedResolveContext<'_>,
     source: &str,
@@ -372,8 +346,7 @@ pub fn resolve_embed(
     resolve_transcoder_source(ctx, Some(source), resolved_source).ok()
 }
 
-/// Read embed bytes for an already-resolved file (archive sources keep
-/// the entry-aware reader).
+/// Read embed bytes for a resolved file (archives keep entry reader).
 pub(crate) fn read_resolved_bytes(
     base_dir: &Path,
     source: &str,
@@ -385,15 +358,13 @@ pub(crate) fn read_resolved_bytes(
     std::fs::read(resolved).ok()
 }
 
-/// Split a compiler-resolved SWC embed source (`archive.swc$entry`) into
-/// `(archive, entry)`.
+/// Split a resolved SWC embed source (`archive.swc$entry`).
 pub(crate) fn split_archive_entry(source: &str) -> Option<(&str, &str)> {
     let idx = source.find(".swc$")?;
     Some((&source[..idx + 4], &source[idx + 5..]))
 }
 
-/// Read `source` bytes against `base_dir`, reading the zip entry for
-/// SWC archive (`$`) sources.
+/// Read `source` bytes against `base_dir` (zip entry for `$` sources).
 pub(crate) fn read_source_bytes(base_dir: &Path, source: &str) -> Option<Vec<u8>> {
     use std::io::Read as _;
     if let Some((archive, entry)) = split_archive_entry(source) {
@@ -414,8 +385,7 @@ pub(crate) fn read_source_bytes(base_dir: &Path, source: &str) -> Option<Vec<u8>
     std::fs::read(resolved).ok()
 }
 
-/// Absolutize a path for reference messages (the harness masks the
-/// workdir, so absolute paths canonicalize).
+/// Absolutize a path for reference messages (harness masks workdir).
 pub(crate) fn absolutize(base_dir: &Path, path: &Path) -> String {
     if path.is_absolute() {
         return path.to_string_lossy().into_owned();

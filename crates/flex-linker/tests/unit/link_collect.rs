@@ -333,8 +333,7 @@ fn leading_slash_source_resolves_under_path_root() {
     let dirs = vec![root.clone()];
     let path_root = flex_media::path_root_for(&src_dir.join("Skin.as"), &dirs).unwrap();
     assert_eq!(path_root, root);
-    let ctx =
-        flex_media::EmbedResolveContext::with_roots(&src_dir, Some(&path_root), &dirs);
+    let ctx = flex_media::EmbedResolveContext::with_roots(&src_dir, Some(&path_root), &dirs);
     let assets = collect_embed_assets_with_context(&src_dir, &[spec], &ctx).unwrap();
     assert_eq!(assets.len(), 1);
     assert_eq!(assets[0].class_name, "Main_ImgP");
