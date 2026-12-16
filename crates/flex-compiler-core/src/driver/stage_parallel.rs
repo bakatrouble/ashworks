@@ -83,6 +83,7 @@ impl Driver<'_> {
         if stage == Stage::Generate {
             return self.batch1_generate(sources, units, symbols, pre_link);
         }
+        self.external_classes_cache.invalidate();
         let mut pending: Vec<(usize, usize)> = Vec::new();
         for (si, s) in sources.iter().enumerate() {
             let idx = unit_setup::unit_idx(units, &s.name);

@@ -47,6 +47,10 @@ pub struct Driver<'a> {
     /// for incremental `resolveInheritance` registration
     /// (cleared per `batch` call; see `driver/resolve.rs`).
     registered_defs: Vec<usize>,
+    /// Slice 15: serial generate's shared merged external-class
+    /// table (reused while censuses are unchanged; invalidated at
+    /// stage/batch/parallel-hook boundaries).
+    external_classes_cache: unit_setup::ExternalClassCache,
 }
 
 impl<'a> Driver<'a> {
@@ -76,6 +80,7 @@ impl<'a> Driver<'a> {
             stop_requested: false,
             cache,
             registered_defs: Vec::new(),
+            external_classes_cache: unit_setup::ExternalClassCache::default(),
         }
     }
 
@@ -193,6 +198,7 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         self.registered_defs.clear();
+        self.external_classes_cache.invalidate();
         unit_setup::ensure_fresh_units(sources, units, &self.compilers, &mut self.errors)?;
         if self.config.conservative {
             self.batch1(sources, units, symbols, pre_link)
@@ -270,7 +276,7 @@ impl<'a> Driver<'a> {
         if stage == Stage::Generate {
             crate::unit::fill_extra_unit_context(units, unit_idx);
             unit_setup::fill_placeholders(units, unit_idx);
-            unit_setup::fill_external_classes(units, unit_idx);
+            self.external_classes_cache.fill(units, unit_idx);
             crate::implements::fill_implements_entry_ordinals(units);
             let generated_before: Vec<bool> = units
                 .iter()
@@ -278,6 +284,10 @@ impl<'a> Driver<'a> {
                 .collect();
             crate::unit::mark_first_interface_dep(units, unit_idx, &generated_before);
             pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
+        } else {
+            // Any non-generate stage may run parse/restore/record
+            // mutations; drop the cached table provenance.
+            self.external_classes_cache.invalidate();
         }
         // Parse-cache gate (slice 4), analyze gate (slice 5),
         // then generate gate (after fills).

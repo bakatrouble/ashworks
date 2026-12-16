@@ -13,6 +13,7 @@ mod body2;
 mod body_mxml;
 mod builtins;
 mod builtins2;
+mod castwarn;
 mod cli;
 mod coercion;
 mod compile;

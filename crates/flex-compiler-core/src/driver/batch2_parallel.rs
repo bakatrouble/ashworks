@@ -111,6 +111,7 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<bool, CompileError> {
+        self.external_classes_cache.invalidate();
         let mut seen = HashSet::new();
         if run.iter().any(|&(_, idx)| !seen.insert(idx)) {
             return Ok(false);
@@ -150,6 +151,7 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<bool, CompileError> {
+        self.external_classes_cache.invalidate();
         let mut seen = HashSet::new();
         if block.iter().any(|&(_, idx)| !seen.insert(idx)) {
             return Ok(false);
