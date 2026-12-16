@@ -116,6 +116,39 @@ fn debug_path_dirs_hash_equal_basenames_stay_sensitive() {
     assert_eq!(hash(PLAIN_ABS), PLAIN_ABS_SHA256);
 }
 
+#[test]
+fn debug_path_dot_dir_masks_like_absolute_workdir() {
+    let hash = |s: &str| doabc_sha256(&with_first_string(s)).expect("vector parses");
+    // Port FLEX-8 cwd-relativized DebugFile uses dir segment "."; Java
+    // reconstructs an absolute dir (BytecodeEmitter.java:146-174). Same
+    // workdir slot => same masked key, suffix stays exact.
+    assert_eq!(
+        hash(".;com/dir;Helper.as"),
+        hash("/tmp/work;com/dir;Helper.as"),
+        "dot dir must mask like absolute dir (;rel;file)"
+    );
+    assert_eq!(
+        hash(".;;Helper.as"),
+        hash("/tmp/work;;Helper.as"),
+        "dot dir must mask like absolute dir (;;file)"
+    );
+    // Negative: suffix differences still diverge.
+    assert_ne!(hash(".;com/dir;Helper.as"), hash(".;com/dir;Other.as"));
+    assert_ne!(hash(".;com/dir;Helper.as"), hash(".;other/dir;Helper.as"));
+    // Negative: only the literal "." workdir slot is accepted, not other
+    // relative dir segments, and a bare "." is not a reconstruction.
+    assert_ne!(
+        hash("..;com/dir;Helper.as"),
+        hash("/tmp/work;com/dir;Helper.as"),
+        "\"..\" dir must not mask"
+    );
+    assert_ne!(
+        hash("."),
+        hash("/tmp/work;;x.as"),
+        "bare dot is not a debug path"
+    );
+}
+
 /// BASE with its first pool string (`hello`, length-prefixed `\x05`)
 /// replaced by `replacement`: the rest of the payload (indices,
 /// bodies) is untouched, so only that string's key can move.

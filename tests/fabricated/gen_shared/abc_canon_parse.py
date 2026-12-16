@@ -101,10 +101,14 @@ class Enc:
 def _normalize_debug_path(raw: bytes) -> bytes:
     # Mirror of Rust `parity_mask::normalize_debug_path_bytes`
     # (ABC-DEBUG-PATH): BytecodeEmitter.java:146-174 reconstruction
-    # forms `<dir>;;<file>` / `<dir>;<relative>;<file>` with an absolute
-    # directory segment have the directory replaced by <WORKDIR>; the
-    # suffix (relative segments + basename) is kept verbatim. Anything
-    # else (including non-UTF-8 and plain absolute paths) is unchanged.
+    # forms `<dir>;;<file>` / `<dir>;<relative>;<file>`; the directory
+    # segment is the workdir slot — absolute as Java reconstructs from
+    # the canonical source name (BytecodeEmitter.java:146-174), or the
+    # literal "." the port emits for a cwd-relativized DebugFile
+    # (FLEX-8 reproducible naming; same semantic slot as Java's absolute
+    # cwd) — and is replaced by <WORKDIR>. The suffix (relative
+    # segments + basename) is kept verbatim. Anything else (including
+    # non-UTF-8 and plain absolute paths) is unchanged.
     try:
         s = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -119,7 +123,7 @@ def _normalize_debug_path(raw: bytes) -> bytes:
         and dir_seg[1] == ":"
         and dir_seg[2] in "/\\"
     )
-    if not is_abs:
+    if not (is_abs or dir_seg == "."):
         return raw
     if suffix.startswith(";"):
         basename = suffix[1:]

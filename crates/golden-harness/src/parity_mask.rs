@@ -201,17 +201,21 @@ fn trailing_hash_segment(token: &str) -> Option<usize> {
 ///   relative path (`:166-172`). `-debug=true` is what makes
 ///   `DebugFile` operands (and therefore these strings) appear at all
 ///   (`:133-136` debuggable gate).
-/// - The directory segment must be an absolute path (`/…` or a drive
-///   `C:/…` / `C:\…` prefix), the basename segment must be non-empty
-///   with no separator, and every middle segment must be a non-empty
-///   relative path fragment not starting with a separator. Plain
-///   absolute paths (no `;`), relative names, URLs and ordinary text
-///   with semicolons never match, so they stay byte-exact.
+/// - The directory segment is the workdir slot: absolute (`/…` or a
+///   drive `C:/…` / `C:\…` prefix) as Java reconstructs from the
+///   canonical source name (`BytecodeEmitter.java:146-174`), or the
+///   literal `.` the port emits for a cwd-relativized `DebugFile`
+///   (FLEX-8 reproducible naming; same semantic slot as Java's
+///   absolute cwd). The basename segment must be non-empty with no
+///   separator, and every middle segment must be a non-empty relative
+///   path fragment not starting with a separator. Plain absolute paths
+///   (no `;`), relative names, URLs and ordinary text with semicolons
+///   never match, so they stay byte-exact.
 #[must_use]
 pub(crate) fn debug_path_split(s: &str) -> Option<(&str, &str)> {
     let cut = s.find(';')?;
     let (dir, rest) = s.split_at(cut);
-    if !is_absolute_dir(dir) {
+    if !is_absolute_dir(dir) && dir != "." {
         return None;
     }
     let suffix = &rest[1..];
