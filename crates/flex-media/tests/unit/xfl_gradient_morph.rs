@@ -330,8 +330,39 @@ fn gradient_morph_retained_gates() {
         interior(linear(vec![stop("#FF0000", 0.0, None)], None), &SQUARE),
         interior(reflected, &SQUARE_END),
     );
-    // Skewed gradient matrix (non-orthogonal) gates.
-    let skewed = morpher(
+    // Singular gradient matrix (zero scale) gates.
+    let singular = morpher(
+        interior(linear(vec![stop("#FF0000", 0.0, None)], None), &SQUARE),
+        interior(
+            linear(
+                vec![stop("#0000FF", 0.0, None)],
+                Some(Matrix2d {
+                    a: 0.0,
+                    b: 0.0,
+                    c: 0.0,
+                    d: 0.0,
+                    tx: 0.0,
+                    ty: 0.0,
+                }),
+            ),
+            &SQUARE_END,
+        ),
+    );
+    for symbol in [count_mismatch, kind_mismatch, spread_mismatch, singular] {
+        let symbols = vec![symbol];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    }
+}
+
+#[test]
+fn skewed_gradient_matrix_blends() {
+    // Start identity gradient matrix; end skewed (a=1,b=1,
+    // c=0,d=1): Phoenix parts sx=sqrt(2), skewY=pi/4, sy=1,
+    // skewX=0. Mid: sx=(1+sqrt(2))/2, sy=1, skewX=0,
+    // skewY=pi/8. Recompose: a=sx*cos(pi/8), b=sx*sin(pi/8),
+    // c=0, d=1. (Slice-22 deviation test, now landed.)
+    let symbols = vec![morpher(
         interior(linear(vec![stop("#FF0000", 0.0, None)], None), &SQUARE),
         interior(
             linear(
@@ -347,10 +378,23 @@ fn gradient_morph_retained_gates() {
             ),
             &SQUARE_END,
         ),
+    )];
+    let shapes = shapes_of(&symbols);
+    let sx = f64::midpoint(1.0, std::f64::consts::SQRT_2);
+    let want_a = sx * std::f64::consts::FRAC_PI_8.cos();
+    let want_b = sx * std::f64::consts::FRAC_PI_8.sin();
+    let mid = shapes
+        .iter()
+        .find(|s| {
+            record_of(s).is_some_and(|g| (f64::from(g.matrix.a.to_f32()) - want_a).abs() < 0.002)
+        })
+        .expect("mid shape with blended skewed gradient matrix");
+    let g = record_of(mid).expect("mid gradient");
+    assert!(
+        (f64::from(g.matrix.b.to_f32()) - want_b).abs() < 0.002,
+        "b={} want {want_b}",
+        g.matrix.b.to_f32()
     );
-    for symbol in [count_mismatch, kind_mismatch, spread_mismatch, skewed] {
-        let symbols = vec![symbol];
-        let mut lowerer = flex_media::Lowerer::new(&symbols);
-        assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
-    }
+    assert!(g.matrix.c.to_f32().abs() < 0.002);
+    assert!((f64::from(g.matrix.d.to_f32()) - 1.0).abs() < 0.002);
 }
