@@ -163,7 +163,10 @@ pub(super) fn run_as3_extensions(
     }
 }
 
+pub mod prepared;
 pub mod records;
+
+pub use prepared::PreparedGenerate;
 
 fn qualified(package: &str, name: &str) -> String {
     if package.is_empty() {
@@ -191,63 +194,6 @@ fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
         }
     }
     out
-}
-
-/// Prepared emission for one unit (slice 6 split): the patched
-/// program plus the record-phase deltas. `prepare_finish`
-/// computes both without mutating the unit; the driver (or the
-/// serial `finish_generate_with` wrapper) applies `records` at
-/// the serial recording point, then `emit_prepared` emits ABC
-/// from the unit's driver-filled fields.
-#[derive(Debug)]
-pub struct PreparedGenerate {
-    pub(super) patched: asc_frontend::ast::Program,
-    pub(super) records: records::GenerateRecords,
-    pub(super) source_eof_line: u32,
-    /// Debug line remap computed by the adapter prologue
-    /// (MXML document units only; `None` elsewhere).
-    pub(super) debug_line_map: Option<Vec<Option<u32>>>,
-}
-
-impl PreparedGenerate {
-    /// Replay the record deltas onto `unit` (see
-    /// `records::GenerateRecords::apply`).
-    pub(crate) fn apply_records(&self, unit: &mut CompilationUnit) {
-        self.records.apply(unit);
-    }
-
-    /// Attach clone-diffed prologue mutations (non-Asc adapters).
-    pub(crate) fn set_prologue_diff(
-        &mut self,
-        snapshot: &CompilationUnit,
-        clone: &CompilationUnit,
-    ) {
-        self.records.prologue = Some(records::prologue_diff(snapshot, clone));
-    }
-
-    /// Attach the prologue-computed debug line remap (MXML).
-    pub(crate) fn set_debug_line_map(&mut self, map: Option<Vec<Option<u32>>>) {
-        self.debug_line_map = map;
-    }
-
-    /// The prologue-computed debug line remap, if any.
-    #[must_use]
-    pub fn debug_line_map(&self) -> Option<&Vec<Option<u32>>> {
-        self.debug_line_map.as_ref()
-    }
-
-    /// Fold the adapter prologue deltas (diagnostic render, frame
-    /// metadata) into the records (Asc `generate` prologue).
-    pub(crate) fn set_prologue(
-        &mut self,
-        generated_text: String,
-        extra_classes: Vec<String>,
-        frame_loader_class: Option<String>,
-    ) {
-        self.records.generated_text = Some(generated_text);
-        self.records.extra_classes = extra_classes;
-        self.records.frame_loader_class = frame_loader_class;
-    }
 }
 
 /// Record phase of the shared `generate` tail (see
@@ -339,6 +285,7 @@ pub(super) fn prepare_finish(
         records,
         source_eof_line,
         debug_line_map: None,
+        payload: None,
     })
 }
 

@@ -58,6 +58,7 @@ mod jobs_generate;
 mod jobs_generate_split;
 mod jobs_parse;
 mod jobs_preprocess;
+mod jobs_swc;
 mod managed_abc;
 mod metadata_deps;
 mod model_source;
