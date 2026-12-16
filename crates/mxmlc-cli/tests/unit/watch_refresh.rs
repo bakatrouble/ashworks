@@ -9,7 +9,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::project_toml_run::{base_args, parse_swf};
-use super::watch_harness::{WAIT, WatchChild, progress_lines, scratch};
+use super::watch_harness::{
+    WAIT, WatchChild, clean_dump, fixture_args, progress_lines, scratch, swf_dump, write_fixture,
+    write_helper,
+};
 
 const MAIN_AS: &str = "package\n{\nimport flash.display.Sprite;\nimport helper.Helper;\n\
      public class TinyMain extends Sprite\n{\n\
@@ -119,5 +122,90 @@ fn project_source_path_gain_mid_watch_is_adopted() {
         status.code(),
         Some(0),
         "SIGINT after good iterations exits 0"
+    );
+}
+
+/// Slice-5 backend parity: a burst of 10 rapid writes settles
+/// into exactly one rebuild carrying the final content, under
+/// either backend (default native on unix; polling via env).
+#[test]
+fn burst_of_rapid_writes_settles_to_one_rebuild() {
+    let dir = scratch("burst");
+    write_fixture(&dir, "hello-v1");
+    let mut child = WatchChild::spawn(&dir, &fixture_args(&dir, &["--watch".to_string()]));
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 1),
+        "initial output: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    for i in 0..10 {
+        write_helper(
+            &dir,
+            &super::watch_harness::helper_as(&format!("burst-{i}")),
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 2),
+        "burst rebuild: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    // Settled: no further rebuilds from the burst tail.
+    std::thread::sleep(Duration::from_millis(2000));
+    child.drain();
+    assert!(child.alive());
+    assert_eq!(
+        progress_lines(&child.stdout),
+        2,
+        "10 rapid writes coalesced into exactly one rebuild"
+    );
+    assert_eq!(
+        swf_dump(&dir),
+        clean_dump(&dir),
+        "burst rebuild == clean compile of the final content"
+    );
+    child.signal("-INT");
+    let (status, _, _) = child.finish(WAIT);
+    assert_eq!(status.code(), Some(0));
+}
+
+/// Slice-5 backend parity: deleting the watched source tree is
+/// one failed iteration (diagnostics, still alive), recreating
+/// it rebuilds successfully — same as the polling engine.
+#[test]
+fn deleted_tree_fails_iteration_then_recreate_rebuilds() {
+    let dir = scratch("deltree");
+    write_fixture(&dir, "hello-v1");
+    let mut child = WatchChild::spawn(&dir, &fixture_args(&dir, &["--watch".to_string()]));
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 1),
+        "initial output: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    std::fs::remove_dir_all(dir.join("src")).expect("remove src tree");
+    assert!(
+        child.wait_until(WAIT, |_, err| err.matches("Error:").count() >= 1),
+        "deleted-tree diagnostics: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    assert!(child.alive(), "still watching after the failed iteration");
+    write_fixture(&dir, "hello-v2");
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 2),
+        "recreate rebuild: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    assert_eq!(swf_dump(&dir), clean_dump(&dir), "recreated == clean");
+    child.signal("-TERM");
+    let (status, _, _) = child.finish(WAIT);
+    assert_eq!(
+        status.code(),
+        Some(0),
+        "SIGTERM exits with last-compile code"
     );
 }

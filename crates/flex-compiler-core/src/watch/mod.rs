@@ -6,14 +6,19 @@
 //! a spec closure (recomputing its [`WatchSpec`] — directories to
 //! scan recursively, explicit files, excluded outputs) and a
 //! compile closure, and this module owns the semantics both share
-//! — 200 ms polling, FNV-1a content-hash snapshots (never
-//! mtime-only, so a touch is not a change), a two-equal-snapshot
-//! debounce (partial writes and bursts coalesce into one settled
+//! — event-or-poll wakeups (see below), FNV-1a content-hash
+//! snapshots (never mtime-only, so a touch is not a change), a
+//! two-equal-snapshot debounce with a minimum settle spacing
+//! (partial writes and bursts coalesce into one settled
 //! rebuild), SIGINT/SIGTERM handling, and the last-compile
-//! exit-code rule. Watching is std-only polling in v1 (no
-//! fsnotify); signal registration goes through the safe
-//! `signal-hook` flag API because std has no signal API and the
-//! workspace forbids `unsafe_code`.
+//! exit-code rule. Wakeups come from a native filesystem
+//! notification waiter on unix by default (`watch::native`,
+//! `notify`/inotify; every wakeup still verified by full
+//! snapshot compare), falling back to std-only 200 ms polling on
+//! init failure, under `FLEX_WATCH_NATIVE=0`, and on non-unix.
+//! Signal registration goes through the safe `signal-hook` flag
+//! API because std has no signal API and the workspace forbids
+//! `unsafe_code`.
 //!
 //! Spec refresh (watch slice 4): the spec closure is re-evaluated
 //! only at baseline points — once at entry and once after each
@@ -34,7 +39,10 @@ use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+#[cfg(unix)]
+mod native;
 
 /// Poll interval between snapshot scans (short constant: rebuild
 /// latency stays dev-loop-instant; tests bound waits by output).
@@ -104,10 +112,11 @@ where
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let mut spec = spec_fn();
     let (mut excl_files, mut excl_dirs) = exclusions(&spec, &cwd);
+    let mut waiter: Box<dyn Waiter> = make_waiter(&spec, &excl_files, &excl_dirs, &cwd);
     let mut last = compile();
     let mut baseline = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
     while !interrupted.load(Ordering::Relaxed) {
-        if !sleep_poll(&interrupted) {
+        if !waiter.wait(&interrupted, waiter.main_interval()) {
             break;
         }
         let candidate = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
@@ -116,17 +125,30 @@ where
         }
         // Debounce: rebuild only once two consecutive snapshots
         // agree, so a half-written file settles before compiling.
-        // The spec generation is frozen for the whole window.
+        // The spec generation is frozen for the whole window, and
+        // settle snapshots are at least POLL_INTERVAL apart even
+        // when a native waiter wakes early on events — otherwise
+        // two snapshots squeezed between burst writes (or inside
+        // one torn write) could "agree" prematurely (slice 5).
         let mut stable = candidate;
+        let mut stable_at = Instant::now();
         loop {
-            if !sleep_poll(&interrupted) {
+            let remaining = POLL_INTERVAL.saturating_sub(stable_at.elapsed());
+            if !remaining.is_zero() && !waiter.wait(&interrupted, remaining) {
                 return last;
+            }
+            if interrupted.load(Ordering::Relaxed) {
+                return last;
+            }
+            if !remaining.is_zero() {
+                continue;
             }
             let next = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
             if next == stable {
                 break;
             }
             stable = next;
+            stable_at = Instant::now();
         }
         last = compile();
         // Baseline adoption: refresh the spec, then snapshot the
@@ -137,6 +159,7 @@ where
         // this snapshot is the new baseline, not a candidate.
         spec = spec_fn();
         (excl_files, excl_dirs) = exclusions(&spec, &cwd);
+        waiter.reconfigure(&spec, &excl_files, &excl_dirs, &cwd);
         baseline = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
     }
     last
@@ -225,10 +248,89 @@ fn content_hash(bytes: &[u8]) -> u64 {
     hash
 }
 
-/// Sleep one poll interval; `false` when interrupted meanwhile.
-fn sleep_poll(interrupted: &AtomicBool) -> bool {
-    std::thread::sleep(POLL_INTERVAL);
-    !interrupted.load(Ordering::Relaxed)
+/// Wake-source for the poll loop: decides when the next snapshot
+/// happens. Every wakeup is verified by a full content-hash
+/// snapshot in the engine loop, so backends only affect latency
+/// and idle cost, never rebuild correctness.
+trait Waiter {
+    /// Idle wakeup cadence (native safety net vs polling cadence).
+    fn main_interval(&self) -> Duration;
+    /// Block until an event, the `max` bound, or interruption;
+    /// `false` when interrupted meanwhile.
+    fn wait(&mut self, interrupted: &AtomicBool, max: Duration) -> bool;
+    /// Adopt a refreshed spec generation (re-register watches).
+    fn reconfigure(
+        &mut self,
+        spec: &WatchSpec,
+        excl_files: &HashSet<PathBuf>,
+        excl_dirs: &[PathBuf],
+        cwd: &Path,
+    );
+}
+
+/// Std-only polling waiter (the fallback on every platform).
+struct PollingWaiter;
+
+impl Waiter for PollingWaiter {
+    fn main_interval(&self) -> Duration {
+        POLL_INTERVAL
+    }
+
+    fn wait(&mut self, interrupted: &AtomicBool, max: Duration) -> bool {
+        sleep_sliced(max, interrupted)
+    }
+
+    fn reconfigure(
+        &mut self,
+        _spec: &WatchSpec,
+        _excl_files: &HashSet<PathBuf>,
+        _excl_dirs: &[PathBuf],
+        _cwd: &Path,
+    ) {
+    }
+}
+
+/// Pick the waiter for this run: native when enabled and its
+/// registration succeeds, polling otherwise (always on non-unix).
+#[cfg(unix)]
+fn make_waiter(
+    spec: &WatchSpec,
+    excl_files: &HashSet<PathBuf>,
+    excl_dirs: &[PathBuf],
+    cwd: &Path,
+) -> Box<dyn Waiter> {
+    if native::enabled()
+        && let Some(waiter) = native::NativeWaiter::new(spec, excl_files, excl_dirs, cwd)
+    {
+        return Box::new(waiter);
+    }
+    Box::new(PollingWaiter)
+}
+
+#[cfg(not(unix))]
+fn make_waiter(
+    _spec: &WatchSpec,
+    _excl_files: &HashSet<PathBuf>,
+    _excl_dirs: &[PathBuf],
+    _cwd: &Path,
+) -> Box<dyn Waiter> {
+    Box::new(PollingWaiter)
+}
+
+/// Sleep up to `max` in slices, checking the interrupt flag;
+/// `false` when interrupted meanwhile.
+pub(super) fn sleep_sliced(max: Duration, interrupted: &AtomicBool) -> bool {
+    let deadline = Instant::now() + max;
+    loop {
+        if interrupted.load(Ordering::Relaxed) {
+            return false;
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return !interrupted.load(Ordering::Relaxed);
+        }
+        std::thread::sleep(remaining.min(Duration::from_millis(25)));
+    }
 }
 
 /// SIGINT/SIGTERM -> flag. Registration failure leaves the default

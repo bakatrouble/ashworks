@@ -15,6 +15,11 @@ rayon = { workspace = true }
 # std has no signal API and the workspace forbids unsafe_code, so
 # hand-rolled FFI handlers are unavailable; minimal safe surface.
 signal-hook = { workspace = true }
+
+# Native watch backend (unix only; see workspace Cargo.toml for the
+# measured justification). Non-unix builds keep the polling waiter.
+[target.'cfg(unix)'.dependencies]
+notify = { workspace = true }
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 flex-as3 = { workspace = true }
