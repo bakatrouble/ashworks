@@ -29,15 +29,15 @@ pub fn to_i64(v: usize) -> i64 {
     v as i64
 }
 
-/// Reinterpret `u32` bits as `i32` (Java `(int)` cast wraparound parity for
-/// branch offsets, bounds, and negativity guards).
+/// Reinterpret `u32` bits as `i32` (two's-complement wrap for branch
+/// offsets, bounds, and negativity guards).
 #[must_use]
 pub fn wrap_i32(v: u32) -> i32 {
     v as i32
 }
 
 /// Computed bytecode offset back to `u32`. Callers keep results in range;
-/// wraparound matches Java-int parity on out-of-range garbage.
+/// out-of-range values truncate modulo 2^32.
 #[must_use]
 pub fn trunc_u32(v: i64) -> u32 {
     v as u32
