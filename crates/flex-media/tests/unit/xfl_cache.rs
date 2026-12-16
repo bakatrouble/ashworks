@@ -98,16 +98,24 @@ fn cache_as_bitmap_false_places_po2_without_flag() {
 #[test]
 fn cache_as_bitmap_unknown_value_and_graphic_loop_attrs_gate() {
     // Unknown cacheAsBitmap spelling gates (never silently
-    // ignored). Authored loopMode/firstFrame on a graphic
-    // symbol instance gates: PlaceObject has no playback-offset
-    // field and the shared per-symbol sprite cannot encode
-    // per-instance loop/play-once/single-frame (recorded gap).
+    // ignored). Authored graphic loop modes gate: PlaceObject
+    // has no playback-offset field and the shared per-symbol
+    // sprite cannot encode per-instance loop/play-once/
+    // single-frame (recorded gap). Note the authored attr is
+    // `loop`/`loopType` (JPEXS schema + Phoenix parser), not
+    // the `loopMode` spelling the original gate checked.
     for (key, value) in [
         ("cacheAsBitmap", "bogus"),
-        ("loopMode", "loop"),
         ("loopMode", "play once"),
         ("loopMode", "single frame"),
+        ("loop", "play once"),
+        ("loop", "single frame"),
+        ("loop", "ping pong"),
+        ("loop", "banana"),
+        ("loopType", "play once"),
         ("firstFrame", "5"),
+        ("firstFrame", "banana"),
+        ("firstFrame", "-1"),
     ] {
         let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
         inst.raw_attrs.insert(key.to_string(), value.to_string());
@@ -116,6 +124,23 @@ fn cache_as_bitmap_unknown_value_and_graphic_loop_attrs_gate() {
         assert!(
             lowerer.symbol_sprite(&symbols[1]).is_none(),
             "{key}={value}"
+        );
+    }
+}
+
+#[test]
+fn graphic_loop_default_values_lower() {
+    // Explicit default spellings carry no playback offset:
+    // loop="loop" (schema default, written routinely) and
+    // firstFrame="0" lower as plain placements.
+    for (key, value) in [("loop", "loop"), ("loopMode", "loop"), ("firstFrame", "0")] {
+        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        inst.raw_attrs.insert(key.to_string(), value.to_string());
+        let symbols = outer_with_instance(inst);
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(
+            lowerer.symbol_sprite(&symbols[1]).is_some(),
+            "{key}={value} must lower"
         );
     }
 }
