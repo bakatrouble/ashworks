@@ -10,3 +10,4 @@ mod cli;
 mod fixtures;
 mod golden;
 mod golden_config;
+mod javahash_tree;

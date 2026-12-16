@@ -15,6 +15,33 @@
 //! `swf::FillStyle::FocalGradient` — despite the Java comment at
 //! `FillStyleBuilder.java:136-138`.
 
+/// SVG `spreadMethod` → SWF spread mode (ordinals match
+/// `flash.swf.types.Gradient` SPREAD_MODE_* constants). Batik carries
+/// the cycle method on the paint (`MultipleGradientPaint.java:49,59-77`)
+/// but Java `FillStyleBuilder` never reads it, so Java always emits
+/// Pad; the authored SVG value is representable and preserved here.
+pub(crate) fn swf_spread(method: usvg::SpreadMethod) -> swf::GradientSpread {
+    match method {
+        usvg::SpreadMethod::Pad => swf::GradientSpread::Pad,
+        usvg::SpreadMethod::Reflect => swf::GradientSpread::Reflect,
+        usvg::SpreadMethod::Repeat => swf::GradientSpread::Repeat,
+    }
+}
+
+/// SVG `color-interpolation` → SWF interpolation mode. usvg maps an
+/// absent attribute to SRGB (`paint_server.rs` convert_color_interpolation),
+/// so only an explicit `linearRGB` differs from the SWF/Rgb default;
+/// Batik carries the color space on the paint but Java
+/// `FillStyleBuilder` never sets `interpolationMode`.
+pub(crate) fn swf_interpolation(
+    interpolation: usvg::ColorInterpolation,
+) -> swf::GradientInterpolation {
+    match interpolation {
+        usvg::ColorInterpolation::SRGB => swf::GradientInterpolation::Rgb,
+        usvg::ColorInterpolation::LinearRGB => swf::GradientInterpolation::LinearRgb,
+    }
+}
+
 /// Convert a usvg transform point (gradient coords → user units).
 fn apply(t: usvg::Transform, x: f32, y: f32) -> (f32, f32) {
     (t.sx * x + t.kx * y + t.tx, t.ky * x + t.sy * y + t.ty)

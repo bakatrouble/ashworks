@@ -943,6 +943,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-decompiler"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "asc-frontend",
+ "flex-swf",
+ "thiserror",
+]
+
+[[package]]
 name = "flex-linker"
 version = "0.1.0"
 dependencies = [

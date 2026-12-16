@@ -3,7 +3,7 @@
     reason = "SWF shape fields: guarded u16 dims, ratios clamped to 0..1, twips canvas-bounded; the casts cannot overflow"
 )]
 use super::emit::{swf_color, swf_gradient};
-use super::gradient::{linear_matrix, radial_geometry};
+use super::gradient::{linear_matrix, radial_geometry, swf_interpolation, swf_spread};
 use usvg::Paint;
 
 /// Map an SVG paint to an SWF fill style with SVG semantics:
@@ -38,11 +38,19 @@ pub(super) fn swf_fill_from_paint(paint: &Paint, opacity: f32) -> Option<swf::Fi
                 g.stops(),
                 opacity,
                 matrix,
+                swf_spread(g.spread_method()),
+                swf_interpolation(g.color_interpolation()),
             )))
         }
         Paint::RadialGradient(g) => {
             let geo = radial_geometry(g);
-            let gradient = swf_gradient(g.stops(), opacity, geo.matrix);
+            let gradient = swf_gradient(
+                g.stops(),
+                opacity,
+                geo.matrix,
+                swf_spread(g.spread_method()),
+                swf_interpolation(g.color_interpolation()),
+            );
             Some(match geo.focal_point {
                 Some(focal) => swf::FillStyle::FocalGradient {
                     gradient,
