@@ -92,10 +92,27 @@ impl super::Emitter<'_> {
     /// Emit a program against the current same-file index (no clear or
     /// re-index; see [`Emitter::index_program`]).
     pub fn emit_indexed(&mut self, prog: &A::Program) -> Result<EmitStats> {
+        // One script per compilation unit: the reference evaluates
+        // every class definition of the program into the single
+        // `$init` in source order (`CodeGenerator.java:3996-4000`
+        // iterates `node.clsdefs`; file-internal definitions outside
+        // any `package` block are part of the same program), so
+        // their `cinit`s run at class creation before any
+        // constructor body. A single-package program therefore
+        // absorbs the outside-`package` statements (items and
+        // imports) into that package's script; statements-only
+        // programs keep their own script. Multi-package programs
+        // keep the historical per-package scripts (the driver
+        // rejects those files before emission).
+        let absorb = prog.packages.len() == 1 && !prog.statements.is_empty();
         for pkg in &prog.packages {
-            self.emit_package(pkg)?;
+            if absorb {
+                emit_package_with_statements(self, pkg, &prog.statements)?;
+            } else {
+                self.emit_package(pkg)?;
+            }
         }
-        if !prog.statements.is_empty() {
+        if !prog.statements.is_empty() && !absorb {
             let stmts = prog.statements.clone();
             let explicit = explicit_imports(&stmts);
             let bare = bare_imports(&stmts);
@@ -228,42 +245,82 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn emit_package(&mut self, pkg: &A::Package) -> Result<()> {
-        let uri = pkg.name.clone().unwrap_or_default();
-        let mut items: Vec<A::Stmt> = Vec::new();
-        let mut explicit = HashMap::new();
-        let mut bare: std::collections::HashSet<String> = std::collections::HashSet::new();
-        let mut wildcards: Vec<String> = Vec::new();
-        let mut last_import_line: Option<u32> = None;
-        for item in &pkg.items {
-            match item {
-                A::PackageItem::Import(import) => {
-                    last_import_line = Some(import.span.line);
-                    if let Some(wpkg) = import.path.strip_suffix(".*") {
-                        if !wildcards.iter().any(|p| p == wpkg) {
-                            wildcards.push(wpkg.to_string());
-                        }
-                    } else if let Some((_, last)) = split_import(&import.path) {
-                        explicit
-                            .entry(last.to_string())
-                            .or_insert_with(|| import.path.clone());
-                    } else {
-                        bare.insert(import.path.clone());
-                    }
-                }
-                A::PackageItem::Stmt(s) => items.push((**s).clone()),
-            }
-        }
-        self.emit_script(
-            &uri,
-            &items,
-            explicit,
-            bare,
-            wildcards,
-            last_import_line,
-            self.source_name.clone(),
-            Some(pkg.span.line),
-        )
+        emit_package_inner(self, pkg, &[])
     }
+}
+
+/// One package's script, optionally absorbing the program's
+/// outside-`package` statements (items appended in source order,
+/// imports merged innermost-first ahead of the package's own —
+/// they textually follow the package block).
+fn emit_package_with_statements(
+    em: &mut super::Emitter<'_>,
+    pkg: &A::Package,
+    stmts: &[A::Stmt],
+) -> Result<()> {
+    emit_package_inner(em, pkg, stmts)
+}
+
+fn emit_package_inner(
+    em: &mut super::Emitter<'_>,
+    pkg: &A::Package,
+    extra_stmts: &[A::Stmt],
+) -> Result<()> {
+    let uri = pkg.name.clone().unwrap_or_default();
+    let mut items: Vec<A::Stmt> = Vec::new();
+    let mut explicit = HashMap::new();
+    let mut bare: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut wildcards: Vec<String> = Vec::new();
+    let mut last_import_line: Option<u32> = None;
+    // Outside-`package` imports textually follow the block: scan
+    // them innermost-first so they win name collisions.
+    for stmt in extra_stmts {
+        let A::Stmt::Import(import) = stmt else {
+            continue;
+        };
+        if let Some(wpkg) = import.path.strip_suffix(".*") {
+            if !wildcards.iter().any(|p| p == wpkg) {
+                wildcards.push(wpkg.to_string());
+            }
+        } else if let Some((_, last)) = split_import(&import.path) {
+            explicit
+                .entry(last.to_string())
+                .or_insert_with(|| import.path.clone());
+        } else {
+            bare.insert(import.path.clone());
+        }
+    }
+    for item in &pkg.items {
+        match item {
+            A::PackageItem::Import(import) => {
+                last_import_line = Some(import.span.line);
+                if let Some(wpkg) = import.path.strip_suffix(".*") {
+                    if !wildcards.iter().any(|p| p == wpkg) {
+                        wildcards.push(wpkg.to_string());
+                    }
+                } else if let Some((_, last)) = split_import(&import.path) {
+                    explicit
+                        .entry(last.to_string())
+                        .or_insert_with(|| import.path.clone());
+                } else {
+                    bare.insert(import.path.clone());
+                }
+            }
+            A::PackageItem::Stmt(s) => items.push((**s).clone()),
+        }
+    }
+    // Outside-`package` items follow the package block in source.
+    items.extend(extra_stmts.iter().cloned());
+    em.emit_script(
+        &uri,
+        &items,
+        explicit,
+        bare,
+        wildcards,
+        last_import_line,
+        em.source_name.clone(),
+        Some(pkg.span.line),
+    )
 }
 
 /// Index one class/interface body's namespace definitions by short
