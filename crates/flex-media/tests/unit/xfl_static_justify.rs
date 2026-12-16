@@ -207,3 +207,36 @@ fn static_text_align_last_start_matches_default() {
         "paragraph-last line left-aligned"
     );
 }
+
+#[test]
+fn static_blank_line_paragraph_indent_and_last() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // Blank-line-delimited paragraphs (landed model):
+    // line 1 is paragraph-first (indent) AND paragraph-
+    // last (unstretched); line 3 after the blank is
+    // paragraph-first again (indent). Box = 800 twips.
+    let mut element = text_element(false, "A B C\n\nD E", "_sans", 40.0, 20.0);
+    let run = &mut element.text.as_mut().unwrap().runs[0];
+    run.alignment = Some("justify".to_string());
+    run.raw_attrs.insert("indent".to_string(), "10".to_string());
+    let symbol = symbol_with_text("StaticParaBlank", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    assert_eq!(text.records.len(), 2, "blank line emits no records");
+    let adv = |c: char| font_glyph_advance(&lowerer, c);
+    assert_eq!(text.records[0].x_offset, Some(swf::Twips::new(200)));
+    let filled0: i32 = text.records[0].glyphs.iter().map(|g| g.advance).sum();
+    assert_eq!(
+        filled0,
+        adv('A') + adv(' ') + adv('B') + adv(' ') + adv('C'),
+        "paragraph-last line stays natural width"
+    );
+    assert_eq!(text.records[1].x_offset, Some(swf::Twips::new(200)));
+    let filled1: i32 = text.records[1].glyphs.iter().map(|g| g.advance).sum();
+    assert_eq!(filled1, adv('D') + adv(' ') + adv('E'));
+}

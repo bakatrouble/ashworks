@@ -50,6 +50,7 @@ pub(crate) mod xfl_scripts;
 pub(crate) mod xfl_sound;
 pub mod xfl_sprite;
 pub(crate) mod xfl_static_layout;
+pub(crate) mod xfl_static_runs;
 pub(crate) mod xfl_static_text;
 pub(crate) mod xfl_stream;
 pub(crate) mod xfl_stream_loop;

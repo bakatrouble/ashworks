@@ -14,14 +14,20 @@
 //! lines take the run indent. Paragraphs are
 //! blank-line-delimited content-line runs.
 
+use crate::xfl_static_runs::{margin_twips, split_segments, validate_run};
 use crate::xfl_static_text::{
     FontEntry, Plan, StaticAlign, StaticFontKey, run_flag, scaled_metrics,
 };
 use std::collections::{BTreeSet, HashMap};
 
 /// One planned line: sequential run segments on one baseline.
+/// Paragraph flags are structural records stamped by
+/// `plan_lines` (blank-line derivation today; explicit
+/// break boundaries later) and consumed as data below.
 pub(crate) struct LinePlan<'a> {
     pub(crate) plans: Vec<Plan<'a>>,
+    pub(crate) para_first: bool,
+    pub(crate) para_last: bool,
 }
 
 /// Run height (twips): `size`*20, else `bitmapSize`, else 240.
@@ -43,66 +49,15 @@ fn run_color(run: &flex_xfl::TextRun) -> swf::Color {
         })
 }
 
-/// One run's alignment (unknown values gate).
-fn validate_run(run: &flex_xfl::TextRun) -> Option<StaticAlign> {
-    // TLF-internal separators (U+2029 is model-synthesized;
-    // FFDec writes \r breaks) and non-start textAlignLast
-    // (TLF-model property) gate here, not by glyph coverage.
-    let attrs = &run.raw_attrs;
-    let tal = attrs.get("textAlignLast").is_some_and(|v| v != "start");
-    let gated = tal || run.characters.contains('\u{2028}') || run.characters.contains('\u{2029}');
-    if gated {
-        return None;
-    }
-    match run.alignment.as_deref() {
-        None | Some("left") => Some(StaticAlign::Left),
-        Some("center") => Some(StaticAlign::Center),
-        Some("right") => Some(StaticAlign::Right),
-        Some("justify") => Some(StaticAlign::Justify),
-        _ => None,
-    }
-}
-
-/// Px margin attr to twips (absent = 0; malformed gates).
-fn margin_twips(run: &flex_xfl::TextRun, name: &str) -> Option<i32> {
-    match run.raw_attrs.get(name) {
-        None => Some(0),
-        Some(raw) => raw
-            .trim()
-            .parse::<f64>()
-            .ok()
-            .map(|v| (v * 20.0).round() as i32),
-    }
-}
-
-/// Split run characters on explicit breaks (`\r\n` as one;
-/// a leading break yields an empty first segment).
-fn split_segments(chars: &[char]) -> Vec<Vec<char>> {
-    let mut segments: Vec<Vec<char>> = vec![Vec::new()];
-    let mut iter = chars.iter().peekable();
-    while let Some(c) = iter.next() {
-        match c {
-            '\r' => {
-                if iter.peek() == Some(&&'\n') {
-                    iter.next();
-                }
-                segments.push(Vec::new());
-            }
-            '\n' => segments.push(Vec::new()),
-            c => {
-                if let Some(last) = segments.last_mut() {
-                    last.push(*c);
-                }
-            }
-        }
-    }
-    segments
-}
-
 /// Validate runs and plan lines: each run splits on explicit
 /// breaks into segments flowing on successive lines.
 pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePlan<'a>>> {
-    let mut lines: Vec<LinePlan<'a>> = vec![LinePlan { plans: Vec::new() }];
+    let blank = || LinePlan {
+        plans: Vec::new(),
+        para_first: false,
+        para_last: false,
+    };
+    let mut lines: Vec<LinePlan<'a>> = vec![blank()];
     let mut any_plan = false;
     for run in &data.runs {
         if run.characters.is_empty() {
@@ -123,7 +78,7 @@ pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePla
         let chars: Vec<char> = run.characters.chars().collect();
         for (i, segment) in split_segments(&chars).iter().enumerate() {
             if i > 0 {
-                lines.push(LinePlan { plans: Vec::new() });
+                lines.push(blank());
             }
             if segment.is_empty() {
                 continue;
@@ -160,6 +115,15 @@ pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePla
                 });
                 any_plan = true;
             }
+        }
+    }
+    if any_plan && let Some(last) = lines.iter().rposition(|line| !line.plans.is_empty()) {
+        for li in 0..lines.len() {
+            let first = li == 0 || lines[li - 1].plans.is_empty();
+            let last_flag =
+                li == last || lines.get(li + 1).is_some_and(|next| next.plans.is_empty());
+            lines[li].para_first = first;
+            lines[li].para_last = last_flag;
         }
     }
     any_plan.then_some(lines)
@@ -323,15 +287,17 @@ pub(crate) fn build_line_records(
     for (li, line) in lines.iter().enumerate().take(last_content + 1) {
         let advance = advances[li];
         if !line.plans.is_empty() {
-            // Paragraphs are blank-line-delimited runs of
-            // content lines: first line takes the indent,
-            // last line of a justified paragraph stays left
-            // (TLF textAlignLast START default).
-            let para_first = li == 0 || lines[li - 1].plans.is_empty();
-            let para_last =
-                li == last_content || lines.get(li + 1).is_some_and(|next| next.plans.is_empty());
-            let (mut line_records, line_offset, line_width) =
-                emit_line(line, fonts, baseline, box_width, para_first, para_last)?;
+            // Structural paragraph flags (plan_lines):
+            // first line takes the indent, last line of
+            // a justified paragraph stays left (START).
+            let (mut line_records, line_offset, line_width) = emit_line(
+                line,
+                fonts,
+                baseline,
+                box_width,
+                line.para_first,
+                line.para_last,
+            )?;
             records.append(&mut line_records);
             x_min = x_min.min(line_offset);
             x_max = x_max.max(line_offset.checked_add(line_width)?);
