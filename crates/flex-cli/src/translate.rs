@@ -30,7 +30,7 @@ pub fn command_argv(command: &Command) -> Vec<String> {
     match command {
         Command::Build(args) => argv_for(
             &args.common,
-            args.output.as_deref(),
+            args.output.output.as_deref(),
             None,
             false,
             &args.targets,
@@ -57,16 +57,16 @@ fn argv_for(
     targets: &[String],
 ) -> Vec<String> {
     let mut argv: Vec<String> = Vec::new();
-    for value in &common.load_config {
+    for value in &common.invocation.load_config {
         argv.push(format!("--load-config={value}"));
     }
-    if let Some(project) = &common.project {
+    if let Some(project) = &common.invocation.project {
         argv.push(format!("--project={project}"));
     }
-    if let Some(flexlib) = &common.flexlib {
+    if let Some(flexlib) = &common.tokens.flexlib {
         argv.push(format!("--flexlib={flexlib}"));
     }
-    if let Some(configname) = &common.configname {
+    if let Some(configname) = &common.tokens.configname {
         argv.push(format!("--configname={configname}"));
     }
     if let Some(output) = output {
@@ -75,28 +75,28 @@ fn argv_for(
     if let Some(dump_config) = dump_config {
         argv.push(format!("--dump-config={dump_config}"));
     }
-    if let Some(version) = &common.target_player {
+    if let Some(version) = &common.target_player.target_player {
         argv.push(format!("--target-player={version}"));
     }
-    push_bool(&mut argv, "debug", common.debug);
-    push_bool(&mut argv, "optimize", common.optimize);
-    push_bool(&mut argv, "strict", common.strict);
-    for value in &common.source_path {
+    push_bool(&mut argv, "debug", common.toggles.debug);
+    push_bool(&mut argv, "optimize", common.toggles.optimize);
+    push_bool(&mut argv, "strict", common.toggles.strict);
+    for value in &common.paths.source_path {
         argv.push(format!("--source-path={value}"));
     }
-    for value in &common.library_path {
+    for value in &common.paths.library_path {
         argv.push(format!("--compiler.library-path={value}"));
     }
-    if let Some(format) = &common.diagnostics_format {
+    if let Some(format) = &common.diagnostics.diagnostics_format {
         argv.push(format!("--diagnostics-format={format}"));
     }
-    if let Some(path) = &common.diagnostics_output {
+    if let Some(path) = &common.remainder.diagnostics_output {
         argv.push(format!("--diagnostics-output={path}"));
     }
     if check {
         argv.push("--check".to_string());
     }
-    for value in &common.target {
+    for value in &common.remainder.target {
         argv.push(format!("--target={value}"));
     }
     if targets.iter().any(|t| t.starts_with('-')) {
