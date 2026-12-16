@@ -7,6 +7,7 @@
 )]
 
 mod corpus;
+mod publish_settings;
 mod text_run;
 mod xfl;
 mod xfl_blend;

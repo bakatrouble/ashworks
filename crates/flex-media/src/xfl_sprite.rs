@@ -7,10 +7,9 @@
 //! XFL symbol-instance lowering (slices B/C/D/J): library symbols
 //! -> `DefineSprite`s (buttons in `xfl_button`, text in `xfl_text`),
 //! static spans -> placement transitions, shape-record dedup across
-//! symbols, and multi-shape frame merges (slice J). Motion-tween
-//! spans interpolate in `xfl_tween`. Gated (`None`): other tweens,
-//! scripted frames, masks, components, unresolved static text,
-//! named/multi-run dynamic text, unknowns.
+//! symbols, and multi-shape frame merges (slice J). Gated (`None`):
+//! other tweens, scripted frames, masks, components, unresolved
+//! static text, named/multi-run dynamic text, unknowns.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
@@ -48,6 +47,8 @@ pub struct Lowerer<'a> {
     pub(crate) sound_sources: HashMap<String, crate::xfl_sound::SoundSource>,
     /// Document frame rate (fps) for stream slicing; 24 default.
     pub(crate) frame_rate: f64,
+    /// Authored publish profile when supplied; see xfl_bitmap.
+    pub(crate) publish_settings: Option<flex_xfl::PublishSettings>,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
@@ -128,9 +129,8 @@ impl<'a> Lowerer<'a> {
             return self.button_char_at(symbol, nesting);
         }
         let timeline = symbol.timeline.as_ref()?;
-        // Script handling decided before lowering: scriptless
-        // proceeds; tweened gates without the generator;
-        // scripted invokes it once and gates on decline.
+        // Script handling decided before lowering (scriptless
+        // proceeds; tweened/scripted gate via the seam below).
         let pending_class = match self.prepare_timeline_class(name, timeline) {
             crate::xfl_scripts::TimelinePrep::Scriptless => None,
             crate::xfl_scripts::TimelinePrep::Ready(class_name, abc) => Some((class_name, abc)),
@@ -173,8 +173,7 @@ impl<'a> Lowerer<'a> {
         let layers: Vec<&Layer> = flat.iter().map(|f| f.layer).collect();
         for layer in &layers {
             for frame in &layer.frames {
-                // Scripts gate unless the generator seam accepted
-                // them; motion spans validate in `xfl_tween`.
+                // Scripts gate unless the seam accepted them.
                 if frame.script.is_some() && !allow_scripts {
                     return None;
                 }

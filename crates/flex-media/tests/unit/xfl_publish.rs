@@ -1,0 +1,141 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    reason = "test fixtures use small authored values"
+)]
+//! Publish-settings lowering tests (FLEX-64 follow-up 14):
+//! the active profile's JPEG `Quality` becomes the default for
+//! bitmaps without a per-item quality; authored settings whose
+//! byte effect has no owner here (`OmitTraceActions`,
+//! `OverrideSounds`, SWF format disabled, invalid Quality)
+//! gate the document loudly. Header-owned settings
+//! (compression/version) are parsed/preserved upstream and do
+//! not gate here (documented in `xfl_bitmap`).
+
+use super::xfl::{frame_with, instance_element, layer_with, timeline_with};
+use flex_xfl::{Matrix2d, MediaItem, MediaKind};
+use std::collections::BTreeMap;
+
+// 2x2 RGBA PNG (same payload as the `xfl_bitmap` suite).
+const PNG_2X2: &[u8] = &[
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 2, 8, 6, 0,
+    0, 0, 114, 182, 13, 36, 0, 0, 0, 19, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 12,
+    129, 52, 8, 52, 0, 0, 73, 73, 9, 120, 40, 160, 219, 119, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
+    96, 130,
+];
+
+fn flash_props(quality: Option<u8>) -> flex_xfl::PublishFlashProps {
+    flex_xfl::PublishFlashProps {
+        quality,
+        ..Default::default()
+    }
+}
+
+fn settings_with(flash: flex_xfl::PublishFlashProps) -> flex_xfl::PublishSettings {
+    flex_xfl::PublishSettings {
+        profiles: vec![flex_xfl::PublishProfile {
+            name: Some("Default".to_string()),
+            current: true,
+            format: None,
+            flash: Some(flash),
+            html: None,
+            raw_attrs: BTreeMap::new(),
+        }],
+    }
+}
+
+fn document_with_bitmap() -> flex_xfl::DomDocument {
+    let mut el = instance_element("unused", Matrix2d::default());
+    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.library_item_ref = None;
+    el.bitmap_item_ref = Some("img.png".to_string());
+    el.name = None;
+    el.color = None;
+    flex_xfl::DomDocument {
+        stage: flex_xfl::Stage::default(),
+        raw_attrs: BTreeMap::new(),
+        folders: vec![],
+        media: vec![MediaItem {
+            kind: MediaKind::Bitmap,
+            name: Some("img.png".to_string()),
+            href: Some("img.png".to_string()),
+            compression_type: Some("jpeg".to_string()),
+            quality: None,
+            raw_attrs: BTreeMap::new(),
+        }],
+        fonts: vec![],
+        symbol_includes: vec![],
+        timelines: vec![timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![el], 0, None)],
+        )])],
+    }
+}
+
+fn lower_with(settings: Option<flex_xfl::PublishSettings>) -> Option<Vec<u8>> {
+    let document = document_with_bitmap();
+    let resolver: flex_media::FileResolver<'static> =
+        Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()));
+    let mut lowerer = flex_media::Lowerer::new_with_resolver(&[], Some(resolver));
+    if let Some(settings) = settings {
+        lowerer = lowerer.with_publish_settings(settings);
+    }
+    let tags = lowerer.document_tags(&document)?;
+    tags.iter().find_map(|t| match t {
+        swf::Tag::DefineBitsJpeg3(bits) => Some(bits.data.to_vec()),
+        _ => None,
+    })
+}
+
+#[test]
+fn publish_quality_is_the_default_jpeg_quality() {
+    let expected65 = flex_media::transcode_jpeg3(PNG_2X2, 65).unwrap().jpeg_data;
+    let expected_default = flex_media::transcode_jpeg3(PNG_2X2, 80).unwrap().jpeg_data;
+    assert_ne!(
+        expected65, expected_default,
+        "fixture distinguishes qualities"
+    );
+    let with_publish = lower_with(Some(settings_with(flash_props(Some(65)))));
+    assert_eq!(with_publish.as_deref(), Some(expected65.as_slice()));
+    let without = lower_with(None);
+    assert_eq!(without.as_deref(), Some(expected_default.as_slice()));
+}
+
+#[test]
+fn unownable_publish_settings_gate_the_document() {
+    let omit_trace = {
+        let mut flash = flash_props(Some(80));
+        flash.omit_trace_actions = true;
+        settings_with(flash)
+    };
+    let override_sounds = {
+        let mut flash = flash_props(Some(80));
+        flash.override_sounds = true;
+        settings_with(flash)
+    };
+    let invalid_quality = {
+        let mut flash = flash_props(None);
+        flash
+            .raw
+            .insert("Quality".to_string(), "banana".to_string());
+        settings_with(flash)
+    };
+    let mut swf_disabled = settings_with(flash_props(Some(80)));
+    swf_disabled.profiles[0].format = Some(flex_xfl::PublishFormatProps {
+        flash_enabled: Some(false),
+        raw: BTreeMap::new(),
+    });
+    for settings in [omit_trace, override_sounds, invalid_quality, swf_disabled] {
+        assert!(lower_with(Some(settings)).is_none());
+    }
+    // Header-owned settings parse/preserve upstream and do not
+    // gate tag lowering here.
+    let header_owned = {
+        let mut flash = flash_props(Some(80));
+        flash.compress_movie = Some(true);
+        flash.compression_type = Some(true);
+        flash.version = Some(8);
+        settings_with(flash)
+    };
+    assert!(lower_with(Some(header_owned)).is_some());
+}
