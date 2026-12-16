@@ -236,10 +236,10 @@ pub fn masked_swf_digest(swf: &[u8]) -> Option<String> {
     Some(crate::sha256::sha256_hex(&buf))
 }
 
-/// Payload of tag `index` in a (possibly zlib-compressed) SWF,
-/// matching the fabricated runner's tag indexing.
+/// All `(code, payload)` pairs of a (possibly zlib-compressed) SWF
+/// in raw stream order.
 #[must_use]
-pub fn swf_tag_payload_at(swf: &[u8], index: usize) -> Option<Vec<u8>> {
+pub fn swf_tag_payloads(swf: &[u8]) -> Option<Vec<(u16, Vec<u8>)>> {
     let body: Vec<u8> = if swf.starts_with(b"FWS") {
         swf.get(8..)?.to_vec()
     } else if swf.starts_with(b"CWS") {
@@ -247,5 +247,15 @@ pub fn swf_tag_payload_at(swf: &[u8], index: usize) -> Option<Vec<u8>> {
     } else {
         return None;
     };
-    tag_payloads(&body)?.into_iter().nth(index).map(|(_, p)| p)
+    tag_payloads(&body)
+}
+
+/// Payload of tag `index` in a (possibly zlib-compressed) SWF,
+/// matching the fabricated runner's tag indexing.
+#[must_use]
+pub fn swf_tag_payload_at(swf: &[u8], index: usize) -> Option<Vec<u8>> {
+    swf_tag_payloads(swf)?
+        .into_iter()
+        .nth(index)
+        .map(|(_, p)| p)
 }

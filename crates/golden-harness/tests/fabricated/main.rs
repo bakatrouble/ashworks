@@ -46,6 +46,7 @@ mod outcome;
 mod phaseout_fallback;
 mod refdiff;
 mod runner;
+mod sprite3_mask;
 mod stage;
 mod tags;
 mod verify;

@@ -1,10 +1,11 @@
-//! DefineSprite half of the `SVG-SHAPE-SCALE` guard (see
-//! [`crate::shape_cmp`] for the shape half and the rationale): sprites
-//! pair by identical id/frames/inner-code sequence, with PlaceObject2
-//! pairs agreeing on flags/depth/character and both matrices
-//! scale-only uniform scales (zero skew, zero translation; magnitudes
-//! free — the reference sprite carries the reciprocal of the host-font
-//! glyph scale, the port carries unit scale).
+//! DefineSprite halves of the size guards: the `SVG-SHAPE-SCALE`
+//! guard (see [`crate::shape_cmp`] for the shape half and the
+//! rationale) pairs PlaceObject2 sprites by identical id/frames/
+//! inner-code sequence with scale-only uniform matrices (magnitudes
+//! free — the reference sprite carries the reciprocal of the
+//! host-font glyph scale, the port carries unit scale). The
+//! `SPRITE-PO3-ENCODING` PlaceObject3 guard lives in
+//! [`crate::sprite3_cmp`].
 
 use crate::shape_cmp::Bits;
 
@@ -153,4 +154,32 @@ pub fn live_define_sprite_guard(payload: &[u8], shape_id: u16) -> bool {
         && sprite.places.len() == 1
         && sprite.places[0].character == shape_id
         && sprite.places[0].depth == 1
+}
+
+/// The `SVG-SHAPE-SCALE` DefineSprite arm: `at` follows a blessed
+/// DefineShape3 and the live sprite there holds exactly one guarded
+/// PlaceObject2 placing that shape (raw-stream indices, as before).
+#[must_use]
+pub fn shape_sprite_size_excused(
+    at: usize,
+    bytes: &[u8],
+    want_tags: &[(String, Option<u64>)],
+) -> bool {
+    let prev_is_shape = at > 0
+        && want_tags
+            .get(at - 1)
+            .is_some_and(|(n, _)| n == "DefineShape3");
+    if !prev_is_shape {
+        return false;
+    }
+    let (Some(shape), Some(sprite)) = (
+        crate::swf::swf_tag_payload_at(bytes, at - 1),
+        crate::swf::swf_tag_payload_at(bytes, at),
+    ) else {
+        return false;
+    };
+    let Some(shape_id) = crate::shape_cmp::live_define_shape3_guard(&shape) else {
+        return false;
+    };
+    live_define_sprite_guard(&sprite, shape_id)
 }

@@ -45,6 +45,7 @@ pub mod reference;
 pub mod sha256;
 pub mod shape_cmp;
 pub mod spec;
+pub mod sprite3_cmp;
 pub mod sprite_cmp;
 pub mod swf;
 pub mod swf_diff;

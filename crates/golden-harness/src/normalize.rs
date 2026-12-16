@@ -96,6 +96,10 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
         "DefineShape3 SVG glyph outlines (Batik/AWT, SVGTranscoder.java) at host-font scale equal fixture-scale iff topology/kinds/fill-line match and coordinates differ by one uniform scale + translation (`shape_cmp`/`sprite_cmp`). Fabricated size compare (no stored shape bytes) excuses only live shapes in that class (single solid fill, no strokes, axis-aligned, >=2 subpaths, one PlaceObject2)",
     ),
     (
+        "SPRITE-PO3-ENCODING",
+        "DefineSprite PlaceObject3 encodings equal modulo matrix/blend spelling: absent scale ≡ explicit identity (65536,65536) (Java `Matrix.setScale` always writes scale, Matrix.java:127; `TagEncoder.encodeMatrix`, TagEncoder.java:552-578) and blend byte 0 ≡ 1 (both Normal, BlendMode.java:26-45). Fabricated size compare (no stored sprite bytes) excuses a live sprite only when every placement is PlaceObject3 with character/matrix/blend flags only, blend byte in {0,1}, fully consumed, and re-encoding its decoded matrix at Java `minBits` widths (SwfEncoder.java:331-341) lands exactly on the stored blessed payload length (`sprite3_cmp::live_define_sprite3_java_len`). Anything else stays byte-exact",
+    ),
+    (
         "SWC-MASKED-BODY",
         "SWC `.swf` entries with a stored masked digest compare by decompressed masked-body hash instead of compressed size (`swf::masked_swf_digest`): ProductInfo date, EnableDebugger2 reserved u16 and `<dc:date>` masked tag-aware, DoABC by canonical hash (pool-order-free, debug paths masked), sorted by hash within a frame segment. Absent digest keeps size equality",
     ),

@@ -1,10 +1,13 @@
 //! Fabricated-comparator structural fallbacks (`ABC-DEBUG-PATH` stale
-//! hashes are in `abc_cmp`; `SVG-SHAPE-SCALE` size excuses live here)
-//! plus their synthetic tests. Fingerprints store no blessed shape or
-//! ABC bytes, so these acceptances are live-structure + stored-size
-//! consistency only; the both-sides sensitivity (record kinds/counts,
-//! fill/line structure, basenames) is pinned by the golden-harness
-//! unit tests for `shape_cmp` and the canonical ABC hash.
+//! hashes are in `abc_cmp`; `SVG-SHAPE-SCALE` and `SPRITE-PO3-ENCODING`
+//! size excuses live here) plus their synthetic tests. Fingerprints
+//! store no blessed shape or ABC bytes, so these acceptances are
+//! live-structure + stored-size consistency only; the both-sides
+//! sensitivity (record kinds/counts, fill/line structure, basenames)
+//! is pinned by the golden-harness unit tests for `shape_cmp` and the
+//! canonical ABC hash. These excuses are comparator-only: the Python
+//! bless twins record reference (Java) tag sizes verbatim and need no
+//! mirror, exactly like `SVG-SHAPE-SCALE`.
 
 #![allow(
     clippy::unwrap_used,
@@ -41,23 +44,10 @@ pub(crate) fn shape_size_excused(
             golden_harness::shape_cmp::live_define_shape3_guard(&payload).is_some()
         }
         "DefineSprite" => {
-            let prev_is_shape = at > 0
-                && want_tags
-                    .get(at - 1)
-                    .is_some_and(|(n, _)| n == "DefineShape3");
-            if !prev_is_shape {
-                return false;
-            }
-            let (Some(shape), Some(sprite)) = (
-                golden_harness::swf::swf_tag_payload_at(bytes, at - 1),
-                golden_harness::swf::swf_tag_payload_at(bytes, at),
-            ) else {
-                return false;
-            };
-            let Some(shape_id) = golden_harness::shape_cmp::live_define_shape3_guard(&shape) else {
-                return false;
-            };
-            golden_harness::sprite_cmp::live_define_sprite_guard(&sprite, shape_id)
+            let po3 = golden_harness::swf::swf_tag_payloads(bytes).is_some_and(|tags| {
+                golden_harness::sprite3_cmp::define_sprite3_sizes_match(&tags, want_tags)
+            });
+            po3 || golden_harness::sprite_cmp::shape_sprite_size_excused(at, bytes, want_tags)
         }
         _ => false,
     }

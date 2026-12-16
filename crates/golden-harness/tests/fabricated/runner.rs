@@ -343,9 +343,10 @@ pub(crate) fn compare_tag_list(
 }
 
 /// Per-tag size comparison (DoABC by hash above when hashes present).
-/// `SVG-SHAPE-SCALE` size mismatches inside the shape-guard structural
-/// class are excused via `mask_fallback::shape_size_excused`; every
-/// other size difference is a hard `size` divergence.
+/// `SVG-SHAPE-SCALE` / `SPRITE-PO3-ENCODING` size mismatches inside
+/// their structural classes are excused via
+/// `mask_fallback::shape_size_excused`; every other size difference
+/// is a hard `size` divergence.
 fn tag_size_divergence(
     case: &CaseInput,
     want_tags: &[(String, Option<u64>)],
