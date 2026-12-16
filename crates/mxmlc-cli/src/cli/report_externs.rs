@@ -25,18 +25,29 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
 
 /// `external-defs`: traversed-but-unlinked ids, split into externs
 /// actually depended on (`ext`) vs unresolvable non-externs (`missing`)
-/// — exactly `DependencyWalker.dump` (`extdefs ∩ unresolved`). A dep
-/// that was referenced but never traversed (an untraversed `di` edge
-/// under `-include-inheritance-dependencies-only`) stays invisible.
+/// — exactly `DependencyWalker.dump` (`extdefs ∩ unresolved`: Java
+/// prints an external only when `unresolved` contains it,
+/// `DependencyWalker.java:329`, and `unresolved` gains a name only
+/// when traversal actually resolves a reference to it, `:269,275`).
+/// A dep that was referenced but never traversed (an untraversed `di`
+/// edge under `-include-inheritance-dependencies-only`) stays
+/// invisible. Closure externs (`extern_first`) surface only when a
+/// linked script actually depends on them the same way: the closure
+/// walk roots wildcard/bare-package import expansions (e.g. a bare
+/// `flash.net` unit reference expands to every playerglobal def in
+/// the package), and those expansion-only externs were never
+/// depended on, so they stay invisible here exactly as in `dump`.
 /// Both lists are sorted (batch 1 of `plan-parity-phaseout.md`: the
 /// reference `HashSet` walk is incidental order, not content). Empty
 /// `missing` on a successful link (failures abort before any report,
 /// like Java's `LinkingFailed`).
 #[allow(
     clippy::too_many_arguments,
-    reason = "report inputs threaded verbatim; grouping churns the single call site"
+    clippy::implicit_hasher,
+    reason = "report inputs threaded verbatim; grouping churns the single call site, \
+              and every caller/test passes the std hasher"
 )]
-pub(crate) fn collect_externals(
+pub fn collect_externals(
     report: &mut flex_linker::LinkReport,
     linked: &HashSet<String>,
     is_extern: &dyn Fn(&str) -> bool,
@@ -65,10 +76,21 @@ pub(crate) fn collect_externals(
             ordered.push(folded);
         }
     };
+    // Ids some linked script actually depends on (the report-side
+    // image of Java's `unresolved`): closure externs outside this set
+    // were only visited via import-expansion roots, never depended on.
+    let depended: HashSet<String> = report
+        .scripts
+        .iter()
+        .flat_map(|script| script.deps.iter().chain(script.pres.iter()))
+        .map(|id| flex_linker::fold_qname(id))
+        .collect();
     let mut first: Vec<&String> = extern_first.iter().collect();
     first.sort();
     for id in first {
-        push(id, &mut ordered, &mut seen);
+        if depended.contains(&flex_linker::fold_qname(id)) {
+            push(id, &mut ordered, &mut seen);
+        }
     }
     for script in &report.scripts {
         for id in script.deps.iter().chain(script.pres.iter()) {
