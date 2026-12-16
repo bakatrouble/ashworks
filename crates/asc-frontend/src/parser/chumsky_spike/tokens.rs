@@ -98,8 +98,9 @@ pub(crate) struct SpikeState {
     pub(crate) recovered_error: bool,
     /// Per-parse token stream for span lookups; kept out of cached parsers.
     pub(crate) ctx: Option<Ctx>,
-    pub(crate) defines: std::collections::HashMap<String, String>, // CONFIG:: values, immutable while parsing
-    pub(crate) config_errors: RollbackStack<SpikeError>,           // undefined CONFIG::name reads
+    pub(crate) defines: crate::parser::define_parse::DefineSet, // evaluated -define values
+    pub(crate) extra_config_ns: Vec<String>, // in-source `config namespace` names
+    pub(crate) config_errors: RollbackStack<SpikeError>, // undefined CONFIG::name reads
 }
 
 #[allow(

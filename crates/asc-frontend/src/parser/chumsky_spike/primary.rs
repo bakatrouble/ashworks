@@ -148,6 +148,10 @@ fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
 
 /// Composite primaries plus the leaf dispatch (mirrors
 /// `parse_primary`): `(…)`, `[…]`, `{…}`, `function…`, `@…`, leaves.
+#[allow(
+    clippy::too_many_lines,
+    reason = "flat primary dispatch table plus the array element loop"
+)]
 fn primary<'a>(
     ctx: &Ctx,
     self_expr: BP<'a, Expr>,
@@ -168,17 +172,61 @@ fn primary<'a>(
                 super::tokens::thru_extra(extra, tok.span),
             )
         });
+    // Element list with elisions and config-attribute prefixes
+    // (`[ns::flag expr]` drops the element past index 0 when the
+    // folded value is falsy — mirrors the hand `parse_array`).
+    let elem_expr = self_expr.clone();
+    let elements = custom::<_, &[Token], Vec<Expr>, SpikeExtra>(move |inp| {
+        let mut items: Vec<Expr> = Vec::new();
+        let mut index = 0_usize;
+        loop {
+            let at_end = super::tokens::peek_map(inp, |t| {
+                matches!(t.kind, TokenKind::RBracket | TokenKind::Eof)
+            })
+            .unwrap_or(true);
+            if at_end {
+                break;
+            }
+            let is_elision = super::tokens::peek_map(inp, |t| matches!(t.kind, TokenKind::Comma))
+                .unwrap_or(false);
+            if is_elision {
+                let ctx2 = super::tokens::state_ctx(inp.state()).clone();
+                let span = super::tokens::thru(
+                    &ctx2,
+                    super::tokens::peek_span(inp),
+                    super::tokens::cursor_index(inp),
+                );
+                super::tokens::take_next(inp);
+                items.push(Expr::new(ExprKind::Null, span));
+                index += 1;
+                continue;
+            }
+            let include = super::config_stmt::take_config_arg_prefix(
+                inp,
+                index,
+                super::config_stmt::starts_array_expr,
+            );
+            let item = inp.parse(elem_expr.clone())?;
+            index += 1;
+            if include {
+                items.push(item);
+            }
+            let comma = super::tokens::peek_map(inp, |t| matches!(t.kind, TokenKind::Comma))
+                .unwrap_or(false);
+            if !comma {
+                break;
+            }
+            super::tokens::take_next(inp);
+        }
+        Ok(items)
+    })
+    .boxed();
     let array = kind_is(&TokenKind::LBracket)
         .then_ignore(empty::<_, SpikeExtra>().try_map_with(|(), extra| {
             extra.state().array_depth += 1;
             Ok(())
         }))
-        .then(
-            element_parser(ctx, self_expr.clone())
-                .separated_by(kind_is(&TokenKind::Comma))
-                .allow_trailing()
-                .collect::<Vec<_>>(),
-        )
+        .then(elements)
         .then_ignore(super::decl::close_delimiter(
             TokenKind::RBracket,
             "rightbracket",

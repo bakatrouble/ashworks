@@ -109,10 +109,10 @@ pub(crate) struct Parser {
     /// used by `kError_Parser_ExpectingAnnotatableDirectiveAfterAttributes`
     /// (`:4370`). Set by the user-namespace path in `parse_qualifier_attrs`.
     pub(crate) user_ns_directive: Option<String>,
-    /// `CONFIG::name` define values (`-define`), name → value text.
-    /// `CONFIG::name { … }` blocks splice only when the value is truthy;
-    /// undefined names are `Access of undefined property {name}.`
-    pub(crate) defines: std::collections::HashMap<String, String>,
+    /// Evaluated `-define` values (see `define_eval`): config
+    /// namespaces splice folded constants; undefined names in a
+    /// config namespace are `Access of undefined property {name}.`
+    pub(crate) defines: define_parse::DefineSet,
     /// Reference `positionOfMark` (`InputBuffer.java:459-470`) after an
     /// unterminated XML literal: `xmltext_state` never marks
     /// (`Scanner.java:1276-1312`), so the reference anchors its later
@@ -133,7 +133,7 @@ impl Parser {
             block_kinds: Vec::new(),
             depth: 0,
             user_ns_directive: None,
-            defines: std::collections::HashMap::new(),
+            defines: define_parse::DefineSet::default(),
             sticky_mark: None,
         }
     }

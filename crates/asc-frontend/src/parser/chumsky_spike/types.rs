@@ -25,11 +25,9 @@ fn is_gt_class(kind: &TokenKind) -> bool {
     )
 }
 
-/// Consume one `>` close from `tok`, pushing any remainder onto the
-/// pending stack (mirrors `Parser::expect_gt_close` splitting:
-/// `>>` → `>` + `>`, `>>>` → `>` + `>>`, `>=` → `>` + `=`,
-/// `>>=` → `>` + `>=`, `>>>=` → `>` + `>>=`; the pending stack is
-/// LIFO like the hand parser’s `inject`/`peek`).
+/// Consume one `>` close from `tok`, pushing any remainder onto
+/// the pending stack (mirrors `Parser::expect_gt_close` splitting
+/// `>>`/`>>>`/`>=`/`>>=`/`>>>=`; LIFO like `inject`/`peek`).
 fn split_gt_close(tok: &Token, pending: &mut super::tokens::RollbackStack<Token>) -> Token {
     let synth = |kind: TokenKind| Token {
         kind,
@@ -135,36 +133,68 @@ pub(crate) fn gt_close<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
     .boxed()
 }
 
-/// One dotted-name segment after the first: `.name` or `.<args>`.
+/// One segment after the first name: `.name`, `.<args>`, `::name`.
 enum Segment {
     Name(String),
     Apply(Vec<TypeExpression>),
+    Qualified(String),
 }
 
 fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segment> {
     let dot_lt = kind_is(&TokenKind::Dot)
         .then_ignore(kind_is(&TokenKind::Lt))
-        .ignore_then(type_args_with(ctx, args_ty))
+        .ignore_then(type_args_with(ctx, args_ty.clone()))
         .map(Segment::Apply);
     let dot_ident = kind_is(&TokenKind::Dot)
         .ignore_then(ident_tok())
         .map(|tok| Segment::Name(ident_text(&tok)));
-    choice_bp![dot_lt.boxed(), dot_ident.boxed(),]
+    let qualified_bracket = kind_is(&TokenKind::ColonColon)
+        .then_ignore(kind_is(&TokenKind::LBracket))
+        .ignore_then(args_ty.clone())
+        .then_ignore(kind_is(&TokenKind::RBracket))
+        .map(|_| Segment::Qualified("[]".to_string()));
+    let qualified_name = kind_is(&TokenKind::ColonColon)
+        .ignore_then(ident_tok())
+        .map(|tok| Segment::Qualified(ident_text(&tok)));
+    let qualified_star = kind_is(&TokenKind::ColonColon)
+        .ignore_then(kind_is(&TokenKind::Star))
+        .map(|_| Segment::Qualified("*".to_string()));
+    choice_bp![
+        dot_lt.boxed(),
+        dot_ident.boxed(),
+        qualified_bracket.boxed(),
+        qualified_name.boxed(),
+        qualified_star.boxed(),
+    ]
 }
 
-fn fold_segments(tok: &Token, segments: Vec<Segment>) -> (String, Vec<TypeExpression>) {
+/// Folds segments into `(base, args, qualified_tail)`; the tail
+/// is the trailing dotted segment after `::` (empty if bare).
+fn fold_segments(
+    tok: &Token,
+    segments: Vec<Segment>,
+) -> (String, Vec<TypeExpression>, Option<String>) {
     let mut base = ident_text(tok);
     let mut args = Vec::new();
+    let mut qualified: Option<String> = None;
     for seg in segments {
         match seg {
             Segment::Name(name) => {
                 base.push('.');
+                if qualified.is_some() {
+                    qualified = Some(name.clone());
+                }
                 base.push_str(&name);
             }
             Segment::Apply(a) => args = a,
+            Segment::Qualified(name) => {
+                base.push_str("::");
+                base.push_str(&name);
+                qualified = Some(String::new());
+            }
         }
     }
-    (base, args)
+    (base, args, qualified)
 }
 
 /// Type arguments after `.<` was consumed, over an existing type
@@ -196,12 +226,8 @@ pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeExpression>> {
 /// `as`/`is`/`instanceof`, where `?` starts a ternary).
 ///
 /// The nullable grammar is knotted with `recursive` because type
-/// arguments recurse (`Vector.<Vector.<int>>`): building it by
-/// calling `type_parser` → `segment_parser` → `type_args` →
-/// `type_parser` eagerly would loop forever at construction time.
-/// The non-nullable variant reuses the nullable knot for its type
-/// arguments (production likewise parses arguments with
-/// `allow_nullable: true`) and differs only in the trailing `?`.
+/// arguments recurse (`Vector.<Vector.<int>>`). The non-nullable
+/// variant reuses the nullable knot for its type arguments.
 pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeExpression> {
     if allow_nullable {
         let parser =
@@ -246,8 +272,19 @@ fn type_body<'a>(
         empty::<_, super::tokens::SpikeExtra>().to(false).boxed()
     };
     let dotted = ident_tok().then(segments).then(question).map_with(
-        |((tok, segs), nullable): ((super::tokens::Tok<'_>, Vec<Segment>), bool), extra| {
-            let (base, args) = fold_segments(&tok, segs);
+        move |((tok, segs), nullable): ((super::tokens::Tok<'_>, Vec<Segment>), bool), extra| {
+            let (base, args, qualified) = fold_segments(&tok, segs);
+            // Qualified types report `kError_UnknownType` at the
+            // last name token in annotation positions; cast
+            // positions (`allow_nullable == false`) stay silent.
+            if allow_nullable && let Some(tail) = qualified {
+                let span = extra.span();
+                let last_idx = span.end.saturating_sub(1 + usize::from(nullable));
+                extra.state().config_errors.push(SpikeError::at(
+                    SimpleSpan::from(last_idx..last_idx),
+                    format!("Type was not found or was not a compile-time constant: {tail}."),
+                ));
+            }
             TypeExpression {
                 base,
                 args,
@@ -263,9 +300,6 @@ fn type_body<'a>(
 /// calls `parse_type_expression` unconditionally there, so a missing
 /// type is its `expecting identifier before …` diagnostic at the
 /// found token, not a silent swallow by a surrounding `or_not`.
-/// Recovery fires only when the found token cannot start a type at
-/// all (deeper failures keep the speculative error); it yields an
-/// empty-base placeholder the caller can continue past.
 pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
     let dummy = peek_if("type", |t| {
         !matches!(

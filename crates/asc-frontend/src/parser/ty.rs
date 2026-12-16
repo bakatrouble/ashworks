@@ -1,7 +1,8 @@
 //! Parser: ty productions.
 
-use super::{PResult, Parser};
+use super::{PResult, ParseError, Parser};
 use crate::ast::{Expr, TypeExpression};
+use crate::diag::AscCode;
 use crate::lexer::{Span, Token, TokenKind};
 
 impl Parser {
@@ -118,6 +119,16 @@ impl Parser {
         }
         let mut base = self.expect_ident()?;
         let mut args = Vec::new();
+        // Qualified type tail (`ns::name[.more]`, `a.b::c`): the
+        // reference resolves the type semantically and reports
+        // `Type was not found or was not a compile-time constant: %s.`
+        // (`kError_UnknownType`, `ErrorConstants.java:263`) at the
+        // last name token — the argument is the trailing dotted
+        // segment after `::`, empty for a bare `ns::name`. Cast
+        // positions (`as`/`is`/`instanceof`, `allow_nullable:
+        // false`) consume the tail silently: the reference folds
+        // the config const there instead (probes, Round 8 follow-up).
+        let mut qualified: Option<(Span, String)> = None;
         loop {
             // `.<T, …>` apply-type: `.` directly followed by `<`.
             if matches!(self.peek_kind(), TokenKind::Dot)
@@ -128,13 +139,50 @@ impl Parser {
                 args = self.parse_type_args()?;
                 break;
             }
+            if matches!(self.peek_kind(), TokenKind::ColonColon) {
+                self.bump();
+                base.push_str("::");
+                if self.eat(&TokenKind::Star) {
+                    base.push('*');
+                    qualified = Some((self.toks[self.pos - 1].span, String::new()));
+                } else if self.eat(&TokenKind::LBracket) {
+                    let _ = self.parse_type_expression(true)?;
+                    let close = self.expect(&TokenKind::RBracket)?;
+                    base.push_str("[]");
+                    qualified = Some((close.span, String::new()));
+                } else {
+                    let at = self.span();
+                    let name = self.expect_ident()?;
+                    base.push_str(&name);
+                    qualified = Some((at, String::new()));
+                }
+                continue;
+            }
             if matches!(self.peek_kind(), TokenKind::Dot) {
                 self.bump();
+                let at = self.span();
+                let name = self.expect_ident()?;
                 base.push('.');
-                base.push_str(&self.expect_ident()?);
+                base.push_str(&name);
+                if qualified.is_some() {
+                    qualified = Some((at, name));
+                }
                 continue;
             }
             break;
+        }
+        if allow_nullable && let Some((at, tail)) = qualified {
+            let error = ParseError {
+                offset: at.offset,
+                line: at.line,
+                column: at.column,
+                message: format!("Type was not found or was not a compile-time constant: {tail}."),
+                code: AscCode::Uncoded,
+            };
+            if !self.recover {
+                return Err(error);
+            }
+            self.errors.push(error);
         }
         let nullable = allow_nullable && self.eat(&TokenKind::Question);
         Ok(TypeExpression {

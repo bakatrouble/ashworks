@@ -110,8 +110,12 @@ pub(crate) fn dispatch_parse_all_with_defines(
 /// Script-body variants: the reference copies MXML `<Script>` bodies into
 /// the generated component class, so top-level members are parsed with
 /// `Class` block context (mirrors handwritten `parse_script_body[_all]`).
-pub(crate) fn dispatch_parse_script_body(src: &str) -> Option<Result<Program, ParseError>> {
-    let (prog, errors) = dispatch_unit(src, true, true, &[])?;
+/// `parser::parse_script_body_with_defines` dispatch target.
+pub(crate) fn dispatch_parse_script_body_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> Option<Result<Program, ParseError>> {
+    let (prog, errors) = dispatch_unit(src, true, true, defines)?;
     Some(if errors.is_empty() {
         match prog {
             Some(prog) => Ok(prog),
@@ -122,10 +126,11 @@ pub(crate) fn dispatch_parse_script_body(src: &str) -> Option<Result<Program, Pa
     })
 }
 
-pub(crate) fn dispatch_parse_all_script_body(
+pub(crate) fn dispatch_parse_all_script_body_with_defines(
     src: &str,
+    defines: &[(String, String)],
 ) -> Option<Result<Program, Vec<ParseError>>> {
-    let (prog, errors) = dispatch_unit(src, false, true, &[])?;
+    let (prog, errors) = dispatch_unit(src, false, true, defines)?;
     Some(if errors.is_empty() {
         match prog {
             Some(prog) => Ok(prog),

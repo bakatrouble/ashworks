@@ -168,12 +168,13 @@ pub fn validate_mxml_embeds(
     source: &Source,
     text: &str,
     symbols: &crate::SymbolTable,
+    defines: &[(String, String)],
 ) -> Result<(), CompileError> {
     if source.file_path.is_none() {
         return Ok(());
     }
     let metas = mxml_scrape::scrape_mxml_embeds(text);
-    let script_metas = script_embed_metas(text);
+    let script_metas = script_embed_metas(text, defines);
     if metas.is_empty() && script_metas.is_empty() {
         return Ok(());
     }
@@ -237,7 +238,7 @@ pub fn validate_mxml_embeds(
 /// `<fx:Script>` bodies, with lines mapped back to MXML lines
 /// (verbatim body search with a forward cursor, the
 /// `gen_scripts::script_segments` rule).
-fn script_embed_metas(text: &str) -> Vec<EmbedMeta> {
+fn script_embed_metas(text: &str, defines: &[(String, String)]) -> Vec<EmbedMeta> {
     let (bodies, _externals) = super::bindings::mxml_script_bodies(text);
     let mut out = Vec::new();
     let mut cursor = 0usize;
@@ -253,7 +254,9 @@ fn script_embed_metas(text: &str) -> Vec<EmbedMeta> {
             }
             None => 1,
         };
-        let Ok(program) = asc_frontend::parser::parse_script_body(body) else {
+        let Ok(program) =
+            asc_frontend::parser::define_parse::parse_script_body_with_defines(body, defines)
+        else {
             continue;
         };
         let scraped = flex_as3::metadata::scrape(body);

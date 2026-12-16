@@ -22,7 +22,11 @@ use super::{normalized_expr, script_declared_names, wrapper_path};
 /// (the catalog-backed external-wildcard fallback that lets
 /// renderer-base members such as `treeListData` resolve in item
 /// renderers), but host member declarations do not.
-pub(super) fn inner_scopes(text: &str, scope_statements: &[Stmt]) -> Vec<Option<Vec<Stmt>>> {
+pub(super) fn inner_scopes(
+    text: &str,
+    scope_statements: &[Stmt],
+    defines: &[(String, String)],
+) -> Vec<Option<Vec<Stmt>>> {
     let regions = inline_component_regions(&blanked_for_bindings(text));
     let host_imports: Vec<Stmt> = scope_statements
         .iter()
@@ -32,7 +36,7 @@ pub(super) fn inner_scopes(text: &str, scope_statements: &[Stmt]) -> Vec<Option<
     regions
         .iter()
         .map(|region| {
-            inline_scope(text, region.start, region.end).map(|mut scope| {
+            inline_scope(text, region.start, region.end, defines).map(|mut scope| {
                 let mut merged = host_imports.clone();
                 merged.append(&mut scope);
                 merged
@@ -45,7 +49,12 @@ pub(super) fn inner_scopes(text: &str, scope_statements: &[Stmt]) -> Vec<Option<
 /// bodies plus its own `id`s. `None` when the inner scope is
 /// unknowable (external inner script, or an inner Script body that
 /// does not parse), so the caller falls back to the host scope.
-pub(super) fn inline_scope(text: &str, start: usize, end: usize) -> Option<Vec<Stmt>> {
+pub(super) fn inline_scope(
+    text: &str,
+    start: usize,
+    end: usize,
+    defines: &[(String, String)],
+) -> Option<Vec<Stmt>> {
     let slice = text.get(start..end)?;
     let (bodies, externals) = script_bodies(slice);
     if !externals.is_empty() {
@@ -53,7 +62,10 @@ pub(super) fn inline_scope(text: &str, start: usize, end: usize) -> Option<Vec<S
     }
     let mut programs = Vec::new();
     for body in &bodies {
-        programs.push(asc_frontend::parser::parse_script_body(body).ok()?);
+        programs.push(
+            asc_frontend::parser::define_parse::parse_script_body_with_defines(body, defines)
+                .ok()?,
+        );
     }
     let declared = script_declared_names(&programs);
     let mut id_decls = String::new();
