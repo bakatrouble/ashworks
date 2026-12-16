@@ -910,11 +910,13 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "clap_complete",
+ "compc-cli",
  "flex-config",
  "flex-config-derive",
  "mxmlc-cli",
  "serde",
  "swf",
+ "toml",
 ]
 
 [[package]]

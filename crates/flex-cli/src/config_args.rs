@@ -36,10 +36,16 @@ pub struct Invocation {
     #[flex(compat = "load-config", value_name = "filename")]
     pub load_config: Vec<String>,
 
-    /// Project file (`flex.toml`); delegated to `mxmlc --project`, so
-    /// project discovery and precedence are the pipeline's own
+    /// Project file (`flex.toml`); consumed by the `flex` project
+    /// layer (`crate::project`): CLI flags beat it, it beats the
+    /// `flex-config.xml` layers
     #[flex(compat = "project", value_name = "filename")]
     pub project: Option<String>,
+
+    /// Disable `flex.toml` auto-discovery (flex layer only; never
+    /// forwarded to the pipeline)
+    #[flex(compat = "no-project")]
+    pub no_project: bool,
 }
 
 /// Path lists (`--source-path`, `--library-path`, and the

@@ -24,6 +24,7 @@ mod gnu_equivalence;
 mod gnu_errors;
 mod help_and_translate;
 mod paths_equivalence;
+mod project_toml;
 mod swc_equivalence;
 
 use std::path::{Path, PathBuf};
