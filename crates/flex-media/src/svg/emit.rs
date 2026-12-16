@@ -165,6 +165,8 @@ pub(crate) fn swf_gradient(
     stops: &[usvg::Stop],
     opacity: f32,
     matrix: swf::Matrix,
+    spread: swf::GradientSpread,
+    interpolation: swf::GradientInterpolation,
 ) -> swf::Gradient {
     let records = stops
         .iter()
@@ -179,8 +181,8 @@ pub(crate) fn swf_gradient(
         .collect();
     swf::Gradient {
         matrix,
-        spread: swf::GradientSpread::Pad,
-        interpolation: swf::GradientInterpolation::Rgb,
+        spread,
+        interpolation,
         records,
     }
 }
