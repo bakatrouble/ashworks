@@ -363,6 +363,15 @@ fn visit_var_stmt(
                 access: crate::conflict::decl_access(&var.attrs),
             });
         }
-        crate::walk::visit_binding(src, pkg, imports, var.is_const, binding, class, surface);
+        crate::fielddefault::visit_binding(
+            src,
+            pkg,
+            imports,
+            var.is_const,
+            binding,
+            class,
+            surface,
+            true,
+        );
     }
 }
