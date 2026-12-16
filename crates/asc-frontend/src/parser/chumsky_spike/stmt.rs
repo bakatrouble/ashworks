@@ -194,10 +194,11 @@ pub(crate) fn recoverable<'a>(ctx: &Ctx, inner: BP<'a, Stmt>) -> BP<'a, Stmt> {
         .boxed()
 }
 
-/// `CONFIG::name { … }` conditional block. With no `-define` values in
-/// the spike grammar, every name is undefined, so the body is consumed and
-/// the reference's `Access of undefined property {name}.` diagnostic is
-/// emitted at the name (mirrors master's `parse_config_block_stmt`).
+/// `CONFIG::name { … }` conditional block (mirrors the hand parser's
+/// `parse_config_block_stmt`): the body is always parsed; a truthy
+/// define (trimmed value != `"false"`) splices it as a block, a falsy
+/// define drops it, and an undefined name emits the reference's
+/// `Access of undefined property {name}.` at the name.
 fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     let cfg = token_if(
         "identifier",
@@ -206,18 +207,23 @@ fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     cfg.then_ignore(kind_is(&TokenKind::ColonColon))
         .then(ident_tok())
         .then(block_body(ctx, stmt_b))
-        .validate(|(_, _body), extra, emit| {
-            let name_idx = extra.span().start.saturating_add(2);
-            let ctx = super::tokens::state_ctx(extra.state());
-            let name = match &tok_at(ctx, name_idx).kind {
+        .validate(|((_, name_tok), (body, _close)), extra, emit| {
+            let name = match &name_tok.kind {
                 TokenKind::Ident(s) => s.clone(),
                 _ => "?".to_string(),
             };
-            emit.emit(SpikeError::at(
-                SimpleSpan::from(name_idx..name_idx),
-                format!("Access of undefined property {name}."),
-            ));
-            Stmt::Empty
+            match extra.state().defines.get(&name) {
+                Some(value) if value.trim() != "false" => Stmt::Block(body),
+                Some(_) => Stmt::Empty,
+                None => {
+                    let name_idx = extra.span().start.saturating_add(2);
+                    emit.emit(SpikeError::at(
+                        SimpleSpan::from(name_idx..name_idx),
+                        format!("Access of undefined property {name}."),
+                    ));
+                    Stmt::Empty
+                }
+            }
         })
         .boxed()
 }
@@ -347,8 +353,13 @@ pub(crate) fn stmt_body<'a>(
                 let idx = cursor_index(inp);
                 let cur = tok_at(&ctx, idx);
                 let next = tok_at(&ctx, idx + 1);
+                // `CONFIG::name { … }` is a conditional block only when
+                // a `{` follows the name (mirrors the hand parser's
+                // rewind); otherwise it is an expression statement.
                 if matches!(&cur.kind, TokenKind::Ident(n) if n == "CONFIG")
                     && matches!(next.kind, TokenKind::ColonColon)
+                    && matches!(tok_at(&ctx, idx + 2).kind, TokenKind::Ident(_))
+                    && matches!(tok_at(&ctx, idx + 3).kind, TokenKind::LBrace)
                 {
                     inp.parse(config_s.clone())
                 } else if matches!(cur.kind, TokenKind::Ident(_))
