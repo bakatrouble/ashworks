@@ -114,13 +114,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
 /// Resolve `source` against `base_dir` (archives → archive file).
 /// Default-context face of [`resolve_transcoder_source`].
 pub(crate) fn resolve_source(base_dir: &Path, source: &str) -> Option<PathBuf> {
-    let resolved_paths = std::collections::HashMap::new();
-    let ctx = EmbedResolveContext {
-        base_dir,
-        path_root: None,
-        source_path_dirs: &[],
-        resolved_paths: &resolved_paths,
-    };
+    let ctx = EmbedResolveContext::new(base_dir);
     resolve_transcoder_source(&ctx, Some(source), None).ok()
 }
 
@@ -281,7 +275,10 @@ fn atembed_resolve_source(ctx: &EmbedResolveContext<'_>, source_path: &str) -> O
         if !ctx.source_path_dirs.is_empty() {
             bases.push(Base::SourceDirs(ctx.source_path_dirs.to_vec()));
         }
-    } else if !ctx.base_dir.as_os_str().is_empty() {
+    } else if ctx.base_dir.as_os_str().is_empty() {
+        // Empty base (bare source name) is CWD; see `base_dir_of`.
+        bases.push(Base::FileLike(PathBuf::from(".")));
+    } else {
         bases.push(Base::FileLike(ctx.base_dir.to_path_buf()));
     }
     bases.push(Base::AbsoluteOnly);

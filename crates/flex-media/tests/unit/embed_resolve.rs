@@ -177,6 +177,56 @@ fn leading_slash_searches_path_root_then_source_dirs() {
     );
 }
 
+/// Lexical path of `target` relative to `from_dir` (both absolute).
+fn relative_source(from_dir: &Path, target: &Path) -> String {
+    let from: Vec<_> = from_dir.components().collect();
+    let to: Vec<_> = target.components().collect();
+    let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
+    let mut rel = PathBuf::new();
+    for _ in common..from.len() {
+        rel.push("..");
+    }
+    for comp in &to[common..] {
+        rel.push(comp.as_os_str());
+    }
+    rel.to_string_lossy().into_owned()
+}
+
+/// A bare source name has an empty parent (`EmbedMain.as` → `""`, as
+/// `mxmlc-cli`'s `unit_embeds` passes), so an empty base must resolve
+/// a relative source against the current directory instead of
+/// skipping the owner resolver. The source names the temp PNG by a
+/// path relative to the test CWD, so the test needs no CWD mutation.
+#[test]
+fn empty_base_resolves_relative_source_against_cwd() {
+    let dir = Dir::new();
+    let png = dir.write("img.png", PNG_1X1);
+    let cwd = std::env::current_dir().expect("cwd");
+    let png = if png.is_absolute() {
+        png
+    } else {
+        cwd.join(&png)
+    };
+    let source = relative_source(&cwd, &png);
+    let meta = png_meta(vec![("source".to_string(), source)]);
+    let diags = check_embed(Path::new(""), &meta, &|_| false);
+    assert!(
+        messages(diags).is_empty(),
+        "empty base resolves the relative source against CWD"
+    );
+    let missing = png_meta(vec![(
+        "source".to_string(),
+        "flex-media-embed-resolve-missing.png".to_string(),
+    )]);
+    let diags = check_embed(Path::new(""), &missing, &|_| false);
+    assert!(
+        diags
+            .iter()
+            .any(|d| d.message.contains("unable to resolve")),
+        "missing relative source stays unresolved with an empty base"
+    );
+}
+
 /// `Source.getPathRoot()`: the first source-path entry containing
 /// the file wins; `None` when no entry contains it.
 #[test]
