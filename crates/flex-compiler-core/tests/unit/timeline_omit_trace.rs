@@ -135,6 +135,25 @@ fn authored_omit_slot_named_trace_preserves_on_document() {
 }
 
 #[test]
+fn authored_omit_include_blocks_stripping() {
+    // `#include` nodes reach timeline generation unexpanded
+    // (the raw parser keeps `Stmt::Include`; only the ASC
+    // adapter splices includes), so an included file could
+    // bind `trace` in the authored source: nothing strips.
+    let bytes = emit("include \"foo.as\";\ntrace(\"zqxInclude\");", &authored());
+    assert!(pool_has(&bytes, "zqxInclude"), "include keeps trace");
+    assert!(pool_has(&bytes, "trace"), "trace call intact");
+    let bytes = emit(
+        "function f():void {\ninclude \"foo.as\";\ntrace(\"zqxIncFn\");\n}\nf();",
+        &authored(),
+    );
+    assert!(
+        pool_has(&bytes, "zqxIncFn"),
+        "include in function keeps trace"
+    );
+}
+
+#[test]
 fn unauthored_omit_behavior_unchanged_and_debug_wins() {
     // Unauthored (today's path): name-based emitter omission
     // strips even a shadowed trace, exactly as before.

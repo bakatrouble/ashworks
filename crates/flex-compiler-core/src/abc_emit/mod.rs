@@ -108,7 +108,7 @@ pub struct EmitOptions {
     pub embed_css_asset: bool,
     /// `compiler.omit-trace-statements` (`CompilerConfiguration.java:
     /// 1444-1457`, default true): combined with `debug` at emission
-    /// (`SymbolTable.java:230`: `omitTrace = !debug && omitTraceStatements`).
+    /// (`ContextStatics.java:48` field `omitTrace`).
     pub omit_trace_statements: bool,
     /// XFL publish `OmitTraceActions=1` authored (timeline
     /// generation only): strip bare statement `trace(...)`

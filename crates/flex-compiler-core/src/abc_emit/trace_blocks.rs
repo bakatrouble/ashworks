@@ -77,7 +77,12 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
         A::Stmt::Function(function) => function_blocks(function),
         // Any nested type definition: bare names inside its
         // members may resolve to its own or inherited traits.
-        A::Stmt::Class(_) | A::Stmt::Interface(_) => true,
+        // `include` likewise: its nodes reach timeline
+        // generation unexpanded (the raw parser keeps
+        // `Stmt::Include`; only the ASC adapter splice-
+        // expands upstream, never on this path), and an
+        // included file could bind `trace` in the source.
+        A::Stmt::Class(_) | A::Stmt::Interface(_) | A::Stmt::Include(_) => true,
         A::Stmt::If {
             cond,
             then_branch,
@@ -145,7 +150,6 @@ fn stmt_blocks(stmt: &A::Stmt) -> bool {
         A::Stmt::Empty
         | A::Stmt::Break { .. }
         | A::Stmt::Continue { .. }
-        | A::Stmt::Include(_)
         | A::Stmt::UseNamespace { .. }
         | A::Stmt::UsePragma(_)
         | A::Stmt::Error(_) => false,

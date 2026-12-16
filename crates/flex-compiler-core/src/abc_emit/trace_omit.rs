@@ -152,7 +152,9 @@ fn strip_stmt(stmt: &mut A::Stmt, in_with: bool) {
                 strip_expr(e, in_with);
             }
         }
-        // Script-defined types keep everything inside them.
+        // Script-defined types keep everything inside them;
+        // includes block stripping in the scan (see
+        // `trace_blocks`), so they never owe a rewrite here.
         A::Stmt::Class(_)
         | A::Stmt::Interface(_)
         | A::Stmt::Empty
