@@ -107,7 +107,8 @@ pub fn run_reference(
     let _ = std::fs::remove_file(&swf);
     let player_global = std::env::var("PLAYERGLOBAL_HOME")
         .unwrap_or_else(|_| format!("{flex_home}/frameworks/libs/player"));
-    let output = Command::new("unshare")
+    let mut command = Command::new("unshare");
+    command
         .args(["-Urm", "sh", "-c", NS_SCRIPT, "golden-ref"])
         .arg(&real)
         .arg(&virt)
@@ -116,7 +117,16 @@ pub fn run_reference(
             "-link-report={}",
             virt.join("link-report.xml").display()
         ))
-        .arg(format!("-output={}", virt.join("output.swf").display()))
+        .arg(format!("-output={}", virt.join("output.swf").display()));
+    // `sourcepath:<entry>` flags: extra source-path roots for
+    // leading-slash embed resolution (`EmbedUtil.java:60-72`).
+    for entry in case.source_path_entries() {
+        command.arg(format!(
+            "-source-path+={}",
+            virt.join(entry).display()
+        ));
+    }
+    let output = command
         .arg(base)
         .stdin(Stdio::null())
         .env("PLAYERGLOBAL_HOME", player_global)

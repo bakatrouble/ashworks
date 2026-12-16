@@ -157,14 +157,23 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
         }
     };
     let target = dir.join(&staged_rel);
+    let mut pargs = vec![
+        format!("-link-report={}", dir.join("link-report.xml").display()),
+        format!("-output={}", dir.join("output.swf").display()),
+    ];
+    if let Some(case) = &corpus_case {
+        for entry in case.source_path_entries() {
+            pargs.push(format!(
+                "-source-path+={}",
+                dir.join(entry).display()
+            ));
+        }
+    }
+    pargs.push(target.display().to_string());
     let out = Command::new(exe())
         .current_dir(&dir)
         .env("FLEX_HOME", flex_home)
-        .args([
-            format!("-link-report={}", dir.join("link-report.xml").display()),
-            format!("-output={}", dir.join("output.swf").display()),
-            target.display().to_string(),
-        ])
+        .args(pargs)
         .output()
         .expect("run mxmlc-cli");
     if !out.status.success() {
