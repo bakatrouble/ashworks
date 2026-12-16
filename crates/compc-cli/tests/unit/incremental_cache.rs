@@ -71,8 +71,23 @@ struct Outcome {
     stderr: String,
 }
 
+fn write_helper_trace(dir: &Path) {
+    std::fs::create_dir_all(dir.join("src/com/dir")).expect("src/com/dir");
+    std::fs::create_dir_all(dir.join("flexlib/libs")).expect("flexlib/libs");
+    std::fs::write(
+        dir.join("src/com/dir/Helper.as"),
+        "package com.dir { public class Helper { \
+         public function greet():String { trace(\"traced-marker\"); return \"hi\"; } } }\n",
+    )
+    .expect("write Helper.as");
+}
+
 /// Build the library in directory mode through the public runner.
 fn build(dir: &Path, out_name: &str, cache: Option<&Path>) -> Outcome {
+    build_with(dir, out_name, cache, &[])
+}
+
+fn build_with(dir: &Path, out_name: &str, cache: Option<&Path>, extra: &[&str]) -> Outcome {
     let out = dir.join(out_name);
     let mut args: Vec<String> = vec![
         format!("-output={}", out.display()),
@@ -84,6 +99,7 @@ fn build(dir: &Path, out_name: &str, cache: Option<&Path>) -> Outcome {
     if let Some(cache) = cache {
         args.push(format!("--incremental-cache-dir={}", cache.display()));
     }
+    args.extend(extra.iter().map(|s| (*s).to_string()));
     let mut stdout = String::new();
     let mut stderr = String::new();
     let code = compc_cli::run(&args, &mut stdout, &mut stderr);
@@ -197,5 +213,52 @@ fn body_edit_invalidates_through_the_cache() {
     assert!(
         entry_files(&cache).len() > seeded.len(),
         "edited unit persisted under a new key"
+    );
+}
+
+#[test]
+fn omit_trace_flip_invalidates_through_the_cache() {
+    // FLEX-4 inc4: `AscAdapter.omit_trace_statements` changes
+    // `generate` output, so the compc options fingerprint must
+    // carry it (mxmlc's already does). Cold-cache with traces
+    // kept, then flip to the default (stripped): the warm run
+    // must miss and equal a clean stripped compile.
+    let dir = scratch("omit-trace");
+    let cache = dir.join("cache");
+    write_helper_trace(&dir);
+    // Debug off in both runs: trace stripping is gated on
+    // `omit && !debug` (`adapters/asc/generate.rs`), and compc's
+    // debug default is on — this isolates the omit flip alone.
+    let keep = ["-debug=false", "-omit-trace-statements=false"];
+    let strip = ["-debug=false", "-omit-trace-statements=true"];
+
+    let clean_keep = build_with(&dir, "clean-keep", None, &keep);
+    let clean_strip = build_with(&dir, "clean-strip", None, &strip);
+    assert_ne!(
+        clean_keep.payloads, clean_strip.payloads,
+        "sensitivity: omit-trace changes the ABC"
+    );
+
+    let cold = build_with(&dir, "cold-keep", Some(&cache), &keep);
+    assert_eq!(
+        cold.payloads, clean_keep.payloads,
+        "cold-cached == clean (keep)"
+    );
+
+    let cached = build_with(&dir, "warm-strip", Some(&cache), &strip);
+    assert_eq!(
+        cached.payloads, clean_strip.payloads,
+        "omit-trace flip: cached == clean (strip)"
+    );
+    assert_eq!(
+        cached.catalog, clean_strip.catalog,
+        "omit-trace flip: catalogs match"
+    );
+
+    // And the reverse direction re-warms to the kept-trace entries.
+    let back = build_with(&dir, "warm-keep", Some(&cache), &keep);
+    assert_eq!(
+        back.payloads, clean_keep.payloads,
+        "flip back: cached == clean (keep)"
     );
 }

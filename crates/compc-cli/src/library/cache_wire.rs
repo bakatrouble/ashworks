@@ -16,11 +16,12 @@ use crate::config::Config;
 /// hook stays inert and the pipeline is byte-identical to before.
 pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig {
     let incremental_options = format!(
-        "debug={};optimize={};strict={};flexlib={};target_player={};\
+        "debug={};optimize={};strict={};omit_trace={};flexlib={};target_player={};\
          source_path={:?};keep_as3_metadata={:?};locales={:?};library_path={:?}",
         config.debug,
         config.optimize,
         config.strict,
+        config.omit_trace_statements,
         config.flexlib,
         config.target_player,
         args.source_path,
