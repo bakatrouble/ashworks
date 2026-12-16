@@ -28,6 +28,68 @@ pub(crate) struct Gathered {
     pub(crate) targets: HashMap<String, (bool, Vec<String>, Vec<String>)>,
 }
 
+/// Whether an element carries a state filter naming a declared
+/// state (`includeIn`/`excludeFrom` values are whitespace-split
+/// state lists, `AbstractBuilder.processStateAttributes`).
+pub(crate) fn has_declared_state_filter(attributes: &[Attribute], declared: &[String]) -> bool {
+    ["includeIn", "excludeFrom"].iter().any(|name| {
+        attributes.iter().any(|a| {
+            a.name == *name
+                && a.value
+                    .split_whitespace()
+                    .any(|s| declared.iter().any(|d| d == s))
+        })
+    })
+}
+
+/// `DeclaredAndProceduralWithinRepeater` context for one element
+/// (`ValueInitializer.java:612-618,1040-1046`): pushes the error
+/// when a declared-state-filtered element sits at repeater
+/// `level` > 0 (its model is declaration-ensured for the
+/// procedural state factory, `StatesModel.java:222-238`), and
+/// returns the level for its children (+1 when the element
+/// itself is a repeater, `Model.getRepeaterParents`,
+/// `rep/Model.java:289-305`).
+pub(crate) fn repeater_context(
+    attributes: &[Attribute],
+    declared: &[String],
+    level: usize,
+    line: u32,
+    info: Option<&(String, flex_mxml::r#gen::ComponentInfo)>,
+    out: &mut Vec<ValidationError>,
+) -> usize {
+    if level > 0 && has_declared_state_filter(attributes, declared) {
+        out.push(ValidationError {
+            line,
+            message: "Unable to generate initialization code within Repeater, due to id or data binding on a component that is not a visual child.".to_string(),
+        });
+    }
+    match info {
+        Some((class, info))
+            if flex_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater") =>
+        {
+            level + 1
+        }
+        _ => level,
+    }
+}
+
+/// `processStateNode` gathering for one `<State>` element:
+/// declared name plus `stateGroups=` membership (only source of
+/// groups; `basedOn` never groups).
+pub(crate) fn gather_state_node(attributes: &[Attribute], gathered: &mut Gathered) {
+    if let Some(name) = attr_value(attributes, "name") {
+        gathered.declared.push(name.to_string());
+        for group in parse_string_list(attr_value(attributes, "stateGroups")) {
+            gathered
+                .groups
+                .entry(group)
+                .or_default()
+                .push(name.to_string());
+        }
+    }
+}
+
 pub(crate) fn attr_value<'a>(attributes: &'a [Attribute], name: &str) -> Option<&'a str> {
     attributes
         .iter()
@@ -194,5 +256,28 @@ pub(crate) fn check_reparents(gathered: &Gathered, out: &mut Vec<ValidationError
                 return;
             }
         }
+    }
+}
+
+/// `RepeatersRequireHaloContainerParent`
+/// (`ComponentBuilder.java:569-572,1063-1065`): a repeater
+/// visual child needs `isContainer(parent)`
+/// (`StandardDefs.java:762-767`: `IContainer` or a repeater
+/// itself).
+pub(crate) fn check_repeater_halo_parent(
+    line: u32,
+    parent: Option<&(String, flex_mxml::r#gen::ComponentInfo)>,
+    info_pair: Option<&(String, flex_mxml::r#gen::ComponentInfo)>,
+    out: &mut Vec<ValidationError>,
+) {
+    if let (Some((pclass, pinfo)), Some((class, info))) = (parent, info_pair)
+        && flex_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater")
+        && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.IContainer")
+        && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.Repeater")
+    {
+        out.push(ValidationError {
+            line,
+            message: "Repeaters require a Halo container based parent.".to_string(),
+        });
     }
 }

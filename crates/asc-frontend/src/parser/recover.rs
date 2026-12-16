@@ -8,9 +8,14 @@ use crate::lexer::{Span, Token, TokenKind};
 /// Maximum live parser recursion (`parse_expr` nesting, blocks, prefix
 /// unary chains, type nesting). Debug-build probes overflow an 8 MiB
 /// main stack at ~150 nested parens / ~300 blocks, and a 2 MiB test
-/// thread well before 64 guarded levels; 32 keeps a wide margin on both
-/// while leaving ordinary generated code (≤ ~20) untouched.
-pub(crate) const MAX_PARSE_DEPTH: u32 = 32;
+/// thread between 37 and 40 guarded paren levels (measured: 36 safe,
+/// 40 aborts). Generated halo descriptor literals nest several
+/// `parse_expr` levels per `UIComponentDescriptor`
+/// (`new …({…, propertiesFactory: function():Object { return {…,
+/// [new …]}; }})`), so six-deep descriptor trees (nested repeaters
+/// under halo containers) need the headroom above the old 32 cap;
+/// 36 is the largest debug-test-thread-safe value measured.
+pub(crate) const MAX_PARSE_DEPTH: u32 = 36;
 /// Maximum steps in one iterative chain (postfix `.a.b…`, binary
 /// `a+b+…`): bounds left-deep AST spines so dropping or walking the tree
 /// cannot overflow either.

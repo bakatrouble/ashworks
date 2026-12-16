@@ -98,6 +98,74 @@ fn repeater_under_spark_group_is_rejected() {
 }
 
 #[test]
+fn repeater_as_document_root_compiles() {
+    // A `Repeater` root is itself a container
+    // (`StandardDefs.isContainer`, `StandardDefs.java:762-766`):
+    // its visual children are descriptor content, not nested
+    // declarations requiring `<fx:Declarations>`
+    // (`DocumentBuilder.java:666-711` root-placement check).
+    if std::env::var("FLEX_HOME").unwrap_or_default().is_empty() {
+        eprintln!("SKIP repeater_parent: no FLEX_HOME");
+        return;
+    }
+    let source = "<mx:Repeater xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:mx=\"library://ns.adobe.com/flex/mx\" count=\"3\">\
+         <mx:Label text=\"hi\"/></mx:Repeater>";
+    let code = compile_with_views(source).expect("root repeater must compile");
+    assert!(
+        code.contains("childDescriptors"),
+        "root repeater children ride descriptors:\n{code}"
+    );
+}
+
+#[test]
+fn state_filtered_child_inside_repeater_is_rejected() {
+    // `DeclaredAndProceduralWithinRepeater`
+    // (`ValueInitializer.java:1040-1046`): a state-filtered model
+    // is declaration-ensured for its procedural state factory
+    // (`StatesModel.java:222-238`), and generating that body at
+    // repeater level > 0 logs the error at the element's line.
+    if std::env::var("FLEX_HOME").unwrap_or_default().is_empty() {
+        eprintln!("SKIP repeater_parent: no FLEX_HOME");
+        return;
+    }
+    let source = format!(
+        "{SPARK_HEAD}<fx:Script><![CDATA[[Bindable] public var items:Array = [\"a\"];]]></fx:Script>\
+         <s:states><s:State name=\"normal\"/><s:State name=\"hover\"/></s:states>\
+         <mx:VBox><mx:Repeater id=\"rep\" dataProvider=\"{{items}}\">\
+         <s:Label includeIn=\"hover\" text=\"{{rep.currentItem}}\"/>\
+         </mx:Repeater></mx:VBox></s:Application>"
+    );
+    let (errors, body) = compile_with_views(&source).unwrap_err();
+    assert_eq!(errors, 1, "{body}");
+    assert!(
+        body.contains(
+            "Unable to generate initialization code within Repeater, due to id or data binding on a component that is not a visual child."
+        ),
+        "{body}"
+    );
+}
+
+#[test]
+fn state_filter_on_repeater_itself_compiles() {
+    // The filter sits on the repeater (level 0 for its own model),
+    // so no procedural body is generated inside a repeater.
+    if std::env::var("FLEX_HOME").unwrap_or_default().is_empty() {
+        eprintln!("SKIP repeater_parent: no FLEX_HOME");
+        return;
+    }
+    let source = format!(
+        "{SPARK_HEAD}<fx:Script><![CDATA[[Bindable] public var items:Array = [\"a\"];]]></fx:Script>\
+         <s:states><s:State name=\"normal\"/><s:State name=\"hover\"/></s:states>\
+         <mx:VBox><mx:Repeater id=\"rep\" includeIn=\"hover\" dataProvider=\"{{items}}\">\
+         <s:Label text=\"{{rep.currentItem}}\"/>\
+         </mx:Repeater></mx:VBox></s:Application>"
+    );
+    let code = compile_with_views(&source).expect("includeIn on the repeater itself compiles");
+    assert!(code.contains("childDescriptors"), "{code}");
+}
+
+#[test]
 fn repeater_under_halo_container_compiles() {
     if std::env::var("FLEX_HOME").unwrap_or_default().is_empty() {
         eprintln!("SKIP repeater_parent: no FLEX_HOME");

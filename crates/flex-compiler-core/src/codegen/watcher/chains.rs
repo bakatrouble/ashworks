@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use super::segments::{
-    ae_expr, classpw_node_line, fr_node_line, seg_base, seg_events, seg_explicit_id,
-    seg_is_classpw, seg_is_fr, seg_is_repitem, seg_is_static, seg_is_suppressed, seg_root_class,
-    seg_static,
+    ae_expr, classpw_node_line, fr_node_line, repcomp_node_line, seg_base, seg_events,
+    seg_explicit_id, seg_is_classpw, seg_is_fr, seg_is_repcomp, seg_is_repitem, seg_is_static,
+    seg_is_suppressed, seg_root_class, seg_static,
 };
 
 /// One emitted root tree: binding id, root segment, and nodes as
@@ -192,7 +192,11 @@ fn emit_explicit_node(
         .collect::<Vec<_>>()
         .join(", ");
     let id = node.id;
-    if seg_is_repitem(&node.seg) {
+    if seg_is_repcomp(&node.seg) {
+        if let Some(line) = repcomp_node_line(id, &node.seg, &listeners) {
+            out.push_str(&line);
+        }
+    } else if seg_is_repitem(&node.seg) {
         // `writeRepeaterItemWatcher` (`WatcherSetupUtil.vm:150-152`).
         let _ = writeln!(
             out,
@@ -328,6 +332,12 @@ fn emit_legacy_watch_node(
     main_class: &str,
 ) {
     if seg_is_suppressed(seg) {
+        return;
+    }
+    if seg_is_repcomp(seg) {
+        if let Some(line) = repcomp_node_line(id, seg, &format!("bindings[{bid}]")) {
+            out.push_str(&line);
+        }
         return;
     }
     if seg_is_repitem(seg) {

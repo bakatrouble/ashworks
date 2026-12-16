@@ -149,6 +149,9 @@ impl Codegen<'_> {
                 }
             }
         }
+        if repeater_child {
+            self.ensure_repeater_parent_declaration(class, &short, n, top, id.is_some(), line)?;
+        }
         let id = member;
         if let Some(id) = &id {
             lines.push(format!("{indent},"));

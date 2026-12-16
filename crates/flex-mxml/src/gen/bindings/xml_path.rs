@@ -284,10 +284,12 @@ impl Codegen<'_> {
                         }
                         for ident in bare_index_idents(expr) {
                             let rid = sim.root(&ident);
-                            extras.push((
-                                bid,
-                                vec![format!("{}:{rid}", self.root_seg_encode(&ident))],
-                            ));
+                            let seg = super::repeater::repcomp_root_seg(
+                                sim,
+                                &ident,
+                                self.root_seg_encode(&ident),
+                            );
+                            extras.push((bid, vec![format!("{seg}:{rid}")]));
                         }
                     }
                 }

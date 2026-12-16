@@ -119,6 +119,16 @@ impl Codegen<'_> {
                 self.ensure_auto_bindable(name);
             }
         }
+        if repeater_child {
+            self.ensure_repeater_parent_declaration(
+                &class,
+                &short,
+                n,
+                false,
+                explicit_id.is_some(),
+                tag.line,
+            )?;
+        }
         // A repeater value parents its subtree (`InterfaceCompiler.
         // analyze` repeaterNum, `InterfaceCompiler.java:1097-1112`):
         // pushed before the body build, popped after it. The member

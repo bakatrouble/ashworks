@@ -45,7 +45,11 @@ pub fn no_default_root_errors(
     if is_2006 || !root_info.ancestors.contains("Object") {
         return Vec::new();
     }
-    let is_container = is_assignable_to(root_class, Some(root_info), "mx.core.IContainer");
+    // `StandardDefs.isContainer` (`StandardDefs.java:762-766`):
+    // `IContainer`-assignable or a `Repeater` — a repeater root's
+    // visual children are content, not nested declarations.
+    let is_container = is_assignable_to(root_class, Some(root_info), "mx.core.IContainer")
+        || super::super::repeater::is_repeater_class(root_class, Some(root_info));
     let flat: Vec<&Node> = super::super::flatten(children)
         .into_iter()
         .map(|fc| fc.node)

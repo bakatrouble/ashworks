@@ -85,6 +85,31 @@ fn huge_string_literal_rejected() {
     assert!(err.message.contains("too long"), "got {}", err.message);
 }
 
+/// One generated halo descriptor level:
+/// `new X({type: X, propertiesFactory: function():Object { return {
+/// childDescriptors: [<inner>] }; }})`.
+fn descriptor_level(depth: usize) -> String {
+    if depth == 0 {
+        return "new X({type: X})".to_string();
+    }
+    format!(
+        "new X({{type: X, propertiesFactory: function():Object {{ return \
+         {{childDescriptors: [{}]}}; }}}})",
+        descriptor_level(depth - 1)
+    )
+}
+
+#[test]
+fn deep_descriptor_literal_parses() {
+    // Six nested `UIComponentDescriptor` literals (the generated
+    // shape of repeaters nested under halo containers): each
+    // level costs several `parse_expr` depth units (call arg,
+    // factory function body, array element), so this needs a
+    // materially higher live-recursion cap than plain nesting.
+    let src = unit(&format!("var d = {};", descriptor_level(5)));
+    assert!(parse(&src).is_ok(), "descriptor literal must parse");
+}
+
 #[test]
 fn moderate_nesting_still_parses() {
     // Below every cap (16 parens, 100 postfix steps, 100 binary terms,

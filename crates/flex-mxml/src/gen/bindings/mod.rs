@@ -26,6 +26,7 @@ mod repeater;
 mod script_vars;
 mod seg_info;
 mod sim;
+mod sim_member_call;
 mod source_fn;
 mod style_dest;
 mod watchers;

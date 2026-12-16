@@ -51,7 +51,13 @@ impl Codegen<'_> {
                         Some(p) => sim.child(p, name),
                     };
                     if let Some(pos) = positions[ci] {
-                        annotated[pos] = format!("{}:{id}", annotated[pos]);
+                        let seg = super::repeater::sim_root_seg(
+                            sim,
+                            name,
+                            parent.is_none(),
+                            annotated[pos].clone(),
+                        );
+                        annotated[pos] = format!("{seg}:{id}");
                     }
                     parent = Some(id);
                 }
@@ -63,7 +69,14 @@ impl Codegen<'_> {
                                 .map_or_else(String::new, |s| {
                                     s.split('@').next().unwrap_or(s).to_string()
                                 });
-                            sim.root(&key)
+                            let id = sim.root(&key);
+                            super::repeater::sim_static_pos(
+                                sim,
+                                &key,
+                                &mut annotated,
+                                positions[ci],
+                            );
+                            id
                         }
                         Some(p) => sim.child(p, name),
                     };
@@ -79,7 +92,11 @@ impl Codegen<'_> {
                     }
                     for ident in bare_identifiers(expr) {
                         let rid = sim.root(&ident);
-                        let seg = self.root_seg_encode(&ident);
+                        let seg = super::repeater::repcomp_root_seg(
+                            sim,
+                            &ident,
+                            self.root_seg_encode(&ident),
+                        );
                         out.push((bid, vec![format!("{seg}:{rid}")]));
                     }
                     if is_bare_literal(expr) {
@@ -145,7 +162,9 @@ impl Codegen<'_> {
                         None => sim.root(name),
                         Some(p) => sim.child(p, name),
                     };
-                    annotated.push(format!("{}:{id}", encode_seg(name, info, effs[i])));
+                    let seg = encode_seg(name, info, effs[i]);
+                    let seg = super::repeater::sim_root_seg(sim, name, parent.is_none(), seg);
+                    annotated.push(format!("{seg}:{id}"));
                     parent = Some(id);
                 }
                 Ev::ClassPw(class, name, info) => {
@@ -153,11 +172,17 @@ impl Codegen<'_> {
                         None => sim.root(&format!("{class}.{name}")),
                         Some(p) => sim.child(p, name),
                     };
-                    let seg = if info.suppressed && !effs[i] {
+                    let mut seg = if info.suppressed && !effs[i] {
                         suppressed_key_segment(&format!("{class}.{name}"))
                     } else {
                         classpw_segment(class, name, &info.events)
                     };
+                    if parent.is_none()
+                        && seg.starts_with('%')
+                        && sim.root_is_repcomp(&format!("{class}.{name}"))
+                    {
+                        seg = super::repeater::repcomp_from_classpw(&seg);
+                    }
                     annotated.push(format!("{seg}:{id}"));
                     parent = Some(id);
                 }
@@ -166,7 +191,11 @@ impl Codegen<'_> {
                     annotated.push(format!("[{expr}]:{ae_id}"));
                     for ident in bare_identifiers(expr) {
                         let rid = sim.root(&ident);
-                        let seg = self.root_seg_encode(&ident);
+                        let seg = super::repeater::repcomp_root_seg(
+                            sim,
+                            &ident,
+                            self.root_seg_encode(&ident),
+                        );
                         deps.push((bid, vec![format!("{seg}:{rid}")]));
                     }
                     if is_bare_literal(expr) {
@@ -229,7 +258,11 @@ pub(super) fn sim_suffix_evs(
                 out[chain_idx].1.push(format!("[{expr}]:{ae_id}"));
                 for ident in bare_identifiers(expr) {
                     let rid = sim.root(&ident);
-                    let seg = codegen.root_seg_encode(&ident);
+                    let seg = super::repeater::repcomp_root_seg(
+                        sim,
+                        &ident,
+                        codegen.root_seg_encode(&ident),
+                    );
                     deps.push((bid, vec![format!("{seg}:{rid}")]));
                 }
                 if is_bare_literal(expr) {

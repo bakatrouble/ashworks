@@ -166,7 +166,8 @@ impl Codegen<'_> {
             PredSide::Expr(text) => {
                 if let Some(name) = pred_qname(&text) {
                     let rid = sim.root(&name);
-                    let seg = self.root_seg_encode(&name);
+                    let seg =
+                        super::repeater::repcomp_root_seg(sim, &name, self.root_seg_encode(&name));
                     extras.push((bid, vec![format!("{seg}:{rid}")]));
                 } else if let Some((elems, method, args)) =
                     super::member_call::parse_member_call(&text)
@@ -209,7 +210,7 @@ impl Codegen<'_> {
         let arg = arg.trim();
         if let Some(name) = pred_qname(arg) {
             let rid = sim.root(&name);
-            let seg = self.root_seg_encode(&name);
+            let seg = super::repeater::repcomp_root_seg(sim, &name, self.root_seg_encode(&name));
             extras.push((bid, vec![format!("{seg}:{rid}")]));
             return Some(());
         }

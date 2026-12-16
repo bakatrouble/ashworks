@@ -9,19 +9,39 @@
 //! identifiers become roots (the argument list resets the
 //! watcher list). Segments annotate as `name@ev:id` / `[expr]:id`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::super::Codegen;
-use super::member_call::{BaseCreation, parse_member_call};
+use super::member_call::parse_member_call;
 use super::watchers::{is_builtin_call_path, parse_call, split_top_level_plus};
 
 pub(super) struct Sim {
     next: usize,
     roots: HashMap<String, usize>,
     children: HashMap<(usize, String), usize>,
+    /// Repeater parents of the binding currently being walked
+    /// (Java's `currentBindingExpression` destination context) and
+    /// its count: plain roots created at level > 1 become
+    /// `RepeaterComponentWatcher`s (`watchRootProperty`,
+    /// `DataBindingFirstPassEvaluator.java:1549-1555`), recorded in
+    /// `repcomp_roots` at creation time.
+    pub(super) cur_dest_parents: Vec<String>,
+    cur_dest_level: usize,
+    repcomp_roots: HashSet<String>,
 }
 
 impl Sim {
+    pub(super) fn new() -> Self {
+        Sim {
+            next: 0,
+            roots: HashMap::new(),
+            children: HashMap::new(),
+            cur_dest_parents: Vec::new(),
+            cur_dest_level: 0,
+            repcomp_roots: HashSet::new(),
+        }
+    }
+
     pub(super) fn fresh(&mut self) -> usize {
         let id = self.next;
         self.next += 1;
@@ -34,8 +54,24 @@ impl Sim {
         } else {
             let id = self.fresh();
             self.roots.insert(name.to_string(), id);
+            // `watchRootProperty` (`:1549-1555`): any root created
+            // for a binding whose destination sits in more than one
+            // repeater is a `RepeaterComponentWatcher` — plain
+            // properties, static leaves, and class-rooted creations
+            // alike (the kind is fixed here, at creation; encode
+            // sites for XML roots never transform, matching
+            // `watchExpressionStringAsXML`'s direct construction).
+            if self.cur_dest_level > 1 {
+                self.repcomp_roots.insert(name.to_string());
+            }
             id
         }
+    }
+
+    /// Whether the named root was created as a
+    /// `RepeaterComponentWatcher` (see [`Sim::root`]).
+    pub(super) fn root_is_repcomp(&self, name: &str) -> bool {
+        self.repcomp_roots.contains(name)
     }
 
     pub(super) fn child(&mut self, parent: usize, name: &str) -> usize {
@@ -56,20 +92,27 @@ impl Codegen<'_> {
     /// (caller keeps sequential legacy numbering) for shapes the
     /// simulation does not cover.
     pub(super) fn simulate_ids(&self) -> Option<Vec<(usize, Vec<String>)>> {
-        let mut sim = Sim {
-            next: 0,
-            roots: HashMap::new(),
-            children: HashMap::new(),
-        };
+        let mut sim = Sim::new();
         let mut out: Vec<(usize, Vec<String>)> = Vec::new();
         let mut bid = 0usize;
         let mut attr_reverses: Vec<usize> = Vec::new();
         for (i, b) in self.bindings.iter().enumerate() {
+            // The forward binding's destination context drives both
+            // repeater-source detection and root-kind creation for
+            // the whole source walk (Java's
+            // `currentBindingExpression`).
+            let parents = self.dest_rep_parents(&b.dest);
+            sim.cur_dest_level = parents.len();
+            sim.cur_dest_parents = parents;
             let fwd = bid;
             self.sim_source(&mut sim, &mut out, fwd, &b.source)?;
             bid += 1;
             match b.two_way {
                 super::super::TwoWayDest::FxRootOnly => {
+                    // Model-less reverse (`DocumentBuilder.java:
+                    // 362-367`): plain root, no repeater context.
+                    sim.cur_dest_level = 0;
+                    sim.cur_dest_parents = Vec::new();
                     let root = b.dest.split('.').next().unwrap_or("");
                     let id = sim.root(root);
                     let ev = self.root_ev(root);
@@ -81,6 +124,10 @@ impl Codegen<'_> {
             }
         }
         for i in attr_reverses {
+            // Attribute two-way counterparts are model-less
+            // (`MxmlDocument.java:897-902`): plain chains only.
+            sim.cur_dest_level = 0;
+            sim.cur_dest_parents = Vec::new();
             self.sim_source(&mut sim, &mut out, bid, &self.bindings[i].dest)?;
             bid += 1;
         }
@@ -100,7 +147,10 @@ impl Codegen<'_> {
         if super::watchers_extra::is_literal_source(source) {
             return Some(());
         }
-        if self.repeater_source(source).is_some() {
+        if self
+            .repeater_source(source, &sim.cur_dest_parents.clone())
+            .is_some()
+        {
             return self.sim_repeater(sim, out, bid, source);
         }
         if self.is_xml_source(source) {
@@ -161,92 +211,6 @@ impl Codegen<'_> {
         Some(())
     }
 
-    /// Member-call creation walk: base-path watchers in order,
-    /// then the `FunctionReturnWatcher` consumes one id (written
-    /// as a segment for style/`[Bindable]` methods), then argument
-    /// dependencies as roots. Encoded segments come from
-    /// `BaseWalk::encode` (effective-written rule).
-    pub(super) fn sim_member_call(
-        &self,
-        sim: &mut Sim,
-        out: &mut Vec<(usize, Vec<String>)>,
-        bid: usize,
-        elems: &[super::member_call::BaseElem],
-        method: &str,
-        args: &[String],
-    ) -> Option<()> {
-        let walk = self.member_base_walk(elems)?;
-        let fr_seg = self.member_fr_segment(&walk, elems, method, args);
-        let (mut annotated, positions) = walk.encode(fr_seg.as_deref());
-        let mut deps: Vec<(usize, Vec<String>)> = Vec::new();
-        let mut parent: Option<usize> = None;
-        for (ci, creation) in walk.creations.iter().enumerate() {
-            match creation {
-                BaseCreation::Seg { name, .. } => {
-                    let id = match parent {
-                        None => sim.root(name),
-                        Some(p) => sim.child(p, name),
-                    };
-                    if let Some(pos) = positions[ci] {
-                        annotated[pos] = format!("{}:{id}", annotated[pos]);
-                    }
-                    parent = Some(id);
-                }
-                BaseCreation::Static { name, .. } => {
-                    // Root watcher keyed `Class.property` (see
-                    // `sim_plain`'s static special case): dedupe by
-                    // the encoded segment base.
-                    let id = match parent {
-                        None => {
-                            let key = positions[ci]
-                                .and_then(|p| annotated.get(p))
-                                .map_or_else(String::new, |s| {
-                                    s.split('@').next().unwrap_or(s).to_string()
-                                });
-                            sim.root(&key)
-                        }
-                        Some(p) => sim.child(p, name),
-                    };
-                    if let Some(pos) = positions[ci] {
-                        annotated[pos] = format!("{}:{id}", annotated[pos]);
-                    }
-                    parent = Some(id);
-                }
-                BaseCreation::Ae { expr } => {
-                    let ae_id = sim.fresh();
-                    if let Some(pos) = positions[ci] {
-                        annotated[pos] = format!("{}:{ae_id}", annotated[pos]);
-                    }
-                    for ident in bare_identifiers(expr) {
-                        let rid = sim.root(&ident);
-                        let seg = self.root_seg_encode(&ident);
-                        deps.push((bid, vec![format!("{seg}:{rid}")]));
-                    }
-                    if is_bare_literal(expr) {
-                        sim.fresh();
-                    }
-                    parent = Some(ae_id);
-                }
-            }
-        }
-        if fr_seg.is_some() {
-            let id = sim.fresh();
-            if let Some(last) = annotated.last_mut() {
-                *last = format!("{last}:{id}");
-            }
-        } else {
-            sim.fresh();
-        }
-        if !annotated.is_empty() {
-            out.push((bid, annotated));
-        }
-        out.extend(deps);
-        for arg in args {
-            self.sim_source(sim, out, bid, arg)?;
-        }
-        Some(())
-    }
-
     /// Creation-order walk of one plain (already eligible) path:
     /// root and child creations with name deduplication, one XML
     /// segment then hidden tail creations, and the trailing
@@ -265,7 +229,8 @@ impl Codegen<'_> {
             // Java's `className.property` root key), no children.
             let key = encoded[0].split('@').next().unwrap_or(&encoded[0]);
             let id = sim.root(key);
-            out.push((bid, vec![format!("{}:{id}", encoded[0])]));
+            let seg = super::repeater::sim_static_repcomp(sim, key, &encoded[0]);
+            out.push((bid, vec![format!("{seg}:{id}")]));
             return Some(());
         }
         let (path, index) = split_index(source)?;
@@ -273,7 +238,16 @@ impl Codegen<'_> {
         let root_name = full[0];
         let xml_root = self.is_xml_root(root_name);
         let mut parent = sim.root(root_name);
-        let mut annotated = vec![format!("{}:{parent}", encoded[0])];
+        // XML roots are `XMLWatcher`s built directly
+        // (`watchExpressionStringAsXML:1453`), never
+        // `RepeaterComponentWatcher`s; plain roots follow
+        // `watchRootProperty` (`:1549-1555`).
+        let root_seg = if xml_root {
+            encoded[0].clone()
+        } else {
+            super::repeater::repcomp_root_seg(sim, root_name, encoded[0].clone())
+        };
+        let mut annotated = vec![format!("{root_seg}:{parent}")];
         let mut emitted = 1usize;
         for seg in &full[1..] {
             if xml_root && emitted == 1 {
@@ -309,7 +283,11 @@ impl Codegen<'_> {
                 annotated.push(format!("{}:{ae_id}", encoded[pos]));
                 for ident in bare_identifiers(expr) {
                     let rid = sim.root(&ident);
-                    let seg = self.root_seg_encode(&ident);
+                    let seg = super::repeater::repcomp_root_seg(
+                        sim,
+                        &ident,
+                        self.root_seg_encode(&ident),
+                    );
                     deps.push((bid, vec![format!("{seg}:{rid}")]));
                 }
                 if is_bare_literal(expr) {

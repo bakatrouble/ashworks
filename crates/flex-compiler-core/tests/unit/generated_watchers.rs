@@ -109,6 +109,76 @@ fn watcher_repitem_null_events_and_doc_static_emit() {
     );
 }
 
+/// Repeater-component roots (`~repComp~…`, destination repeater
+/// level > 1 via `watchRootProperty`,
+/// `DataBindingFirstPassEvaluator.java:1549-1555`) construct as
+/// `RepeaterComponentWatcher` with the template's unconditional
+/// `propertyGetter` (`WatcherSetupUtil.vm:145-148`) and a plain
+/// `updateParent(target)` bottom; their `dataProvider` /
+/// `RepeaterItemWatcher` children keep the repeater-item shapes.
+#[test]
+fn watcher_repcomp_root_emits() {
+    let watcher = emit_watcher_setup_util(&WatcherData {
+        class_name: "_MainWatcherSetupUtil".into(),
+        main_class: "Main".into(),
+        chains: Some(vec![(
+            2,
+            vec![
+                "~repComp~inner@propertyChange:5".to_string(),
+                "dataProvider@-:6".to_string(),
+                "~repItem~:7".to_string(),
+            ],
+        )]),
+    });
+    assert!(parses(&watcher), "{watcher}");
+    assert!(
+        watcher.contains(
+            "watchers[5] = new mx.binding.RepeaterComponentWatcher(\"inner\", {propertyChange: true}, [bindings[2]], propertyGetter);"
+        ),
+        "repcomp construction:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("watchers[5].updateParent(target);"),
+        "repcomp bottom:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("watchers[5].addChild(watchers[6]);")
+            && watcher.contains("watchers[7] = new mx.binding.RepeaterItemWatcher(watchers[6]);"),
+        "repcomp children:\n{watcher}"
+    );
+}
+
+/// A static leaf created at destination level > 1 is also a
+/// `RepeaterComponentWatcher` (`watchRootProperty` creates the
+/// watcher before `findEvents` marks it static,
+/// `DataBindingFirstPassEvaluator.java:1549-1555,166-173`; the
+/// template dispatch checks the RCW class first,
+/// `WatcherSetupUtil.vm:159-164`): construction keeps the
+/// unconditional `propertyGetter`, and the class bottom still
+/// reparents to the static's class (`:93-99`).
+#[test]
+fn watcher_repcomp_static_root_emits() {
+    let watcher = emit_watcher_setup_util(&WatcherData {
+        class_name: "_MainWatcherSetupUtil".into(),
+        main_class: "Main".into(),
+        chains: Some(vec![(
+            2,
+            vec!["~repComp~version@-~flash\u{1}system\u{1}Capabilities:5".to_string()],
+        )]),
+    });
+    assert!(parses(&watcher), "{watcher}");
+    assert!(
+        watcher.contains(
+            "watchers[5] = new mx.binding.RepeaterComponentWatcher(\"version\", null, [bindings[2]], propertyGetter);"
+        ),
+        "static repcomp construction:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("watchers[5].updateParent(flash.system.Capabilities);"),
+        "static repcomp class bottom:\n{watcher}"
+    );
+}
+
 /// Classed FR roots (`StringUtil.trim(…)` trailing) and
 /// class-rooted property watchers (`String(a + b).length`): both
 /// carry a class name, so constructions pass `null` for the

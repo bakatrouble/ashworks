@@ -110,6 +110,24 @@ impl Codegen<'_> {
         if ty == "Object" || ty == "*" {
             return Some(SegInfo::written(Vec::new(), Some(ty.to_string())));
         }
+        // `Array` receivers are strongly typed (`findEvents`
+        // `:1018-1043`): `length` is a getter-only bypass writing
+        // null events (`:980-984`); every other segment (missing
+        // property, or a method with no bindable events, `:1002-1010`)
+        // suppresses. Repeater-child members read as `Array` here
+        // because the generated document class declares them so
+        // (`InitializedPropertyDeclaration.java:57`).
+        if ty == "Array" {
+            if seg == "length" {
+                return Some(SegInfo::written(Vec::new(), Some("int".to_string())));
+            }
+            return Some(SegInfo {
+                events: Vec::new(),
+                ty: None,
+                suppressed: true,
+                operation: false,
+            });
+        }
         // `mx.utils.ObjectProxy` receivers (the `fx:Model` graph
         // type) keep the class-level `propertyChange` events for
         // every segment (`:877-904`).
@@ -173,9 +191,18 @@ impl Codegen<'_> {
     /// the watcher slice (unknown root).
     pub(super) fn root_seg_info(&self, name: &str) -> Option<SegInfo> {
         if let Some(member) = self.members.get(name) {
+            // The document-class trait type is what the evaluator
+            // resolves against: repeater-child members declare as
+            // `Array` (`InitializedPropertyDeclaration.java:57`), so
+            // deeper segments resolve on `Array`, not the model class.
+            let ty = if member.repeater_array {
+                "Array".to_string()
+            } else {
+                member.ty.clone()
+            };
             return Some(SegInfo::written(
                 vec![("propertyChange".to_string(), true)],
-                Some(member.ty.clone()),
+                Some(ty),
             ));
         }
         if let Some(decl) = self.script_var_decl(name)

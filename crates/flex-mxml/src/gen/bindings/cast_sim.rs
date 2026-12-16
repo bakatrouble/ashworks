@@ -119,7 +119,11 @@ impl Codegen<'_> {
                 sim.fresh();
                 for ident in bare_identifiers(expr) {
                     let rid = sim.root(&ident);
-                    let seg = self.root_seg_encode(&ident);
+                    let seg = super::repeater::repcomp_root_seg(
+                        sim,
+                        &ident,
+                        self.root_seg_encode(&ident),
+                    );
                     out.push((bid, vec![format!("{seg}:{rid}")]));
                 }
                 if is_bare_literal(expr) {

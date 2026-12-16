@@ -68,7 +68,46 @@ pub(super) fn seg_is_suppressed(base: &str) -> bool {
 /// Whether the segment is a written FunctionReturnWatcher
 /// (`~{fn}~{events}~{style}~{eval}`).
 pub(super) fn seg_is_fr(base: &str) -> bool {
-    base.starts_with('~') && !seg_is_suppressed(base) && !seg_is_repitem(base)
+    base.starts_with('~')
+        && !seg_is_suppressed(base)
+        && !seg_is_repitem(base)
+        && !seg_is_repcomp(base)
+}
+
+/// Whether the segment is a `RepeaterComponentWatcher` root
+/// (`~repComp~{name}@{events}`; `watchRootProperty` destination
+/// repeater level > 1, `DataBindingFirstPassEvaluator.java:1549-1555`).
+pub(super) fn seg_is_repcomp(base: &str) -> bool {
+    base.starts_with("~repComp~")
+}
+
+/// Decoded repeater-component segment: `(property name, events
+/// object, class name)` for the template's
+/// `writeRepeaterComponentWatcher` macro
+/// (`WatcherSetupUtil.vm:145-148`). The optional trailing
+/// `~{class}` field (dots escaped as U+0001) carries the
+/// `watchRootProperty` class name for static/class-rooted
+/// creations (`:1558-1561`); its bottom is the class
+/// `updateParent` (`WatcherSetupUtil.vm:93-99`).
+pub(super) fn seg_repcomp(base: &str) -> Option<(String, String, Option<String>)> {
+    let rest = base.strip_prefix("~repComp~")?;
+    let (name_events, class) = match rest.rsplit_once('~') {
+        Some((left, class)) if !class.is_empty() && !left.contains('~') => {
+            (left, Some(seg_unescape(class)))
+        }
+        _ => (rest, None),
+    };
+    let (name, events) = seg_events(name_events);
+    Some((name, events, class))
+}
+
+/// `writeRepeaterComponentWatcher` construction line
+/// (`WatcherSetupUtil.vm:145-148`): always `propertyGetter`.
+pub(super) fn repcomp_node_line(id: usize, seg: &str, listeners: &str) -> Option<String> {
+    let (name, events, _class) = seg_repcomp(seg)?;
+    Some(format!(
+        "        watchers[{id}] = new mx.binding.RepeaterComponentWatcher(\"{name}\", {events}, [{listeners}], propertyGetter);\n"
+    ))
 }
 
 /// Whether the segment is a `RepeaterItemWatcher` (`~repItem~`,
@@ -143,6 +182,9 @@ pub(super) fn seg_root_class(base: &str) -> Option<String> {
     }
     if seg_is_fr(base) {
         return seg_fr(base).and_then(|(_, _, _, _, class)| class);
+    }
+    if seg_is_repcomp(base) {
+        return seg_repcomp(base).and_then(|(_, _, class)| class);
     }
     None
 }

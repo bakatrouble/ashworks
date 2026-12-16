@@ -229,6 +229,13 @@ pub(crate) struct Codegen<'a> {
     /// (`BindingExpression.isRepeatable`,
     /// `BindingExpression.java:761-763`).
     pub(crate) member_rep_parents: BTreeMap<String, Vec<String>>,
+    /// Repeater parents of the binding currently being walked for
+    /// watcher chains (the legacy, non-simulated walk): Java's
+    /// evaluator holds `currentBindingExpression` for the whole
+    /// source walk (`DataBindingFirstPassEvaluator.java:1245-1296`
+    /// consults its destination), so the legacy walk stashes the
+    /// same context here. The simulated walk carries it on `Sim`.
+    pub(crate) watch_dest_parents: std::cell::RefCell<Vec<String>>,
 }
 
 impl<'a> Codegen<'a> {
@@ -284,6 +291,7 @@ impl<'a> Codegen<'a> {
             class_refs: Vec::new(),
             repeater_stack: Vec::new(),
             member_rep_parents: BTreeMap::new(),
+            watch_dest_parents: std::cell::RefCell::new(Vec::new()),
         }
     }
     /// Next `TagN` number for a short type name (`Array`, `Button`, …).

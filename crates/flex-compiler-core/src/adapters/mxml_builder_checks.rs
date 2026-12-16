@@ -10,7 +10,7 @@ use flex_mxml::dom::{Attribute, Document, Node, Tag};
 use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
 
 use super::mxml_model::{children_of, class_info};
-use super::states_checks::{Gathered, attr_value};
+use super::states_checks::Gathered;
 use crate::resolve::{AbcCache, AbcMemberTables};
 
 /// All builder errors in walk order, plus warnings (`(line, message)`).
@@ -84,8 +84,7 @@ pub fn builder_errors(
             lang_prefix,
             declared_states,
         },
-        None,
-        false,
+        WalkParent::default(),
         &mut out,
         &mut warnings,
         &mut gathered,
@@ -116,11 +115,21 @@ impl WalkCtx<'_> {
     }
 }
 
+/// Visual-parent context threaded down the walk: the parent
+/// component view (non-property elements only), whether the
+/// parent is an `fx:Object` literal, and the enclosing repeater
+/// count (`Model.getRepeaterParents`, `rep/Model.java:289-305`).
+#[derive(Clone, Copy, Default)]
+struct WalkParent<'a> {
+    pair: Option<&'a (String, ComponentInfo)>,
+    is_object: bool,
+    repeater_level: usize,
+}
+
 fn walk(
     node: &Node,
     ctx: &WalkCtx<'_>,
-    parent: Option<&(String, ComponentInfo)>,
-    parent_is_object: bool,
+    parent: WalkParent<'_>,
     out: &mut Vec<ValidationError>,
     warnings: &mut Vec<(u32, String)>,
     gathered: &mut Gathered,
@@ -130,6 +139,7 @@ fn walk(
     // (`processVisualChild`, `ComponentBuilder.java:558-575`);
     // declarations/state subtrees reset it.
     let mut child_parent: Option<(String, ComponentInfo)> = None;
+    let mut child_repeater_level = parent.repeater_level;
     match node {
         Node::Application {
             tag, attributes, ..
@@ -149,48 +159,34 @@ fn walk(
                 let name = class.rsplit('.').next().unwrap_or(class);
                 warnings.push((tag.line, deprecated.warning_text(name)));
             }
-            // `RepeatersRequireHaloContainerParent`
-            // (`ComponentBuilder.java:569-572,1063-1065`): a repeater
-            // visual child needs `isContainer(parent)`
-            // (`StandardDefs.java:762-767`: `IContainer` or a
-            // repeater itself).
-            if let (Some((pclass, pinfo)), Some((class, info))) = (parent, &info_pair)
-                && flex_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater")
-                && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.IContainer")
-                && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.Repeater")
-            {
-                out.push(ValidationError {
-                    line: tag.line,
-                    message: "Repeaters require a Halo container based parent.".to_string(),
-                });
-            }
+            super::states_checks::check_repeater_halo_parent(
+                tag.line,
+                parent.pair,
+                info_pair.as_ref(),
+                out,
+            );
             if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) {
-                child_parent = info_pair;
+                child_parent.clone_from(&info_pair);
             }
+            child_repeater_level = super::states_checks::repeater_context(
+                attributes,
+                &ctx.declared_states,
+                parent.repeater_level,
+                tag.line,
+                info_pair.as_ref(),
+                out,
+            );
             // State filters on `fx:Object` property elements are never
             // processed by the builder (the element routes unknown or
             // dynamic first, `ComponentBuilder.java:665-708`), so they
             // do not enter the state-filter census.
-            if !parent_is_object {
+            if !parent.is_object {
                 super::states_checks::gather_element(tag, attributes, gathered);
             }
             super::mxml_object_checks::check_object_node(node, ctx, out);
         }
         Node::State { attributes, .. } => {
-            if let Some(name) = attr_value(attributes, "name") {
-                gathered.declared.push(name.to_string());
-                // `processStateNode`: `stateGroups=` membership (only
-                // source of groups; `basedOn` never groups).
-                for group in
-                    super::states_checks::parse_string_list(attr_value(attributes, "stateGroups"))
-                {
-                    gathered
-                        .groups
-                        .entry(group)
-                        .or_default()
-                        .push(name.to_string());
-                }
-            }
+            super::states_checks::gather_state_node(attributes, gathered);
         }
         node if super::mxml_syntax_checks::check_syntax_node(
             node,
@@ -233,8 +229,11 @@ fn walk(
         walk(
             child,
             ctx,
-            child_parent.as_ref(),
-            self_is_object,
+            WalkParent {
+                pair: child_parent.as_ref(),
+                is_object: self_is_object,
+                repeater_level: child_repeater_level,
+            },
             out,
             warnings,
             gathered,
