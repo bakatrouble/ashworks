@@ -126,9 +126,14 @@ pub(crate) fn var_warning(surface: &mut Surface, binding: &VarBinding) {
 /// of `NegativeUintLiteral` (declared `uint` type with a
 /// direct negative-literal initializer, warned at the binding
 /// name; `LintEvaluator.java:767-772`).
-pub(crate) fn binding_warnings(surface: &mut Surface, is_const: bool, binding: &VarBinding) {
+pub(crate) fn binding_warnings(
+    surface: &mut Surface,
+    is_const: bool,
+    binding: &VarBinding,
+    suppress_const: bool,
+) {
     var_warning(surface, binding);
-    if is_const && binding.init.is_none() {
+    if is_const && binding.init.is_none() && !suppress_const {
         surface
             .warnings
             .push((binding.span.offset, CONST_NOT_INIT_MSG.to_string()));

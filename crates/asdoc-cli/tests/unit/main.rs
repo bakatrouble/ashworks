@@ -18,6 +18,7 @@ mod compile;
 mod compile_new;
 mod conflict;
 mod conflict2;
+mod conflict3;
 mod e2e;
 mod emit;
 mod extract;

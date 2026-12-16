@@ -7,8 +7,9 @@ use std::collections::{HashMap, HashSet};
 
 use asc_frontend::ast::{PackageItem, Program, Stmt};
 
-use crate::sigrefs::{push_definition, sig_refs};
-use crate::surface::{ClassInfo, Surface};
+use crate::memberdecl::{DeclAccess, DeclKind, MemberDecl};
+use crate::sigrefs::{push_definition, sig_refs, type_refs};
+use crate::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface};
 
 #[must_use]
 pub fn analyze_surface(src: &str, program: &Program) -> Surface {
@@ -99,7 +100,22 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                         crate::conflict::is_static(&var.attrs),
                         Some(&class_leaf),
                     );
-                    crate::classwalk::visit_binding(
+                    surface.member_decls.push(MemberDecl {
+                        owner: class.owner.clone(),
+                        owner_is_interface: false,
+                        name: binding.name.clone(),
+                        kind: if var.is_const {
+                            DeclKind::Const
+                        } else {
+                            DeclKind::Var
+                        },
+                        is_static: crate::conflict::is_static(&var.attrs),
+                        is_override: false,
+                        offset: binding.span.offset,
+                        attrs_offset: var.span.offset,
+                        access: DeclAccess::Public,
+                    });
+                    visit_binding(
                         src,
                         "",
                         &imports,
@@ -154,6 +170,26 @@ fn script_function(
             Some(class_leaf),
             fun.sig.return_type.is_some(),
         );
+        let is_ctor_shape = kind == crate::conflict::MemberFnKind::Method
+            && !crate::conflict::is_static(&fun.attrs)
+            && class_leaf == name.as_str();
+        if !is_ctor_shape {
+            surface.member_decls.push(MemberDecl {
+                owner: class.owner.clone(),
+                owner_is_interface: false,
+                name: name.clone(),
+                kind: match kind {
+                    crate::conflict::MemberFnKind::Method => DeclKind::Method,
+                    crate::conflict::MemberFnKind::Getter => DeclKind::Getter,
+                    crate::conflict::MemberFnKind::Setter => DeclKind::Setter,
+                },
+                is_static: crate::conflict::is_static(&fun.attrs),
+                is_override: fun.attrs.iter().any(|a| a == "override"),
+                offset: fun.name_span.map_or(fun.span.offset, |s| s.offset),
+                attrs_offset: fun.span.offset,
+                access: DeclAccess::Public,
+            });
+        }
     }
     let fun_name = fun.name.as_deref().unwrap_or("anonymous");
     let is_ctor = crate::lint::is_constructor(fun_name, Some(class));
@@ -199,6 +235,10 @@ impl Surface {
         }
         for candidate in &mut self.neg_uint {
             candidate.offset = candidate.offset.saturating_add(base);
+        }
+        for decl in &mut self.member_decls {
+            decl.offset = decl.offset.saturating_add(base);
+            decl.attrs_offset = decl.attrs_offset.saturating_add(base);
         }
     }
 }
@@ -258,15 +298,7 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
             for binding in &var.bindings {
                 crate::conflict::top_var_binding(surface, &binding.name, binding.span.offset);
                 push_definition(surface, pkg, &binding.name, &var.attrs);
-                crate::classwalk::visit_binding(
-                    src,
-                    pkg,
-                    imports,
-                    var.is_const,
-                    binding,
-                    None,
-                    surface,
-                );
+                visit_binding(src, pkg, imports, var.is_const, binding, None, surface);
             }
         }
         Stmt::NamespaceDef {
@@ -278,5 +310,46 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
             push_definition(surface, pkg, name, attrs);
         }
         _ => {}
+    }
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
+)]
+pub(crate) fn visit_binding(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    is_const: bool,
+    binding: &asc_frontend::ast::VarBinding,
+    class: Option<&ClassInfo>,
+    surface: &mut Surface,
+) {
+    crate::lint::binding_warnings(surface, is_const, binding, false);
+    let ty = binding.ty.as_ref();
+    let init = binding.init.as_ref();
+    if let Some(ty) = ty {
+        type_refs(
+            src,
+            pkg,
+            imports,
+            ty,
+            RefStage::Field,
+            RefKind::Type,
+            surface,
+        );
+    }
+    if let Some(init) = init {
+        let locals: HashSet<String> = HashSet::new();
+        let local_types: HashMap<String, String> = HashMap::new();
+        let scope = crate::news::ExprScope {
+            locals: &locals,
+            local_types: &local_types,
+            class,
+            suppress_values: false,
+            rest_collided: None,
+        };
+        crate::news::collect_news(src, pkg, imports, init, NewCtx::FieldInit, &scope, surface);
     }
 }

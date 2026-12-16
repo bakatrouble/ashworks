@@ -233,6 +233,7 @@ fn script_surface(
         surface.refs.extend(part.refs);
         surface.warnings.extend(part.warnings);
         surface.neg_uint.extend(part.neg_uint);
+        surface.member_decls.extend(part.member_decls);
     }
     surface
 }

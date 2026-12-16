@@ -27,6 +27,8 @@ use std::collections::{HashMap, HashSet};
 
 use asc_frontend::ast::{ClassDef, Stmt};
 
+use crate::memberdecl::MemberDecl;
+
 pub(crate) use crate::sigrefs::{
     BUILTINS, VALUE_BUILTINS, leaf_of, literal_sig_refs_fun, type_refs,
 };
@@ -349,4 +351,7 @@ pub struct Surface {
     /// Rest-parameter collision use counts by name, recorded
     /// during the walk (see `conflict`).
     pub(crate) rest_uses: HashMap<String, usize>,
+    /// Member declarations for inherited-conflict resolution
+    /// (see `inheritconflict`).
+    pub(crate) member_decls: Vec<MemberDecl>,
 }

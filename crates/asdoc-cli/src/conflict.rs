@@ -19,12 +19,12 @@
 //! checks live here in the staged checker, which already
 //! tracks those facts during the ASDoc surface walk.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 
-use asc_frontend::ast::{Attrs, Param, TypeExpression, VarBinding};
+use asc_frontend::ast::{Attrs, Param};
 use asc_frontend::lexer::Span;
 
+use crate::memberdecl::DeclAccess;
 use crate::surface::{RefStage, Surface, SurfaceRef};
 
 /// `kError_DuplicateFunction` text.
@@ -58,6 +58,49 @@ pub(crate) fn conflict_ref(surface: &mut Surface, offset: usize, body: String) {
     let mut reference = SurfaceRef::new(RefStage::Conflict, Vec::new(), vec![(offset, body)]);
     reference.unconditional = true;
     surface.refs.push(reference);
+}
+
+/// Emit one unconditional `Body`-stage diagnostic (catch-const
+/// illegal assignment; suppressed by header/signature
+/// barriers like other body diagnostics, probed).
+pub(crate) fn body_ref(surface: &mut Surface, offset: usize, body: String) {
+    let mut reference = SurfaceRef::new(RefStage::Body, Vec::new(), vec![(offset, body)]);
+    reference.unconditional = true;
+    surface.refs.push(reference);
+}
+
+/// Declared access from an attribute list: first access
+/// specifier wins; otherwise a user-namespace qualifier is
+/// custom; otherwise internal (the AS3 default).
+#[must_use]
+pub(crate) fn decl_access(attrs: &[String]) -> DeclAccess {
+    for attr in attrs {
+        match attr.as_str() {
+            "public" => return DeclAccess::Public,
+            "protected" => return DeclAccess::Protected,
+            "private" => return DeclAccess::Private,
+            "internal" => return DeclAccess::Internal,
+            _ => {}
+        }
+    }
+    for attr in attrs {
+        if !matches!(
+            attr.as_str(),
+            "static"
+                | "final"
+                | "override"
+                | "dynamic"
+                | "native"
+                | "const"
+                | "function"
+                | "get"
+                | "set"
+                | "var"
+        ) {
+            return DeclAccess::Custom(attr.clone());
+        }
+    }
+    DeclAccess::Internal
 }
 
 /// Whether an attribute list carries `static`.
@@ -259,64 +302,6 @@ fn register_kind(entry: &mut MemberKinds, kind: MemberFnKind, offset: usize) {
                 entry.setter_span = Some(offset);
             }
         }
-    }
-}
-
-/// Function-scope original slot facts for definition-conflict
-/// checks (`FlowAnalyzer.java:3425-3446`): concrete declared
-/// type (parameters seed the map; catch parameters do not —
-/// probed clean against same-name catch locals).
-pub(crate) struct SlotInfo {
-    pub ty: Option<String>,
-    pub is_const: bool,
-}
-
-fn concrete_ty(ty: Option<&TypeExpression>) -> Option<String> {
-    ty.and_then(|ty| {
-        if ty.base == "*" {
-            None
-        } else {
-            Some(ty.qualified())
-        }
-    })
-}
-
-/// Seed slot facts from a parameter list: first declaration
-/// of each name wins.
-pub(crate) fn seed_param_slots(params: &[Param], slots: &mut HashMap<String, SlotInfo>) {
-    for param in params {
-        slots.entry(param.name.clone()).or_insert(SlotInfo {
-            ty: concrete_ty(param.ty.as_ref()),
-            is_const: false,
-        });
-    }
-}
-
-/// Emit the definition-conflict error for one function-local
-/// binding whose original slot is const or has a conflicting
-/// concrete type; first declarations record their slot facts.
-pub(crate) fn local_conflict_check(
-    surface: &mut Surface,
-    is_const: bool,
-    binding: &VarBinding,
-    slots: &RefCell<HashMap<String, SlotInfo>>,
-) {
-    let current_ty = concrete_ty(binding.ty.as_ref());
-    let mut slots = slots.borrow_mut();
-    if let Some(original) = slots.get(&binding.name) {
-        let conflict = original.is_const
-            || (original.ty.is_some() && current_ty.is_some() && original.ty != current_ty);
-        if conflict {
-            conflict_ref(surface, binding.span.offset, conflict_body(&binding.name));
-        }
-    } else {
-        slots.insert(
-            binding.name.clone(),
-            SlotInfo {
-                ty: current_ty,
-                is_const,
-            },
-        );
     }
 }
 

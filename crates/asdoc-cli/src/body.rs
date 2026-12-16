@@ -46,8 +46,8 @@ pub(crate) fn walk_function_body(
         }
     }
     crate::precollect::precollect(body, &mut locals, &mut local_types);
-    let mut slot_map: HashMap<String, crate::conflict::SlotInfo> = HashMap::new();
-    crate::conflict::seed_param_slots(&fun.sig.params, &mut slot_map);
+    let mut slot_map: HashMap<String, crate::conflictlocal::SlotInfo> = HashMap::new();
+    crate::conflictlocal::seed_param_slots(&fun.sig.params, &mut slot_map);
     let own_collisions = crate::conflict::rest_collisions(&fun.sig.params);
     let mut rest_collided = outer_collided.clone();
     for (name, _, _) in &own_collisions {
@@ -75,6 +75,7 @@ pub(crate) fn walk_function_body(
             .map(asc_frontend::ast::TypeExpression::qualified),
         slots: std::rc::Rc::new(std::cell::RefCell::new(slot_map)),
         rest_collided,
+        catch_params: std::rc::Rc::new(HashSet::new()),
     };
     walk_stmts(src, pkg, imports, body, &state, false, surface);
     // A rest-collided name with no recorded use in this body
@@ -113,6 +114,7 @@ pub(crate) fn walk_initializer_block(
         return_ty: None,
         slots: std::rc::Rc::new(std::cell::RefCell::new(HashMap::new())),
         rest_collided: HashSet::new(),
+        catch_params: std::rc::Rc::new(HashSet::new()),
     };
     walk_stmts(src, pkg, imports, stmts, &state, false, surface);
 }
@@ -160,6 +162,7 @@ pub(crate) fn walk_stmt(
                 &scope,
                 &state.declared,
                 &state.slots,
+                &state.catch_params,
                 surface,
             );
         }
@@ -266,6 +269,7 @@ fn walk_labeled(
         return_ty: state.return_ty.clone(),
         slots: state.slots.clone(),
         rest_collided: state.rest_collided.clone(),
+        catch_params: state.catch_params.clone(),
         labels: {
             let mut labels = state.labels.clone();
             labels.push(label.to_string());
@@ -315,13 +319,25 @@ pub(crate) fn walk_var(
     var: &VarDef,
     scope: &ExprScope<'_>,
     declared: &crate::lint::DeclaredMap,
-    slots: &std::rc::Rc<std::cell::RefCell<HashMap<String, crate::conflict::SlotInfo>>>,
+    slots: &std::rc::Rc<std::cell::RefCell<HashMap<String, crate::conflictlocal::SlotInfo>>>,
+    catch_params: &HashSet<String>,
     surface: &mut Surface,
 ) {
     for binding in &var.bindings {
-        crate::lint::binding_warnings(surface, var.is_const, binding);
+        // Const redeclaration of the enclosing catch parameter:
+        // its initializer illegally assigns the const slot
+        // (probed); without an initializer it stays silent.
+        let catch_reuse = var.is_const && catch_params.contains(&binding.name);
+        crate::lint::binding_warnings(surface, var.is_const, binding, catch_reuse);
+        if catch_reuse && binding.init.is_some() {
+            crate::conflict::body_ref(
+                surface,
+                binding.span.offset,
+                "Illegal assignment to a variable specified as constant.".to_string(),
+            );
+        }
         crate::lint::dup_var_warning(surface, var.is_const, binding, declared);
-        crate::conflict::local_conflict_check(surface, var.is_const, binding, slots);
+        crate::conflictlocal::local_conflict_check(surface, var.is_const, binding, slots);
         if let Some(ty) = &binding.ty {
             type_refs(
                 src,

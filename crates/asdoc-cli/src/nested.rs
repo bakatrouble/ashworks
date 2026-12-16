@@ -168,6 +168,7 @@ pub(crate) fn walk_try_stmt(
             return_ty: state.return_ty.clone(),
             slots: state.slots.clone(),
             rest_collided: state.rest_collided.clone(),
+            catch_params: std::rc::Rc::new([catch.param.name.clone()].into_iter().collect()),
         };
         catch_state.locals.insert(catch.param.name.clone());
         if let Some(ty) = &catch.param.ty {

@@ -3,7 +3,6 @@
 //! library type (classes and interfaces).
 
 use std::collections::HashMap;
-use std::hash::BuildHasher;
 use std::path::Path;
 
 use super::chains::{ChainsError, dotted_multiname};
@@ -29,6 +28,36 @@ pub struct LibraryMember {
     pub namespace_uri: String,
     /// AVM2 namespace kind byte of the trait name.
     pub namespace_kind: u8,
+    /// Whether the trait is marked `final`.
+    pub is_final: bool,
+    /// A complementary getter trait shares this member name
+    /// (accessor pairs harvest as one entry; first trait wins
+    /// the `kind` slot).
+    pub also_getter: bool,
+    /// A complementary setter trait shares this member name.
+    pub also_setter: bool,
+}
+
+/// Insert one declared member into a per-class map, merging
+/// complementary accessor traits (`get x` + `set x`) into the
+/// first entry via the `also_*` flags.
+pub(crate) fn insert_library_member(
+    map: &mut MemberInfoMap,
+    dotted: &str,
+    local: String,
+    member: &LibraryMember,
+) {
+    let entry = map
+        .entry(dotted.to_string())
+        .or_default()
+        .entry(local)
+        .or_insert_with(|| member.clone());
+    match (entry.kind, member.kind) {
+        (LibraryMemberKind::Getter, LibraryMemberKind::Setter) => entry.also_setter = true,
+        (LibraryMemberKind::Setter, LibraryMemberKind::Getter) => entry.also_getter = true,
+        _ => {}
+    }
+    entry.is_final = entry.is_final || member.is_final;
 }
 
 /// Dotted class → member name → declared member (instance and static).
@@ -120,6 +149,9 @@ pub(crate) fn declared_member(
             return_type,
             namespace_uri,
             namespace_kind,
+            is_final: trait_ref.is_final,
+            also_getter: false,
+            also_setter: false,
         },
     ))
 }
@@ -136,10 +168,7 @@ pub fn member_info_from_library_swf(swf_bytes: &[u8]) -> MemberInfoMap {
             };
             for trait_ref in &inst.traits {
                 if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    map.entry(dotted.clone())
-                        .or_default()
-                        .entry(local)
-                        .or_insert(member);
+                    insert_library_member(&mut map, &dotted, local, &member);
                 }
             }
         }
@@ -154,10 +183,7 @@ pub fn member_info_from_library_swf(swf_bytes: &[u8]) -> MemberInfoMap {
             };
             for trait_ref in &class.traits {
                 if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
-                    map.entry(dotted.clone())
-                        .or_default()
-                        .entry(local)
-                        .or_insert(member);
+                    insert_library_member(&mut map, &dotted, local, &member);
                 }
             }
         }
@@ -168,16 +194,6 @@ pub fn member_info_from_library_swf(swf_bytes: &[u8]) -> MemberInfoMap {
 /// [`member_info_from_library_swf`] over a `.swc` path.
 pub fn member_info_from_swc(path: &Path) -> Result<MemberInfoMap, ChainsError> {
     with_library_bytes(path, member_info_from_library_swf)
-}
-
-/// Merge `other` member info into `map` (first entry per member wins).
-pub fn merge_member_info_maps(map: &mut MemberInfoMap, other: MemberInfoMap) {
-    for (dotted, members) in other {
-        let entry = map.entry(dotted).or_default();
-        for (member, info) in members {
-            entry.entry(member).or_insert(info);
-        }
-    }
 }
 
 /// Declared return-type base name (`"*"` for untyped) of a method/getter
@@ -359,40 +375,4 @@ pub fn implements_and_bases_from_swc(
     path: &Path,
 ) -> Result<(ImplementsMap, HashMap<String, Vec<String>>), ChainsError> {
     with_library_bytes(path, implements_and_bases_from_library_swf)
-}
-
-/// Merge `other` interface-base edges into `map` (first entry per
-/// interface wins).
-pub fn merge_interface_base_maps<S: BuildHasher>(
-    map: &mut HashMap<String, Vec<String>, S>,
-    other: HashMap<String, Vec<String>, S>,
-) {
-    for (dotted, bases) in other {
-        map.entry(dotted).or_insert(bases);
-    }
-}
-
-/// Merge `other` member returns into `map` (first entry per member wins).
-pub fn merge_member_return_maps<S: BuildHasher + Default>(
-    map: &mut HashMap<String, HashMap<String, String, S>, S>,
-    other: HashMap<String, HashMap<String, String, S>, S>,
-) {
-    for (dotted, members) in other {
-        let entry = map
-            .entry(dotted)
-            .or_insert_with(|| HashMap::with_hasher(S::default()));
-        for (member, ret) in members {
-            entry.entry(member).or_insert(ret);
-        }
-    }
-}
-
-/// Merge `other` implements edges into `map` (first entry per class wins).
-pub fn merge_implements_maps<S: BuildHasher>(
-    map: &mut HashMap<String, Vec<String>, S>,
-    other: HashMap<String, Vec<String>, S>,
-) {
-    for (dotted, ifaces) in other {
-        map.entry(dotted).or_insert(ifaces);
-    }
 }

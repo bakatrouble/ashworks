@@ -5,10 +5,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{ClassDef, InterfaceDef, InterfaceMember, Stmt};
+use asc_frontend::ast::{ClassDef, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
 
+use crate::memberdecl::{DeclKind, MemberDecl};
 use crate::sigrefs::{push_definition, sig_refs, type_refs};
-use crate::surface::{ClassInfo, NewCtx, RefKind, RefStage, Surface, class_info};
+use crate::surface::{ClassInfo, RefKind, RefStage, Surface, class_info};
 
 pub(crate) fn visit_class(
     src: &str,
@@ -85,61 +86,112 @@ pub(crate) fn visit_interface(
         );
     }
     let mut frame = crate::conflict::MemberFrame::default();
+    let owner = if pkg.is_empty() {
+        def.name.clone()
+    } else {
+        format!("{pkg}.{}", def.name)
+    };
     for member in &def.members {
-        match member {
-            InterfaceMember::Method {
-                attrs,
-                name,
-                name_span,
-                sig,
-                ..
-            } => {
-                if let Some(name) = name {
-                    let kind = if attrs.iter().any(|a| a == "get") {
-                        crate::conflict::MemberFnKind::Getter
-                    } else if attrs.iter().any(|a| a == "set") {
-                        crate::conflict::MemberFnKind::Setter
-                    } else {
-                        crate::conflict::MemberFnKind::Method
-                    };
-                    frame.function_member(
-                        surface,
-                        kind,
-                        name,
-                        name_span.map_or(0, |s| s.offset),
-                        crate::conflict::is_static(attrs),
-                        None,
-                        sig.return_type.is_some(),
-                    );
-                }
-                sig_refs(
-                    src,
-                    pkg,
-                    imports,
-                    sig,
-                    None,
-                    name.as_deref().unwrap_or("anonymous"),
-                    false,
+        visit_interface_member(src, pkg, imports, member, &owner, &mut frame, surface);
+    }
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/owner) threaded explicitly"
+)]
+fn visit_interface_member(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    member: &InterfaceMember,
+    owner: &str,
+    frame: &mut crate::conflict::MemberFrame,
+    surface: &mut Surface,
+) {
+    match member {
+        InterfaceMember::Method {
+            attrs,
+            name,
+            name_span,
+            sig,
+            ..
+        } => {
+            if let Some(name) = name {
+                let kind = if attrs.iter().any(|a| a == "get") {
+                    crate::conflict::MemberFnKind::Getter
+                } else if attrs.iter().any(|a| a == "set") {
+                    crate::conflict::MemberFnKind::Setter
+                } else {
+                    crate::conflict::MemberFnKind::Method
+                };
+                frame.function_member(
                     surface,
+                    kind,
+                    name,
+                    name_span.map_or(0, |s| s.offset),
+                    crate::conflict::is_static(attrs),
+                    None,
+                    sig.return_type.is_some(),
                 );
+                surface.member_decls.push(MemberDecl {
+                    owner: owner.to_string(),
+                    owner_is_interface: true,
+                    name: name.clone(),
+                    kind: match kind {
+                        crate::conflict::MemberFnKind::Method => DeclKind::Method,
+                        crate::conflict::MemberFnKind::Getter => DeclKind::Getter,
+                        crate::conflict::MemberFnKind::Setter => DeclKind::Setter,
+                    },
+                    is_static: crate::conflict::is_static(attrs),
+                    is_override: attrs.iter().any(|a| a == "override"),
+                    offset: name_span.map_or(0, |s| s.offset),
+                    attrs_offset: name_span.map_or(0, |s| s.offset),
+                    access: crate::memberdecl::DeclAccess::Public,
+                });
             }
-            InterfaceMember::Init(stmts) => {
-                for stmt in stmts {
-                    if let Stmt::Var(var) = stmt {
-                        for binding in &var.bindings {
-                            crate::conflict::conflict_ref(
-                                surface,
-                                binding.span.offset,
-                                crate::conflict::VAR_IN_INTERFACE_MSG.to_string(),
-                            );
-                            frame.var_binding(
-                                surface,
-                                &binding.name,
-                                binding.span.offset,
-                                crate::conflict::is_static(&var.attrs),
-                                None,
-                            );
-                        }
+            sig_refs(
+                src,
+                pkg,
+                imports,
+                sig,
+                None,
+                name.as_deref().unwrap_or("anonymous"),
+                false,
+                surface,
+            );
+        }
+        InterfaceMember::Init(stmts) => {
+            for stmt in stmts {
+                if let Stmt::Var(var) = stmt {
+                    for binding in &var.bindings {
+                        crate::conflict::conflict_ref(
+                            surface,
+                            binding.span.offset,
+                            crate::conflict::VAR_IN_INTERFACE_MSG.to_string(),
+                        );
+                        frame.var_binding(
+                            surface,
+                            &binding.name,
+                            binding.span.offset,
+                            crate::conflict::is_static(&var.attrs),
+                            None,
+                        );
+                        surface.member_decls.push(MemberDecl {
+                            owner: owner.to_string(),
+                            owner_is_interface: true,
+                            name: binding.name.clone(),
+                            kind: if var.is_const {
+                                DeclKind::Const
+                            } else {
+                                DeclKind::Var
+                            },
+                            is_static: crate::conflict::is_static(&var.attrs),
+                            is_override: false,
+                            offset: binding.span.offset,
+                            attrs_offset: var.span.offset,
+                            access: crate::memberdecl::DeclAccess::Public,
+                        });
                     }
                 }
             }
@@ -160,86 +212,13 @@ fn visit_member(
     frame: &mut crate::conflict::MemberFrame,
     surface: &mut Surface,
 ) {
-    let class_leaf = class.map(|c| c.owner.rsplit('.').next().unwrap_or(&c.owner).to_string());
+    let class_leaf = class.map(|c| c.owner.rsplit('.').next().unwrap_or(&c.owner));
     match stmt {
         Stmt::Function(fun) => {
-            if let Some(name) = &fun.name {
-                let kind = if fun.is_getter {
-                    crate::conflict::MemberFnKind::Getter
-                } else if fun.is_setter {
-                    crate::conflict::MemberFnKind::Setter
-                } else {
-                    crate::conflict::MemberFnKind::Method
-                };
-                frame.function_member(
-                    surface,
-                    kind,
-                    name,
-                    fun.name_span.map_or(fun.span.offset, |s| s.offset),
-                    crate::conflict::is_static(&fun.attrs),
-                    class_leaf.as_deref(),
-                    fun.sig.return_type.is_some(),
-                );
-            }
-            let fun_name = fun.name.as_deref().unwrap_or("anonymous");
-            let is_ctor = crate::lint::is_constructor(fun_name, class);
-            sig_refs(
-                src, pkg, imports, &fun.sig, class, fun_name, is_ctor, surface,
-            );
-            if !crate::lint::has_access(&fun.attrs)
-                && !is_ctor
-                && let (Some(name), Some(owner)) = (&fun.name, class.map(|c| c.owner.clone()))
-            {
-                let leaf = owner.rsplit('.').next().unwrap_or(&owner);
-                let ns = format!("{leaf}:");
-                crate::lint::namespace_warning(
-                    surface,
-                    "function",
-                    name,
-                    fun.name_span.map_or(fun.span.offset, |s| s.offset),
-                    &ns,
-                );
-            }
-            let empty_locals: HashSet<String> = HashSet::new();
-            let empty_types: HashMap<String, String> = HashMap::new();
-            crate::body::walk_function_body(
-                src,
-                pkg,
-                imports,
-                fun,
-                class,
-                &empty_locals,
-                &empty_types,
-                &HashSet::new(),
-                surface,
-            );
+            visit_function_stmt(src, pkg, imports, fun, class, class_leaf, frame, surface);
         }
         Stmt::Var(var) => {
-            if !crate::lint::has_access(&var.attrs)
-                && let Some(owner) = class.map(|c| c.owner.clone())
-            {
-                let leaf = owner.rsplit('.').next().unwrap_or(&owner);
-                let ns = format!("{leaf}:");
-                for binding in &var.bindings {
-                    crate::lint::namespace_warning(
-                        surface,
-                        "var",
-                        &binding.name,
-                        binding.span.offset,
-                        &ns,
-                    );
-                }
-            }
-            for binding in &var.bindings {
-                frame.var_binding(
-                    surface,
-                    &binding.name,
-                    binding.span.offset,
-                    crate::conflict::is_static(&var.attrs),
-                    class_leaf.as_deref(),
-                );
-                visit_binding(src, pkg, imports, var.is_const, binding, class, surface);
-            }
+            visit_var_stmt(src, pkg, imports, var, class, class_leaf, frame, surface);
         }
         // Class initializer blocks (instance/static) are bodies in
         // the class scope (probed: checked once, body stage).
@@ -254,39 +233,136 @@ fn visit_member(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
 )]
-pub(crate) fn visit_binding(
+fn visit_function_stmt(
     src: &str,
     pkg: &str,
     imports: &[String],
-    is_const: bool,
-    binding: &asc_frontend::ast::VarBinding,
+    fun: &FunctionDef,
     class: Option<&ClassInfo>,
+    class_leaf: Option<&str>,
+    frame: &mut crate::conflict::MemberFrame,
     surface: &mut Surface,
 ) {
-    crate::lint::binding_warnings(surface, is_const, binding);
-    let ty = binding.ty.as_ref();
-    let init = binding.init.as_ref();
-    if let Some(ty) = ty {
-        type_refs(
-            src,
-            pkg,
-            imports,
-            ty,
-            RefStage::Field,
-            RefKind::Type,
+    if let Some(name) = &fun.name {
+        let kind = if fun.is_getter {
+            crate::conflict::MemberFnKind::Getter
+        } else if fun.is_setter {
+            crate::conflict::MemberFnKind::Setter
+        } else {
+            crate::conflict::MemberFnKind::Method
+        };
+        frame.function_member(
             surface,
+            kind,
+            name,
+            fun.name_span.map_or(fun.span.offset, |s| s.offset),
+            crate::conflict::is_static(&fun.attrs),
+            class_leaf,
+            fun.sig.return_type.is_some(),
+        );
+        let is_ctor_shape = kind == crate::conflict::MemberFnKind::Method
+            && !crate::conflict::is_static(&fun.attrs)
+            && class_leaf == Some(name.as_str());
+        if !is_ctor_shape && let Some(class) = class {
+            surface.member_decls.push(MemberDecl {
+                owner: class.owner.clone(),
+                owner_is_interface: false,
+                name: name.clone(),
+                kind: match kind {
+                    crate::conflict::MemberFnKind::Method => DeclKind::Method,
+                    crate::conflict::MemberFnKind::Getter => DeclKind::Getter,
+                    crate::conflict::MemberFnKind::Setter => DeclKind::Setter,
+                },
+                is_static: crate::conflict::is_static(&fun.attrs),
+                is_override: fun.attrs.iter().any(|a| a == "override"),
+                offset: fun.name_span.map_or(fun.span.offset, |s| s.offset),
+                attrs_offset: fun.span.offset,
+                access: crate::conflict::decl_access(&fun.attrs),
+            });
+        }
+    }
+    let fun_name = fun.name.as_deref().unwrap_or("anonymous");
+    let is_ctor = crate::lint::is_constructor(fun_name, class);
+    sig_refs(
+        src, pkg, imports, &fun.sig, class, fun_name, is_ctor, surface,
+    );
+    if !crate::lint::has_access(&fun.attrs)
+        && !is_ctor
+        && let (Some(name), Some(owner)) = (&fun.name, class.map(|c| c.owner.clone()))
+    {
+        let leaf = owner.rsplit('.').next().unwrap_or(&owner);
+        let ns = format!("{leaf}:");
+        crate::lint::namespace_warning(
+            surface,
+            "function",
+            name,
+            fun.name_span.map_or(fun.span.offset, |s| s.offset),
+            &ns,
         );
     }
-    if let Some(init) = init {
-        let locals: HashSet<String> = HashSet::new();
-        let local_types: HashMap<String, String> = HashMap::new();
-        let scope = crate::news::ExprScope {
-            locals: &locals,
-            local_types: &local_types,
-            class,
-            suppress_values: false,
-            rest_collided: None,
-        };
-        crate::news::collect_news(src, pkg, imports, init, NewCtx::FieldInit, &scope, surface);
+    let empty_locals: HashSet<String> = HashSet::new();
+    let empty_types: HashMap<String, String> = HashMap::new();
+    crate::body::walk_function_body(
+        src,
+        pkg,
+        imports,
+        fun,
+        class,
+        &empty_locals,
+        &empty_types,
+        &HashSet::new(),
+        surface,
+    );
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/class) threaded explicitly"
+)]
+fn visit_var_stmt(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    var: &VarDef,
+    class: Option<&ClassInfo>,
+    class_leaf: Option<&str>,
+    frame: &mut crate::conflict::MemberFrame,
+    surface: &mut Surface,
+) {
+    if !crate::lint::has_access(&var.attrs)
+        && let Some(owner) = class.map(|c| c.owner.clone())
+    {
+        let leaf = owner.rsplit('.').next().unwrap_or(&owner);
+        let ns = format!("{leaf}:");
+        for binding in &var.bindings {
+            crate::lint::namespace_warning(surface, "var", &binding.name, binding.span.offset, &ns);
+        }
+    }
+    for binding in &var.bindings {
+        frame.var_binding(
+            surface,
+            &binding.name,
+            binding.span.offset,
+            crate::conflict::is_static(&var.attrs),
+            class_leaf,
+        );
+        if let Some(class) = class {
+            surface.member_decls.push(MemberDecl {
+                owner: class.owner.clone(),
+                owner_is_interface: false,
+                name: binding.name.clone(),
+                kind: if var.is_const {
+                    DeclKind::Const
+                } else {
+                    DeclKind::Var
+                },
+                is_static: crate::conflict::is_static(&var.attrs),
+                is_override: false,
+                offset: binding.span.offset,
+                attrs_offset: var.span.offset,
+                access: crate::conflict::decl_access(&var.attrs),
+            });
+        }
+        crate::walk::visit_binding(src, pkg, imports, var.is_const, binding, class, surface);
     }
 }

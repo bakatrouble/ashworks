@@ -145,10 +145,14 @@ pub(crate) struct WalkState<'a> {
     pub(crate) return_ty: Option<String>,
     /// Function-scope original slots for definition-conflict
     /// checks (parameters seed it; see `conflict`).
-    pub(crate) slots: std::rc::Rc<std::cell::RefCell<HashMap<String, crate::conflict::SlotInfo>>>,
+    pub(crate) slots:
+        std::rc::Rc<std::cell::RefCell<HashMap<String, crate::conflictlocal::SlotInfo>>>,
     /// Rest-parameter collision names visible here (own
     /// function's plus enclosing functions').
     pub(crate) rest_collided: HashSet<String>,
+    /// Catch parameter names of the enclosing catch block
+    /// (const redeclarations of them are illegal assignments).
+    pub(crate) catch_params: std::rc::Rc<HashSet<String>>,
 }
 
 impl WalkState<'_> {
@@ -242,6 +246,7 @@ pub(crate) fn walk_control(
                         &scope,
                         &state.declared,
                         &state.slots,
+                        &state.catch_params,
                         surface,
                     );
                 }
@@ -294,6 +299,7 @@ fn walk_for(
                 scope,
                 &state.declared,
                 &state.slots,
+                &state.catch_params,
                 surface,
             );
         }
