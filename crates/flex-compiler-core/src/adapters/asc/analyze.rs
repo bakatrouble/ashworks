@@ -124,24 +124,26 @@ impl AscAdapter {
         // `tests/generated_units.rs`; full catalogs take the
         // unchanged path and dependency collection above is
         // unaffected.
-        let resolution = match augmented_symbols(symbols) {
+        let augmented = augmented_symbols(symbols);
+        // Thin catalog (no SWC seeds, `gen_scripts` definition): the
+        // framework views are stub/source provisions that cannot
+        // prove absence for `OverrideNotFound`.
+        let stubbed = !symbols
+            .definitions
+            .values()
+            .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
+        let resolution = match &augmented {
             Some(augmented) => {
                 let catalog = crate::resolve::SymbolCatalog::with_source_path(
-                    &augmented,
+                    augmented,
                     self.source_path.as_ref(),
                 );
-                let tables = crate::resolve::AbcMemberTables::new(&augmented, &self.abc);
+                let tables = crate::resolve::AbcMemberTables::new(augmented, &self.abc);
                 resolver.finish_with_catalog(Some(&catalog), Some(&tables))
             }
             None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),
         };
-        let errors: Vec<String> = resolution
-            .errors()
-            .map(|diag| {
-                let diag = remap_include_origin(diag, &segments, &expanded);
-                format!("{}: {}", diag.path, diag.message_with_position())
-            })
-            .collect();
+        let errors = resolution_errors(&resolution, &segments, &expanded, stubbed, source);
         if !errors.is_empty() {
             return Err(fail(source, stage, errors.join("; ")));
         }
@@ -156,6 +158,33 @@ impl AscAdapter {
         );
         Ok(())
     }
+}
+
+/// Rendered resolution errors for one analyze pass. Stub-seeded
+/// (thin) catalogs cannot prove absence, and generated units carry
+/// the generator's own override markers against framework surfaces
+/// the catalog may only stub (`mx_internal` traits, interface
+/// aliases): both stay silent for `OverrideNotFound` (1020), like
+/// the other catalog-completeness-dependent diagnostics. User-code
+/// units with a complete catalog still report it.
+fn resolution_errors(
+    resolution: &asc_frontend::semantics::Resolution,
+    segments: &[super::IncludeSegment],
+    expanded: &str,
+    stubbed: bool,
+    source: &Source,
+) -> Vec<String> {
+    resolution
+        .errors()
+        .filter(|diag| {
+            (!stubbed && !source.is_generated())
+                || diag.code != asc_frontend::diag::AscCode::OverrideNotFound
+        })
+        .map(|diag| {
+            let diag = remap_include_origin(diag, segments, expanded);
+            format!("{}: {}", diag.path, diag.message_with_position())
+        })
+        .collect()
 }
 
 /// Diagnostics landing in spliced include text carry the included

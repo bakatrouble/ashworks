@@ -20,10 +20,10 @@
 //! they never conflict — verified against the reference.
 
 use super::core::Resolver;
-use super::inherit_match::{collect_matches, data_trait, data_trait_matches, open_entries};
-use super::inherit_provider::{
-    AccessKind, OpenEntry, Provider, colon_qname, member_namespace_view,
+use super::inherit_match::{
+    collect_matches, open_entries, var_bind_attr_diags, var_stmt_attr_diags,
 };
+use super::inherit_provider::{AccessKind, OpenEntry, Provider, colon_qname};
 use super::symbols::{Diagnostic, Severity};
 use super::util::position_trailer;
 use crate::diag::AscCode;
@@ -135,6 +135,14 @@ impl Resolver {
             return false;
         }
         let records = self.class_vars.clone();
+        // Spans already carrying a collect-time duplicate-function
+        // error (`checks.rs`): the override pass must not re-emit it.
+        let dup_spans: Vec<Span> = self
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == AscCode::DuplicateFunctionDefinition)
+            .map(|d| d.span)
+            .collect();
         let mut provider = Provider {
             resolver: &*self,
             catalog: classes,
@@ -176,7 +184,33 @@ impl Resolver {
             // (`FlowAnalyzer.java:3433-3436` error branch), so a repeat
             // conflicts inherited again rather than with the first.
             let mut conflicted: HashSet<u32> = HashSet::new();
+            // Last binding span per var statement (statement-level
+            // attribute-error position, `FlowAnalyzer.java:3043`).
+            let mut stmt_last: HashMap<u32, Span> = HashMap::new();
             for var in &rec.vars {
+                stmt_last.insert(var.index, var.span);
+            }
+            let mut prev_stmt: Option<u32> = None;
+            for var in &rec.vars {
+                // Var attribute-shape errors for class vars
+                // (`FlowAnalyzer.java:3036-3049`, `:3192-3203`): deferred
+                // here so statement errors precede the binding's 1152
+                // check in Java order. They are Flow errors (analyze2
+                // error return blocks the later passes).
+                if prev_stmt != Some(var.index) {
+                    prev_stmt = Some(var.index);
+                    let span = stmt_last.get(&var.index).copied().unwrap_or(var.span);
+                    let ds = var_stmt_attr_diags(&var.attrs, span, &self.files[rec.file]);
+                    if !ds.is_empty() {
+                        flow_emitted = true;
+                    }
+                    new_diags.extend(ds);
+                }
+                let ds = var_bind_attr_diags(&var.attrs, var.span, &self.files[rec.file]);
+                if !ds.is_empty() {
+                    flow_emitted = true;
+                }
+                new_diags.extend(ds);
                 // Statics resolve against the class object, which has
                 // no base objects (`FlowAnalyzer.java:5145`): never a
                 // conflict (reference-verified).
@@ -218,93 +252,21 @@ impl Resolver {
                 }
             }
             // Function/getter/setter definitions against inherited
-            // var slots (`FlowAnalyzer.evaluate(FunctionDefinitionNode)`,
-            // `FlowAnalyzer.java:3745-3895`): `hasNames` finds the
-            // inherited data slot; an accessibility mismatch and the
-            // method-vs-data kind mismatch are `IncompatibleOverride`
-            // (1023, `:3780` / `:3787`), an unmarked override is 1024
-            // (`:3814`), and a marked accessor against a data slot
-            // fails signature matching in the ConstantEvaluator pass
-            // (`ConstantEvaluator.java:2789`, analyze4-shaped: it does
-            // not suppress the rest of analyze4).
-            for func in &rec.funcs {
-                if func.is_static || func.is_ctor {
-                    continue;
-                }
-                let kind = if func.is_setter {
-                    AccessKind::Set
-                } else {
-                    AccessKind::Get
-                };
-                let open = open_entries(&mut provider, &c_view, rec, &func.attrs);
-                let mut matched: Vec<NamespaceView> = Vec::new();
-                for obj in chain.iter().skip(1) {
-                    for entry in &open {
-                        if matches!(entry, OpenEntry::Interface(_)) {
-                            continue;
-                        }
-                        let mapped = entry.mapped_for(obj);
-                        let hit = obj.member_details.iter().any(|d| {
-                            d.name == func.name
-                                && !d.is_static
-                                && data_trait(d)
-                                && data_trait_matches(&provider, d, &mapped, kind)
-                        });
-                        let mapped = provider.normalize_user_ns(&mapped);
-                        if hit && !matched.contains(&mapped) {
-                            matched.push(mapped);
-                        }
-                    }
-                }
-                if matched.is_empty() {
-                    continue;
-                }
-                let marked = func.attrs.iter().any(|a| a == "override");
-                let def_ns = provider.normalize_user_ns(&member_namespace_view(
-                    &func.attrs,
-                    &rec.package,
-                    &colon_qname(&c_view.qname),
-                ));
-                let protected_exempt = def_ns.kind == NsKind::Protected
-                    && matched.len() == 1
-                    && matched[0].kind == NsKind::Protected;
-                let mut push_incompatible = |flow: bool| {
-                    new_diags.push(Diagnostic {
-                        path: self.files[rec.file].clone(),
-                        message: format!("Incompatible override.{}", position_trailer(&func.span)),
-                        span: func.span,
-                        severity: Severity::Error,
-                        code: AscCode::IncompatibleOverride,
-                    });
-                    if flow {
-                        flow_emitted = true;
-                    }
-                };
-                if !protected_exempt && matched.iter().any(|ns| ns != &def_ns) {
-                    push_incompatible(true);
-                }
-                if !func.is_getter && !func.is_setter {
-                    push_incompatible(true);
-                } else if marked {
-                    // Signature-mismatch override errors are
-                    // analyze4-shaped: they do not suppress the
-                    // ConstantEvaluator pass.
-                    push_incompatible(false);
-                }
-                if !marked {
-                    new_diags.push(Diagnostic {
-                        path: self.files[rec.file].clone(),
-                        message: format!(
-                            "Overriding a function that is not marked for override.{}",
-                            position_trailer(&func.span)
-                        ),
-                        span: func.span,
-                        severity: Severity::Error,
-                        code: AscCode::OverrideNotMarked,
-                    });
-                    flow_emitted = true;
-                }
-            }
+            // traits (FlowAnalyzer FunctionDefinitionNode evaluation,
+            // FlowAnalyzer.java:3742-3916): the full override matrix
+            // (access/kind/final/duplicate/not-marked/not-found) plus
+            // its analyze4 tails lives in inherit_override.rs.
+            let path = self.files[rec.file].clone();
+            Self::check_func_overrides(
+                &mut provider,
+                &chain,
+                rec,
+                &c_view,
+                &path,
+                &dup_spans,
+                &mut new_diags,
+                &mut flow_emitted,
+            );
         }
         let emitted = flow_emitted;
         drop(provider);

@@ -24,22 +24,25 @@ impl Resolver {
         let target = self.hoist_scope(scope);
         let mut seen_here = HashSet::new();
         self.collect_def_namespaces(file, scope, &v.attrs, v.span);
+        // Var attribute shapes (`FlowAnalyzer.java:3036-3049`,
+        // `:3192-3203`); class vars defer to the inherit pass.
+        let at_class = self.scopes[target.0].kind == ScopeKind::Class;
+        if !from_for_init && !at_class {
+            let bind_spans: Vec<Span> = v.bindings.iter().map(|b| b.span).collect();
+            let last_span = bind_spans.last().copied().unwrap_or(v.span);
+            self.check_var_attr_shapes(file, &v.attrs, last_span, &bind_spans);
+        }
         for b in &v.bindings {
             // `LintEvaluator.evaluate(VariableBindingNode)` warns in
-            // source order: the no-type warning (`kWarning_NoTypeDecl`,
-            // `LintEvaluator.java:1785-1786`) precedes the
-            // missing-namespace warning (`kWarning_MissingNamespaceDecl`,
-            // `:1828`) on the same binding.
-            // `LintEvaluator` id 1009: every untyped `var` binding warns
-            // (`node.variable.no_anno`), in `for`/`for each` headers too.
+            // source order: no-type (`:1785-1786`) before
+            // missing-namespace (`:1828`); untyped binds warn everywhere.
             if b.ty.is_none() {
                 self.warn_missing_type(file, b.span, &b.name);
             }
             self.warn_missing_namespace_decl(file, target, "var", &b.name, &v.attrs, b.span);
             // Same-statement repeats (`var d, d`) warn directly; repeats
-            // of an earlier statement warn via the scope check. At
-            // package level a repeat is the reference's conflict error
-            // instead of the duplicate-variable warning.
+            // of an earlier statement warn via the scope check (package
+            // level: the reference's conflict error instead).
             if !from_for_init {
                 let at_package = self.scopes[target.0].kind == ScopeKind::Package;
                 if at_package {
@@ -70,11 +73,8 @@ impl Resolver {
                 self.collect_expr(file, scope, init);
                 // Class-member initializers evaluate twice in the
                 // reference (`ConstantEvaluator.java:2636` + `:3611`):
-                // record the range for finish-time duplication, keyed
-                // by the enclosing `var` statement's offset (the
-                // `VariableDefinitionNode` duplication unit). Locals
-                // (`ActivationBuilder` slots) skip the binding
-                // evaluation (`ConstantEvaluator.java:2627-2629`).
+                // record the range keyed by the enclosing statement.
+                // Locals skip binding evaluation (`:2627-2629`).
                 if self.scopes[target.0].kind == ScopeKind::Class {
                     self.member_init_ranges.push((
                         file,
@@ -87,8 +87,7 @@ impl Resolver {
                     let at_class = self.scopes[target.0].kind == ScopeKind::Class;
                     self.check_implicit_coercion(file, ty, init, at_class);
                 }
-                // `var w = new Widget();` narrows `w` to `Widget`
-                // when the declaration is absent or `*`.
+                // `var w = new Widget();` narrows `w` when absent/`*`.
                 let inferred = self.infer_value_type(scope, init);
                 self.narrow_flow(scope, &b.name, inferred);
             }

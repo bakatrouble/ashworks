@@ -3,12 +3,86 @@
 //! 3324-3436`): open definition namespaces per var, data-trait
 //! access-kind matching, and declaring-class lookup.
 
+use super::core::Resolver;
 use super::inherit_provider::{
-    AccessKind, ClassVarBinding, ClassVarRec, OpenEntry, Provider, colon_qname,
+    AccessKind, ClassFuncBinding, ClassVarBinding, ClassVarRec, OpenEntry, Provider, colon_qname,
 };
-use super::util::is_keyword_attr;
-use crate::typed::{ClassView, NamespaceView, NsKind};
+use super::symbols::{Diagnostic, Severity};
+use super::util::{is_keyword_attr, position_trailer};
+use crate::diag::AscCode;
+use crate::lexer::Span;
+use crate::typed::{ClassView, MemberDetail, NamespaceView, NsKind};
 use std::collections::HashSet;
+
+/// Statement-level var attribute errors (`FlowAnalyzer.
+/// evaluate(VariableDefinitionNode)`, `FlowAnalyzer.java:3036-3049`):
+/// dynamic/final/override, at the definition position (the last
+/// binding's span, reference-verified on multi-binding statements).
+pub(crate) fn var_stmt_attr_diags(attrs: &[String], span: Span, path: &str) -> Vec<Diagnostic> {
+    let has = |attr: &str| attrs.iter().any(|a| a == attr);
+    let checks: [(&str, &str, AscCode); 3] = [
+        (
+            "dynamic",
+            "The dynamic attribute can only be used with class definitions.",
+            AscCode::InvalidDynamic,
+        ),
+        (
+            "final",
+            "The attribute final can only be used on a method defined in a class.",
+            AscCode::InvalidFinalUsage,
+        ),
+        (
+            "override",
+            "The override attribute can only be used on a method defined in a class.",
+            AscCode::InvalidOverrideUsage,
+        ),
+    ];
+    checks
+        .iter()
+        .filter(|(attr, _, _)| has(attr))
+        .map(|(_, message, code)| Diagnostic {
+            path: path.to_string(),
+            message: format!("{message}{}", position_trailer(&span)),
+            span,
+            severity: Severity::Error,
+            code: *code,
+        })
+        .collect()
+}
+
+/// Binding-level var attribute errors (`FlowAnalyzer.
+/// evaluate(VariableBindingNode)`, `FlowAnalyzer.java:3192-3203`):
+/// final+virtual combo, native, virtual — per binding.
+pub(crate) fn var_bind_attr_diags(attrs: &[String], span: Span, path: &str) -> Vec<Diagnostic> {
+    let has = |attr: &str| attrs.iter().any(|a| a == attr);
+    let checks: [(&str, &str, AscCode); 3] = [
+        (
+            "final+virtual",
+            "Variables cannot be both final and virtual.",
+            AscCode::VarIsFinalAndVirtual,
+        ),
+        ("native", "Variables cannot be native.", AscCode::NativeVars),
+        (
+            "virtual",
+            "Virtual variables are not supported.",
+            AscCode::VirtualVars,
+        ),
+    ];
+    checks
+        .iter()
+        .filter(|(attr, _, _)| match *attr {
+            "final+virtual" => has("final") && has("virtual"),
+            other => has(other),
+        })
+        .map(|(_, message, code)| Diagnostic {
+            path: path.to_string(),
+            message: format!("{message}{}", position_trailer(&span)),
+            span,
+            severity: Severity::Error,
+            code: *code,
+        })
+        .collect()
+}
 
 /// Open definition namespaces for one var (`FlowAnalyzer.java:4478-4482`
 /// instance-prototype list plus walked interfaces, `:6337-6339`); a
@@ -47,14 +121,6 @@ pub(crate) fn open_entries(
         entries.push(OpenEntry::Interface(iface));
     }
     entries
-}
-
-/// Whether a trait is a data slot (`var`/`const`) rather than a
-/// method or accessor. Keyed on the recorded kind, not the
-/// get/set shape: a getter+setter pair (e.g. framework
-/// `moduleFactory`) shares the slot's get+set shape.
-pub(crate) fn data_trait(d: &crate::typed::MemberDetail) -> bool {
-    d.is_data
 }
 
 /// `hasNames` access-kind match for a data trait: the slot carries
@@ -175,4 +241,155 @@ pub(crate) fn find_declaring(
         }
     }
     None
+}
+
+/// Definition kind of a class function (`node.name.kind`):
+/// plain method, getter, or setter.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DefKind {
+    Method,
+    Get,
+    Set,
+}
+
+/// `hasNames` trait hit for one search kind: data slots answer both
+/// sides (a `const` answers SET too, `Builder.java:319-320`); other
+/// traits use the recorded get/set/method shape.
+pub(crate) fn trait_hit(
+    provider: &Provider<'_>,
+    d: &MemberDetail,
+    mapped: &NamespaceView,
+    kind: AccessKind,
+    declaring: &str,
+) -> bool {
+    if d.is_data {
+        data_trait_matches(provider, d, mapped, kind)
+    } else {
+        provider.trait_matches(d, mapped, kind, declaring)
+    }
+}
+
+pub(crate) fn norm_type(s: &str) -> String {
+    s.replace(':', ".")
+}
+
+/// Printed-type equality with the written-form suffix tolerance the
+/// coercion compares use (`String` written vs `java.lang.String` ABC).
+pub(crate) fn types_equal(a: &str, b: &str) -> bool {
+    let (a, b) = (norm_type(a), norm_type(b));
+    a == b || a.ends_with(&format!(".{b}")) || b.ends_with(&format!(".{a}"))
+}
+
+/// Declared type when known (`*`/untyped stays `None`: the Java
+/// compares skip `noType` operands, `ConstantEvaluator.java:2707`).
+pub(crate) fn known_type(s: Option<&str>) -> Option<String> {
+    s.filter(|t| !t.is_empty() && *t != "*").map(norm_type)
+}
+
+pub(crate) fn norm_param(p: &str) -> String {
+    if p == "..." {
+        return p.to_string();
+    }
+    match p.strip_prefix('?') {
+        Some(rest) => format!("?{}", norm_type(rest)),
+        None => norm_type(p),
+    }
+}
+
+pub(crate) fn params_equal(a: &[String], b: &[String]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(x, y)| types_equal(&norm_param(x), &norm_param(y)))
+}
+
+pub(crate) const fn def_kind_of(search: AccessKind) -> DefKind {
+    match search {
+        AccessKind::Set => DefKind::Set,
+        AccessKind::Get => DefKind::Get,
+    }
+}
+
+/// The slot `getSlotIndex(search, name, back)` finds: own-erlier
+/// non-data traits first, then each ancestor's traits, first hit
+/// under the back namespace. Returns (is_own, detail, owner_partial).
+pub(crate) fn find_found_trait(
+    provider: &Provider<'_>,
+    chain: &[ClassView],
+    rec: &ClassVarRec,
+    func: &ClassFuncBinding,
+    search: AccessKind,
+    back: &NamespaceView,
+) -> Option<(bool, MemberDetail, bool)> {
+    for (idx, obj) in chain.iter().enumerate() {
+        if idx == 0 {
+            let hit = rec.own_members.iter().find_map(|(i, d)| {
+                (*i < func.index
+                    && !d.is_data
+                    && d.name == func.name
+                    && !d.is_static
+                    && trait_hit(provider, d, back, search, &obj.qname))
+                .then(|| (true, d.clone(), obj.partial_traits))
+            });
+            if hit.is_some() {
+                return hit;
+            }
+        } else if let Some(d) = obj.member_details.iter().find(|d| {
+            d.name == func.name && !d.is_static && trait_hit(provider, d, back, search, &obj.qname)
+        }) {
+            return Some((false, d.clone(), obj.partial_traits));
+        }
+    }
+    None
+}
+
+/// `matchSignatures` (`ConstantEvaluator.java:2928-2951`): parameter
+/// types + decl styles, and the slot (return) type for methods and
+/// getters. A marked accessor against a data slot never matches
+/// (slot type lists differ, `:2789` reference-verified). Partial
+/// (synthesized-surface) trait lists stay silent.
+pub(crate) fn signature_mismatch(
+    func: &ClassFuncBinding,
+    found: &MemberDetail,
+    def_kind: DefKind,
+    found_partial: bool,
+) -> bool {
+    if found_partial {
+        return false;
+    }
+    if found.is_data {
+        return def_kind != DefKind::Method;
+    }
+    let ret_of = |v: &Option<String>| norm_type(v.as_deref().unwrap_or("*"));
+    match def_kind {
+        DefKind::Method => {
+            !params_equal(&func.param_types, &found.param_types)
+                || !types_equal(&ret_of(&func.value_type), &ret_of(&found.value_type))
+        }
+        DefKind::Get => !types_equal(&ret_of(&func.value_type), &ret_of(&found.value_type)),
+        DefKind::Set => !params_equal(&func.param_types, &found.param_types),
+    }
+}
+
+impl Resolver {
+    /// Var attribute-shape errors at collect time for non-class vars
+    /// (class vars defer to the inherited-conflict pass so statement
+    /// errors precede the binding's 1152 check): statement-level
+    /// dynamic/final/override at the last binding span, then
+    /// per-binding final+virtual/native/virtual.
+    pub(crate) fn check_var_attr_shapes(
+        &mut self,
+        file: usize,
+        attrs: &[String],
+        last_span: Span,
+        bind_spans: &[Span],
+    ) {
+        let path = self.files[file].clone();
+        self.diagnostics
+            .extend(var_stmt_attr_diags(attrs, last_span, &path));
+        for span in bind_spans {
+            self.diagnostics
+                .extend(var_bind_attr_diags(attrs, *span, &path));
+        }
+    }
 }
