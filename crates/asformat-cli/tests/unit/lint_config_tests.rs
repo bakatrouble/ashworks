@@ -223,8 +223,8 @@ fn config_problems_are_fatal_exit_2() {
         ),
         (
             "unsupported-rule.xml",
-            "<aslint-config><max-params>5</max-params></aslint-config>\n",
-            "unsupported rule 'max-params'",
+            "<aslint-config><missing-semicolon>true</missing-semicolon></aslint-config>\n",
+            "unsupported rule 'missing-semicolon'",
         ),
         (
             "deferred.xml",

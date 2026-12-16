@@ -70,7 +70,7 @@ fn disable_enable_and_unknown_rules() {
 fn list_rules_reports_effective_state() {
     let (code, out, _) = run(&["--list-rules"], "");
     assert_eq!(code, ExitCode::from(0));
-    assert_eq!(out.lines().count(), 33);
+    assert_eq!(out.lines().count(), 35);
     assert!(out.contains("no-with: enabled"), "{out}");
     assert!(out.contains("no-trace: disabled"), "{out}");
     let (code, out, _) = run(&["--list-rules", "--disable", "no-with"], "");

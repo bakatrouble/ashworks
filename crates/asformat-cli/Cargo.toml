@@ -20,9 +20,14 @@ path = "src/lint_main.rs"
 [dependencies]
 asc-frontend = { workspace = true }
 genco-as3 = { workspace = true }
+genco-xml = { workspace = true }
+roxmltree = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 quick-xml = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+roxmltree = { workspace = true }
 
 [[test]]
 name = "unit"

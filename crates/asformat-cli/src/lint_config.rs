@@ -19,12 +19,11 @@
 
 use crate::lint::RuleId;
 use crate::lint_config_parse::parse_config_text;
-use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// Royale rule elements `aslint` does not implement (space-separated).
-pub(crate) const UNSUPPORTED_RULES: &str = "line-comment-position local-var-param-name local-var-shadows-field max-block-depth max-params missing-semicolon mxml-empty-attr mxml-id no-constructor-dispatch no-string-event no-this-closure";
+pub(crate) const UNSUPPORTED_RULES: &str = "line-comment-position local-var-param-name local-var-shadows-field missing-semicolon mxml-empty-attr mxml-id no-constructor-dispatch no-string-event no-this-closure";
 
 /// Royale non-rule variables deferred by this slice.
 pub(crate) const DEFERRED_VARS: &str = "help version";
@@ -49,6 +48,15 @@ impl fmt::Display for ConfigError {
 
 impl std::error::Error for ConfigError {}
 
+/// One rule's configured value: a boolean toggle, or an
+/// integer threshold for the integer-valued rules
+/// (`max-params` / `max-block-depth`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ConfigValue {
+    Toggle(bool),
+    Int(u32),
+}
+
 /// One parsed config file. `load_configs` are inert existence
 /// checks (Royale never loads them from a file — see module
 /// doc); `files` is the slice-6 `<files>` list in document
@@ -56,7 +64,7 @@ impl std::error::Error for ConfigError {}
 /// element's `append` attribute for cross-file replacement.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ParsedConfig {
-    pub(crate) entries: Vec<(RuleId, bool)>,
+    pub(crate) entries: Vec<(RuleId, ConfigValue)>,
     pub(crate) skip_local: Option<bool>,
     pub(crate) ignore_parsing_problems: Option<bool>,
     pub(crate) load_configs: Vec<(String, u32)>,
@@ -65,13 +73,25 @@ pub(crate) struct ParsedConfig {
     pub(crate) files_first_append: bool,
 }
 
-/// Apply one file's rule toggles in document order.
-pub(crate) fn apply_config(enabled: &mut BTreeSet<RuleId>, cfg: &ParsedConfig) {
-    for (rule, on) in &cfg.entries {
-        if *on {
-            enabled.insert(*rule);
-        } else {
-            enabled.remove(rule);
+/// Apply one file's values in document order onto the layered
+/// options being built (toggles adjust the enabled set;
+/// integer thresholds go through `set_int_rule`, which keeps
+/// the two in sync).
+pub(crate) fn apply_config(opts: &mut crate::lint::LintOptions, cfg: &ParsedConfig) {
+    for (rule, value) in &cfg.entries {
+        match value {
+            ConfigValue::Toggle(on) => {
+                if *on {
+                    opts.enabled.insert(*rule);
+                    let default = crate::lint::LintOptions::default_int_value(*rule);
+                    if default.is_some() && opts.int_value(*rule).is_none() {
+                        opts.set_int_rule(*rule, default);
+                    }
+                } else {
+                    opts.set_int_rule(*rule, None);
+                }
+            }
+            ConfigValue::Int(threshold) => opts.set_int_rule(*rule, Some(*threshold)),
         }
     }
 }
@@ -122,9 +142,7 @@ fn resolve_against(base: &Path, entry: &str) -> PathBuf {
 /// resolve against it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct LayeredConfig {
-    pub(crate) enabled: BTreeSet<RuleId>,
-    pub(crate) ignore_parsing_problems: Option<bool>,
-    /// Effective `<files>` entries, resolved against `config_dir`.
+    pub(crate) opts: crate::lint::LintOptions,
     pub(crate) files: Vec<PathBuf>,
 }
 
@@ -134,8 +152,7 @@ pub(crate) fn load_layered(
     skip_local_cli: bool,
 ) -> Result<LayeredConfig, ConfigError> {
     let mut layered = LayeredConfig {
-        enabled: crate::lint::LintOptions::default().enabled,
-        ignore_parsing_problems: None,
+        opts: crate::lint::LintOptions::default(),
         files: Vec::new(),
     };
     let mut explicit_skip: Option<bool> = None;
@@ -158,9 +175,9 @@ pub(crate) fn load_layered(
 }
 
 fn apply_layer(layered: &mut LayeredConfig, cfg: &ParsedConfig, config_dir: &Path) {
-    apply_config(&mut layered.enabled, cfg);
+    apply_config(&mut layered.opts, cfg);
     if let Some(ignore) = cfg.ignore_parsing_problems {
-        layered.ignore_parsing_problems = Some(ignore);
+        layered.opts.ignore_parsing_problems = ignore;
     }
     if cfg.files_present {
         if !cfg.files_first_append {

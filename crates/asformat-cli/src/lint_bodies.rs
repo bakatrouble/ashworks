@@ -1,6 +1,7 @@
-//! Function-body rules (FLEX-21 follow-up 2):
-//! `missing-constructor-super` and `override-super`.
-//! (`vars-on-top` lives in `lint_vars`.)
+//! Function-body rules (FLEX-21 follow-ups 2 and 4):
+//! `missing-constructor-super`, `override-super`,
+//! `no-constructor-return-type`, `max-params`, and
+//! `max-block-depth`. (`vars-on-top` lives in `lint_vars`.)
 //!
 //! - `missing-constructor-super` mirrors
 //!   `MissingConstructorSuperRule`'s recursive `super()`
@@ -135,4 +136,151 @@ pub(crate) fn check_override_super(
         def.span.offset,
         format!("Method override '{name}' must contain more than call to 'super.{name}'"),
     );
+}
+
+/// The parameter-list container span (Royale's problem
+/// position for both max rules): the `(` token after the
+/// function name, falling back to the first parameter.
+fn params_container_span(toks: &[Token], def: &FunctionDef) -> asc_frontend::lexer::Span {
+    toks.iter()
+        .find(|tok| matches!(tok.kind, TokenKind::LParen) && tok.span.offset >= def.span.offset)
+        .map_or_else(
+            || def.sig.params.first().map_or(def.span, |param| param.span),
+            |tok| tok.span,
+        )
+}
+
+/// `max-params`: parameter nodes (a rest parameter counts
+/// as one) strictly over the configured maximum, reported
+/// once per definition at the parameter list.
+pub(crate) fn check_max_params(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    toks: &[Token],
+    def: &FunctionDef,
+) {
+    let Some(maximum) = opts.int_value(RuleId::MaxParams) else {
+        return;
+    };
+    let count = def.sig.params.len();
+    if u32::try_from(count).unwrap_or(u32::MAX) <= maximum {
+        return;
+    }
+    let name = def.name.as_deref().unwrap_or_default();
+    push_diag(
+        opts,
+        out,
+        suppressions,
+        RuleId::MaxParams,
+        params_container_span(toks, def),
+        def.span.offset,
+        format!(
+            "Function '{name}' has {count} parameters, but expected no more than {maximum} parameters"
+        ),
+    );
+}
+
+/// `max-block-depth`: deepest last-child block nesting
+/// strictly over the configured maximum, reported once per
+/// definition (Royale computes one depth per function).
+pub(crate) fn check_max_block_depth(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    toks: &[Token],
+    def: &FunctionDef,
+) {
+    let Some(maximum) = opts.int_value(RuleId::MaxBlockDepth) else {
+        return;
+    };
+    let Some(body) = &def.body else {
+        return;
+    };
+    let depth = scoped_depth(body);
+    if depth <= usize::try_from(maximum).unwrap_or(usize::MAX) {
+        return;
+    }
+    let name = def.name.as_deref().unwrap_or_default();
+    push_diag(
+        opts,
+        out,
+        suppressions,
+        RuleId::MaxBlockDepth,
+        params_container_span(toks, def),
+        def.span.offset,
+        format!(
+            "Function '{name}' has blocks nested {depth} levels deep, but expected no deeper than {maximum} levels"
+        ),
+    );
+}
+
+/// Mirror of `MaxBlockDepthRule.getMaxDepth` over a scoped
+/// statement list: the maximum, over children, of the
+/// last-child block resolution (see `last_child_block`).
+fn scoped_depth(stmts: &[Stmt]) -> usize {
+    stmts.iter().map(stmt_contrib).max().unwrap_or(0)
+}
+
+fn stmt_contrib(stmt: &Stmt) -> usize {
+    match stmt {
+        Stmt::Block(stmts) => scoped_depth(stmts) + 1,
+        Stmt::Switch { cases, .. } => {
+            // The switch body block itself counts one level;
+            // each case contributes via its last statement's
+            // block resolution (Royale iterates case nodes as
+            // statements of that block).
+            let inner = cases
+                .iter()
+                .filter_map(|case| case.body.last())
+                .map(|last| match last_child_block(last) {
+                    Some(block) => scoped_depth(block) + 1,
+                    None => 0,
+                })
+                .max()
+                .unwrap_or(0);
+            inner + 1
+        }
+        _ => match last_child_block(stmt) {
+            Some(block) => scoped_depth(block) + 1,
+            None => 0,
+        },
+    }
+}
+
+/// Royale's possibleBlock resolution: the statement's last
+/// child, unwrapping a conditional (`if`) exactly once,
+/// kept only when it is a block. `try` without `finally`
+/// resolves to its last catch clause — never a block.
+fn last_child_block(stmt: &Stmt) -> Option<&Vec<Stmt>> {
+    let candidate = last_child_stmt(stmt)?;
+    match candidate {
+        Stmt::Block(stmts) => Some(stmts),
+        Stmt::If { .. } => match last_child_stmt(candidate) {
+            Some(Stmt::Block(stmts)) => Some(stmts),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn last_child_stmt(stmt: &Stmt) -> Option<&Stmt> {
+    match stmt {
+        Stmt::If {
+            then_branch,
+            else_branch,
+            ..
+        } => Some(else_branch.as_deref().unwrap_or(then_branch)),
+        Stmt::While { body, .. }
+        | Stmt::DoWhile { body, .. }
+        | Stmt::For { body, .. }
+        | Stmt::ForIn { body, .. }
+        | Stmt::With { body, .. }
+        | Stmt::Labeled { body, .. } => Some(body),
+        Stmt::Try {
+            finally: Some(finally),
+            ..
+        } => Some(finally),
+        _ => None,
+    }
 }

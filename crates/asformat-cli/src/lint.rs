@@ -49,6 +49,12 @@ pub enum RuleId {
     /// `interface-name`: interface names match
     /// `^I[A-Z][a-zA-Z0-9]*$`.
     InterfaceName,
+    /// `max-block-depth`: nested block depth limit (integer
+    /// option, see `LintOptions::max_block_depth`).
+    MaxBlockDepth,
+    /// `max-params`: parameter count limit (integer option,
+    /// see `LintOptions::max_params`).
+    MaxParams,
     /// `missing-asdoc`: public APIs must have ASDoc comments.
     MissingAsDoc,
     /// `missing-constructor-super`: constructors must call
@@ -105,7 +111,7 @@ pub enum RuleId {
 
 impl RuleId {
     /// Every rule, in the appendix (alphabetical) order.
-    pub const ALL: [RuleId; 33] = [
+    pub const ALL: [RuleId; 35] = [
         RuleId::ClassName,
         RuleId::ConstantName,
         RuleId::EmptyComment,
@@ -115,6 +121,8 @@ impl RuleId {
         RuleId::FieldName,
         RuleId::FunctionName,
         RuleId::InterfaceName,
+        RuleId::MaxBlockDepth,
+        RuleId::MaxParams,
         RuleId::MissingAsDoc,
         RuleId::MissingConstructorSuper,
         RuleId::MissingNamespace,
@@ -154,6 +162,8 @@ impl RuleId {
             RuleId::FieldName => "field-name",
             RuleId::FunctionName => "function-name",
             RuleId::InterfaceName => "interface-name",
+            RuleId::MaxBlockDepth => "max-block-depth",
+            RuleId::MaxParams => "max-params",
             RuleId::MissingAsDoc => "missing-asdoc",
             RuleId::MissingConstructorSuper => "missing-constructor-super",
             RuleId::MissingNamespace => "missing-namespace",
@@ -205,11 +215,20 @@ pub struct LintOptions {
     /// over its docs page, which claims `true` — see
     /// `docs/workflow/formatter-linter.md` §7 addendum.
     pub ignore_parsing_problems: bool,
+    /// Threshold for `max-params` (`None` = rule off unless
+    /// also present in `enabled` via a bare `--enable`, which
+    /// substitutes the Royale rule default — see
+    /// `set_int_rule`).
+    pub max_params: Option<u32>,
+    /// Threshold for `max-block-depth` (same convention).
+    pub max_block_depth: Option<u32>,
 }
 
 impl Default for LintOptions {
     fn default() -> Self {
         Self {
+            max_params: None,
+            max_block_depth: None,
             enabled: [
                 RuleId::EmptyStatement,
                 RuleId::NoDuplicateKeys,
@@ -239,6 +258,8 @@ impl LintOptions {
     #[must_use]
     pub fn only(rules: &[RuleId]) -> Self {
         Self {
+            max_params: None,
+            max_block_depth: None,
             enabled: rules.iter().copied().collect(),
             ignore_parsing_problems: false,
         }

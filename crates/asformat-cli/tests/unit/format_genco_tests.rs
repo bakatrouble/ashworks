@@ -1,10 +1,10 @@
-//! Differential tests: genco lowering (`format_source`) vs the
-//! legacy string writer (`format_source_legacy`) must agree
-//! byte-for-byte across the corpus and option matrix. Any
-//! divergence here blocks the migrated subset (see
-//! `docs/workflow/formatter-linter.md`).
+//! Genco-only pins (follow-up 5 retired the legacy writer):
+//! every corpus input formats successfully and idempotently
+//! across the option matrix, and parse-gate refusals carry the
+//! exact pre-retirement error strings (see
+//! `docs/workflow/formatter-linter.md` §8).
 
-use asformat_cli::{FormatOptions, format_source, format_source_legacy};
+use asformat_cli::{FormatOptions, format_source};
 
 const CORPUS: &[&str] = &[
     "package p{\npublic class C{\npublic function f():void{\nx=1;\n}\n}\n}\n",
@@ -69,21 +69,38 @@ fn option_sets() -> Vec<FormatOptions> {
 }
 
 #[test]
-fn genco_matches_legacy_on_corpus() {
+fn genco_formats_and_is_idempotent_on_corpus() {
     for opts in option_sets() {
         for src in CORPUS {
-            let genco = format_source(src, &opts);
-            let legacy = format_source_legacy(src, &opts);
-            // Parse-gate refusals must also agree exactly.
-            assert_eq!(
-                genco.as_deref().map_err(std::string::ToString::to_string),
-                legacy.as_deref().map_err(std::string::ToString::to_string),
-                "divergence for {src:?} opts {opts:?}"
-            );
-            let genco = genco.unwrap();
-            // Idempotency through the genco path, as legacy had.
-            let again = format_source(&genco, &opts).unwrap();
-            assert_eq!(again, genco, "genco not idempotent for {src:?}");
+            let rendered = format_source(src, &opts)
+                .unwrap_or_else(|e| panic!("{src:?} opts {opts:?} refused: {e}"));
+            let again = format_source(&rendered, &opts).unwrap();
+            assert_eq!(again, rendered, "genco not idempotent for {src:?}");
         }
+    }
+}
+
+/// Refusal error strings pinned from the pre-retirement run
+/// (parse-gate diagnostics were identical on both paths).
+#[test]
+fn refusals_pin_parse_gate_errors() {
+    let cases: &[(&str, &str)] = &[
+        (
+            "package {",
+            "2:1: Syntax error: expecting rightbrace before end of program.",
+        ),
+        ("/* unterminated", "1:1: /* found without matching */ ."),
+        (
+            "var a = ;",
+            "1:9: Syntax error: expecting identifier before semicolon.",
+        ),
+        (
+            "public var x:int;\n",
+            "1:1: The public attribute can only be used inside a package.",
+        ),
+    ];
+    for (src, expected) in cases {
+        let err = format_source(src, &FormatOptions::default()).unwrap_err();
+        assert_eq!(err.to_string(), *expected, "refusal for {src:?}");
     }
 }

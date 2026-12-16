@@ -119,30 +119,50 @@ fn build_options(
     config_dir: &Path,
     stderr: &mut dyn Write,
 ) -> Result<(LintOptions, Vec<PathBuf>), ExitCode> {
-    let enable = parse_rule_names(&cli.enable).map_err(|name| {
+    let enable = crate::lint_opts::parse_rule_specs(&cli.enable).map_err(|name| {
         unknown_rule(&name, stderr);
         ExitCode::from(2)
     })?;
-    let disable: BTreeSet<RuleId> = parse_rule_names(&cli.disable)
+    let disable: BTreeSet<RuleId> = crate::lint_opts::parse_rule_specs(&cli.disable)
         .map_err(|name| {
             unknown_rule(&name, stderr);
             ExitCode::from(2)
         })?
         .into_iter()
+        .map(|(rule, _)| rule)
         .collect();
     // Defaults (the 8-rule library default) < explicit files <
     // local file (see `load_layered` in `lint_config`); the
     // command line applies on top below.
-    let mut layered = load_layered(&cli.load_config, config_dir, cli.skip_local_config_file)
-        .map_err(|e| {
+    let layered =
+        load_layered(&cli.load_config, config_dir, cli.skip_local_config_file).map_err(|e| {
             config_problem(&e, stderr);
             ExitCode::from(2)
         })?;
-    layered.enabled.extend(enable);
-    layered.enabled.retain(|rule| !disable.contains(rule));
-    let ignore_parsing_problems = cli
-        .ignore_parsing_problems
-        .unwrap_or_else(|| layered.ignore_parsing_problems.unwrap_or(false));
+    let mut opts = layered.opts;
+    for (rule, value) in enable {
+        match value {
+            Some(threshold) => opts.set_int_rule(rule, Some(threshold)),
+            None => {
+                if let Some(default) = LintOptions::default_int_value(rule) {
+                    if opts.int_value(rule).is_none() {
+                        opts.set_int_rule(rule, Some(default));
+                    } else {
+                        opts.enabled.insert(rule);
+                    }
+                } else {
+                    opts.enabled.insert(rule);
+                }
+            }
+        }
+    }
+    for rule in &disable {
+        opts.set_int_rule(*rule, None);
+        opts.enabled.remove(rule);
+    }
+    if let Some(ignore) = cli.ignore_parsing_problems {
+        opts.ignore_parsing_problems = ignore;
+    }
     // `<files>` feeds the same variable CLI positionals fill:
     // a non-empty CLI list replaces the config list entirely
     // (Royale's cross-source `storeValue` clear on re-parse).
@@ -151,13 +171,7 @@ fn build_options(
     } else {
         cli.paths.clone()
     };
-    Ok((
-        LintOptions {
-            enabled: layered.enabled,
-            ignore_parsing_problems,
-        },
-        files,
-    ))
+    Ok((opts, files))
 }
 
 fn config_problem(err: &ConfigError, stderr: &mut dyn Write) {
@@ -176,19 +190,6 @@ fn unknown_rule(name: &str, stderr: &mut dyn Write) {
 /// Parse comma-separated rule names from every flag value; the
 /// first unknown name is the error. Empty segments (trailing
 /// commas) are ignored.
-fn parse_rule_names(values: &[String]) -> Result<Vec<RuleId>, String> {
-    let mut rules = Vec::new();
-    for value in values {
-        for part in value.split(',').map(str::trim).filter(|s| !s.is_empty()) {
-            match RuleId::from_name(part) {
-                Some(rule) => rules.push(rule),
-                None => return Err(part.to_string()),
-            }
-        }
-    }
-    Ok(rules)
-}
-
 fn run_cli(
     cli: &Cli,
     config_dir: &Path,

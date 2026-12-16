@@ -10,7 +10,9 @@
 //! must equal the arg name, `string` for `List<String>` vars).
 
 use crate::lint::RuleId;
-use crate::lint_config::{ConfigError, DEFERRED_VARS, ParsedConfig, UNSUPPORTED_RULES};
+use crate::lint_config::{
+    ConfigError, ConfigValue, DEFERRED_VARS, ParsedConfig, UNSUPPORTED_RULES,
+};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use std::collections::HashSet;
@@ -357,6 +359,25 @@ impl Parser {
                 self.cfg.files.extend(elem.items.iter().cloned());
                 return Ok(());
             }
+            ElemKind::Rule(rule) if crate::lint::LintOptions::default_int_value(rule).is_some() => {
+                let text = elem.text.trim();
+                let default = crate::lint::LintOptions::default_int_value(rule).unwrap_or_default();
+                let value = match text.to_lowercase().as_str() {
+                    "true" => ConfigValue::Int(default),
+                    "false" => ConfigValue::Toggle(false),
+                    _ => match text.parse::<i64>() {
+                        Ok(v) if v >= 0 => ConfigValue::Int(u32::try_from(v).unwrap_or(u32::MAX)),
+                        _ => {
+                            return Err(self.err(
+                                elem.line,
+                                format!("invalid integer value '{text}' for '{}'", elem.name),
+                            ));
+                        }
+                    },
+                };
+                self.cfg.entries.push((rule, value));
+                return Ok(());
+            }
             ElemKind::Rule(_) | ElemKind::SkipLocal | ElemKind::IgnoreParsingProblems => {}
         }
         if !self.seen.insert(elem.name.clone()) {
@@ -377,7 +398,7 @@ impl Parser {
             }
         };
         match elem.kind {
-            ElemKind::Rule(rule) => self.cfg.entries.push((rule, value)),
+            ElemKind::Rule(rule) => self.cfg.entries.push((rule, ConfigValue::Toggle(value))),
             ElemKind::SkipLocal => self.cfg.skip_local = Some(value),
             ElemKind::IgnoreParsingProblems => {
                 self.cfg.ignore_parsing_problems = Some(value);

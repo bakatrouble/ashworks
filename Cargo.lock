@@ -217,7 +217,9 @@ dependencies = [
  "asc-frontend",
  "clap",
  "genco-as3",
+ "genco-xml",
  "quick-xml",
+ "roxmltree",
  "thiserror",
 ]
 
@@ -987,6 +989,7 @@ dependencies = [
  "flate2",
  "flex-swf",
  "flex-xfl",
+ "genco-as3",
  "swf",
  "thiserror",
  "zip",
@@ -1017,6 +1020,7 @@ name = "flex-lsp"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
+ "asformat-cli",
  "flex-compiler-core",
  "flex-mxml",
  "serde_json",
@@ -1048,7 +1052,10 @@ name = "flex-mxml"
 version = "0.1.0"
 dependencies = [
  "flex-css",
+ "genco-as3",
+ "genco-xml",
  "quick-xml",
+ "roxmltree",
  "thiserror",
 ]
 

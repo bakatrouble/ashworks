@@ -1,21 +1,14 @@
-//! AST-shape rules (see `formatter-linter.md` §6 for the
-//! full table): declaration hooks live here; `stmt`/`expr`
-//! dispatch in `lint_walk`; checks in `lint_checks`,
+//! AST-shape rules (see `formatter-linter.md` §6): hooks
+//! here; dispatch in `lint_walk`; checks in `lint_checks`,
 //! `lint_naming`, `lint_scope`, `lint_bodies`, `lint_vars`,
-//! `lint_docs` (missing-asdoc). The `stmt`/`expr` dispatch
-//! itself lives in `lint_walk` (second impl block).
+//! `lint_docs`.
 //!
-//! Each mirrors its Royale visitor incl. directness
-//! (parenthesized operands stay `Paren` nodes in both); no
+//! Each mirrors its Royale visitor incl. directness; no
 //! name resolution anywhere. Closures are not `FunctionID`
-//! nodes in Royale, so function-scoped checks gate on
-//! statement-level definitions (`definition` parameter).
+//! nodes, so function checks gate on definitions.
 //!
 //! Positions the AST cannot supply (object keys, keyword
-//! tokens, braces, doc comments) are recovered from the
-//! token stream / trivia gaps — see the modules. Walker
-//! context: block exemption + declaration scope (`Ctx`),
-//! enclosing class/package names, source, brace cursor.
+//! tokens, braces, doc comments) come from tokens/trivia.
 
 use crate::lint::{Diagnostic, LintOptions};
 use crate::lint_bodies;
@@ -28,8 +21,7 @@ use asc_frontend::ast::{
 use asc_frontend::lexer::{Span, Token, TokenKind};
 use std::collections::HashMap;
 
-/// Declaration scope of a statement list for the scope
-/// rules.
+/// Declaration scope of a statement list (scope rules).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Scope {
     /// Directly in a package body (or script top level).
@@ -40,10 +32,9 @@ pub(crate) enum Scope {
     Other,
 }
 
-/// Per-statement-list walker context: `exempt` marks lists
-/// whose parent node is a package, type, or function (the
-/// `empty-nested-block` exemption); `scope` is the
-/// declaration scope for `missing-namespace` & friends.
+/// Walker context: `exempt` = parent is package/type/
+/// function (`empty-nested-block` exemption); `scope` =
+/// declaration scope for the scope rules.
 #[derive(Clone, Copy)]
 pub(crate) struct Ctx {
     pub(crate) exempt: bool,
@@ -113,11 +104,9 @@ pub(crate) fn lint_ast(
     }
 }
 
-/// Token brace matching: right-brace offset -> left-brace
-/// span, plus the token-adjacent empty pairs `(open span,
-/// close offset)` in source order (the cursor targets for
-/// `empty-function-body` / `empty-nested-block` positions;
-/// comments are not tokens, so comment-only bodies pair up).
+/// Token brace matching: RBrace offset -> LBrace span, plus
+/// token-adjacent empty pairs in source order (empty-body
+/// cursor targets; comments are not tokens, so they pair).
 fn brace_pairs(toks: &[Token]) -> (HashMap<usize, Span>, Vec<(Span, usize)>) {
     let mut matching: HashMap<usize, Span> = HashMap::new();
     let mut stack: Vec<Span> = Vec::new();
@@ -249,77 +238,7 @@ impl AstLinter<'_> {
             && def.name.is_some()
             && def.name.as_deref() == self.class_name.as_deref();
         if definition {
-            for param in &def.sig.params {
-                lint_scope::check_missing_type_param(self.opts, self.out, self.suppressions, param);
-                lint_scope::check_no_any_param(self.opts, self.out, self.suppressions, param);
-            }
-            lint_scope::check_missing_type_return(
-                self.opts,
-                self.out,
-                self.suppressions,
-                def,
-                is_constructor,
-            );
-            lint_scope::check_no_any_return(
-                self.opts,
-                self.out,
-                self.suppressions,
-                def,
-                is_constructor,
-            );
-            if is_constructor {
-                lint_bodies::check_no_constructor_return_type(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    def,
-                );
-                lint_bodies::check_missing_constructor_super(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    self.toks,
-                    def,
-                );
-            }
-            if direct_member {
-                lint_bodies::check_override_super(self.opts, self.out, self.suppressions, def);
-            }
-            if entry.scope != Scope::Other {
-                self.check_asdoc(&def.attrs, def.span);
-            }
-            if let Some(body) = &def.body {
-                crate::lint_vars::check_vars_on_top(self.opts, self.out, self.suppressions, body);
-            }
-            if let Some(name) = &def.name {
-                match entry.scope {
-                    Scope::Package => {
-                        let qualified = match &self.package_name {
-                            Some(pkg) if !pkg.is_empty() => format!("{pkg}:{name}"),
-                            _ => name.clone(),
-                        };
-                        lint_scope::check_missing_namespace(
-                            self.opts,
-                            self.out,
-                            self.suppressions,
-                            NsKind::PackageFunction,
-                            &def.attrs,
-                            &qualified,
-                            def.span,
-                        );
-                    }
-                    Scope::Class => lint_scope::check_missing_namespace(
-                        self.opts,
-                        self.out,
-                        self.suppressions,
-                        NsKind::Method,
-                        &def.attrs,
-                        name,
-                        def.span,
-                    ),
-                    Scope::Other => {}
-                }
-            }
+            self.definition_checks(def, entry, is_constructor);
         }
         if let Some(body) = &def.body
             && body.is_empty()
@@ -335,6 +254,85 @@ impl AstLinter<'_> {
             self.many(body, Ctx::root(Scope::Other));
         }
         self.in_class = was_in_class;
+    }
+
+    /// Definition-gated function checks (params, ctor
+    /// shape, namespaces, asdoc, vars, size limits).
+    fn definition_checks(&mut self, def: &FunctionDef, entry: Ctx, is_constructor: bool) {
+        let direct_member = entry.scope == Scope::Class;
+        for param in &def.sig.params {
+            lint_scope::check_missing_type_param(self.opts, self.out, self.suppressions, param);
+            lint_scope::check_no_any_param(self.opts, self.out, self.suppressions, param);
+        }
+        lint_scope::check_missing_type_return(
+            self.opts,
+            self.out,
+            self.suppressions,
+            def,
+            is_constructor,
+        );
+        lint_scope::check_no_any_return(
+            self.opts,
+            self.out,
+            self.suppressions,
+            def,
+            is_constructor,
+        );
+        if is_constructor {
+            lint_bodies::check_no_constructor_return_type(
+                self.opts,
+                self.out,
+                self.suppressions,
+                def,
+            );
+            lint_bodies::check_missing_constructor_super(
+                self.opts,
+                self.out,
+                self.suppressions,
+                self.toks,
+                def,
+            );
+        }
+        if direct_member {
+            lint_bodies::check_override_super(self.opts, self.out, self.suppressions, def);
+        }
+        if entry.scope != Scope::Other {
+            self.check_asdoc(&def.attrs, def.span);
+        }
+        if let Some(body) = &def.body {
+            crate::lint_vars::check_vars_on_top(self.opts, self.out, self.suppressions, body);
+        }
+        lint_bodies::check_max_params(self.opts, self.out, self.suppressions, self.toks, def);
+        lint_bodies::check_max_block_depth(self.opts, self.out, self.suppressions, self.toks, def);
+        if let Some(name) = &def.name {
+            match entry.scope {
+                Scope::Package => {
+                    let qualified = match &self.package_name {
+                        Some(pkg) if !pkg.is_empty() => format!("{pkg}:{name}"),
+                        _ => name.clone(),
+                    };
+                    lint_scope::check_missing_namespace(
+                        self.opts,
+                        self.out,
+                        self.suppressions,
+                        NsKind::PackageFunction,
+                        &def.attrs,
+                        &qualified,
+                        def.span,
+                    );
+                }
+                Scope::Class => lint_scope::check_missing_namespace(
+                    self.opts,
+                    self.out,
+                    self.suppressions,
+                    NsKind::Method,
+                    &def.attrs,
+                    name,
+                    def.span,
+                ),
+                Scope::Other => {}
+            }
+        }
     }
 
     pub(crate) fn class(&mut self, def: &ClassDef, entry: Ctx) {
