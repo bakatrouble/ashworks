@@ -154,7 +154,32 @@ const ACCEPT_CASES: &[&[&str]] = &[
     &["--incremental-cache-dir=/tmp/cache"],
     &["-incremental-cache-dir=/tmp/cache"],
     &["--incremental-cache-dir", "/tmp/cache"],
+    // Port-only `--check` (same spelling/semantics as `mxmlc-cli`;
+    // composed with TOML project library targets).
+    &["--check"],
+    &["-check"],
+    &["--check=true"],
+    &["-check=false"],
 ];
+
+#[test]
+fn check_flag_spellings_match_mxmlc() {
+    // Same port-only spelling as `mxmlc-cli`: bare, single-dash Java
+    // form, and `=<bool>` forms land on one field.
+    for (raw, expected) in [
+        (&["--check"][..], Some(true)),
+        (&["-check"][..], Some(true)),
+        (&["--check=true"][..], Some(true)),
+        (&["--check=false"][..], Some(false)),
+        (&["-check=false"][..], Some(false)),
+    ] {
+        let parsed = parse_ok(raw);
+        assert_eq!(parsed.check, expected, "raw: {raw:?}");
+        assert_eq!(parsed.is_check_mode(), expected.unwrap_or(false));
+    }
+    assert_eq!(CompcArgs::default().check, None);
+    assert!(!CompcArgs::default().is_check_mode());
+}
 
 #[test]
 fn matrix_accepts() {
@@ -174,7 +199,6 @@ fn matrix_rejects_unknown() {
         (&["-sp=src"], unknown("sp")),
         (&["-el=e.swc"], unknown("el")),
         (&["-project=flex.toml"], unknown("project")),
-        (&["-check"], unknown("check")),
         (&["-swf-version=20"], unknown("swf-version")),
         (&["-dump-config=d.xml"], unknown("dump-config")),
         (&["-externs=a.B"], unknown("externs")),

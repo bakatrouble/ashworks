@@ -11,6 +11,9 @@
 mod api;
 mod diag_code;
 mod e4x_recovery;
+mod for_recovery;
+mod gt_close_recovery;
+mod interface_recovery;
 mod lexer;
 mod limits;
 mod parser_errors;
@@ -18,6 +21,7 @@ mod parser_fixtures;
 mod parser_members;
 mod parser_metadata;
 mod parser_recovery;
+mod parser_recovery_sites;
 mod parser_typing;
 mod probe_as3type;
 mod probe_input_buffer;

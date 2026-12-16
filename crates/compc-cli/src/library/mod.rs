@@ -347,20 +347,26 @@ pub fn build(
             )
         })
         .collect();
-    let output = args.output.as_deref().unwrap_or_default();
-    export::write_output(
-        args,
-        output,
-        &scripts,
-        &components,
-        &files,
-        &metadata,
-        &script_payloads,
-        &root_class,
-        &extras,
-        stdout,
-    )?;
-    export::write_placeholder(args.link_report.as_deref(), "<report>\n</report>\n");
-    export::write_placeholder(args.size_report.as_deref(), "");
+    // `--check` (port-only, mirroring `mxmlc-cli`): every
+    // diagnostic-producing phase above has run (unit compile,
+    // payloads, catalog assembly); the SWC/archive and report
+    // writes are the only skipped tail.
+    if !args.is_check_mode() {
+        let output = args.output.as_deref().unwrap_or_default();
+        export::write_output(
+            args,
+            output,
+            &scripts,
+            &components,
+            &files,
+            &metadata,
+            &script_payloads,
+            &root_class,
+            &extras,
+            stdout,
+        )?;
+        export::write_placeholder(args.link_report.as_deref(), "<report>\n</report>\n");
+        export::write_placeholder(args.size_report.as_deref(), "");
+    }
     Ok(())
 }

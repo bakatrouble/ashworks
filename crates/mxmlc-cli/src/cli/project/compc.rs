@@ -21,7 +21,7 @@ const COMPC_FLAGS: &str = "load-config target-player debug compiler.debug strict
     jobs flexlib configname output link-report include-classes include-sources \
     include-namespaces include-resource-bundles include-file directory \
     size-report compute-digest benchmark verbose-stacktraces \
-    diagnostics-format diagnostics-output incremental-cache-dir";
+    diagnostics-format diagnostics-output incremental-cache-dir check";
 
 fn compc_allowed(flag: &str) -> bool {
     COMPC_FLAGS.split_whitespace().any(|f| f == flag)

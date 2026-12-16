@@ -4,7 +4,8 @@
 //! (`cli::run`); a `library` target routes through `compc_cli::run`
 //! with generated compc argv. One invocation per target, sequentially.
 //! `--target <name>` (repeatable) selects named targets in project
-//! mode only; see `docs/workflow/toml-project.md`.
+//! mode only; `--check` composes per target through each target's
+//! own runner (see `docs/workflow/toml-project.md`, "Check mode").
 //!
 //! Precedence (highest last): baked-in defaults < `flex-config.xml`
 //! layers (`-load-config` files, then `<target>-config.xml`) < project
@@ -242,6 +243,7 @@ fn run_project_body(
         &base,
         &tokens,
         &selection,
+        parsed.is_check_mode(),
         stdout,
         stderr,
     )
@@ -287,7 +289,11 @@ fn run_filespec(
 /// No CLI file-spec: compile every selected target sequentially
 /// (applications through `cli::run`, libraries through
 /// `compc_cli::run`), failing fast on the first failure and
-/// propagating its exit code verbatim.
+/// propagating its exit code verbatim. `--check` changes only the
+/// per-target mode (each target's own runner checks; the flag
+/// rides in `base` to both runners): aggregation stays fail-fast,
+/// and the multi-target `--output` guard is relaxed because check
+/// mode writes nothing for `-output` to collide over.
 #[allow(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
@@ -300,6 +306,7 @@ fn run_targets(
     base: &[String],
     tokens: &[String],
     selection: &[String],
+    check: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -316,7 +323,7 @@ fn run_targets(
             stderr,
         );
     }
-    if targets.len() > 1 && explicit.contains("output") {
+    if targets.len() > 1 && explicit.contains("output") && !check {
         return project_error(
             shown,
             "--output may only be used when the project resolves to a single target",

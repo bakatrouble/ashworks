@@ -17,6 +17,10 @@ fn keyword_end(start: Span, keyword: &str) -> Span {
 }
 
 impl Parser {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per statement keyword, mirroring Parser.parseStatement"
+    )]
     pub(crate) fn parse_stmt(&mut self) -> PResult<Stmt> {
         // `CONFIG::name { … }` conditional block: spliced only when the
         // `-define` value is truthy; excluded bodies still parse (syntax
@@ -121,7 +125,11 @@ impl Parser {
                     let body = Box::new(self.parse_stmt_or_decl()?);
                     return Ok(Stmt::Labeled { label, body });
                 }
+                let err_mark = self.errors.len();
                 let e = self.parse_expr()?;
+                if let Some(stmt) = self.try_label_stmt(&e, err_mark)? {
+                    return Ok(stmt);
+                }
                 self.finish_expr_stmt(e)
             }
         }
@@ -231,22 +239,18 @@ impl Parser {
         } else if matches!(self.peek_kind(), TokenKind::KwVar | TokenKind::KwConst) {
             let attrs = Vec::new();
             match self.parse_var(attrs, Vec::new())? {
-                Stmt::Var(v) => {
-                    // `parse_var` consumed the `;`; that is exactly the
-                    // for-header separator, so nothing more to consume.
-                    Some(ForInit::Var(v))
-                }
+                Stmt::Var(v) => Some(ForInit::Var(v)),
                 _ => unreachable!(),
             }
         } else {
             let e = self.parse_expr()?;
             Some(ForInit::Expr(e))
         };
-        // If init was a `var` the first `;` is already consumed.
-        let var_init = matches!(init, Some(ForInit::Var(_)));
-        if !var_init {
-            self.expect(&TokenKind::Semi)?;
-        }
+        // Java `parseForStatement` runs `match(SEMICOLON)` after the init
+        // in all forms (`Parser.java:3871`); `parse_var` leaves the
+        // separator to this match (its `{`-retract keeps the condition's
+        // object literal single-open).
+        self.expect(&TokenKind::Semi)?;
         let cond = if matches!(self.peek_kind(), TokenKind::Semi) {
             None
         } else {
@@ -338,10 +342,11 @@ impl Parser {
                 }
                 cases.push(Case { value: None, body });
             } else {
-                return Err(self.err(format!(
-                    "expected `case` or `default`, found {}",
-                    self.peek_kind()
-                )));
+                self.bad_case_head()?;
+                cases.push(Case {
+                    value: None,
+                    body: Vec::new(),
+                });
             }
         }
         self.expect(&TokenKind::RBrace)?;
