@@ -11,6 +11,7 @@ pub(super) struct PoolBuilder {
     pub(super) ints: Vec<i32>,
     pub(super) uints: Vec<u32>,
     pub(super) doubles: Vec<u64>,
+    pub(super) decimals: Vec<[u8; 16]>,
     pub(super) strings: Vec<Vec<u8>>,
     pub(super) namespaces: Vec<(u8, u32)>,
     pub(super) ns_sets: Vec<Vec<u32>>,
@@ -18,6 +19,7 @@ pub(super) struct PoolBuilder {
     pub(super) int_map: HashMap<i32, u32>,
     pub(super) uint_map: HashMap<u32, u32>,
     pub(super) double_map: HashMap<u64, u32>,
+    pub(super) decimal_map: HashMap<[u8; 16], u32>,
     pub(super) string_map: HashMap<Vec<u8>, u32>,
 }
 
@@ -27,6 +29,7 @@ impl PoolBuilder {
             ints: vec![0],
             uints: vec![0],
             doubles: vec![0],
+            decimals: vec![[0u8; 16]],
             strings: vec![Vec::new()],
             namespaces: vec![(0, 0)],
             ns_sets: vec![Vec::new()],
@@ -34,6 +37,7 @@ impl PoolBuilder {
             int_map: HashMap::new(),
             uint_map: HashMap::new(),
             double_map: HashMap::new(),
+            decimal_map: HashMap::new(),
             string_map: HashMap::new(),
         }
     }
@@ -95,6 +99,18 @@ impl PoolBuilder {
         let i = self.doubles.len() as u32;
         self.doubles.push(bits);
         self.double_map.insert(bits, i);
+        i
+    }
+
+    /// Intern one decimal128 entry by exact bytes (Java
+    /// `addDecimalConstant` dedups by `ByteList` equality).
+    pub(super) fn decimal(&mut self, rep: [u8; 16]) -> u32 {
+        if let Some(&i) = self.decimal_map.get(&rep) {
+            return i;
+        }
+        let i = self.decimals.len() as u32;
+        self.decimals.push(rep);
+        self.decimal_map.insert(rep, i);
         i
     }
 
@@ -190,6 +206,7 @@ impl PoolBuilder {
         nz(self.ints.len())
             + nz(self.uints.len())
             + nz(self.doubles.len())
+            + nz(self.decimals.len())
             + nz(self.strings.len())
             + nz(self.namespaces.len())
             + nz(self.ns_sets.len())
@@ -201,7 +218,10 @@ impl PoolBuilder {
             ints: self.ints,
             uints: self.uints,
             doubles: self.doubles,
-            decimals: None,
+            // The decimal section exists only when a decimal
+            // literal was interned (file minor becomes 17 then;
+            // see `Emitter::finish`).
+            decimals: (self.decimals.len() > 1).then_some(self.decimals),
             strings: self.strings,
             namespaces: self.namespaces,
             ns_sets: self.ns_sets,

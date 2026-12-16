@@ -160,6 +160,11 @@ pub(super) fn number_const(em: &mut Emitter<'_>, raw: &str) -> Option<(u32, u8)>
         }
         return None;
     }
+    if let Some(core) = super::decimal128::decimal_core(r) {
+        let rep = super::decimal128::rep_for(core, false)?;
+        return Some((em.pool.decimal(rep), 0x02));
+    }
+    let r = super::decimal128::strip_double_suffix(r);
     let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
     if !is_float {
         if let Ok(v) = r.parse::<i32>() {

@@ -89,6 +89,10 @@ impl<'a> super::Emitter<'a> {
                 if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X")) {
                     return u32::from_str_radix(hex, 16).is_ok();
                 }
+                if let Some(core) = super::decimal128::decimal_core(r) {
+                    return super::decimal128::rep_for(core, false).is_some();
+                }
+                let r = super::decimal128::strip_double_suffix(r);
                 let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
                 if !is_float {
                     return r.parse::<i32>().is_ok() || r.parse::<u32>().is_ok();
@@ -103,7 +107,7 @@ impl<'a> super::Emitter<'a> {
     fn const_f64(e: &A::Expr) -> Option<f64> {
         match &e.kind {
             A::ExprKind::Number(raw) => {
-                let r = raw.trim();
+                let r = super::decimal128::strip_double_suffix(raw.trim());
                 if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X")) {
                     return u32::from_str_radix(hex, 16).ok().map(f64::from);
                 }
@@ -136,8 +140,7 @@ impl<'a> super::Emitter<'a> {
     }
 
     /// Constant-pool default `(pool_index, kind)`; kinds mirror
-    /// `ByteCodeFactory.ConstantValue`. Arithmetic folds to `Double`
-    /// (`ConstantEvaluator`, `use_Number`): reference stores `3.0`, not `Int 3`.
+    /// `ByteCodeFactory.ConstantValue` (arithmetic folds to `Double`).
     pub(super) fn const_value(&mut self, e: &A::Expr) -> Option<(u32, u8)> {
         match &e.kind {
             A::ExprKind::Str(s) => Some((self.pool.string(s), 0x01)),
@@ -168,8 +171,7 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Reserve a slot; [`Emitter::record_method`] fills it after the body
-    /// (body multinames precede signature strings; `StartMethod`…`FinishMethod`).
+    /// Reserve a slot; [`Emitter::record_method`] fills it after the body.
     pub(super) fn reserve_method(&mut self) -> u32 {
         let idx = self.methods.len() as u32;
         self.methods.push(MethodRec {
@@ -184,10 +186,7 @@ impl<'a> super::Emitter<'a> {
         idx
     }
 
-    /// Fill a reserved method record: debug leftover (unless `debug_empty`),
-    /// return type, per-param types/defaults, then param names. Mirrors
-    /// `FinishMethod`: `debug_name`, `return_type`, then per-slot
-    /// `(type, default)`, then `arg_names`.
+    /// Fill a reserved method record (mirrors `FinishMethod`).
     #[allow(
         clippy::too_many_arguments,
         reason = "mirrors FinishMethod's (debug_name, return_type, params, flags, names) parameter block"
@@ -303,7 +302,10 @@ impl<'a> super::Emitter<'a> {
     pub fn finish(mut self) -> Vec<u8> {
         let pool = std::mem::replace(&mut self.pool, PoolBuilder::new()).finish();
         let mut w = Writer::new();
-        w.write_u16(16);
+        // Minor 17 iff a decimal pool section is present
+        // (mirrors Java `MINORwithDECIMAL` selection,
+        // `ActionBlockEmitter.java:135`).
+        w.write_u16(if pool.decimals.is_some() { 17 } else { 16 });
         w.write_u16(46);
         pool.encode(&mut w);
 

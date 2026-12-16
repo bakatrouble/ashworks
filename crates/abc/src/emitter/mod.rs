@@ -2,11 +2,9 @@
 //! `macromedia.asc.embedding.avmplus.{PackageBuilder,ClassBuilder,
 //! InstanceBuilder,FunctionBuilder,ActivationBuilder,CatchBuilder,WithBuilder}`
 //! driving `ActionBlockEmitter`, which lowers to `ByteCodeFactory`
-//! (`MethodInfo`/`TraitInfo`/`InstanceInfo`/`ClassInfo`/`ScriptInfo`) and
-//! finally `macromedia.abc.Encoder`.
+//! (`MethodInfo`/`TraitInfo`/`InstanceInfo`/`ClassInfo`/`ScriptInfo`) and finally `macromedia.abc.Encoder`.
 //! Entry: [`emit_program`] (or [`Emitter`] for reuse). Output is a complete
-//! ABC image (`minor 16 / major 46`) satisfying [`crate::AbcFile::decode`]
-//! and Ruffle's `swf::avm2::read::Reader` (full decode incl. operands).
+//! ABC image (`minor 16`, or 17 with a decimal pool / major 46) satisfying [`crate::AbcFile::decode`] and Ruffle's reader.
 //! ## Coverage
 //! Classes (incl. `extends`/`implements`, ctors, static/instance split,
 //! accessors, nested classes), interfaces (native methods, no bodies), functions (defaults, `...rest`, closures via `newfunction`), script-level
@@ -56,6 +54,7 @@ mod cond;
 mod control;
 mod cross_refs;
 mod debug_info;
+mod decimal128;
 mod decls;
 mod dotted_names;
 mod e4x;

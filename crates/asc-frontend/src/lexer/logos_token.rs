@@ -8,8 +8,16 @@ pub(crate) enum RawToken {
     #[regex(r"[_$\p{Alphabetic}][_$\p{Alphabetic}0-9]*")]
     Identifier,
     #[regex(r"0[xX][0-9a-fA-F]+")]
-    #[regex(r"[0-9]+(\.[0-9]*)?([eE][+-]?[0-9]+)?")]
-    #[regex(r"\.[0-9]+([eE][+-]?[0-9]+)?")]
+    // Optional trailing `m` (decimal) / `d` (double) suffix,
+    // mirroring the Java scanner's numeric states
+    // (`Scanner.java:835-841` zero state, `:917-921` integer,
+    // `:946-949` fraction, `:993-997` exponent): lowercase only,
+    // never on hex literals. Java ASC gates the suffixes on
+    // `es4_numerics` (default off; `-m` in `ScriptCompiler.java:183,269`);
+    // the port exposes no such switch (see `type_lattice.rs`
+    // `is_numeric`) and accepts them unconditionally.
+    #[regex(r"[0-9]+(\.[0-9]*)?([eE][+-]?[0-9]+)?[dm]?")]
+    #[regex(r"\.[0-9]+([eE][+-]?[0-9]+)?[dm]?")]
     Number,
     #[regex(r"0[xX]", priority = 10)]
     InvalidHex,

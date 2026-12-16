@@ -5,8 +5,8 @@ use super::super::frame::Frame;
 use super::super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN, OP_PUSHNULL,
-    OP_PUSHSHORT, OP_PUSHUINT, OP_PUSHUNDEFINED,
+    OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDECIMAL, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN,
+    OP_PUSHNULL, OP_PUSHSHORT, OP_PUSHUINT, OP_PUSHUNDEFINED,
 };
 use asc_frontend::ast as A;
 
@@ -64,6 +64,14 @@ impl super::super::Emitter<'_> {
             }
             return Ok(());
         }
+        if let Some(core) = crate::emitter::decimal128::decimal_core(r) {
+            let rep = crate::emitter::decimal128::rep_for(core, false)
+                .ok_or_else(|| err(format!("bad numeric literal `{raw}`")))?;
+            let i = self.pool.decimal(rep);
+            fr.op1(OP_PUSHDECIMAL, i, 1);
+            return Ok(());
+        }
+        let r = crate::emitter::decimal128::strip_double_suffix(r);
         let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
         if !is_float {
             if let Ok(v) = r.parse::<i32>() {
@@ -122,6 +130,15 @@ impl super::super::Emitter<'_> {
             }
             return false;
         }
+        if let Some(core) = crate::emitter::decimal128::decimal_core(r) {
+            if let Some(rep) = crate::emitter::decimal128::rep_for(core, true) {
+                let i = self.pool.decimal(rep);
+                fr.op1(OP_PUSHDECIMAL, i, 1);
+                return true;
+            }
+            return false;
+        }
+        let r = crate::emitter::decimal128::strip_double_suffix(r);
         let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
         if !is_float && let Ok(v) = r.parse::<i64>() {
             let neg = v.wrapping_neg();

@@ -16,6 +16,58 @@ fn logos_longest_matches_and_number_boundaries() {
 }
 
 #[test]
+fn decimal_and_double_suffixes_tokenize_as_numbers() {
+    // Slice 36: `m` (decimal) / `d` (double) suffixes are part
+    // of the number token (Java `Scanner.java` numeric states,
+    // lowercase only, never on hex), accepted unconditionally
+    // in the port (no `es4_numerics` switch exists here).
+    let toks = tokenize("1.5m 1m 1.5e3m .5m 123.m 1.5d 5d").unwrap();
+    let numbers: Vec<String> = toks
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TokenKind::Number(s) => Some(s.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        numbers,
+        ["1.5m", "1m", "1.5e3m", ".5m", "123.m", "1.5d", "5d"]
+    );
+    // Uppercase `M` is not a suffix: number, then identifier.
+    let toks = tokenize("1.5M").unwrap();
+    let kinds: Vec<&TokenKind> = toks.iter().map(|t| &t.kind).collect();
+    assert_eq!(*kinds[0], TokenKind::Number("1.5".to_string()));
+    assert_eq!(*kinds[1], TokenKind::Ident("M".to_string()));
+}
+
+#[test]
+fn decimal_suffix_parses_and_reject_forms_fail() {
+    let wrap = |e: &str| {
+        format!("package {{ public class C {{ public function f():Object {{ return {e}; }} }} }}")
+    };
+    for ok in ["1.5m", "1m", "1.5e3m", ".5m", "1.5d", "-2.5m"] {
+        let src = wrap(ok);
+        let prog = asc_frontend::parser::parse(&src).expect("chumsky parse");
+        assert!(
+            format!("{prog:?}").contains("Number"),
+            "accepted form {ok} parses to a number node"
+        );
+        asc_frontend::parser::parse_handwritten(&src).expect("handwritten parse");
+    }
+    for bad in ["1.5M", "1.5D", "0x1m", "1mm", "1e3i"] {
+        let src = wrap(bad);
+        assert!(
+            asc_frontend::parser::parse(&src).is_err(),
+            "{bad} must reject (chumsky)"
+        );
+        assert!(
+            asc_frontend::parser::parse_handwritten(&src).is_err(),
+            "{bad} must reject (handwritten)"
+        );
+    }
+}
+
+#[test]
 fn identifiers_follow_rust_unicode_tables() {
     let tokens = tokenize("a\u{0558}1 \u{0558}2").unwrap();
     assert_eq!(tokens[0].kind, TokenKind::Ident("a\u{0558}1".into()));

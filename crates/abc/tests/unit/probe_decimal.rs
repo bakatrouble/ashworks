@@ -11,25 +11,15 @@
 //!   index 0 is the implicit zero (`ConstantPool.java:247-252`,
 //!   `AbcData.java:1148-1156` reads entries `1..size`).
 //! - The emitter interns decimal constants by exact `ByteList`
-//!   equality (`ActionBlockEmitter.addDecimalConstant`,
-//!   `ActionBlockEmitter.java:376-397`), so a sign-bit-only
-//!   difference is a distinct entry and identical bytes dedup.
-//! - `PushNumber` for a double value (`ActionBlockEmitter.java:
-//!   5809-5848`, mirroring `DoubleNumberConstant.intValue()` =
-//!   `(int)val`, `DoubleNumberConstant.java:43-46`): integral values
-//!   equal to their `(int)` truncation take the int ladder
-//!   (pushbyte/pushshort/pushint), everything else — fractions,
-//!   ±0.0, magnitudes that saturate the cast — interns in the
-//!   double pool (`pushdouble`); a `decimal`-typed value would go
-//!   to `pushdecimal` instead (no Rust emission path: see
-//!   `docs/workflow/probe-adaptation.md`).
+//!   equality (`ActionBlockEmitter.java:376-397`).
+//! - `PushNumber` (`ActionBlockEmitter.java:5809-5848`): integral
+//!   doubles take the int ladder, everything else interns in the
+//!   double pool; a `decimal`-typed value goes to `pushdecimal`.
 //!
-//! The Rust port has no `Decimal128` value type, no arithmetic, no
-//! context/rounding engine and no `DecimalNumberConstant`; the
-//! decimal128 surface that exists is the raw 16-byte pool section
-//! (decode/encode, merge interning, verifier bounds), asserted here
-//! against the exact byte patterns `Decimal128.toIEEE` produces
-//! (verified against the reference `asc.jar`).
+//! The Rust port has no `Decimal128` value type or arithmetic; the
+//! decimal128 surface is the raw 16-byte pool section plus the
+//! emitter's literal encode (`emitter/decimal128.rs`, slice 36),
+//! asserted here against `Decimal128.toIEEE` byte patterns.
 
 use abc::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use abc::op::{OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHSHORT};
@@ -356,5 +346,52 @@ fn long_integer_literal_falls_back_to_pushdouble() {
     assert!(
         any_body_has(&abc, &[OP_PUSHDOUBLE, 1]),
         "34-digit literal -> pushdouble 1"
+    );
+}
+
+/// Emit without the Ruffle assertion (no decimal-pool support there).
+fn emit_decimal_src(src: &str) -> Vec<u8> {
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let (bytes, _) = abc::emit_program(&prog).expect("fixture must emit");
+    abc::AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    bytes
+}
+
+#[test]
+fn decimal_suffix_literal_emits_pushdecimal_and_minor17() {
+    // Slice 36: `1.5m` interns its exact IEEE rep, pushdecimal, minor 17.
+    let bytes = emit_decimal_src(
+        "package { public class N { public function f():Number { return 1.5m; } } }",
+    );
+    assert_eq!(u16::from_le_bytes([bytes[0], bytes[1]]), 17, "minor");
+    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    assert_eq!(
+        abc.pool.decimals,
+        Some(vec![[0u8; 16], rep("2207c000000000000000000000000015")]),
+        "decimal pool entries"
+    );
+    assert!(any_body_has(&abc, &[0x33, 1]), "1.5m -> pushdecimal 1");
+    // Negated literal folds the sign bit (-2.5 rep).
+    let neg_src = "package { public class N { public function f():Number { return -2.5m; } } }";
+    let neg_bytes = emit_decimal_src(neg_src);
+    let abc = abc::structured::decode_abc(&neg_bytes).expect("structured decode");
+    assert_eq!(
+        abc.pool.decimals,
+        Some(vec![[0u8; 16], rep("a207c000000000000000000000000025")]),
+        "negated decimal rep"
+    );
+}
+
+#[test]
+fn double_suffix_literal_stays_double_and_minor16() {
+    // `d` forces double (ActionBlockEmitter.java:1747-1753).
+    let (bytes, _) =
+        emit_src("package { public class N { public function f():Number { return 1.5d; } } }");
+    assert_eq!(u16::from_le_bytes([bytes[0], bytes[1]]), 16, "minor");
+    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    assert_eq!(abc.pool.decimals, None, "no decimal section");
+    assert!(
+        any_body_has(&abc, &[OP_PUSHDOUBLE, 1]),
+        "1.5d -> pushdouble 1"
     );
 }
