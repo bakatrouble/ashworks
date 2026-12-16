@@ -56,7 +56,7 @@ public class ComboBoxTests
 	/**
  * @private
  **/
-    public var testCombo : spark.components.ComboBox;
+    public var testCombo: spark.components.ComboBox;
 
 
 
@@ -176,13 +176,13 @@ public class ComboBoxTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ComboBoxTests_Array1_c() : Array
+private function _ComboBoxTests_Array1_c(): Array
 {
 	var temp : Array = [_ComboBoxTests_ComboBox1_i()];
 	return temp;
 }
 
-private function _ComboBoxTests_ComboBox1_i() : spark.components.ComboBox
+private function _ComboBoxTests_ComboBox1_i(): spark.components.ComboBox
 {
 	var temp : spark.components.ComboBox = new spark.components.ComboBox();
 	temp.selectedIndex = 0;

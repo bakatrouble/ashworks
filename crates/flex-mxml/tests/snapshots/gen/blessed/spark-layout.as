@@ -54,7 +54,7 @@ public class LayoutTests
 	/**
  * @private
  **/
-    public var b1 : mx.controls.Button;
+    public var b1: mx.controls.Button;
 
 
 
@@ -141,13 +141,13 @@ public class LayoutTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _LayoutTests_BasicLayout1_c() : spark.layouts.BasicLayout
+private function _LayoutTests_BasicLayout1_c(): spark.layouts.BasicLayout
 {
 	var temp : spark.layouts.BasicLayout = new spark.layouts.BasicLayout();
 	return temp;
 }
 
-private function _LayoutTests_Button1_i() : mx.controls.Button
+private function _LayoutTests_Button1_i(): mx.controls.Button
 {
 	var temp : mx.controls.Button = new mx.controls.Button();
 	temp.label = "Hello";

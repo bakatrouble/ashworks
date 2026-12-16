@@ -93,14 +93,14 @@ fn descriptor_deferred_default_content_uses_content_factory() {
         "inline mxmlContent must not appear:\n{code}"
     );
     assert!(
-        code.contains("private function _DeferredDesc_Array1_c() : Array")
+        code.contains("private function _DeferredDesc_Array1_c(): Array")
             && code.contains("var temp : Array = [_DeferredDesc_Label1_i()];"),
         "array creator missing:\n{code}"
     );
     // The array definition precedes the item definitions
     // (`ValueInitializer.getDefinitionBody` pre-order).
-    let arr = code.find("_DeferredDesc_Array1_c() : Array").unwrap();
-    let lab = code.find("_DeferredDesc_Label1_i() :").unwrap();
+    let arr = code.find("_DeferredDesc_Array1_c(): Array").unwrap();
+    let lab = code.find("_DeferredDesc_Label1_i():").unwrap();
     assert!(arr < lab, "array def must precede item defs:\n{code}");
 }
 
@@ -114,7 +114,7 @@ fn descriptor_transient_default_content_takes_reset_argument() {
         "transient reset argument missing:\n{code}"
     );
     assert!(
-        code.contains("private function _DeferredDesc_Array1_r() : void")
+        code.contains("private function _DeferredDesc_Array1_r(): void")
             && code.contains("pageLabel3 = null;"),
         "destructor must null declared ids:\n{code}"
     );

@@ -56,13 +56,13 @@ public class ButtonTests
 	/**
  * @private
  **/
-    public var testButton : mx.controls.Button;
+    public var testButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testLabel : mx.controls.Label;
+    public var testLabel: mx.controls.Label;
 
 
 

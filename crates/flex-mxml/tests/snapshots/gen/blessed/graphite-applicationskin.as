@@ -71,37 +71,37 @@ public class ApplicationSkin
 /**
  * @private
  **/
-    public var _ApplicationSkin_Group1 : spark.components.Group;
+    public var _ApplicationSkin_Group1: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var backgroundRect : spark.primitives.Rect;
+    public var backgroundRect: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bgRectFill : mx.graphics.SolidColor;
+    public var bgRectFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contentGroup : spark.components.Group;
+    public var contentGroup: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var controlBarGroup : spark.components.Group;
+    public var controlBarGroup: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var topGroup : spark.components.Group;
+    public var topGroup: spark.components.Group;
 
 
 
@@ -200,7 +200,7 @@ public class ApplicationSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ApplicationSkin_Rect1_i() : spark.primitives.Rect
+private function _ApplicationSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -214,7 +214,7 @@ private function _ApplicationSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ApplicationSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _ApplicationSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.initialized(this, "bgRectFill")
@@ -223,7 +223,7 @@ private function _ApplicationSkin_SolidColor1_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _ApplicationSkin_Group1_i() : spark.components.Group
+private function _ApplicationSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -239,7 +239,7 @@ private function _ApplicationSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _ApplicationSkin_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _ApplicationSkin_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	temp.gap = 0;
@@ -247,7 +247,7 @@ private function _ApplicationSkin_VerticalLayout1_c() : spark.layouts.VerticalLa
 	return temp;
 }
 
-private function _ApplicationSkin_Group2_i() : spark.components.Group
+private function _ApplicationSkin_Group2_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.minWidth = 0;
@@ -260,7 +260,7 @@ private function _ApplicationSkin_Group2_i() : spark.components.Group
 	return temp;
 }
 
-private function _ApplicationSkin_Rect2_c() : spark.primitives.Rect
+private function _ApplicationSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -271,14 +271,14 @@ private function _ApplicationSkin_Rect2_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ApplicationSkin_SolidColorStroke1_c() : mx.graphics.SolidColorStroke
+private function _ApplicationSkin_SolidColorStroke1_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 2631720;
 	return temp;
 }
 
-private function _ApplicationSkin_Rect3_c() : spark.primitives.Rect
+private function _ApplicationSkin_Rect3_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -289,14 +289,14 @@ private function _ApplicationSkin_Rect3_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ApplicationSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _ApplicationSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 6908521;
 	return temp;
 }
 
-private function _ApplicationSkin_Rect4_c() : spark.primitives.Rect
+private function _ApplicationSkin_Rect4_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -308,14 +308,14 @@ private function _ApplicationSkin_Rect4_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ApplicationSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _ApplicationSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
 	return temp;
 }
 
-private function _ApplicationSkin_Group3_i() : spark.components.Group
+private function _ApplicationSkin_Group3_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -332,7 +332,7 @@ private function _ApplicationSkin_Group3_i() : spark.components.Group
 	return temp;
 }
 
-private function _ApplicationSkin_HorizontalLayout1_c() : spark.layouts.HorizontalLayout
+private function _ApplicationSkin_HorizontalLayout1_c(): spark.layouts.HorizontalLayout
 {
 	var temp : spark.layouts.HorizontalLayout = new spark.layouts.HorizontalLayout();
 	temp.paddingLeft = 10;
@@ -343,7 +343,7 @@ private function _ApplicationSkin_HorizontalLayout1_c() : spark.layouts.Horizont
 	return temp;
 }
 
-private function _ApplicationSkin_Group4_i() : spark.components.Group
+private function _ApplicationSkin_Group4_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.percentWidth = 100.0;

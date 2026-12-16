@@ -59,7 +59,7 @@ public class ScriptStyle
 	/**
  * @private
  **/
-    public var ok : spark.components.Button;
+    public var ok: spark.components.Button;
 
 
 
@@ -147,13 +147,13 @@ public class ScriptStyle
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ScriptStyle_Array1_c() : Array
+private function _ScriptStyle_Array1_c(): Array
 {
 	var temp : Array = [_ScriptStyle_Button1_i()];
 	return temp;
 }
 
-private function _ScriptStyle_Button1_i() : spark.components.Button
+private function _ScriptStyle_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "OK";

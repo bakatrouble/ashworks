@@ -69,21 +69,21 @@ public class VScrollBarTrackSkin
 /**
  * @private
  **/
-    public var _VScrollBarTrackSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _VScrollBarTrackSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VScrollBarTrackSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _VScrollBarTrackSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VScrollBarTrackSkin_SolidColorStroke1 : mx.graphics.SolidColorStroke;
+    public var _VScrollBarTrackSkin_SolidColorStroke1: mx.graphics.SolidColorStroke;
 
 
 
@@ -169,7 +169,7 @@ public class VScrollBarTrackSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VScrollBarTrackSkin_Rect1_c() : spark.primitives.Rect
+private function _VScrollBarTrackSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -183,7 +183,7 @@ private function _VScrollBarTrackSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VScrollBarTrackSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStroke
+private function _VScrollBarTrackSkin_SolidColorStroke1_i(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 8092795;
@@ -194,7 +194,7 @@ private function _VScrollBarTrackSkin_SolidColorStroke1_i() : mx.graphics.SolidC
 	return temp;
 }
 
-private function _VScrollBarTrackSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VScrollBarTrackSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 360;
@@ -202,7 +202,7 @@ private function _VScrollBarTrackSkin_LinearGradient1_c() : mx.graphics.LinearGr
 	return temp;
 }
 
-private function _VScrollBarTrackSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _VScrollBarTrackSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 5723991;
@@ -212,7 +212,7 @@ private function _VScrollBarTrackSkin_GradientEntry1_i() : mx.graphics.GradientE
 	return temp;
 }
 
-private function _VScrollBarTrackSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _VScrollBarTrackSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 7632244;

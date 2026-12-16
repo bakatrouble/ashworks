@@ -68,9 +68,9 @@ fn halo_filtered_children_get_support_factories_and_additems() {
     );
     // Supporting functions, shared factories, AddItems wiring.
     for needle in [
-        "private function _HaloStates_Button2_i() : mx.controls.Button",
-        "private function _HaloStates_Label1_i() : mx.controls.Label",
-        "private function _HaloStates_Button3_i() : mx.controls.Button",
+        "private function _HaloStates_Button2_i(): mx.controls.Button",
+        "private function _HaloStates_Label1_i(): mx.controls.Label",
+        "private function _HaloStates_Button3_i(): mx.controls.Button",
         "var _HaloStates_Button2_factory:mx.core.DeferredInstanceFromFunction = \
          new mx.core.DeferredInstanceFromFunction(_HaloStates_Button2_i);",
         "{itemsFactory: _HaloStates_Button3_factory, destination: \"panel\", position: \"first\"}",
@@ -78,9 +78,9 @@ fn halo_filtered_children_get_support_factories_and_additems() {
          position: \"after\", relativeTo: [\"b1\"]}",
         "{itemsFactory: _HaloStates_Button2_factory, destination: null, \
          position: \"after\", relativeTo: [\"b1\"]}",
-        "public var b2 : mx.controls.Button;",
-        "public var lab : mx.controls.Label;",
-        "public var nb : mx.controls.Button;",
+        "public var b2: mx.controls.Button;",
+        "public var lab: mx.controls.Label;",
+        "public var nb: mx.controls.Button;",
     ] {
         assert!(code.contains(needle), "missing {needle}:\n{code}");
     }
@@ -119,9 +119,9 @@ fn halo_anonymous_parent_and_sibling_are_promoted() {
         "HaloAnon",
     );
     for needle in [
-        "public var _HaloAnon_Button1 : mx.controls.Button;",
+        "public var _HaloAnon_Button1: mx.controls.Button;",
         "id: \"_HaloAnon_Button1\"",
-        "public var _HaloAnon_Panel1 : mx.containers.Panel;",
+        "public var _HaloAnon_Panel1: mx.containers.Panel;",
         "id: \"_HaloAnon_Panel1\"",
         "destination: \"_HaloAnon_Panel1\"",
         "relativeTo: [\"_HaloAnon_Button1\"]",

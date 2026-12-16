@@ -54,19 +54,19 @@ public class ImageTests
 	/**
  * @private
  **/
-    public var bitmapGroup : spark.components.VGroup;
+    public var bitmapGroup: spark.components.VGroup;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var image1 : spark.components.Image;
+    public var image1: spark.components.Image;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var image2 : spark.components.Image;
+    public var image2: spark.components.Image;
 
 
 
@@ -152,7 +152,7 @@ public class ImageTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ImageTests_VGroup1_i() : spark.components.VGroup
+private function _ImageTests_VGroup1_i(): spark.components.VGroup
 {
 	var temp : spark.components.VGroup = new spark.components.VGroup();
 	temp.width = 200;
@@ -165,7 +165,7 @@ private function _ImageTests_VGroup1_i() : spark.components.VGroup
 	return temp;
 }
 
-private function _ImageTests_Image1_i() : spark.components.Image
+private function _ImageTests_Image1_i(): spark.components.Image
 {
 	var temp : spark.components.Image = new spark.components.Image();
 	temp.id = "image1";
@@ -175,7 +175,7 @@ private function _ImageTests_Image1_i() : spark.components.Image
 	return temp;
 }
 
-private function _ImageTests_Image2_i() : spark.components.Image
+private function _ImageTests_Image2_i(): spark.components.Image
 {
 	var temp : spark.components.Image = new spark.components.Image();
 	temp.preliminaryWidth = 50;

@@ -146,7 +146,7 @@ public class VideoPlayerFullScreenScrubBarTrackSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VideoPlayerFullScreenScrubBarTrackSkin_Group1_c() : spark.components.Group
+private function _VideoPlayerFullScreenScrubBarTrackSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 7;
@@ -158,7 +158,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_Group1_c() : spark.comp
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect1_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -169,7 +169,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect1_c() : spark.primi
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenScrubBarTrackSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -177,7 +177,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_LinearGradient1_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry1_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry1_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -185,7 +185,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry1_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry2_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry2_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -193,7 +193,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry2_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect2_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -204,7 +204,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect2_c() : spark.primi
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -212,7 +212,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor1_c() : mx.gr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect3_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect3_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -223,7 +223,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect3_c() : spark.primi
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -231,7 +231,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor2_c() : mx.gr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect4_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect4_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 0;
@@ -242,7 +242,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect4_c() : spark.primi
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -250,7 +250,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_SolidColor3_c() : mx.gr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect5_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect5_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = -1;
@@ -261,7 +261,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_Rect5_c() : spark.primi
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_LinearGradientStroke1_c() : mx.graphics.LinearGradientStroke
+private function _VideoPlayerFullScreenScrubBarTrackSkin_LinearGradientStroke1_c(): mx.graphics.LinearGradientStroke
 {
 	var temp : mx.graphics.LinearGradientStroke = new mx.graphics.LinearGradientStroke();
 	temp.rotation = 90;
@@ -269,7 +269,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_LinearGradientStroke1_c
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry3_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry3_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -277,7 +277,7 @@ private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry3_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry4_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenScrubBarTrackSkin_GradientEntry4_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;

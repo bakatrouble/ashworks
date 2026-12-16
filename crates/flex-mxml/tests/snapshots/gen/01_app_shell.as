@@ -59,13 +59,13 @@ public class AppShell
 	/**
  * @private
  **/
-    public var msg : spark.components.Label;
+    public var msg: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var ok : spark.components.Button;
+    public var ok: spark.components.Button;
 
 
 
@@ -150,13 +150,13 @@ public class AppShell
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _AppShell_Array1_c() : Array
+private function _AppShell_Array1_c(): Array
 {
 	var temp : Array = [_AppShell_Button1_i(), _AppShell_Label1_i()];
 	return temp;
 }
 
-private function _AppShell_Button1_i() : spark.components.Button
+private function _AppShell_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "OK";
@@ -167,7 +167,7 @@ private function _AppShell_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _AppShell_Label1_i() : spark.components.Label
+private function _AppShell_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "Hello";

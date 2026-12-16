@@ -58,13 +58,13 @@ public class MenuBarTests
 	/**
  * @private
  **/
-    public var testMenuBar : mx.controls.MenuBar;
+    public var testMenuBar: mx.controls.MenuBar;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testMenuLabel : mx.controls.Label;
+    public var testMenuLabel: mx.controls.Label;
 
 
 

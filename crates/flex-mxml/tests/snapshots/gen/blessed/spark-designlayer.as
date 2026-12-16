@@ -54,19 +54,19 @@ public class DesignLayerTests
 	/**
  * @private
  **/
-    public var myInnerLayer : mx.core.DesignLayer;
+    public var myInnerLayer: mx.core.DesignLayer;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var myLayer : mx.core.DesignLayer;
+    public var myLayer: mx.core.DesignLayer;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testDLButton : spark.components.Button;
+    public var testDLButton: spark.components.Button;
 
 
 
@@ -152,7 +152,7 @@ public class DesignLayerTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DesignLayerTests_DesignLayer1_i() : mx.core.DesignLayer
+private function _DesignLayerTests_DesignLayer1_i(): mx.core.DesignLayer
 {
 	var temp : mx.core.DesignLayer = new mx.core.DesignLayer();
 	temp.visible = false;
@@ -163,7 +163,7 @@ private function _DesignLayerTests_DesignLayer1_i() : mx.core.DesignLayer
 	return temp;
 }
 
-private function _DesignLayerTests_DesignLayer2_i() : mx.core.DesignLayer
+private function _DesignLayerTests_DesignLayer2_i(): mx.core.DesignLayer
 {
 	var temp : mx.core.DesignLayer = new mx.core.DesignLayer();
 	myLayer.addLayer(temp);
@@ -173,7 +173,7 @@ private function _DesignLayerTests_DesignLayer2_i() : mx.core.DesignLayer
 	return temp;
 }
 
-private function _DesignLayerTests_Button1_i() : spark.components.Button
+private function _DesignLayerTests_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.id = "testDLButton";

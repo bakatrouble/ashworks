@@ -69,94 +69,94 @@ public class VSliderThumbSkin
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry10 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry10: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry5 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry5: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry6 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry6: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry7 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry7: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry8 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry8: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_GradientEntry9 : mx.graphics.GradientEntry;
+    public var _VSliderThumbSkin_GradientEntry9: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fill : spark.primitives.Rect;
+    public var fill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerBorder : spark.primitives.Rect;
+    public var innerBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var insetBorder : spark.primitives.Rect;
+    public var insetBorder: spark.primitives.Rect;
 
 
 
@@ -242,7 +242,7 @@ public class VSliderThumbSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VSliderThumbSkin_Group1_c() : spark.components.Group
+private function _VSliderThumbSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.verticalCenter = 0;
@@ -253,7 +253,7 @@ private function _VSliderThumbSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _VSliderThumbSkin_Rect1_i() : spark.primitives.Rect
+private function _VSliderThumbSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -268,7 +268,7 @@ private function _VSliderThumbSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VSliderThumbSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VSliderThumbSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -276,7 +276,7 @@ private function _VSliderThumbSkin_LinearGradient1_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -287,7 +287,7 @@ private function _VSliderThumbSkin_GradientEntry1_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -298,7 +298,7 @@ private function _VSliderThumbSkin_GradientEntry2_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_Rect2_i() : spark.primitives.Rect
+private function _VSliderThumbSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -313,7 +313,7 @@ private function _VSliderThumbSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VSliderThumbSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _VSliderThumbSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -321,7 +321,7 @@ private function _VSliderThumbSkin_LinearGradient2_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 5603253;
@@ -332,7 +332,7 @@ private function _VSliderThumbSkin_GradientEntry3_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350602;
@@ -343,7 +343,7 @@ private function _VSliderThumbSkin_GradientEntry4_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_Rect3_i() : spark.primitives.Rect
+private function _VSliderThumbSkin_Rect3_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -358,7 +358,7 @@ private function _VSliderThumbSkin_Rect3_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VSliderThumbSkin_LinearGradient3_c() : mx.graphics.LinearGradient
+private function _VSliderThumbSkin_LinearGradient3_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -366,7 +366,7 @@ private function _VSliderThumbSkin_LinearGradient3_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry5_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry5_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -377,7 +377,7 @@ private function _VSliderThumbSkin_GradientEntry5_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -388,7 +388,7 @@ private function _VSliderThumbSkin_GradientEntry6_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_Rect4_i() : spark.primitives.Rect
+private function _VSliderThumbSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -403,7 +403,7 @@ private function _VSliderThumbSkin_Rect4_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VSliderThumbSkin_LinearGradient4_c() : mx.graphics.LinearGradient
+private function _VSliderThumbSkin_LinearGradient4_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -411,7 +411,7 @@ private function _VSliderThumbSkin_LinearGradient4_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry7_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry7_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4482704;
@@ -422,7 +422,7 @@ private function _VSliderThumbSkin_GradientEntry7_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry8_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry8_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4811930;
@@ -434,7 +434,7 @@ private function _VSliderThumbSkin_GradientEntry8_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry9_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry9_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4020864;
@@ -446,7 +446,7 @@ private function _VSliderThumbSkin_GradientEntry9_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _VSliderThumbSkin_GradientEntry10_i() : mx.graphics.GradientEntry
+private function _VSliderThumbSkin_GradientEntry10_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3691125;

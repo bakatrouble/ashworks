@@ -15,6 +15,7 @@ roxmltree = { workspace = true }
 [dependencies]
 flex-css = { workspace = true }
 genco-xml = { workspace = true }
+genco-as3 = { workspace = true }
 quick-xml = { workspace = true }
 thiserror = { workspace = true }
 

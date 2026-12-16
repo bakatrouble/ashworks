@@ -146,7 +146,7 @@ public class VSliderTrackSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VSliderTrackSkin_Group1_c() : spark.components.Group
+private function _VSliderTrackSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -158,7 +158,7 @@ private function _VSliderTrackSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _VSliderTrackSkin_Rect1_c() : spark.primitives.Rect
+private function _VSliderTrackSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.width = 3;
@@ -170,14 +170,14 @@ private function _VSliderTrackSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VSliderTrackSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _VSliderTrackSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
 	return temp;
 }
 
-private function _VSliderTrackSkin_Rect2_c() : spark.primitives.Rect
+private function _VSliderTrackSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.width = 2;
@@ -189,14 +189,14 @@ private function _VSliderTrackSkin_Rect2_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VSliderTrackSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _VSliderTrackSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 4605510;
 	return temp;
 }
 
-private function _VSliderTrackSkin_Rect3_c() : spark.primitives.Rect
+private function _VSliderTrackSkin_Rect3_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -207,7 +207,7 @@ private function _VSliderTrackSkin_Rect3_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VSliderTrackSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _VSliderTrackSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.alpha = 0;

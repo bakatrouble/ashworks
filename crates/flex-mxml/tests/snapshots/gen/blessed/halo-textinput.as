@@ -54,7 +54,7 @@ public class TextInputTests
 	/**
  * @private
  **/
-    public var testTextInput : mx.controls.TextInput;
+    public var testTextInput: mx.controls.TextInput;
 
 
 

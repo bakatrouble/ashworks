@@ -55,25 +55,25 @@ public class RadioButtonTests
 	/**
  * @private
  **/
-    public var spark : spark.components.RadioButtonGroup;
+    public var spark: spark.components.RadioButtonGroup;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testRadio1 : spark.components.RadioButton;
+    public var testRadio1: spark.components.RadioButton;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testRadio2 : spark.components.RadioButton;
+    public var testRadio2: spark.components.RadioButton;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testRadio3 : spark.components.RadioButton;
+    public var testRadio3: spark.components.RadioButton;
 
 
 
@@ -170,7 +170,7 @@ public class RadioButtonTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _RadioButtonTests_RadioButtonGroup1_i() : spark.components.RadioButtonGroup
+private function _RadioButtonTests_RadioButtonGroup1_i(): spark.components.RadioButtonGroup
 {
 	var temp : spark.components.RadioButtonGroup = new spark.components.RadioButtonGroup();
 	temp.id = "spark";
@@ -180,13 +180,13 @@ private function _RadioButtonTests_RadioButtonGroup1_i() : spark.components.Radi
 	return temp;
 }
 
-private function _RadioButtonTests_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _RadioButtonTests_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	return temp;
 }
 
-private function _RadioButtonTests_RadioButton1_i() : spark.components.RadioButton
+private function _RadioButtonTests_RadioButton1_i(): spark.components.RadioButton
 {
 	var temp : spark.components.RadioButton = new spark.components.RadioButton();
 	temp.label = "test Radio1";
@@ -198,7 +198,7 @@ private function _RadioButtonTests_RadioButton1_i() : spark.components.RadioButt
 	return temp;
 }
 
-private function _RadioButtonTests_RadioButton2_i() : spark.components.RadioButton
+private function _RadioButtonTests_RadioButton2_i(): spark.components.RadioButton
 {
 	var temp : spark.components.RadioButton = new spark.components.RadioButton();
 	temp.label = "test Radio2";
@@ -210,7 +210,7 @@ private function _RadioButtonTests_RadioButton2_i() : spark.components.RadioButt
 	return temp;
 }
 
-private function _RadioButtonTests_RadioButton3_i() : spark.components.RadioButton
+private function _RadioButtonTests_RadioButton3_i(): spark.components.RadioButton
 {
 	var temp : spark.components.RadioButton = new spark.components.RadioButton();
 	temp.label = "test Radio3";

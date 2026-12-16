@@ -64,37 +64,37 @@ public class EasingTests
 /**
  * @private
  **/
-    public var _EasingTests_Line1 : spark.primitives.Line;
+    public var _EasingTests_Line1: spark.primitives.Line;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bd : mx.effects.Parallel;
+    public var bd: mx.effects.Parallel;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bl : spark.components.Group;
+    public var bl: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var m1 : spark.effects.Move;
+    public var m1: spark.effects.Move;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var m2 : spark.effects.Move;
+    public var m2: spark.effects.Move;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var rl : spark.components.Group;
+    public var rl: spark.components.Group;
 
 
 
@@ -215,7 +215,7 @@ public class EasingTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _EasingTests_Parallel1_i() : mx.effects.Parallel
+private function _EasingTests_Parallel1_i(): mx.effects.Parallel
 {
 	var temp : mx.effects.Parallel = new mx.effects.Parallel();
 	temp.mxmlContent = [_EasingTests_Move1_i(), _EasingTests_Move2_i()];
@@ -226,7 +226,7 @@ private function _EasingTests_Parallel1_i() : mx.effects.Parallel
 	return temp;
 }
 
-private function _EasingTests_Move1_i() : spark.effects.Move
+private function _EasingTests_Move1_i(): spark.effects.Move
 {
 	var temp : spark.effects.Move = new spark.effects.Move();
 	temp.duration = 200;
@@ -240,14 +240,14 @@ private function _EasingTests_Move1_i() : spark.effects.Move
 	return temp;
 }
 
-private function _EasingTests_Bounce1_c() : spark.effects.easing.Bounce
+private function _EasingTests_Bounce1_c(): spark.effects.easing.Bounce
 {
 	var temp : spark.effects.easing.Bounce = new spark.effects.easing.Bounce();
 	if (!temp.document) temp.document = this;
 	return temp;
 }
 
-private function _EasingTests_Move2_i() : spark.effects.Move
+private function _EasingTests_Move2_i(): spark.effects.Move
 {
 	var temp : spark.effects.Move = new spark.effects.Move();
 	temp.duration = 200;
@@ -261,26 +261,26 @@ private function _EasingTests_Move2_i() : spark.effects.Move
 	return temp;
 }
 
-private function _EasingTests_Elastic1_c() : spark.effects.easing.Elastic
+private function _EasingTests_Elastic1_c(): spark.effects.easing.Elastic
 {
 	var temp : spark.effects.easing.Elastic = new spark.effects.easing.Elastic();
 	if (!temp.document) temp.document = this;
 	return temp;
 }
 
-private function _EasingTests_BasicLayout1_c() : spark.layouts.BasicLayout
+private function _EasingTests_BasicLayout1_c(): spark.layouts.BasicLayout
 {
 	var temp : spark.layouts.BasicLayout = new spark.layouts.BasicLayout();
 	return temp;
 }
 
-private function _EasingTests_Array2_c() : Array
+private function _EasingTests_Array2_c(): Array
 {
 	var temp : Array = [_EasingTests_Line1_i(), _EasingTests_Group1_i(), _EasingTests_Group2_i()];
 	return temp;
 }
 
-private function _EasingTests_Line1_i() : spark.primitives.Line
+private function _EasingTests_Line1_i(): spark.primitives.Line
 {
 	var temp : spark.primitives.Line = new spark.primitives.Line();
 	temp.stroke = _EasingTests_SolidColorStroke1_c();
@@ -290,7 +290,7 @@ private function _EasingTests_Line1_i() : spark.primitives.Line
 	return temp;
 }
 
-private function _EasingTests_SolidColorStroke1_c() : mx.graphics.SolidColorStroke
+private function _EasingTests_SolidColorStroke1_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 16777215;
@@ -298,7 +298,7 @@ private function _EasingTests_SolidColorStroke1_c() : mx.graphics.SolidColorStro
 	return temp;
 }
 
-private function _EasingTests_Group1_i() : spark.components.Group
+private function _EasingTests_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 200;
@@ -311,7 +311,7 @@ private function _EasingTests_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _EasingTests_Ellipse1_c() : spark.primitives.Ellipse
+private function _EasingTests_Ellipse1_c(): spark.primitives.Ellipse
 {
 	var temp : spark.primitives.Ellipse = new spark.primitives.Ellipse();
 	temp.width = 25;
@@ -320,14 +320,14 @@ private function _EasingTests_Ellipse1_c() : spark.primitives.Ellipse
 	return temp;
 }
 
-private function _EasingTests_SolidColor1_c() : mx.graphics.SolidColor
+private function _EasingTests_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
 	return temp;
 }
 
-private function _EasingTests_Group2_i() : spark.components.Group
+private function _EasingTests_Group2_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.right = 200;
@@ -340,7 +340,7 @@ private function _EasingTests_Group2_i() : spark.components.Group
 	return temp;
 }
 
-private function _EasingTests_Ellipse2_c() : spark.primitives.Ellipse
+private function _EasingTests_Ellipse2_c(): spark.primitives.Ellipse
 {
 	var temp : spark.primitives.Ellipse = new spark.primitives.Ellipse();
 	temp.width = 25;
@@ -349,7 +349,7 @@ private function _EasingTests_Ellipse2_c() : spark.primitives.Ellipse
 	return temp;
 }
 
-private function _EasingTests_SolidColor2_c() : mx.graphics.SolidColor
+private function _EasingTests_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;

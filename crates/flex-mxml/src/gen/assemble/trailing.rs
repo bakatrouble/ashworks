@@ -204,7 +204,11 @@ pub(super) fn emit_members(
         } else {
             info.ty.as_str()
         };
-        e.embed_text_compile_only(&format!("    public var {name} : {decl_ty};"), 0);
+        // Genco-as3 signature surface with manual fallback
+        // (FLEX-30 follow-up 2).
+        let decl = super::super::genco_render::render_member_var(name, decl_ty)
+            .unwrap_or_else(|| format!("public var {name} : {decl_ty};"));
+        e.embed_text_compile_only(&format!("    {decl}"), 0);
         e.push_blank();
     }
 }

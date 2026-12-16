@@ -57,13 +57,13 @@ public class ListAndDataGridTests
 	/**
  * @private
  **/
-    public var testDataGrid : mx.controls.DataGrid;
+    public var testDataGrid: mx.controls.DataGrid;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testList : mx.controls.List;
+    public var testList: mx.controls.List;
 
 
 
@@ -223,7 +223,7 @@ public function ___ListAndDataGridTests_VBox1_initialize(event:mx.events.FlexEve
 	initListComponents()
 }
 
-private function _ListAndDataGridTests_DataGridColumn1_c() : mx.controls.dataGridClasses.DataGridColumn
+private function _ListAndDataGridTests_DataGridColumn1_c(): mx.controls.dataGridClasses.DataGridColumn
 {
 	var temp : mx.controls.dataGridClasses.DataGridColumn = new mx.controls.dataGridClasses.DataGridColumn();
 	temp.dataField = "Album";
@@ -231,7 +231,7 @@ private function _ListAndDataGridTests_DataGridColumn1_c() : mx.controls.dataGri
 	return temp;
 }
 
-private function _ListAndDataGridTests_DataGridColumn2_c() : mx.controls.dataGridClasses.DataGridColumn
+private function _ListAndDataGridTests_DataGridColumn2_c(): mx.controls.dataGridClasses.DataGridColumn
 {
 	var temp : mx.controls.dataGridClasses.DataGridColumn = new mx.controls.dataGridClasses.DataGridColumn();
 	temp.dataField = "Price";

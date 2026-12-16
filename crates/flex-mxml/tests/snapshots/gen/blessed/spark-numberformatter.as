@@ -56,43 +56,43 @@ public class NumberFormatterTests
 	/**
  * @private
  **/
-    public var getLocale : spark.components.Label;
+    public var getLocale: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nfFormatter : spark.formatters.NumberFormatter;
+    public var nfFormatter: spark.formatters.NumberFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nfFormatterDecimalSeparator : spark.formatters.NumberFormatter;
+    public var nfFormatterDecimalSeparator: spark.formatters.NumberFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nfFormatterDigitsType : spark.formatters.NumberFormatter;
+    public var nfFormatterDigitsType: spark.formatters.NumberFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nfFormatterFractionalDigits : spark.formatters.NumberFormatter;
+    public var nfFormatterFractionalDigits: spark.formatters.NumberFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nfFormatterNoLocaleInline : spark.formatters.NumberFormatter;
+    public var nfFormatterNoLocaleInline: spark.formatters.NumberFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nfLabel : spark.components.Label;
+    public var nfLabel: spark.components.Label;
 
 
 
@@ -208,7 +208,7 @@ public class NumberFormatterTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _NumberFormatterTests_NumberFormatter2_i() : spark.formatters.NumberFormatter
+private function _NumberFormatterTests_NumberFormatter2_i(): spark.formatters.NumberFormatter
 {
 	var temp : spark.formatters.NumberFormatter = new spark.formatters.NumberFormatter();
 	temp.setStyle("locale", "xx");
@@ -218,7 +218,7 @@ private function _NumberFormatterTests_NumberFormatter2_i() : spark.formatters.N
 	return temp;
 }
 
-private function _NumberFormatterTests_NumberFormatter3_i() : spark.formatters.NumberFormatter
+private function _NumberFormatterTests_NumberFormatter3_i(): spark.formatters.NumberFormatter
 {
 	var temp : spark.formatters.NumberFormatter = new spark.formatters.NumberFormatter();
 	temp.decimalSeparator = "@";
@@ -229,7 +229,7 @@ private function _NumberFormatterTests_NumberFormatter3_i() : spark.formatters.N
 	return temp;
 }
 
-private function _NumberFormatterTests_NumberFormatter4_i() : spark.formatters.NumberFormatter
+private function _NumberFormatterTests_NumberFormatter4_i(): spark.formatters.NumberFormatter
 {
 	var temp : spark.formatters.NumberFormatter = new spark.formatters.NumberFormatter();
 	temp.setStyle("locale", "en-US");
@@ -239,7 +239,7 @@ private function _NumberFormatterTests_NumberFormatter4_i() : spark.formatters.N
 	return temp;
 }
 
-private function _NumberFormatterTests_NumberFormatter5_i() : spark.formatters.NumberFormatter
+private function _NumberFormatterTests_NumberFormatter5_i(): spark.formatters.NumberFormatter
 {
 	var temp : spark.formatters.NumberFormatter = new spark.formatters.NumberFormatter();
 	temp.trailingZeros = true;
@@ -253,7 +253,7 @@ private function _NumberFormatterTests_NumberFormatter5_i() : spark.formatters.N
 	return temp;
 }
 
-private function _NumberFormatterTests_NumberFormatter1_i() : spark.formatters.NumberFormatter
+private function _NumberFormatterTests_NumberFormatter1_i(): spark.formatters.NumberFormatter
 {
 	var temp : spark.formatters.NumberFormatter = new spark.formatters.NumberFormatter();
 	temp.errorText = "#####";
@@ -263,7 +263,7 @@ private function _NumberFormatterTests_NumberFormatter1_i() : spark.formatters.N
 	return temp;
 }
 
-private function _NumberFormatterTests_Label1_i() : spark.components.Label
+private function _NumberFormatterTests_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "nfLabel";
@@ -273,7 +273,7 @@ private function _NumberFormatterTests_Label1_i() : spark.components.Label
 	return temp;
 }
 
-private function _NumberFormatterTests_Label2_i() : spark.components.Label
+private function _NumberFormatterTests_Label2_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "getLocale";

@@ -63,25 +63,25 @@ public class ServiceBinding
 	/**
  * @private
  **/
-    public var go : mx.controls.Button;
+    public var go: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var msg : mx.controls.Label;
+    public var msg: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nameInput : mx.controls.TextInput;
+    public var nameInput: mx.controls.TextInput;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var svc : mx.rpc.http.mxml.HTTPService;
+    public var svc: mx.rpc.http.mxml.HTTPService;
 
 
 
@@ -219,7 +219,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ServiceBinding_HTTPService1_i() : mx.rpc.http.mxml.HTTPService
+private function _ServiceBinding_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
 {
 	var temp : mx.rpc.http.mxml.HTTPService = new mx.rpc.http.mxml.HTTPService();
 	temp.url = "http://example.com/data";

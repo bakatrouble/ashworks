@@ -57,31 +57,31 @@ public class CollatorTests
 	/**
  * @private
  **/
-    public var getLocale : spark.components.Label;
+    public var getLocale: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var matchingCollator : spark.globalization.MatchingCollator;
+    public var matchingCollator: spark.globalization.MatchingCollator;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var matchingCollatorNoLocaleInline : spark.globalization.MatchingCollator;
+    public var matchingCollatorNoLocaleInline: spark.globalization.MatchingCollator;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var sortingCollator : spark.globalization.SortingCollator;
+    public var sortingCollator: spark.globalization.SortingCollator;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var sortingCollatorNoLocaleInline : spark.globalization.SortingCollator;
+    public var sortingCollatorNoLocaleInline: spark.globalization.SortingCollator;
 
 
 
@@ -194,7 +194,7 @@ public class CollatorTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _CollatorTests_MatchingCollator2_i() : spark.globalization.MatchingCollator
+private function _CollatorTests_MatchingCollator2_i(): spark.globalization.MatchingCollator
 {
 	var temp : spark.globalization.MatchingCollator = new spark.globalization.MatchingCollator();
 	temp.setStyle("locale", "fr");
@@ -205,7 +205,7 @@ private function _CollatorTests_MatchingCollator2_i() : spark.globalization.Matc
 	return temp;
 }
 
-private function _CollatorTests_MatchingCollator1_i() : spark.globalization.MatchingCollator
+private function _CollatorTests_MatchingCollator1_i(): spark.globalization.MatchingCollator
 {
 	var temp : spark.globalization.MatchingCollator = new spark.globalization.MatchingCollator();
 	temp.id = "matchingCollatorNoLocaleInline";
@@ -215,7 +215,7 @@ private function _CollatorTests_MatchingCollator1_i() : spark.globalization.Matc
 	return temp;
 }
 
-private function _CollatorTests_SortingCollator2_i() : spark.globalization.SortingCollator
+private function _CollatorTests_SortingCollator2_i(): spark.globalization.SortingCollator
 {
 	var temp : spark.globalization.SortingCollator = new spark.globalization.SortingCollator();
 	temp.setStyle("locale", "xx");
@@ -226,7 +226,7 @@ private function _CollatorTests_SortingCollator2_i() : spark.globalization.Sorti
 	return temp;
 }
 
-private function _CollatorTests_SortingCollator1_i() : spark.globalization.SortingCollator
+private function _CollatorTests_SortingCollator1_i(): spark.globalization.SortingCollator
 {
 	var temp : spark.globalization.SortingCollator = new spark.globalization.SortingCollator();
 	temp.id = "sortingCollatorNoLocaleInline";
@@ -236,7 +236,7 @@ private function _CollatorTests_SortingCollator1_i() : spark.globalization.Sorti
 	return temp;
 }
 
-private function _CollatorTests_Label1_i() : spark.components.Label
+private function _CollatorTests_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "getLocale";

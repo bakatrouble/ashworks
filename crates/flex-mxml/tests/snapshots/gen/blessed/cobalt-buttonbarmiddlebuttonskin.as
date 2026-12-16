@@ -69,100 +69,100 @@ public class ButtonBarMiddleButtonSkin
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry10 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry10: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry5 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry5: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry6 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry6: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry7 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry7: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry8 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry8: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarMiddleButtonSkin_GradientEntry9 : mx.graphics.GradientEntry;
+    public var _ButtonBarMiddleButtonSkin_GradientEntry9: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fill : spark.primitives.Rect;
+    public var fill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerBorder : spark.primitives.Rect;
+    public var innerBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var insetBorder : spark.primitives.Rect;
+    public var insetBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -250,7 +250,7 @@ public class ButtonBarMiddleButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ButtonBarMiddleButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _ButtonBarMiddleButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -264,7 +264,7 @@ private function _ButtonBarMiddleButtonSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _ButtonBarMiddleButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -272,7 +272,7 @@ private function _ButtonBarMiddleButtonSkin_LinearGradient1_c() : mx.graphics.Li
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -283,7 +283,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry1_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -294,7 +294,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry2_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _ButtonBarMiddleButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -308,7 +308,7 @@ private function _ButtonBarMiddleButtonSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _ButtonBarMiddleButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -316,7 +316,7 @@ private function _ButtonBarMiddleButtonSkin_LinearGradient2_c() : mx.graphics.Li
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 5603253;
@@ -327,7 +327,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry3_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350602;
@@ -338,7 +338,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry4_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_Rect3_i() : spark.primitives.Rect
+private function _ButtonBarMiddleButtonSkin_Rect3_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -352,7 +352,7 @@ private function _ButtonBarMiddleButtonSkin_Rect3_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_LinearGradient3_c() : mx.graphics.LinearGradient
+private function _ButtonBarMiddleButtonSkin_LinearGradient3_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -360,7 +360,7 @@ private function _ButtonBarMiddleButtonSkin_LinearGradient3_c() : mx.graphics.Li
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry5_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry5_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -371,7 +371,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry5_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -382,7 +382,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry6_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_Rect4_i() : spark.primitives.Rect
+private function _ButtonBarMiddleButtonSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -396,7 +396,7 @@ private function _ButtonBarMiddleButtonSkin_Rect4_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_LinearGradient4_c() : mx.graphics.LinearGradient
+private function _ButtonBarMiddleButtonSkin_LinearGradient4_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -404,7 +404,7 @@ private function _ButtonBarMiddleButtonSkin_LinearGradient4_c() : mx.graphics.Li
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry7_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry7_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4482704;
@@ -415,7 +415,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry7_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry8_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry8_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4811930;
@@ -427,7 +427,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry8_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry9_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry9_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4020864;
@@ -439,7 +439,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry9_i() : mx.graphics.Gra
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_GradientEntry10_i() : mx.graphics.GradientEntry
+private function _ButtonBarMiddleButtonSkin_GradientEntry10_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3691125;
@@ -451,7 +451,7 @@ private function _ButtonBarMiddleButtonSkin_GradientEntry10_i() : mx.graphics.Gr
 	return temp;
 }
 
-private function _ButtonBarMiddleButtonSkin_Label1_i() : spark.components.Label
+private function _ButtonBarMiddleButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.lineBreak = "explicit";

@@ -54,19 +54,19 @@ public class ListDragDropTests
 	/**
  * @private
  **/
-    public var dragFrom : spark.components.List;
+    public var dragFrom: spark.components.List;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var hg : spark.components.HGroup;
+    public var hg: spark.components.HGroup;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var l2 : spark.components.List;
+    public var l2: spark.components.List;
 
 
 
@@ -188,7 +188,7 @@ public class ListDragDropTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ListDragDropTests_HGroup1_i() : spark.components.HGroup
+private function _ListDragDropTests_HGroup1_i(): spark.components.HGroup
 {
 	var temp : spark.components.HGroup = new spark.components.HGroup();
 	temp.paddingLeft = 10;
@@ -203,7 +203,7 @@ private function _ListDragDropTests_HGroup1_i() : spark.components.HGroup
 	return temp;
 }
 
-private function _ListDragDropTests_List1_i() : spark.components.List
+private function _ListDragDropTests_List1_i(): spark.components.List
 {
 	var temp : spark.components.List = new spark.components.List();
 	temp.id = "dragFrom";
@@ -213,7 +213,7 @@ private function _ListDragDropTests_List1_i() : spark.components.List
 	return temp;
 }
 
-private function _ListDragDropTests_List2_i() : spark.components.List
+private function _ListDragDropTests_List2_i(): spark.components.List
 {
 	var temp : spark.components.List = new spark.components.List();
 	temp.id = "l2";

@@ -59,43 +59,43 @@ public class FocusManagerTests
 	/**
  * @private
  **/
-    public var halo1 : mx.controls.RadioButtonGroup;
+    public var halo1: mx.controls.RadioButtonGroup;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testButton : mx.controls.Button;
+    public var testButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testCheckBox : mx.controls.CheckBox;
+    public var testCheckBox: mx.controls.CheckBox;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testLabel : mx.controls.Label;
+    public var testLabel: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testRadio1 : mx.controls.RadioButton;
+    public var testRadio1: mx.controls.RadioButton;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testRadio2 : mx.controls.RadioButton;
+    public var testRadio2: mx.controls.RadioButton;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testRadio3 : mx.controls.RadioButton;
+    public var testRadio3: mx.controls.RadioButton;
 
 
 
@@ -264,7 +264,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _FocusManagerTests_RadioButtonGroup1_i() : mx.controls.RadioButtonGroup
+private function _FocusManagerTests_RadioButtonGroup1_i(): mx.controls.RadioButtonGroup
 {
 	var temp : mx.controls.RadioButtonGroup = new mx.controls.RadioButtonGroup();
 	temp.id = "halo1";

@@ -54,13 +54,13 @@ public class TileGroupTests
 	/**
  * @private
  **/
-    public var btn5 : spark.components.Button;
+    public var btn5: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testTileGroup : spark.components.TileGroup;
+    public var testTileGroup: spark.components.TileGroup;
 
 
 
@@ -152,13 +152,13 @@ public class TileGroupTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TileGroupTests_Array1_c() : Array
+private function _TileGroupTests_Array1_c(): Array
 {
 	var temp : Array = [_TileGroupTests_TileGroup1_i()];
 	return temp;
 }
 
-private function _TileGroupTests_TileGroup1_i() : spark.components.TileGroup
+private function _TileGroupTests_TileGroup1_i(): spark.components.TileGroup
 {
 	var temp : spark.components.TileGroup = new spark.components.TileGroup();
 	temp.width = 300;
@@ -171,7 +171,7 @@ private function _TileGroupTests_TileGroup1_i() : spark.components.TileGroup
 	return temp;
 }
 
-private function _TileGroupTests_Button1_c() : spark.components.Button
+private function _TileGroupTests_Button1_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 1;
@@ -179,7 +179,7 @@ private function _TileGroupTests_Button1_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button2_c() : spark.components.Button
+private function _TileGroupTests_Button2_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 2;
@@ -187,7 +187,7 @@ private function _TileGroupTests_Button2_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button3_c() : spark.components.Button
+private function _TileGroupTests_Button3_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 3;
@@ -195,7 +195,7 @@ private function _TileGroupTests_Button3_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button4_c() : spark.components.Button
+private function _TileGroupTests_Button4_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 4;
@@ -203,7 +203,7 @@ private function _TileGroupTests_Button4_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button5_i() : spark.components.Button
+private function _TileGroupTests_Button5_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 5;
@@ -214,7 +214,7 @@ private function _TileGroupTests_Button5_i() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button6_c() : spark.components.Button
+private function _TileGroupTests_Button6_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 6;
@@ -222,7 +222,7 @@ private function _TileGroupTests_Button6_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button7_c() : spark.components.Button
+private function _TileGroupTests_Button7_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 7;
@@ -230,7 +230,7 @@ private function _TileGroupTests_Button7_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button8_c() : spark.components.Button
+private function _TileGroupTests_Button8_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 8;
@@ -238,7 +238,7 @@ private function _TileGroupTests_Button8_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button9_c() : spark.components.Button
+private function _TileGroupTests_Button9_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 9;
@@ -246,7 +246,7 @@ private function _TileGroupTests_Button9_c() : spark.components.Button
 	return temp;
 }
 
-private function _TileGroupTests_Button10_c() : spark.components.Button
+private function _TileGroupTests_Button10_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = 10;

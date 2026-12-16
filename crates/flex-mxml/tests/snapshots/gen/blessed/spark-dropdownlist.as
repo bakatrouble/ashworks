@@ -54,7 +54,7 @@ public class DropDownListTests
 	/**
  * @private
  **/
-    public var testCombo : spark.components.DropDownList;
+    public var testCombo: spark.components.DropDownList;
 
 
 
@@ -148,13 +148,13 @@ public class DropDownListTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DropDownListTests_Array1_c() : Array
+private function _DropDownListTests_Array1_c(): Array
 {
 	var temp : Array = [_DropDownListTests_DropDownList1_i()];
 	return temp;
 }
 
-private function _DropDownListTests_DropDownList1_i() : spark.components.DropDownList
+private function _DropDownListTests_DropDownList1_i(): spark.components.DropDownList
 {
 	var temp : spark.components.DropDownList = new spark.components.DropDownList();
 	temp.requireSelection = true;

@@ -63,13 +63,13 @@ public class States
 	/**
  * @private
  **/
-    public var back : spark.components.Button;
+    public var back: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var go : spark.components.Button;
+    public var go: spark.components.Button;
 
 
 
@@ -156,7 +156,7 @@ public class States
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _States_Button1_i() : spark.components.Button
+private function _States_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Go";
@@ -167,7 +167,7 @@ private function _States_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _States_Button2_i() : spark.components.Button
+private function _States_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Back";

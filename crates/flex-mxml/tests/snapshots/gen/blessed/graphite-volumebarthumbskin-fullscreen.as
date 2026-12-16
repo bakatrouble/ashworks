@@ -66,40 +66,40 @@ public class VolumeBarThumbSkin
 /**
  * @private
  **/
-    public var _VolumeBarThumbSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _VolumeBarThumbSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VolumeBarThumbSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _VolumeBarThumbSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VolumeBarThumbSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _VolumeBarThumbSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VolumeBarThumbSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _VolumeBarThumbSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerFill : spark.primitives.Rect;
+    public var innerFill: spark.primitives.Rect;
 
 
 
@@ -185,7 +185,7 @@ public class VolumeBarThumbSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VolumeBarThumbSkin_Group1_c() : spark.components.Group
+private function _VolumeBarThumbSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.verticalCenter = 0;
@@ -197,7 +197,7 @@ private function _VolumeBarThumbSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_Rect1_i() : spark.primitives.Rect
+private function _VolumeBarThumbSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -212,7 +212,7 @@ private function _VolumeBarThumbSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VolumeBarThumbSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -220,7 +220,7 @@ private function _VolumeBarThumbSkin_LinearGradient1_c() : mx.graphics.LinearGra
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _VolumeBarThumbSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -231,7 +231,7 @@ private function _VolumeBarThumbSkin_GradientEntry1_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _VolumeBarThumbSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -242,7 +242,7 @@ private function _VolumeBarThumbSkin_GradientEntry2_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_Rect2_i() : spark.primitives.Rect
+private function _VolumeBarThumbSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -257,7 +257,7 @@ private function _VolumeBarThumbSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _VolumeBarThumbSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -265,7 +265,7 @@ private function _VolumeBarThumbSkin_LinearGradient2_c() : mx.graphics.LinearGra
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _VolumeBarThumbSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 6974314;
@@ -276,7 +276,7 @@ private function _VolumeBarThumbSkin_GradientEntry3_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _VolumeBarThumbSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _VolumeBarThumbSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 2631720;

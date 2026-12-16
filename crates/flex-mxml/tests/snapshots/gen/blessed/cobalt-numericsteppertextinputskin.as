@@ -68,13 +68,13 @@ public class NumericStepperTextInputSkin
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var textDisplay : spark.components.RichEditableText;
+    public var textDisplay: spark.components.RichEditableText;
 
 
 
@@ -168,7 +168,7 @@ public class NumericStepperTextInputSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _NumericStepperTextInputSkin_Rect1_i() : spark.primitives.Rect
+private function _NumericStepperTextInputSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -183,7 +183,7 @@ private function _NumericStepperTextInputSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _NumericStepperTextInputSkin_SolidColorStroke1_c() : mx.graphics.SolidColorStroke
+private function _NumericStepperTextInputSkin_SolidColorStroke1_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 13224908;
@@ -191,14 +191,14 @@ private function _NumericStepperTextInputSkin_SolidColorStroke1_c() : mx.graphic
 	return temp;
 }
 
-private function _NumericStepperTextInputSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _NumericStepperTextInputSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
 	return temp;
 }
 
-private function _NumericStepperTextInputSkin_Rect2_c() : spark.primitives.Rect
+private function _NumericStepperTextInputSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -209,14 +209,14 @@ private function _NumericStepperTextInputSkin_Rect2_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _NumericStepperTextInputSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _NumericStepperTextInputSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 7171952;
 	return temp;
 }
 
-private function _NumericStepperTextInputSkin_RichEditableText1_i() : spark.components.RichEditableText
+private function _NumericStepperTextInputSkin_RichEditableText1_i(): spark.components.RichEditableText
 {
 	var temp : spark.components.RichEditableText = new spark.components.RichEditableText();
 	temp.lineBreak = "explicit";

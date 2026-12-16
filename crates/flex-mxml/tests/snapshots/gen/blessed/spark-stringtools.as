@@ -56,19 +56,19 @@ public class StringToolsTests
 	/**
  * @private
  **/
-    public var getLocale : spark.components.Label;
+    public var getLocale: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var stringTools : spark.globalization.StringTools;
+    public var stringTools: spark.globalization.StringTools;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var stringToolsNoLocaleInline : spark.globalization.StringTools;
+    public var stringToolsNoLocaleInline: spark.globalization.StringTools;
 
 
 
@@ -179,7 +179,7 @@ public class StringToolsTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _StringToolsTests_StringTools2_i() : spark.globalization.StringTools
+private function _StringToolsTests_StringTools2_i(): spark.globalization.StringTools
 {
 	var temp : spark.globalization.StringTools = new spark.globalization.StringTools();
 	temp.setStyle("locale", "xx");
@@ -190,7 +190,7 @@ private function _StringToolsTests_StringTools2_i() : spark.globalization.String
 	return temp;
 }
 
-private function _StringToolsTests_StringTools1_i() : spark.globalization.StringTools
+private function _StringToolsTests_StringTools1_i(): spark.globalization.StringTools
 {
 	var temp : spark.globalization.StringTools = new spark.globalization.StringTools();
 	temp.id = "stringToolsNoLocaleInline";
@@ -200,7 +200,7 @@ private function _StringToolsTests_StringTools1_i() : spark.globalization.String
 	return temp;
 }
 
-private function _StringToolsTests_Label1_i() : spark.components.Label
+private function _StringToolsTests_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "getLocale";

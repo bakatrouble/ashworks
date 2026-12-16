@@ -71,52 +71,52 @@ public class SpinnerDecrementButtonSkin
 /**
  * @private
  **/
-    public var _SpinnerDecrementButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _SpinnerDecrementButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _SpinnerDecrementButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _SpinnerDecrementButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _SpinnerDecrementButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _SpinnerDecrementButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _SpinnerDecrementButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _SpinnerDecrementButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrow : spark.primitives.Path;
+    public var arrow: spark.primitives.Path;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrowFill : mx.graphics.SolidColor;
+    public var arrowFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerFill : spark.primitives.Rect;
+    public var innerFill: spark.primitives.Rect;
 
 
 
@@ -202,7 +202,7 @@ public class SpinnerDecrementButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _SpinnerDecrementButtonSkin_Group1_c() : spark.components.Group
+private function _SpinnerDecrementButtonSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -214,7 +214,7 @@ private function _SpinnerDecrementButtonSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _SpinnerDecrementButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -231,7 +231,7 @@ private function _SpinnerDecrementButtonSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _SpinnerDecrementButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -239,7 +239,7 @@ private function _SpinnerDecrementButtonSkin_LinearGradient1_c() : mx.graphics.L
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _SpinnerDecrementButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -250,7 +250,7 @@ private function _SpinnerDecrementButtonSkin_GradientEntry1_i() : mx.graphics.Gr
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _SpinnerDecrementButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -261,7 +261,7 @@ private function _SpinnerDecrementButtonSkin_GradientEntry2_i() : mx.graphics.Gr
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _SpinnerDecrementButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -276,7 +276,7 @@ private function _SpinnerDecrementButtonSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _SpinnerDecrementButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -284,7 +284,7 @@ private function _SpinnerDecrementButtonSkin_LinearGradient2_c() : mx.graphics.L
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _SpinnerDecrementButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 6974314;
@@ -295,7 +295,7 @@ private function _SpinnerDecrementButtonSkin_GradientEntry3_i() : mx.graphics.Gr
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _SpinnerDecrementButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 2631720;
@@ -306,7 +306,7 @@ private function _SpinnerDecrementButtonSkin_GradientEntry4_i() : mx.graphics.Gr
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_Path1_i() : spark.primitives.Path
+private function _SpinnerDecrementButtonSkin_Path1_i(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.horizontalCenter = 0;
@@ -319,7 +319,7 @@ private function _SpinnerDecrementButtonSkin_Path1_i() : spark.primitives.Path
 	return temp;
 }
 
-private function _SpinnerDecrementButtonSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _SpinnerDecrementButtonSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;

@@ -56,43 +56,43 @@ public class CurrencyFormatterTests
 	/**
  * @private
  **/
-    public var cfFormatter : spark.formatters.CurrencyFormatter;
+    public var cfFormatter: spark.formatters.CurrencyFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cfFormatterDecimalSeparator : spark.formatters.CurrencyFormatter;
+    public var cfFormatterDecimalSeparator: spark.formatters.CurrencyFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cfFormatterDigitsType : spark.formatters.CurrencyFormatter;
+    public var cfFormatterDigitsType: spark.formatters.CurrencyFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cfFormatterFractionalDigits : spark.formatters.CurrencyFormatter;
+    public var cfFormatterFractionalDigits: spark.formatters.CurrencyFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cfFormatterNoLocaleInline : spark.formatters.CurrencyFormatter;
+    public var cfFormatterNoLocaleInline: spark.formatters.CurrencyFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cfLabel : spark.components.Label;
+    public var cfLabel: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var getLocale : spark.components.Label;
+    public var getLocale: spark.components.Label;
 
 
 
@@ -208,7 +208,7 @@ public class CurrencyFormatterTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _CurrencyFormatterTests_CurrencyFormatter2_i() : spark.formatters.CurrencyFormatter
+private function _CurrencyFormatterTests_CurrencyFormatter2_i(): spark.formatters.CurrencyFormatter
 {
 	var temp : spark.formatters.CurrencyFormatter = new spark.formatters.CurrencyFormatter();
 	temp.negativeCurrencyFormat = 1;
@@ -219,7 +219,7 @@ private function _CurrencyFormatterTests_CurrencyFormatter2_i() : spark.formatte
 	return temp;
 }
 
-private function _CurrencyFormatterTests_CurrencyFormatter3_i() : spark.formatters.CurrencyFormatter
+private function _CurrencyFormatterTests_CurrencyFormatter3_i(): spark.formatters.CurrencyFormatter
 {
 	var temp : spark.formatters.CurrencyFormatter = new spark.formatters.CurrencyFormatter();
 	temp.decimalSeparator = ".";
@@ -232,7 +232,7 @@ private function _CurrencyFormatterTests_CurrencyFormatter3_i() : spark.formatte
 	return temp;
 }
 
-private function _CurrencyFormatterTests_CurrencyFormatter4_i() : spark.formatters.CurrencyFormatter
+private function _CurrencyFormatterTests_CurrencyFormatter4_i(): spark.formatters.CurrencyFormatter
 {
 	var temp : spark.formatters.CurrencyFormatter = new spark.formatters.CurrencyFormatter();
 	temp.setStyle("locale", "en-US");
@@ -242,7 +242,7 @@ private function _CurrencyFormatterTests_CurrencyFormatter4_i() : spark.formatte
 	return temp;
 }
 
-private function _CurrencyFormatterTests_CurrencyFormatter5_i() : spark.formatters.CurrencyFormatter
+private function _CurrencyFormatterTests_CurrencyFormatter5_i(): spark.formatters.CurrencyFormatter
 {
 	var temp : spark.formatters.CurrencyFormatter = new spark.formatters.CurrencyFormatter();
 	temp.trailingZeros = true;
@@ -256,7 +256,7 @@ private function _CurrencyFormatterTests_CurrencyFormatter5_i() : spark.formatte
 	return temp;
 }
 
-private function _CurrencyFormatterTests_CurrencyFormatter1_i() : spark.formatters.CurrencyFormatter
+private function _CurrencyFormatterTests_CurrencyFormatter1_i(): spark.formatters.CurrencyFormatter
 {
 	var temp : spark.formatters.CurrencyFormatter = new spark.formatters.CurrencyFormatter();
 	temp.errorText = "#####";
@@ -266,7 +266,7 @@ private function _CurrencyFormatterTests_CurrencyFormatter1_i() : spark.formatte
 	return temp;
 }
 
-private function _CurrencyFormatterTests_Label1_i() : spark.components.Label
+private function _CurrencyFormatterTests_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "cfLabel";
@@ -276,7 +276,7 @@ private function _CurrencyFormatterTests_Label1_i() : spark.components.Label
 	return temp;
 }
 
-private function _CurrencyFormatterTests_Label2_i() : spark.components.Label
+private function _CurrencyFormatterTests_Label2_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "getLocale";

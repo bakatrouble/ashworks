@@ -53,7 +53,7 @@ public class CheckBoxTests
 	/**
  * @private
  **/
-    public var testCheckBox : spark.components.CheckBox;
+    public var testCheckBox: spark.components.CheckBox;
 
 
 
@@ -145,13 +145,13 @@ public class CheckBoxTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _CheckBoxTests_Array1_c() : Array
+private function _CheckBoxTests_Array1_c(): Array
 {
 	var temp : Array = [_CheckBoxTests_CheckBox1_i()];
 	return temp;
 }
 
-private function _CheckBoxTests_CheckBox1_i() : spark.components.CheckBox
+private function _CheckBoxTests_CheckBox1_i(): spark.components.CheckBox
 {
 	var temp : spark.components.CheckBox = new spark.components.CheckBox();
 	temp.label = "test CheckBox";

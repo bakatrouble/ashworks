@@ -69,37 +69,37 @@ public class TextAreaSkin
 	/**
  * @private
  **/
-    public var background : spark.primitives.Rect;
+    public var background: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bgFill : mx.graphics.SolidColor;
+    public var bgFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var borderStroke : mx.graphics.SolidColorStroke;
+    public var borderStroke: mx.graphics.SolidColorStroke;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var scroller : spark.components.Scroller;
+    public var scroller: spark.components.Scroller;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var textDisplay : spark.components.RichEditableText;
+    public var textDisplay: spark.components.RichEditableText;
 
 
 
@@ -193,7 +193,7 @@ public class TextAreaSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TextAreaSkin_Rect1_i() : spark.primitives.Rect
+private function _TextAreaSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -207,7 +207,7 @@ private function _TextAreaSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TextAreaSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStroke
+private function _TextAreaSkin_SolidColorStroke1_i(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 6908265;
@@ -218,7 +218,7 @@ private function _TextAreaSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStr
 	return temp;
 }
 
-private function _TextAreaSkin_Rect2_i() : spark.primitives.Rect
+private function _TextAreaSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -232,7 +232,7 @@ private function _TextAreaSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TextAreaSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _TextAreaSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 4605510;
@@ -242,7 +242,7 @@ private function _TextAreaSkin_SolidColor1_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _TextAreaSkin_Scroller1_i() : spark.components.Scroller
+private function _TextAreaSkin_Scroller1_i(): spark.components.Scroller
 {
 	var temp : spark.components.Scroller = new spark.components.Scroller();
 	temp.left = 0;
@@ -259,7 +259,7 @@ private function _TextAreaSkin_Scroller1_i() : spark.components.Scroller
 	return temp;
 }
 
-private function _TextAreaSkin_RichEditableText1_i() : spark.components.RichEditableText
+private function _TextAreaSkin_RichEditableText1_i(): spark.components.RichEditableText
 {
 	var temp : spark.components.RichEditableText = new spark.components.RichEditableText();
 	temp.lineBreak = "toFit";

@@ -58,31 +58,31 @@ public class PanelControlBarTests
 	/**
  * @private
  **/
-    public var contentButton : spark.components.Button;
+    public var contentButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contentTextInput : spark.components.TextInput;
+    public var contentTextInput: spark.components.TextInput;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var controlButton : spark.components.Button;
+    public var controlButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var controlTextInput : spark.components.TextInput;
+    public var controlTextInput: spark.components.TextInput;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testPanel : spark.components.Panel;
+    public var testPanel: spark.components.Panel;
 
 
 
@@ -174,7 +174,7 @@ public class PanelControlBarTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _PanelControlBarTests_Panel1_i() : spark.components.Panel
+private function _PanelControlBarTests_Panel1_i(): spark.components.Panel
 {
 	var temp : spark.components.Panel = new spark.components.Panel();
 	temp.controlBarContent = [_PanelControlBarTests_TextInput1_i(), _PanelControlBarTests_Button1_i()];
@@ -187,7 +187,7 @@ private function _PanelControlBarTests_Panel1_i() : spark.components.Panel
 	return temp;
 }
 
-private function _PanelControlBarTests_TextInput1_i() : spark.components.TextInput
+private function _PanelControlBarTests_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.height = 100;
@@ -198,7 +198,7 @@ private function _PanelControlBarTests_TextInput1_i() : spark.components.TextInp
 	return temp;
 }
 
-private function _PanelControlBarTests_Button1_i() : spark.components.Button
+private function _PanelControlBarTests_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Control Button";
@@ -219,7 +219,7 @@ public function __controlButton_click(event:flash.events.MouseEvent):void
 	controlTextInput.text = 'control clicked'
 }
 
-private function _PanelControlBarTests_HorizontalLayout1_c() : spark.layouts.HorizontalLayout
+private function _PanelControlBarTests_HorizontalLayout1_c(): spark.layouts.HorizontalLayout
 {
 	var temp : spark.layouts.HorizontalLayout = new spark.layouts.HorizontalLayout();
 	temp.gap = 40;
@@ -230,7 +230,7 @@ private function _PanelControlBarTests_HorizontalLayout1_c() : spark.layouts.Hor
 	return temp;
 }
 
-private function _PanelControlBarTests_Group2_c() : spark.components.Group
+private function _PanelControlBarTests_Group2_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.layout = _PanelControlBarTests_VerticalLayout1_c();
@@ -239,13 +239,13 @@ private function _PanelControlBarTests_Group2_c() : spark.components.Group
 	return temp;
 }
 
-private function _PanelControlBarTests_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _PanelControlBarTests_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	return temp;
 }
 
-private function _PanelControlBarTests_TextInput2_i() : spark.components.TextInput
+private function _PanelControlBarTests_TextInput2_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.height = 100;
@@ -256,7 +256,7 @@ private function _PanelControlBarTests_TextInput2_i() : spark.components.TextInp
 	return temp;
 }
 
-private function _PanelControlBarTests_Button2_i() : spark.components.Button
+private function _PanelControlBarTests_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Content Button";

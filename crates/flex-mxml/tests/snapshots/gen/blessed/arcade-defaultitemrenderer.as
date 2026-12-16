@@ -64,41 +64,41 @@ public class DefaultItemRenderer
 /**
  * @private
  **/
-    public var _DefaultItemRenderer_SetProperty1 : mx.states.SetProperty;
+    public var _DefaultItemRenderer_SetProperty1: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _DefaultItemRenderer_SetProperty2 : mx.states.SetProperty;
+    public var _DefaultItemRenderer_SetProperty2: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _DefaultItemRenderer_SetProperty3 : mx.states.SetProperty;
+    public var _DefaultItemRenderer_SetProperty3: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _DefaultItemRenderer_SetProperty4 : mx.states.SetProperty;
+    public var _DefaultItemRenderer_SetProperty4: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _DefaultItemRenderer_SolidColor1 : mx.graphics.SolidColor;
+    public var _DefaultItemRenderer_SolidColor1: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -212,7 +212,7 @@ public class DefaultItemRenderer
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DefaultItemRenderer_Rect1_c() : spark.primitives.Rect
+private function _DefaultItemRenderer_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -223,7 +223,7 @@ private function _DefaultItemRenderer_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _DefaultItemRenderer_SolidColor1_i() : mx.graphics.SolidColor
+private function _DefaultItemRenderer_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.initialized(this, "_DefaultItemRenderer_SolidColor1")
@@ -232,7 +232,7 @@ private function _DefaultItemRenderer_SolidColor1_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _DefaultItemRenderer_Label1_i() : spark.components.Label
+private function _DefaultItemRenderer_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.verticalCenter = 0;

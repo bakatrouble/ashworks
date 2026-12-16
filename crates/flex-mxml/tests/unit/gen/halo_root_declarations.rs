@@ -105,10 +105,10 @@ fn halo_direct_value_children_declare_typed_members() {
          <mx:Label id=\"lab\" text=\"{dummy}\"/>",
     );
     for needle in [
-        "public var dp : Array;",
-        "public var xdata : XML;",
-        "public var s : String;",
-        "public var obj : Object;",
+        "public var dp: Array;",
+        "public var xdata: XML;",
+        "public var s: String;",
+        "public var obj: Object;",
     ] {
         assert!(out.code.contains(needle), "missing {needle}:\n{}", out.code);
     }
@@ -127,7 +127,7 @@ fn halo_direct_httpservice_declares_service_member() {
     );
     assert!(
         out.code
-            .contains("public var svc : mx.rpc.http.mxml.HTTPService;"),
+            .contains("public var svc: mx.rpc.http.mxml.HTTPService;"),
         "direct service child must declare its member:\n{}",
         out.code
     );
@@ -143,7 +143,7 @@ fn halo_direct_nonvisual_component_declares_via_factory() {
     );
     assert!(
         out.code
-            .contains("public var df : mx.formatters.DateFormatter;"),
+            .contains("public var df: mx.formatters.DateFormatter;"),
         "formatter member missing:\n{}",
         out.code
     );

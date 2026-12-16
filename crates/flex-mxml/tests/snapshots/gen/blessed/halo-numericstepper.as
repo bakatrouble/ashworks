@@ -54,7 +54,7 @@ public class NumericStepperTests
 	/**
  * @private
  **/
-    public var testNumStep : mx.controls.NumericStepper;
+    public var testNumStep: mx.controls.NumericStepper;
 
 
 

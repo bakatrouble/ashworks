@@ -60,39 +60,39 @@ public class DeclarationsEdge
 	/**
  * @private
  **/
-    public var dp : mx.collections.ArrayCollection;
+    public var dp: mx.collections.ArrayCollection;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fmt : spark.formatters.CurrencyFormatter;
+    public var fmt: spark.formatters.CurrencyFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var ok : spark.components.Button;
-
-    [Inspectable]
-    [Bindable]
-	/**
- * @private
- **/
-    public var opts : Object;
+    public var ok: spark.components.Button;
 
     [Inspectable]
     [Bindable]
 	/**
  * @private
  **/
-    public var pi : Number;
+    public var opts: Object;
+
+    [Inspectable]
+    [Bindable]
+	/**
+ * @private
+ **/
+    public var pi: Number;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var svc : mx.rpc.http.mxml.HTTPService;
+    public var svc: mx.rpc.http.mxml.HTTPService;
 
 
 
@@ -181,7 +181,7 @@ public class DeclarationsEdge
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DeclarationsEdge_ArrayCollection1_i() : mx.collections.ArrayCollection
+private function _DeclarationsEdge_ArrayCollection1_i(): mx.collections.ArrayCollection
 {
 	var temp : mx.collections.ArrayCollection = new mx.collections.ArrayCollection();
 	temp.source = ["one", "two"];
@@ -191,7 +191,7 @@ private function _DeclarationsEdge_ArrayCollection1_i() : mx.collections.ArrayCo
 	return temp;
 }
 
-private function _DeclarationsEdge_CurrencyFormatter1_i() : spark.formatters.CurrencyFormatter
+private function _DeclarationsEdge_CurrencyFormatter1_i(): spark.formatters.CurrencyFormatter
 {
 	var temp : spark.formatters.CurrencyFormatter = new spark.formatters.CurrencyFormatter();
 	temp.fractionalDigits = 2;
@@ -201,7 +201,7 @@ private function _DeclarationsEdge_CurrencyFormatter1_i() : spark.formatters.Cur
 	return temp;
 }
 
-private function _DeclarationsEdge_Object1_i() : Object
+private function _DeclarationsEdge_Object1_i(): Object
 {
 	var temp : Object = {retries: 3, verbose: true};
 	opts = temp;
@@ -209,7 +209,7 @@ private function _DeclarationsEdge_Object1_i() : Object
 	return temp;
 }
 
-private function _DeclarationsEdge_Number1_i() : Number
+private function _DeclarationsEdge_Number1_i(): Number
 {
 	var temp : Number = 3.14;
 	pi = temp;
@@ -217,7 +217,7 @@ private function _DeclarationsEdge_Number1_i() : Number
 	return temp;
 }
 
-private function _DeclarationsEdge_HTTPService1_i() : mx.rpc.http.mxml.HTTPService
+private function _DeclarationsEdge_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
 {
 	var temp : mx.rpc.http.mxml.HTTPService = new mx.rpc.http.mxml.HTTPService();
 	temp.url = "http://example.com/data";
@@ -227,13 +227,13 @@ private function _DeclarationsEdge_HTTPService1_i() : mx.rpc.http.mxml.HTTPServi
 	return temp;
 }
 
-private function _DeclarationsEdge_Array1_c() : Array
+private function _DeclarationsEdge_Array1_c(): Array
 {
 	var temp : Array = [_DeclarationsEdge_Button1_i()];
 	return temp;
 }
 
-private function _DeclarationsEdge_Button1_i() : spark.components.Button
+private function _DeclarationsEdge_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "OK";

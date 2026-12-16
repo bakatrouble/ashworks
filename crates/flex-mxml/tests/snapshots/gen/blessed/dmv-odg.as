@@ -64,13 +64,13 @@ public class ODGTests
 	/**
  * @private
  **/
-    public var myMXMLCube : mx.olap.OLAPCube;
+    public var myMXMLCube: mx.olap.OLAPCube;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testODG : mx.controls.OLAPDataGrid;
+    public var testODG: mx.controls.OLAPDataGrid;
 
 
 
@@ -266,7 +266,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ODGTests_OLAPCube1_i() : mx.olap.OLAPCube
+private function _ODGTests_OLAPCube1_i(): mx.olap.OLAPCube
 {
 	var temp : mx.olap.OLAPCube = new mx.olap.OLAPCube();
 	temp.name = "FlatSchemaCube";
@@ -279,7 +279,7 @@ private function _ODGTests_OLAPCube1_i() : mx.olap.OLAPCube
 	return temp;
 }
 
-private function _ODGTests_OLAPDimension1_c() : mx.olap.OLAPDimension
+private function _ODGTests_OLAPDimension1_c(): mx.olap.OLAPDimension
 {
 	var temp : mx.olap.OLAPDimension = new mx.olap.OLAPDimension();
 	temp.name = "CustomerDim";
@@ -288,7 +288,7 @@ private function _ODGTests_OLAPDimension1_c() : mx.olap.OLAPDimension
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute1_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute1_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "Customer";
@@ -297,7 +297,7 @@ private function _ODGTests_OLAPAttribute1_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPHierarchy1_c() : mx.olap.OLAPHierarchy
+private function _ODGTests_OLAPHierarchy1_c(): mx.olap.OLAPHierarchy
 {
 	var temp : mx.olap.OLAPHierarchy = new mx.olap.OLAPHierarchy();
 	temp.name = "CustomerHier";
@@ -307,7 +307,7 @@ private function _ODGTests_OLAPHierarchy1_c() : mx.olap.OLAPHierarchy
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel1_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel1_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "Customer";
@@ -315,7 +315,7 @@ private function _ODGTests_OLAPLevel1_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPDimension2_c() : mx.olap.OLAPDimension
+private function _ODGTests_OLAPDimension2_c(): mx.olap.OLAPDimension
 {
 	var temp : mx.olap.OLAPDimension = new mx.olap.OLAPDimension();
 	temp.name = "ProductDim";
@@ -324,7 +324,7 @@ private function _ODGTests_OLAPDimension2_c() : mx.olap.OLAPDimension
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute2_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute2_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "Product";
@@ -333,7 +333,7 @@ private function _ODGTests_OLAPAttribute2_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPHierarchy2_c() : mx.olap.OLAPHierarchy
+private function _ODGTests_OLAPHierarchy2_c(): mx.olap.OLAPHierarchy
 {
 	var temp : mx.olap.OLAPHierarchy = new mx.olap.OLAPHierarchy();
 	temp.name = "ProductHier";
@@ -343,7 +343,7 @@ private function _ODGTests_OLAPHierarchy2_c() : mx.olap.OLAPHierarchy
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel2_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel2_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "Product";
@@ -351,7 +351,7 @@ private function _ODGTests_OLAPLevel2_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPDimension3_c() : mx.olap.OLAPDimension
+private function _ODGTests_OLAPDimension3_c(): mx.olap.OLAPDimension
 {
 	var temp : mx.olap.OLAPDimension = new mx.olap.OLAPDimension();
 	temp.name = "TimeDim";
@@ -360,7 +360,7 @@ private function _ODGTests_OLAPDimension3_c() : mx.olap.OLAPDimension
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute3_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute3_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "Year";
@@ -369,7 +369,7 @@ private function _ODGTests_OLAPAttribute3_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute4_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute4_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "Quarter";
@@ -378,7 +378,7 @@ private function _ODGTests_OLAPAttribute4_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute5_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute5_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "Month";
@@ -387,7 +387,7 @@ private function _ODGTests_OLAPAttribute5_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPHierarchy3_c() : mx.olap.OLAPHierarchy
+private function _ODGTests_OLAPHierarchy3_c(): mx.olap.OLAPHierarchy
 {
 	var temp : mx.olap.OLAPHierarchy = new mx.olap.OLAPHierarchy();
 	temp.name = "Time-Period";
@@ -397,7 +397,7 @@ private function _ODGTests_OLAPHierarchy3_c() : mx.olap.OLAPHierarchy
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel3_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel3_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "Year";
@@ -405,7 +405,7 @@ private function _ODGTests_OLAPLevel3_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel4_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel4_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "Quarter";
@@ -413,7 +413,7 @@ private function _ODGTests_OLAPLevel4_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel5_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel5_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "Month";
@@ -421,7 +421,7 @@ private function _ODGTests_OLAPLevel5_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPDimension4_c() : mx.olap.OLAPDimension
+private function _ODGTests_OLAPDimension4_c(): mx.olap.OLAPDimension
 {
 	var temp : mx.olap.OLAPDimension = new mx.olap.OLAPDimension();
 	temp.name = "GeographyDim";
@@ -430,7 +430,7 @@ private function _ODGTests_OLAPDimension4_c() : mx.olap.OLAPDimension
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute6_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute6_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "Country";
@@ -439,7 +439,7 @@ private function _ODGTests_OLAPAttribute6_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute7_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute7_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "Region";
@@ -448,7 +448,7 @@ private function _ODGTests_OLAPAttribute7_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPAttribute8_c() : mx.olap.OLAPAttribute
+private function _ODGTests_OLAPAttribute8_c(): mx.olap.OLAPAttribute
 {
 	var temp : mx.olap.OLAPAttribute = new mx.olap.OLAPAttribute();
 	temp.name = "State";
@@ -457,7 +457,7 @@ private function _ODGTests_OLAPAttribute8_c() : mx.olap.OLAPAttribute
 	return temp;
 }
 
-private function _ODGTests_OLAPHierarchy4_c() : mx.olap.OLAPHierarchy
+private function _ODGTests_OLAPHierarchy4_c(): mx.olap.OLAPHierarchy
 {
 	var temp : mx.olap.OLAPHierarchy = new mx.olap.OLAPHierarchy();
 	temp.name = "Country-Region-State";
@@ -467,7 +467,7 @@ private function _ODGTests_OLAPHierarchy4_c() : mx.olap.OLAPHierarchy
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel6_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel6_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "Country";
@@ -475,7 +475,7 @@ private function _ODGTests_OLAPLevel6_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel7_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel7_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "Region";
@@ -483,7 +483,7 @@ private function _ODGTests_OLAPLevel7_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPLevel8_c() : mx.olap.OLAPLevel
+private function _ODGTests_OLAPLevel8_c(): mx.olap.OLAPLevel
 {
 	var temp : mx.olap.OLAPLevel = new mx.olap.OLAPLevel();
 	temp.attributeName = "State";
@@ -491,7 +491,7 @@ private function _ODGTests_OLAPLevel8_c() : mx.olap.OLAPLevel
 	return temp;
 }
 
-private function _ODGTests_OLAPMeasure1_c() : mx.olap.OLAPMeasure
+private function _ODGTests_OLAPMeasure1_c(): mx.olap.OLAPMeasure
 {
 	var temp : mx.olap.OLAPMeasure = new mx.olap.OLAPMeasure();
 	temp.name = "Revenue";
@@ -501,7 +501,7 @@ private function _ODGTests_OLAPMeasure1_c() : mx.olap.OLAPMeasure
 	return temp;
 }
 
-private function _ODGTests_OLAPMeasure2_c() : mx.olap.OLAPMeasure
+private function _ODGTests_OLAPMeasure2_c(): mx.olap.OLAPMeasure
 {
 	var temp : mx.olap.OLAPMeasure = new mx.olap.OLAPMeasure();
 	temp.name = "Cost";

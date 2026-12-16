@@ -67,13 +67,13 @@ public class MXItemRendererTests
 	/**
  * @private
  **/
-    public var testDataGrid : mx.controls.DataGrid;
+    public var testDataGrid: mx.controls.DataGrid;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testTree : mx.controls.Tree;
+    public var testTree: mx.controls.Tree;
 
 
 
@@ -235,7 +235,7 @@ public function ___MXItemRendererTests_VBox1_initialize(event:mx.events.FlexEven
 	initComponents()
 }
 
-private function _MXItemRendererTests_ClassFactory1_c() : mx.core.ClassFactory
+private function _MXItemRendererTests_ClassFactory1_c(): mx.core.ClassFactory
 {
 	var temp : mx.core.ClassFactory = new mx.core.ClassFactory();
 	temp.generator = MXItemRendererTestsInnerClass0;
@@ -243,7 +243,7 @@ private function _MXItemRendererTests_ClassFactory1_c() : mx.core.ClassFactory
 	return temp;
 }
 
-private function _MXItemRendererTests_DataGridColumn1_c() : mx.controls.dataGridClasses.DataGridColumn
+private function _MXItemRendererTests_DataGridColumn1_c(): mx.controls.dataGridClasses.DataGridColumn
 {
 	var temp : mx.controls.dataGridClasses.DataGridColumn = new mx.controls.dataGridClasses.DataGridColumn();
 	temp.dataField = "Album";
@@ -254,7 +254,7 @@ private function _MXItemRendererTests_DataGridColumn1_c() : mx.controls.dataGrid
 	return temp;
 }
 
-private function _MXItemRendererTests_ClassFactory2_c() : mx.core.ClassFactory
+private function _MXItemRendererTests_ClassFactory2_c(): mx.core.ClassFactory
 {
 	var temp : mx.core.ClassFactory = new mx.core.ClassFactory();
 	temp.generator = MXItemRendererTestsInnerClass1;
@@ -262,7 +262,7 @@ private function _MXItemRendererTests_ClassFactory2_c() : mx.core.ClassFactory
 	return temp;
 }
 
-private function _MXItemRendererTests_ClassFactory3_c() : mx.core.ClassFactory
+private function _MXItemRendererTests_ClassFactory3_c(): mx.core.ClassFactory
 {
 	var temp : mx.core.ClassFactory = new mx.core.ClassFactory();
 	temp.generator = MXItemRendererTestsInnerClass2;
@@ -270,7 +270,7 @@ private function _MXItemRendererTests_ClassFactory3_c() : mx.core.ClassFactory
 	return temp;
 }
 
-private function _MXItemRendererTests_DataGridColumn2_c() : mx.controls.dataGridClasses.DataGridColumn
+private function _MXItemRendererTests_DataGridColumn2_c(): mx.controls.dataGridClasses.DataGridColumn
 {
 	var temp : mx.controls.dataGridClasses.DataGridColumn = new mx.controls.dataGridClasses.DataGridColumn();
 	temp.dataField = "Rating";

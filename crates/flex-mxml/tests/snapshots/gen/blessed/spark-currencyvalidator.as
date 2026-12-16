@@ -57,13 +57,13 @@ public class CurrencyValidatorTests
 	/**
  * @private
  **/
-    public var cv : spark.validators.CurrencyValidator;
+    public var cv: spark.validators.CurrencyValidator;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var tb1 : spark.components.TextInput;
+    public var tb1: spark.components.TextInput;
 
 
 
@@ -173,7 +173,7 @@ public class CurrencyValidatorTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _CurrencyValidatorTests_CurrencyValidator1_i() : spark.validators.CurrencyValidator
+private function _CurrencyValidatorTests_CurrencyValidator1_i(): spark.validators.CurrencyValidator
 {
 	var temp : spark.validators.CurrencyValidator = new spark.validators.CurrencyValidator();
 	temp.property = "text";
@@ -184,7 +184,7 @@ private function _CurrencyValidatorTests_CurrencyValidator1_i() : spark.validato
 	return temp;
 }
 
-private function _CurrencyValidatorTests_Label1_c() : spark.components.Label
+private function _CurrencyValidatorTests_Label1_c(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "Input Currency";
@@ -192,7 +192,7 @@ private function _CurrencyValidatorTests_Label1_c() : spark.components.Label
 	return temp;
 }
 
-private function _CurrencyValidatorTests_TextInput1_i() : spark.components.TextInput
+private function _CurrencyValidatorTests_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.id = "tb1";

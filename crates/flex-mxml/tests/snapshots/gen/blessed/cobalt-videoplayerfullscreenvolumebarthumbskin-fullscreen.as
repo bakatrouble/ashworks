@@ -68,94 +68,94 @@ public class VideoPlayerFullScreenVolumeBarThumbSkin
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry10 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry10: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry11 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry11: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry12 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry12: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry13 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry13: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry14 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry14: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry15 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry15: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry6 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry6: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry7 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry7: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry8 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry8: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry9 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry9: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fill : spark.primitives.Rect;
+    public var fill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerBorder : spark.primitives.Rect;
+    public var innerBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var insetBorder : spark.primitives.Rect;
+    public var insetBorder: spark.primitives.Rect;
 
 
 
@@ -241,7 +241,7 @@ public class VideoPlayerFullScreenVolumeBarThumbSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect1_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = -2;
@@ -254,7 +254,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect1_c() : spark.prim
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradientStroke1_c() : mx.graphics.LinearGradientStroke
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradientStroke1_c(): mx.graphics.LinearGradientStroke
 {
 	var temp : mx.graphics.LinearGradientStroke = new mx.graphics.LinearGradientStroke();
 	temp.rotation = 90;
@@ -263,7 +263,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradientStroke1_
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry1_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry1_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -271,7 +271,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry1_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry2_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry2_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -279,7 +279,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry2_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry3_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry3_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -287,7 +287,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry3_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect2_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = -1;
@@ -300,7 +300,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect2_c() : spark.prim
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradientStroke2_c() : mx.graphics.LinearGradientStroke
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradientStroke2_c(): mx.graphics.LinearGradientStroke
 {
 	var temp : mx.graphics.LinearGradientStroke = new mx.graphics.LinearGradientStroke();
 	temp.rotation = 90;
@@ -309,7 +309,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradientStroke2_
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry4_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry4_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -317,7 +317,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry4_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry5_c() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry5_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -325,7 +325,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry5_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Group1_c() : spark.components.Group
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.verticalCenter = 0;
@@ -336,7 +336,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Group1_c() : spark.com
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect3_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect3_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.top = -1;
@@ -348,7 +348,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect3_c() : spark.prim
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -356,7 +356,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_SolidColor1_c() : mx.g
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect4_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -371,7 +371,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect4_i() : spark.prim
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -379,7 +379,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient1_c() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -390,7 +390,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry6_i() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry7_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry7_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -401,7 +401,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry7_i() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect5_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect5_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -416,7 +416,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect5_i() : spark.prim
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -424,7 +424,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient2_c() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry8_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry8_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 5603253;
@@ -435,7 +435,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry8_i() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry9_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry9_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350602;
@@ -446,7 +446,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry9_i() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect6_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect6_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -461,7 +461,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect6_i() : spark.prim
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient3_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient3_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -469,7 +469,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient3_c() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry10_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry10_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -480,7 +480,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry10_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry11_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry11_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -491,7 +491,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry11_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect7_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect7_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -506,7 +506,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_Rect7_i() : spark.prim
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient4_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient4_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -514,7 +514,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_LinearGradient4_c() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry12_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry12_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4482704;
@@ -525,7 +525,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry12_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry13_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry13_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4811930;
@@ -537,7 +537,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry13_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry14_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry14_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4020864;
@@ -549,7 +549,7 @@ private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry14_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry15_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenVolumeBarThumbSkin_GradientEntry15_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3691125;

@@ -58,13 +58,13 @@ public class Style
 	/**
  * @private
  **/
-    public var msg : spark.components.Label;
+    public var msg: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var ok : spark.components.Button;
+    public var ok: spark.components.Button;
 
 
 
@@ -148,13 +148,13 @@ public class Style
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _Style_Array1_c() : Array
+private function _Style_Array1_c(): Array
 {
 	var temp : Array = [_Style_Button1_i(), _Style_Label1_i()];
 	return temp;
 }
 
-private function _Style_Button1_i() : spark.components.Button
+private function _Style_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "OK";
@@ -165,7 +165,7 @@ private function _Style_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _Style_Label1_i() : spark.components.Label
+private function _Style_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "Hi";

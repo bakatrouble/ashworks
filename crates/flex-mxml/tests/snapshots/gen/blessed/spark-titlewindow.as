@@ -58,25 +58,25 @@ public class TitleWindowTests
 	/**
  * @private
  **/
-    public var popUp : spark.components.TitleWindow;
+    public var popUp: spark.components.TitleWindow;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var popUpButton : spark.components.Button;
+    public var popUpButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var pua : spark.components.PopUpAnchor;
+    public var pua: spark.components.PopUpAnchor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var titleWindowButton : spark.components.Button;
+    public var titleWindowButton: spark.components.Button;
 
 
 
@@ -169,7 +169,7 @@ public class TitleWindowTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TitleWindowTests_PopUpAnchor1_i() : spark.components.PopUpAnchor
+private function _TitleWindowTests_PopUpAnchor1_i(): spark.components.PopUpAnchor
 {
 	var temp : spark.components.PopUpAnchor = new spark.components.PopUpAnchor();
 	temp.displayPopUp = false;
@@ -182,7 +182,7 @@ private function _TitleWindowTests_PopUpAnchor1_i() : spark.components.PopUpAnch
 	return temp;
 }
 
-private function _TitleWindowTests_TitleWindow1_i() : spark.components.TitleWindow
+private function _TitleWindowTests_TitleWindow1_i(): spark.components.TitleWindow
 {
 	var temp : spark.components.TitleWindow = new spark.components.TitleWindow();
 	temp.title = "From PopUpAnchor...";
@@ -198,7 +198,7 @@ private function _TitleWindowTests_TitleWindow1_i() : spark.components.TitleWind
 	return temp;
 }
 
-private function _TitleWindowTests_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _TitleWindowTests_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	temp.paddingLeft = 10;
@@ -208,7 +208,7 @@ private function _TitleWindowTests_VerticalLayout1_c() : spark.layouts.VerticalL
 	return temp;
 }
 
-private function _TitleWindowTests_Button1_i() : spark.components.Button
+private function _TitleWindowTests_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.id = "titleWindowButton";
@@ -226,7 +226,7 @@ public function __popUp_close(event:flash.events.Event):void
 	pua.displayPopUp=false;
 }
 
-private function _TitleWindowTests_Button2_i() : spark.components.Button
+private function _TitleWindowTests_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.addEventListener("click", __popUpButton_click);

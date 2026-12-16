@@ -54,7 +54,7 @@ public class DateFieldTests
 	/**
  * @private
  **/
-    public var testDateField : mx.controls.DateField;
+    public var testDateField: mx.controls.DateField;
 
 
 

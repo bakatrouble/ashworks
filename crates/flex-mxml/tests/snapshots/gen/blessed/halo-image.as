@@ -54,7 +54,7 @@ public class ImageTests
 	/**
  * @private
  **/
-    public var testImage : mx.controls.Image;
+    public var testImage: mx.controls.Image;
 
 
 

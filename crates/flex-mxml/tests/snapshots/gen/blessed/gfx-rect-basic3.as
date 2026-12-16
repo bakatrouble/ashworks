@@ -57,7 +57,7 @@ public class RectBasic3
 	/**
  * @private
  **/
-    public var rect1 : spark.primitives.Rect;
+    public var rect1: spark.primitives.Rect;
 
 
 
@@ -171,7 +171,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _RectBasic3_Rect1_i() : spark.primitives.Rect
+private function _RectBasic3_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.x = 10;
@@ -185,7 +185,7 @@ private function _RectBasic3_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _RectBasic3_SolidColor1_c() : mx.graphics.SolidColor
+private function _RectBasic3_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16711680;

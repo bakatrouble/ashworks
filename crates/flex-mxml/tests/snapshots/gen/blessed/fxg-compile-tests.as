@@ -131,7 +131,7 @@ public class FXGCompileTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _FXGCompileTests_bg011_c() : fxg.views.bg01
+private function _FXGCompileTests_bg011_c(): fxg.views.bg01
 {
 	var temp : fxg.views.bg01 = new fxg.views.bg01();
 	temp.initialized(this, null)

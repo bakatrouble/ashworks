@@ -58,25 +58,25 @@ public class FXG2RuntimeTests
 	/**
  * @private
  **/
-    public var bitmapGroup : spark.components.Group;
+    public var bitmapGroup: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var graphic1 : spark.primitives.Graphic;
+    public var graphic1: spark.primitives.Graphic;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var image1 : spark.primitives.BitmapImage;
+    public var image1: spark.primitives.BitmapImage;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var rect1 : spark.primitives.Rect;
+    public var rect1: spark.primitives.Rect;
 
 
 
@@ -163,13 +163,13 @@ public class FXG2RuntimeTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _FXG2RuntimeTests_TileLayout1_c() : spark.layouts.TileLayout
+private function _FXG2RuntimeTests_TileLayout1_c(): spark.layouts.TileLayout
 {
 	var temp : spark.layouts.TileLayout = new spark.layouts.TileLayout();
 	return temp;
 }
 
-private function _FXG2RuntimeTests_Graphic1_i() : spark.primitives.Graphic
+private function _FXG2RuntimeTests_Graphic1_i(): spark.primitives.Graphic
 {
 	var temp : spark.primitives.Graphic = new spark.primitives.Graphic();
 	temp.width = 200;
@@ -183,7 +183,7 @@ private function _FXG2RuntimeTests_Graphic1_i() : spark.primitives.Graphic
 	return temp;
 }
 
-private function _FXG2RuntimeTests_Group2_c() : spark.components.Group
+private function _FXG2RuntimeTests_Group2_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.mxmlContent = [_FXG2RuntimeTests_Ellipse1_c()];
@@ -191,7 +191,7 @@ private function _FXG2RuntimeTests_Group2_c() : spark.components.Group
 	return temp;
 }
 
-private function _FXG2RuntimeTests_Ellipse1_c() : spark.primitives.Ellipse
+private function _FXG2RuntimeTests_Ellipse1_c(): spark.primitives.Ellipse
 {
 	var temp : spark.primitives.Ellipse = new spark.primitives.Ellipse();
 	temp.width = 85;
@@ -200,14 +200,14 @@ private function _FXG2RuntimeTests_Ellipse1_c() : spark.primitives.Ellipse
 	return temp;
 }
 
-private function _FXG2RuntimeTests_SolidColor1_c() : mx.graphics.SolidColor
+private function _FXG2RuntimeTests_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 2957311;
 	return temp;
 }
 
-private function _FXG2RuntimeTests_Rect1_i() : spark.primitives.Rect
+private function _FXG2RuntimeTests_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.width = 100;
@@ -219,14 +219,14 @@ private function _FXG2RuntimeTests_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _FXG2RuntimeTests_SolidColor2_c() : mx.graphics.SolidColor
+private function _FXG2RuntimeTests_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16711680;
 	return temp;
 }
 
-private function _FXG2RuntimeTests_Group3_i() : spark.components.Group
+private function _FXG2RuntimeTests_Group3_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.width = 200;
@@ -239,7 +239,7 @@ private function _FXG2RuntimeTests_Group3_i() : spark.components.Group
 	return temp;
 }
 
-private function _FXG2RuntimeTests_BitmapImage1_i() : spark.primitives.BitmapImage
+private function _FXG2RuntimeTests_BitmapImage1_i(): spark.primitives.BitmapImage
 {
 	var temp : spark.primitives.BitmapImage = new spark.primitives.BitmapImage();
 	temp.source = _embed_mxml_______basicImage_jpg_2088342021;

@@ -57,7 +57,7 @@ public class EllipseBasic2
 	/**
  * @private
  **/
-    public var ellipse1 : spark.primitives.Ellipse;
+    public var ellipse1: spark.primitives.Ellipse;
 
 
 
@@ -171,7 +171,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _EllipseBasic2_Ellipse1_i() : spark.primitives.Ellipse
+private function _EllipseBasic2_Ellipse1_i(): spark.primitives.Ellipse
 {
 	var temp : spark.primitives.Ellipse = new spark.primitives.Ellipse();
 	temp.x = 10;
@@ -185,7 +185,7 @@ private function _EllipseBasic2_Ellipse1_i() : spark.primitives.Ellipse
 	return temp;
 }
 
-private function _EllipseBasic2_SolidColor1_c() : mx.graphics.SolidColor
+private function _EllipseBasic2_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16711680;

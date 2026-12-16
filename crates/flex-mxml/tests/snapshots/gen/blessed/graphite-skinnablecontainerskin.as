@@ -68,13 +68,13 @@ public class SkinnableContainerSkin
 	/**
  * @private
  **/
-    public var bgFill : mx.graphics.SolidColor;
+    public var bgFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contentGroup : spark.components.Group;
+    public var contentGroup: spark.components.Group;
 
 
 
@@ -173,7 +173,7 @@ public class SkinnableContainerSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _SkinnableContainerSkin_Rect1_c() : spark.primitives.Rect
+private function _SkinnableContainerSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -184,7 +184,7 @@ private function _SkinnableContainerSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _SkinnableContainerSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _SkinnableContainerSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.initialized(this, "bgFill")
@@ -193,7 +193,7 @@ private function _SkinnableContainerSkin_SolidColor1_i() : mx.graphics.SolidColo
 	return temp;
 }
 
-private function _SkinnableContainerSkin_Group1_i() : spark.components.Group
+private function _SkinnableContainerSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -210,7 +210,7 @@ private function _SkinnableContainerSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _SkinnableContainerSkin_BasicLayout1_c() : spark.layouts.BasicLayout
+private function _SkinnableContainerSkin_BasicLayout1_c(): spark.layouts.BasicLayout
 {
 	var temp : spark.layouts.BasicLayout = new spark.layouts.BasicLayout();
 	return temp;

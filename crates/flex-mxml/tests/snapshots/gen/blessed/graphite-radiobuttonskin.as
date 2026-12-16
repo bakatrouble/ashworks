@@ -72,53 +72,53 @@ public class RadioButtonSkin
 /**
  * @private
  **/
-    public var _RadioButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _RadioButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _RadioButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _RadioButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _RadioButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _RadioButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _RadioButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _RadioButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _RadioButtonSkin_Group1 : spark.components.Group;
+    public var _RadioButtonSkin_Group1: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dot : spark.primitives.Path;
+    public var dot: spark.primitives.Path;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dotFill : mx.graphics.SolidColor;
+    public var dotFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -213,7 +213,7 @@ public class RadioButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _RadioButtonSkin_Group1_i() : spark.components.Group
+private function _RadioButtonSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.verticalCenter = 0;
@@ -227,7 +227,7 @@ private function _RadioButtonSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _RadioButtonSkin_Ellipse1_c() : spark.primitives.Ellipse
+private function _RadioButtonSkin_Ellipse1_c(): spark.primitives.Ellipse
 {
 	var temp : spark.primitives.Ellipse = new spark.primitives.Ellipse();
 	temp.left = 0;
@@ -238,7 +238,7 @@ private function _RadioButtonSkin_Ellipse1_c() : spark.primitives.Ellipse
 	return temp;
 }
 
-private function _RadioButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _RadioButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -246,7 +246,7 @@ private function _RadioButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradie
 	return temp;
 }
 
-private function _RadioButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _RadioButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -257,7 +257,7 @@ private function _RadioButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
 	return temp;
 }
 
-private function _RadioButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _RadioButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -268,7 +268,7 @@ private function _RadioButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
 	return temp;
 }
 
-private function _RadioButtonSkin_Ellipse2_c() : spark.primitives.Ellipse
+private function _RadioButtonSkin_Ellipse2_c(): spark.primitives.Ellipse
 {
 	var temp : spark.primitives.Ellipse = new spark.primitives.Ellipse();
 	temp.left = 2;
@@ -279,7 +279,7 @@ private function _RadioButtonSkin_Ellipse2_c() : spark.primitives.Ellipse
 	return temp;
 }
 
-private function _RadioButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _RadioButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -287,7 +287,7 @@ private function _RadioButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradie
 	return temp;
 }
 
-private function _RadioButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _RadioButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 6974314;
@@ -298,7 +298,7 @@ private function _RadioButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
 	return temp;
 }
 
-private function _RadioButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _RadioButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 2631720;
@@ -309,7 +309,7 @@ private function _RadioButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
 	return temp;
 }
 
-private function _RadioButtonSkin_Path1_i() : spark.primitives.Path
+private function _RadioButtonSkin_Path1_i(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.left = 4;
@@ -322,7 +322,7 @@ private function _RadioButtonSkin_Path1_i() : spark.primitives.Path
 	return temp;
 }
 
-private function _RadioButtonSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _RadioButtonSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
@@ -333,7 +333,7 @@ private function _RadioButtonSkin_SolidColor1_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _RadioButtonSkin_Label1_i() : spark.components.Label
+private function _RadioButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.maxDisplayedLines = 1;

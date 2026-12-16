@@ -61,25 +61,25 @@ public class CollectionTests
 	/**
  * @private
  **/
-    public var filterButton : mx.controls.Button;
+    public var filterButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var loadButton : mx.controls.Button;
+    public var loadButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var svc : mx.rpc.http.mxml.HTTPService;
+    public var svc: mx.rpc.http.mxml.HTTPService;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testDataGrid : mx.controls.DataGrid;
+    public var testDataGrid: mx.controls.DataGrid;
 
 
 
@@ -242,7 +242,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _CollectionTests_HTTPService1_i() : mx.rpc.http.mxml.HTTPService
+private function _CollectionTests_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
 {
 	var temp : mx.rpc.http.mxml.HTTPService = new mx.rpc.http.mxml.HTTPService();
 	temp.url = "halo/views/ListOfUSStateNames.xml";
@@ -252,14 +252,14 @@ private function _CollectionTests_HTTPService1_i() : mx.rpc.http.mxml.HTTPServic
 	return temp;
 }
 
-private function _CollectionTests_DataGridColumn1_c() : mx.controls.dataGridClasses.DataGridColumn
+private function _CollectionTests_DataGridColumn1_c(): mx.controls.dataGridClasses.DataGridColumn
 {
 	var temp : mx.controls.dataGridClasses.DataGridColumn = new mx.controls.dataGridClasses.DataGridColumn();
 	temp.dataField = "name";
 	return temp;
 }
 
-private function _CollectionTests_DataGridColumn2_c() : mx.controls.dataGridClasses.DataGridColumn
+private function _CollectionTests_DataGridColumn2_c(): mx.controls.dataGridClasses.DataGridColumn
 {
 	var temp : mx.controls.dataGridClasses.DataGridColumn = new mx.controls.dataGridClasses.DataGridColumn();
 	temp.dataField = "data";

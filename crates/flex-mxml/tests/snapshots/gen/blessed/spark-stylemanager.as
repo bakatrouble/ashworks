@@ -55,13 +55,13 @@ public class StyleManagerTests
 	/**
  * @private
  **/
-    public var moduleLoader : mx.modules.ModuleLoader;
+    public var moduleLoader: mx.modules.ModuleLoader;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testTextInput : spark.components.TextInput;
+    public var testTextInput: spark.components.TextInput;
 
 
 
@@ -154,13 +154,13 @@ public class StyleManagerTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _StyleManagerTests_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _StyleManagerTests_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	return temp;
 }
 
-private function _StyleManagerTests_TextInput1_i() : spark.components.TextInput
+private function _StyleManagerTests_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.text = "paddingTop = 5";
@@ -174,7 +174,7 @@ private function _StyleManagerTests_TextInput1_i() : spark.components.TextInput
 	return temp;
 }
 
-private function _StyleManagerTests_ModuleLoader1_i() : mx.modules.ModuleLoader
+private function _StyleManagerTests_ModuleLoader1_i(): mx.modules.ModuleLoader
 {
 	var temp : mx.modules.ModuleLoader = new mx.modules.ModuleLoader();
 	temp.id = "moduleLoader";

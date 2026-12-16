@@ -264,7 +264,7 @@ fn bound_state_value_gets_declaration_and_binding_init() {
         "binding initializer:\n{code}"
     );
     assert!(
-        code.contains("public var _BoundState_SetProperty1 : mx.states.SetProperty;"),
+        code.contains("public var _BoundState_SetProperty1: mx.states.SetProperty;"),
         "declaration member:\n{code}"
     );
     assert!(

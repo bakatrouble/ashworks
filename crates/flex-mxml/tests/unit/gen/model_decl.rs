@@ -34,9 +34,9 @@ fn model_declaration_is_object_proxy_with_typed_properties() {
     );
     for needle in [
         "import mx.utils.ObjectProxy;",
-        "public var m1 : mx.utils.ObjectProxy;",
+        "public var m1: mx.utils.ObjectProxy;",
         "_Main_ObjectProxy1_i();",
-        "private function _Main_ObjectProxy1_i() : mx.utils.ObjectProxy",
+        "private function _Main_ObjectProxy1_i(): mx.utils.ObjectProxy",
         "var temp : mx.utils.ObjectProxy = new mx.utils.ObjectProxy();",
         "temp.name = \"bob\";",
         "temp.age = 9;",
@@ -68,7 +68,7 @@ fn model_nested_elements_become_object_proxy_definitions() {
     );
     for needle in [
         "temp.addr = _Main_ObjectProxy2_c();",
-        "private function _Main_ObjectProxy2_c() : mx.utils.ObjectProxy",
+        "private function _Main_ObjectProxy2_c(): mx.utils.ObjectProxy",
         "temp.city = \"X\";",
         "temp.zip = 123;",
         "temp.pos = _Main_ObjectProxy3_c();",

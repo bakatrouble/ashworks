@@ -70,58 +70,58 @@ public class DropDownListButtonSkin
 /**
  * @private
  **/
-    public var _DropDownListButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _DropDownListButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _DropDownListButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _DropDownListButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _DropDownListButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _DropDownListButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _DropDownListButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _DropDownListButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrow : spark.primitives.Path;
+    public var arrow: spark.primitives.Path;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrowFill1 : mx.graphics.GradientEntry;
+    public var arrowFill1: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrowFill2 : mx.graphics.GradientEntry;
+    public var arrowFill2: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerFill : spark.primitives.Rect;
+    public var innerFill: spark.primitives.Rect;
 
 
 
@@ -209,7 +209,7 @@ public class DropDownListButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DropDownListButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _DropDownListButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -224,7 +224,7 @@ private function _DropDownListButtonSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _DropDownListButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _DropDownListButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -232,7 +232,7 @@ private function _DropDownListButtonSkin_LinearGradient1_c() : mx.graphics.Linea
 	return temp;
 }
 
-private function _DropDownListButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _DropDownListButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -243,7 +243,7 @@ private function _DropDownListButtonSkin_GradientEntry1_i() : mx.graphics.Gradie
 	return temp;
 }
 
-private function _DropDownListButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _DropDownListButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -254,7 +254,7 @@ private function _DropDownListButtonSkin_GradientEntry2_i() : mx.graphics.Gradie
 	return temp;
 }
 
-private function _DropDownListButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _DropDownListButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -269,7 +269,7 @@ private function _DropDownListButtonSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _DropDownListButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _DropDownListButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -277,7 +277,7 @@ private function _DropDownListButtonSkin_LinearGradient2_c() : mx.graphics.Linea
 	return temp;
 }
 
-private function _DropDownListButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _DropDownListButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 6974314;
@@ -288,7 +288,7 @@ private function _DropDownListButtonSkin_GradientEntry3_i() : mx.graphics.Gradie
 	return temp;
 }
 
-private function _DropDownListButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _DropDownListButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 2631720;
@@ -299,7 +299,7 @@ private function _DropDownListButtonSkin_GradientEntry4_i() : mx.graphics.Gradie
 	return temp;
 }
 
-private function _DropDownListButtonSkin_Path1_i() : spark.primitives.Path
+private function _DropDownListButtonSkin_Path1_i(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.right = 6;
@@ -312,7 +312,7 @@ private function _DropDownListButtonSkin_Path1_i() : spark.primitives.Path
 	return temp;
 }
 
-private function _DropDownListButtonSkin_RadialGradient1_c() : mx.graphics.RadialGradient
+private function _DropDownListButtonSkin_RadialGradient1_c(): mx.graphics.RadialGradient
 {
 	var temp : mx.graphics.RadialGradient = new mx.graphics.RadialGradient();
 	temp.rotation = 90;
@@ -321,7 +321,7 @@ private function _DropDownListButtonSkin_RadialGradient1_c() : mx.graphics.Radia
 	return temp;
 }
 
-private function _DropDownListButtonSkin_GradientEntry5_i() : mx.graphics.GradientEntry
+private function _DropDownListButtonSkin_GradientEntry5_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 16777215;
@@ -332,7 +332,7 @@ private function _DropDownListButtonSkin_GradientEntry5_i() : mx.graphics.Gradie
 	return temp;
 }
 
-private function _DropDownListButtonSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _DropDownListButtonSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 16777215;

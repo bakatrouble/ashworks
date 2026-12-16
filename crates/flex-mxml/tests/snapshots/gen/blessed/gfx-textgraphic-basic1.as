@@ -56,7 +56,7 @@ public class TextGraphicBasic1
 	/**
  * @private
  **/
-    public var textGraphic1 : spark.components.RichText;
+    public var textGraphic1: spark.components.RichText;
 
 
 
@@ -170,7 +170,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TextGraphicBasic1_RichText1_i() : spark.components.RichText
+private function _TextGraphicBasic1_RichText1_i(): spark.components.RichText
 {
 	var temp : spark.components.RichText = new spark.components.RichText();
 	temp.x = 10;

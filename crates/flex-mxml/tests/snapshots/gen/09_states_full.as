@@ -63,19 +63,19 @@ public class StatesFull
 	/**
  * @private
  **/
-    public var always : spark.components.Button;
+    public var always: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var back : spark.components.Button;
+    public var back: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var go : spark.components.Button;
+    public var go: spark.components.Button;
 
 
 
@@ -163,13 +163,13 @@ public class StatesFull
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _StatesFull_Array2_c() : Array
+private function _StatesFull_Array2_c(): Array
 {
 	var temp : Array = [_StatesFull_Button1_i()];
 	return temp;
 }
 
-private function _StatesFull_Button1_i() : spark.components.Button
+private function _StatesFull_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Always";
@@ -180,7 +180,7 @@ private function _StatesFull_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _StatesFull_Button2_i() : spark.components.Button
+private function _StatesFull_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Go";
@@ -191,7 +191,7 @@ private function _StatesFull_Button2_i() : spark.components.Button
 	return temp;
 }
 
-private function _StatesFull_Button3_i() : spark.components.Button
+private function _StatesFull_Button3_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Back";

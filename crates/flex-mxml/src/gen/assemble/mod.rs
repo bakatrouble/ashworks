@@ -20,13 +20,9 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
 
         let style_rules = self.prepare_styles();
-        // `MxmlDocument.getIsFlexApplication` (MxmlDocument.java:
-        // 743-748): main document that is a container
-        // (`StandardDefs.isContainer`, StandardDefs.java:762-766) or
-        // — only at version >= 4 — a simple-style component
-        // (`isSimpleStyleComponent`, :825-829). Without a harvested
-        // component view the container/simple-style facts are
-        // unknown and the main-document approximation stands.
+        // `MxmlDocument.getIsFlexApplication` (`MxmlDocument.java:743-748`):
+        // container, or (v>=4) simple-style component; without a harvested
+        // view the main-document approximation stands.
         let flex_application = match &root_info {
             Some(info) => {
                 let has = |name: &str| info.ancestors.contains(name) || self.root_class == name;
@@ -51,8 +47,7 @@ impl Codegen<'_> {
         if module {
             self.import("mx.core.IFlexModuleFactory");
         }
-        // Declaration calls land in the `// properties` section, sorted
-        // by id (`MxmlDocument.declarations` is a `TreeMap`).
+        // Declaration calls land sorted by id (`MxmlDocument.declarations` TreeMap).
         for call in self.decl_calls.values().cloned().collect::<Vec<_>>() {
             self.body.push(call);
         }
@@ -195,9 +190,7 @@ impl Codegen<'_> {
         }
         e.push_blank();
         let super_class = self.super_class.clone().unwrap_or_default();
-        // `ClassDef.vm` (`#embedText("public class …")` /
-        // `"    extends …"` / `"    implements …"`): the keyword lines
-        // always break, with four-space continuations.
+        // `ClassDef.vm` keyword lines always break (4-space continuations).
         e.embed_text(&format!("public class {class_name}"), 0);
         e.embed_text(&format!("    extends {super_class}"), 0);
         if !self.interfaces.is_empty() {
@@ -382,12 +375,20 @@ impl Codegen<'_> {
             }
             match entry {
                 super::SupportEntry::Def(def) => {
-                    e.push_line(&format!("private function {}() : {}", def.name, def.ret));
-                    e.push_line("{");
-                    for line in &def.body {
-                        e.push_line(&format!("\t{line}"));
+                    // Genco-as3 signature surface with manual
+                    // fallback (FLEX-30 follow-up 2).
+                    if let Some(lines) = super::genco_render::render_support_def(def) {
+                        for line in &lines {
+                            e.push_line(line);
+                        }
+                    } else {
+                        e.push_line(&format!("private function {}() : {}", def.name, def.ret));
+                        e.push_line("{");
+                        for line in &def.body {
+                            e.push_line(&format!("\t{line}"));
+                        }
+                        e.push_line("}");
                     }
-                    e.push_line("}");
                 }
                 super::SupportEntry::Method(method) => {
                     super::scaffold::emit_event_method(e, method);

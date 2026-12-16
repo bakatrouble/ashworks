@@ -146,7 +146,7 @@ public class VideoPlayerScrubBarThumbSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VideoPlayerScrubBarThumbSkin_Rect1_c() : spark.primitives.Rect
+private function _VideoPlayerScrubBarThumbSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.width = 1;
@@ -157,14 +157,14 @@ private function _VideoPlayerScrubBarThumbSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _VideoPlayerScrubBarThumbSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 3293009;
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_Group1_c() : spark.components.Group
+private function _VideoPlayerScrubBarThumbSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.y = 6;
@@ -173,7 +173,7 @@ private function _VideoPlayerScrubBarThumbSkin_Group1_c() : spark.components.Gro
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_Line1_c() : spark.primitives.Line
+private function _VideoPlayerScrubBarThumbSkin_Line1_c(): spark.primitives.Line
 {
 	var temp : spark.primitives.Line = new spark.primitives.Line();
 	temp.xFrom = 4;
@@ -183,7 +183,7 @@ private function _VideoPlayerScrubBarThumbSkin_Line1_c() : spark.primitives.Line
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_SolidColorStroke1_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerScrubBarThumbSkin_SolidColorStroke1_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
@@ -191,7 +191,7 @@ private function _VideoPlayerScrubBarThumbSkin_SolidColorStroke1_c() : mx.graphi
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_Path1_c() : spark.primitives.Path
+private function _VideoPlayerScrubBarThumbSkin_Path1_c(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.winding = "evenOdd";
@@ -200,14 +200,14 @@ private function _VideoPlayerScrubBarThumbSkin_Path1_c() : spark.primitives.Path
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _VideoPlayerScrubBarThumbSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 3293009;
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_Path2_c() : spark.primitives.Path
+private function _VideoPlayerScrubBarThumbSkin_Path2_c(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.winding = "evenOdd";
@@ -216,14 +216,14 @@ private function _VideoPlayerScrubBarThumbSkin_Path2_c() : spark.primitives.Path
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _VideoPlayerScrubBarThumbSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 5536945;
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_Path3_c() : spark.primitives.Path
+private function _VideoPlayerScrubBarThumbSkin_Path3_c(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.winding = "evenOdd";
@@ -232,7 +232,7 @@ private function _VideoPlayerScrubBarThumbSkin_Path3_c() : spark.primitives.Path
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_SolidColor4_c() : mx.graphics.SolidColor
+private function _VideoPlayerScrubBarThumbSkin_SolidColor4_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
@@ -240,7 +240,7 @@ private function _VideoPlayerScrubBarThumbSkin_SolidColor4_c() : mx.graphics.Sol
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_Rect2_c() : spark.primitives.Rect
+private function _VideoPlayerScrubBarThumbSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.width = 13;
@@ -249,7 +249,7 @@ private function _VideoPlayerScrubBarThumbSkin_Rect2_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VideoPlayerScrubBarThumbSkin_SolidColor5_c() : mx.graphics.SolidColor
+private function _VideoPlayerScrubBarThumbSkin_SolidColor5_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;

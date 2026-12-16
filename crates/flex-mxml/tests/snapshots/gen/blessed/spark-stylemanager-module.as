@@ -54,7 +54,7 @@ public class StyleManagerModuleTest
 	/**
  * @private
  **/
-    public var moduleTestTextInput : spark.components.TextInput;
+    public var moduleTestTextInput: spark.components.TextInput;
 
 
 
@@ -151,7 +151,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _StyleManagerModuleTest_TextInput1_i() : spark.components.TextInput
+private function _StyleManagerModuleTest_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.text = "paddingTop = 15";

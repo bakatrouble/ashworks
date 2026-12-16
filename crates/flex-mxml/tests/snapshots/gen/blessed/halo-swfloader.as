@@ -54,7 +54,7 @@ public class SWFLoaderTests
 	/**
  * @private
  **/
-    public var testLoader : mx.controls.SWFLoader;
+    public var testLoader: mx.controls.SWFLoader;
 
 
 

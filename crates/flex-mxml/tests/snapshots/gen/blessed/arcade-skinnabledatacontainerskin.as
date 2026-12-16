@@ -65,7 +65,7 @@ public class SkinnableDataContainerSkin
 	/**
  * @private
  **/
-    public var dataGroup : spark.components.DataGroup;
+    public var dataGroup: spark.components.DataGroup;
 
 
 
@@ -151,7 +151,7 @@ public class SkinnableDataContainerSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _SkinnableDataContainerSkin_DataGroup1_i() : spark.components.DataGroup
+private function _SkinnableDataContainerSkin_DataGroup1_i(): spark.components.DataGroup
 {
 	var temp : spark.components.DataGroup = new spark.components.DataGroup();
 	temp.left = 0;
@@ -166,7 +166,7 @@ private function _SkinnableDataContainerSkin_DataGroup1_i() : spark.components.D
 	return temp;
 }
 
-private function _SkinnableDataContainerSkin_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _SkinnableDataContainerSkin_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	temp.horizontalAlign = "contentJustify";

@@ -60,43 +60,43 @@ public class Bindings
 	/**
  * @private
  **/
-    public var city : spark.components.Label;
+    public var city: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var echo : spark.components.Label;
+    public var echo: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var msg : spark.components.Label;
+    public var msg: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var nameInput : spark.components.TextInput;
+    public var nameInput: spark.components.TextInput;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var totalLabel : spark.components.Label;
+    public var totalLabel: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var users : Array;
+    public var users: Array;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var xmllabel : spark.components.Label;
+    public var xmllabel: spark.components.Label;
 
 
 
@@ -209,7 +209,7 @@ public class Bindings
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _Bindings_Array1_i() : Array
+private function _Bindings_Array1_i(): Array
 {
 	var temp : Array = ["ada", "bea"];
 	users = temp;
@@ -217,13 +217,13 @@ private function _Bindings_Array1_i() : Array
 	return temp;
 }
 
-private function _Bindings_Array2_c() : Array
+private function _Bindings_Array2_c(): Array
 {
 	var temp : Array = [_Bindings_TextInput1_i(), _Bindings_Label1_i(), _Bindings_Label2_i(), _Bindings_Label3_i(), _Bindings_Label4_i(), _Bindings_Label5_i()];
 	return temp;
 }
 
-private function _Bindings_TextInput1_i() : spark.components.TextInput
+private function _Bindings_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.id = "nameInput";
@@ -233,7 +233,7 @@ private function _Bindings_TextInput1_i() : spark.components.TextInput
 	return temp;
 }
 
-private function _Bindings_Label1_i() : spark.components.Label
+private function _Bindings_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "msg";
@@ -243,7 +243,7 @@ private function _Bindings_Label1_i() : spark.components.Label
 	return temp;
 }
 
-private function _Bindings_Label2_i() : spark.components.Label
+private function _Bindings_Label2_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "city";
@@ -253,7 +253,7 @@ private function _Bindings_Label2_i() : spark.components.Label
 	return temp;
 }
 
-private function _Bindings_Label3_i() : spark.components.Label
+private function _Bindings_Label3_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "totalLabel";
@@ -263,7 +263,7 @@ private function _Bindings_Label3_i() : spark.components.Label
 	return temp;
 }
 
-private function _Bindings_Label4_i() : spark.components.Label
+private function _Bindings_Label4_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "xmllabel";
@@ -273,7 +273,7 @@ private function _Bindings_Label4_i() : spark.components.Label
 	return temp;
 }
 
-private function _Bindings_Label5_i() : spark.components.Label
+private function _Bindings_Label5_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "echo";

@@ -59,31 +59,31 @@ public class ADGTests
 	/**
  * @private
  **/
-    public var addNodeButton : mx.controls.Button;
+    public var addNodeButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testADG : mx.controls.AdvancedDataGrid;
+    public var testADG: mx.controls.AdvancedDataGrid;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testADG2 : mx.controls.AdvancedDataGrid;
+    public var testADG2: mx.controls.AdvancedDataGrid;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testADG3 : mx.controls.AdvancedDataGrid;
+    public var testADG3: mx.controls.AdvancedDataGrid;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testList : mx.controls.List;
+    public var testList: mx.controls.List;
 
 
 
@@ -307,7 +307,7 @@ public function ___ADGTests_VBox1_initialize(event:mx.events.FlexEvent):void
 	initListComponents()
 }
 
-private function _ADGTests_AdvancedDataGridColumn1_c() : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
+private function _ADGTests_AdvancedDataGridColumn1_c(): mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
 {
 	var temp : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn = new mx.controls.advancedDataGridClasses.AdvancedDataGridColumn();
 	temp.dataField = "Album";
@@ -316,7 +316,7 @@ private function _ADGTests_AdvancedDataGridColumn1_c() : mx.controls.advancedDat
 	return temp;
 }
 
-private function _ADGTests_AdvancedDataGridColumn2_c() : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
+private function _ADGTests_AdvancedDataGridColumn2_c(): mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
 {
 	var temp : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn = new mx.controls.advancedDataGridClasses.AdvancedDataGridColumn();
 	temp.dataField = "Price";
@@ -324,7 +324,7 @@ private function _ADGTests_AdvancedDataGridColumn2_c() : mx.controls.advancedDat
 	return temp;
 }
 
-private function _ADGTests_AdvancedDataGridColumn3_c() : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
+private function _ADGTests_AdvancedDataGridColumn3_c(): mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
 {
 	var temp : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn = new mx.controls.advancedDataGridClasses.AdvancedDataGridColumn();
 	temp.dataField = "label";
@@ -333,7 +333,7 @@ private function _ADGTests_AdvancedDataGridColumn3_c() : mx.controls.advancedDat
 	return temp;
 }
 
-private function _ADGTests_AdvancedDataGridColumn4_c() : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
+private function _ADGTests_AdvancedDataGridColumn4_c(): mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
 {
 	var temp : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn = new mx.controls.advancedDataGridClasses.AdvancedDataGridColumn();
 	temp.dataField = "data";
@@ -349,7 +349,7 @@ public function __addNodeButton_click(event:flash.events.MouseEvent):void
 	insertItemInADG()
 }
 
-private function _ADGTests_AdvancedDataGridColumn5_c() : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
+private function _ADGTests_AdvancedDataGridColumn5_c(): mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
 {
 	var temp : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn = new mx.controls.advancedDataGridClasses.AdvancedDataGridColumn();
 	temp.dataField = "Rating";
@@ -358,7 +358,7 @@ private function _ADGTests_AdvancedDataGridColumn5_c() : mx.controls.advancedDat
 	return temp;
 }
 
-private function _ADGTests_AdvancedDataGridColumn6_c() : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
+private function _ADGTests_AdvancedDataGridColumn6_c(): mx.controls.advancedDataGridClasses.AdvancedDataGridColumn
 {
 	var temp : mx.controls.advancedDataGridClasses.AdvancedDataGridColumn = new mx.controls.advancedDataGridClasses.AdvancedDataGridColumn();
 	temp.dataField = "Album";

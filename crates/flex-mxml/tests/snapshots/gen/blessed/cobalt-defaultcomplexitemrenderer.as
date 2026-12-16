@@ -63,13 +63,13 @@ public class DefaultComplexItemRenderer
 /**
  * @private
  **/
-    public var _DefaultComplexItemRenderer_SolidColor1 : mx.graphics.SolidColor;
+    public var _DefaultComplexItemRenderer_SolidColor1: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contentGroup : spark.components.Group;
+    public var contentGroup: spark.components.Group;
 
 
 
@@ -182,7 +182,7 @@ public class DefaultComplexItemRenderer
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DefaultComplexItemRenderer_Rect1_c() : spark.primitives.Rect
+private function _DefaultComplexItemRenderer_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -193,7 +193,7 @@ private function _DefaultComplexItemRenderer_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _DefaultComplexItemRenderer_SolidColor1_i() : mx.graphics.SolidColor
+private function _DefaultComplexItemRenderer_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.initialized(this, "_DefaultComplexItemRenderer_SolidColor1")
@@ -202,7 +202,7 @@ private function _DefaultComplexItemRenderer_SolidColor1_i() : mx.graphics.Solid
 	return temp;
 }
 
-private function _DefaultComplexItemRenderer_Group1_i() : spark.components.Group
+private function _DefaultComplexItemRenderer_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.verticalCenter = 0;

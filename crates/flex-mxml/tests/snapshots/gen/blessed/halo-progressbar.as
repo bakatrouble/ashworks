@@ -55,7 +55,7 @@ public class ProgressBarTests
 	/**
  * @private
  **/
-    public var testProgressBar : mx.controls.ProgressBar;
+    public var testProgressBar: mx.controls.ProgressBar;
 
 
 

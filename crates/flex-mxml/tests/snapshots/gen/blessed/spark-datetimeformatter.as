@@ -59,49 +59,49 @@ public class DateTimeFormatterTests
 	/**
  * @private
  **/
-    public var dateShort : spark.components.TextInput;
+    public var dateShort: spark.components.TextInput;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dtFormatter : spark.formatters.DateTimeFormatter;
+    public var dtFormatter: spark.formatters.DateTimeFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dtFormatterNoLocaleInline : spark.formatters.DateTimeFormatter;
+    public var dtFormatterNoLocaleInline: spark.formatters.DateTimeFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dtFormatterPattern : spark.formatters.DateTimeFormatter;
+    public var dtFormatterPattern: spark.formatters.DateTimeFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dtFormatterShortDate : spark.formatters.DateTimeFormatter;
+    public var dtFormatterShortDate: spark.formatters.DateTimeFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dtFormatterShortTime : spark.formatters.DateTimeFormatter;
+    public var dtFormatterShortTime: spark.formatters.DateTimeFormatter;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var getLocale : spark.components.Label;
+    public var getLocale: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var timeShort : spark.components.TextInput;
+    public var timeShort: spark.components.TextInput;
 
 
 
@@ -220,7 +220,7 @@ public class DateTimeFormatterTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DateTimeFormatterTests_DateTimeFormatter2_i() : spark.formatters.DateTimeFormatter
+private function _DateTimeFormatterTests_DateTimeFormatter2_i(): spark.formatters.DateTimeFormatter
 {
 	var temp : spark.formatters.DateTimeFormatter = new spark.formatters.DateTimeFormatter();
 	temp.setStyle("locale", "xx");
@@ -230,7 +230,7 @@ private function _DateTimeFormatterTests_DateTimeFormatter2_i() : spark.formatte
 	return temp;
 }
 
-private function _DateTimeFormatterTests_DateTimeFormatter1_i() : spark.formatters.DateTimeFormatter
+private function _DateTimeFormatterTests_DateTimeFormatter1_i(): spark.formatters.DateTimeFormatter
 {
 	var temp : spark.formatters.DateTimeFormatter = new spark.formatters.DateTimeFormatter();
 	temp.errorText = "#####";
@@ -240,7 +240,7 @@ private function _DateTimeFormatterTests_DateTimeFormatter1_i() : spark.formatte
 	return temp;
 }
 
-private function _DateTimeFormatterTests_DateTimeFormatter5_i() : spark.formatters.DateTimeFormatter
+private function _DateTimeFormatterTests_DateTimeFormatter5_i(): spark.formatters.DateTimeFormatter
 {
 	var temp : spark.formatters.DateTimeFormatter = new spark.formatters.DateTimeFormatter();
 	temp.dateTimePattern = "EEEE, MMMM. d, yyyy 'at' h:mm a";
@@ -250,7 +250,7 @@ private function _DateTimeFormatterTests_DateTimeFormatter5_i() : spark.formatte
 	return temp;
 }
 
-private function _DateTimeFormatterTests_DateTimeFormatter3_i() : spark.formatters.DateTimeFormatter
+private function _DateTimeFormatterTests_DateTimeFormatter3_i(): spark.formatters.DateTimeFormatter
 {
 	var temp : spark.formatters.DateTimeFormatter = new spark.formatters.DateTimeFormatter();
 	temp.dateStyle = "short";
@@ -260,7 +260,7 @@ private function _DateTimeFormatterTests_DateTimeFormatter3_i() : spark.formatte
 	return temp;
 }
 
-private function _DateTimeFormatterTests_DateTimeFormatter4_i() : spark.formatters.DateTimeFormatter
+private function _DateTimeFormatterTests_DateTimeFormatter4_i(): spark.formatters.DateTimeFormatter
 {
 	var temp : spark.formatters.DateTimeFormatter = new spark.formatters.DateTimeFormatter();
 	temp.timeStyle = "short";
@@ -270,7 +270,7 @@ private function _DateTimeFormatterTests_DateTimeFormatter4_i() : spark.formatte
 	return temp;
 }
 
-private function _DateTimeFormatterTests_Form1_c() : mx.containers.Form
+private function _DateTimeFormatterTests_Form1_c(): mx.containers.Form
 {
 	var temp : mx.containers.Form = new mx.containers.Form();
 	temp.width = 370;
@@ -282,13 +282,13 @@ private function _DateTimeFormatterTests_Form1_c() : mx.containers.Form
 	return temp;
 }
 
-private function _DateTimeFormatterTests_Array1_c() : Array
+private function _DateTimeFormatterTests_Array1_c(): Array
 {
 	var temp : Array = [_DateTimeFormatterTests_Label1_c(), _DateTimeFormatterTests_Label2_i(), _DateTimeFormatterTests_FormItem1_c(), _DateTimeFormatterTests_FormItem2_c()];
 	return temp;
 }
 
-private function _DateTimeFormatterTests_Label1_c() : spark.components.Label
+private function _DateTimeFormatterTests_Label1_c(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "format - dateStyle and timeStyle:";
@@ -298,7 +298,7 @@ private function _DateTimeFormatterTests_Label1_c() : spark.components.Label
 	return temp;
 }
 
-private function _DateTimeFormatterTests_Label2_i() : spark.components.Label
+private function _DateTimeFormatterTests_Label2_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.id = "getLocale";
@@ -308,7 +308,7 @@ private function _DateTimeFormatterTests_Label2_i() : spark.components.Label
 	return temp;
 }
 
-private function _DateTimeFormatterTests_FormItem1_c() : mx.containers.FormItem
+private function _DateTimeFormatterTests_FormItem1_c(): mx.containers.FormItem
 {
 	var temp : mx.containers.FormItem = new mx.containers.FormItem();
 	temp.label = "dateShort";
@@ -317,13 +317,13 @@ private function _DateTimeFormatterTests_FormItem1_c() : mx.containers.FormItem
 	return temp;
 }
 
-private function _DateTimeFormatterTests_Array2_c() : Array
+private function _DateTimeFormatterTests_Array2_c(): Array
 {
 	var temp : Array = [_DateTimeFormatterTests_TextInput1_i()];
 	return temp;
 }
 
-private function _DateTimeFormatterTests_TextInput1_i() : spark.components.TextInput
+private function _DateTimeFormatterTests_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.width = 210;
@@ -334,7 +334,7 @@ private function _DateTimeFormatterTests_TextInput1_i() : spark.components.TextI
 	return temp;
 }
 
-private function _DateTimeFormatterTests_FormItem2_c() : mx.containers.FormItem
+private function _DateTimeFormatterTests_FormItem2_c(): mx.containers.FormItem
 {
 	var temp : mx.containers.FormItem = new mx.containers.FormItem();
 	temp.label = "timeShort";
@@ -343,13 +343,13 @@ private function _DateTimeFormatterTests_FormItem2_c() : mx.containers.FormItem
 	return temp;
 }
 
-private function _DateTimeFormatterTests_Array3_c() : Array
+private function _DateTimeFormatterTests_Array3_c(): Array
 {
 	var temp : Array = [_DateTimeFormatterTests_TextInput2_i()];
 	return temp;
 }
 
-private function _DateTimeFormatterTests_TextInput2_i() : spark.components.TextInput
+private function _DateTimeFormatterTests_TextInput2_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.width = 200;

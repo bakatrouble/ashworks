@@ -144,7 +144,7 @@ public class VolumeBarTrackSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VolumeBarTrackSkin_Rect1_c() : spark.primitives.Rect
+private function _VolumeBarTrackSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -158,14 +158,14 @@ private function _VolumeBarTrackSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VolumeBarTrackSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.mxmlContent = [_VolumeBarTrackSkin_GradientEntry1_c(), _VolumeBarTrackSkin_GradientEntry2_c()];
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_GradientEntry1_c() : mx.graphics.GradientEntry
+private function _VolumeBarTrackSkin_GradientEntry1_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 0;
@@ -173,7 +173,7 @@ private function _VolumeBarTrackSkin_GradientEntry1_c() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_GradientEntry2_c() : mx.graphics.GradientEntry
+private function _VolumeBarTrackSkin_GradientEntry2_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 16777215;
@@ -182,7 +182,7 @@ private function _VolumeBarTrackSkin_GradientEntry2_c() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_Rect2_c() : spark.primitives.Rect
+private function _VolumeBarTrackSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 4;
@@ -195,14 +195,14 @@ private function _VolumeBarTrackSkin_Rect2_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _VolumeBarTrackSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13290186;
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_Rect3_c() : spark.primitives.Rect
+private function _VolumeBarTrackSkin_Rect3_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.top = 2;
@@ -213,14 +213,14 @@ private function _VolumeBarTrackSkin_Rect3_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _VolumeBarTrackSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 10395294;
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_Rect4_c() : spark.primitives.Rect
+private function _VolumeBarTrackSkin_Rect4_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -231,7 +231,7 @@ private function _VolumeBarTrackSkin_Rect4_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _VolumeBarTrackSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _VolumeBarTrackSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.alpha = 0;

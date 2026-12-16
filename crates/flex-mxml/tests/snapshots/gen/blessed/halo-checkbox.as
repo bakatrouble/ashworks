@@ -54,7 +54,7 @@ public class CheckBoxTests
 	/**
  * @private
  **/
-    public var testCheckBox : mx.controls.CheckBox;
+    public var testCheckBox: mx.controls.CheckBox;
 
 
 

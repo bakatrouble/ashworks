@@ -53,7 +53,7 @@ public class TextAreaTests
 	/**
  * @private
  **/
-    public var testTextArea : spark.components.TextArea;
+    public var testTextArea: spark.components.TextArea;
 
 
 
@@ -145,13 +145,13 @@ public class TextAreaTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TextAreaTests_Array1_c() : Array
+private function _TextAreaTests_Array1_c(): Array
 {
 	var temp : Array = [_TextAreaTests_TextArea1_i()];
 	return temp;
 }
 
-private function _TextAreaTests_TextArea1_i() : spark.components.TextArea
+private function _TextAreaTests_TextArea1_i(): spark.components.TextArea
 {
 	var temp : spark.components.TextArea = new spark.components.TextArea();
 	temp.width = 100;

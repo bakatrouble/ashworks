@@ -66,7 +66,7 @@ public class SkinnableContainerSkin
 	/**
  * @private
  **/
-    public var contentGroup : spark.components.Group;
+    public var contentGroup: spark.components.Group;
 
 
 
@@ -152,7 +152,7 @@ public class SkinnableContainerSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _SkinnableContainerSkin_Group1_i() : spark.components.Group
+private function _SkinnableContainerSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -167,7 +167,7 @@ private function _SkinnableContainerSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _SkinnableContainerSkin_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _SkinnableContainerSkin_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	return temp;

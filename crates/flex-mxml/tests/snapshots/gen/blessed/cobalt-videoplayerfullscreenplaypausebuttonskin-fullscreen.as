@@ -70,106 +70,106 @@ public class VideoPlayerFullScreenPlayPauseButtonSkin
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry10 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry10: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry5 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry5: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry6 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry6: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry7 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry7: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry8 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry8: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry9 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry9: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fill : spark.primitives.Rect;
+    public var fill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerBorder : spark.primitives.Rect;
+    public var innerBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var insetBorder : spark.primitives.Rect;
+    public var insetBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var pauseSymbol : spark.components.Group;
+    public var pauseSymbol: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var playSymbol : spark.components.Group;
+    public var playSymbol: spark.components.Group;
 
 
 
@@ -257,7 +257,7 @@ public class VideoPlayerFullScreenPlayPauseButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -271,7 +271,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect1_i() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -279,7 +279,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient1_c() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -290,7 +290,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry1_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -301,7 +301,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry2_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -315,7 +315,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect2_i() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -323,7 +323,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient2_c() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 5603253;
@@ -334,7 +334,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry3_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350602;
@@ -345,7 +345,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry4_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect3_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect3_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -359,7 +359,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect3_i() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient3_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient3_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -367,7 +367,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient3_c() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry5_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry5_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -378,7 +378,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry5_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -389,7 +389,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry6_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect4_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -403,7 +403,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect4_i() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient4_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient4_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -411,7 +411,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_LinearGradient4_c() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry7_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry7_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4482704;
@@ -422,7 +422,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry7_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry8_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry8_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4811930;
@@ -434,7 +434,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry8_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry9_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry9_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4020864;
@@ -446,7 +446,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry9_i() : 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry10_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry10_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3691125;
@@ -458,7 +458,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_GradientEntry10_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect5_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect5_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -471,7 +471,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect5_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke1_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke1_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 2236962;
@@ -479,7 +479,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke1_c()
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Group1_i() : spark.components.Group
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.horizontalCenter = 0;
@@ -492,7 +492,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Group1_i() : spark.co
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Path1_c() : spark.primitives.Path
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Path1_c(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.winding = "evenOdd";
@@ -501,7 +501,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Path1_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
@@ -509,7 +509,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor1_c() : mx.
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line1_c() : spark.primitives.Line
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line1_c(): spark.primitives.Line
 {
 	var temp : spark.primitives.Line = new spark.primitives.Line();
 	temp.xFrom = 1;
@@ -520,7 +520,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line1_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke2_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke2_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
@@ -528,7 +528,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke2_c()
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line2_c() : spark.primitives.Line
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line2_c(): spark.primitives.Line
 {
 	var temp : spark.primitives.Line = new spark.primitives.Line();
 	temp.x = 0;
@@ -538,7 +538,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line2_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke3_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke3_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
@@ -546,7 +546,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke3_c()
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Group2_i() : spark.components.Group
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Group2_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.horizontalCenter = 0;
@@ -559,7 +559,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Group2_i() : spark.co
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect6_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect6_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -570,7 +570,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect6_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
@@ -578,7 +578,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor2_c() : mx.
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect7_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect7_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 4;
@@ -589,7 +589,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Rect7_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
@@ -597,7 +597,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColor3_c() : mx.
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line3_c() : spark.primitives.Line
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line3_c(): spark.primitives.Line
 {
 	var temp : spark.primitives.Line = new spark.primitives.Line();
 	temp.xFrom = 0;
@@ -607,14 +607,14 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line3_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke4_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke4_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 4210752;
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line4_c() : spark.primitives.Line
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line4_c(): spark.primitives.Line
 {
 	var temp : spark.primitives.Line = new spark.primitives.Line();
 	temp.xFrom = 4;
@@ -624,7 +624,7 @@ private function _VideoPlayerFullScreenPlayPauseButtonSkin_Line4_c() : spark.pri
 	return temp;
 }
 
-private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke5_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerFullScreenPlayPauseButtonSkin_SolidColorStroke5_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 4210752;

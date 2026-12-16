@@ -55,69 +55,69 @@ public class DataGridTests
 	/**
  * @private
  **/
-    public var col1 : spark.components.gridClasses.GridColumn;
+    public var col1: spark.components.gridClasses.GridColumn;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var col2 : spark.components.gridClasses.GridColumn;
+    public var col2: spark.components.gridClasses.GridColumn;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var col3 : spark.components.gridClasses.GridColumn;
+    public var col3: spark.components.gridClasses.GridColumn;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var col4 : spark.components.gridClasses.GridColumn;
+    public var col4: spark.components.gridClasses.GridColumn;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var col5 : spark.components.gridClasses.GridColumn;
+    public var col5: spark.components.gridClasses.GridColumn;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var col6 : spark.components.gridClasses.GridColumn;
+    public var col6: spark.components.gridClasses.GridColumn;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var columns : mx.collections.ArrayCollection;
+    public var columns: mx.collections.ArrayCollection;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dp : mx.collections.ArrayCollection;
-
-    [Inspectable]
-    [Bindable]
-	/**
- * @private
- **/
-    public var obj1 : Object;
+    public var dp: mx.collections.ArrayCollection;
 
     [Inspectable]
     [Bindable]
 	/**
  * @private
  **/
-    public var obj2 : Object;
+    public var obj1: Object;
+
+    [Inspectable]
+    [Bindable]
+	/**
+ * @private
+ **/
+    public var obj2: Object;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testdg : spark.components.DataGrid;
+    public var testdg: spark.components.DataGrid;
 
 
 
@@ -217,7 +217,7 @@ public class DataGridTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DataGridTests_GridColumn6_i() : spark.components.gridClasses.GridColumn
+private function _DataGridTests_GridColumn6_i(): spark.components.gridClasses.GridColumn
 {
 	var temp : spark.components.gridClasses.GridColumn = new spark.components.gridClasses.GridColumn();
 	temp.dataField = "position";
@@ -226,7 +226,7 @@ private function _DataGridTests_GridColumn6_i() : spark.components.gridClasses.G
 	return temp;
 }
 
-private function _DataGridTests_ArrayCollection2_i() : mx.collections.ArrayCollection
+private function _DataGridTests_ArrayCollection2_i(): mx.collections.ArrayCollection
 {
 	var temp : mx.collections.ArrayCollection = new mx.collections.ArrayCollection();
 	temp.source = [_DataGridTests_GridColumn1_i(), _DataGridTests_GridColumn2_i(), _DataGridTests_GridColumn3_i(), _DataGridTests_GridColumn4_i(), _DataGridTests_GridColumn5_i()];
@@ -236,7 +236,7 @@ private function _DataGridTests_ArrayCollection2_i() : mx.collections.ArrayColle
 	return temp;
 }
 
-private function _DataGridTests_GridColumn1_i() : spark.components.gridClasses.GridColumn
+private function _DataGridTests_GridColumn1_i(): spark.components.gridClasses.GridColumn
 {
 	var temp : spark.components.gridClasses.GridColumn = new spark.components.gridClasses.GridColumn();
 	temp.dataField = "country";
@@ -245,7 +245,7 @@ private function _DataGridTests_GridColumn1_i() : spark.components.gridClasses.G
 	return temp;
 }
 
-private function _DataGridTests_GridColumn2_i() : spark.components.gridClasses.GridColumn
+private function _DataGridTests_GridColumn2_i(): spark.components.gridClasses.GridColumn
 {
 	var temp : spark.components.gridClasses.GridColumn = new spark.components.gridClasses.GridColumn();
 	temp.dataField = "firstName";
@@ -255,7 +255,7 @@ private function _DataGridTests_GridColumn2_i() : spark.components.gridClasses.G
 	return temp;
 }
 
-private function _DataGridTests_GridColumn3_i() : spark.components.gridClasses.GridColumn
+private function _DataGridTests_GridColumn3_i(): spark.components.gridClasses.GridColumn
 {
 	var temp : spark.components.gridClasses.GridColumn = new spark.components.gridClasses.GridColumn();
 	temp.dataField = "lastName";
@@ -264,7 +264,7 @@ private function _DataGridTests_GridColumn3_i() : spark.components.gridClasses.G
 	return temp;
 }
 
-private function _DataGridTests_GridColumn4_i() : spark.components.gridClasses.GridColumn
+private function _DataGridTests_GridColumn4_i(): spark.components.gridClasses.GridColumn
 {
 	var temp : spark.components.gridClasses.GridColumn = new spark.components.gridClasses.GridColumn();
 	temp.dataField = "club";
@@ -273,7 +273,7 @@ private function _DataGridTests_GridColumn4_i() : spark.components.gridClasses.G
 	return temp;
 }
 
-private function _DataGridTests_GridColumn5_i() : spark.components.gridClasses.GridColumn
+private function _DataGridTests_GridColumn5_i(): spark.components.gridClasses.GridColumn
 {
 	var temp : spark.components.gridClasses.GridColumn = new spark.components.gridClasses.GridColumn();
 	temp.dataField = "number";
@@ -282,7 +282,7 @@ private function _DataGridTests_GridColumn5_i() : spark.components.gridClasses.G
 	return temp;
 }
 
-private function _DataGridTests_ArrayCollection1_i() : mx.collections.ArrayCollection
+private function _DataGridTests_ArrayCollection1_i(): mx.collections.ArrayCollection
 {
 	var temp : mx.collections.ArrayCollection = new mx.collections.ArrayCollection();
 	temp.source = [{country: "USA", firstName: "Jerry", lastName: "Altinegra", position: "FW", club: "Club16", number: "00"}, {country: "USA", firstName: "Carl", lastName: "Bocadore", position: "DF", club: "Club13", number: "01"}, {country: "USA", firstName: "Tom", lastName: "How", position: "GK", club: "Club5", number: "02"}, {country: "USA", firstName: "Calvin", lastName: "Dempley", position: "MF", club: "Club6", number: "03"}, {country: "USA", firstName: "Robert", lastName: "Findsey", position: "FW", club: "Club12", number: "04"}, {country: "USA", firstName: "Herz", lastName: "Gomvan", position: "FW", club: "Club11", number: "05"}, {country: "USA", firstName: "Lon", lastName: "Donovez", position: "MF", club: "Club8", number: "06"}, {country: "USA", firstName: "Oger", lastName: "Once", position: "DF", club: "Club9", number: "07"}, {country: "USA", firstName: "Benson", lastName: "Feller", position: "MF", club: "Club0", number: "08"}, {country: "USA", firstName: "Ed", lastName: "Bundle", position: "FW", club: "Club8", number: "09"}, {country: "USA", firstName: "Mivel", lastName: "Brady", position: "MF", club: "Club4", number: 10}, {country: "USA", firstName: "Stere", lastName: "Cherry", position: "DF", club: "Club7", number: 11}, {country: "USA", firstName: "Jack", lastName: "Demit", position: "DF", club: "Club15", number: 12}, {country: "USA", firstName: "Jerry", lastName: "Altinegra", position: "FW", club: "Club16", number: 13}, {country: "ENG", firstName: "Robin", lastName: "Grain", position: "GK", club: "Club3", number: 14}, {country: "ENG", firstName: "Joseph", lastName: "Hartman", position: "GK", club: "Club10", number: 15}, {country: "ENG", firstName: "Gran", lastName: "Johnsen", position: "DF", club: "Club9", number: 16}, {country: "ENG", firstName: "Ashton", lastName: "Colvin", position: "DF", club: "Club2", number: 17}, {country: "ENG", firstName: "Mim", lastName: "Dawon", position: "DF", club: "Club14", number: 18}, {country: "ENG", firstName: "Jon", lastName: "Terren", position: "DF", club: "Club2", number: 19}, {country: "ENG", firstName: "Steven", lastName: "Warren", position: "DF", club: "Club1", number: 20}, {country: "ENG", firstName: "Mark", lastName: "Upton", position: "DF", club: "Club17", number: 21}, {country: "ENG", firstName: "James", lastName: "Carrer", position: "DF", club: "Club10", number: 22}, {country: "ENG", firstName: "Len", lastName: "Kingman", position: "DF", club: "Club14", number: 23}];
@@ -292,7 +292,7 @@ private function _DataGridTests_ArrayCollection1_i() : mx.collections.ArrayColle
 	return temp;
 }
 
-private function _DataGridTests_Object25_i() : Object
+private function _DataGridTests_Object25_i(): Object
 {
 	var temp : Object = {country: "ENG", firstName: "len", lastName: "Kingman", position: "DF", club: "Club14", number: 23};
 	obj1 = temp;
@@ -300,7 +300,7 @@ private function _DataGridTests_Object25_i() : Object
 	return temp;
 }
 
-private function _DataGridTests_Object26_i() : Object
+private function _DataGridTests_Object26_i(): Object
 {
 	var temp : Object = {country: "USA", firstName: "Jack", lastName: "Demit", position: "DF", club: "Club15", number: 12};
 	obj2 = temp;
@@ -308,7 +308,7 @@ private function _DataGridTests_Object26_i() : Object
 	return temp;
 }
 
-private function _DataGridTests_DataGrid1_i() : spark.components.DataGrid
+private function _DataGridTests_DataGrid1_i(): spark.components.DataGrid
 {
 	var temp : spark.components.DataGrid = new spark.components.DataGrid();
 	temp.id = "testdg";

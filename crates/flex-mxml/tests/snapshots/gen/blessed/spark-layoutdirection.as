@@ -59,37 +59,37 @@ public class LayoutDirectionTests
 	/**
  * @private
  **/
-    public var mx_datechooser : mx.controls.DateChooser;
+    public var mx_datechooser: mx.controls.DateChooser;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var spark_button : spark.components.Button;
+    public var spark_button: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var spark_checkbox : spark.components.CheckBox;
+    public var spark_checkbox: spark.components.CheckBox;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var spark_image : spark.primitives.BitmapImage;
+    public var spark_image: spark.primitives.BitmapImage;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var spark_textinput : spark.components.TextInput;
+    public var spark_textinput: spark.components.TextInput;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testGroup : spark.components.VGroup;
+    public var testGroup: spark.components.VGroup;
 
 
 
@@ -173,7 +173,7 @@ public class LayoutDirectionTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _LayoutDirectionTests_VGroup1_i() : spark.components.VGroup
+private function _LayoutDirectionTests_VGroup1_i(): spark.components.VGroup
 {
 	var temp : spark.components.VGroup = new spark.components.VGroup();
 	temp.layoutDirection = "rtl";
@@ -187,7 +187,7 @@ private function _LayoutDirectionTests_VGroup1_i() : spark.components.VGroup
 	return temp;
 }
 
-private function _LayoutDirectionTests_DateChooser1_i() : mx.controls.DateChooser
+private function _LayoutDirectionTests_DateChooser1_i(): mx.controls.DateChooser
 {
 	var temp : mx.controls.DateChooser = new mx.controls.DateChooser();
 	temp.setStyle("textFieldClass", mx.core.UIFTETextField);
@@ -198,7 +198,7 @@ private function _LayoutDirectionTests_DateChooser1_i() : mx.controls.DateChoose
 	return temp;
 }
 
-private function _LayoutDirectionTests_TextInput1_i() : spark.components.TextInput
+private function _LayoutDirectionTests_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.text = "layoutDirection test";
@@ -209,7 +209,7 @@ private function _LayoutDirectionTests_TextInput1_i() : spark.components.TextInp
 	return temp;
 }
 
-private function _LayoutDirectionTests_Button1_i() : spark.components.Button
+private function _LayoutDirectionTests_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "spark button";
@@ -220,7 +220,7 @@ private function _LayoutDirectionTests_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _LayoutDirectionTests_CheckBox1_i() : spark.components.CheckBox
+private function _LayoutDirectionTests_CheckBox1_i(): spark.components.CheckBox
 {
 	var temp : spark.components.CheckBox = new spark.components.CheckBox();
 	temp.label = "spark check box";
@@ -231,7 +231,7 @@ private function _LayoutDirectionTests_CheckBox1_i() : spark.components.CheckBox
 	return temp;
 }
 
-private function _LayoutDirectionTests_BitmapImage1_i() : spark.primitives.BitmapImage
+private function _LayoutDirectionTests_BitmapImage1_i(): spark.primitives.BitmapImage
 {
 	var temp : spark.primitives.BitmapImage = new spark.primitives.BitmapImage();
 	temp.source = _embed_mxml_______basicImage_jpg_2088342021;

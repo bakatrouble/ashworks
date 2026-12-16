@@ -55,7 +55,7 @@ public class TextTests
 	/**
  * @private
  **/
-    public var testText : mx.controls.Text;
+    public var testText: mx.controls.Text;
 
 
 

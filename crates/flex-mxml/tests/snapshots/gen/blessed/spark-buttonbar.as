@@ -58,13 +58,13 @@ public class ButtonBarTests
 	/**
  * @private
  **/
-    public var testButtonBar : spark.components.ButtonBar;
+    public var testButtonBar: spark.components.ButtonBar;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testViewStack : mx.containers.ViewStack;
+    public var testViewStack: mx.containers.ViewStack;
 
 
 
@@ -179,7 +179,7 @@ public class ButtonBarTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ButtonBarTests_ButtonBar1_i() : spark.components.ButtonBar
+private function _ButtonBarTests_ButtonBar1_i(): spark.components.ButtonBar
 {
 	var temp : spark.components.ButtonBar = new spark.components.ButtonBar();
 	temp.labelField = "label";
@@ -191,7 +191,7 @@ private function _ButtonBarTests_ButtonBar1_i() : spark.components.ButtonBar
 	return temp;
 }
 
-private function _ButtonBarTests_ViewStack1_i() : mx.containers.ViewStack
+private function _ButtonBarTests_ViewStack1_i(): mx.containers.ViewStack
 {
 	var temp : mx.containers.ViewStack = new mx.containers.ViewStack();
 	temp.mxmlContent = [_ButtonBarTests_VBox1_c(), _ButtonBarTests_VBox2_c()];
@@ -202,7 +202,7 @@ private function _ButtonBarTests_ViewStack1_i() : mx.containers.ViewStack
 	return temp;
 }
 
-private function _ButtonBarTests_VBox1_c() : mx.containers.VBox
+private function _ButtonBarTests_VBox1_c(): mx.containers.VBox
 {
 	var temp : mx.containers.VBox = new mx.containers.VBox();
 	temp.label = "foo";
@@ -212,7 +212,7 @@ private function _ButtonBarTests_VBox1_c() : mx.containers.VBox
 	return temp;
 }
 
-private function _ButtonBarTests_VBox2_c() : mx.containers.VBox
+private function _ButtonBarTests_VBox2_c(): mx.containers.VBox
 {
 	var temp : mx.containers.VBox = new mx.containers.VBox();
 	temp.label = "bar";

@@ -57,7 +57,7 @@ public class DeclarationsArray
 	/**
  * @private
  **/
-    public var items : Array;
+    public var items: Array;
 
 
 
@@ -141,7 +141,7 @@ public class DeclarationsArray
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DeclarationsArray_Array1_i() : Array
+private function _DeclarationsArray_Array1_i(): Array
 {
 	var temp : Array = ["one", 1.5, true, 7, 9, mx.controls.Button, doIt];
 	items = temp;

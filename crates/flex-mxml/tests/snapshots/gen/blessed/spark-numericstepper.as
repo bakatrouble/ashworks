@@ -54,7 +54,7 @@ public class NumericStepperTests
 	/**
  * @private
  **/
-    public var testNumStep : spark.components.NumericStepper;
+    public var testNumStep: spark.components.NumericStepper;
 
 
 

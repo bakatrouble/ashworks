@@ -60,19 +60,19 @@ public class RPCDataBindingTests
 	/**
  * @private
  **/
-    public var loadButton : mx.controls.Button;
+    public var loadButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var svc : mx.rpc.http.mxml.HTTPService;
+    public var svc: mx.rpc.http.mxml.HTTPService;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testList : mx.controls.List;
+    public var testList: mx.controls.List;
 
 
 
@@ -222,7 +222,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _RPCDataBindingTests_HTTPService1_i() : mx.rpc.http.mxml.HTTPService
+private function _RPCDataBindingTests_HTTPService1_i(): mx.rpc.http.mxml.HTTPService
 {
 	var temp : mx.rpc.http.mxml.HTTPService = new mx.rpc.http.mxml.HTTPService();
 	temp.url = "halo/views/ListOfUSStateNames.xml";

@@ -57,13 +57,13 @@ public class TreeTests
 	/**
  * @private
  **/
-    public var addNodeButton : mx.controls.Button;
+    public var addNodeButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testTree : mx.controls.Tree;
+    public var testTree: mx.controls.Tree;
 
 
 

@@ -55,7 +55,7 @@ public class ComboBoxTests
 	/**
  * @private
  **/
-    public var testCombo : mx.controls.ComboBox;
+    public var testCombo: mx.controls.ComboBox;
 
 
 

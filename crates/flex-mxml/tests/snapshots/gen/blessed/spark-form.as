@@ -61,25 +61,25 @@ public class FormTests
 /**
  * @private
  **/
-    public var _FormTests_ComboBox1 : spark.components.ComboBox;
+    public var _FormTests_ComboBox1: spark.components.ComboBox;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var form1 : spark.components.Form;
+    public var form1: spark.components.Form;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var formItem1 : spark.components.FormItem;
+    public var formItem1: spark.components.FormItem;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var formItem2 : spark.components.FormItem;
+    public var formItem2: spark.components.FormItem;
 
 
 
@@ -192,13 +192,13 @@ public class FormTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _FormTests_Array1_c() : Array
+private function _FormTests_Array1_c(): Array
 {
 	var temp : Array = [_FormTests_Form1_i()];
 	return temp;
 }
 
-private function _FormTests_Form1_i() : spark.components.Form
+private function _FormTests_Form1_i(): spark.components.Form
 {
 	var temp : spark.components.Form = new spark.components.Form();
 	temp.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction(_FormTests_Array2_c);
@@ -209,13 +209,13 @@ private function _FormTests_Form1_i() : spark.components.Form
 	return temp;
 }
 
-private function _FormTests_Array2_c() : Array
+private function _FormTests_Array2_c(): Array
 {
 	var temp : Array = [_FormTests_FormHeading1_c(), _FormTests_FormItem1_i(), _FormTests_FormItem2_i(), _FormTests_FormItem3_c(), _FormTests_FormItem4_c()];
 	return temp;
 }
 
-private function _FormTests_FormHeading1_c() : spark.components.FormHeading
+private function _FormTests_FormHeading1_c(): spark.components.FormHeading
 {
 	var temp : spark.components.FormHeading = new spark.components.FormHeading();
 	temp.label = "Horizontal";
@@ -223,7 +223,7 @@ private function _FormTests_FormHeading1_c() : spark.components.FormHeading
 	return temp;
 }
 
-private function _FormTests_FormItem1_i() : spark.components.FormItem
+private function _FormTests_FormItem1_i(): spark.components.FormItem
 {
 	var temp : spark.components.FormItem = new spark.components.FormItem();
 	temp.label = "Address";
@@ -238,7 +238,7 @@ private function _FormTests_FormItem1_i() : spark.components.FormItem
 	return temp;
 }
 
-private function _FormTests_Label1_c() : spark.components.Label
+private function _FormTests_Label1_c(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "(ex. 123 Main Street)";
@@ -247,7 +247,7 @@ private function _FormTests_Label1_c() : spark.components.Label
 	return temp;
 }
 
-private function _FormTests_Button1_c() : spark.components.Button
+private function _FormTests_Button1_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "?";
@@ -258,13 +258,13 @@ private function _FormTests_Button1_c() : spark.components.Button
 	return temp;
 }
 
-private function _FormTests_Array4_c() : Array
+private function _FormTests_Array4_c(): Array
 {
 	var temp : Array = [_FormTests_TextInput1_c(), _FormTests_TextInput2_c(), _FormTests_TextInput3_c()];
 	return temp;
 }
 
-private function _FormTests_TextInput1_c() : spark.components.TextInput
+private function _FormTests_TextInput1_c(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.percentWidth = 100.0;
@@ -272,7 +272,7 @@ private function _FormTests_TextInput1_c() : spark.components.TextInput
 	return temp;
 }
 
-private function _FormTests_TextInput2_c() : spark.components.TextInput
+private function _FormTests_TextInput2_c(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.percentWidth = 100.0;
@@ -280,7 +280,7 @@ private function _FormTests_TextInput2_c() : spark.components.TextInput
 	return temp;
 }
 
-private function _FormTests_TextInput3_c() : spark.components.TextInput
+private function _FormTests_TextInput3_c(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.percentWidth = 100.0;
@@ -288,7 +288,7 @@ private function _FormTests_TextInput3_c() : spark.components.TextInput
 	return temp;
 }
 
-private function _FormTests_FormItem2_i() : spark.components.FormItem
+private function _FormTests_FormItem2_i(): spark.components.FormItem
 {
 	var temp : spark.components.FormItem = new spark.components.FormItem();
 	temp.label = "City";
@@ -302,13 +302,13 @@ private function _FormTests_FormItem2_i() : spark.components.FormItem
 	return temp;
 }
 
-private function _FormTests_Array5_c() : Array
+private function _FormTests_Array5_c(): Array
 {
 	var temp : Array = [_FormTests_Button2_c()];
 	return temp;
 }
 
-private function _FormTests_Button2_c() : spark.components.Button
+private function _FormTests_Button2_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Hollywood!";
@@ -317,7 +317,7 @@ private function _FormTests_Button2_c() : spark.components.Button
 	return temp;
 }
 
-private function _FormTests_FormItem3_c() : spark.components.FormItem
+private function _FormTests_FormItem3_c(): spark.components.FormItem
 {
 	var temp : spark.components.FormItem = new spark.components.FormItem();
 	temp.label = "State";
@@ -327,13 +327,13 @@ private function _FormTests_FormItem3_c() : spark.components.FormItem
 	return temp;
 }
 
-private function _FormTests_Array6_c() : Array
+private function _FormTests_Array6_c(): Array
 {
 	var temp : Array = [_FormTests_ComboBox1_i()];
 	return temp;
 }
 
-private function _FormTests_ComboBox1_i() : spark.components.ComboBox
+private function _FormTests_ComboBox1_i(): spark.components.ComboBox
 {
 	var temp : spark.components.ComboBox = new spark.components.ComboBox();
 	temp.percentWidth = 100.0;
@@ -344,7 +344,7 @@ private function _FormTests_ComboBox1_i() : spark.components.ComboBox
 	return temp;
 }
 
-private function _FormTests_FormItem4_c() : spark.components.FormItem
+private function _FormTests_FormItem4_c(): spark.components.FormItem
 {
 	var temp : spark.components.FormItem = new spark.components.FormItem();
 	temp.label = "ZipCode";
@@ -356,7 +356,7 @@ private function _FormTests_FormItem4_c() : spark.components.FormItem
 	return temp;
 }
 
-private function _FormTests_Label2_c() : spark.components.Label
+private function _FormTests_Label2_c(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "Will appear in your profile";
@@ -366,13 +366,13 @@ private function _FormTests_Label2_c() : spark.components.Label
 	return temp;
 }
 
-private function _FormTests_Array8_c() : Array
+private function _FormTests_Array8_c(): Array
 {
 	var temp : Array = [_FormTests_TextInput4_c()];
 	return temp;
 }
 
-private function _FormTests_TextInput4_c() : spark.components.TextInput
+private function _FormTests_TextInput4_c(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.widthInChars = 4;

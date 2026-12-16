@@ -57,25 +57,25 @@ public class SortTests
 	/**
  * @private
  **/
-    public var myMXSort : spark.collections.Sort;
+    public var myMXSort: spark.collections.Sort;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var myMXSortField : mx.collections.SortField;
+    public var myMXSortField: mx.collections.SortField;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var mySparkSort : spark.collections.Sort;
+    public var mySparkSort: spark.collections.Sort;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var mySparkSortField : spark.collections.SortField;
+    public var mySparkSortField: spark.collections.SortField;
 
 
 
@@ -213,7 +213,7 @@ public class SortTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _SortTests_Sort2_i() : spark.collections.Sort
+private function _SortTests_Sort2_i(): spark.collections.Sort
 {
 	var temp : spark.collections.Sort = new spark.collections.Sort();
 	temp.initialized(this, "myMXSort")
@@ -222,7 +222,7 @@ private function _SortTests_Sort2_i() : spark.collections.Sort
 	return temp;
 }
 
-private function _SortTests_SortField2_i() : mx.collections.SortField
+private function _SortTests_SortField2_i(): mx.collections.SortField
 {
 	var temp : mx.collections.SortField = new mx.collections.SortField();
 	temp.initialized(this, "myMXSortField")
@@ -231,7 +231,7 @@ private function _SortTests_SortField2_i() : mx.collections.SortField
 	return temp;
 }
 
-private function _SortTests_Sort1_i() : spark.collections.Sort
+private function _SortTests_Sort1_i(): spark.collections.Sort
 {
 	var temp : spark.collections.Sort = new spark.collections.Sort();
 	temp.initialized(this, "mySparkSort")
@@ -240,7 +240,7 @@ private function _SortTests_Sort1_i() : spark.collections.Sort
 	return temp;
 }
 
-private function _SortTests_SortField1_i() : spark.collections.SortField
+private function _SortTests_SortField1_i(): spark.collections.SortField
 {
 	var temp : spark.collections.SortField = new spark.collections.SortField();
 	temp.initialized(this, "mySparkSortField")

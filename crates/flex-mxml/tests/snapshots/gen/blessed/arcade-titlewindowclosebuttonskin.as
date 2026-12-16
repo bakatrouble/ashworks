@@ -71,51 +71,51 @@ public class TitleWindowCloseButtonSkin
 /**
  * @private
  **/
-    public var _TitleWindowCloseButtonSkin_SolidColor1 : mx.graphics.SolidColor;
+    public var _TitleWindowCloseButtonSkin_SolidColor1: mx.graphics.SolidColor;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TitleWindowCloseButtonSkin_SolidColor2 : mx.graphics.SolidColor;
+    public var _TitleWindowCloseButtonSkin_SolidColor2: mx.graphics.SolidColor;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TitleWindowCloseButtonSkin_SolidColorStroke1 : mx.graphics.SolidColorStroke;
+    public var _TitleWindowCloseButtonSkin_SolidColorStroke1: mx.graphics.SolidColorStroke;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cbshad : spark.primitives.Rect;
+    public var cbshad: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dropShadow : spark.primitives.RectangularDropShadow;
+    public var dropShadow: spark.primitives.RectangularDropShadow;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var xFill1 : mx.graphics.SolidColor;
+    public var xFill1: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var xFill2 : mx.graphics.SolidColor;
+    public var xFill2: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var xSymbol : spark.components.Group;
+    public var xSymbol: spark.components.Group;
 
 
 
@@ -201,7 +201,7 @@ public class TitleWindowCloseButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TitleWindowCloseButtonSkin_RectangularDropShadow1_i() : spark.primitives.RectangularDropShadow
+private function _TitleWindowCloseButtonSkin_RectangularDropShadow1_i(): spark.primitives.RectangularDropShadow
 {
 	var temp : spark.primitives.RectangularDropShadow = new spark.primitives.RectangularDropShadow();
 	temp.blurX = 0;
@@ -220,7 +220,7 @@ private function _TitleWindowCloseButtonSkin_RectangularDropShadow1_i() : spark.
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_Rect1_c() : spark.primitives.Rect
+private function _TitleWindowCloseButtonSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -232,7 +232,7 @@ private function _TitleWindowCloseButtonSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStroke
+private function _TitleWindowCloseButtonSkin_SolidColorStroke1_i(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
@@ -244,7 +244,7 @@ private function _TitleWindowCloseButtonSkin_SolidColorStroke1_i() : mx.graphics
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _TitleWindowCloseButtonSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13421772;
@@ -255,7 +255,7 @@ private function _TitleWindowCloseButtonSkin_SolidColor1_i() : mx.graphics.Solid
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _TitleWindowCloseButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -269,7 +269,7 @@ private function _TitleWindowCloseButtonSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_SolidColor2_i() : mx.graphics.SolidColor
+private function _TitleWindowCloseButtonSkin_SolidColor2_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -280,7 +280,7 @@ private function _TitleWindowCloseButtonSkin_SolidColor2_i() : mx.graphics.Solid
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_Group1_i() : spark.components.Group
+private function _TitleWindowCloseButtonSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.top = 1;
@@ -293,7 +293,7 @@ private function _TitleWindowCloseButtonSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_Path1_c() : spark.primitives.Path
+private function _TitleWindowCloseButtonSkin_Path1_c(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.blendMode = "normal";
@@ -303,7 +303,7 @@ private function _TitleWindowCloseButtonSkin_Path1_c() : spark.primitives.Path
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_SolidColor3_i() : mx.graphics.SolidColor
+private function _TitleWindowCloseButtonSkin_SolidColor3_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 11185902;
@@ -313,7 +313,7 @@ private function _TitleWindowCloseButtonSkin_SolidColor3_i() : mx.graphics.Solid
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_Path2_c() : spark.primitives.Path
+private function _TitleWindowCloseButtonSkin_Path2_c(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.blendMode = "normal";
@@ -323,7 +323,7 @@ private function _TitleWindowCloseButtonSkin_Path2_c() : spark.primitives.Path
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_SolidColor4_i() : mx.graphics.SolidColor
+private function _TitleWindowCloseButtonSkin_SolidColor4_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 11185902;
@@ -333,7 +333,7 @@ private function _TitleWindowCloseButtonSkin_SolidColor4_i() : mx.graphics.Solid
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_Path3_c() : spark.primitives.Path
+private function _TitleWindowCloseButtonSkin_Path3_c(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.blendMode = "normal";
@@ -343,7 +343,7 @@ private function _TitleWindowCloseButtonSkin_Path3_c() : spark.primitives.Path
 	return temp;
 }
 
-private function _TitleWindowCloseButtonSkin_SolidColor5_c() : mx.graphics.SolidColor
+private function _TitleWindowCloseButtonSkin_SolidColor5_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 14540253;

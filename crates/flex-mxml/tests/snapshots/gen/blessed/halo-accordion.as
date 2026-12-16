@@ -57,25 +57,25 @@ public class AccordionTests
 	/**
  * @private
  **/
-    public var pageLabel1 : mx.controls.Label;
+    public var pageLabel1: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var pageLabel2 : mx.controls.Label;
+    public var pageLabel2: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var pageLabel3 : spark.components.Label;
+    public var pageLabel3: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testAccordion : mx.containers.Accordion;
+    public var testAccordion: mx.containers.Accordion;
 
 
 
@@ -237,13 +237,13 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _AccordionTests_Array1_c() : Array
+private function _AccordionTests_Array1_c(): Array
 {
 	var temp : Array = [_AccordionTests_Label3_i()];
 	return temp;
 }
 
-private function _AccordionTests_Label3_i() : spark.components.Label
+private function _AccordionTests_Label3_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "This is Page Three";

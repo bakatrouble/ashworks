@@ -59,13 +59,13 @@ public class ScrollerSkin
 	/**
  * @private
  **/
-    public var horizontalScrollBar : spark.components.HScrollBar;
+    public var horizontalScrollBar: spark.components.HScrollBar;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var verticalScrollBar : spark.components.VScrollBar;
+    public var verticalScrollBar: spark.components.VScrollBar;
 
 
 
@@ -149,7 +149,7 @@ public class ScrollerSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ScrollerSkin_VScrollBar1_i() : spark.components.VScrollBar
+private function _ScrollerSkin_VScrollBar1_i(): spark.components.VScrollBar
 {
 	var temp : spark.components.VScrollBar = new spark.components.VScrollBar();
 	temp.visible = false;
@@ -160,7 +160,7 @@ private function _ScrollerSkin_VScrollBar1_i() : spark.components.VScrollBar
 	return temp;
 }
 
-private function _ScrollerSkin_HScrollBar1_i() : spark.components.HScrollBar
+private function _ScrollerSkin_HScrollBar1_i(): spark.components.HScrollBar
 {
 	var temp : spark.components.HScrollBar = new spark.components.HScrollBar();
 	temp.visible = false;

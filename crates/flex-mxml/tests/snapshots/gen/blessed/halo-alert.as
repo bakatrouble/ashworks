@@ -56,19 +56,19 @@ public class AlertTests
 	/**
  * @private
  **/
-    public var alertButton : mx.controls.Button;
+    public var alertButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testButton : mx.controls.Button;
+    public var testButton: mx.controls.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testLabel : mx.controls.Label;
+    public var testLabel: mx.controls.Label;
 
 
 

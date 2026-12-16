@@ -136,16 +136,16 @@ fn design_layer_flattens_children_and_assigns() {
         "layered children must assign their design layer:\n{code}"
     );
     assert!(
-        code.contains("layerA : mx.core.DesignLayer")
-            && code.contains("layerB : mx.core.DesignLayer"),
+        code.contains("layerA: mx.core.DesignLayer")
+            && code.contains("layerB: mx.core.DesignLayer"),
         "layer members must be declared as DesignLayer:\n{code}"
     );
     assert!(
         !code.contains("[null]"),
         "design layer leaked into content as null:\n{code}"
     );
-    let layer_def = code.find("_Layers_DesignLayer1_i() : mx.core.DesignLayer");
-    let group_def = code.find("_Layers_Group1_i() : spark.components.Group");
+    let layer_def = code.find("_Layers_DesignLayer1_i(): mx.core.DesignLayer");
+    let group_def = code.find("_Layers_Group1_i(): spark.components.Group");
     assert!(
         layer_def.is_some() && group_def.is_some_and(|g| layer_def.unwrap() < g),
         "layer creators must lead the support stream:\n{code}"
@@ -166,12 +166,12 @@ fn orphan_design_layer_materializes() {
         "Orphan",
     );
     assert!(
-        code.contains("_Orphan_DesignLayer1_i() : mx.core.DesignLayer")
+        code.contains("_Orphan_DesignLayer1_i(): mx.core.DesignLayer")
             && code.contains("_Orphan_DesignLayer1_i();"),
         "orphan layer creator/initializer missing:\n{code}"
     );
     assert!(
-        code.contains("orphan : mx.core.DesignLayer"),
+        code.contains("orphan: mx.core.DesignLayer"),
         "orphan layer member not declared:\n{code}"
     );
 }

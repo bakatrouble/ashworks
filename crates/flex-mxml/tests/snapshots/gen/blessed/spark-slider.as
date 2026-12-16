@@ -55,7 +55,7 @@ public class SliderTests
 	/**
  * @private
  **/
-    public var testSlider : spark.components.HSlider;
+    public var testSlider: spark.components.HSlider;
 
 
 

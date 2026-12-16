@@ -60,13 +60,13 @@ public class ParenText
 	/**
  * @private
  **/
-    public var hint : spark.components.Label;
+    public var hint: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var ok : spark.components.Button;
+    public var ok: spark.components.Button;
 
 
 
@@ -151,13 +151,13 @@ public class ParenText
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ParenText_Array1_c() : Array
+private function _ParenText_Array1_c(): Array
 {
 	var temp : Array = [_ParenText_Label1_i(), _ParenText_Button1_i()];
 	return temp;
 }
 
-private function _ParenText_Label1_i() : spark.components.Label
+private function _ParenText_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "(ex. 123 Main Street)";
@@ -168,7 +168,7 @@ private function _ParenText_Label1_i() : spark.components.Label
 	return temp;
 }
 
-private function _ParenText_Button1_i() : spark.components.Button
+private function _ParenText_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "OK";

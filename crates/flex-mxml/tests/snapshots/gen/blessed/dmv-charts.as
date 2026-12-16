@@ -61,43 +61,43 @@ public class ChartsTests
 	/**
  * @private
  **/
-    public var bSeries1 : mx.charts.series.BarSeries;
+    public var bSeries1: mx.charts.series.BarSeries;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bSeries2 : mx.charts.series.BarSeries;
+    public var bSeries2: mx.charts.series.BarSeries;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var series1 : mx.charts.series.ColumnSeries;
+    public var series1: mx.charts.series.ColumnSeries;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var series2 : mx.charts.series.ColumnSeries;
+    public var series2: mx.charts.series.ColumnSeries;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testBarChart : mx.charts.BarChart;
+    public var testBarChart: mx.charts.BarChart;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testColumnChart : mx.charts.ColumnChart;
+    public var testColumnChart: mx.charts.ColumnChart;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testPieChart : mx.charts.PieChart;
+    public var testPieChart: mx.charts.PieChart;
 
 
 
@@ -326,7 +326,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ChartsTests_CategoryAxis1_c() : mx.charts.CategoryAxis
+private function _ChartsTests_CategoryAxis1_c(): mx.charts.CategoryAxis
 {
 	var temp : mx.charts.CategoryAxis = new mx.charts.CategoryAxis();
 	temp.categoryField = "Date";
@@ -334,7 +334,7 @@ private function _ChartsTests_CategoryAxis1_c() : mx.charts.CategoryAxis
 	return temp;
 }
 
-private function _ChartsTests_ColumnSeries1_i() : mx.charts.series.ColumnSeries
+private function _ChartsTests_ColumnSeries1_i(): mx.charts.series.ColumnSeries
 {
 	var temp : mx.charts.series.ColumnSeries = new mx.charts.series.ColumnSeries();
 	temp.yField = "open";
@@ -345,7 +345,7 @@ private function _ChartsTests_ColumnSeries1_i() : mx.charts.series.ColumnSeries
 	return temp;
 }
 
-private function _ChartsTests_ColumnSeries2_i() : mx.charts.series.ColumnSeries
+private function _ChartsTests_ColumnSeries2_i(): mx.charts.series.ColumnSeries
 {
 	var temp : mx.charts.series.ColumnSeries = new mx.charts.series.ColumnSeries();
 	temp.yField = "close";
@@ -356,7 +356,7 @@ private function _ChartsTests_ColumnSeries2_i() : mx.charts.series.ColumnSeries
 	return temp;
 }
 
-private function _ChartsTests_CategoryAxis2_c() : mx.charts.CategoryAxis
+private function _ChartsTests_CategoryAxis2_c(): mx.charts.CategoryAxis
 {
 	var temp : mx.charts.CategoryAxis = new mx.charts.CategoryAxis();
 	temp.categoryField = "Date";
@@ -364,7 +364,7 @@ private function _ChartsTests_CategoryAxis2_c() : mx.charts.CategoryAxis
 	return temp;
 }
 
-private function _ChartsTests_BarSeries1_i() : mx.charts.series.BarSeries
+private function _ChartsTests_BarSeries1_i(): mx.charts.series.BarSeries
 {
 	var temp : mx.charts.series.BarSeries = new mx.charts.series.BarSeries();
 	temp.xField = "open";
@@ -375,7 +375,7 @@ private function _ChartsTests_BarSeries1_i() : mx.charts.series.BarSeries
 	return temp;
 }
 
-private function _ChartsTests_BarSeries2_i() : mx.charts.series.BarSeries
+private function _ChartsTests_BarSeries2_i(): mx.charts.series.BarSeries
 {
 	var temp : mx.charts.series.BarSeries = new mx.charts.series.BarSeries();
 	temp.xField = "close";
@@ -386,7 +386,7 @@ private function _ChartsTests_BarSeries2_i() : mx.charts.series.BarSeries
 	return temp;
 }
 
-private function _ChartsTests_PieSeries1_c() : mx.charts.series.PieSeries
+private function _ChartsTests_PieSeries1_c(): mx.charts.series.PieSeries
 {
 	var temp : mx.charts.series.PieSeries = new mx.charts.series.PieSeries();
 	temp.field = "open";

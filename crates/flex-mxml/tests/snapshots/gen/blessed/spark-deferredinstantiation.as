@@ -55,19 +55,19 @@ public class DeferredInstantiationTests
 	/**
  * @private
  **/
-    public var button1 : spark.components.Button;
+    public var button1: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var button2 : spark.components.Button;
+    public var button2: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var deferredContent : spark.components.SkinnableContainer;
+    public var deferredContent: spark.components.SkinnableContainer;
 
 
 
@@ -159,7 +159,7 @@ public class DeferredInstantiationTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DeferredInstantiationTests_SkinnableContainer1_i() : spark.components.SkinnableContainer
+private function _DeferredInstantiationTests_SkinnableContainer1_i(): spark.components.SkinnableContainer
 {
 	var temp : spark.components.SkinnableContainer = new spark.components.SkinnableContainer();
 	temp.creationPolicy = "none";
@@ -172,19 +172,19 @@ private function _DeferredInstantiationTests_SkinnableContainer1_i() : spark.com
 	return temp;
 }
 
-private function _DeferredInstantiationTests_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _DeferredInstantiationTests_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	return temp;
 }
 
-private function _DeferredInstantiationTests_Array1_c() : Array
+private function _DeferredInstantiationTests_Array1_c(): Array
 {
 	var temp : Array = [_DeferredInstantiationTests_Button1_i(), _DeferredInstantiationTests_Button2_i()];
 	return temp;
 }
 
-private function _DeferredInstantiationTests_Button1_i() : spark.components.Button
+private function _DeferredInstantiationTests_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Button 1";
@@ -195,7 +195,7 @@ private function _DeferredInstantiationTests_Button1_i() : spark.components.Butt
 	return temp;
 }
 
-private function _DeferredInstantiationTests_Button2_i() : spark.components.Button
+private function _DeferredInstantiationTests_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Button 2";

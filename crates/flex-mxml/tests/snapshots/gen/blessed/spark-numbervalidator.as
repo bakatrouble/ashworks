@@ -57,13 +57,13 @@ public class NumberValidatorTests
 	/**
  * @private
  **/
-    public var nv : spark.validators.NumberValidator;
+    public var nv: spark.validators.NumberValidator;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var tb1 : spark.components.TextInput;
+    public var tb1: spark.components.TextInput;
 
 
 
@@ -173,7 +173,7 @@ public class NumberValidatorTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _NumberValidatorTests_NumberValidator1_i() : spark.validators.NumberValidator
+private function _NumberValidatorTests_NumberValidator1_i(): spark.validators.NumberValidator
 {
 	var temp : spark.validators.NumberValidator = new spark.validators.NumberValidator();
 	temp.property = "text";
@@ -184,7 +184,7 @@ private function _NumberValidatorTests_NumberValidator1_i() : spark.validators.N
 	return temp;
 }
 
-private function _NumberValidatorTests_Label1_c() : spark.components.Label
+private function _NumberValidatorTests_Label1_c(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "Input Number";
@@ -192,7 +192,7 @@ private function _NumberValidatorTests_Label1_c() : spark.components.Label
 	return temp;
 }
 
-private function _NumberValidatorTests_TextInput1_i() : spark.components.TextInput
+private function _NumberValidatorTests_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.id = "tb1";

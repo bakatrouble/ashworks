@@ -54,7 +54,7 @@ public class TextAreaTests
 	/**
  * @private
  **/
-    public var testTextArea : mx.controls.TextArea;
+    public var testTextArea: mx.controls.TextArea;
 
 
 

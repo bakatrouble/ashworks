@@ -53,7 +53,7 @@ public class TextInputTests
 	/**
  * @private
  **/
-    public var testTextInput : spark.components.TextInput;
+    public var testTextInput: spark.components.TextInput;
 
 
 
@@ -145,7 +145,7 @@ public class TextInputTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TextInputTests_TextInput1_i() : spark.components.TextInput
+private function _TextInputTests_TextInput1_i(): spark.components.TextInput
 {
 	var temp : spark.components.TextInput = new spark.components.TextInput();
 	temp.setStyle("fontFamily", "Arial");

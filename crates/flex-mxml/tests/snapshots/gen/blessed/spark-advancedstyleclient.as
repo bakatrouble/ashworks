@@ -53,13 +53,13 @@ public class AdvancedStyleClientTests
 	/**
  * @private
  **/
-    public var componentADV : spark.views.styleTest.ADVStyleTestClass;
+    public var componentADV: spark.views.styleTest.ADVStyleTestClass;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var componentADVInline : spark.views.styleTest.ADVStyleTestClass;
+    public var componentADVInline: spark.views.styleTest.ADVStyleTestClass;
 
 
 
@@ -154,7 +154,7 @@ public class AdvancedStyleClientTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _AdvancedStyleClientTests_ADVStyleTestClass1_i() : spark.views.styleTest.ADVStyleTestClass
+private function _AdvancedStyleClientTests_ADVStyleTestClass1_i(): spark.views.styleTest.ADVStyleTestClass
 {
 	var temp : spark.views.styleTest.ADVStyleTestClass = new spark.views.styleTest.ADVStyleTestClass();
 	temp.id = "componentADV";
@@ -164,7 +164,7 @@ private function _AdvancedStyleClientTests_ADVStyleTestClass1_i() : spark.views.
 	return temp;
 }
 
-private function _AdvancedStyleClientTests_ADVStyleTestClass2_i() : spark.views.styleTest.ADVStyleTestClass
+private function _AdvancedStyleClientTests_ADVStyleTestClass2_i(): spark.views.styleTest.ADVStyleTestClass
 {
 	var temp : spark.views.styleTest.ADVStyleTestClass = new spark.views.styleTest.ADVStyleTestClass();
 	temp.setStyle("teststyle_2_number_noinh", 12);

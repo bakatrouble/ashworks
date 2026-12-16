@@ -68,100 +68,100 @@ public class VideoPlayerFullScreenFullScreenButtonSkin
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry10 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry10: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry5 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry5: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry6 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry6: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry7 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry7: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry8 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry8: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry9 : mx.graphics.GradientEntry;
+    public var _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry9: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fill : spark.primitives.Rect;
+    public var fill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fullScreenSymbol : spark.components.Group;
+    public var fullScreenSymbol: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerBorder : spark.primitives.Rect;
+    public var innerBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var insetBorder : spark.primitives.Rect;
+    public var insetBorder: spark.primitives.Rect;
 
 
 
@@ -247,7 +247,7 @@ public class VideoPlayerFullScreenFullScreenButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -261,7 +261,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect1_i() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -269,7 +269,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient1_c() 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -280,7 +280,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry1_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -291,7 +291,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry2_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -305,7 +305,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect2_i() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -313,7 +313,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient2_c() 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 5603253;
@@ -324,7 +324,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry3_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350602;
@@ -335,7 +335,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry4_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect3_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect3_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -349,7 +349,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect3_i() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient3_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient3_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -357,7 +357,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient3_c() 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry5_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry5_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -368,7 +368,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry5_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -379,7 +379,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry6_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect4_i() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -393,7 +393,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect4_i() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient4_c() : mx.graphics.LinearGradient
+private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient4_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -401,7 +401,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_LinearGradient4_c() 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry7_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry7_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4482704;
@@ -412,7 +412,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry7_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry8_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry8_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4811930;
@@ -424,7 +424,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry8_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry9_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry9_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4020864;
@@ -436,7 +436,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry9_i() :
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry10_i() : mx.graphics.GradientEntry
+private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry10_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3691125;
@@ -448,7 +448,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_GradientEntry10_i() 
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect5_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect5_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -461,7 +461,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect5_c() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColorStroke1_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColorStroke1_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 2236962;
@@ -469,7 +469,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColorStroke1_c(
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Group1_i() : spark.components.Group
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.horizontalCenter = 0;
@@ -482,7 +482,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Group1_i() : spark.c
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect6_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect6_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -493,14 +493,14 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect6_c() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColorStroke2_c() : mx.graphics.SolidColorStroke
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColorStroke2_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.alpha = 0;
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect7_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect7_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 5;
@@ -511,7 +511,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect7_c() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -519,7 +519,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor1_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect8_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect8_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.bottom = 2;
@@ -530,7 +530,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect8_c() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -538,7 +538,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor2_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect9_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect9_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 6;
@@ -549,7 +549,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect9_c() : spark.pr
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -557,7 +557,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor3_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect10_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect10_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 7;
@@ -568,7 +568,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect10_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor4_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor4_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -576,7 +576,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor4_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect11_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect11_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -587,7 +587,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect11_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor5_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor5_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -595,7 +595,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor5_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect12_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect12_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -606,7 +606,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect12_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor6_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor6_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -614,7 +614,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor6_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect13_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect13_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -625,7 +625,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect13_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor7_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor7_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -633,7 +633,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor7_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect14_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect14_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 0;
@@ -644,7 +644,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect14_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor8_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor8_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -652,7 +652,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor8_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect15_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect15_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 0;
@@ -663,7 +663,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect15_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor9_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor9_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -671,7 +671,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor9_c() : mx
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect16_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect16_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 2;
@@ -682,7 +682,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect16_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor10_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor10_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -690,7 +690,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor10_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect17_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect17_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -701,7 +701,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect17_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor11_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor11_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -709,7 +709,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor11_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect18_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect18_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -720,7 +720,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect18_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor12_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor12_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -728,7 +728,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor12_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect19_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect19_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -739,7 +739,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect19_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor13_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor13_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -747,7 +747,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor13_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect20_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect20_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -758,7 +758,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect20_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor14_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor14_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -766,7 +766,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor14_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect21_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect21_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 0;
@@ -777,7 +777,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect21_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor15_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor15_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -785,7 +785,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor15_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect22_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect22_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 2;
@@ -796,7 +796,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect22_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor16_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor16_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;
@@ -804,7 +804,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor16_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect23_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect23_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 0;
@@ -815,7 +815,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect23_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor17_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor17_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -823,7 +823,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor17_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect24_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect24_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 2;
@@ -834,7 +834,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect24_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor18_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor18_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -842,7 +842,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor18_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect25_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect25_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 10;
@@ -853,7 +853,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect25_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor19_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor19_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13755890;
@@ -861,7 +861,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor19_c() : m
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect26_c() : spark.primitives.Rect
+private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect26_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 10;
@@ -872,7 +872,7 @@ private function _VideoPlayerFullScreenFullScreenButtonSkin_Rect26_c() : spark.p
 	return temp;
 }
 
-private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor20_c() : mx.graphics.SolidColor
+private function _VideoPlayerFullScreenFullScreenButtonSkin_SolidColor20_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 0;

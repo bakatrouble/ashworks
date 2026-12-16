@@ -55,13 +55,13 @@ public class MyModule
 	/**
  * @private
  **/
-    public var msg : mx.controls.Label;
+    public var msg: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var ok : mx.controls.Button;
+    public var ok: mx.controls.Button;
 
 
 
@@ -153,7 +153,7 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _MyModule_Button1_i() : mx.controls.Button
+private function _MyModule_Button1_i(): mx.controls.Button
 {
 	var temp : mx.controls.Button = new mx.controls.Button();
 	temp.label = "OK";
@@ -164,7 +164,7 @@ private function _MyModule_Button1_i() : mx.controls.Button
 	return temp;
 }
 
-private function _MyModule_Label1_i() : mx.controls.Label
+private function _MyModule_Label1_i(): mx.controls.Label
 {
 	var temp : mx.controls.Label = new mx.controls.Label();
 	temp.text = "Module says hi";

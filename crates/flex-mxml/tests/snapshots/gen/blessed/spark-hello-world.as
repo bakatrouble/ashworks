@@ -288,13 +288,13 @@ public class HelloWorld
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _HelloWorld_Array1_c() : Array
+private function _HelloWorld_Array1_c(): Array
 {
 	var temp : Array = [_HelloWorld_Label1_c()];
 	return temp;
 }
 
-private function _HelloWorld_Label1_c() : spark.components.Label
+private function _HelloWorld_Label1_c(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "Hello World";

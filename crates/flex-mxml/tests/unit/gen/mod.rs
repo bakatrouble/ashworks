@@ -1,4 +1,5 @@
 //! Unit tests for the DOM → AS3 emitters (public API only).
+pub mod as_genco;
 pub mod attr_embed;
 pub mod binding_array_dest;
 pub mod binding_exprs;

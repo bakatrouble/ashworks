@@ -54,7 +54,7 @@ public class BorderContainerTests
 	/**
  * @private
  **/
-    public var testBorder : spark.components.BorderContainer;
+    public var testBorder: spark.components.BorderContainer;
 
 
 
@@ -146,13 +146,13 @@ public class BorderContainerTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _BorderContainerTests_Array1_c() : Array
+private function _BorderContainerTests_Array1_c(): Array
 {
 	var temp : Array = [_BorderContainerTests_BorderContainer1_i()];
 	return temp;
 }
 
-private function _BorderContainerTests_BorderContainer1_i() : spark.components.BorderContainer
+private function _BorderContainerTests_BorderContainer1_i(): spark.components.BorderContainer
 {
 	var temp : spark.components.BorderContainer = new spark.components.BorderContainer();
 	temp.width = 300;
@@ -165,7 +165,7 @@ private function _BorderContainerTests_BorderContainer1_i() : spark.components.B
 	return temp;
 }
 
-private function _BorderContainerTests_Button1_c() : spark.components.Button
+private function _BorderContainerTests_Button1_c(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.label = "Center";

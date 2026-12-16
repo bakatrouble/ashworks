@@ -56,13 +56,13 @@ public class ButtonTests
 	/**
  * @private
  **/
-    public var testButton : spark.components.Button;
+    public var testButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testLabel : mx.controls.Label;
+    public var testLabel: mx.controls.Label;
 
 
 

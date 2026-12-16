@@ -55,13 +55,13 @@ public class FTETextTests
 	/**
  * @private
  **/
-    public var testFTELabel : mx.controls.Label;
+    public var testFTELabel: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testFTENumericStepper : mx.controls.NumericStepper;
+    public var testFTENumericStepper: mx.controls.NumericStepper;
 
 
 

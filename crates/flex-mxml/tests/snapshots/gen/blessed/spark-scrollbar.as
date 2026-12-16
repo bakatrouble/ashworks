@@ -58,19 +58,19 @@ public class ScrollBarTests
 	/**
  * @private
  **/
-    public var enabler : spark.components.CheckBox;
+    public var enabler: spark.components.CheckBox;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testHScrollBar : spark.components.HScrollBar;
+    public var testHScrollBar: spark.components.HScrollBar;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testVScrollBar : spark.components.VScrollBar;
+    public var testVScrollBar: spark.components.VScrollBar;
 
 
 
@@ -186,13 +186,13 @@ public class ScrollBarTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ScrollBarTests_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _ScrollBarTests_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	return temp;
 }
 
-private function _ScrollBarTests_CheckBox1_i() : spark.components.CheckBox
+private function _ScrollBarTests_CheckBox1_i(): spark.components.CheckBox
 {
 	var temp : spark.components.CheckBox = new spark.components.CheckBox();
 	temp.selected = true;
@@ -204,7 +204,7 @@ private function _ScrollBarTests_CheckBox1_i() : spark.components.CheckBox
 	return temp;
 }
 
-private function _ScrollBarTests_VScrollBar1_i() : spark.components.VScrollBar
+private function _ScrollBarTests_VScrollBar1_i(): spark.components.VScrollBar
 {
 	var temp : spark.components.VScrollBar = new spark.components.VScrollBar();
 	temp.minimum = 0;
@@ -216,7 +216,7 @@ private function _ScrollBarTests_VScrollBar1_i() : spark.components.VScrollBar
 	return temp;
 }
 
-private function _ScrollBarTests_HScrollBar1_i() : spark.components.HScrollBar
+private function _ScrollBarTests_HScrollBar1_i(): spark.components.HScrollBar
 {
 	var temp : spark.components.HScrollBar = new spark.components.HScrollBar();
 	temp.minimum = 0;

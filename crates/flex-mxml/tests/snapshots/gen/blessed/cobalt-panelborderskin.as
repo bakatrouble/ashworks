@@ -63,79 +63,79 @@ public class PanelBorderSkin
 	/**
  * @private
  **/
-    public var background : spark.primitives.Rect;
+    public var background: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var backgroundFill : mx.graphics.SolidColor;
+    public var backgroundFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var borderStroke : mx.graphics.SolidColorStroke;
+    public var borderStroke: mx.graphics.SolidColorStroke;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cbbg : spark.primitives.Rect;
+    public var cbbg: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var cbdiv : spark.primitives.Rect;
+    public var cbdiv: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contentMask : spark.components.Group;
+    public var contentMask: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contentMaskRect : spark.primitives.Rect;
+    public var contentMaskRect: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var contents : spark.components.Group;
+    public var contents: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dropShadow : spark.primitives.RectangularDropShadow;
+    public var dropShadow: spark.primitives.RectangularDropShadow;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var tbbg : spark.primitives.Rect;
+    public var tbbg: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var tbdiv : spark.primitives.Rect;
+    public var tbdiv: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var tbhi : spark.primitives.Rect;
+    public var tbhi: spark.primitives.Rect;
 
 
 
@@ -428,7 +428,7 @@ public class PanelBorderSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _PanelBorderSkin_RectangularDropShadow1_i() : spark.primitives.RectangularDropShadow
+private function _PanelBorderSkin_RectangularDropShadow1_i(): spark.primitives.RectangularDropShadow
 {
 	var temp : spark.primitives.RectangularDropShadow = new spark.primitives.RectangularDropShadow();
 	temp.blurX = 20;
@@ -451,7 +451,7 @@ private function _PanelBorderSkin_RectangularDropShadow1_i() : spark.primitives.
 	return temp;
 }
 
-private function _PanelBorderSkin_Group1_i() : spark.components.Group
+private function _PanelBorderSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 1;
@@ -466,7 +466,7 @@ private function _PanelBorderSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect1_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -482,14 +482,14 @@ private function _PanelBorderSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _PanelBorderSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.alpha = 0;
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect2_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -505,7 +505,7 @@ private function _PanelBorderSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStroke
+private function _PanelBorderSkin_SolidColorStroke1_i(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.weight = 1;
@@ -515,7 +515,7 @@ private function _PanelBorderSkin_SolidColorStroke1_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _PanelBorderSkin_Group2_i() : spark.components.Group
+private function _PanelBorderSkin_Group2_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 1;
@@ -530,7 +530,7 @@ private function _PanelBorderSkin_Group2_i() : spark.components.Group
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect3_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect3_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -544,7 +544,7 @@ private function _PanelBorderSkin_Rect3_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_SolidColor2_i() : mx.graphics.SolidColor
+private function _PanelBorderSkin_SolidColor2_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.initialized(this, "backgroundFill")
@@ -553,7 +553,7 @@ private function _PanelBorderSkin_SolidColor2_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect4_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -567,7 +567,7 @@ private function _PanelBorderSkin_Rect4_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _PanelBorderSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -575,21 +575,21 @@ private function _PanelBorderSkin_LinearGradient1_c() : mx.graphics.LinearGradie
 	return temp;
 }
 
-private function _PanelBorderSkin_GradientEntry1_c() : mx.graphics.GradientEntry
+private function _PanelBorderSkin_GradientEntry1_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 14869218;
 	return temp;
 }
 
-private function _PanelBorderSkin_GradientEntry2_c() : mx.graphics.GradientEntry
+private function _PanelBorderSkin_GradientEntry2_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 14277081;
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect5_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect5_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -603,7 +603,7 @@ private function _PanelBorderSkin_Rect5_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_LinearGradientStroke1_c() : mx.graphics.LinearGradientStroke
+private function _PanelBorderSkin_LinearGradientStroke1_c(): mx.graphics.LinearGradientStroke
 {
 	var temp : mx.graphics.LinearGradientStroke = new mx.graphics.LinearGradientStroke();
 	temp.rotation = 90;
@@ -612,21 +612,21 @@ private function _PanelBorderSkin_LinearGradientStroke1_c() : mx.graphics.Linear
 	return temp;
 }
 
-private function _PanelBorderSkin_GradientEntry3_c() : mx.graphics.GradientEntry
+private function _PanelBorderSkin_GradientEntry3_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 15395562;
 	return temp;
 }
 
-private function _PanelBorderSkin_GradientEntry4_c() : mx.graphics.GradientEntry
+private function _PanelBorderSkin_GradientEntry4_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 14277081;
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect6_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect6_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -640,14 +640,14 @@ private function _PanelBorderSkin_Rect6_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _PanelBorderSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 12632256;
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect7_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect7_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -661,14 +661,14 @@ private function _PanelBorderSkin_Rect7_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_SolidColor4_c() : mx.graphics.SolidColor
+private function _PanelBorderSkin_SolidColor4_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 15263976;
 	return temp;
 }
 
-private function _PanelBorderSkin_Rect8_i() : spark.primitives.Rect
+private function _PanelBorderSkin_Rect8_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -682,7 +682,7 @@ private function _PanelBorderSkin_Rect8_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _PanelBorderSkin_SolidColor5_c() : mx.graphics.SolidColor
+private function _PanelBorderSkin_SolidColor5_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 13487565;

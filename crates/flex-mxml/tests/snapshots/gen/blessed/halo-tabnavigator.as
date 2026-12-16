@@ -57,25 +57,25 @@ public class TabNavigatorTests
 	/**
  * @private
  **/
-    public var pageLabel1 : mx.controls.Label;
+    public var pageLabel1: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var pageLabel2 : mx.controls.Label;
+    public var pageLabel2: mx.controls.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var pageLabel3 : spark.components.Label;
+    public var pageLabel3: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var testTabNavigator : mx.containers.TabNavigator;
+    public var testTabNavigator: mx.containers.TabNavigator;
 
 
 
@@ -240,13 +240,13 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TabNavigatorTests_Array1_c() : Array
+private function _TabNavigatorTests_Array1_c(): Array
 {
 	var temp : Array = [_TabNavigatorTests_Label3_i()];
 	return temp;
 }
 
-private function _TabNavigatorTests_Label3_i() : spark.components.Label
+private function _TabNavigatorTests_Label3_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.text = "This is Page Three";

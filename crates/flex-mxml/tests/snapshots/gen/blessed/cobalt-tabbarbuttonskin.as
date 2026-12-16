@@ -72,137 +72,137 @@ public class TabBarButtonSkin
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry10 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry10: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry5 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry5: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry6 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry6: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry7 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry7: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry8 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry8: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_GradientEntry9 : mx.graphics.GradientEntry;
+    public var _TabBarButtonSkin_GradientEntry9: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_Group1 : spark.components.Group;
+    public var _TabBarButtonSkin_Group1: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bottomLeft : spark.primitives.Rect;
+    public var bottomLeft: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bottomRight : spark.primitives.Rect;
+    public var bottomRight: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var fill : spark.primitives.Rect;
+    public var fill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerBorder : spark.primitives.Rect;
+    public var innerBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var insetBorder : spark.primitives.Rect;
+    public var insetBorder: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var leftEdge : spark.primitives.Rect;
+    public var leftEdge: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var rightEdge : spark.primitives.Rect;
+    public var rightEdge: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var topEdge : spark.primitives.Rect;
+    public var topEdge: spark.primitives.Rect;
 
 
 
@@ -304,7 +304,7 @@ public class TabBarButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TabBarButtonSkin_Group1_i() : spark.components.Group
+private function _TabBarButtonSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = -1;
@@ -319,7 +319,7 @@ private function _TabBarButtonSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -335,7 +335,7 @@ private function _TabBarButtonSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _TabBarButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -343,7 +343,7 @@ private function _TabBarButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -354,7 +354,7 @@ private function _TabBarButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -365,7 +365,7 @@ private function _TabBarButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -381,7 +381,7 @@ private function _TabBarButtonSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _TabBarButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -389,7 +389,7 @@ private function _TabBarButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 5603253;
@@ -400,7 +400,7 @@ private function _TabBarButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350602;
@@ -411,7 +411,7 @@ private function _TabBarButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect3_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect3_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -427,7 +427,7 @@ private function _TabBarButtonSkin_Rect3_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_LinearGradient3_c() : mx.graphics.LinearGradient
+private function _TabBarButtonSkin_LinearGradient3_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -435,7 +435,7 @@ private function _TabBarButtonSkin_LinearGradient3_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry5_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry5_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4350089;
@@ -446,7 +446,7 @@ private function _TabBarButtonSkin_GradientEntry5_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3163747;
@@ -457,7 +457,7 @@ private function _TabBarButtonSkin_GradientEntry6_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect4_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect4_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -473,7 +473,7 @@ private function _TabBarButtonSkin_Rect4_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_LinearGradient4_c() : mx.graphics.LinearGradient
+private function _TabBarButtonSkin_LinearGradient4_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -481,7 +481,7 @@ private function _TabBarButtonSkin_LinearGradient4_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry7_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry7_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4482704;
@@ -492,7 +492,7 @@ private function _TabBarButtonSkin_GradientEntry7_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry8_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry8_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4811930;
@@ -504,7 +504,7 @@ private function _TabBarButtonSkin_GradientEntry8_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry9_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry9_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 4020864;
@@ -516,7 +516,7 @@ private function _TabBarButtonSkin_GradientEntry9_i() : mx.graphics.GradientEntr
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry10_i() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry10_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 3691125;
@@ -528,7 +528,7 @@ private function _TabBarButtonSkin_GradientEntry10_i() : mx.graphics.GradientEnt
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect5_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect5_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -542,7 +542,7 @@ private function _TabBarButtonSkin_Rect5_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_LinearGradient5_c() : mx.graphics.LinearGradient
+private function _TabBarButtonSkin_LinearGradient5_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -550,21 +550,21 @@ private function _TabBarButtonSkin_LinearGradient5_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry11_c() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry11_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 12763842;
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry12_c() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry12_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 16777215;
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect6_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect6_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 4;
@@ -578,7 +578,7 @@ private function _TabBarButtonSkin_Rect6_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_LinearGradient6_c() : mx.graphics.LinearGradient
+private function _TabBarButtonSkin_LinearGradient6_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -586,21 +586,21 @@ private function _TabBarButtonSkin_LinearGradient6_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry13_c() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry13_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 12763842;
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry14_c() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry14_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 16777215;
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect7_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect7_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 3;
@@ -614,7 +614,7 @@ private function _TabBarButtonSkin_Rect7_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_LinearGradient7_c() : mx.graphics.LinearGradient
+private function _TabBarButtonSkin_LinearGradient7_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -622,21 +622,21 @@ private function _TabBarButtonSkin_LinearGradient7_c() : mx.graphics.LinearGradi
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry15_c() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry15_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 12763842;
 	return temp;
 }
 
-private function _TabBarButtonSkin_GradientEntry16_c() : mx.graphics.GradientEntry
+private function _TabBarButtonSkin_GradientEntry16_c(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 12763842;
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect8_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect8_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -650,14 +650,14 @@ private function _TabBarButtonSkin_Rect8_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _TabBarButtonSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 11250603;
 	return temp;
 }
 
-private function _TabBarButtonSkin_Rect9_i() : spark.primitives.Rect
+private function _TabBarButtonSkin_Rect9_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.right = 0;
@@ -671,14 +671,14 @@ private function _TabBarButtonSkin_Rect9_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _TabBarButtonSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _TabBarButtonSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 11250603;
 	return temp;
 }
 
-private function _TabBarButtonSkin_Label1_i() : spark.components.Label
+private function _TabBarButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.maxDisplayedLines = 1;

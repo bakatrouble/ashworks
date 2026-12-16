@@ -54,7 +54,7 @@ public class ColorPickerTests
 	/**
  * @private
  **/
-    public var testColorPicker : mx.controls.ColorPicker;
+    public var testColorPicker: mx.controls.ColorPicker;
 
 
 

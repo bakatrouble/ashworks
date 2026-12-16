@@ -145,7 +145,7 @@ public class HSliderTrackSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _HSliderTrackSkin_Rect1_c() : spark.primitives.Rect
+private function _HSliderTrackSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -156,14 +156,14 @@ private function _HSliderTrackSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _HSliderTrackSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _HSliderTrackSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 5791587;
 	return temp;
 }
 
-private function _HSliderTrackSkin_Rect2_c() : spark.primitives.Rect
+private function _HSliderTrackSkin_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -174,14 +174,14 @@ private function _HSliderTrackSkin_Rect2_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _HSliderTrackSkin_SolidColor2_c() : mx.graphics.SolidColor
+private function _HSliderTrackSkin_SolidColor2_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 10066329;
 	return temp;
 }
 
-private function _HSliderTrackSkin_Rect3_c() : spark.primitives.Rect
+private function _HSliderTrackSkin_Rect3_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -192,14 +192,14 @@ private function _HSliderTrackSkin_Rect3_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _HSliderTrackSkin_SolidColor3_c() : mx.graphics.SolidColor
+private function _HSliderTrackSkin_SolidColor3_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
 	return temp;
 }
 
-private function _HSliderTrackSkin_Rect4_c() : spark.primitives.Rect
+private function _HSliderTrackSkin_Rect4_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -210,14 +210,14 @@ private function _HSliderTrackSkin_Rect4_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _HSliderTrackSkin_SolidColor4_c() : mx.graphics.SolidColor
+private function _HSliderTrackSkin_SolidColor4_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 10066329;
 	return temp;
 }
 
-private function _HSliderTrackSkin_Rect5_c() : spark.primitives.Rect
+private function _HSliderTrackSkin_Rect5_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -228,7 +228,7 @@ private function _HSliderTrackSkin_Rect5_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _HSliderTrackSkin_SolidColor5_c() : mx.graphics.SolidColor
+private function _HSliderTrackSkin_SolidColor5_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.alpha = 0;

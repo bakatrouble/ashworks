@@ -69,269 +69,269 @@ public class AnimateConstraintsTests
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate1 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate1: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate10 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate10: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate11 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate11: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate12 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate12: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate13 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate13: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate2 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate2: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate3 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate3: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate4 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate4: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate5 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate5: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate6 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate6: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate7 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate7: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate8 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate8: spark.effects.Animate;
 
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_Animate9 : spark.effects.Animate;
+    public var _AnimateConstraintsTests_Animate9: spark.effects.Animate;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty1 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty1: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty10 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty10: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty2 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty2: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty3 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty3: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty4 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty4: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty5 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty5: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty6 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty6: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty7 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty7: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty8 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty8: mx.states.SetProperty;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _AnimateConstraintsTests_SetProperty9 : mx.states.SetProperty;
+    public var _AnimateConstraintsTests_SetProperty9: mx.states.SetProperty;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b1 : spark.components.Button;
+    public var b1: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b10 : spark.components.Button;
+    public var b10: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b11 : spark.components.Button;
+    public var b11: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b12 : spark.components.Button;
+    public var b12: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b13 : spark.components.Button;
+    public var b13: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b14 : spark.components.Button;
+    public var b14: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b15 : spark.components.Button;
+    public var b15: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b16 : spark.components.Button;
+    public var b16: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b17 : spark.components.Button;
+    public var b17: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b18 : spark.components.Button;
+    public var b18: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b2 : spark.components.Button;
+    public var b2: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b3 : spark.components.Button;
+    public var b3: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b3a : spark.components.Button;
+    public var b3a: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b3b : spark.components.Button;
+    public var b3b: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b4 : spark.components.Button;
+    public var b4: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b5 : spark.components.Button;
+    public var b5: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b6 : spark.components.Button;
+    public var b6: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b6a : spark.components.Button;
+    public var b6a: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b6b : spark.components.Button;
+    public var b6b: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b7 : spark.components.Button;
+    public var b7: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b8 : spark.components.Button;
+    public var b8: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var b9 : spark.components.Button;
+    public var b9: spark.components.Button;
 
 
 
@@ -453,7 +453,7 @@ public class AnimateConstraintsTests
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _AnimateConstraintsTests_Transition1_c() : mx.states.Transition
+private function _AnimateConstraintsTests_Transition1_c(): mx.states.Transition
 {
 	var temp : mx.states.Transition = new mx.states.Transition();
 	temp.mxmlContent = [_AnimateConstraintsTests_Parallel1_c()];
@@ -461,7 +461,7 @@ private function _AnimateConstraintsTests_Transition1_c() : mx.states.Transition
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Parallel1_c() : mx.effects.Parallel
+private function _AnimateConstraintsTests_Parallel1_c(): mx.effects.Parallel
 {
 	var temp : mx.effects.Parallel = new mx.effects.Parallel();
 	temp.duration = 250;
@@ -470,7 +470,7 @@ private function _AnimateConstraintsTests_Parallel1_c() : mx.effects.Parallel
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate1_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate1_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath1_c(), _AnimateConstraintsTests_SimpleMotionPath2_c()];
@@ -481,7 +481,7 @@ private function _AnimateConstraintsTests_Animate1_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath1_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath1_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "left";
@@ -489,7 +489,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath1_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath2_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath2_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "right";
@@ -497,7 +497,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath2_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate2_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate2_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath3_c()];
@@ -508,7 +508,7 @@ private function _AnimateConstraintsTests_Animate2_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath3_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath3_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "left";
@@ -516,7 +516,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath3_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate3_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate3_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath4_c()];
@@ -527,7 +527,7 @@ private function _AnimateConstraintsTests_Animate3_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath4_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath4_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "right";
@@ -535,7 +535,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath4_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate4_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate4_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath5_c(), _AnimateConstraintsTests_SimpleMotionPath6_c()];
@@ -546,7 +546,7 @@ private function _AnimateConstraintsTests_Animate4_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath5_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath5_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "top";
@@ -554,7 +554,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath5_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath6_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath6_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "bottom";
@@ -562,7 +562,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath6_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate5_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate5_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath7_c()];
@@ -573,7 +573,7 @@ private function _AnimateConstraintsTests_Animate5_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath7_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath7_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "top";
@@ -581,7 +581,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath7_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate6_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate6_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath8_c()];
@@ -592,7 +592,7 @@ private function _AnimateConstraintsTests_Animate6_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath8_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath8_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "bottom";
@@ -600,7 +600,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath8_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate7_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate7_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath9_c(), _AnimateConstraintsTests_SimpleMotionPath10_c()];
@@ -611,7 +611,7 @@ private function _AnimateConstraintsTests_Animate7_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath9_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath9_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "left";
@@ -619,7 +619,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath9_c() : spark.effects.
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath10_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath10_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "horizontalCenter";
@@ -627,7 +627,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath10_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate8_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate8_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath11_c()];
@@ -638,7 +638,7 @@ private function _AnimateConstraintsTests_Animate8_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath11_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath11_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "verticalCenter";
@@ -646,7 +646,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath11_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate9_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate9_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath12_c(), _AnimateConstraintsTests_SimpleMotionPath13_c()];
@@ -657,7 +657,7 @@ private function _AnimateConstraintsTests_Animate9_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath12_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath12_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "verticalCenter";
@@ -665,7 +665,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath12_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath13_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath13_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "bottom";
@@ -673,7 +673,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath13_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate10_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate10_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath14_c()];
@@ -684,7 +684,7 @@ private function _AnimateConstraintsTests_Animate10_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath14_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath14_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "percentWidth";
@@ -692,7 +692,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath14_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate11_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate11_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath15_c(), _AnimateConstraintsTests_SimpleMotionPath16_c()];
@@ -703,7 +703,7 @@ private function _AnimateConstraintsTests_Animate11_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath15_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath15_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "percentWidth";
@@ -711,7 +711,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath15_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath16_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath16_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "width";
@@ -719,7 +719,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath16_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate12_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate12_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath17_c()];
@@ -730,7 +730,7 @@ private function _AnimateConstraintsTests_Animate12_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath17_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath17_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "height";
@@ -738,7 +738,7 @@ private function _AnimateConstraintsTests_SimpleMotionPath17_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Animate13_i() : spark.effects.Animate
+private function _AnimateConstraintsTests_Animate13_i(): spark.effects.Animate
 {
 	var temp : spark.effects.Animate = new spark.effects.Animate();
 	temp.mxmlContent = [_AnimateConstraintsTests_SimpleMotionPath18_c()];
@@ -749,7 +749,7 @@ private function _AnimateConstraintsTests_Animate13_i() : spark.effects.Animate
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SimpleMotionPath18_c() : spark.effects.animation.SimpleMotionPath
+private function _AnimateConstraintsTests_SimpleMotionPath18_c(): spark.effects.animation.SimpleMotionPath
 {
 	var temp : spark.effects.animation.SimpleMotionPath = new spark.effects.animation.SimpleMotionPath();
 	temp.property = "height";
@@ -757,13 +757,13 @@ private function _AnimateConstraintsTests_SimpleMotionPath18_c() : spark.effects
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Array17_c() : Array
+private function _AnimateConstraintsTests_Array17_c(): Array
 {
 	var temp : Array = [_AnimateConstraintsTests_VGroup1_c()];
 	return temp;
 }
 
-private function _AnimateConstraintsTests_VGroup1_c() : spark.components.VGroup
+private function _AnimateConstraintsTests_VGroup1_c(): spark.components.VGroup
 {
 	var temp : spark.components.VGroup = new spark.components.VGroup();
 	temp.top = 50;
@@ -773,7 +773,7 @@ private function _AnimateConstraintsTests_VGroup1_c() : spark.components.VGroup
 	return temp;
 }
 
-private function _AnimateConstraintsTests_HGroup1_c() : spark.components.HGroup
+private function _AnimateConstraintsTests_HGroup1_c(): spark.components.HGroup
 {
 	var temp : spark.components.HGroup = new spark.components.HGroup();
 	temp.percentWidth = 100.0;
@@ -783,7 +783,7 @@ private function _AnimateConstraintsTests_HGroup1_c() : spark.components.HGroup
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Group1_c() : spark.components.Group
+private function _AnimateConstraintsTests_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.width = 300;
@@ -793,7 +793,7 @@ private function _AnimateConstraintsTests_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Rect1_c() : spark.primitives.Rect
+private function _AnimateConstraintsTests_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -804,14 +804,14 @@ private function _AnimateConstraintsTests_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SolidColorStroke1_c() : mx.graphics.SolidColorStroke
+private function _AnimateConstraintsTests_SolidColorStroke1_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button1_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.y = 100;
@@ -824,7 +824,7 @@ private function _AnimateConstraintsTests_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button2_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.y = 150;
@@ -837,7 +837,7 @@ private function _AnimateConstraintsTests_Button2_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button3_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button3_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.y = 200;
@@ -851,7 +851,7 @@ private function _AnimateConstraintsTests_Button3_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button4_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button4_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.y = 250;
@@ -864,7 +864,7 @@ private function _AnimateConstraintsTests_Button4_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button5_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button5_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.y = 300;
@@ -877,7 +877,7 @@ private function _AnimateConstraintsTests_Button5_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Group2_c() : spark.components.Group
+private function _AnimateConstraintsTests_Group2_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.width = 300;
@@ -887,7 +887,7 @@ private function _AnimateConstraintsTests_Group2_c() : spark.components.Group
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Rect2_c() : spark.primitives.Rect
+private function _AnimateConstraintsTests_Rect2_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -898,14 +898,14 @@ private function _AnimateConstraintsTests_Rect2_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SolidColorStroke2_c() : mx.graphics.SolidColorStroke
+private function _AnimateConstraintsTests_SolidColorStroke2_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button6_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button6_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.x = 0;
@@ -918,7 +918,7 @@ private function _AnimateConstraintsTests_Button6_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button7_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button7_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.x = 100;
@@ -931,7 +931,7 @@ private function _AnimateConstraintsTests_Button7_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button8_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button8_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.x = 200;
@@ -945,7 +945,7 @@ private function _AnimateConstraintsTests_Button8_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button9_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button9_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.x = 200;
@@ -958,7 +958,7 @@ private function _AnimateConstraintsTests_Button9_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button10_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button10_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.x = 200;
@@ -971,7 +971,7 @@ private function _AnimateConstraintsTests_Button10_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Group3_c() : spark.components.Group
+private function _AnimateConstraintsTests_Group3_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.width = 300;
@@ -981,7 +981,7 @@ private function _AnimateConstraintsTests_Group3_c() : spark.components.Group
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Rect3_c() : spark.primitives.Rect
+private function _AnimateConstraintsTests_Rect3_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -992,14 +992,14 @@ private function _AnimateConstraintsTests_Rect3_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SolidColorStroke3_c() : mx.graphics.SolidColorStroke
+private function _AnimateConstraintsTests_SolidColorStroke3_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button11_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button11_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 50;
@@ -1012,7 +1012,7 @@ private function _AnimateConstraintsTests_Button11_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button12_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button12_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 80;
@@ -1025,7 +1025,7 @@ private function _AnimateConstraintsTests_Button12_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button13_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button13_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 110;
@@ -1038,7 +1038,7 @@ private function _AnimateConstraintsTests_Button13_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button14_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button14_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 0;
@@ -1051,7 +1051,7 @@ private function _AnimateConstraintsTests_Button14_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button15_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button15_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 100;
@@ -1064,7 +1064,7 @@ private function _AnimateConstraintsTests_Button15_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button16_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button16_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 200;
@@ -1077,7 +1077,7 @@ private function _AnimateConstraintsTests_Button16_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_HGroup2_c() : spark.components.HGroup
+private function _AnimateConstraintsTests_HGroup2_c(): spark.components.HGroup
 {
 	var temp : spark.components.HGroup = new spark.components.HGroup();
 	temp.percentWidth = 100.0;
@@ -1087,7 +1087,7 @@ private function _AnimateConstraintsTests_HGroup2_c() : spark.components.HGroup
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Group4_c() : spark.components.Group
+private function _AnimateConstraintsTests_Group4_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.width = 300;
@@ -1097,7 +1097,7 @@ private function _AnimateConstraintsTests_Group4_c() : spark.components.Group
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Rect4_c() : spark.primitives.Rect
+private function _AnimateConstraintsTests_Rect4_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -1108,14 +1108,14 @@ private function _AnimateConstraintsTests_Rect4_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SolidColorStroke4_c() : mx.graphics.SolidColorStroke
+private function _AnimateConstraintsTests_SolidColorStroke4_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button17_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button17_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 50;
@@ -1128,7 +1128,7 @@ private function _AnimateConstraintsTests_Button17_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button18_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button18_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 80;
@@ -1142,7 +1142,7 @@ private function _AnimateConstraintsTests_Button18_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button19_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button19_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.top = 110;
@@ -1155,7 +1155,7 @@ private function _AnimateConstraintsTests_Button19_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Group5_c() : spark.components.Group
+private function _AnimateConstraintsTests_Group5_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.width = 300;
@@ -1165,7 +1165,7 @@ private function _AnimateConstraintsTests_Group5_c() : spark.components.Group
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Rect5_c() : spark.primitives.Rect
+private function _AnimateConstraintsTests_Rect5_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -1176,14 +1176,14 @@ private function _AnimateConstraintsTests_Rect5_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _AnimateConstraintsTests_SolidColorStroke5_c() : mx.graphics.SolidColorStroke
+private function _AnimateConstraintsTests_SolidColorStroke5_c(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button20_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button20_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.percentHeight = 10.0;
@@ -1195,7 +1195,7 @@ private function _AnimateConstraintsTests_Button20_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button21_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button21_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 80;
@@ -1209,7 +1209,7 @@ private function _AnimateConstraintsTests_Button21_i() : spark.components.Button
 	return temp;
 }
 
-private function _AnimateConstraintsTests_Button22_i() : spark.components.Button
+private function _AnimateConstraintsTests_Button22_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 160;

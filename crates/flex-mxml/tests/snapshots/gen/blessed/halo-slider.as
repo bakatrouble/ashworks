@@ -55,7 +55,7 @@ public class SliderTests
 	/**
  * @private
  **/
-    public var testSlider : mx.controls.HSlider;
+    public var testSlider: mx.controls.HSlider;
 
 
 

@@ -154,7 +154,7 @@ fn declarations_inline_component_mints_unit_with_outer_document() {
     assert!(
         generated
             .code
-            .contains("public var comp : mx.core.ClassFactory;"),
+            .contains("public var comp: mx.core.ClassFactory;"),
         "declaration member must be the ClassFactory:\n{}",
         generated.code
     );
@@ -170,7 +170,7 @@ fn declarations_inline_component_mints_unit_with_outer_document() {
         .find(|unit| unit.name == "MyComp")
         .expect("MyComp companion unit minted");
     assert!(
-        unit.code.contains("public var outerDocument : OuterDoc;"),
+        unit.code.contains("public var outerDocument: OuterDoc;"),
         "outerDocument member declared by codegen:\n{}",
         unit.code
     );
