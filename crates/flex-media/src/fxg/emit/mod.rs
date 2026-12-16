@@ -3,6 +3,7 @@
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
 
+mod image;
 mod leaf;
 mod node;
 pub(crate) mod state;
@@ -52,11 +53,20 @@ pub enum FxgTarget {
     Group(usize),
 }
 
+/// Scale-grid rectangle in pixels `(left, top, right, bottom)` (Java
+/// `ScalingGrid` from `scaleGrid{Left,Top,Right,Bottom}` attributes,
+/// `GraphicNode.java:311-328`); the linker emits it as a
+/// `DefineScalingGrid` splitter for the owning sprite.
+pub type FxgScalingGrid = (f32, f32, f32, f32);
+
 /// A `Group` lowered to its own frameless `DefineSprite` (reference layout:
 /// children placed inside, the group placed in its parent).
 #[derive(Debug, Clone, Default)]
 pub struct FxgGroup {
     pub placements: Vec<FxgPlacement>,
+    /// The group's own scale grid, when it defines one
+    /// (`FXG2SWFTranscoder.group`, `:447-452`).
+    pub scaling_grid: Option<FxgScalingGrid>,
 }
 
 /// Definition order of a sprite's shapes and groups: the transcoder defines
@@ -90,6 +100,11 @@ pub struct FxgSwfSprite {
     /// Placements on the sprite's own stage (the root sprite's display list).
     pub placements: Vec<FxgPlacement>,
     pub gates: Vec<FxgGate>,
+    /// The graphic's own scale grid (`Graphic` root attributes,
+    /// `FXG2SWFTranscoder.transcode`, `:171-176`); root children do
+    /// not inherit it as a 9-slice context (only `Group` ancestors
+    /// contribute one, `GroupNode.addChild`/`createGraphicContext`).
+    pub scaling_grid: Option<FxgScalingGrid>,
 }
 
 /// Full transcode: main graphic sprite plus one sprite per `Definition`.
@@ -163,10 +178,16 @@ pub fn fxg_to_swf_with_images(
         if child.name == "Library" || child.name == "Private" || child.name == "metadata" {
             continue;
         }
-        emit_node(child, &identity, 1.0, &defs, &mut cx, &mut stage, 0)?;
+        // Root children inherit no scale-grid context: only `Group`
+        // ancestors contribute one to a 9-sliced bitmap.
+        emit_node(
+            child, &identity, 1.0, &defs, &mut cx, &mut stage, 0, None, false,
+        )?;
     }
+    let mut main = cx.finish(std::mem::take(&mut stage.placements));
+    main.scaling_grid = scaling_grid_of(&root);
     let mut out = FxgSwf {
-        main: cx.finish(std::mem::take(&mut stage.placements)),
+        main,
         definitions: Vec::new(),
         text_wrappers: Vec::new(),
     };
@@ -180,7 +201,21 @@ pub fn fxg_to_swf_with_images(
         let mut dstage = Stage::default();
         if let Some(children) = defs.get(&name) {
             for child in children {
-                emit_node(child, &identity, 1.0, &defs, &mut dcx, &mut dstage, 0)?;
+                // Definition content is a Java `GroupDefinitionNode`:
+                // no scale-grid context reaches its children
+                // (`GroupDefinitionNode.addChild` never sets a parent
+                // graphic context).
+                emit_node(
+                    child,
+                    &identity,
+                    1.0,
+                    &defs,
+                    &mut dcx,
+                    &mut dstage,
+                    0,
+                    None,
+                    true,
+                )?;
             }
         }
         shape_id = dcx.shape_id;
@@ -188,4 +223,34 @@ pub fn fxg_to_swf_with_images(
             .push((name, dcx.finish(std::mem::take(&mut dstage.placements))));
     }
     Ok(out)
+}
+
+/// The node's own scale grid (`scaleGrid{Left,Top,Right,Bottom}`
+/// attributes, unset components defaulting to 0) when it defines
+/// one — any one attribute present defines the grid (Java
+/// `definesScaleGrid`, `GraphicNode.java:311-328`).
+pub(super) fn scaling_grid_of(node: &FxgNode) -> Option<FxgScalingGrid> {
+    let get = |attr: &str| {
+        node.attr(attr)
+            .and_then(|v| v.parse::<f32>().ok())
+            .unwrap_or(0.0)
+    };
+    if [
+        "scaleGridLeft",
+        "scaleGridTop",
+        "scaleGridRight",
+        "scaleGridBottom",
+    ]
+    .iter()
+    .any(|attr| node.attr(attr).is_some())
+    {
+        Some((
+            get("scaleGridLeft"),
+            get("scaleGridTop"),
+            get("scaleGridRight"),
+            get("scaleGridBottom"),
+        ))
+    } else {
+        None
+    }
 }

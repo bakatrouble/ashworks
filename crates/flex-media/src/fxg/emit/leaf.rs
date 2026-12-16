@@ -27,7 +27,7 @@ pub(super) fn push_shape(cx: &mut FxgCx, shape: swf::Shape) -> usize {
 }
 
 /// One display-list placement for the clip structure's sprites.
-fn placed(
+pub(super) fn placed(
     depth: u16,
     target: FxgTarget,
     matrix: swf::Matrix,
@@ -111,6 +111,7 @@ pub(super) fn emit_bitmap_clip_leaf(
             None,
             None,
         )],
+        scaling_grid: None,
     });
     cx.order.push(FxgPiece::Group(clip_group_index));
 
@@ -165,7 +166,10 @@ pub(super) fn emit_bitmap_clip_leaf(
     // `BitmapFill` image sprite (`:917,995-997`), placed by the caller
     // stage under a fresh context (identity, no blend).
     let image_group_index = cx.groups.len();
-    cx.groups.push(FxgGroup { placements });
+    cx.groups.push(FxgGroup {
+        placements,
+        scaling_grid: None,
+    });
     cx.order.push(FxgPiece::Group(image_group_index));
     stage.push_placed(
         FxgTarget::Group(image_group_index),
@@ -205,11 +209,21 @@ fn push_stroke_shape(
 /// imageTag.height)` solid-filled (`FXG2SWFTranscoder.java:923-924`;
 /// the default `SolidColorFillNode` is opaque black).
 fn push_clip_shape(slot: &BitmapSlot, cx: &mut FxgCx) -> Result<usize, String> {
+    push_solid_rect(f64::from(slot.width), f64::from(slot.height), cx)
+}
+
+/// Solid black rect shape of the given pixel size (`ShapeHelper`
+/// rectangle + default `SolidColorFillNode`).
+pub(super) fn push_solid_rect(
+    width_px: f64,
+    height_px: f64,
+    cx: &mut FxgCx,
+) -> Result<usize, String> {
     let clip_node = FxgNode {
         name: "Rect".to_string(),
         attrs: vec![
-            ("width".to_string(), slot.width.to_string()),
-            ("height".to_string(), slot.height.to_string()),
+            ("width".to_string(), width_px.to_string()),
+            ("height".to_string(), height_px.to_string()),
         ],
         children: Vec::new(),
     };
@@ -280,7 +294,7 @@ pub(super) fn build_shape(
     clippy::too_many_arguments,
     reason = "leaf construction inputs mirror build_shape's context"
 )]
-fn build_shape_paint(
+pub(super) fn build_shape_paint(
     geometry_node: &FxgNode,
     node: &FxgNode,
     segs: &[Seg],
