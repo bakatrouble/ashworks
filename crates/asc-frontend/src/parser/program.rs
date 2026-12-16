@@ -288,12 +288,7 @@ impl Parser {
             TokenKind::KwImport => Ok(Stmt::Import(self.parse_import()?)),
             TokenKind::KwInclude => {
                 self.bump();
-                let path = match self.bump().kind {
-                    TokenKind::Str(s) => s,
-                    other => {
-                        return Err(self.err(format!("expected string, found {other}")));
-                    }
-                };
+                let path = self.include_path()?;
                 self.expect_terminator()?;
                 Ok(Stmt::Include(path))
             }
@@ -347,11 +342,17 @@ impl Parser {
     /// takes a non-assignment one).
     pub(crate) fn parse_default_xml_namespace(&mut self) -> PResult<Stmt> {
         self.expect(&TokenKind::KwDefault)?;
-        match self.bump().kind {
-            TokenKind::Ident(s) if s == "xml" => {}
-            other => {
-                return Err(self.err(format!("expected `xml`, found {other}")));
+        // Java (`Parser.java:4229-4238`): `match(IDENTIFIER)` inside
+        // the branch test; the xml error fires only when the word is
+        // not `xml` AND the next token is `namespace`. The namespace
+        // and assign matches (and the value) cascade from there.
+        let word = self.expect_ident()?;
+        if word != "xml" && matches!(self.peek_kind(), TokenKind::KwNamespace) {
+            let error = self.err("Syntax error: expecting xml before namespace.");
+            if !self.recover {
+                return Err(error);
             }
+            self.errors.push(error);
         }
         self.expect(&TokenKind::KwNamespace)?;
         self.expect(&TokenKind::Assign)?;

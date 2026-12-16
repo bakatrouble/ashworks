@@ -338,10 +338,11 @@ impl Parser {
                 }
                 cases.push(Case { value: None, body });
             } else {
-                return Err(self.err(format!(
-                    "expected `case` or `default`, found {}",
-                    self.peek_kind()
-                )));
+                self.bad_case_head()?;
+                cases.push(Case {
+                    value: None,
+                    body: Vec::new(),
+                });
             }
         }
         self.expect(&TokenKind::RBrace)?;

@@ -19,6 +19,7 @@ mod parser_fixtures;
 mod parser_members;
 mod parser_metadata;
 mod parser_recovery;
+mod parser_recovery_sites;
 mod parser_typing;
 mod probe_as3type;
 mod probe_input_buffer;
