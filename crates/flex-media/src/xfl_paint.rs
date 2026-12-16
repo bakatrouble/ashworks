@@ -144,9 +144,8 @@ fn blend_alpha(aa: Option<f64>, ab: Option<f64>, p: f64) -> Option<f64> {
 }
 
 /// Blended gradient matrix (Phoenix `blendTransforms` Auto:
-/// decomposed scale/skew/translation blend; here the
-/// slice-13 single-theta decompose — skewed/reflected
-/// gradient matrices gate). None = identity (lowering).
+/// decomposed scale/skew/translation blend via the shared
+/// tween decomposition). None = identity (lowering).
 /// Outer None gates a non-decomposable matrix.
 #[allow(
     clippy::option_option,

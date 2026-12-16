@@ -5,9 +5,10 @@
 //! FFDec `MorphShapeTween` requires equal curve counts/kinds).
 //! Both share eased progress `p = t - (acceleration/100)*t*(1-t)`
 //! (FFDec `ClassicTweenDetector`: XFL acceleration negates SWF
-//! ease). Modern `motion object` spans, mismatched structures,
-//! malformed hints, reflection/skew symbol keys and singular
-//! changes across a span gate loudly.
+//! ease). Orthogonal det>0 keys take the single-theta fast
+//! path; other invertible keys blend Phoenix two-skew parts.
+//! Modern `motion object` spans, mismatched structures,
+//! malformed hints and singular/zero-scale keys gate loudly.
 #![allow(
     clippy::cast_precision_loss,
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
@@ -24,9 +25,8 @@ struct Decomp {
     theta: f64,
 }
 
-/// Decompose a matrix for interpolation; `None` gates collapsed
-/// or reflected axes (det <= 0) and skewed (non-orthogonal)
-/// axes beyond the detector's relative tolerance.
+/// Single-theta decompose (fast path); `None` gates collapsed,
+/// reflected or skewed axes beyond relative tolerance.
 fn decompose(m: &Matrix2d) -> Option<Decomp> {
     let det = m.a * m.d - m.b * m.c;
     if !det.is_finite() || det <= 0.0 {
@@ -64,27 +64,105 @@ pub(crate) fn lerp(start: f64, end: f64, p: f64) -> f64 {
     start + (end - start) * p
 }
 
-/// Whether a matrix takes part in decomposed blending
-/// (gradient matrices reuse the classic-tween decompose).
-pub(crate) fn matrix_blendable(m: &Matrix2d) -> bool {
-    decompose(m).is_some()
+/// Whether a matrix takes part in decomposed blending.
+/// Phoenix two-skew parts (`transform_blend.cpp` takeApart;
+/// reflection folds its sign into sy).
+struct Parts {
+    tx: f64,
+    ty: f64,
+    sx: f64,
+    sy: f64,
+    skew_x: f64,
+    skew_y: f64,
 }
 
-/// Interpolated matrix at progress `p` (both keys validated).
+/// Decompose any non-degenerate matrix; zero scale gates.
+fn parts_of(m: &Matrix2d) -> Option<Parts> {
+    if !(m.a.is_finite()
+        && m.b.is_finite()
+        && m.c.is_finite()
+        && m.d.is_finite()
+        && m.tx.is_finite()
+        && m.ty.is_finite())
+    {
+        return None;
+    }
+    let sx = m.a.hypot(m.b);
+    let sy_raw = m.c.hypot(m.d);
+    if sx == 0.0 || sy_raw == 0.0 || !sx.is_finite() || !sy_raw.is_finite() {
+        return None;
+    }
+    let det = m.a * m.d - m.b * m.c;
+    let (sy, skew_x) = if det < 0.0 {
+        (-sy_raw, m.c.atan2(-m.d))
+    } else {
+        (sy_raw, (-m.c).atan2(m.d))
+    };
+    Some(Parts {
+        tx: m.tx,
+        ty: m.ty,
+        sx,
+        sy,
+        skew_x,
+        skew_y: m.b.atan2(m.a),
+    })
+}
+
+/// Recompose parts (Phoenix `putTogether`).
+fn recompose(p: &Parts) -> Matrix2d {
+    Matrix2d {
+        a: p.sx * p.skew_y.cos(),
+        b: p.sx * p.skew_y.sin(),
+        c: -p.sy * p.skew_x.sin(),
+        d: p.sy * p.skew_x.cos(),
+        tx: p.tx,
+        ty: p.ty,
+    }
+}
+
+/// Phoenix `blendAngle` Auto (fmod delta; exact pi stays +pi).
+fn blend_angle_auto(from: f64, to: f64, p: f64) -> f64 {
+    const TAU: f64 = std::f64::consts::TAU;
+    let mut delta = (to - from) % TAU;
+    if delta > std::f64::consts::PI {
+        delta -= TAU;
+    } else if delta < -std::f64::consts::PI {
+        delta += TAU;
+    }
+    from + delta * p
+}
+
+/// Whether a matrix takes part in decomposed blending.
+pub(crate) fn matrix_blendable(m: &Matrix2d) -> bool {
+    decompose(m).is_some() || parts_of(m).is_some()
+}
+
+/// Interpolated matrix at progress `p`: single-theta fast
+/// path when both keys decompose that way, else Phoenix parts.
 pub(crate) fn interpolate_matrix(start: &Matrix2d, end: &Matrix2d, p: f64) -> Option<Matrix2d> {
-    let s = decompose(start)?;
-    let e = decompose(end)?;
-    let sx = lerp(s.sx, e.sx, p);
-    let sy = lerp(s.sy, e.sy, p);
-    let theta = s.theta + angle_delta(s.theta, e.theta) * p;
-    Some(Matrix2d {
-        a: sx * theta.cos(),
-        b: sx * theta.sin(),
-        c: -sy * theta.sin(),
-        d: sy * theta.cos(),
+    if let (Some(s), Some(e)) = (decompose(start), decompose(end)) {
+        let sx = lerp(s.sx, e.sx, p);
+        let sy = lerp(s.sy, e.sy, p);
+        let theta = s.theta + angle_delta(s.theta, e.theta) * p;
+        return Some(Matrix2d {
+            a: sx * theta.cos(),
+            b: sx * theta.sin(),
+            c: -sy * theta.sin(),
+            d: sy * theta.cos(),
+            tx: lerp(s.tx, e.tx, p),
+            ty: lerp(s.ty, e.ty, p),
+        });
+    }
+    let s = parts_of(start)?;
+    let e = parts_of(end)?;
+    Some(recompose(&Parts {
+        sx: lerp(s.sx, e.sx, p),
+        sy: lerp(s.sy, e.sy, p),
+        skew_x: blend_angle_auto(s.skew_x, e.skew_x, p),
+        skew_y: blend_angle_auto(s.skew_y, e.skew_y, p),
         tx: lerp(s.tx, e.tx, p),
         ty: lerp(s.ty, e.ty, p),
-    })
+    }))
 }
 
 fn channel(start: Option<f64>, end: Option<f64>, default: f64, p: f64) -> f64 {
@@ -244,12 +322,27 @@ fn validate_pair(
     {
         return None;
     }
-    let s = decompose(&start.matrix.unwrap_or_default())?;
-    let e = decompose(&end.matrix.unwrap_or_default())?;
+    let start_m = start.matrix.unwrap_or_default();
+    let end_m = end.matrix.unwrap_or_default();
+    if let (Some(s), Some(e)) = (decompose(&start_m), decompose(&end_m)) {
+        if scale_attr == Some("false") && (!same(s.sx, e.sx) || !same(s.sy, e.sy)) {
+            return None;
+        }
+        if rotate_attr.is_some_and(|r| r != "auto") && !same(angle_delta(s.theta, e.theta), 0.0) {
+            return None;
+        }
+        return Some(());
+    }
+    // Reflected/skewed keys: same gates over Phoenix parts.
+    let s = parts_of(&start_m)?;
+    let e = parts_of(&end_m)?;
     if scale_attr == Some("false") && (!same(s.sx, e.sx) || !same(s.sy, e.sy)) {
         return None;
     }
-    if rotate_attr.is_some_and(|r| r != "auto") && !same(angle_delta(s.theta, e.theta), 0.0) {
+    if rotate_attr.is_some_and(|r| r != "auto")
+        && (!same(angle_delta(s.skew_x, e.skew_x), 0.0)
+            || !same(angle_delta(s.skew_y, e.skew_y), 0.0))
+    {
         return None;
     }
     Some(())
