@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-spinnerdecrementbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/SpinnerDecrementButtonSkin.mxml",
+  "src_sha256": "63e18468b4325dc5d6b44ccd4551410f3726093544e58fcfa1d74bdb4f824719",
+  "src_bytes": 4401,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "7ef8a1917bb54313eb787b1f2a3beb53cd272fa2314afbc20408a3a26550c7cb",
+  "swf_bytes": 207514,
+  "swf_uncompressed_bytes": 443429,
+  "swf_stable": true,
+  "swf_masked_sha256": "24a28c9b09366f500c09bf8c441a00db7957f30d4bf738950fc67be58cbbe01e",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

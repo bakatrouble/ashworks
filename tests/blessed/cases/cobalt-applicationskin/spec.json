@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-applicationskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/ApplicationSkin.mxml",
+  "src_sha256": "59fcb5c60636decb504cd53f5e2b56607c0d2134972f744df636acb422f20de6",
+  "src_bytes": 4885,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "eef85bb8fe125f5a1de0ef3e387ec8bd4a933a1b95dcec95c08f593b5d03c246",
+  "swf_bytes": 227366,
+  "swf_uncompressed_bytes": 484210,
+  "swf_stable": true,
+  "swf_masked_sha256": "850bab526330f02c098d405ed8c270fc77e0b03a8afe0ce446c481336c57e41a",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -13,19 +13,16 @@ const ATTR_NAMES: &[&str] = &[
     // (`DropShadowFilter.as:207,266`); spark `RectangularDropShadow`
     // `angle`/`distance` (`RectangularDropShadow.as:157,231`).
     "angle",
-    // `mx.olap.OLAPMeasure.aggregator` (`OLAPMeasure.as:131`) and
-    // `mx.olap.OLAPLevel.attributeName` (`OLAPLevel.as:236`).
+    // `mx.olap.OLAPMeasure.aggregator` (`OLAPMeasure.as:131`), `attributeName` (`:236`).
     "aggregator",
     "attributeName",
     "available",
     "backgroundColor",
     "baseline",
-    // `GraphicElement.blendMode` setter (`GraphicElement.as:530`).
+    // `GraphicElement.blendMode` (`GraphicElement.as:530`).
     "blendMode",
-    // Layout constraint on `spark.core.SpriteVisualElement` and
-    // `spark.primitives.supportClasses.GraphicElement` (`bottom`,
-    // `GraphicElement.as:589`); Rect corner radii setters
-    // (`bottomLeftRadiusX` `Rect.as:106`, `bottomRightRadiusX` `:176`).
+    // Layout constraint on `SpriteVisualElement`/`GraphicElement` (`bottom`);
+    // Rect corner radii (`bottomLeftRadiusX` `Rect.as:106`, `bottomRightRadiusX` `:176`).
     "bottom",
     "bottomLeftRadiusX",
     "bottomRightRadiusX",
@@ -66,10 +63,8 @@ const ATTR_NAMES: &[&str] = &[
     // `spark.effects.animation.Animation.duration` (`Animation.as:310`).
     "duration",
     "enabled",
-    // `editable` on `mx.controls.DataGrid` (`DataGrid.as:1488`) and
-    // `focusEnabled` on `mx.core.UIComponent` (`UIComponent.as:5007`)
-    // — the real harvest sees each on the named class
-    // (`MXItemRendererTests.mxml`).
+    // `editable` on `mx.controls.DataGrid` (`DataGrid.as:1488`);
+    // `focusEnabled` on `mx.core.UIComponent` (`UIComponent.as:5007`).
     "editable",
     "encoding",
     "errorText",
@@ -106,6 +101,8 @@ const ATTR_NAMES: &[&str] = &[
     "id",
     "includeIn",
     "initialize",
+    // `spark.filters.GlowFilter.inner` setter (`GlowFilter.as:237`).
+    "inner",
     "keywords",
     "knockout",
     "label",
@@ -124,7 +121,7 @@ const ATTR_NAMES: &[&str] = &[
     "maximum",
     // `GraphicElement.mask` setter (`GraphicElement.as:1181`).
     "mask",
-    // `mx.core.UIComponent` min/max size setters (`UIComponent.as:5479,5535,5597,5660`).
+    // `mx.core.UIComponent` min/max setters (`UIComponent.as:5479,5535,5597,5660`).
     "maxHeight",
     "maxWidth",
     "method",
@@ -204,6 +201,8 @@ const ATTR_NAMES: &[&str] = &[
     "waitTarget",
     // `mx.graphics.SolidColorStroke.weight` setter (`SolidColorStroke.as:467`).
     "weight",
+    // `spark.primitives.Path.winding` setter (`Path.as:257`).
+    "winding",
     "width",
     "widthInChars",
     "x",

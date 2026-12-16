@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-defaultcomplexitemrenderer",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/DefaultComplexItemRenderer.mxml",
+  "src_sha256": "025db209f2b722d5a519ff44d3c27a743e37241c0b04673038a17d2ccbc66c04",
+  "src_bytes": 2469,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "119f777e77ea226d7004893d8b472c0b274c0da32f2ecb497ae02d9e7e0f3783",
+  "swf_bytes": 191432,
+  "swf_uncompressed_bytes": 406064,
+  "swf_stable": true,
+  "swf_masked_sha256": "7f2eb0471f328c7501210da19c9957da6af57df59a13d99d66fcd9108a34b30b",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-vslidertrackskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/VSliderTrackSkin.mxml",
+  "src_sha256": "cbc3cfd11d2e34950a700543c005dd4d8535536d387a08d50523fad4e248b70a",
+  "src_bytes": 2252,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "c62b66fc85667efbb9b4ba9ea0e5ffb856974ed114a3862837f517b245e18468",
+  "swf_bytes": 196556,
+  "swf_uncompressed_bytes": 417556,
+  "swf_stable": true,
+  "swf_masked_sha256": "c01bf45f673f8e98320c833ca11138f75854b4027297a768b929a243714d36f2",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

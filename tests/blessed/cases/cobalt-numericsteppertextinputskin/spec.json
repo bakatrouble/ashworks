@@ -1,0 +1,28 @@
+{
+  "name": "cobalt-numericsteppertextinputskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/NumericStepperTextInputSkin.mxml",
+  "src_sha256": "9b3449b58fb96e263cffaa5b55d398e6f001bdd93c675ab0d3d721be6ce570a7",
+  "src_bytes": 2670,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "394aa6288cb2a62ba1fdf1c58a258df7d859e8f8669b20db744d06f96ab27020",
+  "swf_bytes": 428564,
+  "swf_uncompressed_bytes": 915436,
+  "swf_stable": true,
+  "swf_masked_sha256": "7b72057301f2d95b98f17da7b6e7aa55bd48f84998e5c79b3046113e057f75cc",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    3
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
