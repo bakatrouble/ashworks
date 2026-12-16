@@ -85,6 +85,7 @@ pub fn extract_mxml(src: &str, source_file: &str) -> Result<Document, String> {
         base: Some(class_of(&tag)),
         interfaces: Vec::new(),
         bases: Vec::new(),
+        imports: Vec::new(),
         source_file: source_file.to_string(),
         metadata: Vec::new(),
         doc: DocComment::default(),

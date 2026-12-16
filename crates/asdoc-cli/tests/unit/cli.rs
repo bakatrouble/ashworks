@@ -65,7 +65,12 @@ fn version_and_help_triggers() {
     assert_eq!(stdout, "Version 4.16.1 build 20171115\n");
     let (code, stdout, _stderr) = run_cli(&["-help"]);
     assert_eq!(code, ExitCode::SUCCESS);
-    assert!(stdout.contains("Apache Flex ASDoc"));
+    assert!(stdout.starts_with("Apache Flex Compiler (asdoc)\n"));
+    assert!(stdout.contains("-help [keyword] [...]"));
+    let (code, stdout, _stderr) = run_cli(&["-help", "list"]);
+    assert_eq!(code, ExitCode::SUCCESS);
+    assert!(stdout.contains("-doc-sources [path-element] [...]"));
+    assert!(stdout.contains("-compiler.library-path [path-element] [...]"));
 }
 
 #[test]
@@ -111,7 +116,11 @@ fn doc_classes_select_via_source_path_and_aliases() {
     assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
     let xml = std::fs::read_to_string(out.join("toplevel.xml")).unwrap();
     assert!(xml.contains("<classRec name='Widget'"));
-    assert!(!xml.contains("<interfaceRec name='Widgetable'"));
+    // The selected source file holds both definitions; this port
+    // documents every type in a selected unit (the reference rejects
+    // multiple externally visible definitions in a source-path file;
+    // documented divergence).
+    assert!(xml.contains("<interfaceRec name='Widgetable'"));
     let _ = std::fs::remove_dir_all(&out);
 }
 

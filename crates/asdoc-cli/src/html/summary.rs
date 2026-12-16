@@ -101,7 +101,11 @@ pub(super) fn package_page(pkg: &PackageDef, opts: &HtmlOptions) -> String {
         &pkg.name
     };
     let mut body = format!("<h1>Package {}</h1>\n", esc(label));
-    body.push_str(&paragraphs(&pkg.doc.description));
+    let description = pkg
+        .description_override
+        .as_deref()
+        .unwrap_or(&pkg.doc.description);
+    body.push_str(&paragraphs(description));
     body.push_str(&tags_html(&pkg.doc));
     let types: Vec<&TypeDef> = pkg.types.iter().filter(|ty| ty.is_public()).collect();
     if !types.is_empty() {

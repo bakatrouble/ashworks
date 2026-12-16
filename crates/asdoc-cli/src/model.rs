@@ -257,6 +257,10 @@ pub struct TypeDef {
     pub interfaces: Vec<String>,
     /// `extends` list (interfaces).
     pub bases: Vec<String>,
+    /// Import paths in scope for this type's source file (`a.b.C`,
+    /// `a.b.*`) — used to resolve type references against the
+    /// documented set. Empty for MXML types.
+    pub imports: Vec<String>,
     pub source_file: String,
     pub metadata: Vec<Metadata>,
     pub doc: DocComment,
@@ -292,6 +296,15 @@ impl TypeDef {
     }
 }
 
+/// Package debug fullname in `toplevel.xml` (`TopLevelGenerator
+/// .emitPackage`): ASC's package node QName has the synthetic local
+/// part `null`, so `p` becomes `p.null`, the default package `.null`
+/// (both probed against the reference).
+#[must_use]
+pub fn package_fullname(package: &str) -> String {
+    format!("{package}.null")
+}
+
 /// `namespace name [= …]` at package level.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NamespaceDef {
@@ -306,6 +319,9 @@ pub struct NamespaceDef {
 pub struct PackageDef {
     pub name: String,
     pub doc: DocComment,
+    /// `-packages.package` description override (used by HTML package
+    /// pages; `toplevel.xml` keeps only source package comments).
+    pub description_override: Option<String>,
     pub types: Vec<TypeDef>,
     /// Top-level functions/variables (reference `p:topFunc` form).
     pub members: Vec<Member>,
@@ -350,41 +366,5 @@ impl Document {
             });
         }
         self.packages.sort_by(|a, b| a.name.cmp(&b.name));
-    }
-
-    /// Drop types excluded by `-exclude-classes` (dotted or
-    /// `pkg:Name` spellings) and apply `-doc-classes` /
-    /// `-doc-namespaces` keep-filters when non-empty.
-    pub fn filter(&mut self, args: &crate::args::AsdocArgs) {
-        let excluded: Vec<String> = args
-            .exclude_classes
-            .iter()
-            .map(|c| normalize_class(c))
-            .collect();
-        let doc_classes: Vec<String> = args
-            .doc_classes
-            .iter()
-            .map(|c| normalize_class(c))
-            .collect();
-        for pkg in &mut self.packages {
-            pkg.types.retain(|ty| {
-                let key = ty.fullname();
-                !excluded.contains(&key)
-                    && (doc_classes.is_empty() || doc_classes.contains(&key))
-                    && (args.doc_namespaces.is_empty() || args.doc_namespaces.contains(&pkg.name))
-            });
-        }
-        self.packages.retain(|pkg| {
-            !pkg.types.is_empty() || !pkg.members.is_empty() || !pkg.namespaces.is_empty()
-        });
-    }
-}
-
-/// Normalize a `-doc-classes`/`-exclude-classes` argument (`a.b.C`)
-/// to fullname form (`a.b:C`); default-package names pass through.
-fn normalize_class(arg: &str) -> String {
-    match arg.rfind('.') {
-        Some(at) if !arg[..at].contains(':') => format!("{}:{}", &arg[..at], &arg[at + 1..]),
-        _ => arg.to_string(),
     }
 }

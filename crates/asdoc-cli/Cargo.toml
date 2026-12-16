@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "asdoc-cli"
+name = "asdoc"
 path = "src/main.rs"
 
 [lib]
@@ -20,7 +20,13 @@ path = "tests/unit/main.rs"
 [dependencies]
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
+flex-config = { workspace = true }
 flex-mxml = { workspace = true }
+flex-swc = { workspace = true }
+quick-xml = { workspace = true }
+
+[dev-dependencies]
+zip = { workspace = true, features = ["unreserved"] }
 
 [lints]
 workspace = true

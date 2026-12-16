@@ -1,33 +1,40 @@
 //! `asdoc` command-line parsing (the covered configuration-variable
-//! set, `ASDocConfiguration.java`).
+//! set, `ASDocConfiguration.java` + inherited tool/compiler vars).
 //!
 //! Java's `CommandLineConfigurator` accepts `-name=value` /
 //! `--name=value` (and `+=` for list variables); only the variables
-//! the asdoc pipeline reads are modelled — unknown names are reported
-//! like the reference (`command line: Error: unknown configuration
-//! variable`). Parsing itself is `clap` derive (see `clap_args`):
-//! single-dash Java spellings are rewritten first (as in `compc-cli`),
-//! and boolean flags use `require_equals` (a boolean never consumes a
+//! the asdoc pipeline reads are modelled — unknown names are
+//! reported like the reference (`command line: Error: unknown
+//! configuration variable`). Parsing itself is `clap` derive (see
+//! `clap_args`): single-dash Java spellings are rewritten first via
+//! the shared `flex_config::normalize` (as in `compc-cli`), and
+//! boolean flags use `require_equals` (a boolean never consumes a
 //! space-separated value, `CommandLineConfigurator.java:219-223`).
+//! Setter/validate-time checks live in [`crate::validate`].
 
 /// Parsed `asdoc` invocation.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "boolean configuration variables (keep-xml/skip-xsl/version/help/…) are independent Java toggles"
+    reason = "boolean configuration variables (keep-xml/skip-xsl/version/…) are independent Java toggles"
 )]
 pub struct AsdocArgs {
     /// `-doc-sources` (alias `-ds`): directories/files of `.as`/`.mxml`.
     pub doc_sources: Vec<String>,
     /// `-doc-classes` (alias `-dc`): keep-list of dotted class names.
-    /// With `-source-path` roots it selects types from those sources;
-    /// SWC/library input is not supported (deferred).
+    /// With `-source-path`/`-doc-sources` roots it selects types from
+    /// those sources; otherwise SWC catalog selection applies
+    /// (`swcinput`).
     pub doc_classes: Vec<String>,
-    /// `-doc-namespaces` (alias `-dn`): keep-list of package names.
+    /// `-doc-namespaces` (alias `-dn`): namespace URIs to document
+    /// through `-namespace` manifest mappings.
     pub doc_namespaces: Vec<String>,
+    /// `-namespace` / `-compiler.namespaces.namespace`: `uri,manifest`
+    /// pairs (raw values, flattened to pairs by `manifest`).
+    pub namespaces: Vec<String>,
     /// `-output` (alias `-o`); default `asdoc-output` in the cwd
-    /// (the reference defaults under `{flexlib}`, unavailable here
-    /// without a framework tree).
+    /// (`DefaultsConfigurator.loadASDocDefaults` sets the variable
+    /// to `asdoc-output` before `validate` absolutizes it).
     pub output: Option<String>,
     pub main_title: Option<String>,
     pub window_title: Option<String>,
@@ -39,7 +46,8 @@ pub struct AsdocArgs {
     /// `-exclude-dependencies` (reference rejects it with doc-sources,
     /// `ASDocConfiguration.java:102-105`).
     pub exclude_dependencies: bool,
-    /// `-keep-xml`: accepted; XML is always kept by this tool.
+    /// `-keep-xml`: accepted; XML is always kept by this tool
+    /// (documented divergence, see crate docs).
     pub keep_xml: bool,
     /// `-skip-xsl`: emit only the machine-readable model, no HTML
     /// (`ASDoc.java:115-124`).
@@ -47,18 +55,57 @@ pub struct AsdocArgs {
     /// `-source-path` / `-compiler.source-path` roots searched when
     /// `-doc-classes`/`-doc-namespaces` select without doc-sources.
     pub source_path: Vec<String>,
-    /// Accepted and ignored (template/XSL rendering deferred):
-    /// `-templates-path`, `-examples-path`, `-package-description-file`,
-    /// `-left-frameset-width`, `-load-config`, `-flexlib`, `-configname`.
+    /// `-compiler.library-path` (aliases `-l`, `-library-path`):
+    /// SWCs loaded for selection/dependency context.
+    pub library_path: Vec<String>,
+    /// `-compiler.external-library-path` (aliases `-el`,
+    /// `-external-library-path`): SWCs loaded, not linked (no link
+    /// step exists here; both lists feed the same read path).
+    pub external_library_path: Vec<String>,
+    /// `-compiler.doc`: the reference forces it true (`AsDocAPI
+    /// .java:230-234`); recorded, otherwise ignored.
+    pub compiler_doc: Option<bool>,
+    /// `-warnings` (`ToolsConfiguration`, default true): gates the
+    /// `NotFound` warnings on stderr.
+    pub warnings: Option<bool>,
+    /// `-lenient`: accepted; the XSL stage it gates is deferred.
+    pub lenient: bool,
+    /// `-date-in-footer` (default true in Java): accepted; the
+    /// minimal HTML carries no date stamp (determinism).
+    pub date_in_footer: Option<bool>,
+    /// `-include-lookup-only`: SWC manifest-only entries selection.
+    pub include_lookup_only: bool,
+    /// `-restore-builtin-classes`: internal switch (documented gap:
+    /// builtin `Object_ASDoc` shims are not modelled).
+    pub restore_builtin_classes: bool,
+    /// `-include-all-for-asdoc`: internal SWC selection switch.
+    pub include_all_for_asdoc: bool,
+    /// `-packages.package=name,description` entries (raw, unsplit).
+    pub packages_package: Vec<String>,
+    /// `-templates-path`: validated as a directory when given;
+    /// XSL rendering is deferred (minimal HTML is emitted instead).
     pub templates_path: Option<String>,
+    /// `-examples-path`: validated as a directory when given;
+    /// example expansion is deferred.
     pub examples_path: Option<String>,
+    /// `-package-description-file`: validated as a file when given;
+    /// parsing is deferred.
     pub package_description_file: Option<String>,
-    pub left_frameset_width: Option<String>,
+    /// `-left-frameset-width` (`int`, Java default `-1`).
+    pub left_frameset_width: Option<i32>,
+    /// `-load-config` files layered below the CLI (`flex-config`).
     pub load_config: Vec<String>,
     pub flexlib: Option<String>,
     pub configname: Option<String>,
+    /// `-version` present (any boolean value triggers, as in
+    /// `Mxmlc.processConfiguration`'s `getVar("version") != null`).
     pub version: bool,
-    pub help: bool,
+    /// `-help` keyword values (empty when the flag was value-less;
+    /// see [`crate::help`]).
+    pub help_keywords: Vec<String>,
+    /// Whether `-help` was given at all (the reference trigger is
+    /// `getVar("help") != null`, `Mxmlc.java:754`).
+    pub help_present: bool,
 }
 
 impl AsdocArgs {
@@ -66,8 +113,8 @@ impl AsdocArgs {
     pub fn parse(raw: &[String]) -> Result<Self, ParseError> {
         use clap::Parser as _;
 
-        let argv = std::iter::once("asdoc-cli".to_string())
-            .chain(crate::clap_args::normalize_java_flags(raw));
+        let argv =
+            std::iter::once("asdoc".to_string()).chain(crate::clap_args::normalize_java_flags(raw));
         crate::clap_args::ClapArgs::try_parse_from(argv)
             .map(crate::clap_args::ClapArgs::into_asdoc)
             .map_err(|error| parse_error(&error))
@@ -79,47 +126,49 @@ impl AsdocArgs {
         self.output.as_deref().unwrap_or("asdoc-output")
     }
 
-    /// Reference validation (`ASDocConfiguration.validate`,
-    /// `ASDocConfiguration.java:97-105`): an input set is required,
-    /// and `exclude-dependencies` cannot combine with doc-sources.
-    /// Returns the reference error line (without the help suffix).
+    /// Whether the `-help` trigger fired: any `-help` occurrence
+    /// (including value-less). The keyword list is
+    /// [`Self::help_keywords`] (dash-stripped, deduped at use).
     #[must_use]
-    pub fn validation_error(&self) -> Option<String> {
-        if self.doc_sources.is_empty()
-            && self.doc_classes.is_empty()
-            && self.doc_namespaces.is_empty()
-        {
-            return Some(
-                "Error: must specify doc-sources, doc-classes, or doc-namespaces.".to_string(),
-            );
-        }
-        if !self.doc_sources.is_empty() && self.exclude_dependencies {
-            return Some(
-                "Error: exclude-dependencies can not be used with doc-sources.".to_string(),
-            );
-        }
-        None
+    pub fn help(&self) -> bool {
+        self.help_present
     }
-}
 
-/// Parse failure carrying the reference-shaped stderr line.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParseError {
-    /// Full stderr body is the line plus the help suffix.
-    pub line: String,
-}
+    /// Effective `-warnings` (Java field default true).
+    #[must_use]
+    pub fn warnings_enabled(&self) -> bool {
+        self.warnings.unwrap_or(true)
+    }
 
-impl ParseError {
-    fn new(body: &str) -> Self {
-        Self {
-            line: format!("{body}\n{}", crate::help::HELP_SUFFIX),
-        }
+    /// Parsed `-packages.package` entries as `(name, description)`;
+    /// entries without a comma carry an empty description.
+    #[must_use]
+    pub fn package_descriptions(&self) -> Vec<(String, String)> {
+        self.packages_package
+            .iter()
+            .map(|entry| match entry.split_once(',') {
+                Some((name, desc)) => (name.trim().to_string(), desc.trim().to_string()),
+                None => (entry.trim().to_string(), String::new()),
+            })
+            .collect()
     }
 }
 
 /// Append a comma-list variable's pieces, trimming blanks.
 pub(crate) fn push_list(target: &mut Vec<String>, value: &str) {
     for piece in value.split(',') {
+        let piece = piece.trim();
+        if !piece.is_empty() {
+            target.push(piece.to_string());
+        }
+    }
+}
+
+/// Append a path-list variable's pieces: Java splits path vars on
+/// `,` and `File.pathSeparatorChar` (`:` on Unix,
+/// `CommandLineConfigurator.java:186-192`), trimming pieces.
+pub(crate) fn push_path_list(target: &mut Vec<String>, value: &str) {
+    for piece in value.split([',', ':']) {
         let piece = piece.trim();
         if !piece.is_empty() {
             target.push(piece.to_string());
@@ -166,6 +215,21 @@ fn parse_error(error: &clap::Error) -> ParseError {
     ))
 }
 
+/// Parse failure carrying the reference-shaped stderr line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParseError {
+    /// Full stderr body is the line plus the help suffix.
+    pub line: String,
+}
+
+impl ParseError {
+    fn new(body: &str) -> Self {
+        Self {
+            line: format!("{body}\n{}", crate::help::HELP_SUFFIX),
+        }
+    }
+}
+
 /// Quoted span after `marker` in a clap error rendering.
 fn quoted_after(msg: &str, marker: &str) -> Option<String> {
     let at = msg.find(marker)?;
@@ -191,7 +255,7 @@ fn extract_unknown_var(msg: &str) -> Option<String> {
             && let Some(spec) = quoted_after(line, "unexpected argument")
         {
             let name = bare_var(&spec);
-            if !name.is_empty() && name != "asdoc-cli" {
+            if !name.is_empty() && name != "asdoc" {
                 return Some(name);
             }
         }

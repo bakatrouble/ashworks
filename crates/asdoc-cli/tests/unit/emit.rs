@@ -24,7 +24,7 @@ fn mxml_document() -> Document {
 fn toplevel_xml_type_records() {
     let xml = emit_toplevel_xml(&widget_document());
     assert!(xml.starts_with("<asdoc>\n"));
-    assert!(xml.contains("<packageRec name='com.example' fullname='com.example'>"));
+    assert!(xml.contains("<packageRec name='com.example.null' fullname='com.example.null'>"));
     assert!(xml.contains("<classRec name='Widget' fullname='com.example:Widget'"));
     assert!(xml.contains("baseclass='com.example:Base'"));
     assert!(xml.contains("interfaces='com.example:Widgetable'"));

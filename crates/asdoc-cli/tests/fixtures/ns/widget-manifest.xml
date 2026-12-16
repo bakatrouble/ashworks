@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<componentPackage>
+    <component id="Widget" class="com.example.Widget"/>
+</componentPackage>

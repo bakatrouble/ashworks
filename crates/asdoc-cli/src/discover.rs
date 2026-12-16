@@ -1,5 +1,5 @@
-//! Source discovery for `-doc-sources` (and `-source-path` roots
-//! when classes/namespaces select without doc-sources): recursive
+//! Source discovery for `-doc-sources` (and class/namespace source
+//! resolution against `-source-path` roots): recursive
 //! `.as`/`.mxml` walk, sorted/deduped for deterministic output.
 
 use std::path::{Path, PathBuf};
@@ -65,4 +65,95 @@ fn walk_dir(dir: &Path, excludes: &[PathBuf], out: &mut Vec<PathBuf>) {
             out.push(path);
         }
     }
+}
+
+/// `.as`/`.mxml` file-style class names (`p/Missing.as`) are a
+/// distinct reference error (`CouldNotFindFileSource`).
+#[must_use]
+pub fn is_file_style_class(raw: &str) -> bool {
+    let ext = Path::new(raw)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    matches!(ext.as_deref(), Some("as" | "mxml"))
+}
+
+/// Split a dotted class name into `(package, leaf)`; slash and
+/// backslash separators are normalized to dots (`SwcAPI.java:171`).
+fn split_class_name(raw: &str) -> Option<(String, String)> {
+    let dotted = raw.replace(['/', '\\'], ".");
+    let dotted = dotted.trim_matches('.');
+    if dotted.is_empty() {
+        return None;
+    }
+    Some(match dotted.rfind('.') {
+        Some(at) => (dotted[..at].to_string(), dotted[at + 1..].to_string()),
+        None => (String::new(), dotted.to_string()),
+    })
+}
+
+/// Resolve a `-doc-classes`/manifest class name to a source file:
+/// `SourceList` (the explicit `-doc-sources` files, matched by file
+/// name) first, then `SourcePath.findSource(packageName, leafName)`
+/// (`SwcAPI.java:162-205`) over the `-source-path` roots.
+#[must_use]
+pub fn resolve_class_source(
+    raw: &str,
+    source_roots: &[String],
+    explicit_files: &[PathBuf],
+) -> Option<PathBuf> {
+    let (package, leaf) = split_class_name(raw)?;
+    for file in explicit_files {
+        let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+        if stem == leaf && is_source(file) {
+            return Some(file.clone());
+        }
+    }
+    let mut rel = PathBuf::new();
+    if !package.is_empty() {
+        for segment in package.split('.') {
+            rel.push(segment);
+        }
+    }
+    for root in source_roots {
+        let root_path = Path::new(root);
+        if !root_path.is_dir() {
+            continue;
+        }
+        for ext in ["as", "mxml"] {
+            let candidate = root_path.join(&rel).join(format!("{leaf}.{ext}"));
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+/// Locate a referenced class (dotted or colon form) under the
+/// `-source-path` roots for dependency discovery.
+#[must_use]
+pub fn find_type_file(dotted: &str, source_roots: &[String]) -> Option<PathBuf> {
+    let dotted = dotted.replace(':', ".");
+    let dotted = dotted.trim_matches('.');
+    if dotted.is_empty() {
+        return None;
+    }
+    let mut rel = PathBuf::new();
+    for segment in dotted.split('.') {
+        rel.push(segment);
+    }
+    for root in source_roots {
+        let root_path = Path::new(root);
+        if !root_path.is_dir() {
+            continue;
+        }
+        for ext in ["as", "mxml"] {
+            let candidate = root_path.join(&rel).with_extension(ext);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
 }

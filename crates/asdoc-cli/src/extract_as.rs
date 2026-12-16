@@ -4,8 +4,8 @@
 //! "scoped to the default namespace: …: internal" for those).
 
 use asc_frontend::ast::{
-    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Param, Program,
-    Stmt, TypeExpression, VarDef,
+    ClassDef, FunctionDef, Import, InterfaceDef, InterfaceMember, MetaData, PackageItem, Param,
+    Program, Stmt, TypeExpression, VarDef,
 };
 
 use crate::comment::{RawComment, doc_for_offset};
@@ -45,18 +45,31 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
             doc: pkg_doc,
             ..PackageDef::default()
         };
+        let imports = collect_imports(package);
         for item in &package.items {
             let PackageItem::Stmt(stmt) = item else {
                 continue;
             };
             match stmt.as_ref() {
                 Stmt::Class(def) => {
-                    pkg.types
-                        .push(class_type(src, &comments, &name, source_file, def));
+                    pkg.types.push(class_type(
+                        src,
+                        &comments,
+                        &name,
+                        source_file,
+                        def,
+                        &imports,
+                    ));
                 }
                 Stmt::Interface(def) => {
-                    pkg.types
-                        .push(interface_type(src, &comments, &name, source_file, def));
+                    pkg.types.push(interface_type(
+                        src,
+                        &comments,
+                        &name,
+                        source_file,
+                        def,
+                        &imports,
+                    ));
                 }
                 Stmt::Function(fun) => {
                     if let Some(member) = function_member(src, &comments, fun, None) {
@@ -91,12 +104,12 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
             Stmt::Class(def) => {
                 default_pkg
                     .types
-                    .push(class_type(src, &comments, "", source_file, def));
+                    .push(class_type(src, &comments, "", source_file, def, &[]));
             }
             Stmt::Interface(def) => {
                 default_pkg
                     .types
-                    .push(interface_type(src, &comments, "", source_file, def));
+                    .push(interface_type(src, &comments, "", source_file, def, &[]));
             }
             Stmt::Function(fun) => {
                 if let Some(member) = function_member(src, &comments, fun, None) {
@@ -115,12 +128,25 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
     doc
 }
 
+/// Import paths in a package (`a.b.C`, `a.b.*`) in source order.
+fn collect_imports(package: &asc_frontend::ast::Package) -> Vec<String> {
+    package
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            PackageItem::Import(Import { path, .. }) => Some(path.clone()),
+            PackageItem::Stmt(_) => None,
+        })
+        .collect()
+}
+
 fn class_type(
     src: &str,
     comments: &[RawComment],
     package: &str,
     source_file: &str,
     def: &ClassDef,
+    imports: &[String],
 ) -> TypeDef {
     let mut members = Vec::new();
     for stmt in &def.members {
@@ -144,6 +170,7 @@ fn class_type(
         base: def.base.as_ref().map(type_name),
         interfaces: def.interfaces.iter().map(type_name).collect(),
         bases: Vec::new(),
+        imports: imports.to_vec(),
         source_file: source_file.to_string(),
         metadata: metadata_of(&def.metadata),
         doc: doc_for_offset(src, comments, def.span.offset).unwrap_or_default(),
@@ -157,6 +184,7 @@ fn interface_type(
     package: &str,
     source_file: &str,
     def: &InterfaceDef,
+    imports: &[String],
 ) -> TypeDef {
     let mut members = Vec::new();
     for member in &def.members {
@@ -211,6 +239,7 @@ fn interface_type(
         base: None,
         interfaces: Vec::new(),
         bases: def.bases.iter().map(type_name).collect(),
+        imports: imports.to_vec(),
         source_file: source_file.to_string(),
         metadata: metadata_of(&def.metadata),
         doc: doc_for_offset(src, comments, def.span.offset).unwrap_or_default(),

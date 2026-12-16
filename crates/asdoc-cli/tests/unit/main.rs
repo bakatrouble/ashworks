@@ -7,8 +7,13 @@
 )]
 
 mod cli;
+mod e2e;
 mod emit;
 mod extract;
+mod inherit;
+mod pipeline;
+mod shapes;
+mod swc;
 
 /// Absolute path of a `tests/fixtures/…` file.
 pub(crate) fn fixture(rel: &str) -> std::path::PathBuf {

@@ -3,98 +3,89 @@
     reason = "emitter assembly mirrors the reference Java StringBuilder appends"
 )]
 //! `toplevel.xml` emission, mirroring the reference intermediate
-//! (`TopLevelGenerator.java:83-548`): `<asdoc>` root holding
-//! `packageRec`/`classRec`/`interfaceRec`/`method`/`field` records,
-//! CDATA description and tag bodies, `;`-joined parameter triples,
-//! `undefined`/`*` placeholders. Reference quirks kept where cheap:
-//! `restParam` type, `/get`·`/set` fullnames, access-prefixed
-//! internal segments. Attribute values are escaped (the reference
-//! appends them raw).
+//! (`TopLevelGenerator.java:57-548`):
+//!
+//! - Flat record stream inside `<asdoc>`: `packageRec` (only when a
+//!   package doc comment exists, named `pkg.null` / `.null` as
+//!   probed), then per class/interface its own record followed by
+//!   its members in `CommentsTable` `KeyPair` order: methods and
+//!   constructors (type 3) by name, getters (4) by name, setters
+//!   (5) by name, fields (6) by name — probed
+//!   (`ClassTable.java:2044-2068`, `TopLevelGenerator.java:57-76`).
+//!   Package-level functions/variables follow the package's types.
+//! - Descriptions as CDATA, then tags in `getAllTags` LinkedHashMap
+//!   order (`ClassTable.java:1714-1744`), booleans emitted empty.
+//! - Parameter triples `;`-joined, `restParam`, `undefined`/`*`
+//!   placeholders, access-prefixed fullnames, `/get` `/set`
+//!   suffixes (existing reference-probed shapes).
+//! - Type references resolved through the documented set + SWC
+//!   catalog names (`resolve::RefContext`); unresolved names keep
+//!   the source spelling (gap: no player-global/ABC resolution,
+//!   `Vector.<T>` stays source form vs `Vector$T`).
+//! - Attribute values are escaped (the reference appends raw).
+
+use std::collections::HashSet;
 
 use crate::model::{Document, Member, MemberKind, PackageDef, TypeDef, TypeKind};
+use crate::resolve::RefContext;
+use crate::xml_meta::{emit_metadata, emit_tags};
 
-/// Render the whole document as `toplevel.xml` text.
+/// Render the whole document as `toplevel.xml` text (document-only
+/// resolution; run-time passes the SWC-aware context).
 #[must_use]
 pub fn emit_toplevel_xml(doc: &Document) -> String {
+    let empty = HashSet::new();
+    let ctx = RefContext::new(doc, &empty);
+    emit_toplevel_xml_with(doc, &ctx)
+}
+
+/// Render `toplevel.xml` with the given reference-resolution context.
+#[must_use]
+pub fn emit_toplevel_xml_with(doc: &Document, ctx: &RefContext<'_>) -> String {
     let mut out = String::from("<asdoc>\n");
     for pkg in &doc.packages {
-        if !pkg.doc.description.is_empty() || !pkg.doc.tags.is_empty() {
-            emit_package(&mut out, pkg);
-        }
-    }
-    let mut types: Vec<&TypeDef> = doc.packages.iter().flat_map(|p| &p.types).collect();
-    types.sort_by_key(|a| a.fullname());
-    for ty in &types {
-        emit_type(&mut out, ty);
-    }
-    let mut methods: Vec<(&PackageDef, Option<&TypeDef>, &Member)> = Vec::new();
-    let mut fields: Vec<(&PackageDef, Option<&TypeDef>, &Member)> = Vec::new();
-    for pkg in &doc.packages {
-        for member in &pkg.members {
-            if member.kind == MemberKind::Field {
-                fields.push((pkg, None, member));
-            } else {
-                methods.push((pkg, None, member));
-            }
-        }
+        let mut package_rec_emitted = false;
+        let has_pkg_doc = !pkg.doc.description.is_empty() || !pkg.doc.tags.is_empty();
         for ty in &pkg.types {
-            for member in &ty.members {
-                if member.kind == MemberKind::Field {
-                    fields.push((pkg, Some(ty), member));
-                } else {
-                    methods.push((pkg, Some(ty), member));
-                }
+            if has_pkg_doc && !package_rec_emitted {
+                emit_package(&mut out, pkg);
+                package_rec_emitted = true;
             }
+            emit_type(&mut out, ctx, ty);
+            emit_type_members(&mut out, ctx, ty);
         }
-    }
-    // Reference order: plain methods by name, then accessors, then
-    // fields by name (probe of SDK 4.16.1 `toplevel.xml`).
-    methods.sort_by(|a, b| {
-        a.2.is_accessor()
-            .cmp(&b.2.is_accessor())
-            .then_with(|| a.2.name.cmp(&b.2.name))
-            .then_with(|| member_fullname(a.0, a.1, a.2).cmp(&member_fullname(b.0, b.1, b.2)))
-    });
-    fields.sort_by(|a, b| {
-        a.2.name
-            .cmp(&b.2.name)
-            .then_with(|| member_fullname(a.0, a.1, a.2).cmp(&member_fullname(b.0, b.1, b.2)))
-    });
-    for &(pkg, owner, member) in &methods {
-        emit_method(&mut out, &member_fullname(pkg, owner, member), member);
-    }
-    for &(pkg, owner, member) in &fields {
-        emit_field(&mut out, &member_fullname(pkg, owner, member), member);
+        if !pkg.members.is_empty() {
+            if has_pkg_doc && !package_rec_emitted {
+                emit_package(&mut out, pkg);
+            }
+            emit_package_members(&mut out, ctx, pkg);
+        }
     }
     out.push_str("\n</asdoc>\n");
     out
 }
 
-fn member_fullname(pkg: &PackageDef, owner: Option<&TypeDef>, member: &Member) -> String {
-    match owner {
-        Some(ty) => member.fullname(ty),
-        None => {
-            if pkg.name.is_empty() {
-                member.name.clone()
-            } else {
-                format!("{}:{}", pkg.name, member.name)
-            }
-        }
+fn package_member_fullname(pkg: &PackageDef, member: &Member) -> String {
+    if pkg.name.is_empty() {
+        member.name.clone()
+    } else {
+        format!("{}:{}", pkg.name, member.name)
     }
 }
 
 fn emit_package(out: &mut String, pkg: &PackageDef) {
+    let fullname = crate::model::package_fullname(&pkg.name);
     out.push_str(&format!(
         "\n<packageRec name='{}' fullname='{}'>",
-        esc_attr(&pkg.name),
-        esc_attr(&pkg.name)
+        esc_attr(&fullname),
+        esc_attr(&fullname)
     ));
     emit_description(out, &pkg.doc);
-    emit_tags(out, pkg);
+    emit_tags(out, &pkg.doc);
     out.push_str("\n</packageRec>");
 }
 
-fn emit_type(out: &mut String, ty: &TypeDef) {
+fn emit_type(out: &mut String, ctx: &RefContext<'_>, ty: &TypeDef) {
     let tag = if ty.kind == TypeKind::Interface {
         "interfaceRec"
     } else {
@@ -114,16 +105,16 @@ fn emit_type(out: &mut String, ty: &TypeDef) {
         esc_attr(ty.access.as_str())
     ));
     if ty.kind == TypeKind::Interface {
-        let bases: Vec<String> = ty.bases.iter().map(|b| colon_form(b)).collect();
+        let bases: Vec<String> = ty.bases.iter().map(|b| ctx.display(ty, b)).collect();
         out.push_str(&format!("baseClasses='{}' ", esc_attr(&bases.join(";"))));
     } else {
         let base = ty
             .base
             .as_deref()
-            .map_or_else(|| "Object".to_string(), colon_form);
+            .map_or_else(|| "Object".to_string(), |b| ctx.display(ty, b));
         out.push_str(&format!("baseclass='{}' ", esc_attr(&base)));
         if !ty.interfaces.is_empty() {
-            let ifaces: Vec<String> = ty.interfaces.iter().map(|i| colon_form(i)).collect();
+            let ifaces: Vec<String> = ty.interfaces.iter().map(|i| ctx.display(ty, i)).collect();
             out.push_str(&format!("interfaces='{}' ", esc_attr(&ifaces.join(";"))));
         }
     }
@@ -132,12 +123,123 @@ fn emit_type(out: &mut String, ty: &TypeDef) {
         ty.is_final, ty.is_dynamic
     ));
     emit_description(out, &ty.doc);
-    emit_tags(out, ty);
+    emit_tags(out, &ty.doc);
     emit_metadata(out, &ty.metadata, &ty.fullname());
     out.push_str(&format!("\n</{tag}>"));
 }
 
-fn emit_method(out: &mut String, fullname: &str, member: &Member) {
+fn emit_type_members(out: &mut String, ctx: &RefContext<'_>, ty: &TypeDef) {
+    let mut methods: Vec<&Member> = ty
+        .members
+        .iter()
+        .filter(|m| matches!(m.kind, MemberKind::Method | MemberKind::Constructor))
+        .collect();
+    let mut getters: Vec<&Member> = ty
+        .members
+        .iter()
+        .filter(|m| m.kind == MemberKind::Getter)
+        .collect();
+    let mut setters: Vec<&Member> = ty
+        .members
+        .iter()
+        .filter(|m| m.kind == MemberKind::Setter)
+        .collect();
+    let mut fields: Vec<&Member> = ty
+        .members
+        .iter()
+        .filter(|m| m.kind == MemberKind::Field)
+        .collect();
+    for list in [&mut methods, &mut getters, &mut setters, &mut fields] {
+        list.sort_by(|a, b| {
+            a.name
+                .cmp(&b.name)
+                .then_with(|| member_fullname_for_sort(ty, a).cmp(&member_fullname_for_sort(ty, b)))
+        });
+    }
+    for member in methods.into_iter().chain(getters).chain(setters) {
+        emit_method(out, ctx, ty, &member_fullname_for_sort(ty, member), member);
+    }
+    for member in fields {
+        emit_field(out, ctx, ty, &member_fullname_for_sort(ty, member), member);
+    }
+}
+
+fn member_fullname_for_sort(ty: &TypeDef, member: &Member) -> String {
+    member.fullname(ty)
+}
+
+fn emit_package_members(out: &mut String, ctx: &RefContext<'_>, pkg: &PackageDef) {
+    let mut methods: Vec<&Member> = pkg
+        .members
+        .iter()
+        .filter(|m| m.kind != MemberKind::Field)
+        .collect();
+    let mut fields: Vec<&Member> = pkg
+        .members
+        .iter()
+        .filter(|m| m.kind == MemberKind::Field)
+        .collect();
+    methods.sort_by(|a, b| {
+        let group = |m: &Member| match m.kind {
+            MemberKind::Getter => 1,
+            MemberKind::Setter => 2,
+            _ => 0,
+        };
+        group(a)
+            .cmp(&group(b))
+            .then_with(|| a.name.cmp(&b.name))
+            .then_with(|| package_member_fullname(pkg, a).cmp(&package_member_fullname(pkg, b)))
+    });
+    fields.sort_by(|a, b| {
+        a.name
+            .cmp(&b.name)
+            .then_with(|| package_member_fullname(pkg, a).cmp(&package_member_fullname(pkg, b)))
+    });
+    // Package-level functions/vars have no owner type for resolution;
+    // use an empty synthetic owner carrying the package name.
+    let owner = TypeDef {
+        name: String::new(),
+        kind: TypeKind::Class,
+        package: pkg.name.clone(),
+        access: crate::model::Access::Internal,
+        is_final: false,
+        is_dynamic: false,
+        base: None,
+        interfaces: Vec::new(),
+        bases: Vec::new(),
+        imports: Vec::new(),
+        source_file: String::new(),
+        metadata: Vec::new(),
+        doc: crate::model::DocComment::default(),
+        members: Vec::new(),
+    };
+    for member in methods {
+        emit_method(
+            out,
+            ctx,
+            &owner,
+            &package_member_fullname(pkg, member),
+            member,
+        );
+    }
+    for member in fields {
+        emit_field(
+            out,
+            ctx,
+            &owner,
+            &package_member_fullname(pkg, member),
+            member,
+        );
+    }
+}
+
+fn emit_method(
+    out: &mut String,
+    ctx: &RefContext<'_>,
+    owner: &TypeDef,
+    fullname: &str,
+    member: &Member,
+) {
     out.push_str(&format!(
         "\n<method name='{}' fullname='{}' isStatic='{}' isFinal='{}' isOverride='{}' ",
         esc_attr(&member.name),
@@ -155,7 +257,8 @@ fn emit_method(out: &mut String, fullname: &str, member: &Member) {
                 if p.rest {
                     "restParam".to_string()
                 } else {
-                    p.ty.as_deref().map_or_else(|| "*".to_string(), colon_form)
+                    p.ty.as_deref()
+                        .map_or_else(|| "*".to_string(), |ty| ctx.display(owner, ty))
                 }
             })
             .collect();
@@ -179,20 +282,30 @@ fn emit_method(out: &mut String, fullname: &str, member: &Member) {
     let result = member
         .ty
         .as_deref()
-        .map_or_else(|| "*".to_string(), colon_form);
+        .map_or_else(|| "*".to_string(), |ty| ctx.display(owner, ty));
     out.push_str(&format!(" result_type='{}'>", esc_attr(&result)));
     emit_description(out, &member.doc);
-    emit_tags(out, member);
+    emit_tags(out, &member.doc);
     emit_metadata(out, &member.metadata, fullname);
     out.push_str("\n</method>");
 }
 
-fn emit_field(out: &mut String, fullname: &str, member: &Member) {
+fn emit_field(
+    out: &mut String,
+    ctx: &RefContext<'_>,
+    owner: &TypeDef,
+    fullname: &str,
+    member: &Member,
+) {
+    let ty_text = member
+        .ty
+        .as_deref()
+        .map_or_else(String::new, |ty| ctx.display(owner, ty));
     out.push_str(&format!(
         "\n<field name='{}' fullname='{}' type='{}' isStatic='{}' isConst='{}' ",
         esc_attr(&member.name),
         esc_attr(fullname),
-        esc_attr(&member.ty.as_deref().map_or_else(String::new, colon_form)),
+        esc_attr(&ty_text),
         member.is_static,
         member.is_const
     ));
@@ -204,7 +317,7 @@ fn emit_field(out: &mut String, fullname: &str, member: &Member) {
     }
     out.push('>');
     emit_description(out, &member.doc);
-    emit_tags(out, member);
+    emit_tags(out, &member.doc);
     emit_metadata(out, &member.metadata, fullname);
     out.push_str("\n</field>");
 }
@@ -215,72 +328,11 @@ fn emit_description(out: &mut String, doc: &crate::model::DocComment) {
     }
 }
 
-fn emit_tags(out: &mut String, holder: &dyn TagHolder) {
-    for tag in holder.tags() {
-        append_tag(out, &tag.name, &tag.value);
-    }
-}
-
-/// Tag list accessor shared by the emit targets.
-trait TagHolder {
-    fn tags(&self) -> &[crate::model::DocTag];
-}
-
-impl TagHolder for PackageDef {
-    fn tags(&self) -> &[crate::model::DocTag] {
-        &self.doc.tags
-    }
-}
-
-impl TagHolder for TypeDef {
-    fn tags(&self) -> &[crate::model::DocTag] {
-        &self.doc.tags
-    }
-}
-
-impl TagHolder for Member {
-    fn tags(&self) -> &[crate::model::DocTag] {
-        &self.doc.tags
-    }
-}
-
-fn append_tag(out: &mut String, name: &str, value: &str) {
+pub(crate) fn append_tag(out: &mut String, name: &str, value: &str) {
     out.push_str(&format!("\n<{name}><![CDATA[{}]]></{name}>", cdata(value)));
 }
 
-fn emit_metadata(out: &mut String, metadata: &[crate::model::Metadata], owner: &str) {
-    for meta in metadata {
-        out.push_str(&format!(
-            "\n<metadata>\n\t<{} owner='{}' ",
-            meta.name,
-            esc_attr(owner)
-        ));
-        for arg in &meta.args {
-            match &arg.key {
-                Some(key) => {
-                    out.push_str(&format!("{}='{}' ", esc_attr(key), esc_attr(&arg.value)));
-                }
-                None => out.push_str(&format!("value='{}' ", esc_attr(&arg.value))),
-            }
-        }
-        out.push_str(&format!(">\n\t</{}>\n</metadata>", meta.name));
-    }
-}
-
-/// Dotted qualified type → reference fullname form (`a.b.C` → `a.b:C`)
-/// for plain names; generic/annotated types keep the source form
-/// (the reference mangles `Vector.<int>` to `Vector$int` — deferred).
-fn colon_form(ty: &str) -> String {
-    if ty.contains('<') || ty.contains('*') || ty.contains('?') {
-        return ty.to_string();
-    }
-    match ty.rfind('.') {
-        Some(at) => format!("{}:{}", &ty[..at], &ty[at + 1..]),
-        None => ty.to_string(),
-    }
-}
-
-fn esc_attr(value: &str) -> String {
+pub(crate) fn esc_attr(value: &str) -> String {
     value
         .replace('&', "&amp;")
         .replace('<', "&lt;")
