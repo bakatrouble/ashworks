@@ -155,7 +155,7 @@ fn graphic_loop_inside_shape_tween_gates() {
 }
 
 #[test]
-fn graphic_loop_inside_motion_object_span_gates() {
+fn graphic_loop_inside_motion_object_span_bakes() {
     use flex_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings};
     let key = |time: f64, anchor: f64, prev: (f64, f64), next: (f64, f64)| MotionKeyframe {
         time,
@@ -187,7 +187,14 @@ fn graphic_loop_inside_motion_object_span_gates() {
     start_inst
         .raw_attrs
         .insert("firstFrame".to_string(), "1".to_string());
-    let end_inst = instance_element("GSym", Matrix2d::default());
+    let end_inst = {
+        let mut inst = instance_element("GSym", Matrix2d::default());
+        inst.raw_attrs
+            .insert("loop".to_string(), "loop".to_string());
+        inst.raw_attrs
+            .insert("firstFrame".to_string(), "1".to_string());
+        inst
+    };
     let mut start_frame = frame_with(vec![start_inst], 0, Some("motion object"));
     start_frame.duration = 4;
     start_frame.motion_object = Some(MotionObject {
@@ -209,5 +216,43 @@ fn graphic_loop_inside_motion_object_span_gates() {
     let symbols = vec![graphic, parent];
     let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
     let mut lowerer = flex_media::Lowerer::new(leaked);
-    assert!(lowerer.symbol_sprite(&leaked[1]).is_none());
+    let parent_id = lowerer
+        .symbol_sprite(&leaked[1])
+        .expect("motion-object span bakes");
+    // Per-frame (character, tx twips): graphic frames cycle
+    // 1,0,1,0,1 (firstFrame=1) while Motion_X interpolates
+    // 0,10,20,30,40 px linearly.
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == parent_id => Some(s),
+            _ => None,
+        })
+        .expect("parent sprite");
+    let mut current = (0u16, 0i32);
+    let mut frames: Vec<(u16, i32)> = Vec::new();
+    for tag in &sprite.tags {
+        match tag {
+            swf::Tag::PlaceObject(place) if place.depth == 1 => {
+                let id = super::xfl_graphic::PlaceActionId::id(&place.action).unwrap_or(current.0);
+                let tx = place.matrix.map_or(current.1, |m| m.tx.get());
+                current = (id, tx);
+            }
+            swf::Tag::ShowFrame => frames.push(current),
+            _ => {}
+        }
+    }
+    assert_eq!(frames.len(), 5, "{frames:?}");
+    assert_eq!(
+        frames.iter().map(|f| f.1).collect::<Vec<_>>(),
+        // Interior frames follow the curve; the end keyframe
+        // places the authored element (landed boundary rule).
+        vec![0, 200, 400, 600, 0],
+        "Motion_X curve per frame"
+    );
+    assert_ne!(frames[0].0, frames[1].0);
+    assert_eq!(frames[2].0, frames[0].0);
+    assert_eq!(frames[3].0, frames[1].0);
+    assert_eq!(frames[4].0, frames[0].0, "end keyframe counts span elapsed");
 }

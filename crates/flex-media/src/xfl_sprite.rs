@@ -164,15 +164,14 @@ impl<'a> Lowerer<'a> {
                         element,
                         self.frame_rate,
                     )?;
-                    // Loop baking is orthogonal to classic
-                    // frame-span interpolation (synthetic
-                    // elements clone the authored instance,
-                    // loop attrs included); shape-tween and
-                    // motion-object spans gate (different
-                    // span sources, semantics unevidenced).
+                    // Loop baking is orthogonal whenever the
+                    // placed element clones the authored
+                    // instance (loop attrs included): classic
+                    // spans and motion-object evaluation clone it.
+                    // Shape-tween spans gate (morph pair claims span).
                     let loop_bake_ok = matches!(
                         frame.tween_type.as_deref(),
-                        None | Some("none" | "motion" | "classic")
+                        None | Some("none" | "motion" | "classic" | "motion object")
                     );
                     // Span start: at a tween end keyframe the
                     // covering frame is the span's last frame,
