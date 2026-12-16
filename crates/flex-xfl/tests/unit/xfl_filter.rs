@@ -16,7 +16,7 @@ const FILTER_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
      <filters><DropShadowFilter blurX="3" blurY="3" distance="0" quality="3" strength="1.15"/></filters>
     </DOMDynamicText>
     <DOMSymbolInstance libraryItemName="breathSymbol" name="heldBreathSymbol">
-     <filters><DropShadowFilter blurX="7" blurY="7" distance="0" knockout="true" quality="3" strength="0.47"/><GlowFilter blurX="5" color="#00FF00" alpha="0.5" inner="true"/><BlurFilter blurX="4" blurY="6" quality="2"/><BevelFilter blurX="3" blurY="4" angle="90" distance="2.5" strength="1.15" quality="2" knockout="true" type="full" highlightColor="#00FF00" highlightAlpha="0.5" shadowColor="#FF0000"/></filters>
+     <filters><DropShadowFilter blurX="7" blurY="7" distance="0" knockout="true" quality="3" strength="0.47"/><GlowFilter blurX="5" color="#00FF00" alpha="0.5" inner="true"/><BlurFilter blurX="4" blurY="6" quality="2"/><BevelFilter blurX="3" blurY="4" angle="90" distance="2.5" strength="1.15" quality="2" knockout="true" type="full" highlightColor="#00FF00" highlightAlpha="0.5" shadowColor="#FF0000"/><GradientBevelFilter blurX="6" angle="30" distance="3" strength="0.8" quality="3" type="outer"><GradientEntry color="#FF0000" alpha="0.5" ratio="0.25"/><GradientEntry color="#0000FF" ratio="1"/></GradientBevelFilter><GradientGlowFilter blurX="7" blurY="8" knockout="true"><GradientEntry color="#00FF00"/></GradientGlowFilter></filters>
     </DOMSymbolInstance>
    </elements></DOMFrame>
   </frames></DOMLayer>
@@ -87,9 +87,42 @@ fn filter_children_parse_typed() {
         elements[0].filters[0].raw_attrs.get("strength").unwrap(),
         "1.15"
     );
-    assert_eq!(elements[1].filters.len(), 4);
+    assert_eq!(elements[1].filters.len(), 6);
     assert_drop_shadow(&elements[1].filters[0], 7.0, 0.47, true);
     assert_glow(&elements[1].filters[1]);
     assert_blur(&elements[1].filters[2]);
     assert_bevel(&elements[1].filters[3]);
+    assert_gradient_bevel(&elements[1].filters[4]);
+    assert_gradient_glow(&elements[1].filters[5]);
+}
+
+fn assert_gradient_bevel(entry: &flex_xfl::FilterEntry) {
+    let flex_xfl::FilterKind::GradientBevel(data) = &entry.kind else {
+        panic!("expected typed gradient bevel");
+    };
+    assert_eq!(data.blur_x, Some(6.0));
+    assert_eq!(data.angle, Some(30.0));
+    assert_eq!(
+        (data.distance, data.strength, data.quality),
+        (Some(3.0), Some(0.8), Some(3.0))
+    );
+    assert_eq!(data.bevel_type.as_deref(), Some("outer"));
+    assert_eq!(data.entries.len(), 2);
+    let first = &data.entries[0];
+    assert_eq!(first.color.as_deref(), Some("#FF0000"));
+    assert_eq!((first.alpha, first.ratio), (Some(0.5), Some(0.25)));
+    let second = &data.entries[1];
+    assert_eq!(second.color.as_deref(), Some("#0000FF"));
+    assert_eq!((second.alpha, second.ratio), (None, Some(1.0)));
+}
+
+fn assert_gradient_glow(entry: &flex_xfl::FilterEntry) {
+    let flex_xfl::FilterKind::GradientGlow(data) = &entry.kind else {
+        panic!("expected typed gradient glow");
+    };
+    assert_eq!((data.blur_x, data.blur_y), (Some(7.0), Some(8.0)));
+    assert!(data.knockout);
+    assert_eq!(data.entries.len(), 1);
+    assert_eq!(data.entries[0].color.as_deref(), Some("#00FF00"));
+    assert_eq!(data.entries[0].ratio, None);
 }

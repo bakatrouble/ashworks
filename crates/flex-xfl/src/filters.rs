@@ -73,15 +73,48 @@ pub struct BevelData {
     pub shadow_alpha: Option<f64>,
 }
 
-/// One `<filters>` entry: typed drop shadow/glow/blur/bevel,
-/// or the authored kind name preserved raw for kinds
-/// lowering does not support.
+/// One `<GradientEntry>` stop of a gradient filter as
+/// authored; absent attributes stay `None`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct GradientEntryData {
+    pub color: Option<String>,
+    pub alpha: Option<f64>,
+    pub ratio: Option<f64>,
+}
+
+/// Typed `GradientBevelFilter`/`GradientGlowFilter` fields
+/// as authored (FFDec writes both with the same attr table;
+/// SWF lowers both to one record shape). Absent attributes
+/// stay `None` (lowering supplies the bevel paired
+/// defaults: blur 5, angle 45, distance 5, strength 1,
+/// quality 1, type absent = inner).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct GradientFilterData {
+    pub blur_x: Option<f64>,
+    pub blur_y: Option<f64>,
+    /// `angle` attribute (degrees) when present.
+    pub angle: Option<f64>,
+    pub distance: Option<f64>,
+    pub strength: Option<f64>,
+    /// `quality` attribute (pass count) when present.
+    pub quality: Option<f64>,
+    pub knockout: bool,
+    /// `type` attribute (`inner`/`outer`/`full`) as authored.
+    pub bevel_type: Option<String>,
+    pub entries: Vec<GradientEntryData>,
+}
+
+/// One `<filters>` entry: typed drop shadow/glow/blur/bevel/
+/// gradient bevel/glow, or the authored kind name preserved
+/// raw for kinds lowering does not support.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FilterKind {
     DropShadow(DropShadowData),
     Glow(GlowData),
     Blur(BlurData),
     Bevel(BevelData),
+    GradientBevel(GradientFilterData),
+    GradientGlow(GradientFilterData),
     Unknown(String),
 }
 
@@ -143,6 +176,32 @@ pub(crate) fn parse_filters(node: Node) -> Vec<FilterEntry> {
                     shadow_color: attr(filter, "shadowColor").map(str::to_string),
                     shadow_alpha: parse_f64(attr(filter, "shadowAlpha")),
                 }),
+                "GradientBevelFilter" | "GradientGlowFilter" => {
+                    let entries = crate::timeline::children_named(filter, "GradientEntry")
+                        .iter()
+                        .map(|stop| GradientEntryData {
+                            color: attr(*stop, "color").map(str::to_string),
+                            alpha: parse_f64(attr(*stop, "alpha")),
+                            ratio: parse_f64(attr(*stop, "ratio")),
+                        })
+                        .collect();
+                    let data = GradientFilterData {
+                        blur_x: parse_f64(attr(filter, "blurX")),
+                        blur_y: parse_f64(attr(filter, "blurY")),
+                        angle: parse_f64(attr(filter, "angle")),
+                        distance: parse_f64(attr(filter, "distance")),
+                        strength: parse_f64(attr(filter, "strength")),
+                        quality: parse_f64(attr(filter, "quality")),
+                        knockout: flag("knockout"),
+                        bevel_type: attr(filter, "type").map(str::to_string),
+                        entries,
+                    };
+                    if local(filter) == "GradientBevelFilter" {
+                        FilterKind::GradientBevel(data)
+                    } else {
+                        FilterKind::GradientGlow(data)
+                    }
+                }
                 other => FilterKind::Unknown(other.to_string()),
             };
             FilterEntry {

@@ -27,7 +27,10 @@ mod stored_morph;
 mod timeline;
 
 pub use error::XflError;
-pub use filters::{BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData};
+pub use filters::{
+    BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData, GradientEntryData,
+    GradientFilterData,
+};
 pub use model::{
     DomDocument, EdgeSegment, ElementKind, FillKind, FillStyleEntry, FontItem, Frame,
     GradientEntry, InstanceColor, Layer, LayerType, LibraryFolder, Matrix2d, MediaItem, MediaKind,
