@@ -333,13 +333,9 @@ fn empty_catalog() -> Catalog {
     Catalog::from_scripts(Vec::new(), Vec::new(), HashSet::new(), HashSet::new())
 }
 
-/// Ticket-simulation budget (`CompilerAPI.java:991-1006` pass 11,
-/// `:1050-1062`): the divisor is the threaded `factor`. 150
-/// dependency-free units at stand-in size 1000 cost 1 each at
-/// factor 1000 (the 100-unit budget admits the reverse tail of
-/// 100 in the first parse waves; analyze1 follows) but 100 each
-/// at factor 10 (one unit per wave), so the first source's mint
-/// lands at ticket 100 vs 149 respectively.
+/// Ticket budget divisor is the threaded `factor`
+/// (`CompilerAPI.java:1050-1062`): 150 units at stand-in size
+/// 1000 mint first-source ticket 100 at factor 1000, 149 at 10.
 #[test]
 fn ticket_budget_uses_threaded_factor() {
     let run = |factor: u32| -> Option<u32> {
@@ -351,7 +347,14 @@ fn ticket_budget_uses_threaded_factor() {
             })
             .collect();
         let names: Vec<String> = units.iter().map(|u| u.source_name.clone()).collect();
-        let mut graph = build_graph(&units, &empty_catalog(), &names, factor, &[]);
+        let mut graph = build_graph(
+            &units,
+            &empty_catalog(),
+            &names,
+            factor,
+            &[],
+            &HashSet::new(),
+        );
         for &root in &graph.roots {
             graph.sim.append(root);
         }
@@ -377,7 +380,14 @@ fn ticket_sim_unresolved_dep_still_mints() {
         &["Main"],
         &[("Missing", "i"), ("AlsoMissing", "s")],
     )];
-    let mut graph = build_graph(&units, &empty_catalog(), &["Main.as".into()], 1000, &[]);
+    let mut graph = build_graph(
+        &units,
+        &empty_catalog(),
+        &["Main.as".into()],
+        1000,
+        &[],
+        &HashSet::new(),
+    );
     for &root in &graph.roots {
         graph.sim.append(root);
     }

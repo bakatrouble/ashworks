@@ -128,6 +128,10 @@ impl UnitGraphInputs {
 pub(super) struct TicketCache {
     swc_locations: Vec<String>,
     factor: u32,
+    /// Driver symbol-table version the cached known-defs were
+    /// reported at (probed additions are deterministic given the
+    /// unit snapshot, which `matches` also compares).
+    known_version: u64,
     initial_sources: Vec<String>,
     units: Vec<UnitGraphInputs>,
     tickets: Vec<Option<u32>>,
@@ -138,12 +142,14 @@ impl TicketCache {
         &self,
         swc_locations: &[String],
         factor: u32,
+        known_version: u64,
         initial_sources: &[String],
         units: &[CompilationUnit],
         sizes: &[u32],
     ) -> bool {
         self.swc_locations == swc_locations
             && self.factor == factor
+            && self.known_version == known_version
             && self.initial_sources == initial_sources
             && self.units.len() == units.len()
             && self
@@ -155,6 +161,27 @@ impl TicketCache {
 }
 
 impl DependencyPreLink {
+    /// Driver-universe definitions with no graph node: reported
+    /// symbol-table names plus dependency names of snapshot units
+    /// the source path can pull (`findDefinition`'s source-path
+    /// arm, `CompilerAPI.java:3899-3914`). `SourcePath` caches
+    /// hits/misses, so repeat probes are map lookups.
+    fn external_known_defs(&self, units: &[CompilationUnit]) -> HashSet<String> {
+        let mut known = self.known_defs.clone();
+        for unit in units {
+            for dep in &unit.dependencies {
+                let dotted = dep.replace(':', ".");
+                if known.contains(&dotted) || known.contains(dep) {
+                    continue;
+                }
+                if self.source_path.resolve_source(dep).is_some() {
+                    known.insert(dotted);
+                }
+            }
+        }
+        known
+    }
+
     /// Assign `units[idx].file_private_ticket` from a fresh
     /// simulation over the current snapshot. Runs at the unit's
     /// `generate` (the port's emission point), so companion units
@@ -188,7 +215,14 @@ impl DependencyPreLink {
             })
             .collect();
         if let Some(cache) = self.ticket_cache.as_ref()
-            && cache.matches(&swc_locations, factor, &self.initial_sources, units, &sizes)
+            && cache.matches(
+                &swc_locations,
+                factor,
+                self.known_version,
+                &self.initial_sources,
+                units,
+                &sizes,
+            )
         {
             let ticket = cache.tickets.get(idx).copied().flatten();
             if let Some(unit) = units.get_mut(idx) {
@@ -196,9 +230,18 @@ impl DependencyPreLink {
             }
             return;
         }
+        let known_defs = self.external_known_defs(units);
+        let known_version = self.known_version;
         let initial_sources = self.initial_sources.clone();
         let (ticket, tickets) = with_catalog(swc, |catalog| {
-            let mut graph = build_graph(units, catalog, &initial_sources, factor, &sizes);
+            let mut graph = build_graph(
+                units,
+                catalog,
+                &initial_sources,
+                factor,
+                &sizes,
+                &known_defs,
+            );
             let sim = &mut graph.sim;
             for &root in &graph.roots {
                 sim.append(root);
@@ -245,6 +288,7 @@ impl DependencyPreLink {
         self.ticket_cache = Some(TicketCache {
             swc_locations,
             factor,
+            known_version,
             initial_sources: self.initial_sources.clone(),
             units: units
                 .iter()

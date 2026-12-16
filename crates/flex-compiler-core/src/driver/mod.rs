@@ -48,6 +48,9 @@ pub struct Driver<'a> {
     /// excluded from later waves so a failed unit stalls instead
     /// of retrying the failing stage.
     errored_units: std::collections::HashSet<String>,
+    /// SymbolTable version last reported to the PreLink ticket
+    /// hook (`set_ticket_known_defs`); `u64::MAX` = never reported.
+    ticket_known_version: u64,
     stop_requested: bool,
     /// Persistent per-unit cache (slice 1), when configured + openable.
     cache: Option<crate::PersistentCache>,
@@ -86,6 +89,7 @@ impl<'a> Driver<'a> {
             extensions,
             errors: Vec::new(),
             errored_units: std::collections::HashSet::new(),
+            ticket_known_version: u64::MAX,
             stop_requested: false,
             cache,
             registered_defs: Vec::new(),
@@ -273,6 +277,7 @@ impl<'a> Driver<'a> {
                 .map(|unit| unit.workflow.has(Stage::Generate))
                 .collect();
             crate::unit::mark_first_interface_dep(units, unit_idx, &generated_before);
+            self.report_ticket_known_defs(symbols, pre_link);
             pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
         } else {
             // Any non-generate stage may run parse/restore/record
@@ -330,6 +335,19 @@ impl<'a> Driver<'a> {
     /// (only the pre-step `NoCompilerForMime` return does), so the
     /// phase-break checks keyed on `self.errors` growth see it.
     /// Step errors are already recorded by `wrap_error` itself.
+    /// Report symbol-table definition names to the ticket hook
+    /// when the table mutated since the last report, so the
+    /// simulation's `check*` universe matches the driver's.
+    fn report_ticket_known_defs(&mut self, symbols: &SymbolTable, pre_link: &mut dyn PreLink) {
+        if self.ticket_known_version != symbols.version {
+            self.ticket_known_version = symbols.version;
+            pre_link.set_ticket_known_defs(
+                symbols.version,
+                symbols.definitions.keys().cloned().collect(),
+            );
+        }
+    }
+
     fn record_unwrapped_error(&mut self, e: CompileError) {
         if matches!(e, CompileError::NoCompilerForMime { .. }) {
             self.errors.push(e);

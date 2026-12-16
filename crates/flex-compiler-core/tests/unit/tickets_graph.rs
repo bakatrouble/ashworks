@@ -84,7 +84,14 @@ fn watcher_identity_is_kind_not_name() {
             &[],
         ),
     ];
-    let mut graph = build_graph(&units, &empty_catalog(), &["Main.mxml".into()], 1000, &[]);
+    let mut graph = build_graph(
+        &units,
+        &empty_catalog(),
+        &["Main.mxml".into()],
+        1000,
+        &[],
+        &HashSet::new(),
+    );
     let sim = &graph.sim;
     let watcher = graph.app_node_of_unit[1].expect("innocent node");
     let fake = graph.app_node_of_unit[2].expect("fake node");
@@ -138,7 +145,14 @@ fn library_wrappers_consume_no_ticket() {
         HashSet::new(),
         HashSet::new(),
     );
-    let mut graph = build_graph(&units, &catalog, &["Main.as".into()], 1000, &[]);
+    let mut graph = build_graph(
+        &units,
+        &catalog,
+        &["Main.as".into()],
+        1000,
+        &[],
+        &HashSet::new(),
+    );
     let host = graph.app_node_of_unit[0].expect("host node");
     // Graph construction order (`graph.rs`): app units, then SWC
     // scripts, then playerglobal scripts — so with one app unit and
@@ -148,7 +162,7 @@ fn library_wrappers_consume_no_ticket() {
         .iter()
         .find_map(|dep| match dep {
             Dep::Node(index) => Some(*index),
-            Dep::Unresolved | Dep::Player | Dep::Watcher => None,
+            Dep::Unresolved | Dep::Player | Dep::External | Dep::Watcher => None,
         })
         .expect("host i-dep resolves to the SWC wrapper");
     let player = swc + 1;
@@ -194,7 +208,7 @@ fn framework_stamp_skip_is_kind_not_name() {
             &[],
         ),
     ];
-    let graph = build_graph(&units, &empty_catalog(), &[], 1000, &[]);
+    let graph = build_graph(&units, &empty_catalog(), &[], 1000, &[], &HashSet::new());
     assert_eq!(
         graph.app_node_of_unit[0], None,
         "kind-carrying stamp skipped"
@@ -205,20 +219,11 @@ fn framework_stamp_skip_is_kind_not_name() {
     );
 }
 
-/// The three generated-unit append sets of the ticket simulation come
-/// from the creation-site [`GeneratedKind`], never from a source-name
-/// suffix. Java stamps that identity where it builds each `Source`:
-/// `_X_Styles` (`StylesContainer.java:693-696`), `_X_FlexInit`
-/// (`PreLink.java:1064-1074`), the SystemManager/FlexModuleFactory
-/// subclass (`PreLink.java:1236-1244`), `_CompiledResourceBundleInfo`
-/// (`PreLink.java:2655-2665`) and the CSS embed carrier
-/// (`EmbedEvaluator.java:430-437`). The segments themselves run in
-/// `PreLink.java:136-147` (Styles first, then FlexInit, then the loader,
-/// then bundle-info).
-///
-/// Half the units below carry a generated-looking name but no kind;
-/// the other half carry a kind under an innocuous name. Before the
-/// fix the name half is classified and the kind half is not.
+/// Append sets come from creation-site [`GeneratedKind`], never
+/// from source-name suffixes (Java stamps identity at `Source`
+/// construction: `StylesContainer.java:693`, `PreLink.java:1064,1236,2655`).
+/// Half the units carry a generated-looking name but no kind; the
+/// other half carry a kind under an innocuous name.
 #[test]
 fn generated_append_sets_are_kind_not_name() {
     let units = vec![
@@ -292,7 +297,7 @@ fn generated_append_sets_are_kind_not_name() {
             &[],
         ),
     ];
-    let graph = build_graph(&units, &empty_catalog(), &[], 1000, &[]);
+    let graph = build_graph(&units, &empty_catalog(), &[], 1000, &[], &HashSet::new());
     let at = |index: usize| graph.app_node_of_unit[index].expect("app node");
 
     assert_eq!(graph.extra, vec![at(0)], "Styles kind, not _Styles.as name");
@@ -323,14 +328,8 @@ fn generated_append_sets_are_kind_not_name() {
 }
 
 /// Deferred library units mint in iteration 2 ahead of the watcher
-/// (Java `batch`/`unitsReset` rule, synthetic numbers only): the
-/// host's first `generate` fails on the watcher circularity, so
-/// `reuse`+`unitsReset` (CompilerAPI.java:1298,1758) reset it; the
-/// deferred SWC units, first compiled in iteration 2 with cached
-/// typeInfo cleared (`removeTypeInfo`, CompilationUnit.java:
-/// 379-397), run FlowAnalyzer at `analyze1` (AbcCompiler.java:
-/// 288-318) and mint $1-$4 after the host's $0, so the watcher
-/// companion appended at the second generate mints $5 — not $1.
+/// (`unitsReset` rule, `CompilerAPI.java:1298,1758`): deferred SWC
+/// units mint $1-$4 after host $0; watcher companion mints $5.
 #[test]
 fn deferred_library_units_mint_before_watcher() {
     let mut host = unit(
@@ -359,7 +358,14 @@ fn deferred_library_units_mint_before_watcher() {
         HashSet::new(),
         HashSet::new(),
     );
-    let mut graph = build_graph(&units, &catalog, &["Main.mxml".into()], 1000, &[]);
+    let mut graph = build_graph(
+        &units,
+        &catalog,
+        &["Main.mxml".into()],
+        1000,
+        &[],
+        &HashSet::new(),
+    );
     for &root in &graph.roots {
         graph.sim.append(root);
     }
@@ -375,7 +381,7 @@ fn deferred_library_units_mint_before_watcher() {
         .iter()
         .filter_map(|dep| match dep {
             Dep::Node(index) => graph.sim.nodes[*index].ticket,
-            Dep::Unresolved | Dep::Player | Dep::Watcher => None,
+            Dep::Unresolved | Dep::Player | Dep::External | Dep::Watcher => None,
         })
         .collect();
     lib_tickets.sort_unstable();

@@ -8,16 +8,27 @@ use std::collections::HashSet;
 use super::sim::{A2, A3, A4, Dep, GEN, NodeKind, P2, TicketSim, bit, has_ext};
 
 impl TicketSim {
+    /// Java `check` fails on `findSourceByQName == null`
+    /// (`CompilerAPI.java:1136,:1139`): an unresolved edge fails
+    /// the workflow/typeInfo arms — against a loaded universe.
+    /// With no catalog loaded (hermetic mode) there is no universe
+    /// to miss against and the edge passes, as before slice 5.
+    fn unresolved_passes(&self) -> bool {
+        !self.universe_loaded
+    }
+
     fn workflow_ge(&self, dep: Dep, stage: u8) -> bool {
         match dep {
-            Dep::Unresolved | Dep::Player | Dep::Watcher => true,
+            Dep::Unresolved => self.unresolved_passes(),
+            Dep::Player | Dep::External | Dep::Watcher => true,
             Dep::Node(target) => self.nodes[target].stage >= stage,
         }
     }
 
     fn typeinfo_of(&self, dep: Dep) -> bool {
         match dep {
-            Dep::Unresolved | Dep::Player | Dep::Watcher => true,
+            Dep::Unresolved => self.unresolved_passes(),
+            Dep::Player | Dep::External | Dep::Watcher => true,
             Dep::Node(target) => self.nodes[target].typeinfo,
         }
     }
@@ -36,13 +47,13 @@ impl TicketSim {
                     return false;
                 }
             }
-            // Unresolved and watcher edges pass: watcher edges
-            // resolve in Java (companion source added at host
-            // parse2); unresolved edges are catalog-resolution
-            // gaps in the simulation (Java fails them at
-            // `CompilerAPI.java:1130` — deferred, see
-            // `docs/workflow/driver-f74-residue.md`).
-            if dep == Dep::Unresolved || dep == Dep::Watcher {
+            // Watcher edges pass: the companion is a real source in
+            // Java's table (added at host parse2/generate). Player,
+            // external, and (hermetic-only) unresolved edges pass
+            // through the workflow/typeInfo arms below; unresolved
+            // against a loaded universe fails there, as Java's
+            // `u == null` arms do (`CompilerAPI.java:1136,1139`).
+            if dep == Dep::Watcher {
                 continue;
             }
             if !self.workflow_ge(dep, stage) || !self.typeinfo_of(dep) {
@@ -61,6 +72,12 @@ impl TicketSim {
             return false;
         }
         for dep in self.nodes[unit].deps[0].clone() {
+            // `checkInheritance` fails on `u == null` before the
+            // self-skip (`CompilerAPI.java:1183`); hermetic
+            // empty-universe compiles pass unresolved (above).
+            if dep == Dep::Unresolved && !self.unresolved_passes() {
+                return false;
+            }
             if let Some(target) = dep.node()
                 && target != unit
             {
@@ -91,6 +108,11 @@ impl TicketSim {
             return false;
         }
         for dep in self.nodes[unit].deps[slot].clone() {
+            // `checkDeep` fails on `u == null` before the self-skip
+            // (`CompilerAPI.java:1233`); hermetic passes as above.
+            if dep == Dep::Unresolved && !self.unresolved_passes() {
+                return false;
+            }
             let Some(target) = dep.node() else { continue };
             if target == unit || seen.contains(&target) {
                 continue;

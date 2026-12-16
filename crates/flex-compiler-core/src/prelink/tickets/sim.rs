@@ -22,13 +22,15 @@ pub(super) enum NodeKind {
 }
 
 /// One resolved dependency edge: a graph node, a pre-completed
-/// playerglobal builtin (gates pass, never appended), a watcher
-/// companion (a real unit in Java's table, appended only by the
-/// host generate hook), or unresolved (no source anywhere).
+/// playerglobal builtin, an external driver-universe definition
+/// with no graph node (gates pass like `Player`), a watcher
+/// companion (appended only by the host generate hook), or
+/// unresolved (no source anywhere in the consulted universe).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dep {
     Unresolved,
     Player,
+    External,
     Watcher,
     Node(usize),
 }
@@ -37,7 +39,7 @@ impl Dep {
     pub(super) fn node(self) -> Option<usize> {
         match self {
             Dep::Node(index) => Some(index),
-            Dep::Unresolved | Dep::Player | Dep::Watcher => None,
+            Dep::Unresolved | Dep::Player | Dep::External | Dep::Watcher => None,
         }
     }
 }
@@ -52,12 +54,9 @@ impl Dep {
 pub struct TicketNode {
     pub(super) name: std::sync::Arc<str>,
     pub(super) kind: NodeKind,
-    /// Creation-site role copied from the unit's `Source`
-    /// (`GeneratedKind`), used to place the node in the Java PreLink /
-    /// postRun / CSS-embed append segments. Never derived from `name`:
-    /// Java stamps the identity when it constructs each generated
-    /// `Source` (`StylesContainer.java:693-696`, `PreLink.java:
-    /// 1064-1074,1236-1244,2655-2665`, `EmbedEvaluator.java:430-437`).
+    /// Creation-site role from the unit's `Source` (`GeneratedKind`),
+    /// never derived from `name` (Java stamps it at construction:
+    /// `StylesContainer.java:693`, `PreLink.java:1064,1236,2655`).
     pub(super) generated_kind: GeneratedKind,
     pub(super) defs: Arc<[String]>,
     /// Dependency edges per category slot (`i`/`n`/`s`/`e`).
@@ -68,14 +67,10 @@ pub struct TicketNode {
     pub(super) raw_deps: Arc<[(String, String)]>,
     pub stage: u8,
     pub typeinfo: bool,
-    /// Cached-typeInfo flag (`CompilationUnit.hasTypeInfo`): true for
-    /// SWC/playerglobal units copied from the library cache
-    /// (`Source.copyCompilationUnit`, Source.java:823-829) and for any
-    /// unit that reached `Done` (`setState(Done)`,
-    /// CompilationUnit.java:463-467); false for application units and
-    /// for library units first compiled in a later batch iteration
-    /// (their `unitsReset` cleared it via `removeTypeInfo`,
-    /// CompilationUnit.java:379-397). Gates `analyze1` minting.
+    /// Cached-typeInfo flag (`CompilationUnit.hasTypeInfo`): SWC/
+    /// player cache copies (`Source.java:823`) and `Done` units
+    /// (`CompilationUnit.java:463`); false for app units and for
+    /// library units cleared by `unitsReset` (`:379`). Gates minting.
     pub cached_typeinfo: bool,
     pub(super) appended: bool,
     pub check_mask: u64,
@@ -180,6 +175,10 @@ pub struct TicketSim {
     /// divisor in `calculateBudget` (`CompilerAPI.java:1050-1062`),
     /// threaded from the driver's `CompileConfig.factor`.
     pub factor: f64,
+    /// Framework universe loaded (any catalog templates)? Java
+    /// misses fail (`:1136,:1183,:1233`); hermetic empty-universe
+    /// compiles pass unresolved (documented adaptation).
+    pub universe_loaded: bool,
 }
 
 impl TicketSim {

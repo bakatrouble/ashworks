@@ -61,6 +61,9 @@ pub struct DependencyPreLink {
     initial_sources: Vec<String>,
     /// Driver-reported `Source.size()` per name (ticket budget).
     source_sizes: HashMap<String, u32>,
+    /// Driver symbol-table names for ticket `check*` (+ version).
+    known_defs: HashSet<String>,
+    known_version: u64,
     /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
     pub jobs: usize,
     ticket_cache: Option<tickets::TicketCache>,
@@ -82,6 +85,8 @@ impl DependencyPreLink {
             styles_warnings_attached: false,
             initial_sources: Vec::new(),
             source_sizes: HashMap::new(),
+            known_defs: HashSet::new(),
+            known_version: 0,
             jobs: 1,
             ticket_cache: None,
         }
@@ -198,6 +203,11 @@ impl PreLink for DependencyPreLink {
         self.source_sizes = sizes.iter().cloned().collect();
     }
 
+    fn set_ticket_known_defs(&mut self, version: u64, defs: Vec<String>) {
+        self.known_version = version;
+        self.known_defs = defs.into_iter().collect();
+    }
+
     fn assign_file_private_tickets(
         &mut self,
         units: &mut [CompilationUnit],
@@ -222,18 +232,14 @@ impl PreLink for DependencyPreLink {
             {
                 continue;
             }
-            // Mixins resolve against the source path only (SWC mixins are
-            // already linked — nothing to inject).
+            // Mixins resolve against the source path only.
             if let Some(resolved) = self.source_path.resolve_source(&mixin) {
                 self.injected.insert(mixin);
                 sources.push(resolved);
                 added = true;
             }
         }
-        // Custom preloader class (`preloader="…"` root attribute): the
-        // generated loader imports it, so its source must be staged in
-        // the same round the loader lands (SWC preloaders resolve via
-        // the seeded catalog and need nothing here).
+        // Custom preloader class: stage it with the loader (SWC ones via catalog).
         let preloader = self.config.preloader.clone().or_else(|| {
             units
                 .iter()
@@ -251,9 +257,7 @@ impl PreLink for DependencyPreLink {
             sources.push(resolved);
             added = true;
         }
-        // `runtimeDPIProvider="…"` root attribute: the generated loader
-        // imports it (after the base import, before the preloader), so
-        // its source must be staged the same way as the preloader's.
+        // `runtimeDPIProvider` root attribute stages like the preloader.
         let dpi = self.config.runtime_dpi_provider.clone().or_else(|| {
             units
                 .iter()
@@ -269,9 +273,7 @@ impl PreLink for DependencyPreLink {
             sources.push(resolved);
             added = true;
         }
-        // Dependency pull: units' missing deps become new sources.
-        // Companion renderer units already injected above provide their
-        // classes — don't re-stage the original MXML from the source path.
+        // Dependency pull (companion units above provide their classes).
         let symbols = helpers::provided_symbols(&*units);
         let fresh = discover_missing_sources(
             &*units,
@@ -292,10 +294,7 @@ impl PreLink for DependencyPreLink {
         // `[Embed]` asset classes the units declare (generated sources).
         for unit in units.iter() {
             for embed_class in &unit.embed_classes {
-                // Generated-unit names are file paths in the
-                // reference (package dots as separators), e.g.
-                // `fxg/views/x14_Text<HASH>.as` for FXG text
-                // wrappers (staged link-report evidence).
+                // Generated names are file paths (dots as separators).
                 let name = format!("{}.as", embed_class.qname.replace('.', "/"));
                 // Already staged by the driver's same-batch drain — don't stage twice.
                 if sources.iter().any(|s| s.name == name) {
