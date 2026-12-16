@@ -131,6 +131,9 @@ pub(super) fn emit_bitmap_clip_leaf(
     } else {
         (parent_alpha < 1.0).then_some(parent_alpha)
     };
+    // Inner image/stroke placements ride the leaf context (blend
+    // included, `:953,994`); the clip sprite above stays blendless.
+    let blend = super::state::placement_blend(node, false, cx);
 
     let clip_shape_index = push_clip_shape(slot, cx)?;
 
@@ -188,7 +191,7 @@ pub(super) fn emit_bitmap_clip_leaf(
             leaf_matrix,
             leaf_alpha,
             color_transform,
-            Some(swf::BlendMode::Normal),
+            blend,
             None,
             None,
         )

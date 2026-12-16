@@ -25,9 +25,31 @@ fn assert_order(source: &str, needles: &[&str]) {
 }
 
 #[test]
-fn blendmode_root_gates_generation() {
-    let blend_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"multiply\"><content><p><span>t</span></p></content></RichText></Graphic>";
-    assert!(fxg_text_wrappers(blend_view.as_bytes(), "fxg.views", "xb").is_empty());
+fn blendmode_root_generates_wrapper() {
+    // Fu12: Java flexText never gates on blendMode — standard
+    // modes assign as an AS3 property; PixelBender modes add
+    // the shader import, cacheAsBitmap, and blendShader lines.
+    let std_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"multiply\"><content><p><span>t</span></p></content></RichText></Graphic>";
+    let wrapper = only_wrapper(std_view, "xb");
+    assert!(
+        wrapper.source.contains("blendMode"),
+        "source:\n{}",
+        wrapper.source
+    );
+    assert!(!wrapper.source.contains("blendShader = new"));
+
+    let pb_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"hue\"><content><p><span>t</span></p></content></RichText></Graphic>";
+    let wrapper = only_wrapper(pb_view, "xb");
+    assert_order(
+        &wrapper.source,
+        &[
+            "import mx.graphics.shaderClasses.HueShader;",
+            "this.nestedSpriteVisualElement = true;",
+            "this.cacheAsBitmap = true;",
+            "this.blendShader = new HueShader();",
+            "createText();",
+        ],
+    );
 }
 
 #[test]

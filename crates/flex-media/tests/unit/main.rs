@@ -14,6 +14,7 @@ mod font_predicates;
 mod fxg;
 mod fxg_bitmap_clip;
 mod fxg_bitmap_graphic;
+mod fxg_blend;
 mod fxg_emit;
 mod fxg_filters;
 mod fxg_filters_clip;

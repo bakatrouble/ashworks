@@ -164,6 +164,87 @@ pub(super) struct Stage {
     pub(super) depth: u16,
 }
 
+/// Resolve a node's placement blend mode (Java
+/// `GraphicContentNode.parseBlendMode` `:435-560` + AUTO
+/// resolution in `FXG2SWFTranscoder.graphicContentNode`
+/// `:355` / `group` `:427-440`): absent/`auto` → leaf `Normal`,
+/// group `Normal` when own alpha is 0/1 else `Layer` (desktop;
+/// mobile unresolved here). Tier-1 modes map to placement blend
+/// bytes; tier-2 PixelBender modes gate (`None` = no blend byte,
+/// matching the reference placement; the Flex AS3 shader class
+/// is not generated). Unknown values gate and fall back to AUTO.
+#[allow(
+    clippy::float_cmp,
+    reason = "Java group() compares the parsed alpha double exactly (FXG2SWFTranscoder.java:430)"
+)]
+pub(super) fn placement_blend(
+    node: &FxgNode,
+    is_group: bool,
+    cx: &mut FxgCx,
+) -> Option<swf::BlendMode> {
+    let auto = || {
+        if is_group {
+            let alpha = node
+                .attr("alpha")
+                .and_then(|v| v.trim().parse::<f64>().ok())
+                .unwrap_or(1.0);
+            if alpha == 0.0 || alpha == 1.0 {
+                swf::BlendMode::Normal
+            } else {
+                swf::BlendMode::Layer
+            }
+        } else {
+            swf::BlendMode::Normal
+        }
+    };
+    let Some(value) = node.attr("blendMode") else {
+        return Some(auto());
+    };
+    let standard = match value {
+        "normal" => Some(swf::BlendMode::Normal),
+        "layer" => Some(swf::BlendMode::Layer),
+        "multiply" => Some(swf::BlendMode::Multiply),
+        "screen" => Some(swf::BlendMode::Screen),
+        "lighten" => Some(swf::BlendMode::Lighten),
+        "darken" => Some(swf::BlendMode::Darken),
+        "difference" => Some(swf::BlendMode::Difference),
+        "add" => Some(swf::BlendMode::Add),
+        "subtract" => Some(swf::BlendMode::Subtract),
+        "invert" => Some(swf::BlendMode::Invert),
+        "alpha" => Some(swf::BlendMode::Alpha),
+        "erase" => Some(swf::BlendMode::Erase),
+        "overlay" => Some(swf::BlendMode::Overlay),
+        "hardlight" => Some(swf::BlendMode::HardLight),
+        "auto" => Some(auto()),
+        _ => None,
+    };
+    if standard.is_some() {
+        return standard;
+    }
+    if matches!(
+        value,
+        "colordodge"
+            | "colorburn"
+            | "exclusion"
+            | "softlight"
+            | "hue"
+            | "saturation"
+            | "color"
+            | "luminosity"
+    ) {
+        cx.gates.push(FxgGate {
+            element: "blendMode",
+            reason: "pixel-bender blend modes need Flex advanced-graphics shader classes; placement carries no blend mode",
+        });
+        return None;
+    }
+    cx.gates.push(FxgGate {
+        element: "blendMode",
+        reason: "unknown blend mode value; resolved as auto",
+    });
+    Some(auto())
+}
+
 impl Stage {
     pub(super) fn push(
         &mut self,
@@ -171,19 +252,25 @@ impl Stage {
         t: &Transform,
         alpha: f32,
         filters: Option<Vec<swf::Filter>>,
+        blend_mode: Option<swf::BlendMode>,
     ) {
-        self.push_cx(target, t, alpha, None, filters);
+        self.push_cx(target, t, alpha, None, blend_mode, filters);
     }
 
     /// Push with an explicit placement color transform (leaf
     /// `<colorTransform>` / `alpha`); the alpha field stays unset so
     /// the linker does not double-apply the tint.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "placement fields mirror FxgPlacement's construction sites"
+    )]
     pub(super) fn push_cx(
         &mut self,
         target: FxgTarget,
         t: &Transform,
         alpha: f32,
         color_transform: Option<swf::ColorTransform>,
+        blend_mode: Option<swf::BlendMode>,
         filters: Option<Vec<swf::Filter>>,
     ) {
         self.depth += 1;
@@ -199,12 +286,11 @@ impl Stage {
                 None => (alpha < 1.0).then_some(alpha),
             },
             color_transform,
-            // Shape/group placements resolve AUTO to NORMAL
-            // (`FXG2SWFTranscoder.java:358-359,428-431`). Stock `swf`
-            // writes `Normal` as byte 0; bytes 0 and 1 both decode as
-            // normal (`BlendMode.java:26-45`), so the spelling carries
-            // no behavioral difference.
-            blend_mode: Some(swf::BlendMode::Normal),
+            // Resolved by `placement_blend`. Stock `swf` writes
+            // `Normal` as byte 0; bytes 0 and 1 both decode as
+            // normal (`BlendMode.java:26-45`), so the spelling
+            // carries no behavioral difference.
+            blend_mode,
             filters,
             clip_depth: None,
             target,
