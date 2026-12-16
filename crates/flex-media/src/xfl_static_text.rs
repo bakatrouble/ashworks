@@ -14,6 +14,7 @@
 
 use crate::xfl_sprite::Lowerer;
 use std::collections::{BTreeSet, HashMap};
+use std::fmt::Write as _;
 use usvg::fontdb::{Family, Query, Stretch, Style, Weight};
 
 /// Cache key: authored face, style flags, exact charset.
@@ -149,6 +150,56 @@ fn face_bytes(db: &usvg::fontdb::Database, id: usvg::fontdb::ID) -> Option<Vec<u
 
 pub(crate) fn run_flag(run: &flex_xfl::TextRun, name: &str) -> bool {
     run.raw_attrs.get(name).is_some_and(|v| v == "true")
+}
+
+/// Validated dynamic-text paragraph alignment (XSD enum;
+/// absent = left; unknown values gate, as static).
+pub(crate) fn dynamic_align(run: &flex_xfl::TextRun) -> Option<&'static str> {
+    match run.alignment.as_deref() {
+        None | Some("left") => Some("left"),
+        Some("center") => Some("center"),
+        Some("right") => Some("right"),
+        Some("justify") => Some("justify"),
+        _ => None,
+    }
+}
+
+/// Points formatting for HTML attrs (integers bare).
+pub(crate) fn fmt_points(value: f64) -> String {
+    match value.fract() {
+        0.0 => format!("{}", value as i32),
+        _ => format!("{value}"),
+    }
+}
+
+/// `<textformat>` open tag for a run's nonzero
+/// indent/leftMargin/rightMargin raw attrs (points;
+/// TLF TextFieldHtmlExporter form, LTR mapping:
+/// leftMargin/rightMargin/indent). Empty when all
+/// zero/absent; malformed or non-finite gates.
+pub(crate) fn textformat_open_tag(run: &flex_xfl::TextRun) -> Option<String> {
+    let margin = |name: &str| -> Option<f64> {
+        match run.raw_attrs.get(name) {
+            None => Some(0.0),
+            Some(raw) => raw.trim().parse::<f64>().ok().filter(|v| v.is_finite()),
+        }
+    };
+    let margins = [
+        ("leftmargin", margin("leftMargin")?),
+        ("rightmargin", margin("rightMargin")?),
+        ("indent", margin("indent")?),
+    ];
+    let mut tag = String::new();
+    if margins.iter().any(|(_, v)| *v != 0.0) {
+        tag.push_str("<textformat");
+        for (name, value) in margins {
+            if value != 0.0 {
+                let _ = write!(tag, " {name}=\"{}\"", fmt_points(value));
+            }
+        }
+        tag.push('>');
+    }
+    Some(tag)
 }
 
 /// Merge run charsets per (face, style) into embed keys.

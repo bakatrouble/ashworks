@@ -12,10 +12,12 @@
 //! library font embed (`xfl_font_embed`). Static text
 //! lowers in `xfl_static_text`; multi-run dynamic text
 //! lowers with first-run field format (lesser styles,
-//! underline, unknown `*` markers, and empty faces gate;
+//! underline, unknown `*` markers, empty faces, unknown
+//! alignments, and malformed indent/margins gate;
 //! url/target anchor attrs encode as `<a>`).
 
 use crate::xfl_sprite::Lowerer;
+use std::fmt::Write as _;
 
 fn escape_xml(text: &str) -> String {
     text.replace('&', "&amp;")
@@ -39,15 +41,10 @@ fn anchor_open_tag(run: &flex_xfl::TextRun) -> String {
         return String::new();
     }
     let mut tag = String::from("<a");
-    if let Some(url) = url {
-        tag.push_str(" href=\"");
-        tag.push_str(&escape_attr(url));
-        tag.push('"');
-    }
-    if let Some(target) = target {
-        tag.push_str(" target=\"");
-        tag.push_str(&escape_attr(target));
-        tag.push('"');
+    for (name, value) in [("href", url), ("target", target)] {
+        if let Some(value) = value {
+            let _ = write!(tag, " {name}=\"{}\"", escape_attr(value));
+        }
     }
     tag.push('>');
     tag
@@ -72,13 +69,7 @@ fn font_open_tag(run: &flex_xfl::TextRun, face: &str) -> String {
     let size = run
         .size
         .or_else(|| run.bitmap_size.map(|bitmap| bitmap / 20.0))
-        .map_or_else(String::new, |s| {
-            if s.fract() == 0.0 {
-                format!("{}", s as i32)
-            } else {
-                format!("{s}")
-            }
-        });
+        .map_or_else(String::new, crate::xfl_static_text::fmt_points);
     let color = run.fill_color.as_deref().unwrap_or("#000000");
     format!(
         "<font face=\"{face}\" size=\"{size}\" color=\"{color}\" letterSpacing=\"0.000000\" kerning=\"1\">"
@@ -90,19 +81,29 @@ fn font_open_tag(run: &flex_xfl::TextRun, face: &str) -> String {
 /// `<p align="…"></p>`, content paragraphs wrap a `<font>` with
 /// letterSpacing/kerning defaults. A CR at the start of a run yields
 /// an empty centered paragraph before the text paragraph.
-fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun, face: &str) -> &'a str {
+fn initial_text<'a>(
+    align: &str,
+    textformat: &str,
+    run: &'a flex_xfl::TextRun,
+    face: &str,
+) -> &'a str {
+    let close = if textformat.is_empty() {
+        ""
+    } else {
+        "</textformat>"
+    };
     let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
     let paragraphs: Vec<String> = normalized
         .split('\n')
         .map(|paragraph| {
             if paragraph.is_empty() {
-                format!("<p align=\"{align}\"></p>")
+                format!("{textformat}<p align=\"{align}\"></p>{close}")
             } else {
                 let escaped = escape_xml(paragraph);
                 let anchor = anchor_open_tag(run);
                 let close_anchor = if anchor.is_empty() { "" } else { "</a>" };
                 format!(
-                    "<p align=\"{align}\">{}{anchor}{escaped}{close_anchor}</font></p>",
+                    "{textformat}<p align=\"{align}\">{}{anchor}{escaped}{close_anchor}</font></p>{close}",
                     font_open_tag(run, face)
                 )
             }
@@ -118,13 +119,15 @@ fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun, face: &str) -> &'a 
 /// its opening run's alignment; each segment wears its
 /// run's `<font>` plus relative `<b>`/`<i>` wraps.
 fn multi_run_html(data: &flex_xfl::TextData, displays: &[&str], wraps: &[(bool, bool)]) -> String {
-    let mut paragraphs: Vec<(String, Vec<String>)> = Vec::new();
+    let mut paragraphs: Vec<(String, String, Vec<String>)> = Vec::new();
     for ((run, display), &(wrap_bold, wrap_italic)) in data.runs.iter().zip(displays).zip(wraps) {
-        let align = run.alignment.as_deref().unwrap_or("left");
+        let align = crate::xfl_static_text::dynamic_align(run).unwrap_or("left");
         let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
         for (i, piece) in normalized.split('\n').enumerate() {
             if i > 0 || paragraphs.is_empty() {
-                paragraphs.push((align.to_string(), Vec::new()));
+                let textformat =
+                    crate::xfl_static_text::textformat_open_tag(run).unwrap_or_default();
+                paragraphs.push((align.to_string(), textformat, Vec::new()));
             }
             if piece.is_empty() {
                 continue;
@@ -149,13 +152,14 @@ fn multi_run_html(data: &flex_xfl::TextData, displays: &[&str], wraps: &[(bool, 
                 segment.push_str("</a>");
             }
             segment.push_str("</font>");
-            if let Some((_, segments)) = paragraphs.last_mut() {
+            if let Some((_, _, segments)) = paragraphs.last_mut() {
                 segments.push(segment);
             }
         }
     }
     let mut html = String::new();
-    for (align, segments) in &paragraphs {
+    for (align, textformat, segments) in &paragraphs {
+        html.push_str(textformat);
         html.push_str("<p align=\"");
         html.push_str(align);
         html.push_str("\">");
@@ -163,6 +167,9 @@ fn multi_run_html(data: &flex_xfl::TextData, displays: &[&str], wraps: &[(bool, 
             html.push_str(segment);
         }
         html.push_str("</p>");
+        if !textformat.is_empty() {
+            html.push_str("</textformat>");
+        }
     }
     html
 }
@@ -216,9 +223,10 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         let run = &data.runs[0];
+        let align = crate::xfl_static_text::dynamic_align(run)?;
+        let textformat = crate::xfl_static_text::textformat_open_tag(run)?;
         let (font_id, display_face) = self.resolve_field_font(run)?;
-        let align = run.alignment.as_deref().unwrap_or("left");
-        let initial = initial_text(align, run, display_face);
+        let initial = initial_text(align, &textformat, run, display_face);
         self.emit_edit_text(data, run, font_id, initial)
     }
 
@@ -284,6 +292,8 @@ impl<'a> Lowerer<'a> {
             if face.is_empty()
                 || (bold0 && !bold)
                 || (italic0 && !italic)
+                || crate::xfl_static_text::dynamic_align(run).is_none()
+                || crate::xfl_static_text::textformat_open_tag(run).is_none()
                 || ["underline"]
                     .iter()
                     .any(|k| run.raw_attrs.get(*k).is_some_and(|v| !v.is_empty()))

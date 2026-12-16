@@ -306,3 +306,92 @@ fn cached_text_places_po3_cache_flag() {
     assert_eq!(places[0].version, 3);
     assert_eq!(places[0].is_bitmap_cached, Some(true));
 }
+
+fn dyn_html(element: flex_xfl::TimelineElement, name: &str) -> Option<String> {
+    let symbol = symbol_with_text(name, element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    lowerer.symbol_sprite(&symbols[0])?;
+    let edit = edit_text(&lowerer);
+    Some(String::from_utf8_lossy(edit.initial_text().unwrap().as_bytes()).into_owned())
+}
+
+#[test]
+fn dynamic_justify_and_indent_single_run() {
+    // Justify: player `<p align>` + TLF ALIGN passthrough;
+    // nonzero indent/margins: per-paragraph <textformat>.
+    let mut element = text_element(true, "AB\nCD", "_sans", 40.0, 20.0);
+    let run = &mut element.text.as_mut().unwrap().runs[0];
+    run.alignment = Some("justify".to_string());
+    run.raw_attrs.insert("indent".to_string(), "20".to_string());
+    run.raw_attrs
+        .insert("leftMargin".to_string(), "5".to_string());
+    let html = dyn_html(element, "DynJustify").expect("justify lowers");
+    let wrapped = "<textformat leftmargin=\"5\" indent=\"20\"><p align=\"justify\">";
+    assert_eq!(html.matches(wrapped).count(), 2, "{html}");
+    assert_eq!(html.matches("</p></textformat>").count(), 2, "{html}");
+}
+
+#[test]
+fn dynamic_unknown_alignment_and_malformed_indent_gate() {
+    // Alignment outside the XSD enum {left,right,center,
+    // justify} and malformed indent gate before emission.
+    for mutate in [
+        |run: &mut flex_xfl::TextRun| run.alignment = Some("start".to_string()),
+        |run: &mut flex_xfl::TextRun| {
+            run.raw_attrs
+                .insert("indent".to_string(), "bogus".to_string());
+        },
+    ] {
+        let mut element = text_element(true, "AB", "_sans", 40.0, 20.0);
+        mutate(&mut element.text.as_mut().unwrap().runs[0]);
+        let symbol = symbol_with_text("DynGate", element);
+        let symbols = vec![symbol];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+        assert!(lowerer.defs().is_empty(), "gate fires before emission");
+    }
+}
+
+#[test]
+fn multi_run_justify_indent_paragraphs() {
+    // Per-paragraph alignment + textformat from the
+    // paragraph-opening run in the multi-run serializer.
+    let mut element = text_element(true, "AB", "_sans", 40.0, 20.0);
+    let text = element.text.as_mut().unwrap();
+    text.runs[0].alignment = Some("justify".to_string());
+    text.runs[0]
+        .raw_attrs
+        .insert("indent".to_string(), "20".to_string());
+    let mut second = text.runs[0].clone();
+    second.characters = "\rCD".to_string();
+    second.alignment = Some("center".to_string());
+    second
+        .raw_attrs
+        .insert("indent".to_string(), "7.5".to_string());
+    text.runs.push(second);
+    let html = dyn_html(element, "DynMultiJustify").expect("multi lowers");
+    assert!(
+        html.contains("<textformat indent=\"20\"><p align=\"justify\">"),
+        "{html}"
+    );
+    assert!(
+        html.contains("<textformat indent=\"7.5\"><p align=\"center\">"),
+        "{html}"
+    );
+}
+
+#[test]
+fn multi_run_unknown_alignment_gates() {
+    let mut element = text_element(true, "AB", "_sans", 40.0, 20.0);
+    let text = element.text.as_mut().unwrap();
+    let mut second = text.runs[0].clone();
+    second.characters = "CD".to_string();
+    second.alignment = Some("middle".to_string());
+    text.runs.push(second);
+    let symbol = symbol_with_text("DynMultiGate", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty(), "gate fires before emission");
+}
