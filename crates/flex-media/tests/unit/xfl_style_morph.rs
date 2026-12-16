@@ -256,12 +256,8 @@ fn style_morph_retained_gates() {
         interior(gradient("#FF0000"), &SQUARE_END),
         vec![],
     );
-    // Differing gradient stops gate (gradients require equality).
-    let gradient_mismatch = morpher(
-        interior(gradient("#FF0000"), &SQUARE),
-        interior(gradient("#0000FF"), &SQUARE_END),
-        vec![],
-    );
+    // Differing gradient stops morph with blended entries
+    // (see `linear_gradient_stops_and_matrix_blend`) — not gated.
     // Differing unknown (bitmap) paint gates.
     let bitmap_mismatch = morpher(
         interior(FillKind::Unknown("BitmapFill".to_string()), &SQUARE),
@@ -282,7 +278,6 @@ fn style_morph_retained_gates() {
     for symbol in [
         count_mismatch,
         kind_mismatch,
-        gradient_mismatch,
         bitmap_mismatch,
         caps_mismatch,
     ] {

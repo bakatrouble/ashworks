@@ -31,6 +31,7 @@ pub(crate) mod xfl_mask;
 pub(crate) mod xfl_measure;
 pub(crate) mod xfl_merge;
 pub(crate) mod xfl_morph;
+pub(crate) mod xfl_paint;
 pub mod xfl_place;
 pub(crate) mod xfl_publish;
 pub mod xfl_registration;
