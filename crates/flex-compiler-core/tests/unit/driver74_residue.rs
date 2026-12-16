@@ -331,12 +331,7 @@ fn sim_unit(name: &str, defined: &[&str], deps: &[(&str, &str)]) -> CompilationU
 }
 
 fn empty_catalog() -> Catalog {
-    Catalog {
-        swc_scripts: Vec::new(),
-        player_scripts: Vec::new(),
-        player_defs: HashSet::new(),
-        components: HashSet::new(),
-    }
+    Catalog::from_scripts(Vec::new(), Vec::new(), HashSet::new(), HashSet::new())
 }
 
 /// Ticket-simulation budget (`CompilerAPI.java:991-1006` pass 11,

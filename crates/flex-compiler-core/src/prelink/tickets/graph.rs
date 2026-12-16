@@ -6,7 +6,6 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::super::wave_graph::catalog_scripts;
 use super::sim::{Dep, NodeKind, TicketNode, TicketSim, has_ext};
 use crate::{CompilationUnit, GeneratedKind};
 
@@ -22,49 +21,7 @@ fn dotted_cow(name: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
-/// One catalog script as `(defs, (dep id, kind code) edges)`.
-type ScriptData = (Vec<String>, Vec<(String, String)>);
-
-/// Catalog half of the graph (scripts, player defs, component
-/// class names), loaded once and cached by the caller.
-#[derive(Debug)]
-pub struct Catalog {
-    pub swc_scripts: Vec<ScriptData>,
-    pub player_scripts: Vec<ScriptData>,
-    pub player_defs: HashSet<String>,
-    pub components: HashSet<String>,
-}
-
-impl Catalog {
-    pub(super) fn load(swc: &crate::resolve::SwcLibpath) -> Self {
-        let (scripts, player_defs, player_scripts, components) = catalog_scripts(swc);
-        let convert = |scripts: Vec<super::super::wave_graph::ScriptInfo>| {
-            scripts
-                .into_iter()
-                .map(|script| {
-                    let deps = script
-                        .deps
-                        .into_iter()
-                        .map(|(id, dep_type)| {
-                            let kind = dep_type
-                                .as_deref()
-                                .and_then(|t| t.chars().next())
-                                .map_or_else(String::new, |c| c.to_string());
-                            (id, kind)
-                        })
-                        .collect();
-                    (script.defs, deps)
-                })
-                .collect()
-        };
-        Catalog {
-            swc_scripts: convert(scripts),
-            player_scripts: convert(player_scripts),
-            player_defs,
-            components,
-        }
-    }
-}
+pub use super::catalog::Catalog;
 
 /// Playerglobal builtin roots appended before B1
 /// (`getCommonBuiltinClasses` seeds in Java).
@@ -128,6 +85,7 @@ pub struct Graph {
     clippy::cast_precision_loss,
     reason = "Java calculateBudget divides a long file size in double arithmetic"
 )]
+#[must_use]
 pub fn build_graph(
     units: &[CompilationUnit],
     catalog: &Catalog,
@@ -137,6 +95,9 @@ pub fn build_graph(
     let mut nodes: Vec<TicketNode> = Vec::new();
     let mut app_node_of_unit: Vec<Option<usize>> = Vec::with_capacity(units.len());
     let mut app_by_name: HashMap<String, usize> = HashMap::new();
+    // Dotted app defs live outside the node vector so the resolver
+    // can borrow them while nodes are mutated during wiring.
+    let mut app_defs_dotted: Vec<Vec<String>> = Vec::with_capacity(units.len());
     for unit in units {
         if unit.generated_kind == GeneratedKind::FrameworkVersion {
             app_node_of_unit.push(None);
@@ -156,6 +117,7 @@ pub fn build_graph(
             })
             .collect();
         let defs: Vec<String> = unit.definitions.iter().map(|def| dotted(def)).collect();
+        app_defs_dotted.push(defs.clone());
         let index = nodes.len();
         app_by_name.insert(unit.source_name.clone(), index);
         app_node_of_unit.push(Some(index));
@@ -175,48 +137,44 @@ pub fn build_graph(
         ));
     }
     let app_count = nodes.len();
-    for (defs, deps) in &catalog.swc_scripts {
-        let name = format!("swc:{}", defs.first().map_or("?", String::as_str));
-        nodes.push(TicketNode::new(
-            name,
-            NodeKind::Swc,
-            GeneratedKind::None,
-            defs.clone(),
-            deps.clone(),
-            false,
-            0,
-        ));
+    for template in &catalog.swc_templates {
+        nodes.push(template.clone());
     }
     let player_start = nodes.len();
-    for (defs, deps) in &catalog.player_scripts {
-        let name = format!("player:{}", defs.first().map_or("?", String::as_str));
-        nodes.push(TicketNode::new(
-            name,
-            NodeKind::Player,
-            GeneratedKind::None,
-            defs.clone(),
-            deps.clone(),
-            true,
-            0,
-        ));
+    for template in &catalog.player_templates {
+        nodes.push(template.clone());
     }
     // Resolver: app defs first, then SWC, then player (first wins).
-    let mut resolver: HashMap<String, Dep> = HashMap::new();
-    for (index, node) in nodes.iter().enumerate() {
-        for def in &node.defs {
-            resolver.entry(def.clone()).or_insert(Dep::Node(index));
+    // Slice 33: keys borrow from the immutable app-def/catalog
+    // template strings instead of cloning every def per rebuild.
+    let mut resolver: HashMap<&str, Dep> = HashMap::new();
+    for (index, defs) in app_defs_dotted.iter().enumerate() {
+        for def in defs {
+            resolver.entry(def.as_str()).or_insert(Dep::Node(index));
         }
+    }
+    let mut index = app_count;
+    for template in &catalog.swc_templates {
+        for def in template.defs.iter() {
+            resolver.entry(def.as_str()).or_insert(Dep::Node(index));
+        }
+        index += 1;
+    }
+    for template in &catalog.player_templates {
+        for def in template.defs.iter() {
+            resolver.entry(def.as_str()).or_insert(Dep::Node(index));
+        }
+        index += 1;
     }
     // Watcher-companion definitions (kind-carrying app units only):
     // edges to them stay unresolved in the dep pools; the host
     // `generate` hook appends them (`DataBindingExtension.java:153-160`
     // adds the companion as a generated source, not a dep edge).
-    let watcher_defs: HashSet<String> = nodes[..app_count]
-        .iter()
-        .filter(|node| node.is_watcher())
-        .flat_map(|node| node.defs.iter().cloned())
+    let watcher_defs: HashSet<&str> = (0..app_count)
+        .filter(|&i| nodes[i].is_watcher())
+        .flat_map(|i| app_defs_dotted[i].iter().map(String::as_str))
         .collect();
-    let resolve_in = |resolver: &HashMap<String, Dep>, name: &str| -> Dep {
+    let resolve_in = |resolver: &HashMap<&str, Dep>, name: &str| -> Dep {
         let key = dotted_cow(name);
         if watcher_defs.contains(key.as_ref()) {
             return Dep::Watcher;
@@ -289,10 +247,10 @@ pub fn build_graph(
         roots.push(0);
     }
 
-    let mut player_by_def: HashMap<String, usize> = HashMap::new();
+    let mut player_by_def: HashMap<&str, usize> = HashMap::new();
     for (index, node) in nodes.iter().enumerate().skip(player_start) {
-        for def in &node.defs {
-            player_by_def.entry(def.clone()).or_insert(index);
+        for def in node.defs.iter() {
+            player_by_def.entry(def.as_str()).or_insert(index);
         }
     }
     let builtin_nodes: Vec<usize> = BUILTINS

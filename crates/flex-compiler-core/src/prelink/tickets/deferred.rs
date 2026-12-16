@@ -72,9 +72,9 @@ fn lib_seed_closure(nodes: &[TicketNode], seeds: &HashSet<usize>) -> HashSet<usi
     clippy::too_many_lines,
     reason = "flat deferred-set inputs mirroring the simulation graph; a params struct would scatter the build call"
 )]
-pub(super) fn compute_deferred(
+pub(super) fn compute_deferred<K>(
     nodes: &[TicketNode],
-    resolver: &HashMap<String, Dep>,
+    resolver: &HashMap<K, Dep>,
     catalog: &Catalog,
     units: &[CompilationUnit],
     app_node_of_unit: &[Option<usize>],
@@ -83,7 +83,10 @@ pub(super) fn compute_deferred(
     extra: &[usize],
     postrun: &[usize],
     watcher_nodes: &[usize],
-) -> (HashSet<usize>, Vec<usize>, HashSet<usize>) {
+) -> (HashSet<usize>, Vec<usize>, HashSet<usize>)
+where
+    K: std::hash::Hash + Eq + std::borrow::Borrow<str>,
+{
     // Watcher-companion defs (kind-carrying units, see `graph`):
     // host edges to them are not dep edges in iteration 1.
     let watcher_defs: HashSet<String> = watcher_nodes
@@ -95,7 +98,7 @@ pub(super) fn compute_deferred(
         if watcher_defs.contains(&key) {
             return Dep::Unresolved;
         }
-        if let Some(dep) = resolver.get(&key) {
+        if let Some(dep) = resolver.get(key.as_str()) {
             return *dep;
         }
         if catalog.player_defs.contains(&key) {
@@ -147,7 +150,7 @@ pub(super) fn compute_deferred(
     let mut seeds: HashSet<usize> = HashSet::new();
     for &host in &hosts_with_watcher {
         let imports = gen_imports.get(&host).cloned().unwrap_or_default();
-        for (dep_name, kinds) in &nodes[host].raw_deps {
+        for (dep_name, kinds) in nodes[host].raw_deps.iter() {
             let Dep::Node(target) = resolve(dep_name) else {
                 continue;
             };

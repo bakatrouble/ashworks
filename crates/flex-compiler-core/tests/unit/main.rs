@@ -120,6 +120,7 @@ mod structdiag;
 mod styles_block_order;
 mod styles_replay;
 mod tickets;
+mod tickets_catalog;
 mod tickets_graph;
 mod timeline;
 mod watcher_dep;
