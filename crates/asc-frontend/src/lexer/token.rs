@@ -373,7 +373,7 @@ pub(crate) fn lex_error(offset: usize, line: u32, column: u32, message: &str) ->
 /// `u32::MAX` clamp so offsets stay monotonic in later diagnostics.
 #[must_use]
 pub(crate) fn sat_u32(n: usize) -> u32 {
-    n.min(u32::MAX as usize) as u32
+    u32::try_from(n).unwrap_or(u32::MAX)
 }
 
 /// Build an output token with its span (the old `push` closure).
