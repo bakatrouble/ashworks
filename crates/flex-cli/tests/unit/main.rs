@@ -19,6 +19,8 @@ mod build_equivalence;
 mod check_and_diagnostics;
 mod completions;
 mod dump_config;
+mod gnu_equivalence;
+mod gnu_errors;
 mod help_and_translate;
 
 use std::path::{Path, PathBuf};

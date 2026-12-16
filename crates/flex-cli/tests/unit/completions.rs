@@ -49,13 +49,27 @@ fn completions_contain_build_check_dump_config_surface() {
             "check",
             "dump-config",
             "completions",
-            "--flexlib",
             "--load-config",
             "--source-path",
             "--output",
             "--help",
         ] {
             assert!(out.contains(needle), "{name} completions missing {needle}");
+        }
+        // Fish spells long flags without dashes (`-l flexlib`), so
+        // `--flexlib` only ever appeared via the former help-text
+        // paraphrase; the shared-def text (FLEX-160) drops that
+        // literal. Pin the dash-less entry for fish instead.
+        if name == "fish" {
+            assert!(
+                out.contains("-l flexlib"),
+                "fish completions missing -l flexlib"
+            );
+        } else {
+            assert!(
+                out.contains("--flexlib"),
+                "{name} completions missing --flexlib"
+            );
         }
     }
     // Fish spells long flags without dashes (`-l library-path`).
