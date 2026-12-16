@@ -12,7 +12,7 @@ use super::super::tree::FxgNode;
 use super::image::{ImageLeaf, emit_image_special};
 use super::leaf::{build_shape, emit_bitmap_clip_leaf, push_shape};
 use super::mask::emit_leaf;
-use super::state::{BitmapSlot, FxgCx, Stage};
+use super::state::{BitmapSlot, FxgCx, Stage, placement_blend};
 use super::transform::{Transform, explicit_color_transform, leaf_color_transform};
 use super::{FxgGroup, FxgPiece, FxgTarget};
 use std::collections::HashMap;
@@ -155,11 +155,13 @@ pub(super) fn emit_leaf_inner(
         cx.shape_id,
     )?;
     let index = push_shape(cx, shape);
+    let blend = placement_blend(node, false, cx);
     stage.push_cx(
         FxgTarget::Shape(index),
         t,
         parent_alpha,
         color_transform,
+        blend,
         filters,
     );
     Ok(())
@@ -252,6 +254,7 @@ fn emit_group(
         cx.order.push(FxgPiece::Group(index));
         // Java `graphicContentNode`: invisible groups ride an
         // alpha-0 color transform on their placement.
+        let blend = placement_blend(node, true, cx);
         if node.attr("visible") == Some("false") {
             stage.push_cx(
                 FxgTarget::Group(index),
@@ -261,10 +264,11 @@ fn emit_group(
                     a_multiply: swf::Fixed8::from_f32(0.0),
                     ..swf::ColorTransform::IDENTITY
                 }),
+                blend,
                 filters,
             );
         } else {
-            stage.push(FxgTarget::Group(index), &t, alpha, filters);
+            stage.push(FxgTarget::Group(index), &t, alpha, filters, blend);
         }
     }
     Ok(())
@@ -354,6 +358,12 @@ pub(super) fn emit_node(
                     cx.gates.push(FxgGate {
                         element: "filters",
                         reason: "filters on a definition instance are not emitted",
+                    });
+                }
+                if node.attr("blendMode").is_some() {
+                    cx.gates.push(FxgGate {
+                        element: "blendMode",
+                        reason: "blendMode on a definition instance is not emitted",
                     });
                 }
                 let local = Transform::from_attrs(&node.attrs);

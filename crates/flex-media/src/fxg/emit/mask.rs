@@ -380,6 +380,14 @@ pub(super) fn emit_masked_group(
     // also deferred into the MaskFilter sprite.
     let cxform =
         (node.attr("visible") == Some("false")).then(super::transform::invisible_color_transform);
-    stage.push_cx(FxgTarget::Group(index), &t, alpha, cxform, own_filters);
+    let blend = super::state::placement_blend(node, true, cx);
+    stage.push_cx(
+        FxgTarget::Group(index),
+        &t,
+        alpha,
+        cxform,
+        blend,
+        own_filters,
+    );
     Ok(())
 }

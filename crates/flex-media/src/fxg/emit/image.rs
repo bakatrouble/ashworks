@@ -64,6 +64,7 @@ pub(super) fn emit_image_special(
         return Ok(ImageLeaf::Handled);
     };
     let slot = &slot;
+    let blend = super::state::placement_blend(node, false, cx);
     // Invisible or mask-content bitmaps degrade to a solid rect
     // (`bitmap()` else-arm, `:290-310`).
     if invisible || in_mask {
@@ -78,6 +79,7 @@ pub(super) fn emit_image_special(
             t,
             parent_alpha,
             color_transform,
+            blend,
             filters,
         );
         return Ok(ImageLeaf::Handled);
@@ -90,6 +92,7 @@ pub(super) fn emit_image_special(
             t,
             parent_alpha,
             color_transform,
+            blend,
             filters,
         );
         return Ok(ImageLeaf::Handled);
@@ -155,6 +158,7 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
     cx: &mut FxgCx,
     stage: &mut Stage,
 ) -> Result<(), String> {
+    let blend = super::state::placement_blend(node, false, cx);
     let clip_w = image_clip_dim(slot.width, node, "width");
     let clip_h = image_clip_dim(slot.height, node, "height");
     let clip_shape_index = push_solid_rect(clip_w, clip_h, cx)?;
@@ -231,7 +235,7 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
                 leaf_matrix,
                 leaf_alpha,
                 color_transform,
-                Some(swf::BlendMode::Normal),
+                blend,
                 Some(2),
                 None,
             ),
@@ -241,7 +245,7 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
                 leaf_matrix,
                 leaf_alpha,
                 color_transform,
-                Some(swf::BlendMode::Normal),
+                blend,
                 None,
                 None,
             ),

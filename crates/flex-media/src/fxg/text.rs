@@ -112,16 +112,37 @@ fn collect_text_roots<'a>(node: &'a TextTree, out: &mut Vec<&'a TextTree>) {
     }
 }
 
-/// Java `flexText` wrapper assembly. `None` gates: advanced
-/// graphics on the root (blendMode attr, `mask` child), or a
-/// contained generation gate in the body. A `filters` child
-/// does not gate: it is a `GraphicContentNode` property whose
-/// list rides the text placement (reference-probed; wrapper
-/// closure unchanged).
-fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<String> {
-    if node.attrs.iter().any(|(k, _)| k == "blendMode") {
-        return None;
+/// PixelBender blend shader class for a tier-2 `blendMode`
+/// value (`FlexFXG2SWFTranscoder.generateBlendMode[Import]`,
+/// `:460-509`); `None` for standard modes (assigned as a plain
+/// AS3 property by the attribute generation).
+fn blend_shader(value: &str) -> Option<&'static str> {
+    match value {
+        "color" => Some("ColorShader"),
+        "colorburn" => Some("ColorBurnShader"),
+        "colordodge" => Some("ColorDodgeShader"),
+        "exclusion" => Some("ExclusionShader"),
+        "hue" => Some("HueShader"),
+        "luminosity" => Some("LuminosityShader"),
+        "saturation" => Some("SaturationShader"),
+        "softlight" => Some("SoftLightShader"),
+        _ => None,
     }
+}
+
+/// Java `flexText` wrapper assembly. `None` gates: a `mask`
+/// child on the root (Flex advanced-mask AS3 path), or a
+/// contained generation gate in the body. `filters` and
+/// `blendMode` do not gate: filters ride the text placement;
+/// blendMode is assigned as an AS3 property, with PixelBender
+/// modes additionally generating the shader import,
+/// `cacheAsBitmap`, and `blendShader` lines (`:591-606`).
+fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<String> {
+    let shader = node
+        .attrs
+        .iter()
+        .find(|(k, _)| k == "blendMode")
+        .and_then(|(_, v)| blend_shader(v));
     if node.children.iter().any(|c| match c {
         TextChild::Elem(e) => e.name == "mask",
         TextChild::Text(_) => false,
@@ -140,6 +161,9 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
     buf.push_str("import spark.components.RichText;\n");
     buf.push_str("import spark.core.SpriteVisualElement;\n\n");
     buf.push_str("use namespace mx_internal;\n\n");
+    if let Some(shader) = shader {
+        buf.push_str(&format!("import mx.graphics.shaderClasses.{shader};\n\n"));
+    }
     buf.push_str(&format!(
         "public class {class_name} extends SpriteVisualElement\n"
     ));
@@ -148,6 +172,10 @@ fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<
     buf.push_str("    {\n");
     buf.push_str("        super();\n");
     buf.push_str("        this.nestedSpriteVisualElement = true;\n");
+    if let Some(shader) = shader {
+        buf.push_str("        this.cacheAsBitmap = true;\n");
+        buf.push_str(&format!("        this.blendShader = new {shader}();\n"));
+    }
     buf.push_str("        createText();\n");
     buf.push_str("    }\n");
     buf.push('\n');
