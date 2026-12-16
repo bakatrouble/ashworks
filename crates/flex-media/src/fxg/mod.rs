@@ -47,6 +47,7 @@ mod text;
 mod textgen;
 mod tree;
 mod validate;
+mod values;
 mod vocab;
 
 pub use classify::{

@@ -1,6 +1,5 @@
-//! FXG start-tag scanner: the validating walk over one document.
-//! Split from [`validate`](super::validate) for the layout cap; the
-//! public error types stay there, this owns the walk.
+//! FXG start-tag scanner: the validating walk over one document
+//! (split from [`validate`](super::validate) for the layout cap).
 
 use quick_xml::Reader;
 use quick_xml::events::Event;
@@ -17,23 +16,18 @@ const APACHE_FLEX_NAMESPACE: &str = "http://ns.apache.org/flex/2012";
 pub(crate) struct Validator<'a> {
     text: &'a str,
     line_starts: Vec<usize>,
-    /// Namespace scope stack: each frame maps prefixes to URIs.
     scopes: Vec<Vec<(Option<String>, String)>>,
     root_seen: bool,
-    /// File version string plus major/minor pair.
     file_version: Option<(String, u32, u32)>,
-    /// Vocabulary major in force (1 or 2).
     vocab_major: u32,
     /// Newer than the compiler: unknown elements/attributes warn.
     version_greater: bool,
-    /// `Definition` names registered so far (single pass).
     definitions: Vec<String>,
     /// Depth of skipped subtrees (`Private`, newer-version unknowns).
     skip_depth: u32,
     private: PrivateState, // `validatePrivateElement` state (`PrivateState`)
     /// Pushed flags mirroring Java's node stack (`:311`); skipped never push.
     pushed_stack: Vec<bool>,
-    stack_size: usize,
     warnings: Vec<FxgWarning>,
 }
 
@@ -57,13 +51,11 @@ impl<'a> Validator<'a> {
             skip_depth: 0,
             private: PrivateState::default(),
             pushed_stack: Vec::new(),
-            stack_size: 0,
             warnings: Vec::new(),
         }
     }
 
-    /// 1-based `(line, col)` for a byte offset just past a start tag
-    /// (the SAX locator position at `startElement` time).
+    /// 1-based `(line, col)` just past a start tag (SAX locator).
     fn position(&self, offset: usize) -> (u32, u32) {
         let offset = offset.min(self.text.len());
         let line = self.line_starts.partition_point(|&start| start <= offset);
@@ -79,18 +71,26 @@ impl<'a> Validator<'a> {
         (line_no, col)
     }
 
+    fn file_version_str(&self) -> String {
+        self.file_version
+            .clone()
+            .map_or_else(|| "2.0".to_string(), |(version, _, _)| version)
+    }
+
     /// Resolve a qualified name against the scope stack.
     fn resolve(&self, qualified: &str) -> (String, String) {
         let (prefix, local) = match qualified.split_once(':') {
             Some((prefix, local)) => (Some(prefix), local),
             None => (None, qualified),
         };
-        for scope in self.scopes.iter().rev() {
-            for (declared, uri) in scope {
-                if declared.as_deref() == prefix {
-                    return (uri.clone(), local.to_string());
-                }
-            }
+        if let Some((_, uri)) = self
+            .scopes
+            .iter()
+            .rev()
+            .flatten()
+            .find(|(declared, _)| declared.as_deref() == prefix)
+        {
+            return (uri.clone(), local.to_string());
         }
         (String::new(), local.to_string())
     }
@@ -108,16 +108,12 @@ impl<'a> Validator<'a> {
                     self.open_scope(&attrs);
                     let pushed = self.start_tag(&name, &attrs, end, false)?;
                     self.pushed_stack.push(pushed);
-                    if pushed {
-                        self.stack_size += 1;
-                    }
                 }
                 Ok(Event::Empty(element)) => {
                     let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
                     let name = element.name().as_ref().to_string();
                     let attrs = raw_attrs(&element)?;
                     self.open_scope(&attrs);
-                    // SAX fires start+end for empty tags: validate both arms.
                     self.start_tag(&name, &attrs, end, true)?;
                     self.end_tag(&name);
                     self.close_scope();
@@ -128,9 +124,7 @@ impl<'a> Validator<'a> {
                     if self.skip_depth > 0 {
                         self.skip_depth -= 1;
                     }
-                    if self.pushed_stack.pop().unwrap_or(false) && self.stack_size > 0 {
-                        self.stack_size -= 1;
-                    }
+                    let _ = self.pushed_stack.pop();
                     self.close_scope();
                 }
                 Ok(
@@ -154,10 +148,7 @@ impl<'a> Validator<'a> {
         if !self.root_seen {
             return Err(FxgError::new(1, 1, "empty FXG document".to_string()));
         }
-        let version = self
-            .file_version
-            .clone()
-            .map_or_else(|| "2.0".to_string(), |(version, _, _)| version);
+        let version = self.file_version_str();
         Ok(FxgValidation {
             version,
             warnings: std::mem::take(&mut self.warnings),
@@ -197,9 +188,7 @@ impl<'a> Validator<'a> {
         }
     }
 
-    /// Whether this attribute participates in validation (no namespace,
-    /// FXG namespace, or Apache Flex namespace; design namespaces and
-    /// `xmlns` declarations never do).
+    /// Participates in validation (no/FXG/Apache-Flex ns; `xmlns` never).
     fn keep_attr(&self, attr: &RawAttr) -> Option<(String, String)> {
         if attr.qualified == "xmlns" || attr.qualified.starts_with("xmlns:") {
             return None;
@@ -226,13 +215,12 @@ impl<'a> Validator<'a> {
     ) -> Result<bool, FxgError> {
         let (line, col) = self.position(end);
         let (uri, local) = self.resolve(qualified);
-        // `validatePrivateElement` via `isSkippedElement` runs before
-        // the skipped/unknown/root returns (`FXGSAXScanner.java:157`).
+        // `validatePrivateElement` runs before skip/root returns (`:157`).
         if uri == FXG_NAMESPACE {
-            self.private.start(&local, self.stack_size, line, col)?;
+            let stack_size = self.pushed_stack.iter().filter(|&&p| p).count();
+            self.private.start(&local, stack_size, line, col)?;
         }
-        // An accepted `Private` is skipped wholesale, without
-        // disturbing a surrounding unknown subtree's counting.
+        // Accepted `Private` skips wholesale (unknown counting intact).
         if local == "Private" && uri == FXG_NAMESPACE {
             if !empty {
                 self.private.open(self.xml_depth());
@@ -260,8 +248,7 @@ impl<'a> Validator<'a> {
             self.open_graphic(attrs, line, col)?;
             return Ok(true);
         }
-        // Definition references resolve through the definitions seen so far
-        // (only inside the FXG namespace, like `getDefinitionInstance`).
+        // Definition refs resolve via definitions seen so far (FXG ns only).
         let rule: Option<(ElementRule, String)> = if uri == FXG_NAMESPACE {
             match rule_for(&local, self.vocab_major) {
                 Some(rule) => Some((rule, local.clone())),
@@ -279,10 +266,7 @@ impl<'a> Validator<'a> {
                 if !empty {
                     self.skip_depth = 1;
                 }
-                let version = self
-                    .file_version
-                    .clone()
-                    .map_or_else(|| "2.0".to_string(), |(version, _, _)| version);
+                let version = self.file_version_str();
                 self.warnings.push(FxgWarning {
                     line,
                     col,
@@ -290,10 +274,7 @@ impl<'a> Validator<'a> {
                 });
                 return Ok(false);
             }
-            let version = self
-                .file_version
-                .clone()
-                .map_or_else(|| "2.0".to_string(), |(version, _, _)| version);
+            let version = self.file_version_str();
             return Err(FxgError::new(
                 line,
                 col,
@@ -301,13 +282,12 @@ impl<'a> Validator<'a> {
             ));
         };
         if local == "Definition" && uri == FXG_NAMESPACE {
-            for attr in attrs {
-                if let Some((_, name)) = self.keep_attr(attr)
-                    && name == "name"
-                {
-                    self.definitions.push(attr.value.clone());
-                }
-            }
+            let names: Vec<String> = attrs
+                .iter()
+                .filter(|a| self.keep_attr(a).is_some_and(|(_, n)| n == "name"))
+                .map(|a| a.value.clone())
+                .collect();
+            self.definitions.extend(names);
         }
         let allowed: &[&str] = match rule {
             ElementRule::Graphic => GRAPHIC_ATTRS,
@@ -333,20 +313,27 @@ impl<'a> Validator<'a> {
                     format!("Attribute '{name}' not supported by node '{node_name}'."),
                 ));
             }
+            // Java parses values in this same step: bad value throws here.
+            let kind = super::values::kind_for(&node_name, &name);
+            super::values::check(
+                kind,
+                &name,
+                &attr.value,
+                line,
+                col,
+                self.version_greater,
+                self.vocab_major,
+            )?;
         }
         Ok(true)
     }
 
     /// Validate the `Graphic` root: required version plus drift handling.
     fn open_graphic(&mut self, attrs: &[RawAttr], line: u32, col: u32) -> Result<(), FxgError> {
-        let mut version: Option<String> = None;
-        for attr in attrs {
-            if let Some((_, name)) = self.keep_attr(attr)
-                && name == "version"
-            {
-                version = Some(attr.value.clone());
-            }
-        }
+        let version = attrs
+            .iter()
+            .find(|a| self.keep_attr(a).is_some_and(|(_, n)| n == "version"))
+            .map(|a| a.value.clone());
         let Some(version) = version else {
             return Err(FxgError::new(
                 line,
@@ -356,8 +343,7 @@ impl<'a> Validator<'a> {
         };
         let (major, minor) = parse_version(&version);
         self.file_version = Some((version.clone(), major, minor));
-        // Major mismatch: 1.0 switches to the 1.0 handler, newer majors
-        // warn and continue with the latest handler.
+        // Major mismatch: 1.0 → v1 handler; newer majors warn + continue.
         if major == 1 {
             self.vocab_major = 1;
             self.version_greater = false;
@@ -392,6 +378,16 @@ impl<'a> Validator<'a> {
                     format!("Attribute '{name}' not supported by node 'Graphic'."),
                 ));
             }
+            let kind = super::values::kind_for("Graphic", &name);
+            super::values::check(
+                kind,
+                &name,
+                &attr.value,
+                line,
+                col,
+                self.version_greater,
+                self.vocab_major,
+            )?;
         }
         Ok(())
     }
