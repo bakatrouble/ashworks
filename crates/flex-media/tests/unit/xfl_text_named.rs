@@ -150,19 +150,15 @@ fn generic_bold_keeps_landed_empty_font() {
 
 #[test]
 fn multi_run_unknown_starred_and_empty_dynamic_gate() {
-    // Multi-run rich dynamic text still gates (no evidenced
-    // field-format rule); so do `*`-suffixed faces with no
-    // matching document library font (FFDec import marker
-    // for an unknown library item), and empty faces. Gates
-    // fire before any font allocation: no orphan defs.
-    let mut multi = text_element(true, "", "_sans", 10.0, 10.0);
-    let extra = multi.text.as_ref().unwrap().runs[0].clone();
-    multi.text.as_mut().unwrap().runs.push(extra);
+    // `*`-suffixed faces with no matching document library
+    // font (FFDec import marker for an unknown library
+    // item), and empty faces, gate. Gates fire before any
+    // font allocation: no orphan defs. (Format-uniform
+    // multi-run text lowers — see `xfl_text_multi`.)
     let mut starred = text_element(true, "x", "MyLibFont*", 10.0, 10.0);
     starred.text.as_mut().unwrap().runs[0].characters = "x".to_string();
     let empty = text_element(true, "x", "", 10.0, 10.0);
     let symbols = vec![
-        symbol_with_text("Multi", multi),
         symbol_with_text("Starred", starred),
         symbol_with_text("EmptyFace", empty),
     ];
