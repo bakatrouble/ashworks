@@ -8,8 +8,9 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use flex_compiler_core::{
-    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink, NullBenchmark,
-    Source, Stage, SubCompiler, SubCompilerFailureKind, SymbolTable, mime,
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, GeneratedKind, NoPreLink,
+    NullBenchmark, Source, Stage, SubCompiler, SubCompilerFailureKind, SymbolTable, UnitEmbedClass,
+    mime,
 };
 
 /// Fake compiler recording every phase call and failing the
@@ -17,6 +18,9 @@ use flex_compiler_core::{
 struct FailFake {
     log: Rc<RefCell<Vec<String>>>,
     fails: HashSet<(Stage, String)>,
+    /// Record an `app.Gadget` embed class at every `generate`
+    /// (the `addGeneratedSources` drain probe).
+    embed: bool,
 }
 
 impl FailFake {
@@ -85,6 +89,13 @@ impl SubCompiler for FailFake {
     ) -> Result<(), CompileError> {
         self.record(Stage::Generate, source)?;
         unit.bytes = Some(vec![0xAB]);
+        if self.embed {
+            unit.embed_classes.push(UnitEmbedClass {
+                qname: "app.Gadget".to_string(),
+                code: "package app { public class Gadget {} }".to_string(),
+                kind: GeneratedKind::EmbedAsset,
+            });
+        }
         Ok(())
     }
     fn postprocess(&self, source: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -93,10 +104,24 @@ impl SubCompiler for FailFake {
 }
 
 fn run(
+    config: CompileConfig,
+    jobs: usize,
+    fails: &[(&str, Stage)],
+    names: &[&str],
+) -> (
+    Result<flex_compiler_core::LinkInput, CompileError>,
+    Vec<String>,
+    Vec<CompileError>,
+) {
+    run_embed(config, jobs, fails, names, false)
+}
+
+fn run_embed(
     mut config: CompileConfig,
     jobs: usize,
     fails: &[(&str, Stage)],
     names: &[&str],
+    embed: bool,
 ) -> (
     Result<flex_compiler_core::LinkInput, CompileError>,
     Vec<String>,
@@ -110,6 +135,7 @@ fn run(
             .iter()
             .map(|(name, stage)| ((*stage), (*name).to_string()))
             .collect(),
+        embed,
     };
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(config, vec![&fake], &mut bench);
@@ -233,4 +259,80 @@ fn batch1_case(jobs: usize) {
 fn batch1_completes_failing_phase_then_breaks() {
     batch1_case(1);
     batch1_case(4);
+}
+
+/// `addGeneratedSources` (`CompilerAPI.java:558` batch2 drain):
+/// an embed class recorded at `Main`'s generate joins the same
+/// batch under `NoPreLink` (only the driver drain can stage it)
+/// and compiles through every stage.
+#[test]
+fn batch2_generated_sources_join_same_batch() {
+    let (result, log, _) = run_embed(CompileConfig::default(), 1, &[], &["Main.as"], true);
+    let link = result.expect("compile");
+    let gadget = link
+        .units
+        .iter()
+        .find(|unit| unit.source_name == "app/Gadget.as")
+        .expect("drained embed unit staged");
+    assert!(gadget.workflow.is_done() && gadget.bytes.is_some());
+    for stage in ["Preprocess", "Parse1", "Generate", "Postprocess"] {
+        assert_eq!(
+            count(&log, &format!("{stage}:app/Gadget.as")),
+            1,
+            "gadget {stage}: {log:?}"
+        );
+    }
+}
+
+/// batch1 window restart (`CompilerAPI.java:380` drain): the
+/// embed unit appended after postprocess re-enters at the window
+/// head (preprocess/parse1), not at the tail stages.
+#[test]
+fn batch1_generated_sources_join_via_window_restart() {
+    let config = CompileConfig {
+        conservative: true,
+        ..CompileConfig::default()
+    };
+    let (result, log, _) = run_embed(config, 1, &[], &["Main.as"], true);
+    let link = result.expect("compile");
+    assert!(link.units.iter().any(|u| u.source_name == "app/Gadget.as"));
+    for stage in [
+        "Preprocess",
+        "Parse1",
+        "Analyze1",
+        "Generate",
+        "Postprocess",
+    ] {
+        assert_eq!(
+            count(&log, &format!("{stage}:app/Gadget.as")),
+            1,
+            "gadget {stage} after window restart: {log:?}"
+        );
+    }
+}
+
+/// Two hosts recording the same embed class drain it once
+/// (`igraph.containsVertex` guard, `CompilerAPI.java:3522`).
+#[test]
+fn generated_source_drained_once_for_two_hosts() {
+    let (result, _, _) = run_embed(
+        CompileConfig::default(),
+        1,
+        &[],
+        &["Main.as", "Other.as"],
+        true,
+    );
+    let link = result.expect("compile");
+    assert_eq!(
+        link.units
+            .iter()
+            .filter(|u| u.source_name == "app/Gadget.as")
+            .count(),
+        1,
+        "units: {:?}",
+        link.units
+            .iter()
+            .map(|u| &u.source_name)
+            .collect::<Vec<_>>()
+    );
 }

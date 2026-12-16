@@ -133,10 +133,8 @@ impl DependencyPreLink {
         let Some(role) = self.main_role(sources, units) else {
             return false;
         };
-        // Defer until a real (non-generated) unit has finished compiling:
-        // the styles body is reachability-filtered, and an empty unit set
-        // would keep only global/class-only blocks (losing e.g. the
-        // CursorManager block whose skins the closure then misses).
+        // Defer until a real unit compiled: the styles body is
+        // reachability-filtered (empty set loses e.g. CursorManager).
         let main_compiled = sources
             .iter()
             .filter(|source| source.owner != "PreLink")
@@ -165,9 +163,7 @@ impl DependencyPreLink {
                 self.injected_code.insert(name, code);
                 added = true;
             } else if matches!(kind, GeneratedKind::Styles | GeneratedKind::FlexInit) {
-                // Recomputed styles/FlexInit bodies converge monotonically
-                // (selector blocks / accessibility impls only gain): replace
-                // the injected unit when the new body only gains, recompile.
+                // Recomputed bodies converge monotonically: replace on gain.
                 let replace = match self.injected_code.get(&name) {
                     Some(old) => {
                         old != &code
@@ -244,8 +240,7 @@ impl PreLink for DependencyPreLink {
                 .find_map(|unit| unit.context.get("mxml.preloader"))
                 .map(str::to_string)
         });
-        // Configured `-compiler.preloader` (PreLink.java:2116-2122)
-        // stages the same way when no root attribute wins.
+        // Configured `-compiler.preloader` (`PreLink.java:2116-2122`) stages the same way.
         let preloader = preloader.or_else(|| rsl_harvest::configured_preloader_class(&self.config));
         if let Some(preloader) = preloader
             && !self.injected.contains(&preloader)
@@ -302,6 +297,10 @@ impl PreLink for DependencyPreLink {
                 // `fxg/views/x14_Text<HASH>.as` for FXG text
                 // wrappers (staged link-report evidence).
                 let name = format!("{}.as", embed_class.qname.replace('.', "/"));
+                // Already staged by the driver's same-batch drain — don't stage twice.
+                if sources.iter().any(|s| s.name == name) {
+                    continue;
+                }
                 if self.injected.insert(name.clone()) {
                     sources.push(Source::generated_with_kind(
                         name,

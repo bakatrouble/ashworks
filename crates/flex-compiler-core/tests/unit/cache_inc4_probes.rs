@@ -219,8 +219,12 @@ fn embed_edit_and_deletion_match_clean() {
     let clean = fx.settled(&roots, &RunOpts::default());
     clean.ok();
     let settled_stats = clean.stats();
+    // FLEX-74 slice 4: the embed unit is drained into the first
+    // batch (`addGeneratedSources`) and settles warm like any
+    // staged unit (2 hits: host + embed); previously it staged in
+    // the PreLink-loop batch and missed on every warm run.
     assert_eq!(
-        settled_stats.hits, 1,
+        settled_stats.hits, 2,
         "embed unit settles warm: {settled_stats:?}"
     );
 
@@ -228,10 +232,13 @@ fn embed_edit_and_deletion_match_clean() {
     // the unit must recompile (never stale-hit) and match clean.
     std::fs::write(&data, b"embed-v2-longer").expect("edit data.bin");
     let cached = assert_cached_eq_clean(&fx, roots.clone(), &RunOpts::default(), "embed edit");
+    // The host unit misses + stores (its framed literal moved);
+    // the asset-independent embed carrier unit legitimately hits
+    // (FLEX-74 slice 4 same-batch staging settles it warm).
     assert_eq!(
         cached.stats().hits,
-        0,
-        "embed edit misses: {:?}",
+        1,
+        "embed edit: host misses, carrier hits: {:?}",
         cached.stats()
     );
 
@@ -242,8 +249,8 @@ fn embed_edit_and_deletion_match_clean() {
     let cached = assert_cached_eq_clean(&fx, roots.clone(), &RunOpts::default(), "embed deleted");
     assert_eq!(
         cached.stats().hits,
-        0,
-        "embed deletion misses: {:?}",
+        1,
+        "embed deletion: host misses, carrier hits: {:?}",
         cached.stats()
     );
 

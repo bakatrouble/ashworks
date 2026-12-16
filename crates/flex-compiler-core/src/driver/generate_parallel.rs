@@ -62,12 +62,14 @@ impl Driver<'_> {
         let mut seen = HashSet::new();
         let duplicate = pending.iter().any(|&(_, idx)| !seen.insert(idx));
         if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
-            return self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
+            self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
+            return Ok(());
         }
         if self.generate_split_sweep(&pending, sources, units, symbols, pre_link, true)? {
             return Ok(());
         }
-        self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link)
+        self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
+        Ok(())
     }
 
     /// Record→replay→emit sweep over an explicit pending list
