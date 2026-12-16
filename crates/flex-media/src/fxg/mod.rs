@@ -44,6 +44,7 @@ mod path;
 mod scan;
 pub mod symbol;
 mod text;
+mod textattrs;
 mod textgen;
 mod tree;
 mod validate;

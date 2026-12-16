@@ -229,6 +229,126 @@ fn textgraphic_classifies_wrapper_and_emits_empty_group() {
 }
 
 #[test]
+fn link_formats_generate_tlf_properties() {
+    // Recorded mf-fxg-richtext-formats shape: link*Format
+    // TextLayoutFormat children on div/p/a/tcy. Java
+    // `generateProperties` (FlexFXG2SWFTranscoder.java:936-968)
+    // emits a TextLayoutFormat var per property before the
+    // element's content children; the port previously gated
+    // the whole wrapper (no wrapper generated at all).
+    // Verbatim recorded case body (mf-fxg-richtext-formats).
+    let view = concat!(
+        "<Graphic version=\"2.0\" xmlns=\"http://ns.adobe.com/fxg/2008\">\n",
+        "  <RichText x=\"0\" y=\"0\" width=\"360\" height=\"220\" fontFamily=\"Arial\" fontSize=\"13\">\n",
+        "    <content>\n",
+        "      <div>\n",
+        "        <linkActiveFormat><TextLayoutFormat color=\"#FF0000\" fontWeight=\"bold\" fontStyle=\"italic\" textDecoration=\"underline\"/></linkActiveFormat>\n",
+        "        <linkHoverFormat><TextLayoutFormat color=\"#00FF00\" fontWeight=\"normal\"/></linkHoverFormat>\n",
+        "        <linkNormalFormat><TextLayoutFormat color=\"#0000FF\" fontStyle=\"normal\"/></linkNormalFormat>\n",
+        "        <p>\n",
+        "          <linkActiveFormat><TextLayoutFormat color=\"#111111\"/></linkActiveFormat>\n",
+        "          <linkHoverFormat><TextLayoutFormat color=\"#222222\"/></linkHoverFormat>\n",
+        "          <linkNormalFormat><TextLayoutFormat color=\"#333333\"/></linkNormalFormat>\n",
+        "          <span fontSize=\"15\" fontStyle=\"italic\" fontWeight=\"bold\" kerning=\"on\">styled</span>\n",
+        "          <a href=\"http://example.com\">\n",
+        "            <linkActiveFormat><TextLayoutFormat color=\"#AA0000\"/></linkActiveFormat>\n",
+        "            <linkHoverFormat><TextLayoutFormat color=\"#00AA00\"/></linkHoverFormat>\n",
+        "            <linkNormalFormat><TextLayoutFormat color=\"#0000AA\"/></linkNormalFormat>\n",
+        "            link text\n",
+        "          </a>\n",
+        "          <tcy>\n",
+        "            <linkActiveFormat><TextLayoutFormat color=\"#AABBCC\"/></linkActiveFormat>\n",
+        "            <linkHoverFormat><TextLayoutFormat color=\"#DDEEFF\"/></linkHoverFormat>\n",
+        "            <linkNormalFormat><TextLayoutFormat color=\"#123456\"/></linkNormalFormat>\n",
+        "            vertical\n",
+        "          </tcy>\n",
+        "          <br/><tab/>tail\n",
+        "        </p>\n",
+        "      </div>\n",
+        "    </content>\n",
+        "  </RichText>\n",
+        "</Graphic>"
+    );
+    let wrapper = only_wrapper(view, "xf");
+    assert_order(
+        &wrapper.source,
+        &[
+            "var divElement1:DivElement = new DivElement();",
+            "var tlfElement:TextLayoutFormat = new TextLayoutFormat();",
+            "tlfElement.color = \"#FF0000\";",
+            "tlfElement.fontWeight = \"bold\";",
+            "tlfElement.fontStyle = \"italic\";",
+            "tlfElement.textDecoration = \"underline\";",
+            "divElement1.linkActiveFormat = tlfElement;",
+            "tlfElement = new TextLayoutFormat();",
+            "tlfElement.color = \"#00FF00\";",
+            "divElement1.linkHoverFormat = tlfElement;",
+            "tlfElement = new TextLayoutFormat();",
+            "tlfElement.color = \"#0000FF\";",
+            "divElement1.linkNormalFormat = tlfElement;",
+            "var paragraphElement:ParagraphElement = new ParagraphElement();",
+            "tlfElement = new TextLayoutFormat();",
+            "tlfElement.color = \"#111111\";",
+            "paragraphElement.linkActiveFormat = tlfElement;",
+            "spanContent.push(\"styled\");",
+            "var linkElement:LinkElement = new LinkElement();",
+            "linkElement.href = \"http://example.com\";",
+            "tlfElement.color = \"#AA0000\";",
+            "linkElement.linkActiveFormat = tlfElement;",
+            "linkContent.push(\"\\n            link text\\n          \");",
+            "var tcyElement:TCYElement = new TCYElement();",
+            "tcyElement.linkActiveFormat = tlfElement;",
+            "tcyContent.push(\"\\n            vertical\\n          \");",
+        ],
+    );
+}
+
+#[test]
+fn root_link_format_assigns_textflow_after_content() {
+    // RichText root properties generate AFTER the content
+    // assignment and target textFlow (`:919-922,953-958`),
+    // probed against the reference keep-generated output.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText width=\"100\" height=\"20\"><linkNormalFormat><TextLayoutFormat color=\"#FF0000\" fontWeight=\"bold\"/></linkNormalFormat><content><div><p>x</p></div></content></RichText></Graphic>";
+    let wrapper = only_wrapper(view, "xr");
+    assert_order(
+        &wrapper.source,
+        &[
+            "textElement.content = textContent;",
+            "var tlfElement:TextLayoutFormat = new TextLayoutFormat();",
+            "tlfElement.color = \"#FF0000\";",
+            "textElement.textFlow.linkNormalFormat = tlfElement;",
+        ],
+    );
+}
+
+#[test]
+fn tlf_leaf_attrs_assign_directly_quoted() {
+    // TextLayoutFormat attributes classify through the ATE type
+    // table (FlexFXG2SWFTranscoder.java:1026-1047): leaf format
+    // properties assign directly, quoted even when numeric
+    // (reference-probed: fontSize/backgroundAlpha/trackingLeft
+    // all quoted). Paragraph-format attrs on a TLF node emit
+    // nothing (no such property generation path in the port's
+    // leaf classification).
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText width=\"100\" height=\"20\"><content><div><p><linkNormalFormat><TextLayoutFormat fontSize=\"20\" backgroundAlpha=\"0.5\" trackingLeft=\"2\" paragraphSpaceBefore=\"7\"/></linkNormalFormat><span>x</span></p></div></content></RichText></Graphic>";
+    let wrapper = only_wrapper(view, "xt");
+    assert_order(
+        &wrapper.source,
+        &[
+            "tlfElement.fontSize = \"20\";",
+            "tlfElement.backgroundAlpha = \"0.5\";",
+            "tlfElement.trackingLeft = \"2\";",
+            "paragraphElement.linkNormalFormat = tlfElement;",
+        ],
+    );
+    assert!(
+        !wrapper.source.contains("paragraphSpaceBefore"),
+        "paragraph attr on TLF must not emit:\n{}",
+        wrapper.source
+    );
+}
+
+#[test]
 fn img_and_blendmode_roots_gate_generation() {
     let img_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText><content><p><span><img source=\"a.png\"/></span></p></content></RichText></Graphic>";
     assert!(fxg_text_wrappers(img_view.as_bytes(), "fxg.views", "xi").is_empty());

@@ -24,9 +24,9 @@
 //!   `\n` header and `\r\n` body (generated-source shape).
 //!
 //! Contained gates (generation returns no wrapper for the
-//! element): `img` embed class vars, `link*Format` properties,
-//! blend/filter/mask ("advanced graphics") on the text root,
-//! and unknown/nested content elements. The ASC/linker plumbing
+//! element): `img` embed class vars, blend/filter/mask
+//! ("advanced graphics") on the text root, and unknown/nested
+//! content elements. The ASC/linker plumbing
 //! that compiles wrapper sources and registers their sprites is
 //! outside this module (see `FxgTextWrapper` consumers).
 

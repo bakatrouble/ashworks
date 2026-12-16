@@ -6,79 +6,8 @@
 //! `createText()` body for one text element. See `super::text`.
 
 use super::text::{TextChild, TextTree, format_string};
+use super::textattrs::{AttrAction, VarKind, classify_attr};
 use std::collections::HashMap;
-
-/// ATE element kinds the generator instantiates.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum VarKind {
-    RichText,
-    Paragraph,
-    Span,
-    Div,
-    Link,
-    Tab,
-    Tcy,
-}
-
-impl VarKind {
-    fn info(
-        self,
-    ) -> (
-        &'static str,
-        &'static str,
-        Option<&'static str>,
-        Option<&'static str>,
-        bool,
-    ) {
-        // (element class, element var base, content var base,
-        // children property, reusable var)
-        match self {
-            VarKind::RichText => (
-                "RichText",
-                "textElement",
-                Some("textContent"),
-                Some("content"),
-                true,
-            ),
-            VarKind::Paragraph => (
-                "ParagraphElement",
-                "paragraphElement",
-                Some("paragraphContent"),
-                Some("mxmlChildren"),
-                true,
-            ),
-            VarKind::Span => (
-                "SpanElement",
-                "spanElement",
-                Some("spanContent"),
-                Some("mxmlChildren"),
-                true,
-            ),
-            VarKind::Div => (
-                "DivElement",
-                "divElement",
-                Some("divContent"),
-                Some("mxmlChildren"),
-                false,
-            ),
-            VarKind::Link => (
-                "LinkElement",
-                "linkElement",
-                Some("linkContent"),
-                Some("mxmlChildren"),
-                true,
-            ),
-            VarKind::Tab => ("TabElement", "tabElement", None, None, true),
-            VarKind::Tcy => (
-                "TCYElement",
-                "tcyElement",
-                Some("tcyContent"),
-                Some("mxmlChildren"),
-                true,
-            ),
-        }
-    }
-}
 
 /// Java `Variables`: per-kind counters, incremented per `setVar`.
 #[derive(Debug, Default)]
@@ -117,116 +46,6 @@ impl Vars {
                 declared: true,
             }
         }
-    }
-}
-
-/// Text-format attributes by node family (Java DOM switches).
-const LEAF_FORMAT: &[&str] = &[
-    "alignmentBaseline",
-    "backgroundAlpha",
-    "backgroundColor",
-    "baselineShift",
-    "breakOpportunity",
-    "color",
-    "digitCase",
-    "digitWidth",
-    "dominantBaseline",
-    "fontFamily",
-    "fontSize",
-    "fontStyle",
-    "fontWeight",
-    "kerning",
-    "ligatureLevel",
-    "lineHeight",
-    "lineThrough",
-    "locale",
-    "textAlpha",
-    "textDecoration",
-    "textRotation",
-    "trackingLeft",
-    "trackingRight",
-    "typographicCase",
-    "whiteSpaceCollapse",
-];
-const PARAGRAPH_FORMAT: &[&str] = &[
-    "direction",
-    "justificationRule",
-    "justificationStyle",
-    "leadingModel",
-    "paragraphEndIndent",
-    "paragraphSpaceAfter",
-    "paragraphSpaceBefore",
-    "paragraphStartIndent",
-    "tabStops",
-    "textAlign",
-    "textAlignLast",
-    "textIndent",
-    "textJustify",
-];
-const BLOCK_FORMAT: &[&str] = &[
-    "blockProgression",
-    "columnCount",
-    "columnGap",
-    "columnWidth",
-    "firstBaselineOffset",
-    "lineBreak",
-    "paddingBottom",
-    "paddingLeft",
-    "paddingRight",
-    "paddingTop",
-    "verticalAlign",
-];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum AttrAction {
-    DirectQuoted,
-    DirectUnquoted,
-    Style,
-    Skip,
-}
-
-fn in_any(attr: &str, lists: &[&[&str]]) -> bool {
-    lists.iter().any(|list| list.contains(&attr))
-}
-
-fn classify_attr(kind: VarKind, attr: &str) -> AttrAction {
-    match kind {
-        VarKind::RichText => {
-            // Measured on the reference: graphic properties assign
-            // directly (numbers/booleans unquoted, id quoted),
-            // format attributes become styles.
-            match attr {
-                "x" | "y" | "width" | "height" | "alpha" | "visible" | "scaleX" | "scaleY"
-                | "rotation" => AttrAction::DirectUnquoted,
-                "id" | "name" | "blendMode" => AttrAction::DirectQuoted,
-                _ if in_any(attr, &[LEAF_FORMAT, PARAGRAPH_FORMAT, BLOCK_FORMAT]) => {
-                    AttrAction::Style
-                }
-                _ => AttrAction::Skip,
-            }
-        }
-        VarKind::Span | VarKind::Tab | VarKind::Tcy => match attr {
-            "id" => AttrAction::DirectQuoted,
-            _ if LEAF_FORMAT.contains(&attr) => AttrAction::DirectQuoted,
-            _ => AttrAction::Skip,
-        },
-        VarKind::Link => match attr {
-            "id" | "href" => AttrAction::DirectQuoted,
-            _ if LEAF_FORMAT.contains(&attr) => AttrAction::DirectQuoted,
-            _ => AttrAction::Skip,
-        },
-        VarKind::Paragraph => match attr {
-            "id" => AttrAction::DirectQuoted,
-            _ if in_any(attr, &[LEAF_FORMAT, PARAGRAPH_FORMAT]) => AttrAction::DirectQuoted,
-            _ => AttrAction::Skip,
-        },
-        VarKind::Div => match attr {
-            "id" => AttrAction::DirectQuoted,
-            _ if in_any(attr, &[LEAF_FORMAT, PARAGRAPH_FORMAT, BLOCK_FORMAT]) => {
-                AttrAction::DirectQuoted
-            }
-            _ => AttrAction::Skip,
-        },
     }
 }
 
@@ -293,15 +112,82 @@ fn flatten_content<'a>(children: &'a [TextChild], out: &mut Vec<&'a TextChild>) 
     }
 }
 
+/// `linkActiveFormat`/`linkHoverFormat`/`linkNormalFormat`
+/// property element names (`TextPropertyNode` delegates whose
+/// `TextLayoutFormat` child registers on the parent,
+/// `TextPropertyNode.java:56-58`).
+fn is_property_name(name: &str) -> bool {
+    matches!(
+        name,
+        "linkActiveFormat" | "linkHoverFormat" | "linkNormalFormat"
+    )
+}
+
+/// Java `generateProperties` (`FlexFXG2SWFTranscoder.java:936-968`):
+/// per property element, generate its `TextLayoutFormat` var and
+/// assign it to the parent (through `textFlow` for a `RichText`
+/// parent, `:953-958`). Document order (the port's measured
+/// phase-out of Java `HashMap` iteration order, see `text.rs`).
+/// `None` gates when a property wrapper carries no
+/// `TextLayoutFormat` child (Java's DOM throws there instead;
+/// addChild placement rules are not modeled by the validator).
+fn generate_properties(
+    node: &TextTree,
+    parent_var: &str,
+    rich_text: bool,
+    vars: &mut Vars,
+    buf: &mut String,
+) -> Option<()> {
+    for child in &node.children {
+        let TextChild::Elem(prop) = child else {
+            continue;
+        };
+        if !is_property_name(&prop.name) {
+            continue;
+        }
+        let fmt_node = prop.children.iter().find_map(|c| match c {
+            TextChild::Elem(e) if e.name == "TextLayoutFormat" => Some(e),
+            _ => None,
+        })?;
+        let info = vars.set_var(VarKind::TextLayoutFormat);
+        generate_node(fmt_node, VarKind::TextLayoutFormat, &info, vars, buf)?;
+        if rich_text {
+            buf.push_str(&format!(
+                "        {}.textFlow.{} = {};\r\n",
+                parent_var, prop.name, info.element_var
+            ));
+        } else {
+            buf.push_str(&format!(
+                "        {}.{} = {};\r\n",
+                parent_var, prop.name, info.element_var
+            ));
+        }
+    }
+    Some(())
+}
+
+/// Text child push (`:842-847`): whitespace-only text is skipped
+/// outside inline leaves.
+fn push_text_child(parent_name: &str, info: &VarInfo, text: &str, buf: &mut String) -> Option<()> {
+    let inline_leaf = matches!(parent_name, "span" | "a" | "tcy");
+    if !inline_leaf && text.trim().is_empty() {
+        return Some(());
+    }
+    let content = info.content_var.as_ref()?;
+    buf.push_str(&format!(
+        "        {content}.push({});\r\n",
+        format_string(text)
+    ));
+    Some(())
+}
+
 /// Java `generateTextVariable` with the caller's `setVar` result
 /// already taken (Java increments exactly once per node).
 /// Returns `None` for the contained gates: `img` embed
-/// generation, `link*Format` properties on the root, and unknown
-/// or nested-richtext content elements.
+/// generation and unknown or nested-richtext content elements.
 fn generate_node(
     node: &TextTree,
     kind: VarKind,
-    is_root: bool,
     info: &VarInfo,
     vars: &mut Vars,
     buf: &mut String,
@@ -325,31 +211,26 @@ fn generate_node(
         }
     }
     generate_attributes(node, kind, info, buf);
-    // `generateProperties` (link formats) is not ported: any
-    // element child outside <content> on the root gates.
-    if is_root {
-        for child in &node.children {
-            if let TextChild::Elem(child_node) = child
-                && child_node.name != "content"
-            {
-                return None;
-            }
-        }
+    // Properties before children, except on a RichText node
+    // where they generate after the content assignment
+    // (`:801-802,919-922`); property elements are not content
+    // children.
+    let is_rich_text = node.name == "RichText";
+    if !is_rich_text {
+        generate_properties(node, &info.element_var, false, vars, buf)?;
     }
+    let content_owned: Vec<TextChild> = node
+        .children
+        .iter()
+        .filter(|c| !matches!(c, TextChild::Elem(e) if is_property_name(&e.name)))
+        .cloned()
+        .collect();
     let mut flat: Vec<&TextChild> = Vec::new();
-    flatten_content(&node.children, &mut flat);
+    flatten_content(&content_owned, &mut flat);
     for child in flat {
         match child {
             TextChild::Text(text) => {
-                let inline_leaf = matches!(node.name.as_str(), "span" | "a" | "tcy");
-                if !inline_leaf && text.trim().is_empty() {
-                    continue;
-                }
-                let content = info.content_var.as_ref()?;
-                buf.push_str(&format!(
-                    "        {content}.push({});\r\n",
-                    format_string(text)
-                ));
+                push_text_child(&node.name, info, text, buf)?;
             }
             TextChild::Elem(child_node) => {
                 if child_node.name == "br" {
@@ -360,7 +241,7 @@ fn generate_node(
                 let child_kind = kind_of(&child_node.name)?;
                 let child_info = vars.set_var(child_kind);
                 let content = info.content_var.as_ref()?;
-                generate_node(child_node, child_kind, false, &child_info, vars, buf)?;
+                generate_node(child_node, child_kind, &child_info, vars, buf)?;
                 buf.push_str(&format!(
                     "        {content}.push({});\r\n",
                     child_info.element_var
@@ -374,6 +255,9 @@ fn generate_node(
             info.element_var, children_var, content
         ));
     }
+    if is_rich_text {
+        generate_properties(node, &info.element_var, true, vars, buf)?;
+    }
     Some(())
 }
 
@@ -383,7 +267,7 @@ pub(crate) fn generate_rich_text_body(root: &TextTree) -> Option<String> {
     let mut vars = Vars::default();
     let mut buf = String::new();
     let info = vars.set_var(VarKind::RichText);
-    generate_node(root, VarKind::RichText, true, &info, &mut vars, &mut buf)?;
+    generate_node(root, VarKind::RichText, &info, &mut vars, &mut buf)?;
     buf.push_str("        _richTextComponent = textElement;\r\n");
     buf.push_str("        addChild(textElement);\r\n");
     buf.push_str("        var addHandler:Function = function(event:Event):void\r\n");
