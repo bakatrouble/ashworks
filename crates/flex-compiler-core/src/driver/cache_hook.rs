@@ -49,6 +49,63 @@ pub(super) fn gate(
 }
 
 impl PersistentCache {
+    /// `symbols_hash` memoized per compile (slice 12, gap 7): the
+    /// framework-seeded table is re-sorted per unit per stage
+    /// otherwise. Valid while table identity + mutation version +
+    /// map lengths match (see `SymbolsMemo`); a miss recomputes
+    /// with the identical `symbols_hash`, so keys never change.
+    pub(crate) fn memoized_symbols_hash(&mut self, symbols: &SymbolTable) -> u64 {
+        let definitions_addr = std::ptr::addr_of!(symbols.definitions) as usize;
+        let version = symbols.version;
+        let (definitions_len, bundles_len, multi_names_len) = (
+            symbols.definitions.len(),
+            symbols.resource_bundle_sources.len(),
+            symbols.multi_names.len(),
+        );
+        if let Some(memo) = &self.symbols_memo
+            && memo.definitions_addr == definitions_addr
+            && memo.version == version
+            && memo.definitions_len == definitions_len
+            && memo.bundles_len == bundles_len
+            && memo.multi_names_len == multi_names_len
+        {
+            return memo.hash;
+        }
+        let hash = symbols_hash(symbols);
+        self.symbols_memo = Some(crate::cache_store::SymbolsMemo {
+            definitions_addr,
+            version,
+            definitions_len,
+            bundles_len,
+            multi_names_len,
+            hash,
+        });
+        hash
+    }
+
+    /// Sorted external-class views for `arc`, rebuilt only when a
+    /// different shared table shows up (slice 12; serial fills mint
+    /// a fresh Arc per unit and simply rebuild, as before).
+    pub(crate) fn sorted_external_for(
+        &mut self,
+        arc: &std::sync::Arc<abc::emitter::ExternalClasses>,
+    ) -> &crate::cache_external::SortedExternal {
+        let hit = matches!(
+            &self.external_memo,
+            Some((held, _)) if std::sync::Arc::ptr_eq(held, arc)
+        );
+        if !hit {
+            self.external_memo = Some((
+                std::sync::Arc::clone(arc),
+                crate::cache_external::sorted_external(arc),
+            ));
+        }
+        match &self.external_memo {
+            Some((_, sorted)) => sorted,
+            None => unreachable!("external memo was just populated"),
+        }
+    }
+
     /// Analyze gate at `analyze1` entry (slice 5): fingerprint
     /// from content/options/entry symbols, replay a verified
     /// post-`analyze4` delta on a hit. Driver resolve phases
@@ -69,7 +126,7 @@ impl PersistentCache {
         hash.count(self.config_hash);
         source_identity(&mut hash, source, slot, compiler_name);
         hash.count(content_hash);
-        hash.count(symbols_hash(symbols));
+        hash.count(self.memoized_symbols_hash(symbols));
         // Slice 10: SWC archive contents behind census definitions
         // (member-table reads during analyze) — `.swc`-only, like
         // the generate key, so source-sibling hits keep.
@@ -179,7 +236,7 @@ impl Driver<'_> {
                     return false;
                 }
                 let (slot, name) = (compiler.slot(), compiler.name());
-                match self.cache.as_ref() {
+                match self.cache.as_mut() {
                     Some(cache) => cache.has_parsed_entry(source, symbols, slot, name),
                     None => false,
                 }
