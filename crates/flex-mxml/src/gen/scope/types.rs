@@ -36,6 +36,13 @@ pub(crate) struct PendingBinding {
     pub(crate) explicit_setter: bool,
     /// Two-way destination watcher shape, when the binding is two-way.
     pub(crate) two_way: TwoWayDest,
+    /// 1-based MXML line of the owning element's `<` (the reference
+    /// log adapter anchors generated binding assignments there,
+    /// `AbstractSyntaxTreeLogAdapter.java:88-119`; state-override
+    /// clones carry it from the source expression,
+    /// `StatesModel.java:896`); `0` only for synthesized bindings
+    /// without an owning element.
+    pub(crate) line: u32,
 }
 /// How a two-way binding's destination side is watched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

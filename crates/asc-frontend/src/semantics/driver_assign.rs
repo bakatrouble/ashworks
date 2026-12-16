@@ -24,13 +24,29 @@ impl Resolver {
         catalog: Option<&dyn DefinitionCatalog>,
         classes: Option<&dyn ClassCatalog>,
     ) {
-        if self.resolve_name_real(use_.scope, &use_.path) {
-            return;
-        }
-        if let Some(class) = self.enclosing_class(use_.scope)
-            && self.bare_member_found(use_, &class, classes)
+        // Class-member function targets resolve by name yet still
+        // take the trait check below (a getter binding is not a
+        // writable slot); every other resolved target is done.
+        if self.resolve_name_real(use_.scope, &use_.path)
+            && !self.is_class_member_fn(use_.scope, &use_.path)
         {
             return;
+        }
+        if let Some(class) = self.enclosing_class(use_.scope) {
+            // Bare store to a getter-only member of the enclosing
+            // class: the reference reports the inaccessible
+            // instance-scope access first
+            // (`ConstantEvaluator.java:1286-1292`), then the
+            // set-expression read-only error (`:973-1004`) — once
+            // each, compound stores included (reference-probed).
+            if let Some(defining) = self.bare_assign_getter_only(use_, &class, classes) {
+                self.push_inaccessible(use_, &defining);
+                self.push_read_only(use_);
+                return;
+            }
+            if self.bare_member_found(use_, &class, classes) {
+                return;
+            }
         }
         if self.resolve_in_package(use_.scope, &use_.path, catalog)
             || self.resolve_for_call_real(use_.scope, &use_.path, catalog)

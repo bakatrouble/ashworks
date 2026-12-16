@@ -274,6 +274,40 @@ fn bound_state_value_gets_declaration_and_binding_init() {
 }
 
 #[test]
+fn scoped_two_way_value_clones_one_way_without_reverse() {
+    // `postProcessBindingInstance` clones the binding as a fresh
+    // one-way `BindingExpression(source, xmlLineNumber, document)`
+    // (`StatesModel.java:894-897`, `BindingExpression.java:97-104`):
+    // a `@{…}` scoped value drives the override declaration's
+    // `value` but generates no reverse store to the source (the
+    // reference emits a single `Binding` for the clone — probed
+    // against `mxmlc` 4.16.1 for getter-only and setter sources
+    // alike, both exit 0).
+    for source in ["count", "rw"] {
+        let code = generated(
+            &format!("<s:Button id=\"b1\" width.b=\"@{{{source}}}\"/>"),
+            "ScopedTwoWay",
+        );
+        assert!(
+            code.contains("\"_ScopedTwoWay_SetProperty1.value\""),
+            "clone destination missing for {source}:\n{code}"
+        );
+        assert!(
+            !code.contains("twoWayCounterpart"),
+            "scoped clone must not link a counterpart for {source}:\n{code}"
+        );
+        assert!(
+            !code.contains(&format!("{source} = _sourceFunctionReturnValue")),
+            "scoped clone must not reverse-assign {source}:\n{code}"
+        );
+        assert!(
+            !code.contains(&format!("{source} = _ScopedTwoWay_SetProperty1.value")),
+            "scoped clone must not initialize from the declaration for {source}:\n{code}"
+        );
+    }
+}
+
+#[test]
 fn transient_and_immediate_additems_fields() {
     // `itemDestructionPolicy="auto"` marks the model transient
     // (AbstractBuilder.java:476-484) -> `destructionPolicy: "auto"`

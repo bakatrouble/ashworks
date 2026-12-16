@@ -133,6 +133,7 @@ impl Codegen<'_> {
         member: Option<&str>,
         attributes: &'b [Attribute],
         element_ns: &str,
+        line: u32,
         lines: &mut Vec<String>,
         props: &mut Vec<(String, &'b Attribute)>,
         events: &mut Vec<(String, &'b Attribute)>,
@@ -194,11 +195,11 @@ impl Codegen<'_> {
                 let root = member.unwrap_or("temp");
                 let dest_root = if root == "temp" { "temp" } else { root };
                 if let Some(source) = super::super::values::compose_binding_source(&attr.value) {
-                    self.push_attr_binding(source, format!("{dest_root}.{name}"), false);
+                    self.push_attr_binding(source, format!("{dest_root}.{name}"), false, line);
                     continue;
                 }
                 for (source, tw) in extract_binding_sources(&attr.value) {
-                    self.push_attr_binding(source, format!("{dest_root}.{name}"), tw);
+                    self.push_attr_binding(source, format!("{dest_root}.{name}"), tw, line);
                 }
                 continue;
             }
