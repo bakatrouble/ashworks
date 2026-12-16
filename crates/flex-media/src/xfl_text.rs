@@ -11,9 +11,9 @@
 //! set the tag style flags). Faces matching a document
 //! library font embed (`xfl_font_embed`). Static text
 //! lowers in `xfl_static_text`; multi-run dynamic text
-//! lowers with first-run field format (style variance,
-//! mixed library/device binding, url/target/underline,
-//! unknown `*` markers, and empty faces gate).
+//! lowers with first-run field format (lesser styles,
+//! url/target/underline, unknown `*` markers, and empty
+//! faces gate).
 
 use crate::xfl_sprite::Lowerer;
 
@@ -21,6 +21,18 @@ fn escape_xml(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+/// Effective (bold, italic) for one run under landed
+/// rules: generic faces ignore style attrs.
+fn effective_style(run: &flex_xfl::TextRun, face: &str) -> (bool, bool) {
+    if matches!(face, "_sans" | "_serif" | "_typewriter") {
+        return (false, false);
+    }
+    (
+        crate::xfl_static_text::run_flag(run, "bold"),
+        crate::xfl_static_text::run_flag(run, "italic"),
+    )
 }
 
 /// Opening `<font>` tag for one run (landed defaults:
@@ -65,6 +77,57 @@ fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun, face: &str) -> &'a 
         })
         .collect();
     Box::leak(paragraphs.concat().into_boxed_str())
+}
+
+/// Paragraph-aware initial HTML for multi-run dynamic
+/// text: paragraphs flow across runs (a run's first piece
+/// continues the current paragraph; each later piece opens
+/// a new one with that run's alignment). A paragraph keeps
+/// its opening run's alignment; each segment wears its
+/// run's `<font>` plus relative `<b>`/`<i>` wraps.
+fn multi_run_html(data: &flex_xfl::TextData, displays: &[&str], wraps: &[(bool, bool)]) -> String {
+    let mut paragraphs: Vec<(String, Vec<String>)> = Vec::new();
+    for ((run, display), &(wrap_bold, wrap_italic)) in data.runs.iter().zip(displays).zip(wraps) {
+        let align = run.alignment.as_deref().unwrap_or("left");
+        let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
+        for (i, piece) in normalized.split('\n').enumerate() {
+            if i > 0 || paragraphs.is_empty() {
+                paragraphs.push((align.to_string(), Vec::new()));
+            }
+            if piece.is_empty() {
+                continue;
+            }
+            let mut segment = font_open_tag(run, display);
+            if wrap_bold {
+                segment.push_str("<b>");
+            }
+            if wrap_italic {
+                segment.push_str("<i>");
+            }
+            segment.push_str(&escape_xml(piece));
+            if wrap_italic {
+                segment.push_str("</i>");
+            }
+            if wrap_bold {
+                segment.push_str("</b>");
+            }
+            segment.push_str("</font>");
+            if let Some((_, segments)) = paragraphs.last_mut() {
+                segments.push(segment);
+            }
+        }
+    }
+    let mut html = String::new();
+    for (align, segments) in &paragraphs {
+        html.push_str("<p align=\"");
+        html.push_str(align);
+        html.push_str("\">");
+        for segment in segments {
+            html.push_str(segment);
+        }
+        html.push_str("</p>");
+    }
+    html
 }
 
 impl<'a> Lowerer<'a> {
@@ -158,27 +221,30 @@ impl<'a> Lowerer<'a> {
     /// Multi-run dynamic text: field format and font come
     /// from the first run (FFDec export seeds run attrs
     /// from the bound font/layout — the publish inverse);
-    /// initial HTML composes the landed per-run serializer.
-    /// Bold/italic must be uniform (no HTML encoding in the
-    /// landed forms — variance would silently drop), url/
-    /// target/underline raw attrs gate, and library faces
-    /// must be uniform across runs (mixed binding gates).
-    /// All gates fire before any allocation.
+    /// initial HTML composes via `multi_run_html`.
+    /// Effective styles (generics ignore style, as landed)
+    /// must be supersets of the first run's: added bold/
+    /// italic ride `<b>`/`<i>` segments (TLF exporter
+    /// nesting FONT>B>I), but HTML has no un-bold/un-italic
+    /// form, so lesser styles gate. Library runs emit
+    /// their embedded chars per (item, effective style) —
+    /// the player resolves HTML faces by name against
+    /// embedded chars and device substitution. url/target/
+    /// underline raw attrs gate. All gates fire before any
+    /// allocation.
     fn multi_run_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<u16> {
         let first = &data.runs[0];
-        let bold0 = crate::xfl_static_text::run_flag(first, "bold");
-        let italic0 = crate::xfl_static_text::run_flag(first, "italic");
+        let (bold0, italic0) = effective_style(first, first.face.as_deref()?);
         // Validate every run before any allocation; collect
-        // display faces for paragraph composition.
+        // display faces and style wraps for composition.
         let mut displays: Vec<&'a str> = Vec::with_capacity(data.runs.len());
-        let mut library_name: Option<&'a str> = None;
-        let mut any_library = false;
-        let mut any_device = false;
+        let mut wraps: Vec<(bool, bool)> = Vec::with_capacity(data.runs.len());
         for run in &data.runs {
             let face = run.face.as_deref()?;
+            let (bold, italic) = effective_style(run, face);
             if face.is_empty()
-                || crate::xfl_static_text::run_flag(run, "bold") != bold0
-                || crate::xfl_static_text::run_flag(run, "italic") != italic0
+                || (bold0 && !bold)
+                || (italic0 && !italic)
                 || ["url", "target", "underline"]
                     .iter()
                     .any(|k| run.raw_attrs.get(*k).is_some_and(|v| !v.is_empty()))
@@ -190,59 +256,22 @@ impl<'a> Lowerer<'a> {
             if face.ends_with('*') && !is_library {
                 return None;
             }
-            if is_library {
-                any_library = true;
-                match library_name {
-                    None => library_name = Some(stripped),
-                    Some(name) if name != stripped => return None,
-                    Some(_) => {}
-                }
-                displays.push(stripped);
-            } else {
-                any_device = true;
-                displays.push(face);
-            }
+            wraps.push((bold && !bold0, italic && !italic0));
+            displays.push(if is_library { stripped } else { face });
         }
-        if any_library && any_device {
-            return None;
-        }
-        // Paragraphs flow across runs: a run's first piece
-        // continues the current paragraph; each later piece
-        // opens a new one with that run's alignment. A
-        // paragraph keeps its opening run's alignment and
-        // wraps each segment in that segment run's <font>.
-        let mut paragraphs: Vec<(String, Vec<String>)> = Vec::new();
-        for (run, display) in data.runs.iter().zip(&displays) {
-            let align = run.alignment.as_deref().unwrap_or("left");
-            let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
-            for (i, piece) in normalized.split('\n').enumerate() {
-                if i > 0 || paragraphs.is_empty() {
-                    paragraphs.push((align.to_string(), Vec::new()));
-                }
-                if piece.is_empty() {
-                    continue;
-                }
-                let segment = format!(
-                    "{}{}</font>",
-                    font_open_tag(run, display),
-                    escape_xml(piece)
-                );
-                if let Some((_, segments)) = paragraphs.last_mut() {
-                    segments.push(segment);
-                }
-            }
-        }
-        let mut html = String::new();
-        for (align, segments) in &paragraphs {
-            html.push_str("<p align=\"");
-            html.push_str(align);
-            html.push_str("\">");
-            for segment in segments {
-                html.push_str(segment);
-            }
-            html.push_str("</p>");
-        }
+        let html = multi_run_html(data, &displays, &wraps);
         let (font_id, _) = self.resolve_field_font(first)?;
+        // Emit embedded chars for library runs beyond the
+        // field run (deduped by item+style) so HTML faces
+        // resolve against glyphs present in the SWF.
+        for run in &data.runs[1..] {
+            let face = run.face.as_deref()?;
+            let stripped = face.strip_suffix('*').unwrap_or(face);
+            if let Some(item) = self.library_fonts.get(stripped).copied() {
+                let (bold, italic) = effective_style(run, face);
+                self.library_font_char(item, stripped, bold, italic)?;
+            }
+        }
         let html: &'a str = Box::leak(html.into_boxed_str());
         self.emit_edit_text(data, first, font_id, html)
     }

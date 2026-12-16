@@ -84,16 +84,41 @@ fn multi_run_paragraph_alignment_and_face_variance() {
 }
 
 #[test]
-fn multi_run_bold_variance_gates_before_emission() {
-    // Bold/italic have no HTML encoding in the landed
-    // serializer (style lives on the bound font tag), so
-    // style variance across runs would silently drop.
+fn multi_run_bold_variance_encodes_b_tag() {
+    // Plain field run, bold later run: TLF exporter form
+    // <font><b>segment</b></font> (FONT>B>I nesting).
     let mut bold = run("Arial", "CD");
     bold.raw_attrs
         .insert("bold".to_string(), "true".to_string());
+    let lowerer = multi_symbol("MBold", vec![run("Arial", "AB"), bold]);
+    let html = initial_html(&lowerer);
+    assert!(html.contains(">AB</font>"), "{html}");
+    assert!(html.contains("<b>CD</b></font>"), "{html}");
+}
+
+#[test]
+fn multi_run_bold_italic_variance_nests_b_over_i() {
+    let mut both = run("Arial", "CD");
+    both.raw_attrs
+        .insert("bold".to_string(), "true".to_string());
+    both.raw_attrs
+        .insert("italic".to_string(), "true".to_string());
+    let lowerer = multi_symbol("MBoldItalic", vec![run("Arial", "AB"), both]);
+    let html = initial_html(&lowerer);
+    assert!(html.contains("<b><i>CD</i></b></font>"), "{html}");
+}
+
+#[test]
+fn multi_run_unbold_variance_gates_before_emission() {
+    // No HTML form clears the field's bold (TLF importer
+    // only sets BOLD; no un-bold tag exists): a plain run
+    // after a bold field run cannot be encoded -> gate.
+    let mut bold = run("Arial", "AB");
+    bold.raw_attrs
+        .insert("bold".to_string(), "true".to_string());
     let mut element = text_element(true, "", "_sans", 40.0, 20.0);
-    element.text.as_mut().unwrap().runs = vec![run("Arial", "AB"), bold];
-    let symbol = symbol_with_text("MBold", element);
+    element.text.as_mut().unwrap().runs = vec![bold, run("Arial", "CD")];
+    let symbol = symbol_with_text("MUnbold", element);
     let symbols = vec![symbol];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
@@ -101,9 +126,10 @@ fn multi_run_bold_variance_gates_before_emission() {
 }
 
 #[test]
-fn multi_run_mixed_library_and_device_gates() {
-    // A library-embedded run mixed with device runs has no
-    // evidenced binding rule: gate at document lowering.
+fn multi_run_mixed_device_and_library_lowers() {
+    // Device field run + library segment: the embedded
+    // font char is emitted (player resolves HTML faces by
+    // name against embedded chars / device substitution).
     let Some(family) = sans_family() else {
         eprintln!("skip: no sans system font on this box");
         return;
@@ -114,16 +140,91 @@ fn multi_run_mixed_library_and_device_gates() {
         attrs(&[("font", &family), ("embedRanges", "3")]),
     );
     doc.fonts[0].name = Some("MyLibFont".to_string());
-    let mut second = run("MyLibFont", "5");
     doc.timelines[0].layers[0].frames[0].elements[0]
         .text
         .as_mut()
         .unwrap()
-        .runs = vec![run("_sans", "AB"), second.clone()];
-    second.characters.clear();
+        .runs = vec![run("_sans", "AB"), run("MyLibFont", "5")];
     let mut lowerer = flex_media::Lowerer::new(&[]);
-    assert!(lowerer.document_tags(&doc).is_none());
-    assert!(lowerer.defs().is_empty());
+    let tags = lowerer.document_tags(&doc).expect("mixed lowers");
+    let embedded = tags
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineFont2(f) if !f.glyphs.is_empty() => Some(f.as_ref()),
+            _ => None,
+        })
+        .expect("embedded library font emitted");
+    assert_eq!(embedded.name.as_bytes(), "MyLibFont".as_bytes());
+    let edit = tags
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineEditText(e) => Some(e.as_ref()),
+            _ => None,
+        })
+        .expect("edit text");
+    assert_ne!(
+        edit.font_id(),
+        Some(embedded.id),
+        "field binds the device run, not the library char"
+    );
+    let html = String::from_utf8_lossy(edit.initial_text().unwrap().as_bytes()).into_owned();
+    assert!(html.contains("face=\"_sans\""), "{html}");
+    assert!(html.contains("face=\"MyLibFont\""), "{html}");
+}
+
+#[test]
+fn multi_run_library_bold_variance_emits_bold_variant() {
+    // Same library face plain then bold: both embedded
+    // variants emit (player selects by name+weight);
+    // bold segment rides <b>.
+    let Some(family) = sans_family() else {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    };
+    if flex_media::find_system_font(&family, true, false).is_none() {
+        eprintln!("skip: no bold face for {family} on this box");
+        return;
+    }
+    let mut doc = library_doc(
+        "MyLibFont",
+        "5",
+        attrs(&[("font", &family), ("embedRanges", "3")]),
+    );
+    let mut bold = run("MyLibFont", "7");
+    bold.raw_attrs
+        .insert("bold".to_string(), "true".to_string());
+    doc.timelines[0].layers[0].frames[0].elements[0]
+        .text
+        .as_mut()
+        .unwrap()
+        .runs = vec![run("MyLibFont", "5"), bold];
+    let mut lowerer = flex_media::Lowerer::new(&[]);
+    let tags = lowerer
+        .document_tags(&doc)
+        .expect("library bold variance lowers");
+    let fonts: Vec<&swf::Font<'_>> = tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::DefineFont2(f) => Some(f.as_ref()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(fonts.len(), 2, "plain + bold embedded variants");
+    assert!(
+        fonts
+            .iter()
+            .any(|f| f.flags.contains(swf::FontFlag::IS_BOLD)),
+        "bold variant carries IS_BOLD"
+    );
+    let edit = tags
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineEditText(e) => Some(e.as_ref()),
+            _ => None,
+        })
+        .expect("edit text");
+    let html = String::from_utf8_lossy(edit.initial_text().unwrap().as_bytes()).into_owned();
+    assert!(html.contains("<b>7</b></font>"), "{html}");
 }
 
 #[test]
