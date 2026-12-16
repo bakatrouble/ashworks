@@ -7,8 +7,7 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_dyn, expect_insert, expecting_message, ident_text, ident_tok, kind_is, tok_at, token_if,
-    Ctx, SpikeExtra, BP,
+    expect_insert, ident_text, ident_tok, kind_is, peek_map, tok_at, token_if, Ctx, SpikeExtra, BP,
 };
 use crate::ast::{Attrs, Expr};
 use crate::lexer::{Token, TokenKind};
@@ -42,6 +41,10 @@ pub(crate) fn check_attr_message(name: &str, top: Option<BlockKind>) -> Option<&
 /// diagnostics inside the brackets).
 fn metadata_array<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, ()> {
     kind_is(&TokenKind::LBracket)
+        .then_ignore(empty::<_, SpikeExtra>().try_map_with(|(), extra| {
+            extra.state().array_depth += 1;
+            Ok(())
+        }))
         .ignore_then(
             super::postfix::element_parser(ctx, expr)
                 .separated_by(kind_is(&TokenKind::Comma))
@@ -49,6 +52,10 @@ fn metadata_array<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, ()> {
                 .collect::<Vec<_>>(),
         )
         .then_ignore(expect_insert(ctx, TokenKind::RBracket))
+        .then_ignore(empty::<_, SpikeExtra>().try_map_with(|(), extra| {
+            extra.state().array_depth -= 1;
+            Ok(())
+        }))
         .to(())
         .boxed()
 }
@@ -70,20 +77,45 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Attrs> {
                 | TokenKind::KwNative
         )
     })
-    .validate(|tok: Token, extra, emit| {
+    .validate(|tok, extra, emit| {
         let name = tok.kind.keyword_text().unwrap_or_default();
-        if let Some(message) = check_attr_message(name, extra.state().0.blocks.last().copied()) {
-            emit.emit(SpikeError::at(extra.span(), message.to_string()));
+        if let Some(message) = check_attr_message(name, extra.state().blocks.last().copied()) {
+            emit.emit(SpikeError::text(extra.span(), message.to_string()));
         }
         tok
     })
-    .map(|tok| ident_text(&tok));
-    let metadata = metadata_array(ctx, expr).to(None);
-    choice_dyn(vec![attr_kw.map(Some).boxed(), metadata.boxed()])
-        .repeated()
-        .collect::<Vec<_>>()
-        .map(|items| items.into_iter().flatten().collect())
-        .boxed()
+    .map(|t| ident_text(&t))
+    .boxed();
+    let metadata = metadata_array(ctx, expr).boxed();
+    custom::<_, &[Token], Attrs, SpikeExtra>(move |inp| {
+        let mut attrs = Vec::new();
+        loop {
+            let kind = peek_map(inp, |t| match t.kind {
+                TokenKind::KwPublic
+                | TokenKind::KwPrivate
+                | TokenKind::KwProtected
+                | TokenKind::KwInternal
+                | TokenKind::KwStatic
+                | TokenKind::KwFinal
+                | TokenKind::KwOverride
+                | TokenKind::KwDynamic
+                | TokenKind::KwNative => 1_u8,
+                TokenKind::LBracket => 2,
+                _ => 0,
+            })
+            .unwrap_or(0);
+            match kind {
+                1 => attrs.push(inp.parse(attr_kw.clone())?),
+                2 => {
+                    inp.parse(metadata.clone())?;
+                }
+                _ => break,
+            }
+        }
+        inp.state().has_attrs = !attrs.is_empty();
+        Ok(attrs)
+    })
+    .boxed()
 }
 
 /// User-namespace qualifier attributes: an identifier directly
@@ -93,12 +125,12 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Attrs> {
 /// error at the *following* token would win furthest-error merging
 /// over the real committed failure that follows (for example
 /// `expecting function before garbage` in an interface body).
-pub(crate) fn qualifier_attrs<'a>(ctx: &Ctx) -> BP<'a, Attrs> {
-    let lookup = ctx.clone();
+pub(crate) fn qualifier_attrs<'a>(_ctx: &Ctx) -> BP<'a, Attrs> {
     let peek_def = empty::<_, SpikeExtra>().try_map_with(move |(), extra| {
         let idx = extra.span().start;
-        let cur = tok_at(&lookup, idx).clone();
-        let next = tok_at(&lookup, idx + 1).clone();
+        let ctx = super::tokens::state_ctx(extra.state());
+        let cur = tok_at(ctx, idx);
+        let next = tok_at(ctx, idx + 1);
         let qualifies = matches!(cur.kind, TokenKind::Ident(_))
             && matches!(
                 next.kind,
@@ -112,16 +144,13 @@ pub(crate) fn qualifier_attrs<'a>(ctx: &Ctx) -> BP<'a, Attrs> {
         if qualifies {
             Ok(())
         } else {
-            Err(SpikeError::at(
-                extra.span(),
-                expecting_message("identifier", &cur.kind),
-            ))
+            Err(SpikeError::expecting(extra.span(), "identifier"))
         }
     });
     let qualifier = peek_def.ignore_then(ident_tok());
     qualifier
         .repeated()
         .collect::<Vec<_>>()
-        .map(|toks| toks.iter().map(ident_text).collect())
+        .map(|toks| toks.iter().map(|t| ident_text(t)).collect())
         .boxed()
 }

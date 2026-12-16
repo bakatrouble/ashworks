@@ -93,6 +93,10 @@ const MAX_XML_DEPTH: u32 = 256;
 /// are kept as raw text. `expected` is the open tag name: a `</other>`
 /// close is an error (mirrors `kError_Lexical_NoMatchingTag`); `None`
 /// (list form `<>…</>` or computed `<{…}>` open) skips the check.
+#[allow(
+    clippy::too_many_lines,
+    reason = "XML content scanning follows one stateful loop"
+)]
 pub(crate) fn scan_xml_content(
     src: &str,
     mut pos: usize,
@@ -100,6 +104,7 @@ pub(crate) fn scan_xml_content(
     text: &mut String,
     expected: Option<&str>,
     depth: u32,
+    recovery_end: &mut Option<usize>,
 ) -> Result<usize, String> {
     if depth > MAX_XML_DEPTH {
         return Err("XML literal nesting too deep".to_string());
@@ -124,6 +129,13 @@ pub(crate) fn scan_xml_content(
                     .map_err(|_| "expected tag name in XML close tag".to_string())?;
                 if let Some(exp) = expected {
                     if name != exp {
+                        if depth == 0 {
+                            let mut end = pos;
+                            skip_xml_ws(src, &mut end);
+                            if src.get(end..end + 1) == Some(">") {
+                                *recovery_end = Some(end + 1);
+                            }
+                        }
                         return Err(
                             "Syntax error: XML does not have matching begin and end tags."
                                 .to_string(),
@@ -188,7 +200,15 @@ pub(crate) fn scan_xml_content(
             pos = if self_closed {
                 after_open
             } else {
-                scan_xml_content(src, after_open, out, text, name.as_deref(), depth + 1)?
+                scan_xml_content(
+                    src,
+                    after_open,
+                    out,
+                    text,
+                    name.as_deref(),
+                    depth + 1,
+                    recovery_end,
+                )?
             };
             continue;
         }

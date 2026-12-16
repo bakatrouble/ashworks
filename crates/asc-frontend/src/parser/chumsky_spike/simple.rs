@@ -8,12 +8,12 @@ use super::decl::pragma_item;
 use super::error::SpikeError;
 use super::postfix::args_parser;
 use super::tokens::{
-    choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
+    choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
     terminator, Ctx, BP,
 };
 
 use super::types::dotted_name;
-use crate::ast::{Expr, Import, Stmt};
+use crate::ast::{Expr, ExprKind, Import, Stmt};
 use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -87,7 +87,7 @@ pub(crate) fn use_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
             name: path,
             span: start,
         });
-    choice_dyn(vec![with_use_namespace.boxed(), pragma_form.boxed()])
+    choice_bp![with_use_namespace.boxed(), pragma_form.boxed(),]
 }
 
 pub(crate) fn super_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
@@ -116,7 +116,7 @@ pub(crate) fn import_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
 }
 
 pub(crate) fn include_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
-    let path = any::<_, super::tokens::SpikeExtra>().try_map(|tok: Token, span| match &tok.kind {
+    let path = super::tokens::any_tok().try_map(|tok, span| match &tok.kind {
         TokenKind::Str(s) => Ok(s.clone()),
         other => Err(SpikeError::at(
             span,
@@ -155,14 +155,13 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
 }
 
 pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
-    let xml_word =
-        any::<_, super::tokens::SpikeExtra>().try_map(|tok: Token, span| match &tok.kind {
-            TokenKind::Ident(s) if s == "xml" => Ok(()),
-            other => Err(SpikeError::at(
-                span,
-                format!("expected `xml`, found {other}"),
-            )),
-        });
+    let xml_word = super::tokens::any_tok().try_map(|tok, span| match &tok.kind {
+        TokenKind::Ident(s) if s == "xml" => Ok(()),
+        other => Err(SpikeError::at(
+            span,
+            format!("expected `xml`, found {other}"),
+        )),
+    });
     kind_is(&TokenKind::KwDefault)
         .ignore_then(xml_word)
         .then_ignore(expect_insert(ctx, TokenKind::KwNamespace))
@@ -187,5 +186,59 @@ pub(crate) fn labeled_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> 
 }
 
 pub(crate) fn expr_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
-    expr.then_ignore(terminator(ctx)).map(Stmt::Expr).boxed()
+    let recovery = peek_if("expression", |t| t.kind.keyword_text().is_none())
+        .ignore_then(super::postfix::recover_to_ident(expr.clone()));
+    let expr = super::decl::committed_expr(
+        ctx,
+        expr.recover_with(chumsky::recovery::via_parser(recovery))
+            .boxed(),
+    );
+    let term = terminator(ctx);
+    custom::<_, &[Token], (Expr, Option<usize>), super::tokens::SpikeExtra>(move |inp| {
+        let expr = inp.parse(expr.clone())?;
+        let next = super::tokens::peek_map(inp, |t| {
+            (
+                t.span.offset,
+                t.newline_before,
+                matches!(t.kind, TokenKind::Semi | TokenKind::RBrace),
+            )
+        });
+        let prior_error = inp.state().recovered_error;
+        let attr_like = matches!(
+            expr.kind,
+            ExprKind::Ident(_) | ExprKind::Qualified(_) | ExprKind::Member { .. }
+        );
+        if prior_error && matches!(next, Some((_, false, false))) && attr_like {
+            Ok((expr, None))
+        } else if prior_error && matches!(next, Some((_, false, false))) {
+            let idx = super::tokens::cursor_index(inp);
+            while super::tokens::peek_map(inp, |t| !matches!(t.kind, TokenKind::RBrace))
+                .unwrap_or(false)
+            {
+                super::tokens::take_next(inp);
+            }
+            if super::tokens::peek_map(inp, |_| ()).is_some() {
+                super::tokens::take_next(inp);
+            } else {
+                let mut close =
+                    super::tokens::tok_at(super::tokens::state_ctx(inp.state()), idx).clone();
+                close.kind = TokenKind::RBrace;
+                inp.state().pending.push(close);
+            }
+            Ok((expr, Some(idx)))
+        } else {
+            inp.parse(term.clone())?;
+            Ok((expr, None))
+        }
+    })
+    .validate(|(expr, idx), _, emit| {
+        if let Some(idx) = idx {
+            emit.emit(SpikeError::expecting(
+                SimpleSpan::from(idx..idx),
+                "rightbrace",
+            ));
+        }
+        Stmt::Expr(expr)
+    })
+    .boxed()
 }

@@ -7,7 +7,9 @@
 //! Run: `cargo run -p asc-frontend --features chumsky-spike \
 //!   --example chumsky_compare`
 
-use asc_frontend::parser::{parse, parse_all, ParseError};
+use asc_frontend::parser::{
+    parse_all_handwritten as parse_all, parse_handwritten as parse, ParseError,
+};
 
 /// Debug shape with every `Span { ... }` removed.
 fn shape<T: std::fmt::Debug>(value: &T) -> String {

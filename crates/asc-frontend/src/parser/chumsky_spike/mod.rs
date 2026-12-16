@@ -41,6 +41,7 @@ pub use error::SpikeError;
 use crate::ast::{Expr, Program, Stmt};
 use crate::lexer::{tokenize_all, Token, TokenKind};
 use crate::parser::ParseError;
+use chumsky::cache::{Cache, Cached};
 use chumsky::Parser as _;
 use std::sync::Arc;
 use tokens::Ctx;
@@ -70,12 +71,53 @@ fn first_deep_token(ctx: &Ctx) -> Option<Token> {
     None
 }
 
+/// Cached grammars: built once per worker thread, then reused for every
+/// input by swapping the per-file token context in `SpikeState`.
+#[derive(Clone)]
+struct Grammars<'a> {
+    expr: tokens::BP<'a, Expr>,
+    unit: tokens::BP<'a, Program>,
+    program: tokens::BP<'a, Vec<Stmt>>,
+}
+
+#[derive(Default)]
+struct GrammarMaker;
+
+impl Cached for GrammarMaker {
+    type Parser<'src> = Grammars<'src>;
+
+    #[allow(
+        clippy::expect_used,
+        reason = "cached grammar construction cannot fail; empty context is never parsed against"
+    )]
+    fn make_parser<'src>(self) -> Self::Parser<'src> {
+        let dummy: Ctx = Arc::from(Vec::<Token>::new());
+        let expr_b = expr::expr_parser(&dummy);
+        let stmt_b = stmt::stmt_parser(&dummy, expr_b.clone());
+        let unit = program::unit_parser(&dummy, stmt_b.clone());
+        let program_stmts = stmt::stmt_list(&dummy, stmt_b, &[TokenKind::RBrace]);
+        let program = program_stmts
+            .then(program::trailing_rbraces())
+            .map(|(stmts, _trailing)| stmts)
+            .boxed();
+        Grammars {
+            expr: expr_b,
+            unit,
+            program,
+        }
+    }
+}
+
+thread_local! {
+    static GRAMMARS: Cache<GrammarMaker> = Cache::default();
+}
+
 #[allow(
     clippy::expect_used,
     reason = "spike parse thread: spawn/join failure is a hard internal error, never a parse result"
 )]
 fn run<'a, O: Clone + Send>(
-    build: impl FnOnce() -> tokens::BP<'a, O> + Send,
+    parser: tokens::BP<'a, O>,
     ctx: &'a Ctx,
 ) -> (Option<O>, Vec<ParseError>) {
     let feeding: &[Token] = if matches!(ctx.last().map(|t| &t.kind), Some(TokenKind::Eof)) {
@@ -83,30 +125,17 @@ fn run<'a, O: Clone + Send>(
     } else {
         &ctx[..]
     };
-    // Parse on a large-stack thread: combinator execution frames are
-    // far larger than the hand parser's (boxed choices/validates at
-    // every production), so the depth guard's 32 levels overflow a
-    // default 2 MiB test thread even though the recursion is bounded.
-    // 16 MiB passes the deep-input tests with headroom (4 MiB is the
-    // measured floor); 64 MiB measured ~2x slower (spawn cost).
-    let (output, mut errors, pending_front) = std::thread::scope(|scope| {
-        let handle = std::thread::Builder::new()
-            .stack_size(16 * 1024 * 1024)
-            .spawn_scoped(scope, move || {
-                // Build inside the thread: boxed parsers wrap `Rc`
-                // and cannot move across threads.
-                let parser = build();
-                let mut state = chumsky::inspector::RollbackState(tokens::SpikeState::default());
-                let result = parser.parse_with_state(feeding, &mut state);
-                let pending_front = state.0.pending.last().cloned();
-                let output = result.output().cloned();
-                let errors: Vec<ParseError> =
-                    result.errors().map(|e| e.to_parse_error(ctx)).collect();
-                (output, errors, pending_front)
-            })
-            .expect("spike parser thread spawns");
-        handle.join().expect("spike parser must not panic")
-    });
+    let mut state = tokens::SpikeState {
+        ctx: Some(ctx.clone()),
+        ..tokens::SpikeState::default()
+    };
+    let result = parser.parse_with_state(feeding, &mut state);
+    let pending_front = state.pending.last().cloned();
+    let (output, raw_errors) = result.into_output_errors();
+    let mut errors: Vec<ParseError> = raw_errors
+        .into_iter()
+        .map(|e| e.to_parse_error(ctx))
+        .collect();
     // Surface the depth diagnostic when bracket nesting tripped
     // the guard: guard failures inside choice alternatives are
     // merged/rewound away during cascading insert-recovery, so
@@ -134,6 +163,56 @@ fn run<'a, O: Clone + Send>(
     }
     errors.sort_by_key(|e| (e.line, e.column));
     (output, errors)
+}
+
+type WorkerJob = Box<dyn FnOnce() + Send>;
+
+struct Worker {
+    jobs: std::sync::mpsc::Sender<WorkerJob>,
+}
+
+thread_local! {
+    static WORKER: std::cell::RefCell<Option<Worker>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Run a parse on one reused 16 MiB-stack worker thread per caller
+/// thread. Boxed parsers wrap `Rc` and are built inside the job.
+#[allow(
+    clippy::expect_used,
+    reason = "spike parse worker: spawn/channel failure is a hard internal error"
+)]
+fn on_worker<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) -> T {
+    use std::sync::mpsc;
+    WORKER.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        if slot.is_none() {
+            let (jobs_tx, jobs_rx): (mpsc::Sender<WorkerJob>, mpsc::Receiver<WorkerJob>) =
+                mpsc::channel();
+            std::thread::Builder::new()
+                .name("chumsky-spike".to_string())
+                .stack_size(16 * 1024 * 1024)
+                .spawn(move || {
+                    while let Ok(job) = jobs_rx.recv() {
+                        job();
+                    }
+                })
+                .expect("spike parser thread spawns");
+            *slot = Some(Worker { jobs: jobs_tx });
+        }
+        let worker = slot.as_ref().expect("spike worker");
+        let jobs = worker.jobs.clone();
+        let (results_tx, results_rx) = mpsc::sync_channel(1);
+        jobs.send(Box::new(move || {
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+            let _ = results_tx.send(result);
+        }))
+        .expect("spike worker alive");
+        match results_rx.recv().expect("spike worker alive") {
+            Ok(value) => value,
+            Err(panic) => std::panic::resume_unwind(panic),
+        }
+    })
 }
 
 fn setup(src: &str) -> (Ctx, Vec<ParseError>) {
@@ -169,6 +248,16 @@ fn merge(mut lex: Vec<ParseError>, parser_errors: Vec<ParseError>) -> Vec<ParseE
             }))
         })
         .collect();
+    let mut parser_errors = parser_errors;
+    parser_errors.sort_by_key(|e| (e.line, e.column));
+    let mut seen_error = false;
+    parser_errors.retain(|error| {
+        let trailing_brace =
+            error.message == "Syntax error: extra characters found after end of program.";
+        let keep = !trailing_brace || !seen_error;
+        seen_error |= keep;
+        keep
+    });
     lex.extend(parser_errors);
     lex.sort_by_key(|e| (e.line, e.column));
     lex
@@ -187,10 +276,9 @@ fn depth_check(prog: crate::ast::Program) -> (Option<crate::ast::Program>, Optio
 /// Parse one expression from `src` with the spike grammar.
 /// Returns the recovered expression (when the parser produced one)
 /// and every diagnostic, lexical first by position.
-#[must_use]
-pub fn parse_expr(src: &str) -> (Option<Expr>, Vec<ParseError>) {
-    let (ctx, lex) = setup(src);
-    let (output, mut errors) = run(|| expr::expr_parser(&ctx), &ctx);
+fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseError>) {
+    let parser = GRAMMARS.with(|grammars| grammars.get().expr.clone());
+    let (output, mut errors) = run(parser, &ctx);
     let output = match output {
         Some(expr) => {
             let prog = crate::ast::Program {
@@ -217,19 +305,12 @@ pub fn parse_expr(src: &str) -> (Option<Expr>, Vec<ParseError>) {
     (output, merge(lex, errors))
 }
 
-/// Parse a whole compilation unit (packages + script statements)
-/// with the spike grammar, producing the production [`Program`].
-#[must_use]
-pub fn parse_unit(src: &str) -> (Option<crate::ast::Program>, Vec<ParseError>) {
-    let (ctx, lex) = setup(src);
-    let (output, mut errors) = run(
-        || {
-            let expr_b = expr::expr_parser(&ctx);
-            let stmt_b = stmt::stmt_parser(&ctx, expr_b);
-            program::unit_parser(&ctx, stmt_b)
-        },
-        &ctx,
-    );
+fn parse_unit_inner(
+    ctx: Ctx,
+    lex: Vec<ParseError>,
+) -> (Option<crate::ast::Program>, Vec<ParseError>) {
+    let parser = GRAMMARS.with(|grammars| grammars.get().unit.clone());
+    let (output, mut errors) = run(parser, &ctx);
     let output = match output {
         Some(prog) => {
             let (checked, depth_error) = depth_check(prog);
@@ -243,23 +324,9 @@ pub fn parse_unit(src: &str) -> (Option<crate::ast::Program>, Vec<ParseError>) {
     (output, merge(lex, errors))
 }
 
-/// Parse a statement sequence (script level) with the spike
-/// grammar. Returns the recovered statements and every diagnostic.
-#[must_use]
-pub fn parse_program(src: &str) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
-    let (ctx, lex) = setup(src);
-    let (output, mut errors) = run(
-        || {
-            let expr_b = expr::expr_parser(&ctx);
-            let stmt_b = stmt::stmt_parser(&ctx, expr_b);
-            let stmts = stmt::stmt_list(&ctx, stmt_b, &[TokenKind::RBrace]);
-            stmts
-                .then(program::trailing_rbraces())
-                .map(|(stmts, _trailing)| stmts)
-                .boxed()
-        },
-        &ctx,
-    );
+fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
+    let parser = GRAMMARS.with(|grammars| grammars.get().program.clone());
+    let (output, mut errors) = run(parser, &ctx);
     let output = match output {
         Some(stmts) => {
             let prog = crate::ast::Program {
@@ -276,6 +343,29 @@ pub fn parse_program(src: &str) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
         None => None,
     };
     (output, merge(lex, errors))
+}
+
+/// Parse one expression from `src` with the spike grammar.
+/// Returns the recovered expression (when the parser produced one)
+/// and every diagnostic, lexical first by position.
+#[must_use]
+pub fn parse_expr(src: &str) -> (Option<Expr>, Vec<ParseError>) {
+    let (ctx, lex) = setup(src);
+    on_worker(move || parse_expr_inner(ctx, lex))
+}
+
+/// Parse a whole compilation unit with the spike grammar.
+#[must_use]
+pub fn parse_unit(src: &str) -> (Option<crate::ast::Program>, Vec<ParseError>) {
+    let (ctx, lex) = setup(src);
+    on_worker(move || parse_unit_inner(ctx, lex))
+}
+
+/// Parse a script-level statement sequence with the spike grammar.
+#[must_use]
+pub fn parse_program(src: &str) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
+    let (ctx, lex) = setup(src);
+    on_worker(move || parse_program_inner(ctx, lex))
 }
 
 /// Runtime dual-run switch: `ASC_PARSER=chumsky` in the environment
@@ -306,7 +396,22 @@ pub(crate) fn dispatch_parse(src: &str) -> Option<Result<Program, ParseError>> {
     if !use_chumsky() {
         return None;
     }
-    let (prog, errors) = parse_unit(src);
+    // The handwritten fail-fast entry point tokenizes without recovery. In
+    // particular, a failed XML scan must not turn its remaining text into
+    // unrelated tokens before the lexical error is returned.
+    let tokens = match crate::lexer::tokenize(src) {
+        Ok(tokens) => tokens,
+        Err(error) => {
+            return Some(Err(ParseError {
+                offset: error.offset,
+                line: error.line,
+                column: error.column,
+                message: error.message,
+            }));
+        }
+    };
+    let ctx: Ctx = Arc::from(tokens.into_boxed_slice());
+    let (prog, errors) = on_worker(move || parse_unit_inner(ctx, Vec::new()));
     Some(if errors.is_empty() {
         match prog {
             Some(prog) => Ok(prog),
@@ -332,4 +437,16 @@ pub(crate) fn dispatch_parse_all(src: &str) -> Option<Result<Program, Vec<ParseE
     } else {
         Err(errors)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::on_worker;
+
+    #[test]
+    fn worker_propagates_panics_and_remains_usable() {
+        let result = std::panic::catch_unwind(|| on_worker(|| panic!("worker test panic")));
+        assert!(result.is_err());
+        assert_eq!(on_worker(|| 42), 42);
+    }
 }

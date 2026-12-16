@@ -56,6 +56,12 @@ pub fn parse(src: &str) -> PResult<Program> {
     if let Some(result) = chumsky_spike::dispatch_parse(src) {
         return result;
     }
+    parse_handwritten(src)
+}
+
+/// Parse with the handwritten parser, regardless of the runtime switch.
+#[doc(hidden)]
+pub fn parse_handwritten(src: &str) -> PResult<Program> {
     let tokens = tokenize(src).map_err(|e| ParseError {
         offset: e.offset,
         line: e.line,
@@ -76,6 +82,12 @@ pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
     if let Some(result) = chumsky_spike::dispatch_parse_all(src) {
         return result;
     }
+    parse_all_handwritten(src)
+}
+
+/// Parse with handwritten recovery, regardless of the runtime switch.
+#[doc(hidden)]
+pub fn parse_all_handwritten(src: &str) -> Result<Program, Vec<ParseError>> {
     let (tokens, lex_errors) = tokenize_all(src);
     let lex: Vec<ParseError> = lex_errors
         .into_iter()

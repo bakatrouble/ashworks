@@ -6,8 +6,8 @@ use super::error::SpikeError;
 use super::postfix::{apply_steps, args_parser, element_parser, postfix_step};
 use super::stmt::block_body;
 use super::tokens::{
-    choice_dyn, expect_insert, expecting_message, is_member_name, kind_is, member_name, peek_kind,
-    thru, token_if, Ctx, BP,
+    choice_bp, expect_insert, is_member_name, kind_is, member_name, peek_kind, peek_map, thru,
+    token_if, Ctx, SpikeExtra, Tok, BP,
 };
 use super::types::type_args;
 use crate::ast::{Expr, ExprKind, FunctionDef, Qualified, TypeExpression, XmlPart};
@@ -47,20 +47,18 @@ pub(crate) fn qualified_tail<'a>(
         computed: None,
         is_attr,
     });
-    choice_dyn(vec![computed.boxed(), named.boxed()])
+    choice_bp![computed.boxed(), named.boxed(),]
 }
 
 /// `@…` qualified tail (mirrors `parse_at_qualified`): additionally
 /// accepts the `ns::name` / `ns::[expr]` forms where the qualifier is
 /// a standalone identifier expression.
 pub(crate) fn at_qualified_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Qualified> {
-    let ctx_ns = ctx.clone();
     let ns_name = token_if("identifier", is_member_name).map_with({
-        let ctx = ctx.clone();
-        move |tok: Token, extra| {
+        move |tok, extra| {
             Expr::new(
                 ExprKind::Ident(member_text(&tok)),
-                thru(&ctx, tok.span, extra.span().end),
+                super::tokens::thru_extra(extra, tok.span),
             )
         }
     });
@@ -72,8 +70,7 @@ pub(crate) fn at_qualified_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a
             tail.qualifier = Some(Box::new(qualifier));
             tail
         });
-    let _ = ctx_ns;
-    choice_dyn(vec![ns_form.boxed(), qualified_tail(ctx, self_expr, true)])
+    choice_bp![ns_form.boxed(), qualified_tail(ctx, self_expr, true),]
 }
 
 /// Convert a lexed `Xml` token payload to `ExprKind::Xml`, reusing
@@ -128,36 +125,32 @@ fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeErro
                 ),
             ))
         }
-        other => Err(SpikeError::at(span, expecting_message("identifier", other))),
+        other => {
+            let _ = other;
+            Err(SpikeError::expecting(span, "identifier"))
+        }
     }
 }
 
 /// Leaf primaries: literals and identifier-like tokens in one
 /// dispatch (mirrors `parse_primary`'s match arms and messages).
-fn leaf_primary<'a>(ctx: &Ctx) -> BP<'a, Expr> {
-    any::<_, super::tokens::SpikeExtra>()
-        .try_map(|tok: Token, span| {
+fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
+    super::tokens::any_tok()
+        .try_map(|tok, span| {
             let start = tok.span;
             leaf_kind(&tok, span).map(|kind| (kind, start))
         })
-        .map_with({
-            let ctx = ctx.clone();
-            move |(kind, start): (ExprKind, crate::lexer::Span), extra| {
-                Expr::new(kind, thru(&ctx, start, extra.span().end))
-            }
+        .map_with(|(kind, start): (ExprKind, crate::lexer::Span), extra| {
+            Expr::new(kind, super::tokens::thru_extra(extra, start))
         })
         .boxed()
 }
 
 fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
-    let key = any::<_, super::tokens::SpikeExtra>().try_map(|tok: Token, span| match &tok.kind {
+    let key = super::tokens::any_tok().try_map(|tok, span| match &tok.kind {
         TokenKind::Ident(s) | TokenKind::Str(s) | TokenKind::Number(s) => Ok(s.clone()),
         other => Err(SpikeError::at(
-            SimpleSpan {
-                start: span.end,
-                end: span.end,
-                context: (),
-            },
+            SimpleSpan::from(span.end..span.end),
             format!("expected object key, found {other}"),
         )),
     });
@@ -166,12 +159,12 @@ fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
     // alternative with the key diagnostic (furthest-start merge
     // then prefers it over the leaf dispatch at `{`), not degrade
     // to an empty object with an insert-recovered `}` error.
-    let fields = choice_dyn(vec![
+    let fields = choice_bp![
         peek_kind(&TokenKind::RBrace)
             .ignore_then(empty::<_, super::tokens::SpikeExtra>().to(Vec::new()))
             .boxed(),
         super::tokens::separated1(field.clone().boxed(), field.boxed()),
-    ]);
+    ];
     let trailing_comma = kind_is(&TokenKind::Comma)
         .then_ignore(peek_kind(&TokenKind::RBrace))
         .or_not()
@@ -180,14 +173,11 @@ fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
         .then(fields)
         .then_ignore(trailing_comma)
         .then_ignore(expect_insert(ctx, TokenKind::RBrace))
-        .map_with({
-            let ctx = ctx.clone();
-            move |(tok, fields): (Token, Vec<(String, Expr)>), extra| {
-                Expr::new(
-                    ExprKind::Object(fields),
-                    thru(&ctx, tok.span, extra.span().end),
-                )
-            }
+        .map_with(|(tok, fields): (Tok<'_>, Vec<(String, Expr)>), extra| {
+            Expr::new(
+                ExprKind::Object(fields),
+                super::tokens::thru_extra(extra, tok.span),
+            )
         });
     object.boxed()
 }
@@ -204,13 +194,12 @@ fn function_expr_parser<'a>(
                 .ignore_then(block_body(ctx, stmt_b.clone())),
         )
         .then_ignore(super::postfix::pop_block())
-        .map_with({
-            let ctx = ctx.clone();
-            move |((tok, head), (body, close_span)): (
-                (Token, super::decl::FunctionHead),
+        .map_with(
+            |((tok, head), (body, close_span)): (
+                (Tok<'_>, super::decl::FunctionHead),
                 (Vec<crate::ast::Stmt>, crate::lexer::Span),
             ),
-                  extra| {
+             extra| {
                 Expr::new(
                     ExprKind::Function(Box::new(FunctionDef {
                         attrs: Vec::new(),
@@ -223,10 +212,10 @@ fn function_expr_parser<'a>(
                         is_setter: head.setter,
                         span: tok.span,
                     })),
-                    thru(&ctx, tok.span, extra.span().end),
+                    super::tokens::thru_extra(extra, tok.span),
                 )
-            }
-        });
+            },
+        );
     function_expr.boxed()
 }
 
@@ -246,54 +235,68 @@ fn primary<'a>(
                 .collect::<Vec<_>>(),
         )
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
-        .map_with({
-            let ctx = ctx.clone();
-            move |(tok, items): (Token, Vec<Expr>), extra| {
-                Expr::new(
-                    ExprKind::Paren(items),
-                    thru(&ctx, tok.span, extra.span().end),
-                )
-            }
+        .map_with(|(tok, items): (Tok<'_>, Vec<Expr>), extra| {
+            Expr::new(
+                ExprKind::Paren(items),
+                super::tokens::thru_extra(extra, tok.span),
+            )
         });
     let array = kind_is(&TokenKind::LBracket)
+        .then_ignore(empty::<_, SpikeExtra>().try_map_with(|(), extra| {
+            extra.state().array_depth += 1;
+            Ok(())
+        }))
         .then(
             element_parser(ctx, self_expr.clone())
                 .separated_by(kind_is(&TokenKind::Comma))
                 .allow_trailing()
                 .collect::<Vec<_>>(),
         )
-        .then_ignore(expect_insert(ctx, TokenKind::RBracket))
-        .map_with({
-            let ctx = ctx.clone();
-            move |(tok, items): (Token, Vec<Expr>), extra| {
-                Expr::new(
-                    ExprKind::Array(items),
-                    thru(&ctx, tok.span, extra.span().end),
-                )
-            }
+        .then_ignore(super::decl::close_delimiter(
+            TokenKind::RBracket,
+            "rightbracket",
+        ))
+        .then_ignore(empty::<_, SpikeExtra>().try_map_with(|(), extra| {
+            extra.state().array_depth -= 1;
+            Ok(())
+        }))
+        .map_with(|(tok, items): (Tok<'_>, Vec<Expr>), extra| {
+            Expr::new(
+                ExprKind::Array(items),
+                super::tokens::thru_extra(extra, tok.span),
+            )
         });
     let object = object_parser(ctx, self_expr.clone());
     let function_expr = function_expr_parser(ctx, self_expr.clone(), stmt_b.clone());
     let at_primary = kind_is(&TokenKind::At)
         .ignore_then(at_qualified_tail(ctx, self_expr.clone()))
-        .map_with({
-            let ctx = ctx.clone();
-            move |qualified: Qualified, extra| {
-                let start = super::tokens::tok_at(&ctx, extra.span().start).span;
-                Expr::new(
-                    ExprKind::Qualified(qualified),
-                    thru(&ctx, start, extra.span().end),
-                )
-            }
+        .map_with(|qualified: Qualified, extra| {
+            let span = extra.span();
+            let ctx = super::tokens::state_ctx(extra.state());
+            let start = super::tokens::tok_at(ctx, span.start).span;
+            Expr::new(ExprKind::Qualified(qualified), thru(ctx, start, span.end))
         });
-    choice_dyn(vec![
-        paren.boxed(),
-        array.boxed(),
-        object.boxed(),
-        function_expr.boxed(),
-        at_primary.boxed(),
-        leaf_primary(ctx),
-    ])
+    let leaf = leaf_primary(ctx);
+    custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
+        let which = peek_map(inp, |t| match t.kind {
+            TokenKind::LParen => 1_u8,
+            TokenKind::LBracket => 2,
+            TokenKind::LBrace => 3,
+            TokenKind::KwFunction => 4,
+            TokenKind::At => 5,
+            _ => 0,
+        })
+        .unwrap_or(0);
+        match which {
+            1 => inp.parse(paren.clone()),
+            2 => inp.parse(array.clone()),
+            3 => inp.parse(object.clone()),
+            4 => inp.parse(function_expr.clone()),
+            5 => inp.parse(at_primary.clone()),
+            _ => inp.parse(leaf.clone()),
+        }
+    })
+    .boxed()
 }
 
 /// `new …` (mirrors `parse_new_or_primary`): vector literals,
@@ -337,27 +340,55 @@ fn new_or_primary<'a>(
                 };
                 ExprKind::Vector { ty, items }
             });
-        let operand = choice_dyn(vec![
-            nop_b.clone(),
-            primary(ctx, self_expr.clone(), stmt_b.clone()),
-        ]);
-        let operand = apply_steps(ctx, operand, postfix_step(ctx, self_expr.clone(), false));
-        let call_tail = kind_is(&TokenKind::LParen)
+        let primary_b = primary(ctx, self_expr.clone(), stmt_b.clone());
+        let operand = custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
+            let is_new = peek_map(inp, |t| matches!(t.kind, TokenKind::KwNew)).unwrap_or(false);
+            if is_new {
+                inp.parse(nop_b.clone())
+            } else {
+                inp.parse(primary_b.clone())
+            }
+        })
+        .boxed();
+        let operand = apply_steps(
+            ctx,
+            operand,
+            postfix_step(ctx, self_expr.clone(), false),
+            false,
+        );
+        let call_parser = kind_is(&TokenKind::LParen)
             .ignore_then(args_parser(ctx, self_expr.clone()))
             .then_ignore(expect_insert(ctx, TokenKind::RParen))
-            .or_not();
+            .boxed();
+        let call_tail = custom::<_, &[Token], Vec<Expr>, SpikeExtra>(move |inp| {
+            let is_call = peek_map(inp, |t| matches!(t.kind, TokenKind::LParen)).unwrap_or(false);
+            if is_call {
+                inp.parse(call_parser.clone())
+            } else {
+                Ok(Vec::new())
+            }
+        })
+        .boxed();
         let plain_new = operand.then(call_tail).map(|(callee, args)| ExprKind::New {
             callee: Box::new(callee),
-            args: args.unwrap_or_default(),
+            args,
         });
+        let new_kind_parser = custom::<_, &[Token], ExprKind, SpikeExtra>(move |inp| {
+            let is_vector = peek_map(inp, |t| matches!(t.kind, TokenKind::Lt)).unwrap_or(false);
+            if is_vector {
+                inp.parse(vector.clone())
+            } else {
+                inp.parse(plain_new.clone())
+            }
+        })
+        .boxed();
         kind_is(&TokenKind::KwNew)
-            .ignore_then(choice_dyn(vec![vector.boxed(), plain_new.boxed()]))
-            .map_with({
-                let ctx = ctx.clone();
-                move |kind: ExprKind, extra| {
-                    let start = super::tokens::tok_at(&ctx, extra.span().start).span;
-                    Expr::new(kind, thru(&ctx, start, extra.span().end))
-                }
+            .ignore_then(new_kind_parser)
+            .map_with(|kind: ExprKind, extra| {
+                let span = extra.span();
+                let ctx = super::tokens::state_ctx(extra.state());
+                let start = super::tokens::tok_at(ctx, span.start).span;
+                Expr::new(kind, thru(ctx, start, span.end))
             })
     })
     .boxed()
@@ -370,6 +401,15 @@ pub(crate) fn atom_parser<'a>(
     stmt_b: BP<'a, crate::ast::Stmt>,
 ) -> BP<'a, Expr> {
     let new_b = new_or_primary(ctx, self_expr.clone(), stmt_b.clone());
-    let base = choice_dyn(vec![new_b, primary(ctx, self_expr.clone(), stmt_b.clone())]);
-    apply_steps(ctx, base, postfix_step(ctx, self_expr, true))
+    let primary_b = primary(ctx, self_expr.clone(), stmt_b);
+    let base = custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
+        let is_new = peek_map(inp, |t| matches!(t.kind, TokenKind::KwNew)).unwrap_or(false);
+        if is_new {
+            inp.parse(new_b.clone())
+        } else {
+            inp.parse(primary_b.clone())
+        }
+    })
+    .boxed();
+    apply_steps(ctx, base, postfix_step(ctx, self_expr, true), true)
 }

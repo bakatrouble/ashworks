@@ -12,7 +12,7 @@ path = "src/lib.rs"
 chumsky-spike = ["dep:chumsky"]
 
 [dependencies]
-chumsky = { version = "0.14", optional = true }
+chumsky = { version = "1.0.0-alpha.8", optional = true, features = ["unstable"] }
 
 [[example]]
 name = "chumsky_compare"

@@ -5,13 +5,13 @@ use super::decl::var_binding;
 use super::error::SpikeError;
 use super::stmt::{block_body, stmt_list};
 use super::tokens::{
-    choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
+    choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
     terminator, token_if, Ctx, BP,
 };
 
 use super::types::type_parser;
 use crate::ast::{Case, Catch, Expr, ForInBinding, ForInit, Param, Stmt, VarDef};
-use crate::lexer::{Token, TokenKind};
+use crate::lexer::TokenKind;
 use chumsky::prelude::*;
 
 pub(crate) fn paren_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> {
@@ -90,7 +90,7 @@ fn for_binding<'a>(ctx: &Ctx, noin: BP<'a, Expr>) -> BP<'a, ForInBinding> {
         })
     });
     let expr_form = noin.map(ForInBinding::Expr).boxed();
-    choice_dyn(vec![var_form.boxed(), expr_form])
+    choice_bp![var_form.boxed(), expr_form,]
 }
 
 /// Classic-for tail after the init separator: `cond; step) body`.
@@ -179,43 +179,33 @@ pub(crate) fn for_stmt<'a>(
     let each = kind_is(&TokenKind::KwEach)
         .to(true)
         .or(empty::<_, super::tokens::SpikeExtra>().to(false));
-    let lparen = {
-        let lookup = ctx.clone();
-        kind_is(&TokenKind::LParen)
-            .or_not()
-            .validate(move |got, extra, emit| {
-                if let Some(tok) = got {
-                    tok
-                } else {
-                    let idx = extra.span().end;
-                    let found = super::tokens::tok_at(&lookup, idx).clone();
-                    emit.emit(SpikeError::at(
-                        extra.span(),
-                        "Syntax error: expecting left parenthesis before the identifier."
-                            .to_string(),
-                    ));
-                    found
-                }
-            })
-    };
+    let lparen = kind_is(&TokenKind::LParen).or_not().try_map(|got, span| {
+        got.ok_or_else(|| {
+            SpikeError::text(
+                span,
+                "Syntax error: expecting left parenthesis before the identifier.".to_string(),
+            )
+        })
+    });
     // `each` is only known at runtime; the for-in alternative
     // has it cleared, and the wrapper below re-applies it.
-    let rest = choice_dyn(vec![
+    let rest = choice_bp![
         for_in_alt(ctx, expr.clone(), noin, stmt_b.clone()),
         classic_var_alt(ctx, expr.clone(), stmt_b.clone()),
         classic_expr_alt(ctx, expr, stmt_b),
-    ]);
-    kind_is(&TokenKind::KwFor)
+    ];
+    let normal = kind_is(&TokenKind::KwFor)
         .ignore_then(each)
         .then(lparen)
-        .then(rest)
-        .map_with(
-            |((each_flag, _lparen_tok), stmt): ((bool, Token), Stmt), extra| {
-                (each_flag, stmt, extra.span())
-            },
+        .then(rest.map_with(|stmt, extra| (stmt, extra.span().start)))
+        .map(
+            |((each_flag, _lparen_tok), (stmt, init_idx)): (
+                (bool, super::tokens::Tok<'_>),
+                (Stmt, usize),
+            )| (each_flag, stmt, init_idx),
         )
-        .validate(|parts: (bool, Stmt, SimpleSpan<usize>), _extra, emit| {
-            let (each_flag, stmt, span) = parts;
+        .validate(|parts: (bool, Stmt, usize), _extra, emit| {
+            let (each_flag, stmt, init_idx) = parts;
             if each_flag {
                 if let Stmt::ForIn {
                     binding,
@@ -232,19 +222,17 @@ pub(crate) fn for_stmt<'a>(
                             target,
                             body,
                         },
-                        span,
+                        init_idx,
                     );
                 }
                 // Classic header after `each`: production reports
                 // this at the (rewound) init position.
-                let idx = span.start + 1 + 1 + 1;
-                emit.emit(SpikeError {
-                    start: idx,
-                    end: idx,
-                    message: "`each` is only valid in `for each..in`".to_string(),
-                });
+                emit.emit(SpikeError::text(
+                    SimpleSpan::from(init_idx..init_idx),
+                    "`each` is only valid in `for each..in`".to_string(),
+                ));
             }
-            (each_flag, stmt, span)
+            (each_flag, stmt, init_idx)
         })
         .map(|(each_flag, stmt, _span)| match stmt {
             Stmt::ForIn {
@@ -260,7 +248,22 @@ pub(crate) fn for_stmt<'a>(
             },
             other => other,
         })
-        .boxed()
+        .boxed();
+    let bad_header = kind_is(&TokenKind::KwFor)
+        .ignore_then(kind_is(&TokenKind::KwEach).or_not())
+        .ignore_then(peek_if("missing left parenthesis", |t| {
+            !matches!(t.kind, TokenKind::LParen)
+        }))
+        .ignore_then(super::stmt::synchronize())
+        .validate(|start, _, emit| {
+            emit.emit(SpikeError::text(
+                SimpleSpan::from(start..start),
+                "Syntax error: expecting left parenthesis before the identifier.".to_string(),
+            ));
+            Stmt::Error("Syntax error.".to_string())
+        })
+        .boxed();
+    choice_bp![bad_header, normal]
 }
 
 pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {

@@ -5,7 +5,7 @@ use super::token::{
     is_ident_part, is_ident_start, keyword, lex_error, push_token, sat_u32, LexError, Span, Token,
     TokenKind,
 };
-use super::xml::{scan_xml, XmlProbe};
+use super::xml::{scan_xml_with_recovery, XmlProbe};
 
 /// Byte cursor plus line/column state threaded through the scan helpers.
 pub(crate) struct Cursor<'a> {
@@ -343,7 +343,8 @@ impl<'a> Cursor<'a> {
                 Some(TokenKind::Dot | TokenKind::KwNew)
             )
         {
-            match scan_xml(self.src, start) {
+            let mut recovery_end = None;
+            match scan_xml_with_recovery(self.src, start, &mut recovery_end) {
                 Ok(XmlProbe::Xml(segs, is_list, end)) => {
                     let len = end - start;
                     self.i = end;
@@ -375,6 +376,35 @@ impl<'a> Cursor<'a> {
                     // Fall through to `<` as an operator.
                 }
                 Err(message) => {
+                    if self.recover {
+                        if let Some(end) = recovery_end {
+                            self.deferred
+                                .push(lex_error(start, start_line, start_col, &message));
+                            let slice = &self.src[start..end];
+                            let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
+                            self.line += newlines;
+                            self.col = if let Some(nl) = slice.rfind('\n') {
+                                sat_u32(slice.len() - nl)
+                            } else {
+                                self.col + sat_u32(slice.len())
+                            };
+                            self.i = end;
+                            self.prev = PrevClass::Primary;
+                            self.out.push(push_token(
+                                TokenKind::Xml {
+                                    segs: Vec::new(),
+                                    is_list: false,
+                                },
+                                end - start,
+                                start,
+                                start_line,
+                                start_col,
+                                self.newline_before,
+                            ));
+                            self.newline_before = false;
+                            return Ok(true);
+                        }
+                    }
                     // An unterminated `<!--` swallows to end of input (mirrors
                     // Java `skiperror(XML)` after the lexical error): later
                     // closes are reported missing instead of lexing comment

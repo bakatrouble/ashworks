@@ -10,24 +10,23 @@ use super::postfix::{pop_block, push_block};
 use super::simple::namespace_body;
 use super::stmt::{decl_body, recoverable, skip_element, stmt_body, stmt_list};
 use super::tokens::{
-    choice_dyn, expect_insert, kind_is, peek_if, peek_kind, tok_at, token_if, Ctx, BP,
+    choice_bp, expect_insert, kind_is, peek_if, peek_kind, tok_at, token_if, Ctx, BP,
 };
 use super::types::dotted_name;
 use crate::ast::{Attrs, Expr, Package, PackageItem, Program, Stmt};
-use crate::lexer::{Token, TokenKind};
+use crate::lexer::TokenKind;
 use crate::parser::program::BlockKind;
 use chumsky::prelude::*;
 
 /// Trailing stray `}` tokens at top level (production reports
 /// `extra characters found after end of program.` at the first
-/// one when no earlier error was recorded; the spike cannot
-/// observe the global error count in a combinator, so it always
-/// reports — at most one extra trailing diagnostic).
-pub(crate) fn trailing_rbraces<'a>() -> BP<'a, Vec<Token>> {
+/// one when no earlier error was recorded. The driver suppresses this
+/// diagnostic if an earlier lexical or parser error was recorded.
+pub(crate) fn trailing_rbraces<'a>() -> BP<'a, Vec<super::tokens::Tok<'a>>> {
     kind_is(&TokenKind::RBrace)
         .repeated()
         .collect::<Vec<_>>()
-        .validate(|toks: Vec<Token>, extra, emit| {
+        .validate(|toks: Vec<super::tokens::Tok<'_>>, extra, emit| {
             if !toks.is_empty() {
                 let mut span = extra.span();
                 span.end = span.start;
@@ -43,14 +42,14 @@ pub(crate) fn trailing_rbraces<'a>() -> BP<'a, Vec<Token>> {
 
 /// `package [name] { … }` (mirrors `parse_package`).
 pub(crate) fn package_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Package> {
-    let name = choice_dyn(vec![
+    let name = choice_bp![
         peek_kind(&TokenKind::LBrace)
             .ignore_then(empty::<_, super::tokens::SpikeExtra>().to(None))
             .boxed(),
         dotted_name(ctx)
             .map(|(path, _dot, _span)| Some(path))
             .boxed(),
-    ]);
+    ];
     kind_is(&TokenKind::KwPackage)
         .then(name)
         .then_ignore(expect_insert(ctx, TokenKind::LBrace))
@@ -84,21 +83,21 @@ enum TopItem {
 /// Whole compilation unit (mirrors `parse_program`): leading and
 /// stray `package` blocks plus script statements, then stray `}`s.
 pub(crate) fn unit_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Program> {
-    let top_item = choice_dyn(vec![
+    let top_item = choice_bp![
         package_parser(ctx, stmt_b.clone())
             .map(|pkg| TopItem::Pkg(Box::new(pkg)))
             .boxed(),
         recoverable(ctx, stmt_b)
             .map(|stmt| TopItem::Stmt(Box::new(stmt)))
             .boxed(),
-    ]);
+    ];
     let guard = peek_if("statement", |t| !matches!(t.kind, TokenKind::RBrace));
     let items = guard.ignore_then(top_item).repeated().collect::<Vec<_>>();
     items
         .then(trailing_rbraces())
-        .map_with({
-            let ctx = ctx.clone();
-            move |(items, _trailing): (Vec<TopItem>, Vec<Token>), extra| {
+        .map_with(
+            |(items, _trailing): (Vec<TopItem>, Vec<super::tokens::Tok<'_>>), extra| {
+                let start_idx = extra.span().start;
                 let mut packages = Vec::new();
                 let mut statements = Vec::new();
                 for item in items {
@@ -110,10 +109,10 @@ pub(crate) fn unit_parser<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Program
                 Program {
                     packages,
                     statements,
-                    span: tok_at(&ctx, extra.span().start).span,
+                    span: tok_at(super::tokens::state_ctx(extra.state()), start_idx).span,
                 }
-            }
-        })
+            },
+        )
         .boxed()
 }
 
@@ -208,8 +207,7 @@ fn is_definition_starter(kind: &TokenKind) -> bool {
 /// Emit the definition-keyword diagnostic when attrs precede a
 /// non-definition statement, then fill attrs into the declaration
 /// (mirrors the tail of `parse_stmt_or_decl`).
-fn finish_dispatched<'a>(parser: BP<'a, (Attrs, (Dispatched, usize))>, ctx: &Ctx) -> BP<'a, Stmt> {
-    let lookup = ctx.clone();
+fn finish_dispatched<'a>(parser: BP<'a, (Attrs, (Dispatched, usize))>, _ctx: &Ctx) -> BP<'a, Stmt> {
     parser
         .validate(move |parts: (Attrs, (Dispatched, usize)), extra, emit| {
             let (attrs, (dispatched, start_idx)) = &parts;
@@ -220,15 +218,14 @@ fn finish_dispatched<'a>(parser: BP<'a, (Attrs, (Dispatched, usize))>, ctx: &Ctx
                         .or_else(|| attrs.last())
                         .cloned()
                         .unwrap_or_default();
-                    let found = tok_at(&lookup, *start_idx);
-                    emit.emit(SpikeError {
-                        start: *start_idx,
-                        end: *start_idx,
-                        message: format!(
+                    let found = tok_at(super::tokens::state_ctx(extra.state()), *start_idx);
+                    emit.emit(SpikeError::at(
+                        SimpleSpan::from(*start_idx..*start_idx),
+                        format!(
                             "Syntax error: expected a definition keyword (such as function) after attribute {last}, not {}.",
                             found.kind.reference_found()
                         ),
-                    });
+                    ));
                 }
             }
             let _ = extra;
@@ -269,7 +266,7 @@ pub(crate) fn stmt_or_decl<'a>(
     stmt_b: BP<'a, Stmt>,
 ) -> BP<'a, Stmt> {
     let dispatched_with = |body: BP<'a, Stmt>| {
-        choice_dyn(vec![
+        choice_bp![
             config_alt(ctx, expr.clone())
                 .map(Dispatched::Config)
                 .boxed(),
@@ -277,7 +274,7 @@ pub(crate) fn stmt_or_decl<'a>(
                 .then(body)
                 .map(|(quals, stmt)| Dispatched::Normal(quals, stmt))
                 .boxed(),
-        ])
+        ]
         .map_with(|out, extra| (out, extra.span().start))
         .boxed()
     };
@@ -291,38 +288,32 @@ pub(crate) fn stmt_or_decl<'a>(
         !is_definition_starter(&t.kind) && !matches!(t.kind, TokenKind::RBrace)
     })
     .ignore_then(
-        any::<_, super::tokens::SpikeExtra>()
+        super::tokens::any_tok()
             .ignored()
             .then(skip_element(ctx).repeated().collect::<Vec<_>>())
             .to(Stmt::Error("Syntax error.".to_string())),
     )
     .boxed();
-    let decl_or_fallback = choice_dyn(vec![decl_body(ctx, expr.clone(), stmt_b.clone()), fallback]);
-    let attrs_nonempty: BP<'a, Attrs> =
-        attrs_parser(ctx, expr.clone())
-            .try_map_with(|attrs: Attrs, extra| {
-                if attrs.is_empty() {
-                    Err(SpikeError::at(
-                        extra.span(),
-                        "Syntax error: expected a definition keyword (such as function) after attribute."
-                            .to_string(),
-                    ))
+    let decl_or_fallback = choice_bp![decl_body(ctx, expr.clone(), stmt_b.clone()), fallback,];
+    let state_is = |want: bool| {
+        empty::<_, super::tokens::SpikeExtra>()
+            .try_map_with(move |(), extra| {
+                if extra.state().has_attrs == want {
+                    Ok(())
                 } else {
-                    Ok(attrs)
+                    Err(SpikeError::text(extra.span(), String::new()))
                 }
             })
-            .boxed();
-    let with_attrs = finish_dispatched(
-        attrs_nonempty
-            .then(dispatched_with(decl_or_fallback))
-            .boxed(),
-        ctx,
-    );
-    let plain = finish_dispatched(
-        attrs_parser(ctx, expr.clone())
-            .then(dispatched_with(stmt_body(ctx, expr.clone(), noin, stmt_b)))
-            .boxed(),
-        ctx,
-    );
-    choice_dyn(vec![with_attrs, plain])
+            .boxed()
+    };
+    let body_plain = state_is(false)
+        .ignore_then(dispatched_with(stmt_body(ctx, expr.clone(), noin, stmt_b)))
+        .boxed();
+    let body_attrs = state_is(true)
+        .ignore_then(dispatched_with(decl_or_fallback))
+        .boxed();
+    let parsed = attrs_parser(ctx, expr)
+        .then(choice_bp![body_attrs, body_plain])
+        .boxed();
+    finish_dispatched(parsed, ctx)
 }

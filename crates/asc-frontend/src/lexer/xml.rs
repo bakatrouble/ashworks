@@ -50,6 +50,15 @@ pub(crate) enum XmlOpen {
 /// the positions the `.<`/`new <` guards do not). Anything past a valid
 /// open tag that fails is a hard error.
 pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
+    scan_xml_with_recovery(src, start, &mut None)
+}
+
+/// Record a safe recovery boundary after a mismatched outer closing tag.
+pub(crate) fn scan_xml_with_recovery(
+    src: &str,
+    start: usize,
+    recovery_end: &mut Option<usize>,
+) -> Result<XmlProbe, String> {
     if src.get(start..start + 1) != Some("<") {
         return Ok(XmlProbe::NotXml);
     }
@@ -82,7 +91,15 @@ pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
             Err(XmlOpen::Bad(msg)) => return Err(msg),
         }
     };
-    pos = scan_xml_content(src, pos, &mut out, &mut text, open_name.as_deref(), 0)?;
+    pos = scan_xml_content(
+        src,
+        pos,
+        &mut out,
+        &mut text,
+        open_name.as_deref(),
+        0,
+        recovery_end,
+    )?;
     if !text.is_empty() {
         out.push(XmlSeg::Text(std::mem::take(&mut text)));
     }

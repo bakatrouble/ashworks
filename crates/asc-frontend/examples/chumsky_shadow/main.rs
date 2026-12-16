@@ -9,7 +9,7 @@
 mod extract;
 
 use asc_frontend::ast::Program;
-use asc_frontend::parser::{parse_all, ParseError};
+use asc_frontend::parser::{parse_all_handwritten as parse_all, ParseError};
 use extract::script_bodies;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -314,6 +314,12 @@ fn score(input: &Input, counts: &mut BTreeMap<String, usize>) {
         } else {
             "COUNT_DIFF"
         };
+        if key == "COUNT_DIFF" && std::env::args().any(|arg| arg == "--error-details") {
+            println!(
+                "ERROR_DETAILS\t{}\t{}\t{}\nsource:\n{}\nhandwritten: {prod_errors:#?}\nchumsky: {spike_errors:#?}",
+                input.area, input.case_id, input.label, input.src
+            );
+        }
         *counts.entry(format!("{}\t{key}", input.area)).or_insert(0) += 1;
     }
     *counts

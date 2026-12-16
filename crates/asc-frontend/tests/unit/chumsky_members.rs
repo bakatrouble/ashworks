@@ -5,7 +5,7 @@
 
 use super::chumsky_spike::{prod_unit_shape, spike_unit_shape};
 use asc_frontend::ast::Stmt;
-use asc_frontend::parser::parse_all;
+use asc_frontend::parser::parse_all_handwritten as parse_all;
 
 #[test]
 fn spike_member_decls_match_production() {
@@ -120,4 +120,12 @@ fn spike_member_recovery_first_diag_matches_production() {
         "good interface method after garbage must survive: {:?}",
         iface.members
     );
+}
+
+#[test]
+fn spike_bad_parameter_type_recovers_at_closing_paren() {
+    let src = "package { public class C { function add(a:int, b:in[t = 2):int { return 1; } } }";
+    let expected = parse_all(src).expect_err("handwritten parser rejects input");
+    let (_, errors) = asc_frontend::parser::chumsky_spike::parse_unit(src);
+    assert_eq!(errors, expected);
 }

@@ -5,8 +5,8 @@
 use super::error::SpikeError;
 use super::primary::{at_qualified_tail, member_text, qualified_tail};
 use super::tokens::{
-    choice_dyn, expect_insert, expecting_message, is_member_name, kind_is, member_name, peek_if,
-    peek_kind, terminator_peek, thru, tok_at, token_if, Ctx, SpikeExtra, BP,
+    choice_bp, cursor_index, expect_insert, is_member_name, kind_is, member_name, peek_kind,
+    peek_map, peek_span, terminator_peek, thru, tok_at, token_if, Ctx, SpikeExtra, BP,
 };
 use super::types::type_args;
 use crate::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, UnOp};
@@ -20,7 +20,14 @@ pub(crate) fn args_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Vec<
     // while not at `)` (EOF included), so a missing argument at
     // EOF reports the operand error before the `)` error; at a
     // real `)` the element must fail cleanly (empty arg list).
-    let elem = self_expr.recover_with(chumsky::recovery::via_parser(eof_missing_operand(ctx)));
+    let eof_operand = eof_missing_operand(ctx);
+    let elem = custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
+        if peek_map(inp, |_| ()).is_none() {
+            inp.parse(eof_operand.clone())
+        } else {
+            inp.parse(self_expr.clone())
+        }
+    });
     elem.separated_by(kind_is(&TokenKind::Comma))
         .allow_trailing()
         .collect::<Vec<_>>()
@@ -29,12 +36,43 @@ pub(crate) fn args_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Vec<
 
 /// Array/vector element: an expression or an elision (`,,` → `null`
 /// without consuming the comma; the separator consumes it).
-pub(crate) fn element_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
-    let elision = peek_if("comma", |t| matches!(t.kind, TokenKind::Comma)).map_with({
-        let ctx = ctx.clone();
-        move |tok: Token, extra| Expr::new(ExprKind::Null, thru(&ctx, tok.span, extra.span().end))
-    });
-    choice_dyn(vec![elision.boxed(), self_expr])
+pub(crate) fn element_parser<'a>(_ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
+    custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
+        let is_elision = peek_map(inp, |t| matches!(t.kind, TokenKind::Comma)).unwrap_or(false);
+        if is_elision {
+            let ctx = super::tokens::state_ctx(inp.state()).clone();
+            let span = thru(&ctx, peek_span(inp), cursor_index(inp));
+            Ok(Expr::new(ExprKind::Null, span))
+        } else {
+            inp.parse(self_expr.clone())
+        }
+    })
+    .boxed()
+}
+
+/// Recover a missing primary by skipping to an identifier and continuing
+/// the expression, as the handwritten parser's identifier recovery does.
+pub(crate) fn recover_to_ident(expr: BP<'_, Expr>) -> BP<'_, Expr> {
+    custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
+        inp.state().recovered_error = true;
+        while peek_map(inp, |t| {
+            !matches!(
+                t.kind,
+                TokenKind::Ident(_) | TokenKind::Semi | TokenKind::LBrace | TokenKind::RBrace
+            )
+        })
+        .unwrap_or(false)
+        {
+            super::tokens::take_next(inp);
+        }
+        if peek_map(inp, |t| matches!(t.kind, TokenKind::Ident(_))).unwrap_or(false) {
+            inp.parse(expr.clone())
+        } else {
+            let span = peek_span(inp);
+            Ok(Expr::new(ExprKind::Ident(String::new()), span))
+        }
+    })
+    .boxed()
 }
 
 /// One postfix step outcome (the base expression is the fold input).
@@ -46,16 +84,39 @@ pub(crate) enum PostStep {
 }
 
 pub(crate) fn apply_steps<'a>(
-    ctx: &Ctx,
+    _ctx: &Ctx,
     atom: BP<'a, Expr>,
     step_parser: BP<'a, PostStep>,
+    full: bool,
 ) -> BP<'a, Expr> {
-    atom.foldl_with(step_parser.repeated().at_most(256), {
-        let ctx = ctx.clone();
-        move |lhs: Expr, step: PostStep, extra| {
-            let end = extra.span().end;
+    custom::<_, &[Token], Expr, SpikeExtra>(move |inp| {
+        let ctx = super::tokens::state_ctx(inp.state()).clone();
+        let mut lhs = inp.parse(atom.clone())?;
+        for step_count in 0..=crate::parser::recover::MAX_CHAIN_STEPS {
+            if step_count == crate::parser::recover::MAX_CHAIN_STEPS {
+                return Err(super::tokens::chain_depth_error(inp));
+            }
+            let starter = peek_map(inp, |t| match t.kind {
+                TokenKind::Dot
+                | TokenKind::DotDot
+                | TokenKind::ColonColon
+                | TokenKind::LBracket => true,
+                TokenKind::LParen if full => true,
+                TokenKind::PlusPlus | TokenKind::MinusMinus if full && !t.newline_before => true,
+                _ => false,
+            })
+            .unwrap_or(false);
+            if !starter {
+                break;
+            }
+            let before = inp.cursor();
+            let step = match inp.parse(step_parser.clone()) {
+                Ok(step) => step,
+                Err(err) => return Err(err),
+            };
+            let end = inp.span_since(&before).end;
             let start = lhs.span;
-            match step {
+            lhs = match step {
                 PostStep::Member(kind, dot) => {
                     let selector = Selector {
                         kind,
@@ -87,8 +148,9 @@ pub(crate) fn apply_steps<'a>(
                     },
                     thru(&ctx, start, end),
                 ),
-            }
+            };
         }
+        Ok(lhs)
     })
     .boxed()
 }
@@ -111,14 +173,11 @@ fn dot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKind> 
     let at_form = kind_is(&TokenKind::At)
         .ignore_then(at_qualified_tail(ctx, self_expr.clone()))
         .map(SelectorKind::Qualified);
-    let ctx_ns = ctx.clone();
     let ns_name = token_if("identifier", is_member_name).map_with({
-        let ctx = ctx.clone();
-        move |tok: Token, extra| {
-            Expr::new(
-                ExprKind::Ident(member_text(&tok)),
-                thru(&ctx, tok.span, extra.span().end),
-            )
+        move |tok, extra| {
+            let end = extra.span().end;
+            let ctx = super::tokens::state_ctx(extra.state());
+            Expr::new(ExprKind::Ident(member_text(&tok)), thru(ctx, tok.span, end))
         }
     });
     let ns_form = ns_name
@@ -130,15 +189,14 @@ fn dot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKind> 
             tail.qualifier = Some(Box::new(qualifier));
             SelectorKind::Qualified(tail)
         });
-    let _ = ctx_ns;
     let plain = member_name(ctx).map(SelectorKind::Name);
-    choice_dyn(vec![
+    choice_bp![
         filter.boxed(),
         apply.boxed(),
         at_form.boxed(),
         ns_form.boxed(),
         plain.boxed(),
-    ])
+    ]
 }
 
 /// Selector-kind parser after `..` (mirrors `postfix_dotdot`).
@@ -146,7 +204,7 @@ fn dotdot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKin
     let at_form = kind_is(&TokenKind::At)
         .ignore_then(at_qualified_tail(ctx, self_expr.clone()))
         .map(SelectorKind::Qualified);
-    let inner = choice_dyn(vec![at_form.boxed(), dot_selector(ctx, self_expr)]);
+    let inner = choice_bp![at_form.boxed(), dot_selector(ctx, self_expr),];
     inner
         .map(|kind| SelectorKind::Descendants(Box::new(kind)))
         .boxed()
@@ -157,43 +215,80 @@ fn dotdot_selector<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, SelectorKin
 pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -> BP<'a, PostStep> {
     let dot = kind_is(&TokenKind::Dot)
         .then(dot_selector(ctx, self_expr.clone()))
-        .map(|(tok, kind)| PostStep::Member(kind, tok.span));
+        .map(|(tok, kind)| PostStep::Member(kind, tok.span))
+        .boxed();
     let dotdot = kind_is(&TokenKind::DotDot)
         .then(dotdot_selector(ctx, self_expr.clone()))
-        .map(|(tok, kind)| PostStep::Member(kind, tok.span));
+        .map(|(tok, kind)| PostStep::Member(kind, tok.span))
+        .boxed();
     let coloncolon = kind_is(&TokenKind::ColonColon)
         .ignore_then(qualified_tail(ctx, self_expr.clone(), false))
-        .map(PostStep::QualifiedStep);
+        .map(PostStep::QualifiedStep)
+        .boxed();
+    let index_recovery = recover_to_ident(self_expr.clone());
     let bracket = kind_is(&TokenKind::LBracket)
-        .then(self_expr.clone())
-        .then_ignore(expect_insert(ctx, TokenKind::RBracket))
-        .map(|(tok, idx)| PostStep::Member(SelectorKind::Computed(Box::new(idx)), tok.span));
-    let mut steps = vec![
-        dot.boxed(),
-        dotdot.boxed(),
-        coloncolon.boxed(),
-        bracket.boxed(),
-    ];
-    if full {
-        let call = kind_is(&TokenKind::LParen)
-            .ignore_then(args_parser(ctx, self_expr.clone()))
-            .then_ignore(expect_insert(ctx, TokenKind::RParen))
-            .map(PostStep::Call);
-        let inc_dec = token_if("plusplus", |t| {
-            matches!(t.kind, TokenKind::PlusPlus | TokenKind::MinusMinus) && !t.newline_before
+        .then(
+            self_expr
+                .clone()
+                .recover_with(chumsky::recovery::via_parser(index_recovery)),
+        )
+        .then_ignore(super::decl::close_delimiter(
+            TokenKind::RBracket,
+            "rightbracket",
+        ))
+        .map(|(tok, idx)| PostStep::Member(SelectorKind::Computed(Box::new(idx)), tok.span))
+        .boxed();
+    let ordinary_close = expect_insert(ctx, TokenKind::RParen).ignored().boxed();
+    let array_close = super::decl::close_paren();
+    let close = custom::<_, &[Token], (), SpikeExtra>(move |inp| {
+        if inp.state().array_depth > 0 {
+            inp.parse(array_close.clone())
+        } else {
+            inp.parse(ordinary_close.clone())
+        }
+    });
+    let call = kind_is(&TokenKind::LParen)
+        .ignore_then(args_parser(ctx, self_expr.clone()))
+        .then_ignore(close)
+        .map(PostStep::Call)
+        .boxed();
+    let inc_dec = token_if("plusplus", |t| {
+        matches!(t.kind, TokenKind::PlusPlus | TokenKind::MinusMinus) && !t.newline_before
+    })
+    .map(|tok| {
+        let op = if matches!(tok.kind, TokenKind::PlusPlus) {
+            UnOp::PostInc
+        } else {
+            UnOp::PostDec
+        };
+        PostStep::IncDec(op)
+    })
+    .boxed();
+    custom::<_, &[Token], PostStep, SpikeExtra>(move |inp| {
+        let which = peek_map(inp, |t| match t.kind {
+            TokenKind::Dot => 1_u8,
+            TokenKind::DotDot => 2,
+            TokenKind::ColonColon => 3,
+            TokenKind::LBracket => 4,
+            TokenKind::LParen if full => 5,
+            TokenKind::PlusPlus | TokenKind::MinusMinus if full && !t.newline_before => 6,
+            _ => 0,
         })
-        .map(|tok| {
-            let op = if matches!(tok.kind, TokenKind::PlusPlus) {
-                UnOp::PostInc
-            } else {
-                UnOp::PostDec
-            };
-            PostStep::IncDec(op)
-        });
-        steps.push(call.boxed());
-        steps.push(inc_dec.boxed());
-    }
-    choice_dyn(steps)
+        .unwrap_or(0);
+        match which {
+            1 => inp.parse(dot.clone()),
+            2 => inp.parse(dotdot.clone()),
+            3 => inp.parse(coloncolon.clone()),
+            4 => inp.parse(bracket.clone()),
+            5 => inp.parse(call.clone()),
+            6 => inp.parse(inc_dec.clone()),
+            _ => {
+                let idx = cursor_index(inp);
+                Err(SpikeError::expecting(SimpleSpan::from(idx..idx), "postfix"))
+            }
+        }
+    })
+    .boxed()
 }
 
 /// Push a block kind (mirrors `Parser::push_block`); rolled back
@@ -201,7 +296,7 @@ pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -
 pub(crate) fn push_block<'a>(kind: crate::parser::program::BlockKind) -> BP<'a, ()> {
     empty::<_, SpikeExtra>()
         .try_map_with(move |(), extra| {
-            extra.state().0.blocks.push(kind);
+            extra.state().blocks.push(kind);
             Ok(())
         })
         .boxed()
@@ -211,7 +306,7 @@ pub(crate) fn push_block<'a>(kind: crate::parser::program::BlockKind) -> BP<'a, 
 pub(crate) fn pop_block<'a>() -> BP<'a, ()> {
     empty::<_, SpikeExtra>()
         .try_map_with(|(), extra| {
-            extra.state().0.blocks.pop();
+            extra.state().blocks.pop();
             Ok(())
         })
         .boxed()
@@ -221,38 +316,28 @@ pub(crate) fn pop_block<'a>() -> BP<'a, ()> {
 /// `parse_args` reporting the operand error before the `)` error
 /// at EOF): emits `expecting identifier …` at EOF and yields an
 /// `Error` placeholder without consuming input.
-pub(crate) fn eof_missing_operand<'a>(ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
-    let lookup = ctx.clone();
+pub(crate) fn eof_missing_operand<'a>(_ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
     end()
         .ignore_then(empty::<_, SpikeExtra>())
         .validate(move |(), extra, emit| {
             let idx = extra.span().end;
-            let found = tok_at(&lookup, idx).clone();
-            emit.emit(SpikeError::at(
-                extra.span(),
-                expecting_message("identifier", &found.kind),
-            ));
+            let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
+            emit.emit(SpikeError::expecting(extra.span(), "identifier"));
             found.span
         })
         .map(|span| crate::ast::Expr::new(crate::ast::ExprKind::Error(String::new()), span))
         .boxed()
 }
 
-/// Missing-operand recovery expression (mirrors
-/// `missing_primary_operand` at terminator-class tokens): emits
-/// `expecting identifier …` at the current token and yields an
-/// `Error` placeholder without consuming input.
+/// Missing-operand recovery expression at terminator-class tokens.
+/// `recover_with` emits the failed operand's diagnostic; this parser
+/// supplies only the placeholder, without emitting it a second time.
 pub(crate) fn missing_operand_expr<'a>(ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
-    let lookup = ctx.clone();
     terminator_peek(ctx)
         .ignore_then(empty::<_, SpikeExtra>())
-        .validate(move |(), extra, emit| {
+        .map_with(move |(), extra| {
             let idx = extra.span().end;
-            let found = tok_at(&lookup, idx).clone();
-            emit.emit(SpikeError::at(
-                extra.span(),
-                expecting_message("identifier", &found.kind),
-            ));
+            let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
             found.span
         })
         .map(|span| crate::ast::Expr::new(crate::ast::ExprKind::Error(String::new()), span))

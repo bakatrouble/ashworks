@@ -4,7 +4,7 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_dyn, expecting_message, ident_text, ident_tok, kind_is, peek_if, thru, tok_at, Ctx, BP,
+    choice_bp, expecting_message, ident_text, ident_tok, kind_is, peek_if, tok_at, Ctx, BP,
 };
 use crate::ast::TypeExpression;
 use crate::lexer::{Span, Token, TokenKind};
@@ -30,7 +30,7 @@ fn is_gt_class(kind: &TokenKind) -> bool {
 /// `>>` → `>` + `>`, `>>>` → `>` + `>>`, `>=` → `>` + `=`,
 /// `>>=` → `>` + `>=`, `>>>=` → `>` + `>>=`; the pending stack is
 /// LIFO like the hand parser’s `inject`/`peek`).
-fn split_gt_close(tok: Token, pending: &mut Vec<Token>) -> Token {
+fn split_gt_close(tok: &Token, pending: &mut super::tokens::RollbackStack<Token>) -> Token {
     let synth = |kind: TokenKind| Token {
         kind,
         span: tok.span,
@@ -58,7 +58,7 @@ fn split_gt_close(tok: Token, pending: &mut Vec<Token>) -> Token {
             pending.push(synth(TokenKind::ShrAssign));
             synth(TokenKind::Gt)
         }
-        _ => tok,
+        _ => tok.clone(),
     }
 }
 
@@ -68,14 +68,13 @@ fn split_gt_close(tok: Token, pending: &mut Vec<Token>) -> Token {
 /// its remainder onto the pending stack, where the next close (or
 /// the following `=`-expecting parser) picks it up. Insert-recovery
 /// when no close is present matches the other closers.
-pub(crate) fn gt_close<'a>(ctx: &Ctx) -> BP<'a, Token> {
-    let lookup = ctx.clone();
+pub(crate) fn gt_close<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
     let pending = empty::<_, super::tokens::SpikeExtra>().try_map_with(move |(), extra| {
         let span = extra.span();
-        let state: &mut Vec<Token> = &mut extra.state().0.pending;
+        let state = &mut extra.state().pending;
         match state.last() {
             Some(front) if is_gt_class(&front.kind) => match state.pop() {
-                Some(tok) => Ok(split_gt_close(tok, state)),
+                Some(tok) => Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state))),
                 None => Err(SpikeError::at(
                     span,
                     expecting_message("greaterthan", &TokenKind::Eof),
@@ -91,43 +90,49 @@ pub(crate) fn gt_close<'a>(ctx: &Ctx) -> BP<'a, Token> {
             )),
         }
     });
-    let input = any::<_, super::tokens::SpikeExtra>().try_map_with(|tok: Token, extra| {
+    let input = super::tokens::any_tok().try_map_with(|tok, extra| {
         let span = extra.span();
-        if let Some(front) = extra.state().0.pending.last() {
-            return Err(SpikeError::at(
+        if let Some(front) = extra.state().pending.last() {
+            return Err(SpikeError::text(
                 span,
                 expecting_message("greaterthan", &front.kind),
             ));
         }
         if is_gt_class(&tok.kind) {
-            let state: &mut Vec<Token> = &mut extra.state().0.pending;
-            Ok(split_gt_close(tok, state))
+            let state = &mut extra.state().pending;
+            Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state)))
         } else {
-            Err(SpikeError::at(
-                span,
-                expecting_message("greaterthan", &tok.kind),
-            ))
+            Err(SpikeError::expecting(span, "greaterthan"))
         }
     });
-    let close = choice_dyn(vec![pending.boxed(), input.boxed()]);
-    let lookup2 = lookup.clone();
-    close
+    let close = choice_bp![pending.boxed(), input.boxed(),];
+    let recovered = close
         .recover_with(chumsky::recovery::via_parser(
             empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
-                let idx = extra.span().end;
-                let found = tok_at(&lookup2, idx);
-                emit.emit(SpikeError::at(
-                    extra.span(),
-                    expecting_message("greaterthan", &found.kind),
-                ));
-                Token {
+                let span = extra.span();
+                let idx = span.end;
+                let found_span = tok_at(super::tokens::state_ctx(extra.state()), idx).span;
+                emit.emit(SpikeError::expecting(span, "greaterthan"));
+                super::tokens::Tok::Owned(Token {
                     kind: TokenKind::Gt,
-                    span: found.span,
+                    span: found_span,
                     newline_before: false,
-                }
+                })
             }),
         ))
-        .boxed()
+        .boxed();
+    custom::<_, &[Token], super::tokens::Tok<'a>, super::tokens::SpikeExtra>(move |inp| {
+        if inp.state().depth_aborting {
+            let idx = inp.state().depth_trip_at;
+            Err(SpikeError::text(
+                SimpleSpan::from(idx..idx),
+                "Syntax error: input nested too deeply.".to_string(),
+            ))
+        } else {
+            inp.parse(recovered.clone())
+        }
+    })
+    .boxed()
 }
 
 /// One dotted-name segment after the first: `.name` or `.<args>`.
@@ -144,7 +149,7 @@ fn segment_parser<'a>(ctx: &Ctx, args_ty: BP<'a, TypeExpression>) -> BP<'a, Segm
     let dot_ident = kind_is(&TokenKind::Dot)
         .ignore_then(ident_tok())
         .map(|tok| Segment::Name(ident_text(&tok)));
-    choice_dyn(vec![dot_lt.boxed(), dot_ident.boxed()])
+    choice_bp![dot_lt.boxed(), dot_ident.boxed(),]
 }
 
 fn fold_segments(tok: &Token, segments: Vec<Segment>) -> (String, Vec<TypeExpression>) {
@@ -199,11 +204,15 @@ pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeExpression>> {
 /// `allow_nullable: true`) and differs only in the trailing `?`.
 pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeExpression> {
     if allow_nullable {
-        recursive::<'a, 'a, &'a [Token], TypeExpression, super::tokens::SpikeExtra, _, _>(|ty| {
-            let ty_b: BP<'a, TypeExpression> = super::tokens::guarded(ty.boxed());
-            type_body(ctx, true, ty_b)
-        })
-        .boxed()
+        let parser =
+            recursive::<'a, 'a, &'a [Token], TypeExpression, super::tokens::SpikeExtra, _, _>(
+                |ty| {
+                    let ty_b: BP<'a, TypeExpression> = super::tokens::guarded(ty.boxed());
+                    type_body(ctx, true, ty_b)
+                },
+            )
+            .boxed();
+        super::tokens::guarded(parser)
     } else {
         let args_ty = type_parser(ctx, true);
         type_body(ctx, false, args_ty)
@@ -215,23 +224,17 @@ fn type_body<'a>(
     allow_nullable: bool,
     args_ty: BP<'a, TypeExpression>,
 ) -> BP<'a, TypeExpression> {
-    let star = kind_is(&TokenKind::Star).map_with({
-        let ctx = ctx.clone();
-        move |tok: Token, extra| TypeExpression {
-            base: "*".to_string(),
-            args: Vec::new(),
-            nullable: false,
-            span: thru(&ctx, tok.span, extra.span().end),
-        }
+    let star = kind_is(&TokenKind::Star).map_with(|tok, extra| TypeExpression {
+        base: "*".to_string(),
+        args: Vec::new(),
+        nullable: false,
+        span: super::tokens::thru_extra(extra, tok.span),
     });
-    let void = kind_is(&TokenKind::KwVoid).map_with({
-        let ctx = ctx.clone();
-        move |tok: Token, extra| TypeExpression {
-            base: "void".to_string(),
-            args: Vec::new(),
-            nullable: false,
-            span: thru(&ctx, tok.span, extra.span().end),
-        }
+    let void = kind_is(&TokenKind::KwVoid).map_with(|tok, extra| TypeExpression {
+        base: "void".to_string(),
+        args: Vec::new(),
+        nullable: false,
+        span: super::tokens::thru_extra(extra, tok.span),
     });
     let segments = segment_parser(ctx, args_ty).repeated().collect::<Vec<_>>();
     let question: BP<'a, bool> = if allow_nullable {
@@ -242,19 +245,18 @@ fn type_body<'a>(
     } else {
         empty::<_, super::tokens::SpikeExtra>().to(false).boxed()
     };
-    let dotted = ident_tok().then(segments).then(question).map_with({
-        let ctx = ctx.clone();
-        move |((tok, segs), nullable): ((Token, Vec<Segment>), bool), extra| {
+    let dotted = ident_tok().then(segments).then(question).map_with(
+        |((tok, segs), nullable): ((super::tokens::Tok<'_>, Vec<Segment>), bool), extra| {
             let (base, args) = fold_segments(&tok, segs);
             TypeExpression {
                 base,
                 args,
                 nullable,
-                span: thru(&ctx, tok.span, extra.span().end),
+                span: super::tokens::thru_extra(extra, tok.span),
             }
-        }
-    });
-    choice_dyn(vec![star.boxed(), void.boxed(), dotted.boxed()])
+        },
+    );
+    choice_bp![star.boxed(), void.boxed(), dotted.boxed(),]
 }
 
 /// A type in a committed position (after `:`/`extends`): production
@@ -265,7 +267,6 @@ fn type_body<'a>(
 /// all (deeper failures keep the speculative error); it yields an
 /// empty-base placeholder the caller can continue past.
 pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
-    let lookup = ctx.clone();
     let dummy = peek_if("type", |t| {
         !matches!(
             t.kind,
@@ -275,11 +276,8 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
     .ignore_then(
         empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
             let idx = extra.span().end;
-            let found = tok_at(&lookup, idx).clone();
-            emit.emit(SpikeError::at(
-                extra.span(),
-                expecting_message("identifier", &found.kind),
-            ));
+            let found = tok_at(super::tokens::state_ctx(extra.state()), idx).clone();
+            emit.emit(SpikeError::expecting(extra.span(), "identifier"));
             TypeExpression {
                 base: String::new(),
                 args: Vec::new(),
@@ -288,15 +286,55 @@ pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
             }
         }),
     );
-    type_parser(ctx, true)
+    let parser = type_parser(ctx, true)
         .recover_with(chumsky::recovery::via_parser(dummy))
-        .boxed()
+        .boxed();
+    custom::<_, &[Token], (TypeExpression, Option<usize>), super::tokens::SpikeExtra>(move |inp| {
+        let start = super::tokens::cursor_index(inp);
+        let trips = inp.state().depth_trips;
+        let result = inp.parse(parser.clone());
+        if inp.state().depth_trips == trips {
+            return result.map(|ty| (ty, None));
+        }
+        let depth_at = inp.state().depth_trip_at;
+        inp.state().depth_aborting = false;
+        while super::tokens::peek_map(inp, |t| {
+            !matches!(
+                t.kind,
+                TokenKind::Semi | TokenKind::RBrace | TokenKind::RParen
+            )
+        })
+        .unwrap_or(false)
+        {
+            super::tokens::take_next(inp);
+        }
+        let span = tok_at(super::tokens::state_ctx(inp.state()), start).span;
+        Ok((
+            TypeExpression {
+                base: String::new(),
+                args: Vec::new(),
+                nullable: false,
+                span,
+            },
+            Some(depth_at),
+        ))
+    })
+    .validate(|(ty, depth), _, emit| {
+        if let Some(idx) = depth {
+            emit.emit(SpikeError::text(
+                SimpleSpan::from(idx..idx),
+                "Syntax error: input nested too deeply.".to_string(),
+            ));
+        }
+        ty
+    })
+    .boxed()
 }
 
 /// Dotted name with optional `*` segments (mirrors
 /// `Parser::parse_dotted_name_allow_star`): returns
 /// `(path, last_dot_span, start_span)`.
-pub(crate) fn dotted_name<'a>(ctx: &Ctx) -> BP<'a, (String, Option<Span>, Span)> {
+pub(crate) fn dotted_name<'a>(_ctx: &Ctx) -> BP<'a, (String, Option<Span>, Span)> {
     let first = kind_is(&TokenKind::Star)
         .to("*".to_string())
         .or(ident_tok().map(|tok| ident_text(&tok)));
@@ -307,9 +345,10 @@ pub(crate) fn dotted_name<'a>(ctx: &Ctx) -> BP<'a, (String, Option<Span>, Span)>
     );
     first
         .then(segment.repeated().collect::<Vec<_>>())
-        .map_with({
-            let ctx = ctx.clone();
-            move |(head, segments): (String, Vec<(Token, String)>), extra| {
+        .map_with(
+            |(head, segments): (String, Vec<(super::tokens::Tok<'_>, String)>), extra| {
+                let start_idx = extra.span().start;
+                let ctx = super::tokens::state_ctx(extra.state());
                 let mut path = head;
                 let mut last_dot = None;
                 for (dot, seg) in &segments {
@@ -317,9 +356,9 @@ pub(crate) fn dotted_name<'a>(ctx: &Ctx) -> BP<'a, (String, Option<Span>, Span)>
                     path.push('.');
                     path.push_str(seg);
                 }
-                let start = tok_at(&ctx, extra.span().start).span;
+                let start = tok_at(ctx, start_idx).span;
                 (path, last_dot, start)
-            }
-        })
+            },
+        )
         .boxed()
 }

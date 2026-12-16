@@ -3,7 +3,118 @@
 //! AST shapes (spans stripped) and first diagnostics are compared.
 
 use asc_frontend::ast::{Expr, ExprKind, Stmt};
-use asc_frontend::parser::{parse, parse_all};
+use asc_frontend::parser::{parse_all_handwritten as parse_all, parse_handwritten as parse};
+
+#[test]
+fn spike_depth_errors_preserve_prior_errors_and_resume() {
+    let src = format!(
+        "var bad = ; var deep = {}1; var after = 2;",
+        "!".repeat(100)
+    );
+    let (program, errors) = asc_frontend::parser::chumsky_spike::parse_program(&src);
+    assert!(
+        errors
+            .first()
+            .is_some_and(|e| e.message.contains("identifier")),
+        "{errors:?}"
+    );
+    assert!(
+        errors.iter().any(|e| e.message.contains("too deeply")),
+        "{errors:?}"
+    );
+    let statements = program.expect("recovered program");
+    assert!(
+        statements
+            .iter()
+            .any(|s| matches!(s, Stmt::Var(v) if v.bindings.iter().any(|b| b.name == "after"))),
+        "{statements:?}"
+    );
+}
+
+#[test]
+fn spike_direct_deep_expression_reports_depth() {
+    let src = format!("{}1", "!".repeat(100));
+    let (_, errors) = asc_frontend::parser::chumsky_spike::parse_expr(&src);
+    assert!(
+        errors
+            .first()
+            .is_some_and(|e| e.message.contains("too deeply")),
+        "{errors:?}"
+    );
+}
+
+#[test]
+fn spike_depth_first_diagnostics_match_handwritten() {
+    let inputs = [
+        format!("var x = {}1;", "!".repeat(100)),
+        format!("var x; x = {}1;", "x=".repeat(100)),
+        format!("var x = y{};", ".a".repeat(300)),
+        format!("var x:{}int{};", "Vector.<".repeat(100), ">".repeat(100)),
+    ];
+    for src in inputs {
+        for src in [
+            src.clone(),
+            format!("package {{ class C {{ function f():void {{ {src} }} }} }}"),
+        ] {
+            let expected = parse_all(&src).expect_err("handwritten rejects");
+            let (_, actual) = asc_frontend::parser::chumsky_spike::parse_unit(&src);
+            assert_eq!(actual.first(), expected.first(), "{src:.80}");
+        }
+    }
+}
+
+#[test]
+fn spike_depth_boundaries_match_handwritten_acceptance() {
+    let mut cases = Vec::new();
+    for n in 24..=34 {
+        cases.push(format!("var x = {}1;", "!".repeat(n)));
+        cases.push(format!("var x; x = {}1;", "x=".repeat(n)));
+        cases.push(format!(
+            "var x:{}int{};",
+            "Vector.<".repeat(n),
+            ">".repeat(n)
+        ));
+        cases.push(format!(
+            "package {{ class C {{ function f():void {{ var x = {}1; }} }} }}",
+            "!".repeat(n)
+        ));
+        cases.push(format!(
+            "package {{ class C {{ function f():void {{ var x; x = {}1; }} }} }}",
+            "x=".repeat(n)
+        ));
+        cases.push(format!(
+            "package {{ class C {{ function f():void {{ var x:{}int{}; }} }} }}",
+            "Vector.<".repeat(n),
+            ">".repeat(n)
+        ));
+    }
+    for n in 252..=258 {
+        cases.push(format!("var x = y{};", ".a".repeat(n)));
+    }
+    for src in cases {
+        let expected = parse_all(&src).is_ok();
+        let (_, actual) = asc_frontend::parser::chumsky_spike::parse_unit(&src);
+        assert_eq!(actual.is_empty(), expected, "{src:.80}: {actual:?}");
+    }
+}
+
+#[test]
+fn spike_recovery_cascades_match_handwritten() {
+    let cases = [
+        "package { class C { function f():int ]{ return 1; } } }",
+        "package { class C { function f():void { for eachx (var i in [1]) {} return; } } }",
+        "package { class C { function f():void { CONFIG::DEBUG { trace(1); } CONFIG::RELEASE { trace(2); } } } }",
+        "package { class C { function f():void { return null + ; } } }",
+        "\n<![CDATA[\nimport mx.controls.Alert;\n[Bindable]\npublic var title:String = \"hi\";\npublic function go():String { return title; }\n",
+        "*k 'value'g",
+        "a\u{0}b;",
+    ];
+    for src in cases {
+        let expected = parse_all(src).expect_err("handwritten rejects");
+        let (_, actual) = asc_frontend::parser::chumsky_spike::parse_unit(src);
+        assert_eq!(actual, expected, "{src:?}");
+    }
+}
 
 /// Debug shape with every `Span { ... }` removed (positions are
 /// compared separately where they matter).
@@ -343,5 +454,33 @@ fn spike_empty_and_metadata_and_eof_args() {
             prod_errors[0].message.as_str()
         ),
         "eof-args first diag: spike {spike_errors:?} prod {prod_errors:?}"
+    );
+}
+
+#[test]
+fn spike_invalid_xml_recovers_following_declaration() {
+    for src in [
+        "var x:XML = <a></b>; var after = 1;",
+        "var earlier = ; var x:XML = <a>\n</b>; var after = 1;",
+    ] {
+        let expected = parse_all(src).expect_err("handwritten parser rejects input");
+        let (program, errors) = asc_frontend::parser::chumsky_spike::parse_unit(src);
+        assert_eq!(errors.first(), expected.first(), "errors: {errors:?}");
+        assert!(
+            program.expect("recovered program").statements.iter().any(
+                |stmt| matches!(stmt, Stmt::Var(def) if def.bindings.iter().any(|binding| binding.name == "after"))
+            ),
+            "recovery must reach the following declaration: {errors:?}"
+        );
+    }
+    let (_, errors) =
+        asc_frontend::parser::chumsky_spike::parse_unit("var x:XML = <a></b>; var after = 1;");
+    assert_eq!(
+        (errors[0].line, errors[0].column, errors[0].message.as_str()),
+        (
+            1,
+            13,
+            "Syntax error: XML does not have matching begin and end tags."
+        )
     );
 }
