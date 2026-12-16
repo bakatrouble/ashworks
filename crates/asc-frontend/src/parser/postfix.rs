@@ -1,8 +1,7 @@
 //! Parser: postfix productions.
 
-use super::{PResult, ParseError, Parser};
+use super::{PResult, Parser};
 use crate::ast::{Expr, ExprKind, Selector, SelectorKind, UnOp};
-use crate::diag::AscCode;
 use crate::lexer::{Span, TokenKind};
 
 impl Parser {
@@ -200,7 +199,7 @@ impl Parser {
                 // `.<T, …>` apply-type (mirrors
                 // `parseTemplatizedTypeExpression`).
                 self.bump();
-                let args = self.parse_type_args()?;
+                let args = self.parse_type_args(false)?;
                 e = self.member_at(e, SelectorKind::ApplyType(args), ds);
                 Ok((e, true))
             }
@@ -288,35 +287,36 @@ impl Parser {
             TokenKind::DotDot => self.postfix_dotdot(e),
             TokenKind::ColonColon => {
                 self.bump();
-                // `CONFIG::name`: the reference substitutes the define's
-                // literal value (its generated `config namespace` consts
-                // are compile-time constants, inlined by the optimizer).
-                // With no `-define` it reports
+                // `NS::name` in a config namespace: the reference
+                // substitutes the generated const's folded value
+                // (any namespace the define list names, plus
+                // `CONFIG` always — `Parser.java:953-958` marks the
+                // qualified identifier a config name). An undefined
+                // name in a config namespace reports
                 // `Access of undefined property {name}.` at the name.
-                if matches!(&e.kind, ExprKind::Ident(n) if n == "CONFIG")
+                if let ExprKind::Ident(ns) = &e.kind
+                    && self.defines.is_config_ns(ns)
                     && let TokenKind::Ident(name) = self.peek_kind().clone()
                 {
+                    let ns = ns.clone();
                     let at = self.peek().span;
-                    let Some(value) = self.defines.get(&name).cloned() else {
-                        return Err(ParseError {
-                            offset: at.offset,
-                            line: at.line,
-                            column: at.column,
-                            message: format!("Access of undefined property {name}."),
-                            code: AscCode::Uncoded,
-                        });
+                    let splice = self
+                        .defines
+                        .splices
+                        .get(&(ns.clone(), name.clone()))
+                        .cloned();
+                    let Some(splice) = splice else {
+                        if self.defines.permissive {
+                            let s = e.span;
+                            let q = self.parse_qualified_tail(Some(e), false)?;
+                            e = self.spanned(s, ExprKind::Qualified(q));
+                            return Ok((e, true));
+                        }
+                        return Err(Self::config_access_error(&name, at));
                     };
+                    self.bump();
                     let s = e.span;
-                    if let Some(lit) = super::define_parse::define_literal(&value) {
-                        self.bump();
-                        e = self.spanned(s, lit);
-                        return Ok((e, true));
-                    }
-                    // Non-literal define text: keep the qualified form
-                    // (the reference rejects it at the config const, a
-                    // diagnostic handled before emission).
-                    let q = self.parse_qualified_tail(Some(e), false)?;
-                    e = self.spanned(s, ExprKind::Qualified(q));
+                    e = splice.at(self.span_thru(s));
                     return Ok((e, true));
                 }
                 let s = e.span;
@@ -350,6 +350,3 @@ impl Parser {
         }
     }
 }
-
-// `define_literal` lives in `define_parse.rs` (shared with the
-// Chumsky grammar's splicing).

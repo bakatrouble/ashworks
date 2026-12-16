@@ -4,15 +4,14 @@
 
 use super::control::{do_stmt, for_stmt, if_stmt, switch_stmt, try_stmt, while_stmt};
 use super::decl::var_binding;
-use super::error::SpikeError;
 use super::expr::expr_parser_no_in;
 use super::simple::{
     default_xml_stmt, expr_stmt, import_stmt, include_stmt, jump_stmt, labeled_stmt,
     namespace_stmt, return_stmt, super_stmt, throw_stmt, use_stmt, with_stmt,
 };
 use super::tokens::{
-    BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, ident_tok, kind_is, peek_if,
-    peek_map, separated1, terminator, tok_at, token_if,
+    BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, kind_is, peek_if, peek_map,
+    separated1, terminator, tok_at, token_if,
 };
 use crate::ast::{Expr, Stmt, VarDef};
 use crate::lexer::{Span, Token, TokenKind};
@@ -194,40 +193,6 @@ pub(crate) fn recoverable<'a>(ctx: &Ctx, inner: BP<'a, Stmt>) -> BP<'a, Stmt> {
         .boxed()
 }
 
-/// `CONFIG::name { … }` conditional block (mirrors the hand parser's
-/// `parse_config_block_stmt`): the body is always parsed; a truthy
-/// define (trimmed value != `"false"`) splices it as a block, a falsy
-/// define drops it, and an undefined name emits the reference's
-/// `Access of undefined property {name}.` at the name.
-fn config_block_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
-    let cfg = token_if(
-        "identifier",
-        |t| matches!(&t.kind, TokenKind::Ident(n) if n == "CONFIG"),
-    );
-    cfg.then_ignore(kind_is(&TokenKind::ColonColon))
-        .then(ident_tok())
-        .then(block_body(ctx, stmt_b))
-        .validate(|((_, name_tok), (body, _close)), extra, emit| {
-            let name = match &name_tok.kind {
-                TokenKind::Ident(s) => s.clone(),
-                _ => "?".to_string(),
-            };
-            match extra.state().defines.get(&name) {
-                Some(value) if value.trim() != "false" => Stmt::Block(body),
-                Some(_) => Stmt::Empty,
-                None => {
-                    let name_idx = extra.span().start.saturating_add(2);
-                    emit.emit(SpikeError::at(
-                        SimpleSpan::from(name_idx..name_idx),
-                        format!("Access of undefined property {name}."),
-                    ));
-                    Stmt::Empty
-                }
-            }
-        })
-        .boxed()
-}
-
 /// Guarded statement repetition: parse statements (each under
 /// recovery) until a stop token or end of input.
 pub(crate) fn stmt_list<'a>(
@@ -286,7 +251,8 @@ pub(crate) fn stmt_body<'a>(
     let namespace_s = namespace_stmt(ctx, expr.clone());
     let default_xml_s = default_xml_stmt(ctx, expr.clone());
     let labeled_s = labeled_stmt(ctx, stmt_b.clone());
-    let config_s = config_block_stmt(ctx, stmt_b);
+    let config_s = super::config_stmt::config_block_stmt(ctx, stmt_b.clone());
+    let directive_s = super::config_stmt::config_directive_stmt(stmt_b.clone());
     let expr_s = expr_stmt(ctx, expr);
     custom::<_, &[Token], Stmt, SpikeExtra>(move |inp| {
         let ctx = super::tokens::state_ctx(inp.state()).clone();
@@ -353,15 +319,17 @@ pub(crate) fn stmt_body<'a>(
                 let idx = cursor_index(inp);
                 let cur = tok_at(&ctx, idx);
                 let next = tok_at(&ctx, idx + 1);
-                // `CONFIG::name { … }` is a conditional block only when
+                // `ns::name { … }` is a conditional block only when
                 // a `{` follows the name (mirrors the hand parser's
-                // rewind); otherwise it is an expression statement.
-                if matches!(&cur.kind, TokenKind::Ident(n) if n == "CONFIG")
-                    && matches!(next.kind, TokenKind::ColonColon)
-                    && matches!(tok_at(&ctx, idx + 2).kind, TokenKind::Ident(_))
-                    && matches!(tok_at(&ctx, idx + 3).kind, TokenKind::LBrace)
-                {
+                // rewind); `ns::name <definition>` is a directive
+                // attribute; otherwise it is an expression statement.
+                let config_ref = super::config_stmt::config_ref_at(&ctx, idx, inp.state());
+                if config_ref.is_some() && matches!(tok_at(&ctx, idx + 3).kind, TokenKind::LBrace) {
                     inp.parse(config_s.clone())
+                } else if config_ref.is_some()
+                    && super::config_stmt::is_directive_tail(&tok_at(&ctx, idx + 3).kind)
+                {
+                    inp.parse(directive_s.clone())
                 } else if matches!(cur.kind, TokenKind::Ident(_))
                     && matches!(next.kind, TokenKind::Colon)
                 {

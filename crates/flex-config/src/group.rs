@@ -41,8 +41,9 @@ pub struct FieldMeta {
 pub trait FlexConfigGroup: Sized {
     /// Per-field cross-surface metadata (compile-time generated).
     fn field_meta() -> &'static [FieldMeta];
-    /// Layer `upper` over `self`: lists concatenate (or union with
-    /// `union`), scalars replace when set, bool flags OR.
+    /// Layer `upper` over `self`: lists concatenate (union with
+    /// `union`, replace with `replace`), scalars replace when set,
+    /// bool flags OR.
     fn merge_over(&mut self, upper: &Self);
     /// Apply env-backed fields via `get` (the env layer; only
     /// `flexlib`/`FLEX_HOME` today).

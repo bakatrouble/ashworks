@@ -89,31 +89,26 @@ fn script_defs(catalog: &str, script_name: &str) -> Vec<String> {
 }
 
 #[test]
-fn interface_root_is_catalog_def() {
-    let catalog = build_catalog(
-        "iface",
-        &[(
+fn interface_and_package_function_roots_are_catalog_defs() {
+    for (tag, file, text, source_name, qname) in [
+        (
+            "iface",
             "probe/IFace.as",
             "package probe { public interface IFace { function m():void; } }\n",
             "probe/IFace",
             "probe:IFace",
-        )],
-    );
-    assert_eq!(script_defs(&catalog, "probe/IFace"), ["probe:IFace"]);
-}
-
-#[test]
-fn package_function_root_is_catalog_def() {
-    let catalog = build_catalog(
-        "topfn",
-        &[(
+        ),
+        (
+            "topfn",
             "probe/topFn.as",
             "package probe { public function topFn(a:int):int { return a; } }\n",
             "probe/topFn",
             "probe:topFn",
-        )],
-    );
-    assert_eq!(script_defs(&catalog, "probe/topFn"), ["probe:topFn"]);
+        ),
+    ] {
+        let catalog = build_catalog(tag, &[(file, text, source_name, qname)]);
+        assert_eq!(script_defs(&catalog, source_name), [qname]);
+    }
 }
 
 #[test]

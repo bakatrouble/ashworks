@@ -22,22 +22,20 @@ fn app_extras(unit: &flex_linker::LinkUnit) -> Vec<String> {
 }
 
 #[test]
-fn svcapp_seeds_extras_in_recorded_order() {
-    let unit = root_unit(&["SvcApp"], &["_SvcApp_FlexInit", "_SvcApp_Styles"]);
-    assert_eq!(
-        app_extras(&unit),
-        ["_SvcApp_FlexInit", "_SvcApp_Styles"],
-        "seeds follow the recorded extra_classes order"
-    );
-    assert_eq!(unit.extra_classes, ["_SvcApp_FlexInit", "_SvcApp_Styles"]);
-}
-
-#[test]
-fn metaapp_and_main_seed_flexinit_first_as_recorded() {
-    let meta = root_unit(&["MetaApp"], &["_MetaApp_FlexInit", "_MetaApp_Styles"]);
-    assert_eq!(app_extras(&meta), ["_MetaApp_FlexInit", "_MetaApp_Styles"]);
-    let main = root_unit(&["Main"], &["_Main_FlexInit", "_Main_Styles"]);
-    assert_eq!(app_extras(&main), ["_Main_FlexInit", "_Main_Styles"]);
+fn app_seeds_extras_in_recorded_order() {
+    for (definition, extras) in [
+        ("SvcApp", ["_SvcApp_FlexInit", "_SvcApp_Styles"]),
+        ("MetaApp", ["_MetaApp_FlexInit", "_MetaApp_Styles"]),
+        ("Main", ["_Main_FlexInit", "_Main_Styles"]),
+    ] {
+        let unit = root_unit(&[definition], &extras);
+        assert_eq!(
+            app_extras(&unit),
+            extras,
+            "seeds follow the recorded extra_classes order"
+        );
+        assert_eq!(unit.extra_classes, extras);
+    }
 }
 
 #[test]

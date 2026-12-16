@@ -10,26 +10,24 @@ use flex_mxml::dom::Node;
 use super::{embed, fail, report};
 use crate::{CompileError, Source, Stage};
 
-/// Parse generated AS3 with statement-level recovery (`parse_all`):
-/// the reference ASC pass over the generated class collects every
-/// syntax diagnostic (`Parser.java` error recovery via
-/// `skiperror`), remapping each through the MXML log adapter
-/// (`MxmlLogAdapter.java` + `DualModeLineNumberMap`). A diagnostic
+/// Parse generated AS3 with statement-level recovery: the reference
+/// ASC pass collects every syntax diagnostic (`Parser.java`
+/// recovery via `skiperror`), remapping through the MXML log
+/// adapter (`MxmlLogAdapter.java`). A diagnostic
 /// landing outside every Script embed (generated boilerplate) keeps
-/// the stage-failure shape when nothing remaps; an EOF cascade after
-/// a Script embed maps to that embed's end line (the line-map range
-/// the reference scanner position falls in).
+/// the stage-failure shape when nothing remaps.
 pub(crate) fn parse_generated(
     source: &Source,
     text: &str,
     generated: &flex_mxml::r#gen::Generated,
+    defines: &[(String, String)],
 ) -> Result<asc_frontend::ast::Program, CompileError> {
     // The reference ASC pass expands `include` directives while
     // scanning the generated class (`Parser.java:4780-4828`), so script
     // bodies that include sibling files compile with the spliced text
     // (and a missing sibling reports the open error at its MXML line).
     let expanded = super::gen_includes::expand_generated_includes(source, text, generated)?;
-    match asc_frontend::parser::parse_all(&expanded.code) {
+    match asc_frontend::parser::parse_all_with_defines(&expanded.code, defines) {
         Ok(program) => Ok(program),
         Err(errors) => {
             // AST-mode fragment semantics first (the reference
@@ -41,7 +39,7 @@ pub(crate) fn parse_generated(
             // generated wrapper closers. Skipped when includes were
             // spliced (fragment lines no longer map 1:1).
             if expanded.code == generated.code
-                && let Some(blocks) = script_fragment_blocks(source, text)
+                && let Some(blocks) = script_fragment_blocks(source, text, defines)
             {
                 return Err(CompileError::ReportedDiagnostics {
                     source: source.name.clone(),
@@ -89,11 +87,13 @@ pub(crate) fn parse_generated(
 /// Per-fragment syntax diagnostics in document order, remapped by
 /// the fragment's tag-line offset (segment 0 sits on the tag line,
 /// mirroring [`remap_line`]). `None` when every public fragment
-/// parses clean (the generated-text diagnostics then own the
-/// report, e.g. handler-attribute code). Bodies inside
-/// `<fx:Private>` never reach the generated class
-/// (`MxmlScanner.java:300-313`), so they are skipped.
-fn script_fragment_blocks(source: &Source, text: &str) -> Option<Vec<String>> {
+/// parses clean. Bodies inside `<fx:Private>` never reach the
+/// generated class (`MxmlScanner.java:300-313`), so they are skipped.
+fn script_fragment_blocks(
+    source: &Source,
+    text: &str,
+    defines: &[(String, String)],
+) -> Option<Vec<String>> {
     let doc = flex_mxml::parser::parse(text).ok()?;
     let mut scripts = Vec::new();
     collect_scripts(&doc.root, &mut scripts, false);
@@ -104,7 +104,9 @@ fn script_fragment_blocks(source: &Source, text: &str) -> Option<Vec<String>> {
         if *in_private {
             continue;
         }
-        if let Err(errors) = asc_frontend::parser::parse_script_body_all(body) {
+        if let Err(errors) =
+            asc_frontend::parser::define_parse::parse_script_body_all_with_defines(body, defines)
+        {
             for err in &errors {
                 let mxml_line = tag_line + err.line.saturating_sub(1);
                 blocks.push(report::error_line(
@@ -119,10 +121,9 @@ fn script_fragment_blocks(source: &Source, text: &str) -> Option<Vec<String>> {
     (!blocks.is_empty()).then_some(blocks)
 }
 
-/// MXML line at the end of the last Script embed starting at or before
-/// `gen_line` (segment `i` sits on MXML line `tag_line + i`, mirroring
-/// [`remap_line`]): the EOF-cascade target when an unclosed Script
-/// brace swallows the generated closers.
+/// MXML line at the end of the last Script embed starting at or
+/// before `gen_line` (mirroring [`remap_line`]): the EOF-cascade
+/// target when an unclosed Script brace swallows the closers.
 fn script_end_line(
     text: &str,
     generated: &flex_mxml::r#gen::Generated,

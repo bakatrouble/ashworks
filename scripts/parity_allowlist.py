@@ -26,6 +26,7 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
 import pathlib
 import re
@@ -89,12 +90,33 @@ def resolve_java(citation):
     return True, ""
 
 
+def row_digest(row):
+    """Body hash for a current-function row in either classifier shape.
+
+    `all_src` rows carry "hash"; `source_functions` rows carry "body"
+    (hash it the same way `all_src` does). Rows with neither return None.
+    """
+    digest = row.get("hash")
+    if isinstance(digest, str) and digest:
+        return digest
+    body = row.get("body")
+    if isinstance(body, str):
+        return hashlib.sha256(body.encode()).hexdigest()
+    return None
+
+
 def validate(entries, current):
     """Check entries against current (file, name, hash) triples.
 
     Returns a list of {entry, status, message}; status is ok/stale/invalid.
+    Rows with neither "hash" nor "body" are skipped, so a shape mismatch
+    reports entries stale instead of crashing with KeyError.
     """
-    known = {(row["file"], row["name"], row["hash"]) for row in current}
+    known = set()
+    for row in current:
+        digest = row_digest(row)
+        if row.get("file") and row.get("name") and digest:
+            known.add((row["file"], row["name"], digest))
     out = []
     for entry in entries:
         missing = [field for field in REQUIRED if not entry.get(field)]
@@ -136,10 +158,17 @@ def load_verdicts(cache_path=DEFAULT_CACHE):
 
 
 def rule_matches(fn, rule):
-    """True when one function's BODY (not its doc comments) fits the rule."""
-    if not re.search(rule["name_regex"], fn["name"]):
+    """True when one function's BODY (not its doc comments) fits the rule.
+
+    Hash-only rows (`all_src` shape) carry no body to match against, so
+    they never match instead of raising KeyError; `--check` supplies
+    enriched rows via `current_functions()`.
+    """
+    if not re.search(rule["name_regex"], fn.get("name", "")):
         return False
-    body = fn["body"]
+    body = fn.get("body")
+    if not isinstance(body, str):
+        return False
     if not all(re.search(pat, body) for pat in rule.get("body_all", [])):
         return False
     alternatives = rule.get("body_any", [])
@@ -163,14 +192,17 @@ def validate_rules(rules, functions, verdicts):
                         "message": message})
             continue
         matched = [fn for fn in functions if rule_matches(fn, rule)]
-        masked = [fn for fn in matched if verdicts.get(fn["hash"]) in rule["verdicts"]]
-        hits = [(fn["file"], fn["line"], fn["name"]) for fn in masked]
+        masked = [fn for fn in matched if verdicts.get(row_digest(fn)) in rule["verdicts"]]
+        hits = [(fn.get("file"), fn.get("line"), fn.get("name")) for fn in masked]
         problems = []
         if len(masked) != rule["expected_matches"]:
             problems.append(
                 f"expected {rule['expected_matches']} matches, got {len(masked)}"
             )
-        crates = sorted({fn["file"].split("/")[1] for fn in masked})
+        crates = sorted({
+            fn["file"].split("/")[1] for fn in masked
+            if isinstance(fn.get("file"), str) and "/" in fn["file"]
+        })
         if crates != sorted(rule["expected_crates"]):
             problems.append(f"expected crates {rule['expected_crates']}, got {crates}")
         if len(masked) > rule.get("cap", 50):
@@ -189,8 +221,9 @@ def validate_rules_with_hashes(rules, functions, verdicts):
     for row in results:
         targets = set(map(tuple, row["matched"]))
         row["hashes"] = {
-            fn["hash"] for fn in functions
-            if (fn["file"], fn["line"], fn["name"]) in targets
+            digest for fn in functions
+            if (fn.get("file"), fn.get("line"), fn.get("name")) in targets
+            for digest in (row_digest(fn),) if digest
         }
     return results
 
@@ -209,10 +242,23 @@ def mask_from_rules(validated_rules):
 
 
 def current_functions():
-    """All production function identities; imports the classifier lazily."""
-    from classify_byte_parity import all_src  # noqa: PLC0415
+    """All production functions in one enriched shape; classifier imported lazily.
 
-    return all_src(min_lines=1, hint_only=False)
+    `all_src` rows carry "hash" but discard the body, which `rule_matches`
+    needs; `source_functions` rows carry "body" but no hash. Return rows
+    with both, from the same `crates/*/src/**/*.rs` population `all_src`
+    scans, so `validate` and rule validation consume one shape.
+    """
+    from classify_byte_parity import source_functions  # noqa: PLC0415
+
+    out = []
+    for path in sorted((ROOT / "crates").glob("*/src/**/*.rs")):
+        for fn in source_functions(path, min_lines=1):
+            out.append({
+                **fn,
+                "hash": hashlib.sha256(fn["body"].encode()).hexdigest(),
+            })
+    return out
 
 
 def main(argv=None):
@@ -220,12 +266,14 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true", help="validate the allow-list and rules")
     parser.add_argument("--path", type=pathlib.Path, default=DEFAULT_PATH)
     parser.add_argument("--rules", type=pathlib.Path, default=DEFAULT_RULES_PATH)
+    parser.add_argument("--cache", type=pathlib.Path, default=DEFAULT_CACHE,
+                        help="jev verdict cache for rule validation (worktrees: pass the seeded cache)")
     args = parser.parse_args(argv)
     if not args.check:
         parser.error("give --check")
 
     functions = current_functions() if (args.path.is_file() or args.rules.is_file()) else []
-    verdicts = load_verdicts()
+    verdicts = load_verdicts(args.cache)
     entries, errors = load(args.path)
     results = validate(entries, functions) if entries else []
     rules, rule_errors = load(args.rules)

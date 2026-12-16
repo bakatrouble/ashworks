@@ -183,14 +183,7 @@ fn params_of(src: &str) -> Vec<Param> {
     }
 }
 
-#[test]
-fn parameter_defaults_keep_literal_forms() {
-    // ParameterNode.toCanonicalString default branches: number,
-    // string (with `<`), null, boolean, identifier, absent; plus a
-    // typed parameter and a RestParameterNode.
-    let params = params_of(
-        "function f(a:int = 3, b:String = \"x<y\", c = null, d:Boolean = true, e = other, g, ...rest):void {}",
-    );
+fn assert_literal_param_defaults(params: &[Param]) {
     let by_name = |n: &str| params.iter().find(|p| p.name == n).expect(n);
     assert_eq!(by_name("a").ty.as_ref().expect("ty a").qualified(), "int");
     assert!(matches!(
@@ -203,11 +196,7 @@ fn parameter_defaults_keep_literal_forms() {
     ));
 }
 
-#[test]
-fn parameter_defaults_null_bool_ident_and_rest() {
-    // Remaining ParameterNode default branches: null, boolean,
-    // identifier, absent, and the RestParameterNode marker.
-    let params = params_of("function f(c = null, d:Boolean = true, e = other, g, ...rest):void {}");
+fn assert_null_bool_ident_and_rest_defaults(params: &[Param]) {
     let by_name = |n: &str| params.iter().find(|p| p.name == n).expect(n);
     assert!(matches!(
         by_name("c").default.as_ref().expect("default c").kind,
@@ -224,6 +213,18 @@ fn parameter_defaults_null_bool_ident_and_rest() {
     assert!(by_name("g").default.is_none());
     assert!(by_name("rest").rest);
     assert!(!by_name("c").rest);
+}
+
+#[test]
+fn parameter_defaults_keep_literal_forms_and_rest() {
+    // ParameterNode.toCanonicalString default branches: number,
+    // string (with `<`), null, boolean, identifier, absent; plus a
+    // typed parameter and a RestParameterNode.
+    let params = params_of(
+        "function f(a:int = 3, b:String = \"x<y\", c = null, d:Boolean = true, e = other, g, ...rest):void {}",
+    );
+    assert_literal_param_defaults(&params);
+    assert_null_bool_ident_and_rest_defaults(&params);
 }
 
 #[test]

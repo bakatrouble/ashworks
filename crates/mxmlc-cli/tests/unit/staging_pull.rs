@@ -38,45 +38,34 @@ fn pulled_names(pulled: &[Source]) -> Vec<String> {
 }
 
 #[test]
-fn pulls_dotted_sibling() {
-    // `helpers.Util.run(…)` stages `helpers/Util.as`.
-    let dir = scratch_dir("dotted");
-    std::fs::create_dir_all(dir.join("helpers")).unwrap();
-    std::fs::write(
-        dir.join("Main.as"),
-        "package {\npublic class Main {\npublic function Main() {\n trace(helpers.Util.run());\n}\n}\n}\n",
-    )
-    .unwrap();
-    std::fs::write(
-        dir.join("helpers/Util.as"),
-        "package helpers {\npublic class Util {\npublic static function run():int { return 1; }\n}\n}\n",
-    )
-    .unwrap();
-    let path = source_path(&dir);
-    let pulled = stage_sibling_sources(&[root(&dir, "Main.as")], &path);
-    assert_eq!(pulled_names(&pulled), vec!["Util.as".to_string()]);
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
-fn pulls_wildcard_import_sibling() {
-    // `import helpers.*;` + bare `Util` stages `helpers/Util.as`.
-    let dir = scratch_dir("wildcard");
-    std::fs::create_dir_all(dir.join("helpers")).unwrap();
-    std::fs::write(
-        dir.join("Main.as"),
-        "package {\nimport helpers.*;\npublic class Main {\npublic function run():void {\n var u:Util = new Util();\n}\n}\n}\n",
-    )
-    .unwrap();
-    std::fs::write(
-        dir.join("helpers/Util.as"),
-        "package helpers {\npublic class Util {\npublic function Util() {}\n}\n}\n",
-    )
-    .unwrap();
-    let path = source_path(&dir);
-    let pulled = stage_sibling_sources(&[root(&dir, "Main.as")], &path);
-    assert_eq!(pulled_names(&pulled), vec!["Util.as".to_string()]);
-    std::fs::remove_dir_all(&dir).ok();
+fn pulls_dotted_and_wildcard_import_siblings() {
+    // `helpers.Util.run(…)` and `import helpers.*;` + bare `Util`
+    // both stage `helpers/Util.as`.
+    for (label, main_src, util_src) in [
+        (
+            "dotted",
+            "package {\npublic class Main {\npublic function Main() {\n trace(helpers.Util.run());\n}\n}\n}\n",
+            "package helpers {\npublic class Util {\npublic static function run():int { return 1; }\n}\n}\n",
+        ),
+        (
+            "wildcard",
+            "package {\nimport helpers.*;\npublic class Main {\npublic function run():void {\n var u:Util = new Util();\n}\n}\n}\n",
+            "package helpers {\npublic class Util {\npublic function Util() {}\n}\n}\n",
+        ),
+    ] {
+        let dir = scratch_dir(label);
+        std::fs::create_dir_all(dir.join("helpers")).unwrap();
+        std::fs::write(dir.join("Main.as"), main_src).unwrap();
+        std::fs::write(dir.join("helpers/Util.as"), util_src).unwrap();
+        let path = source_path(&dir);
+        let pulled = stage_sibling_sources(&[root(&dir, "Main.as")], &path);
+        assert_eq!(
+            pulled_names(&pulled),
+            vec!["Util.as".to_string()],
+            "{label}"
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }
 
 #[test]
