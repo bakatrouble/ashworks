@@ -211,6 +211,8 @@ pub struct Frame {
     pub script: Option<String>,
     /// `<SoundEnvelope>` points when present; empty when absent.
     pub sound_envelope: Vec<crate::sound::SoundEnvelopePoint>,
+    /// `<morphHintsList>` present (hinted spans gate lowering).
+    pub has_morph_hints: bool,
     pub elements: Vec<TimelineElement>,
     /// All frame attributes raw (sound attrs included).
     pub raw_attrs: RawAttrs,
@@ -296,9 +298,7 @@ pub enum EdgeSegment {
 }
 
 /// One `<Edge>`: style refs + decoded segments when the compact
-/// DSL decodes cleanly (`edges` quads/lines, or `cubics`-only
-/// cubics converted to quads). Malformed strings keep raw
-/// strings with `decodable=false`.
+/// DSL decodes cleanly; malformed strings keep raw (`decodable=false`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShapeEdge {
     pub fill_style_0: u16,

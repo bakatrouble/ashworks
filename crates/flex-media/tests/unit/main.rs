@@ -57,6 +57,7 @@ mod xfl_prim_pkg;
 mod xfl_registration;
 mod xfl_robust;
 mod xfl_scripts;
+mod xfl_shape_tween;
 mod xfl_sound_pkg;
 mod xfl_sound_stream_pkg;
 mod xfl_span;

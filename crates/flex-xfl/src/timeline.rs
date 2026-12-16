@@ -262,6 +262,7 @@ fn parse_frame(node: Node, position: usize) -> Result<Frame, XflError> {
                 })
                 .collect()
         }),
+        has_morph_hints: child(node, "morphHintsList").is_some(),
         elements,
         raw_attrs: raw_attrs(node),
     })
