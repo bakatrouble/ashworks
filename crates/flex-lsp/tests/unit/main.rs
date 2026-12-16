@@ -10,6 +10,7 @@
 )]
 
 mod diagnostics_sync;
+mod document_symbol;
 mod framing;
 mod harness;
 mod hover_definition;

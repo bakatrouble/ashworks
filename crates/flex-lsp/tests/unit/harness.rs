@@ -258,3 +258,109 @@ pub fn text_position_request(id: i64, method: &str, uri: &str, line: u32, charac
 pub fn utf16_len(text: &str) -> i64 {
     i64::try_from(text.encode_utf16().count()).expect("small")
 }
+
+/// LSP `(line, character-in-UTF-16-units)` of byte `offset` in
+/// `src`, computed with plain string operations.
+pub fn position_at(src: &str, offset: usize) -> (i64, i64) {
+    let line = src[..offset].matches('\n').count();
+    let line_start = src[..offset].rfind('\n').map_or(0, |at| at + 1);
+    (
+        i64::try_from(line).expect("small line"),
+        utf16_len(&src[line_start..offset]),
+    )
+}
+
+/// `(start, end)` of the `nth` occurrence of `needle` in `src`,
+/// in UTF-16 `(line, character)` pairs via [`position_at`].
+pub fn token_range(src: &str, needle: &str, nth: usize) -> ((i64, i64), (i64, i64)) {
+    let at = src
+        .match_indices(needle)
+        .nth(nth)
+        .map(|(at, _)| at)
+        .expect("needle occurrence exists");
+    (position_at(src, at), position_at(src, at + needle.len()))
+}
+
+/// `(start, end)` of a symbol's `range`/`selectionRange` field
+/// as `(line, character)` pairs.
+pub fn symbol_range_pair(symbol: &Value, field: &str) -> ((i64, i64), (i64, i64)) {
+    let range = &symbol[field];
+    let pair = |pos: &Value| {
+        (
+            pos["line"].as_i64().expect("line"),
+            pos["character"].as_i64().expect("character"),
+        )
+    };
+    (pair(&range["start"]), pair(&range["end"]))
+}
+
+/// `(name, kind)` tree skeleton of document symbols as JSON,
+/// for structural asserts.
+pub fn symbol_skeleton(symbols: &[Value]) -> Value {
+    Value::Array(
+        symbols
+            .iter()
+            .map(|symbol| {
+                let mut node = json!({
+                    "name": symbol["name"],
+                    "kind": symbol["kind"],
+                });
+                if let Some(children) = symbol["children"].as_array() {
+                    node["children"] = symbol_skeleton(children);
+                }
+                node
+            })
+            .collect(),
+    )
+}
+
+/// One expected skeleton node (see [`symbol_skeleton`]).
+pub fn symbol_node(name: &str, kind: i64, children: Vec<Value>) -> Value {
+    let mut node = json!({"name": name, "kind": kind});
+    if !children.is_empty() {
+        node["children"] = Value::Array(children);
+    }
+    node
+}
+
+/// The `nth` sibling named by the last element of `path`,
+/// descending `children` along the earlier elements.
+pub fn find_symbol<'a>(symbols: &'a [Value], path: &[&str], nth: usize) -> &'a Value {
+    if path.len() == 1 {
+        return symbols
+            .iter()
+            .filter(|s| s["name"] == path[0])
+            .nth(nth)
+            .expect("symbol at path");
+    }
+    let parent = symbols
+        .iter()
+        .find(|s| s["name"] == path[0])
+        .expect("parent symbol");
+    find_symbol(
+        parent["children"].as_array().expect("children"),
+        &path[1..],
+        nth,
+    )
+}
+
+/// Hierarchical containment invariant: selection inside range,
+/// and children inside their parent.
+pub fn assert_symbol_contained(symbol: &Value) {
+    let (start, end) = symbol_range_pair(symbol, "range");
+    let (sel_start, sel_end) = symbol_range_pair(symbol, "selectionRange");
+    assert!(
+        start <= sel_start && sel_end <= end,
+        "selection inside range: {symbol:?}"
+    );
+    if let Some(children) = symbol["children"].as_array() {
+        for child in children {
+            let (child_start, child_end) = symbol_range_pair(child, "range");
+            assert!(
+                start <= child_start && child_end <= end,
+                "child inside parent: {child:?}"
+            );
+            assert_symbol_contained(child);
+        }
+    }
+}

@@ -1,9 +1,10 @@
 //! `textDocument/hover`, `textDocument/definition`, and
 //! `textDocument/references` for ActionScript documents.
 //!
-//! All three requests share one lookup: the cursor's UTF-16 position is
-//! converted to a byte offset ([`crate::positions`]), every open
-//! `.as` document is parsed and fed to an `asc-frontend`
+//! Hover, definition, and references share one lookup: the
+//! cursor's UTF-16 position is converted to a byte offset
+//! ([`crate::positions`]), every open `.as` document is parsed
+//! and fed to an `asc-frontend`
 //! [`asc_frontend::semantics::Resolver`], and
 //! [`Resolver::symbol_at`](asc_frontend::semantics::Resolver::symbol_at)
 //! resolves the name at the offset through the resolver's scope
@@ -22,6 +23,8 @@
 //! declaration. External (SWC/playerglobal)
 //! symbols are not resolved in this slice: an unresolved import
 //! resolves to the import statement itself (see `symbol_at`).
+//! `documentSymbol` ([`document_symbols`]) needs no lookup: it
+//! enumerates the one document's AST directly.
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, PackageItem, Param, Program,
@@ -33,6 +36,7 @@ use serde_json::{Value, json};
 use crate::documents::{Document, DocumentKind, DocumentStore};
 use crate::positions::{self, LspPosition};
 
+mod document_symbols;
 mod format;
 mod references;
 
@@ -154,6 +158,13 @@ pub(crate) fn references(
     include_declaration: bool,
 ) -> Option<Value> {
     references::references(doc, docs, position, include_declaration)
+}
+
+/// `textDocument/documentSymbol`: the declaration outline of
+/// `doc`, hierarchical or flat per `hierarchical` (see
+/// [`document_symbols::document_symbols`]).
+pub(crate) fn document_symbols(doc: &Document, hierarchical: bool) -> Option<Value> {
+    document_symbols::document_symbols(doc, hierarchical)
 }
 
 /// Signature text from the AST declaration whose name span equals

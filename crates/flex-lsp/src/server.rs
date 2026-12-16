@@ -9,7 +9,8 @@
 //! without `exit` keeps the same rule, so a shutdown followed by
 //! EOF also exits `0`). Requests after `shutdown` are answered
 //! `-32600`. `hover`/`definition`/`references` resolve through the
-//! `asc-frontend` resolver ([`crate::nav`]); every other feature
+//! `asc-frontend` resolver and `documentSymbol` enumerates the
+//! document AST directly ([`crate::nav`]); every other feature
 //! request (`completion`, …) and every unknown request is answered
 //! with a spec-shaped `null` result rather than an error, so
 //! clients degrade quietly.
@@ -67,6 +68,9 @@ pub struct Server {
     documents: DocumentStore,
     initialize_received: bool,
     shutdown_received: bool,
+    /// Client `hierarchicalDocumentSymbolSupport` from
+    /// `initialize` params (absent = flat `SymbolInformation[]`).
+    hierarchical_document_symbols: bool,
 }
 
 impl Server {
@@ -137,6 +141,13 @@ impl Server {
                     return send_error(writer, id, ERR_INVALID_REQUEST, "Invalid Request");
                 }
                 self.initialize_received = true;
+                self.hierarchical_document_symbols = params
+                    .get("capabilities")
+                    .and_then(|caps| caps.get("textDocument"))
+                    .and_then(|doc| doc.get("documentSymbol"))
+                    .and_then(|sym| sym.get("hierarchicalDocumentSymbolSupport"))
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 send_result(writer, id, &initialize_result())
             }
             "shutdown" => {
@@ -154,6 +165,10 @@ impl Server {
                 let result = self.references(params);
                 send_result(writer, id, &result)
             }
+            "textDocument/documentSymbol" => {
+                let result = self.document_symbols(params);
+                send_result(writer, id, &result)
+            }
             // Every other request (completion/…) still
             // gets a null result in this slice.
             _ => send_result(writer, id, &Value::Null),
@@ -164,20 +179,10 @@ impl Server {
     /// documents; `null` when the params do not name an open
     /// document position or nothing resolves there.
     fn navigate(&self, method: &str, params: &Value) -> Value {
-        let Some(uri) = params
-            .get("textDocument")
-            .and_then(|doc| doc.get("uri"))
-            .and_then(Value::as_str)
-        else {
+        let Some((uri, position)) = crate::documents::text_position(params) else {
             return Value::Null;
         };
-        let Some(position) = params
-            .get("position")
-            .and_then(crate::documents::parse_position)
-        else {
-            return Value::Null;
-        };
-        let Some(document) = self.documents.get(uri) else {
+        let Some(document) = self.documents.get(&uri) else {
             return Value::Null;
         };
         let found = if method == "textDocument/hover" {
@@ -194,20 +199,10 @@ impl Server {
     /// defaults to `true` when absent (the LSP default shape
     /// always sends it; absent means "do not opt out").
     fn references(&self, params: &Value) -> Value {
-        let Some(uri) = params
-            .get("textDocument")
-            .and_then(|doc| doc.get("uri"))
-            .and_then(Value::as_str)
-        else {
+        let Some((uri, position)) = crate::documents::text_position(params) else {
             return Value::Null;
         };
-        let Some(position) = params
-            .get("position")
-            .and_then(crate::documents::parse_position)
-        else {
-            return Value::Null;
-        };
-        let Some(document) = self.documents.get(uri) else {
+        let Some(document) = self.documents.get(&uri) else {
             return Value::Null;
         };
         let include_declaration = params
@@ -216,6 +211,20 @@ impl Server {
             .and_then(Value::as_bool)
             .unwrap_or(true);
         crate::nav::references(document, &self.documents, position, include_declaration)
+            .unwrap_or(Value::Null)
+    }
+
+    /// Resolve a `textDocument/documentSymbol` request in the
+    /// negotiated shape; `null` when the params do not name an
+    /// open ActionScript document or it does not parse.
+    fn document_symbols(&self, params: &Value) -> Value {
+        let Some(uri) = crate::documents::text_document_uri(params) else {
+            return Value::Null;
+        };
+        let Some(document) = self.documents.get(&uri) else {
+            return Value::Null;
+        };
+        crate::nav::document_symbols(document, self.hierarchical_document_symbols)
             .unwrap_or(Value::Null)
     }
 
@@ -336,7 +345,8 @@ impl Server {
 /// The `initialize` result: incremental sync with open/close,
 /// UTF-16 positions (the LSP default, always used here), and —
 /// since slice 2 — hover and definition over open ActionScript
-/// documents, plus find-references since slice 3.
+/// documents, plus find-references since slice 3 and document
+/// symbols since slice 4.
 fn initialize_result() -> Value {
     json!({
         "capabilities": {
@@ -344,6 +354,7 @@ fn initialize_result() -> Value {
             "hoverProvider": true,
             "definitionProvider": true,
             "referencesProvider": true,
+            "documentSymbolProvider": true,
         },
         "serverInfo": {
             "name": SERVER_NAME,

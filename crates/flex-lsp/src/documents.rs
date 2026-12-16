@@ -154,6 +154,23 @@ fn apply_one_change(text: &str, change: &Value) -> Option<String> {
     Some(next)
 }
 
+/// `textDocument.uri` of a request's params, when present.
+pub(crate) fn text_document_uri(params: &Value) -> Option<String> {
+    params
+        .get("textDocument")
+        .and_then(|doc| doc.get("uri"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+}
+
+/// `(textDocument.uri, position)` of a text-position request's
+/// params, when both parse.
+pub(crate) fn text_position(params: &Value) -> Option<(String, LspPosition)> {
+    let uri = text_document_uri(params)?;
+    let position = params.get("position").and_then(parse_position)?;
+    Some((uri, position))
+}
+
 pub(crate) fn parse_position(value: &Value) -> Option<LspPosition> {
     let line = u32::try_from(value.get("line")?.as_u64()?).ok()?;
     let character = u32::try_from(value.get("character")?.as_u64()?).ok()?;

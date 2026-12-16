@@ -1,6 +1,7 @@
 //! `flex-lsp`: a stdio Language Server for ActionScript 3 and
 //! MXML (lifecycle, document sync, diagnostics, and — for
-//! ActionScript — hover, go-to-definition, and find-references).
+//! ActionScript — hover, go-to-definition, find-references, and
+//! document symbols).
 //!
 //! The binary speaks the LSP base protocol over stdio
 //! ([`framing`]). ActionScript diagnostics come from the
