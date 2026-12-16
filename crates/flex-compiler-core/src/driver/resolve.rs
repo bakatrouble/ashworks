@@ -134,17 +134,11 @@ impl Driver<'_> {
         self.resolve_inheritance_inner(units, symbols, &|_| true);
     }
 
-    /// Scoped `resolveInheritance` (slice 11, FLEX-1): like
-    /// [`resolve_inheritance`](Self::resolve_inheritance) but
-    /// only units satisfying `committed` register definitions
-    /// or promote MultiNames. Batch2 two-phase `parse1`
-    /// replays this per unit with committed = `Parse1` bit
-    /// set (slice 13: stateless predicate — no per-call set
-    /// build), reproducing the serial
-    /// register-after-each-parse1 timing even though phase A
-    /// already filled later units' definitions. On the
-    /// serial path the scoped and stock forms agree:
-    /// uncommitted units have empty definitions.
+    /// Scoped `resolveInheritance` (slice 11): only units
+    /// satisfying `committed` register/promote (two-phase
+    /// replay passes the `Parse1`-bit predicate, slice 13).
+    /// Serial path: scoped ≡ stock (uncommitted units have
+    /// empty definitions).
     pub(super) fn resolve_inheritance_scoped(
         &mut self,
         units: &mut [CompilationUnit],
@@ -162,13 +156,21 @@ impl Driver<'_> {
     ) {
         // `symbolTable.registerQNames(u.topLevelDefinitions, ...)`
         // (`CompilerAPI.java:2884`, in the parse1 wrapper).
-        for unit in units.iter() {
+        for (idx, unit) in units.iter().enumerate() {
             if !committed(unit) {
                 continue;
             }
-            for definition in &unit.definitions {
+            // Slice 14: register only definitions appended
+            // since this unit's last registration in this batch
+            // (append-only parse1 writes; first-wins define()).
+            if idx >= self.registered_defs.len() {
+                self.registered_defs.resize(idx + 1, 0);
+            }
+            let start = self.registered_defs[idx].min(unit.definitions.len());
+            for definition in &unit.definitions[start..] {
                 symbols.define(definition, &unit.source_name);
             }
+            self.registered_defs[idx] = unit.definitions.len();
         }
         // Port provisioning (thin configs only): minimal stubs for the
         // generated factory's bare framework references; see

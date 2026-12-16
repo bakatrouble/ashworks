@@ -43,6 +43,10 @@ pub struct Driver<'a> {
     stop_requested: bool,
     /// Persistent per-unit cache (slice 1), when configured + openable.
     cache: Option<crate::PersistentCache>,
+    /// Slice 14: per-unit registered-definition watermarks
+    /// for incremental `resolveInheritance` registration
+    /// (cleared per `batch` call; see `driver/resolve.rs`).
+    registered_defs: Vec<usize>,
 }
 
 impl<'a> Driver<'a> {
@@ -71,6 +75,7 @@ impl<'a> Driver<'a> {
             errors: Vec::new(),
             stop_requested: false,
             cache,
+            registered_defs: Vec::new(),
         }
     }
 
@@ -187,6 +192,7 @@ impl<'a> Driver<'a> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        self.registered_defs.clear();
         unit_setup::ensure_fresh_units(sources, units, &self.compilers, &mut self.errors)?;
         if self.config.conservative {
             self.batch1(sources, units, symbols, pre_link)

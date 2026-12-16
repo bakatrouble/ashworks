@@ -304,7 +304,7 @@ fn sim_unit(name: &str, defined: &[&str], deps: &[(&str, &str)]) -> CompilationU
         implements_interfaces: Vec::new(),
         implements_entry_ordinal: 0,
         class_census: Vec::new(),
-        external_classes: abc::emitter::ExternalClasses::default(),
+        external_classes: std::sync::Arc::default(),
         dependencies: Vec::new(),
         dependency_kinds: Vec::new(),
         generated_text: None,

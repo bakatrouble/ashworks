@@ -109,6 +109,165 @@ fn early_generated_class(unit: &CompilationUnit) -> bool {
         || unit.context.get("mxml.extra_early").is_some()
 }
 
+/// Per-unit contribution sets for [`PlaceholderIndex`]: the short
+/// names this unit contributes to each holder clause of
+/// [`placeholder_holders`] (program references, late-staged
+/// preloader, non-text/xml embeds, embed classes).
+#[derive(Default)]
+struct Contributions {
+    refs: std::collections::HashSet<String>,
+    late: std::collections::HashSet<String>,
+    embeds: std::collections::HashSet<String>,
+    embed_classes: std::collections::HashSet<String>,
+}
+
+fn contributions_of(unit: &CompilationUnit) -> Contributions {
+    let mut out = Contributions {
+        refs: unit.referenced_names.clone(),
+        ..Contributions::default()
+    };
+    if let Some(short) = unit
+        .context
+        .get("mxml.preloader")
+        .and_then(|value| value.rsplit(['.', ':']).next())
+    {
+        out.late.insert(short.to_string());
+    }
+    let mut text_xml_shorts = std::collections::HashSet::new();
+    for embed in &unit.embeds {
+        let Some(short) = embed.class_name.rsplit(['.', ':']).next() else {
+            continue;
+        };
+        let is_text_xml = embed
+            .args
+            .iter()
+            .any(|(k, v)| k == "mimeType" && v == "text/xml");
+        if is_text_xml {
+            text_xml_shorts.insert(short.to_string());
+        } else {
+            out.embeds.insert(short.to_string());
+        }
+    }
+    for row in &unit.embed_classes {
+        if let Some(short) = row.qname.rsplit(['.', ':']).next()
+            && !text_xml_shorts.contains(short)
+        {
+            out.embed_classes.insert(short.to_string());
+        }
+    }
+    out
+}
+
+fn add_counts(
+    counts: &mut std::collections::HashMap<String, usize>,
+    set: &std::collections::HashSet<String>,
+    delta: isize,
+) {
+    for short in set {
+        let entry = counts.entry(short.clone()).or_default();
+        if delta > 0 {
+            *entry += 1;
+        } else if *entry <= 1 {
+            counts.remove(short);
+        } else {
+            *entry -= 1;
+        }
+    }
+}
+
+/// Incremental [`placeholder_holders`] index for the generate
+/// replay (slice 14): refcounts per clause over all units,
+/// synced per unit after its records/restore land, so a
+/// holder query is O(own definitions) instead of
+/// O(own definitions × all units). Semantics match the
+/// direct scan exactly (clause conditions and own-unit
+/// exclusion replicated in [`PlaceholderIndex::holders_for`]).
+pub(crate) struct PlaceholderIndex {
+    refs: std::collections::HashMap<String, usize>,
+    late: std::collections::HashMap<String, usize>,
+    embeds: std::collections::HashMap<String, usize>,
+    embed_classes: std::collections::HashMap<String, usize>,
+    synced: Vec<Contributions>,
+}
+
+impl PlaceholderIndex {
+    /// Build from every unit's current contribution state.
+    pub(crate) fn build(units: &[CompilationUnit]) -> Self {
+        let mut index = Self {
+            refs: std::collections::HashMap::new(),
+            late: std::collections::HashMap::new(),
+            embeds: std::collections::HashMap::new(),
+            embed_classes: std::collections::HashMap::new(),
+            synced: Vec::with_capacity(units.len()),
+        };
+        for unit in units {
+            let contrib = contributions_of(unit);
+            index.apply(&contrib, 1);
+            index.synced.push(contrib);
+        }
+        index
+    }
+
+    fn apply(&mut self, contrib: &Contributions, delta: isize) {
+        add_counts(&mut self.refs, &contrib.refs, delta);
+        add_counts(&mut self.late, &contrib.late, delta);
+        add_counts(&mut self.embeds, &contrib.embeds, delta);
+        add_counts(&mut self.embed_classes, &contrib.embed_classes, delta);
+    }
+
+    /// Re-sync unit `idx` after its records/restore landed:
+    /// remove its previously synced contributions, add the
+    /// unit's current ones.
+    pub(crate) fn sync_unit(&mut self, idx: usize, unit: &CompilationUnit) {
+        let old = std::mem::take(&mut self.synced[idx]);
+        self.apply(&old, -1);
+        let new = contributions_of(unit);
+        self.apply(&new, 1);
+        self.synced[idx] = new;
+    }
+
+    /// [`placeholder_holders`] for `units[idx]` from the
+    /// refcounts (own synced contributions subtracted).
+    #[must_use]
+    pub(crate) fn holders_for(&self, units: &[CompilationUnit], idx: usize) -> Vec<String> {
+        let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
+            units[idx]
+                .definitions
+                .iter()
+                .filter(|def| !def.contains(':'))
+                .map(|def| match def.rfind('.') {
+                    Some(dot) => (def[..dot].to_string(), def[dot + 1..].to_string()),
+                    None => (String::new(), def.clone()),
+                })
+                .collect()
+        } else {
+            units[idx].defined_classes.clone()
+        };
+        let own = &self.synced[idx];
+        let early = early_generated_class(&units[idx]);
+        let seen_by = |counts: &std::collections::HashMap<String, usize>,
+                       own_set: &std::collections::HashSet<String>,
+                       short: &str| {
+            counts.get(short).copied().unwrap_or(0) > usize::from(own_set.contains(short))
+        };
+        let mut holders = Vec::new();
+        for (pkg, short) in &defined {
+            let seen = (!early && seen_by(&self.refs, &own.refs, short))
+                || seen_by(&self.late, &own.late, short)
+                || seen_by(&self.embeds, &own.embeds, short)
+                || seen_by(&self.embed_classes, &own.embed_classes, short);
+            if seen {
+                holders.push(if pkg.is_empty() {
+                    short.clone()
+                } else {
+                    format!("{pkg}.{short}")
+                });
+            }
+        }
+        holders
+    }
+}
+
 /// Placeholder holders for `units[idx]`: defined classes that some other
 /// unit reaches before their definition is in the global scope. The driver
 /// fills `CompilationUnit::placeholders` from this at generate time; the

@@ -79,7 +79,7 @@ pub(super) fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
 
 /// Cross-unit class table for one unit (every unit's census merged).
 pub(super) fn fill_external_classes(units: &mut [CompilationUnit], idx: usize) {
-    units[idx].external_classes = merged_external_classes(units);
+    units[idx].external_classes = std::sync::Arc::new(merged_external_classes(units));
 }
 
 /// The merged cross-unit class table (slice 13: the generate

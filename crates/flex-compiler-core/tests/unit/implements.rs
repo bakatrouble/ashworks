@@ -23,7 +23,7 @@ fn unit(name: &str, defined: &[&str], interfaces: &[String]) -> CompilationUnit 
         implements_interfaces: interfaces.to_vec(),
         implements_entry_ordinal: 0,
         class_census: Vec::new(),
-        external_classes: abc::emitter::ExternalClasses::default(),
+        external_classes: std::sync::Arc::default(),
         dependencies: Vec::new(),
         dependency_kinds: Vec::new(),
         generated_text: None,

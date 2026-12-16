@@ -210,13 +210,18 @@ impl Driver<'_> {
         // unit's census invalidate the cache; Asc records
         // rewrite identical censuses, so Asc sweeps never
         // invalidate after the first compute.
-        let mut external_cache = unit_setup::merged_external_classes(units);
+        let mut external_cache = std::sync::Arc::new(unit_setup::merged_external_classes(units));
+        // Slice 14: incremental placeholder holders (refcount
+        // index synced per unit as its records/restore land).
+        let mut placeholder_index = crate::placeholders::PlaceholderIndex::build(units);
         for pos in 0..pending.len() {
             let (si, idx) = pending[pos];
             let census_before = units[idx].class_census.clone();
             crate::unit::fill_extra_unit_context(units, idx);
-            unit_setup::fill_placeholders(units, idx);
-            units[idx].external_classes = external_cache.clone();
+            if idx > 0 {
+                units[idx].placeholders = placeholder_index.holders_for(units, idx);
+            }
+            units[idx].external_classes = std::sync::Arc::clone(&external_cache);
             crate::implements::fill_implements_entry_ordinals(units);
             crate::unit::mark_first_interface_dep(units, idx, &generated_before);
             pre_link.assign_file_private_tickets(units, idx, self.config.factor);
@@ -225,8 +230,10 @@ impl Driver<'_> {
                     state.hits[pos] = true;
                     generated_before[idx] = true;
                     if units[idx].class_census != census_before {
-                        external_cache = unit_setup::merged_external_classes(units);
+                        external_cache =
+                            std::sync::Arc::new(unit_setup::merged_external_classes(units));
                     }
+                    placeholder_index.sync_unit(idx, &units[idx]);
                     continue;
                 }
                 Some(cache_hook::Gate::Miss(p)) => state.pendings[pos] = Some(p),
@@ -236,8 +243,10 @@ impl Driver<'_> {
                 Some(Ok(prepared)) => {
                     prepared.apply_records(&mut units[idx]);
                     if units[idx].class_census != census_before {
-                        external_cache = unit_setup::merged_external_classes(units);
+                        external_cache =
+                            std::sync::Arc::new(unit_setup::merged_external_classes(units));
                     }
+                    placeholder_index.sync_unit(idx, &units[idx]);
                     state.ready[pos] = Some(prepared);
                 }
                 Some(Err(e)) => {

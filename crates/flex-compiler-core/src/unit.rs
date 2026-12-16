@@ -41,7 +41,7 @@ pub struct CompilationUnit {
     /// table (see [`Self::external_classes`]).
     pub class_census: Vec<abc::emitter::ClassCensus>,
     /// Same-compilation classes from other units, filled pre-`generate`.
-    pub external_classes: abc::emitter::ExternalClasses,
+    pub external_classes: std::sync::Arc<abc::emitter::ExternalClasses>,
     /// QName dependencies discovered by resolve steps.
     pub dependencies: Vec<String>,
     /// Unresolved MultiName sets + histories the driver's resolve phases
@@ -165,7 +165,7 @@ impl CompilationUnit {
             implements_interfaces: Vec::new(),
             implements_entry_ordinal: 0,
             class_census: Vec::new(),
-            external_classes: abc::emitter::ExternalClasses::default(),
+            external_classes: std::sync::Arc::default(),
             dependencies: Vec::new(),
             dependency_kinds: Vec::new(),
             generated_text: None,
