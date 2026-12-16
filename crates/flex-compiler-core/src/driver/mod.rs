@@ -179,8 +179,23 @@ impl<'a> Driver<'a> {
         loop {
             extra_rounds += 1;
             let num_sources = sources.len();
-            bundles::get_extra_sources(&mut units, symbols);
+            let extra_errors = bundles::get_extra_sources(&mut units, symbols);
             self.mark("GetExtraSourcesTime");
+            // `getExtraSources` may produce errors. check them...
+            // (`CompilerAPI.java:1640-1644`), before the loop's batch.
+            if !extra_errors.is_empty() {
+                let source = match &extra_errors[0] {
+                    CompileError::ReportedDiagnostics { source, .. } => source.clone(),
+                    _ => String::new(),
+                };
+                let combined = CompileError::ReportedDiagnostics {
+                    source,
+                    body: extra_errors.iter().map(ToString::to_string).collect(),
+                    errors: extra_errors.len(),
+                };
+                self.errors.push(combined.clone());
+                return Err(combined);
+            }
             self.batch(&mut sources, &mut units, symbols, pre_link)?;
             self.mark("batch");
             if sources.len() == num_sources || extra_rounds >= MAX_EXTRA_SOURCE_ROUNDS {

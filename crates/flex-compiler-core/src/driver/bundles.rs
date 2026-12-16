@@ -21,7 +21,7 @@
 
 use std::collections::HashSet;
 
-use crate::{CompilationUnit, SymbolTable};
+use crate::{CompilationUnit, CompileError, SymbolTable};
 
 /// Register every unit's `resourceBundleHistory` entries against the
 /// compiled `.properties` units (`getExtraSources` bundle arm,
@@ -127,21 +127,31 @@ fn properties_identity(source_name: &str) -> Option<String> {
 }
 
 /// One `getExtraSources` sweep (`CompilerAPI.java:4208-4368`):
-/// bundle registration plus loader/extra-class presence checks,
+/// bundle registration plus loader/extra-class resolution,
 /// each unit visited once behind the `extraSources` workflow bit
 /// (`:4241`, set at `:4367`).
 ///
 /// Java graph-adds the defining source of each resolved
 /// `loaderClass` (`:4243-4255`) and `extraClasses` entry
-/// (`:4346-4364`). In the port every hit is already satisfied —
-/// app-defined classes are staged sources (the PreLink dependency
-/// pull) and SWC-defined classes arrive via the linker — so
-/// resolution confirms presence only, and a miss stays quiet
-/// where Java logs `UnableToResolveClass` (`:4257`) /
-/// `UnableToResolveNeededClass` (`:4362`). The licensed arm
-/// (`:4316-4344`) has no port producer; see
-/// `docs/workflow/driver-f74-residue.md`.
-pub(super) fn get_extra_sources(units: &mut [CompilationUnit], symbols: &mut SymbolTable) {
+/// (`:4346-4364`), pulling it via `resolveMultiName`'s
+/// `findDefinition` when unstaged, and logs
+/// `UnableToResolveClass("factoryClass", ...)` (`:4257`) /
+/// `UnableToResolveNeededClass` (`:4362`) on a miss — the
+/// `errorCount > 0` check at `:1640-1644` then throws. The port
+/// splits that across kernels: `DependencyPreLink::run` performs
+/// the source-path pull for frame classes not otherwise provided
+/// (census/staged/SWC), and this sweep surfaces whatever still
+/// resolves nowhere as sourceless `Error:` diagnostics (the
+/// rendering Java's logger gives a source-less `CompilerMessage`),
+/// which the driver checks before the loop's batch, as at
+/// `:1640-1644`. Generated-companion names for the unit's own
+/// root (FlexInit/Styles/loader subclass shapes) never surface —
+/// see `is_generated_companion`. The licensed arm (`:4316-4344`)
+/// has no port producer; see `docs/workflow/driver-f74-residue.md`.
+pub(super) fn get_extra_sources(
+    units: &mut [CompilationUnit],
+    symbols: &mut SymbolTable,
+) -> Vec<CompileError> {
     register_resource_bundles(units, symbols);
     // Definition census (both folds) for the presence checks:
     // resolve phases register top-level definitions into
@@ -155,20 +165,75 @@ pub(super) fn get_extra_sources(units: &mut [CompilationUnit], symbols: &mut Sym
             census.insert(def.replace('.', ":"));
         }
     }
+    let mut errors: Vec<CompileError> = Vec::new();
     for unit in units.iter_mut() {
         if unit.workflow.has_extra_sources() {
             continue;
         }
-        let mut names: Vec<String> = Vec::new();
-        if let Some(loader) = unit.context.get("frame.loader_class") {
-            names.push(loader.to_string());
+        // Loader first, then extra classes — Java's visit order
+        // (`CompilerAPI.java:4244-4260` before `:4346-4364`).
+        if let Some(loader) = unit.context.get("frame.loader_class").map(str::to_string)
+            && !class_resolves(&census, symbols, &loader)
+            && !is_generated_companion(unit, &loader)
+        {
+            errors.push(unresolved(
+                &unit.source_name,
+                &format!("Unable to resolve a class for factoryClass: {loader}."),
+            ));
         }
-        names.extend(unit.extra_classes.iter().cloned());
-        for class in &names {
-            let _resolved = class_resolves(&census, symbols, class);
+        for class in unit.extra_classes.clone() {
+            if !class_resolves(&census, symbols, &class) && !is_generated_companion(unit, &class) {
+                errors.push(unresolved(
+                    &unit.source_name,
+                    &format!("Unable to resolve needed class: {class}."),
+                ));
+            }
         }
         unit.workflow.set_extra_sources();
     }
+    errors
+}
+
+/// One sourceless `getExtraSources` resolution failure, rendered
+/// the way Java's logger prints a source-less `CompilerMessage`
+/// (`Error: <message>`, cf. the resource-bundle arm's rendering).
+fn unresolved(source: &str, message: &str) -> CompileError {
+    CompileError::ReportedDiagnostics {
+        source: source.to_string(),
+        body: format!("Error: {message}\n"),
+        errors: 1,
+    }
+}
+
+/// Whether `class` names a generated companion of this unit's own
+/// root — `_X_FlexInit`, `_X_Styles`, or the `_X_<factory>` loader
+/// subclass (`DocumentBuilder.java:1264-1273` shapes, mirrored by
+/// `codegen::flex_init_class`/`styles_class`/`loader_class`). These
+/// names are PreLink generation machinery, not user classes: with
+/// the frame-loader flag off (or a `NoPreLink` embedder) they are
+/// absent by construction, and Java emits the `factoryClass`
+/// metadata only when loader generation is on (`:1240-1244`), so a
+/// miss here indicts configuration, not user code — never surface
+/// it. User frame classes (the factory value itself on AS roots,
+/// `[Frame(extraClass="user.Class")]`) never match these shapes.
+fn is_generated_companion(unit: &CompilationUnit, class: &str) -> bool {
+    let Some(raw) = unit.context.get("mxml.class") else {
+        return false;
+    };
+    let main = raw.rsplit('.').next().unwrap_or(raw);
+    if main.is_empty() {
+        return false;
+    }
+    if class == crate::codegen::flex_init_class(main) || class == crate::codegen::styles_class(main)
+    {
+        return true;
+    }
+    // Loader subclass: `_{main}_{sanitized dotted factory}` — the
+    // sanitized suffix keeps at least one `_` where a dot was.
+    let prefix = format!("_{main}_");
+    class
+        .strip_prefix(&prefix)
+        .is_some_and(|suffix| suffix.contains('_') && !suffix.contains('.'))
 }
 
 /// Presence check for one `loaderClass`/`extraClasses` name
