@@ -8,7 +8,7 @@
 
 use crate::dom::Node;
 
-use super::super::manifest::resolve_tag_class;
+use super::super::manifest::{is_object_literal, resolve_tag_class};
 use super::super::model::{ComponentInfo, ValidationError};
 use super::super::names::is_assignable_to;
 use super::super::{Codegen, PackageClassCheck};
@@ -34,6 +34,60 @@ use super::super::{Codegen, PackageClassCheck};
 /// proves the Java null when the model harvested the root's
 /// full ancestor chain (reaching the `Object` root); partial
 /// views stay lenient, like the other model-backed checks.
+/// Whether a direct halo-root child is a declaration rather than
+/// root content (`DocumentBuilder.defaultPropertyElement` /
+/// `nestedDeclaration`, `DocumentBuilder.java:646-664,666-683,720-723`):
+/// MXML 2006 documents route value-node children to
+/// `NestedDeclarationNodeHandler` (declarations) except visual
+/// (`mx.core.IUIComponent`) children of containers (and the
+/// `RadioButtonGroup` exemption, `:686-693`). Value-node kinds
+/// (`Array`/`XML`/`XMLList`/primitives/`Vector`/`Model`/RPC
+/// services) are never visual; component children route only when
+/// the model harvested the full ancestor chain (partial views stay
+/// content, mirroring `no_default_root_errors`).
+pub fn halo_root_is_declaration(
+    node: &Node,
+    check: Option<&PackageClassCheck>,
+    info_for: &dyn Fn(&str) -> Option<ComponentInfo>,
+) -> bool {
+    match node {
+        Node::Array { .. }
+        | Node::Xml { .. }
+        | Node::XmlList { .. }
+        | Node::Primitive { .. }
+        | Node::Vector { .. }
+        | Node::Model { .. }
+        | Node::HttpService { .. }
+        | Node::RemoteObject { .. }
+        | Node::WebService { .. } => true,
+        Node::Component { tag, .. } => {
+            if Codegen::is_named_property(node) {
+                return false;
+            }
+            if is_object_literal(tag) {
+                return true;
+            }
+            let Some(class) = resolve_tag_class(tag, check) else {
+                return false;
+            };
+            if class == "Array" || class == "Object" {
+                return true;
+            }
+            let Some(info) = info_for(&class) else {
+                return false;
+            };
+            if !info.ancestors.contains("Object") && class != "Object" {
+                return false;
+            }
+            !(is_assignable_to(&class, Some(&info), "mx.core.IUIComponent")
+                || is_assignable_to(&class, Some(&info), "mx.core.IVisualElement")
+                || is_assignable_to(&class, Some(&info), "mx.controls.RadioButtonGroup")
+                || is_assignable_to(&class, Some(&info), "spark.components.RadioButtonGroup"))
+        }
+        _ => false,
+    }
+}
+
 pub fn no_default_root_errors(
     children: &[Node],
     root_class: &str,

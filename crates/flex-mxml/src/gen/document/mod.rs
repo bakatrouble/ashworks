@@ -12,7 +12,7 @@ mod prepare;
 mod root_placement;
 mod spark_root;
 
-pub use root_placement::no_default_root_errors;
+pub use root_placement::{halo_root_is_declaration, no_default_root_errors};
 
 pub(crate) use collect::{is_flex_module_root, is_visual_root};
 

@@ -224,16 +224,39 @@ impl Codegen<'_> {
             self.root_attr("this", attr, root_line);
         }
         // Declarations become supporting functions (sorted by id).
+        // Direct non-visual root children are declarations too in
+        // MXML 2006 documents (`DocumentBuilder.java:646-664`):
+        // built here in document order and kept out of the root
+        // descriptor below.
+        let mut routed: std::collections::HashSet<*const Node> = std::collections::HashSet::new();
         for fc in super::super::flatten(children) {
-            if let Node::Declarations { children } = fc.node {
-                for decl in super::super::flatten(children) {
-                    self.build_declaration(decl.node, &decl.chain)?;
+            match fc.node {
+                Node::Declarations { children } => {
+                    for decl in super::super::flatten(children) {
+                        self.build_declaration(decl.node, &decl.chain)?;
+                    }
                 }
+                node if self.is_2006
+                    && fc.chain.is_empty()
+                    && super::halo_root_is_declaration(
+                        node,
+                        self.opts.package_classes.as_ref(),
+                        &|q| self.component_info_for(q),
+                    ) =>
+                {
+                    routed.insert(fc.node as *const Node);
+                    self.build_declaration(fc.node, &fc.chain)?;
+                }
+                _ => {}
             }
         }
         let class = self.root_class.clone();
         let attrs = attributes.to_vec();
-        let owned: Vec<Node> = children.to_vec();
+        let owned: Vec<Node> = children
+            .iter()
+            .filter(|child| !routed.contains(&(*child as *const Node)))
+            .cloned()
+            .collect();
         self.descriptor_lines = self.descriptor_declaration(&class, &attrs, &owned, root_line)?;
         Ok(())
     }

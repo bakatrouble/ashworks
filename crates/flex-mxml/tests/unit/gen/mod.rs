@@ -16,6 +16,7 @@ pub mod font_embed;
 pub mod grammar_residue;
 mod halo_container_descriptor;
 pub mod halo_descriptor_scoped;
+pub mod halo_root_declarations;
 pub mod halo_states;
 pub mod header;
 pub mod inherited_id;
