@@ -31,6 +31,7 @@ pub mod xfl_registration;
 pub(crate) mod xfl_scripts;
 pub(crate) mod xfl_sound;
 pub mod xfl_sprite;
+pub(crate) mod xfl_static_text;
 pub(crate) mod xfl_stream;
 pub mod xfl_text;
 pub mod zlib;
