@@ -6,6 +6,7 @@ use asc_frontend::semantics::{Resolution, Resolver};
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
     resolver.add_source("test.as", &program);
     resolver.finish()
 }
@@ -364,6 +365,7 @@ fn bare_member_read_uses_class_chain() {
     )
     .expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
     resolver.add_source("test.as", &program);
     // The base name resolves through the definition catalog (as staged
     // siblings and SWC seeds do in the driver); the member resolves

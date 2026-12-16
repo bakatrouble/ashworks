@@ -35,8 +35,10 @@ pub(crate) fn load_asc_text(source: &Source) -> Result<String, String> {
 /// `Unable to open included file` error per missing target (at the quote,
 /// with the absolute path), plus the reference's follow-on `expecting
 /// rightbrace before {token}` cascade when another token follows the
-/// directive (probed: trailing includes report only the open error).
-/// Positions are 1-based original-text coordinates.
+/// directive *inside a braced body* (package/class/function statement
+/// list): the null include node leaves the enclosing list expecting its
+/// `}` (probed: program-level and trailing includes report only the
+/// open error). Positions are 1-based original-text coordinates.
 pub(crate) fn include_diagnostics(source: &Source, text: &str) -> Vec<(u32, u32, String)> {
     let base_dir = source
         .file_path
@@ -67,7 +69,9 @@ pub(crate) fn include_diagnostics(source: &Source, text: &str) -> Vec<(u32, u32,
                 absolute.to_string_lossy()
             ),
         ));
-        if let Some((line, column, token)) = next_token_after(text, directive.end) {
+        if directive.depth > 0
+            && let Some((line, column, token)) = next_token_after(text, directive.end)
+        {
             out.push((
                 line,
                 column,
@@ -90,12 +94,14 @@ fn parent_of_name(name: &str) -> String {
 }
 
 /// One `include "path"` directive: 1-based line/column of the opening
-/// quote, the path, and the byte offset just past the closing quote.
+/// quote, the path, the byte offset just past the closing quote, and
+/// the brace depth at the directive (comment/string-aware).
 struct IncludeDirective {
     line: u32,
     column: u32,
     path: String,
     end: usize,
+    depth: usize,
 }
 
 /// 1-based `(line, column)` of a byte offset in `text`.
@@ -126,6 +132,7 @@ fn line_col(text: &str, offset: usize) -> (u32, u32) {
 fn find_include_directives(text: &str) -> Vec<IncludeDirective> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
+    let mut depth = 0usize;
     let mut i = 0;
     while i < bytes.len() {
         // Step to the next character boundary (byte stepping can land
@@ -193,12 +200,18 @@ fn find_include_directives(text: &str) -> Vec<IncludeDirective> {
                             column,
                             path: path.to_string(),
                             end: k + 1,
+                            depth,
                         });
                         i = k + 1;
                         continue;
                     }
                 }
             }
+        }
+        if bytes[i] == b'{' {
+            depth += 1;
+        } else if bytes[i] == b'}' {
+            depth = depth.saturating_sub(1);
         }
         i += 1;
     }

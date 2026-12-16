@@ -215,6 +215,19 @@ pub struct Compiler {
     )]
     pub compiler_keep_as3_metadata: Vec<String>,
 
+    /// Omit trace statements (Java `-compiler.omit-trace-statements`,
+    /// `CompilerConfiguration.java:1444-1457`; default true).
+    #[flex(compat = "compiler.omit-trace-statements", value_name = "bool")]
+    pub compiler_omit_trace_statements: Option<bool>,
+
+    /// Prefix-less alias (Java `-omit-trace-statements`).
+    #[flex(
+        compat = "omit-trace-statements",
+        canonical = "compiler.omit-trace-statements",
+        value_name = "bool"
+    )]
+    pub omit_trace_statements: Option<bool>,
+
     /// Define (Java `-compiler.define`, `NAMESPACE::name,value`).
     #[flex(compat = "compiler.define", value_name = "name,value")]
     pub compiler_define: Vec<String>,
@@ -280,6 +293,13 @@ impl Compiler {
     pub fn show_deprecation_value(&self) -> Option<bool> {
         self.show_deprecation_warnings
             .or(self.compiler_show_deprecation_warnings)
+    }
+
+    /// Resolved omit-trace-statements toggle (prefix-less wins).
+    #[must_use]
+    pub fn omit_trace_value(&self) -> Option<bool> {
+        self.omit_trace_statements
+            .or(self.compiler_omit_trace_statements)
     }
 
     /// Kept AS3 metadata via `split_multi` (`None` when never given).

@@ -11,6 +11,7 @@ use asc_frontend::semantics::{Resolution, Resolver, Severity};
 
 fn resolve_files(files: &[(&str, &str)]) -> Resolution {
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
     for (path, src) in files {
         let program = parse(src).expect("fixture parses");
         resolver.add_source(path, &program);

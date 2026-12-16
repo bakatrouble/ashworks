@@ -48,10 +48,12 @@ impl super::Emitter<'_> {
             );
             Self::prologue(&mut fr, true);
             self.emit_hoisted_defaults(&mut fr, &hoisted);
+            // Static field initializers evaluate before bare
+            // class-body statements regardless of interleaving
+            // (`CodeGenerator.java:4443-4446` evaluates
+            // `node.statements` — definitions first — at `$cinit`;
+            // reference-verified ordering for every interleaving).
             self.dbg_list_slots(&mut fr, &split.cinit_stmts);
-            for s in &split.cinit_stmts {
-                self.gen_stmt(&mut fr, s)?;
-            }
             for (dbg_static_slot, (attrs, is_const, b, _)) in split.static_vars.iter().enumerate() {
                 self.dbg_set_line(&mut fr, b.span.line);
                 self.dbg_slot(&mut fr, &b.name, dbg_static_slot as u32, b.span.line);
@@ -78,6 +80,9 @@ impl super::Emitter<'_> {
                     self.gen_namespace_value(&mut fr, v.as_ref())?;
                     fr.op1(OP_SETPROPERTY, nm, -2);
                 }
+            }
+            for s in &split.cinit_stmts {
+                self.gen_stmt(&mut fr, s)?;
             }
             fr.op0(OP_RETURNVOID, 0);
             self.finish_frame(cinit, fr, 2 + ctx.chain_len)?;

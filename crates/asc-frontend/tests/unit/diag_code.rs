@@ -107,6 +107,7 @@ fn undefined_property_code_is_stamped_at_emission() {
     let program = parse("package { public class U { public function f():void { trace(nope); } } }")
         .expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
     resolver.add_source("U.as", &program);
     let resolution = resolver.finish();
     let errors: Vec<_> = resolution.errors().collect();

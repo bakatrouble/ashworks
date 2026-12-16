@@ -41,7 +41,7 @@ impl AscAdapter {
         // the same multi-error recovery: a direct `generate` call on a
         // broken unit reports every syntax diagnostic, exactly like
         // preprocess/parse1/analyze (`parse_asc_with`).
-        let (rc, text) =
+        let (rc, text, _) =
             parse_asc_with_expanded(source, Stage::Generate, &self.defines, self.memo())?;
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements
@@ -62,6 +62,7 @@ impl AscAdapter {
         crate::abc_emit::EmitOptions {
             strict: self.strict,
             debug: self.debug,
+            omit_trace_statements: self.omit_trace_statements,
             // `MetaDataEvaluator(debug, !optimize)`
             // (`As3Compiler.java:678-679`).
             go_to_file: !self.optimize,

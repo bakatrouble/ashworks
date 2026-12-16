@@ -15,16 +15,26 @@ pub(crate) struct FileChecks<'a> {
     pub(crate) path: &'a str,
     pub(crate) text: &'a str,
     pub(crate) arrays: Vec<Span>,
+    /// `compiler.strict` (`useStaticSemantics()`): arity/coercion
+    /// errors fire only under it (see `check_sources`).
+    pub(crate) strict: bool,
 }
 
 impl<'a> FileChecks<'a> {
-    pub(crate) fn new(tables: &'a Tables, file: usize, path: &'a str, text: &'a str) -> Self {
+    pub(crate) fn new(
+        tables: &'a Tables,
+        file: usize,
+        path: &'a str,
+        text: &'a str,
+        strict: bool,
+    ) -> Self {
         Self {
             tables,
             file,
             path,
             text,
             arrays: Vec::new(),
+            strict,
         }
     }
 

@@ -148,7 +148,7 @@ fn check_records(doc: &Document, docs: &DocumentStore) -> Vec<Anchored> {
         .filter(|other| other.kind() == DocumentKind::ActionScript)
         .map(|other| (other.path.as_str(), other.text.as_str()))
         .collect();
-    let (errors, warnings) = asc_frontend::semantics::validate::check_sources_both(&siblings);
+    let (errors, warnings) = asc_frontend::semantics::validate::check_sources_both(&siblings, true);
     errors
         .iter()
         .chain(warnings.iter())

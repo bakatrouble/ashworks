@@ -23,6 +23,15 @@ pub struct Toggles {
     #[flex(compat = "debug", gnu = "compiler.debug", value_name = "bool")]
     pub debug: Option<bool>,
 
+    /// Omit trace statements (Java `-compiler.omit-trace-statements`,
+    /// alias `-omit-trace-statements`; default true).
+    #[flex(
+        compat = "omit-trace-statements",
+        gnu = "compiler.omit-trace-statements",
+        value_name = "bool"
+    )]
+    pub omit_trace_statements: Option<bool>,
+
     /// Parallel worker count (port-only `-jobs[=<n>]`, `-j[=<n>]`;
     /// see `docs/workflow/parallelize.md`). Absent = 1 (serial
     /// baseline); bare flag = available parallelism (the `auto`

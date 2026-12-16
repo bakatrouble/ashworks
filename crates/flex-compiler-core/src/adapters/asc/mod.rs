@@ -10,7 +10,10 @@ pub(crate) mod strip_trace;
 mod symbols;
 
 pub(crate) use class_file::check_class_filename;
-pub(crate) use include::{IncludeSegment, expand_includes_mapped};
+pub use include::included_file_paths;
+pub(crate) use include::{
+    IncludeSegment, cycle_diagnostics, expand_includes_mapped, include_origin,
+};
 pub(crate) use symbols::augmented_symbols;
 use symbols::harvest_multi_names;
 pub use symbols::seed_factory_stubs;

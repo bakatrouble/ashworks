@@ -7,7 +7,7 @@ use flex_compiler_core::{
     SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
-fn pool_strings(bytes: &[u8]) -> Vec<String> {
+pub(super) fn pool_strings(bytes: &[u8]) -> Vec<String> {
     let file = abc::AbcFile::decode(bytes).expect("decode");
     file.pool
         .strings
