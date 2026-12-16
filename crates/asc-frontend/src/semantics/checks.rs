@@ -257,7 +257,9 @@ impl Resolver {
     pub(crate) fn unresolved(&mut self, use_: &Use, name: &str) {
         let (message, severity) = match use_.kind {
             // Qualified value paths never diagnose (dependencies only).
-            UseKind::QualifiedLoad => return,
+            // Member assignment targets are decided by
+            // `check_assign_member_use` before this path.
+            UseKind::QualifiedLoad | UseKind::AssignMember => return,
             // Assignment targets are decided by
             // `check_assign_target_use` before this path; phrasing
             // kept identical if ever routed here.

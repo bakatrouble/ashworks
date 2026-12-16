@@ -254,12 +254,14 @@ impl Codegen<'_> {
             attributes,
             info,
             &mut methods,
+            line,
         );
         self.split_attributes(
             class,
             member,
             attributes,
             element_ns,
+            line,
             &mut lines,
             &mut props,
             &mut events,

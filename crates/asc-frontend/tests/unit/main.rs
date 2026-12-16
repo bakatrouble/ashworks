@@ -30,6 +30,7 @@ mod probe_semantics;
 mod recovery_cascades;
 mod semantics_analysis;
 mod semantics_argnull;
+mod semantics_assign_readonly;
 mod semantics_calls;
 mod semantics_checks;
 mod semantics_coerce;
