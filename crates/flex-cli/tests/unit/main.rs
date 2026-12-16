@@ -95,10 +95,12 @@ pub(crate) fn exit_n(code: ExitCode) -> u32 {
 }
 
 /// Stdout with every `(<n> bytes)` progress-line count masked to
-/// `(N bytes)`. Identical invocations can differ by a byte in the
+/// `(N bytes)` and every `<n>ms` benchmark duration masked to
+/// `Nms`. Identical invocations can differ by a byte in the
 /// emitted SWF length (the encoder's pre-existing nondeterminism —
-/// see `docs/workflow/toml-project.md`), which shows up only in
-/// that count; masked tag dumps remain the SWF oracle.
+/// see `docs/workflow/toml-project.md`) and by wall-clock
+/// durations (real `-benchmark` timings since FLEX-74 §10);
+/// masked tag dumps remain the SWF oracle.
 pub(crate) fn stdout_modulo_byte_counts(stdout: &str) -> String {
     const SUFFIX: [char; 7] = [' ', 'b', 'y', 't', 'e', 's', ')'];
     let chars: Vec<char> = stdout.chars().collect();
@@ -111,6 +113,15 @@ pub(crate) fn stdout_modulo_byte_counts(stdout: &str) -> String {
                 start -= 1;
             }
             if start > 0 && out[start - 1] == '(' && start < out.len() {
+                out.truncate(start);
+                out.push('N');
+            }
+        } else if chars[i..].starts_with(&['m', 's']) {
+            let mut start = out.len();
+            while start > 0 && out[start - 1].is_ascii_digit() {
+                start -= 1;
+            }
+            if start < out.len() {
                 out.truncate(start);
                 out.push('N');
             }

@@ -156,7 +156,9 @@ fn build_with_swc_remainder_matches_mxmlc_and_writes_list() {
     let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
     assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
     assert!(
-        flex_out.contains("Total time: 0ms"),
+        flex_out
+            .lines()
+            .any(|l| l.starts_with("Total time: ") && l.ends_with("ms")),
         "benchmark lines present: {flex_out}"
     );
     let flex_swf = std::fs::read(&out).expect("flex wrote the SWF");
@@ -214,7 +216,11 @@ fn check_with_swc_remainder_matches_mxmlc_and_writes_nothing() {
     assert_eq!(exit_n(mx_code), 0, "mxmlc stderr: {mx_err}");
 
     assert_eq!(exit_n(flex_code), exit_n(mx_code), "exit parity");
-    assert_eq!(flex_out, mx_out, "stdout parity");
+    assert_eq!(
+        stdout_modulo_byte_counts(&flex_out),
+        stdout_modulo_byte_counts(&mx_out),
+        "stdout parity"
+    );
     assert_eq!(flex_err, mx_err, "stderr parity");
     assert!(!dir.join("Solo.swf").exists(), "check wrote a SWF");
     assert!(!list.exists(), "mxmlc check wrote a bundle list");
@@ -283,7 +289,11 @@ fn project_toml_remainder_keys_and_cli_precedence() {
     let args = to_owned(&["build", "--project", &project_arg, &src_arg]);
     let (code, out, err) = run_flex(&args);
     assert_eq!(exit_n(code), 0, "project build stderr: {err}");
-    assert!(out.contains("Total time: 0ms"), "stdout: {out}");
+    assert!(
+        out.lines()
+            .any(|l| l.starts_with("Total time: ") && l.ends_with("ms")),
+        "stdout: {out}"
+    );
     assert!(toml_list.is_file(), "TOML bundle list written");
     std::fs::remove_file(&toml_list).expect("remove toml list");
     std::fs::remove_file(dir.join("Solo.swf")).expect("remove swf");
