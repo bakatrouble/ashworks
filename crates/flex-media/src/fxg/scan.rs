@@ -1,14 +1,14 @@
 //! FXG start-tag scanner: the validating walk over one document.
-//!
-//! Split from [`validate`](super::validate) for the layout cap: the
-//! [`Validator`] owns positions, namespace scopes, the vocabulary dispatch
-//! and drift warnings; the public error types stay in `validate`.
+//! Split from [`validate`](super::validate) for the layout cap; the
+//! public error types stay there, this owns the walk.
 
 use quick_xml::Reader;
 use quick_xml::events::Event;
 
 use super::attrs::{GRAPHIC_ATTRS, PLACE_ATTRS};
-use super::validate::{FxgError, FxgValidation, FxgWarning, RawAttr, parse_version, raw_attrs};
+use super::validate::{
+    FxgError, FxgValidation, FxgWarning, PrivateState, RawAttr, parse_version, raw_attrs,
+};
 use super::vocab::{ElementRule, rule_for};
 
 const FXG_NAMESPACE: &str = "http://ns.adobe.com/fxg/2008";
@@ -26,11 +26,14 @@ pub(crate) struct Validator<'a> {
     vocab_major: u32,
     /// Newer than the compiler: unknown elements/attributes warn.
     version_greater: bool,
-    /// `Definition` names registered so far (single pass, like the
-    /// scanner's library accumulation).
+    /// `Definition` names registered so far (single pass).
     definitions: Vec<String>,
     /// Depth of skipped subtrees (`Private`, newer-version unknowns).
     skip_depth: u32,
+    private: PrivateState, // `validatePrivateElement` state (`PrivateState`)
+    /// Pushed flags mirroring Java's node stack (`:311`); skipped never push.
+    pushed_stack: Vec<bool>,
+    stack_size: usize,
     warnings: Vec<FxgWarning>,
 }
 
@@ -52,6 +55,9 @@ impl<'a> Validator<'a> {
             version_greater: false,
             definitions: Vec::new(),
             skip_depth: 0,
+            private: PrivateState::default(),
+            pushed_stack: Vec::new(),
+            stack_size: 0,
             warnings: Vec::new(),
         }
     }
@@ -100,21 +106,31 @@ impl<'a> Validator<'a> {
                     let name = element.name().as_ref().to_string();
                     let attrs = raw_attrs(&element)?;
                     self.open_scope(&attrs);
-                    self.start_tag(&name, &attrs, end, false)?;
+                    let pushed = self.start_tag(&name, &attrs, end, false)?;
+                    self.pushed_stack.push(pushed);
+                    if pushed {
+                        self.stack_size += 1;
+                    }
                 }
                 Ok(Event::Empty(element)) => {
                     let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
                     let name = element.name().as_ref().to_string();
                     let attrs = raw_attrs(&element)?;
                     self.open_scope(&attrs);
+                    // SAX fires start+end for empty tags: validate both arms.
                     self.start_tag(&name, &attrs, end, true)?;
+                    self.end_tag(&name);
                     self.close_scope();
                 }
                 Ok(Event::End(element)) => {
+                    let name = element.name().as_ref().to_string();
+                    self.end_tag(&name);
                     if self.skip_depth > 0 {
                         self.skip_depth -= 1;
                     }
-                    let _ = element;
+                    if self.pushed_stack.pop().unwrap_or(false) && self.stack_size > 0 {
+                        self.stack_size -= 1;
+                    }
                     self.close_scope();
                 }
                 Ok(
@@ -167,6 +183,20 @@ impl<'a> Validator<'a> {
         }
     }
 
+    /// XML depth of the innermost open element (1 = root).
+    fn xml_depth(&self) -> u32 {
+        u32::try_from(self.scopes.len().saturating_sub(1)).unwrap_or(u32::MAX)
+    }
+
+    /// End-element `Private` arm (`FXGSAXScanner.java:353,576-581`).
+    fn end_tag(&mut self, qualified: &str) {
+        let (uri, local) = self.resolve(qualified);
+        if uri == FXG_NAMESPACE {
+            let depth = self.xml_depth();
+            self.private.end(&local, depth);
+        }
+    }
+
     /// Whether this attribute participates in validation (no namespace,
     /// FXG namespace, or Apache Flex namespace; design namespaces and
     /// `xmlns` declarations never do).
@@ -182,21 +212,42 @@ impl<'a> Validator<'a> {
         }
     }
 
+    /// True iff the element pushed a Java node (`FXGSAXScanner.java:311`).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one Java-ordered start-tag walk: Private validation, vocabulary, drift, attrs"
+    )]
     fn start_tag(
         &mut self,
         qualified: &str,
         attrs: &[RawAttr],
         end: usize,
         empty: bool,
-    ) -> Result<(), FxgError> {
+    ) -> Result<bool, FxgError> {
         let (line, col) = self.position(end);
+        let (uri, local) = self.resolve(qualified);
+        // `validatePrivateElement` via `isSkippedElement` runs before
+        // the skipped/unknown/root returns (`FXGSAXScanner.java:157`).
+        if uri == FXG_NAMESPACE {
+            self.private.start(&local, self.stack_size, line, col)?;
+        }
+        // An accepted `Private` is skipped wholesale, without
+        // disturbing a surrounding unknown subtree's counting.
+        if local == "Private" && uri == FXG_NAMESPACE {
+            if !empty {
+                self.private.open(self.xml_depth());
+                if self.skip_depth == 0 {
+                    self.skip_depth = 1;
+                }
+            }
+            return Ok(false);
+        }
         if self.skip_depth > 0 {
             if !empty {
                 self.skip_depth += 1;
             }
-            return Ok(());
+            return Ok(false);
         }
-        let (uri, local) = self.resolve(qualified);
         if !self.root_seen {
             self.root_seen = true;
             if local != "Graphic" || uri != FXG_NAMESPACE {
@@ -206,14 +257,8 @@ impl<'a> Validator<'a> {
                     "<Graphic> must be the root node of an FXG document.".to_string(),
                 ));
             }
-            return self.open_graphic(attrs, line, col);
-        }
-        // `Private` subtrees are skipped, never validated.
-        if local == "Private" && uri == FXG_NAMESPACE {
-            if !empty {
-                self.skip_depth = 1;
-            }
-            return Ok(());
+            self.open_graphic(attrs, line, col)?;
+            return Ok(true);
         }
         // Definition references resolve through the definitions seen so far
         // (only inside the FXG namespace, like `getDefinitionInstance`).
@@ -243,7 +288,7 @@ impl<'a> Validator<'a> {
                     col,
                     message: format!("Unknown element '{local}' in FXG version '{version}'."),
                 });
-                return Ok(());
+                return Ok(false);
             }
             let version = self
                 .file_version
@@ -289,7 +334,7 @@ impl<'a> Validator<'a> {
                 ));
             }
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Validate the `Graphic` root: required version plus drift handling.

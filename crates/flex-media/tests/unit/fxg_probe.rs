@@ -111,9 +111,11 @@ fn version_selects_element_vocabulary() {
 #[test]
 fn private_subtrees_are_skipped() {
     // AbstractFXGVersionHandler skipped elements (Private): contents
-    // are never validated, even with bogus elements/attributes.
+    // are never validated, even with bogus elements/attributes. The
+    // Private must be the last Graphic child (`validatePrivateElement`
+    // — see `fxg_private` tests), so the Rect comes first.
     let body =
-        "<Private><Bogus anything=\"1\"><Deep/></Bogus></Private><Rect width=\"5\" height=\"5\"/>";
+        "<Rect width=\"5\" height=\"5\"/><Private><Bogus anything=\"1\"><Deep/></Bogus></Private>";
     let ok = validate_fxg(doc("2.0", body).as_bytes()).expect("Private skipped");
     assert!(ok.warnings.is_empty(), "warnings: {:?}", ok.warnings);
 }
