@@ -294,3 +294,84 @@ fn cross_unit_getter_only_assignment_errors_via_shared_tables() {
     );
     assert_eq!(joined.errors().count(), 1);
 }
+
+#[test]
+fn untyped_locals_stay_silent_declared_locals_error() {
+    // Reference-probed: the slot lookup keys on the declared
+    // static type, so flow-inferable untyped locals (`var u = h`,
+    // `var n = new Holder()`, assign-after) stay silent while the
+    // explicitly typed local reports.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class Inner {
+                    public function get ro():String { return 'r'; }
+                }
+                public class Holder {
+                    public var inner:Inner;
+                }
+                public class T {
+                    public function run(h:Holder):void {
+                        var u = h;
+                        u.inner.ro = 'x';
+                        var n = new Holder();
+                        n.inner.ro = 'x';
+                        var a;
+                        a = h;
+                        a.inner.ro = 'x';
+                        var t:Holder = h;
+                        t.inner.ro = 'x';
+                    }
+                }
+            }
+        ",
+    );
+    assert_eq!(
+        errors(&resolution),
+        vec![(19, READ_ONLY.to_string())],
+        "{:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
+fn cast_and_callcast_receivers_error_object_cast_stays_silent() {
+    // `(x as T).ro`, `T(x).ro`, and `(x as Holder).inner.ro` type
+    // the receiver as the cast target (reference read-only);
+    // an `Object` cast and a plain function-call result stay
+    // silent.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class Inner {
+                    public function get ro():String { return 'r'; }
+                }
+                public class Holder {
+                    public var inner:Inner;
+                }
+                public class T {
+                    public function makeInner():Inner { return null; }
+                    public function run(h:Holder):void {
+                        (h.inner as Inner).ro = 'x';
+                        Inner(h.inner).ro = 'x';
+                        (h as Holder).inner.ro = 'x';
+                        (h.inner as Object).ro = 'x';
+                        makeInner().ro = 'x';
+                        (h.inner).ro = 'x';
+                    }
+                }
+            }
+        ",
+    );
+    assert_eq!(
+        errors(&resolution),
+        vec![
+            (12, READ_ONLY.to_string()),
+            (13, READ_ONLY.to_string()),
+            (14, READ_ONLY.to_string()),
+            (17, READ_ONLY.to_string())
+        ],
+        "{:?}",
+        resolution.diagnostics
+    );
+}

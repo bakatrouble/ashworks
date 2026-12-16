@@ -170,7 +170,7 @@ fn duplicate_variable_warnings() {
                 "src/p/Conflicts.as",
                 &cls(
                     "Conflicts",
-                    "        public function a():void { var x:int; var x:String; }\n        public function b():void { const y:int = 1; var y:int; }\n        public function c():void { var z:int; const z:int = 1; }",
+                    "        public function c():void { var z:int; const z:int = 1; }",
                 ),
             ),
         ],
@@ -200,14 +200,36 @@ fn duplicate_variable_warnings() {
     let (code, _stdout, stderr) = run_one(&dir, "src/p/NestedLit.as", "o7");
     assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
     assert_eq!(occurrences(&stderr, DUP_MSG), 1);
-    // Conflicting redeclarations (concrete type mismatch or
-    // const-first) stay silent here: the reference reports a
-    // definition-conflict error for those units instead
-    // (not yet emitted by our error machinery). A var-then-
-    // const repeat of the same type does warn.
+    // A var-then-const repeat of the same type warns (lint).
     let (code, _stdout, stderr) = run_one(&dir, "src/p/Conflicts.as", "o8");
     assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
     assert_eq!(occurrences(&stderr, DUP_MSG), 1, "stderr: {stderr}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn duplicate_variable_conflicts_error() {
+    // Conflicting redeclarations (concrete type mismatch or
+    // const-first) are definition-conflict errors (see the
+    // conflict test slice): no duplicate warning, exit = 2.
+    let dir = tree(
+        "lint2-duperr",
+        &[(
+            "src/p/ErrConflicts.as",
+            &cls(
+                "ErrConflicts",
+                "        public function a():void { var x:int; var x:String; }\n        public function b():void { const y:int = 1; var y:int; }",
+            ),
+        )],
+    );
+    let (code, _stdout, stderr) = run_one(&dir, "src/p/ErrConflicts.as", "o1");
+    assert_eq!(code, ExitCode::from(2), "stderr: {stderr}");
+    assert_eq!(
+        occurrences(&stderr, "A conflict exists with definition"),
+        2,
+        "stderr: {stderr}"
+    );
+    assert!(!stderr.contains(DUP_MSG), "stderr: {stderr}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -255,11 +277,12 @@ fn duplicate_argument_warnings() {
         occurrences(&stderr, "parameter 'a' has no type declaration."),
         2
     );
-    // Rest-name collisions are the reference's
-    // ambiguous-reference error (not emitted here yet), so no
-    // duplicate-argument warning is added.
+    // Rest-name collisions are ambiguous-reference errors at
+    // both parameters (no uses) — exit 2, no duplicate-arg
+    // warning (see the conflict test slice).
     let (code, _stdout, stderr) = run_one(&dir, "src/p/Rest.as", "o4");
-    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    assert_eq!(code, ExitCode::from(2), "stderr: {stderr}");
+    assert_eq!(occurrences(&stderr, "Ambiguous reference to a."), 2);
     assert!(!stderr.contains(dup_text), "stderr: {stderr}");
     let (code, _stdout, stderr) = run_one(&dir, "src/p/Iface.as", "o5");
     assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");

@@ -18,11 +18,13 @@ impl<S: std::hash::BuildHasher> Universe<'_, S> {
     ) -> Vec<(usize, String)> {
         match &check.root {
             MemberRoot::This(owner) => {
-                let display = if check.display_class {
-                    "Class".to_string()
-                } else {
-                    key_display(owner)
-                };
+                if check.display_class {
+                    // Field initializers: `this` has static type
+                    // Class (probed) — only statics are reachable;
+                    // instance members report through Class.
+                    return self.walk_chain(owner.clone(), "Class".to_string(), true, check);
+                }
+                let display = key_display(owner);
                 self.walk_chain(owner.clone(), display, false, check)
             }
             MemberRoot::Typed(candidates) => {

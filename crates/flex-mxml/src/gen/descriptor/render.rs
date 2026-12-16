@@ -33,6 +33,10 @@ impl Codegen<'_> {
         for attr in attributes {
             if attr.name == "id"
                 || attr.name == "implements"
+                // State-specific attributes render as state
+                // overrides, never as descriptor properties
+                // (`Model.setProperty`, Model.java:328).
+                || self.is_state_specific_attr(&attr.name)
                 || is_binding_value(&attr.value)
                 || EVENT_ATTRS.contains(&attr.name.as_str())
                 || is_style_attr(&attr.name, info)

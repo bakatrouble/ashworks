@@ -132,6 +132,7 @@ fn param_refs(
             local_types: &local_types,
             class,
             suppress_values: false,
+            rest_collided: None,
         };
         crate::news::collect_news(
             src,

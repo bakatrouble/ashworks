@@ -966,6 +966,7 @@ dependencies = [
  "flex-swc",
  "flex-swf",
  "quick-xml",
+ "rayon",
  "swf",
  "thiserror",
  "zip",

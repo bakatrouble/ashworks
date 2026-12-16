@@ -76,13 +76,62 @@ pub enum PreparedAsset {
     Binary,
 }
 
-/// Transcode every embed up front (MIME work first so `AssetError`s
-/// surface before any tag is written).
-///
-/// `pub` for the CLI movie path (see [`PreparedAsset`]).
+/// Clone one prepared payload for a duplicate occurrence.
+/// `SwfSymbol` never reaches here (unique representatives
+/// move instead; see `KindKey::SwfSymbol`).
+pub(super) fn clone_prepared(payload: &PreparedAsset) -> PreparedAsset {
+    match payload {
+        PreparedAsset::Font {
+            set,
+            version,
+            copyright,
+            name_index,
+        } => PreparedAsset::Font {
+            set: set.clone(),
+            version: *version,
+            copyright: copyright.clone(),
+            name_index: *name_index,
+        },
+        PreparedAsset::Font4 {
+            set_is_bold,
+            set_is_italic,
+            cff,
+        } => PreparedAsset::Font4 {
+            set_is_bold: *set_is_bold,
+            set_is_italic: *set_is_italic,
+            cff: cff.clone(),
+        },
+        PreparedAsset::Jpeg { asset } => PreparedAsset::Jpeg {
+            asset: asset.clone(),
+        },
+        PreparedAsset::Lossless { asset, zlib } => PreparedAsset::Lossless {
+            asset: asset.clone(),
+            zlib: zlib.clone(),
+        },
+        PreparedAsset::Jpeg3 { asset } => PreparedAsset::Jpeg3 {
+            asset: asset.clone(),
+        },
+        PreparedAsset::Mp3 { info, data } => PreparedAsset::Mp3 {
+            info: info.clone(),
+            data: data.clone(),
+        },
+        PreparedAsset::Svg { build } => PreparedAsset::Svg {
+            build: build.clone(),
+        },
+        PreparedAsset::Fxg { build } => PreparedAsset::Fxg {
+            build: build.clone(),
+        },
+        PreparedAsset::SwfSymbol { .. } => {
+            unreachable!("SwfSymbol representatives are unique and move at replay")
+        }
+        PreparedAsset::WholeSwf => PreparedAsset::WholeSwf,
+        PreparedAsset::Binary => PreparedAsset::Binary,
+    }
+}
+
 /// Transcode one font embed: full-face default, ASCII test subset,
 /// optional CFF passthrough.
-fn prepare_font_asset(
+pub(super) fn prepare_font_asset(
     a: &EmbedAsset,
     font_names: &mut Vec<String>,
     asset_err: &dyn Fn(&EmbedAsset, String) -> LinkError,
@@ -146,7 +195,7 @@ fn prepare_font_asset(
 
 /// Transcode one PNG embed: compressed (`Jpeg3`) or lossless, with the
 /// scale-9/smoothing shell decided at emission.
-fn prepare_png_asset(
+pub(super) fn prepare_png_asset(
     a: &EmbedAsset,
     asset_err: &dyn Fn(&EmbedAsset, String) -> LinkError,
 ) -> Result<PreparedAsset, LinkError> {
@@ -173,6 +222,31 @@ fn prepare_png_asset(
     }
 }
 
+/// [`prepare_assets`] with a worker cap (slice 23): at
+/// `jobs > 1` identical assets (same kind inputs + bytes)
+/// transcode once (content+args dedup) and representatives
+/// transcode concurrently on a cached pool, collected in
+/// asset order; replay clones payloads and re-derives font
+/// name indices per occurrence, so output bytes, font
+/// names and the first error in asset order match the
+/// serial loop exactly. `jobs <= 1`, singletons and
+/// pool-build failures take the exact serial loop.
+pub(super) type PreparedAssets = Result<(Vec<PreparedAsset>, Vec<String>), LinkError>;
+
+pub fn prepare_assets_with_jobs(assets: &[EmbedAsset], jobs: usize) -> PreparedAssets {
+    if jobs > 1
+        && assets.len() > 1
+        && let Some(result) = super::prepare_par::prepare_assets_parallel(assets, jobs)
+    {
+        return result;
+    }
+    prepare_assets(assets)
+}
+
+/// Transcode every embed up front (MIME work first so `AssetError`s
+/// surface before any tag is written).
+///
+/// `pub` for the CLI movie path (see [`PreparedAsset`]).
 pub fn prepare_assets(
     assets: &[EmbedAsset],
 ) -> Result<(Vec<PreparedAsset>, Vec<String>), LinkError> {
