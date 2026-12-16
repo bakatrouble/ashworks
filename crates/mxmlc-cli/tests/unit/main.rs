@@ -32,6 +32,7 @@ mod incremental_cache;
 mod incremental_cache2;
 mod jobs_equivalence;
 mod keep_generated;
+mod licenses_inert;
 mod link_external_config;
 mod link_report_names;
 mod link_swc;
