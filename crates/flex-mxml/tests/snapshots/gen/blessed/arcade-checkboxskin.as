@@ -68,13 +68,13 @@ public class CheckBoxSkin
 /**
  * @private
  **/
-    public var _CheckBoxSkin_Image1 : mx.controls.Image;
+    public var _CheckBoxSkin_Image1: mx.controls.Image;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -119,7 +119,7 @@ public class CheckBoxSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -127,7 +127,7 @@ public class CheckBoxSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -149,7 +149,7 @@ public class CheckBoxSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -160,7 +160,7 @@ public class CheckBoxSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _CheckBoxSkin_Group1_c() : spark.components.Group
+private function _CheckBoxSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.verticalCenter = 0;
@@ -171,7 +171,7 @@ private function _CheckBoxSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _CheckBoxSkin_Image1_i() : mx.controls.Image
+private function _CheckBoxSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -183,7 +183,7 @@ private function _CheckBoxSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
 
-private function _CheckBoxSkin_Label1_i() : spark.components.Label
+private function _CheckBoxSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.lineBreak = "explicit";
@@ -201,21 +201,21 @@ private function _CheckBoxSkin_Label1_i() : spark.components.Label
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_upIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_upIcon_782833182:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_upIcon_782833182: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_overIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_overIcon_1162121131:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_overIcon_1162121131: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_downIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_downIcon_284835433:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_downIcon_284835433: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_disabledIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_disabledIcon_512462013:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_disabledIcon_512462013: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedDisabledIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDisabledIcon_2131161714:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDisabledIcon_2131161714: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedDownIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDownIcon_1408012508:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDownIcon_1408012508: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedOverIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedOverIcon_392380554:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedOverIcon_392380554: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedUpIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedUpIcon_1412278419:Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedUpIcon_1412278419: Class;
 
 
 
@@ -230,13 +230,13 @@ private function _CheckBoxSkin_Label1_i() : spark.components.Label
         else
             mx_internal::_CheckBoxSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

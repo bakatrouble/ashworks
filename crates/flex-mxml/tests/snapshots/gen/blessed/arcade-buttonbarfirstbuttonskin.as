@@ -68,13 +68,13 @@ public class ButtonBarFirstButtonSkin
 /**
  * @private
  **/
-    public var _ButtonBarFirstButtonSkin_Image1 : mx.controls.Image;
+    public var _ButtonBarFirstButtonSkin_Image1: mx.controls.Image;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -121,7 +121,7 @@ public class ButtonBarFirstButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -129,7 +129,7 @@ public class ButtonBarFirstButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -151,7 +151,7 @@ public class ButtonBarFirstButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -162,7 +162,7 @@ public class ButtonBarFirstButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ButtonBarFirstButtonSkin_Group1_c() : spark.components.Group
+private function _ButtonBarFirstButtonSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -174,7 +174,7 @@ private function _ButtonBarFirstButtonSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _ButtonBarFirstButtonSkin_Image1_i() : mx.controls.Image
+private function _ButtonBarFirstButtonSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -189,7 +189,7 @@ private function _ButtonBarFirstButtonSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
 
-private function _ButtonBarFirstButtonSkin_Label1_i() : spark.components.Label
+private function _ButtonBarFirstButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.lineBreak = "explicit";
@@ -208,17 +208,17 @@ private function _ButtonBarFirstButtonSkin_Label1_i() : spark.components.Label
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="ButtonBar_firstUpSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstUpSkin_1197482516:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstUpSkin_1197482516: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ButtonBar_firstOverSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstOverSkin_56464075:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstOverSkin_56464075: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ButtonBar_firstDownSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstDownSkin_1369760797:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstDownSkin_1369760797: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ButtonBar_firstDisabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstDisabledSkin_744295373:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstDisabledSkin_744295373: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ButtonBar_firstSelectedUpSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstSelectedUpSkin_479353481:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstSelectedUpSkin_479353481: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ButtonBar_firstSelectedDisabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstSelectedDisabledSkin_917088232:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ButtonBar_firstSelectedDisabledSkin_917088232: Class;
 
 
 
@@ -233,13 +233,13 @@ private function _ButtonBarFirstButtonSkin_Label1_i() : spark.components.Label
         else
             mx_internal::_ButtonBarFirstButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

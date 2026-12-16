@@ -66,7 +66,7 @@ public class DropDownListButtonSkin
 /**
  * @private
  **/
-    public var _DropDownListButtonSkin_Image1 : mx.controls.Image;
+    public var _DropDownListButtonSkin_Image1: mx.controls.Image;
 
 
 
@@ -113,7 +113,7 @@ public class DropDownListButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -121,7 +121,7 @@ public class DropDownListButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -143,7 +143,7 @@ public class DropDownListButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -154,7 +154,7 @@ public class DropDownListButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DropDownListButtonSkin_Image1_i() : mx.controls.Image
+private function _DropDownListButtonSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -169,13 +169,13 @@ private function _DropDownListButtonSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_upSkin_1972129267:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_upSkin_1972129267: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_overSkin_1816148714:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_overSkin_1816148714: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_downSkin_1162245060:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_downSkin_1162245060: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_disabledSkin_1194937646:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_disabledSkin_1194937646: Class;
 
 
 
@@ -190,13 +190,13 @@ private function _DropDownListButtonSkin_Image1_i() : mx.controls.Image
         else
             mx_internal::_DropDownListButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

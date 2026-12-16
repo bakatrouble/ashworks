@@ -66,14 +66,14 @@ public class VScrollBarThumbSkin
 /**
  * @private
  **/
-    public var _VScrollBarThumbSkin_Image1 : mx.controls.Image;
+    public var _VScrollBarThumbSkin_Image1: mx.controls.Image;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _VScrollBarThumbSkin_Image2 : mx.controls.Image;
+    public var _VScrollBarThumbSkin_Image2: mx.controls.Image;
 
 
 
@@ -118,7 +118,7 @@ public class VScrollBarThumbSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -126,7 +126,7 @@ public class VScrollBarThumbSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -148,7 +148,7 @@ public class VScrollBarThumbSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -159,7 +159,7 @@ public class VScrollBarThumbSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VScrollBarThumbSkin_Image1_i() : mx.controls.Image
+private function _VScrollBarThumbSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 1;
@@ -176,7 +176,7 @@ private function _VScrollBarThumbSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
 
-private function _VScrollBarThumbSkin_Image2_i() : mx.controls.Image
+private function _VScrollBarThumbSkin_Image2_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.horizontalCenter = 0;
@@ -189,13 +189,13 @@ private function _VScrollBarThumbSkin_Image2_i() : mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollThumb_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollThumb_upSkin_1732924656:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollThumb_upSkin_1732924656: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollThumb_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollThumb_overSkin_1578602919:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollThumb_overSkin_1578602919: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollThumb_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollThumb_downSkin_1801526791:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollThumb_downSkin_1801526791: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollBar_thumbIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollBar_thumbIcon_558014344:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollBar_thumbIcon_558014344: Class;
 
 
 
@@ -210,13 +210,13 @@ private function _VScrollBarThumbSkin_Image2_i() : mx.controls.Image
         else
             mx_internal::_VScrollBarThumbSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

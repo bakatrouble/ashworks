@@ -66,7 +66,7 @@ public class HScrollBarTrackSkin
 /**
  * @private
  **/
-    public var _HScrollBarTrackSkin_Image1 : mx.controls.Image;
+    public var _HScrollBarTrackSkin_Image1: mx.controls.Image;
 
 
 
@@ -111,7 +111,7 @@ public class HScrollBarTrackSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -119,7 +119,7 @@ public class HScrollBarTrackSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -141,7 +141,7 @@ public class HScrollBarTrackSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -152,7 +152,7 @@ public class HScrollBarTrackSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _HScrollBarTrackSkin_Image1_i() : mx.controls.Image
+private function _HScrollBarTrackSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = -2;
@@ -170,9 +170,9 @@ private function _HScrollBarTrackSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollTrack_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollTrack_disabledSkin_112820868:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollTrack_disabledSkin_112820868: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollTrack_Skin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollTrack_Skin_122829056:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollTrack_Skin_122829056: Class;
 
 
 
@@ -187,13 +187,13 @@ private function _HScrollBarTrackSkin_Image1_i() : mx.controls.Image
         else
             mx_internal::_HScrollBarTrackSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

@@ -66,7 +66,7 @@ public class SpinnerDecrButtonSkin
 /**
  * @private
  **/
-    public var _SpinnerDecrButtonSkin_Image1 : mx.controls.Image;
+    public var _SpinnerDecrButtonSkin_Image1: mx.controls.Image;
 
 
 
@@ -111,7 +111,7 @@ public class SpinnerDecrButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -119,7 +119,7 @@ public class SpinnerDecrButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -141,7 +141,7 @@ public class SpinnerDecrButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -152,7 +152,7 @@ public class SpinnerDecrButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _SpinnerDecrButtonSkin_Image1_i() : mx.controls.Image
+private function _SpinnerDecrButtonSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -167,13 +167,13 @@ private function _SpinnerDecrButtonSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="NumericStepperDownArrow_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_disabledSkin_72737721:Class;
+    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_disabledSkin_72737721: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="NumericStepperDownArrow_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_downSkin_1211972771:Class;
+    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_downSkin_1211972771: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="NumericStepperDownArrow_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_overSkin_72161455:Class;
+    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_overSkin_72161455: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="NumericStepperDownArrow_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_upSkin_1009516826:Class;
+    private var _embed_mxml__assets_flex_skins_swf_NumericStepperDownArrow_upSkin_1009516826: Class;
 
 
 
@@ -188,13 +188,13 @@ private function _SpinnerDecrButtonSkin_Image1_i() : mx.controls.Image
         else
             mx_internal::_SpinnerDecrButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

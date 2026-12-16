@@ -68,7 +68,7 @@ public class HSliderTrackSkin
 /**
  * @private
  **/
-    public var _HSliderTrackSkin_Image1 : mx.controls.Image;
+    public var _HSliderTrackSkin_Image1: mx.controls.Image;
 
 
 
@@ -113,7 +113,7 @@ public class HSliderTrackSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -121,7 +121,7 @@ public class HSliderTrackSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -143,7 +143,7 @@ public class HSliderTrackSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -154,7 +154,7 @@ public class HSliderTrackSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _HSliderTrackSkin_Image1_i() : mx.controls.Image
+private function _HSliderTrackSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.top = 0;
@@ -169,7 +169,7 @@ private function _HSliderTrackSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
 
-private function _HSliderTrackSkin_Rect1_c() : spark.primitives.Rect
+private function _HSliderTrackSkin_Rect1_c(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -180,14 +180,14 @@ private function _HSliderTrackSkin_Rect1_c() : spark.primitives.Rect
 	return temp;
 }
 
-private function _HSliderTrackSkin_SolidColor1_c() : mx.graphics.SolidColor
+private function _HSliderTrackSkin_SolidColor1_c(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.alpha = 0;
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="SliderTrack_Skin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_921944028:Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_921944028: Class;
 
 
 
@@ -202,13 +202,13 @@ private function _HSliderTrackSkin_SolidColor1_c() : mx.graphics.SolidColor
         else
             mx_internal::_HSliderTrackSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

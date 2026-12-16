@@ -40,11 +40,11 @@ public class CheckBoxSkin extends spark.components.supportClasses.Skin
 
 
 	[Bindable]
-	public var labelDisplay : spark.components.Label;
+	public var labelDisplay: spark.components.Label;
 
-	mx_internal var _bindings : Array;
-	mx_internal var _watchers : Array;
-	mx_internal var _bindingsByDestination : Object;
-	mx_internal var _bindingsBeginWithWord : Object;
+	mx_internal var _bindings: Array;
+	mx_internal var _watchers: Array;
+	mx_internal var _bindingsByDestination: Object;
+	mx_internal var _bindingsBeginWithWord: Object;
 
 }}

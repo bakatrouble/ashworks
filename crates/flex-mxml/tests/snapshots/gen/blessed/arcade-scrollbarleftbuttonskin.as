@@ -66,7 +66,7 @@ public class ScrollBarLeftButtonSkin
 /**
  * @private
  **/
-    public var _ScrollBarLeftButtonSkin_Image1 : mx.controls.Image;
+    public var _ScrollBarLeftButtonSkin_Image1: mx.controls.Image;
 
 
 
@@ -111,7 +111,7 @@ public class ScrollBarLeftButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -119,7 +119,7 @@ public class ScrollBarLeftButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -141,7 +141,7 @@ public class ScrollBarLeftButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -152,7 +152,7 @@ public class ScrollBarLeftButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ScrollBarLeftButtonSkin_Image1_i() : mx.controls.Image
+private function _ScrollBarLeftButtonSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -167,13 +167,13 @@ private function _ScrollBarLeftButtonSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollArrowDown_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_disabledSkin_1574656260:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_disabledSkin_1574656260: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollArrowDown_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_downSkin_551794386:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_downSkin_551794386: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollArrowDown_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_overSkin_1433279460:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_overSkin_1433279460: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ScrollArrowDown_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_upSkin_1954126171:Class;
+    private var _embed_mxml__assets_flex_skins_swf_ScrollArrowDown_upSkin_1954126171: Class;
 
 
 
@@ -188,13 +188,13 @@ private function _ScrollBarLeftButtonSkin_Image1_i() : mx.controls.Image
         else
             mx_internal::_ScrollBarLeftButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

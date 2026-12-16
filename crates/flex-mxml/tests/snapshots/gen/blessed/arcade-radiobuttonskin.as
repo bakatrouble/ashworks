@@ -68,13 +68,13 @@ public class RadioButtonSkin
 /**
  * @private
  **/
-    public var _RadioButtonSkin_Image1 : mx.controls.Image;
+    public var _RadioButtonSkin_Image1: mx.controls.Image;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -119,7 +119,7 @@ public class RadioButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -127,7 +127,7 @@ public class RadioButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -149,7 +149,7 @@ public class RadioButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -167,7 +167,7 @@ public class RadioButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _RadioButtonSkin_Group1_c() : spark.components.Group
+private function _RadioButtonSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -177,7 +177,7 @@ private function _RadioButtonSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _RadioButtonSkin_Image1_i() : mx.controls.Image
+private function _RadioButtonSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.id = "_RadioButtonSkin_Image1";
@@ -187,7 +187,7 @@ private function _RadioButtonSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
 
-private function _RadioButtonSkin_Label1_i() : spark.components.Label
+private function _RadioButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.lineBreak = "toFit";
@@ -206,21 +206,21 @@ private function _RadioButtonSkin_Label1_i() : spark.components.Label
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButton_upIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButton_upIcon_516681576:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButton_upIcon_516681576: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButton_overIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButton_overIcon_1222754209:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButton_overIcon_1222754209: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButton_downIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButton_downIcon_177761935:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButton_downIcon_177761935: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButton_disabledIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButton_disabledIcon_826298759:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButton_disabledIcon_826298759: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButtonSelected_disabledIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_disabledIcon_1785582734:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_disabledIcon_1785582734: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButtonSelected_downIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_downIcon_1233565220:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_downIcon_1233565220: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButtonSelected_overIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_overIcon_2013198730:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_overIcon_2013198730: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="RadioButtonSelected_upIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_upIcon_1070825875:Class;
+    private var _embed_mxml__assets_flex_skins_swf_RadioButtonSelected_upIcon_1070825875: Class;
 
 
 
@@ -235,13 +235,13 @@ private function _RadioButtonSkin_Label1_i() : spark.components.Label
         else
             mx_internal::_RadioButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

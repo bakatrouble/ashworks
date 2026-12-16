@@ -66,7 +66,7 @@ public class VSliderThumbSkin
 /**
  * @private
  **/
-    public var _VSliderThumbSkin_Image1 : mx.controls.Image;
+    public var _VSliderThumbSkin_Image1: mx.controls.Image;
 
 
 
@@ -111,7 +111,7 @@ public class VSliderThumbSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -119,7 +119,7 @@ public class VSliderThumbSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -141,7 +141,7 @@ public class VSliderThumbSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -152,7 +152,7 @@ public class VSliderThumbSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _VSliderThumbSkin_Image1_i() : mx.controls.Image
+private function _VSliderThumbSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -168,13 +168,13 @@ private function _VSliderThumbSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_disabledSkin_1558907669:Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_disabledSkin_1558907669: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_downSkin_1573535957:Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_downSkin_1573535957: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_overSkin_22016195:Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_overSkin_22016195: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_upSkin_469927732:Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_upSkin_469927732: Class;
 
 
 
@@ -189,13 +189,13 @@ private function _VSliderThumbSkin_Image1_i() : mx.controls.Image
         else
             mx_internal::_VSliderThumbSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

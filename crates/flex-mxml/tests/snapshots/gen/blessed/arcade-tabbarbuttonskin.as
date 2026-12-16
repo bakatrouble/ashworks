@@ -68,13 +68,13 @@ public class TabBarButtonSkin
 /**
  * @private
  **/
-    public var _TabBarButtonSkin_Image1 : mx.controls.Image;
+    public var _TabBarButtonSkin_Image1: mx.controls.Image;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -121,7 +121,7 @@ public class TabBarButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -129,7 +129,7 @@ public class TabBarButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -151,7 +151,7 @@ public class TabBarButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -170,7 +170,7 @@ public class TabBarButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _TabBarButtonSkin_Image1_i() : mx.controls.Image
+private function _TabBarButtonSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -185,7 +185,7 @@ private function _TabBarButtonSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
 
-private function _TabBarButtonSkin_Label1_i() : spark.components.Label
+private function _TabBarButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.maxDisplayedLines = 1;
@@ -204,13 +204,13 @@ private function _TabBarButtonSkin_Label1_i() : spark.components.Label
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="Tab_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Tab_upSkin_470077164:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Tab_upSkin_470077164: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Tab_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Tab_overSkin_198926819:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Tab_overSkin_198926819: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Tab_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Tab_downSkin_1512419061:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Tab_downSkin_1512419061: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Tab_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Tab_disabledSkin_1490842379:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Tab_disabledSkin_1490842379: Class;
 
 
 
@@ -225,13 +225,13 @@ private function _TabBarButtonSkin_Label1_i() : spark.components.Label
         else
             mx_internal::_TabBarButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

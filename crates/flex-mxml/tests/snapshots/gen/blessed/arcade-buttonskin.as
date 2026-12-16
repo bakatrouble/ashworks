@@ -67,13 +67,13 @@ public class ButtonSkin
 /**
  * @private
  **/
-    public var _ButtonSkin_Image1 : mx.controls.Image;
+    public var _ButtonSkin_Image1: mx.controls.Image;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -120,7 +120,7 @@ public class ButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -128,7 +128,7 @@ public class ButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -150,7 +150,7 @@ public class ButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -161,7 +161,7 @@ public class ButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ButtonSkin_Image1_i() : mx.controls.Image
+private function _ButtonSkin_Image1_i(): mx.controls.Image
 {
 	var temp : mx.controls.Image = new mx.controls.Image();
 	temp.left = 0;
@@ -176,7 +176,7 @@ private function _ButtonSkin_Image1_i() : mx.controls.Image
 	return temp;
 }
 
-private function _ButtonSkin_Label1_i() : spark.components.Label
+private function _ButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.lineBreak = "toFit";
@@ -196,13 +196,13 @@ private function _ButtonSkin_Label1_i() : spark.components.Label
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="Button_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_upSkin_286286953:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_upSkin_286286953: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Button_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_overSkin_212554976:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_overSkin_212554976: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Button_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_downSkin_1071643698:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_downSkin_1071643698: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Button_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1049340360:Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1049340360: Class;
 
 
 
@@ -217,13 +217,13 @@ private function _ButtonSkin_Label1_i() : spark.components.Label
         else
             mx_internal::_ButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }
