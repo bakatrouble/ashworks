@@ -50,7 +50,11 @@ fn compile_main_keep(
     let main = dir.join("Main.mxml");
     std::fs::write(&main, main_src).expect("write Main.mxml");
     for (name, text) in extra_files {
-        std::fs::write(dir.join(name), text).expect("write extra file");
+        let path = dir.join(name);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).expect("create extra file parent");
+        }
+        std::fs::write(&path, text).expect("write extra file");
     }
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let mut asc = AscAdapter::new();
@@ -144,6 +148,34 @@ fn named_renderer_carries_real_mxml_source_identity() {
     assert!(
         !names.iter().any(|name| name.contains("-generated.as$")),
         "no generated-name private namespace may remain: {names:?}"
+    );
+}
+
+const MAIN_NAMED_RENDERER_PKG: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <mx:List id='list2' itemRenderer='pkg.Rend'/>
+</s:Application>"#;
+
+/// A qualified named renderer (`pkg.Rend`) is a real `.mxml` unit in
+/// package `pkg` in Java: the companion must generate
+/// `package pkg { public class Rend }`, not the invalid dotted
+/// `public class pkg.Rend` declaration.
+#[test]
+fn named_renderer_qname_generates_simple_class_name() {
+    let link = compile_main(
+        "named_renderer_qname",
+        MAIN_NAMED_RENDERER_PKG,
+        &[("pkg/Rend.mxml", REND_LABEL)],
+    );
+    let rend = link
+        .units
+        .iter()
+        .find(|u| u.source_name == "pkg.Rend-generated.as")
+        .expect("synthetic Rend unit");
+    let names = private_ns_names(rend.bytes.as_ref().expect("Rend ABC"));
+    assert!(
+        names.iter().any(|name| name.starts_with("Rend.mxml$")),
+        "file-private namespace derives from the real file: {names:?}"
     );
 }
 
