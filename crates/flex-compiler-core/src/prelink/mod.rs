@@ -4,8 +4,10 @@
 //!
 //! [`DependencyPreLink`] covers the dependency-injection core over [`crate::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
-//! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font embedding,
-//! style/deps loops, license classes, `displayWarnings`, embed-class hashes.
+//! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
+//! embedding, style/deps loops, license classes, `displayWarnings`.
+//! Embed classes need transcoder hash names; the stamp stands in for
+//! `PreLink`'s remaining synthetic units.
 
 use std::collections::{HashMap, HashSet};
 
@@ -32,6 +34,7 @@ pub mod tickets;
 mod wave_graph;
 pub mod wave_order;
 
+use helpers::generated_growth_key;
 use main_role::{MainRole, find_main};
 pub use rsl_harvest::external_resource_bundles;
 /// Dependency-driven pre-link: injects missing sources, then stamps.
@@ -52,12 +55,14 @@ pub struct DependencyPreLink {
     stamped: bool,
     /// Generated embed classes the styles bodies bind (`e` deps).
     embed_classes: Vec<String>,
-    /// Rendered SWC-stylesheet warnings attached by `inject_generated`.
+    /// Rendered SWC-stylesheet warnings (compat < 4.0 conditions),
+    /// attached to the main unit's diagnostics by `inject_generated`.
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
     initial_sources: Vec<String>,
-    /// Slice-14 ticket-simulation memo (see `tickets::TicketMemo`).
-    ticket_memo: Option<tickets::TicketMemo>,
+    /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
+    pub jobs: usize,
+    ticket_cache: Option<tickets::TicketCache>,
 }
 
 impl DependencyPreLink {
@@ -75,8 +80,16 @@ impl DependencyPreLink {
             styles_warnings: Vec::new(),
             styles_warnings_attached: false,
             initial_sources: Vec::new(),
-            ticket_memo: None,
+            jobs: 1,
+            ticket_cache: None,
         }
+    }
+
+    /// Set the worker count for SWC metadata harvests (slice 30).
+    #[must_use]
+    pub fn with_jobs(mut self, jobs: usize) -> Self {
+        self.jobs = jobs;
+        self
     }
 
     #[must_use]
@@ -176,28 +189,6 @@ impl DependencyPreLink {
         }
         added
     }
-}
-
-/// Fixed-point growth key (`_Styles` headers / FlexInit calls).
-fn generated_growth_key(kind: GeneratedKind, code: &str) -> HashSet<String> {
-    if kind == GeneratedKind::Styles {
-        style_blocks(code)
-    } else {
-        code.lines()
-            .map(str::trim)
-            .filter_map(|line| line.strip_suffix(".enableAccessibility();"))
-            .map(str::to_string)
-            .collect()
-    }
-}
-
-fn style_blocks(code: &str) -> HashSet<String> {
-    code.lines()
-        .map(str::trim_start)
-        .filter_map(|line| line.strip_prefix("// "))
-        .filter(|header| !header.contains("://"))
-        .map(str::to_string)
-        .collect()
 }
 
 impl PreLink for DependencyPreLink {

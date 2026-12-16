@@ -10,6 +10,7 @@ name = "flex_swc"
 path = "src/lib.rs"
 
 [dependencies]
+indexmap = { workspace = true }
 rayon = { workspace = true }
 # zlib-backed deflate for byte-equal Ant ZipOutputStream streams
 # (flex-swf carries the same pin).

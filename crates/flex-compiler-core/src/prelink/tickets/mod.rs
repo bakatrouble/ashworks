@@ -29,9 +29,9 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 
 use super::DependencyPreLink;
-use crate::cache_hash::Hash64;
 use crate::{CompilationUnit, GeneratedKind};
 use graph::{Catalog, build_graph};
+use sim::has_ext;
 
 thread_local! {
     static CATALOG_CACHE: RefCell<Option<(String, Catalog)>> = const { RefCell::new(None) };
@@ -57,74 +57,82 @@ fn with_catalog<R>(swc: &crate::resolve::SwcLibpath, run: impl FnOnce(&Catalog) 
     })
 }
 
-/// Slice 14: cached result of one full ticket simulation over the
-/// current graph input snapshot. `tickets[i]` is the simulation's
-/// ticket for `units[i]` (None for FrameworkVersion/minting-less
-/// nodes). Valid only while `fingerprint` matches the snapshot.
+/// Snapshot of one unit's graph-relevant fields (everything
+/// `build_graph` / `compute_deferred` read; `generated_text`
+/// only participates for `.mxml` hosts, the one reader of it in
+/// the ticket graph). Exact equality — no hashing.
 #[derive(Debug)]
-pub(crate) struct TicketMemo {
-    fingerprint: u64,
+struct UnitGraphInputs {
+    source_name: String,
+    definitions: Vec<String>,
+    dependencies: Vec<String>,
+    dependency_kinds: Vec<String>,
+    generated_kind: GeneratedKind,
+    host_generated_text: Option<String>,
+}
+
+impl UnitGraphInputs {
+    fn capture(unit: &CompilationUnit) -> Self {
+        let is_host = has_ext(&unit.source_name, "mxml");
+        Self {
+            source_name: unit.source_name.clone(),
+            definitions: unit.definitions.clone(),
+            dependencies: unit.dependencies.clone(),
+            dependency_kinds: unit.dependency_kinds.clone(),
+            generated_kind: unit.generated_kind,
+            host_generated_text: is_host.then(|| unit.generated_text.clone()).flatten(),
+        }
+    }
+
+    fn matches(&self, unit: &CompilationUnit) -> bool {
+        self.source_name == unit.source_name
+            && self.generated_kind == unit.generated_kind
+            && self.definitions == unit.definitions
+            && self.dependencies == unit.dependencies
+            && self.dependency_kinds == unit.dependency_kinds
+            && if has_ext(&unit.source_name, "mxml") {
+                self.host_generated_text == unit.generated_text
+            } else {
+                self.host_generated_text.is_none()
+            }
+    }
+}
+
+/// Slice 31: memo of the last full ticket simulation (the
+/// `assign_file_private_tickets` rebuild + run is ~4ms, and
+/// the graph inputs are unchanged across many consecutive
+/// units in a generate sweep — plain records mutate no
+/// graph-read field, and a fresh embedded batch repeats one
+/// snapshot). Exact input equality decides reuse; the
+/// simulation is a deterministic function of these inputs,
+/// so every node ticket is identical.
+#[derive(Debug)]
+pub(super) struct TicketCache {
+    swc_locations: Vec<String>,
+    factor: u32,
+    initial_sources: Vec<String>,
+    units: Vec<UnitGraphInputs>,
     tickets: Vec<Option<u32>>,
 }
 
-fn generated_kind_code(kind: GeneratedKind) -> u8 {
-    match kind {
-        GeneratedKind::None => 0,
-        GeneratedKind::FlexInit => 1,
-        GeneratedKind::Styles => 2,
-        GeneratedKind::BundleInfo => 3,
-        GeneratedKind::SystemManagerLoader => 4,
-        GeneratedKind::ModuleFactoryLoader => 5,
-        GeneratedKind::WatcherSetup => 6,
-        GeneratedKind::EmbedAsset => 7,
-        GeneratedKind::CssEmbedAsset => 8,
-        GeneratedKind::FontEmbedAsset => 9,
-        GeneratedKind::OtherGenerated => 10,
-        GeneratedKind::FrameworkVersion => 11,
+impl TicketCache {
+    fn matches(
+        &self,
+        swc_locations: &[String],
+        factor: u32,
+        initial_sources: &[String],
+        units: &[CompilationUnit],
+    ) -> bool {
+        self.swc_locations == swc_locations
+            && self.factor == factor
+            && self.initial_sources == initial_sources
+            && self.units.len() == units.len()
+            && self
+                .units
+                .iter()
+                .zip(units.iter())
+                .all(|(snap, unit)| snap.matches(unit))
     }
-}
-
-/// Fingerprint of every `units` / graph input `build_graph` and
-/// `compute_deferred` read: unit order, generation kind, source
-/// name, ordered definitions, ordered dependency/kinds pairs,
-/// generated text for `.mxml` hosts (the only consumers of
-/// `explicit_imports`), the initial source list, factor, and the
-/// SWC catalog key. Unrelated live fields (workflow bits, tickets,
-/// generated text of non-MXML units, bytes/diagnostics) are
-/// deliberately excluded so a replay restoring them keeps hitting.
-fn snapshot_fingerprint(
-    units: &[CompilationUnit],
-    initial_sources: &[String],
-    factor: u32,
-    catalog_key: &str,
-) -> u64 {
-    let mut hash = Hash64::new("flex-ticket-snapshot-v1");
-    hash.count(u64::try_from(units.len()).unwrap_or(u64::MAX));
-    for unit in units {
-        hash.feed(&[generated_kind_code(unit.generated_kind)]);
-        hash.text(&unit.source_name);
-        hash.count(u64::try_from(unit.definitions.len()).unwrap_or(u64::MAX));
-        for definition in &unit.definitions {
-            hash.text(definition);
-        }
-        hash.count(u64::try_from(unit.dependencies.len()).unwrap_or(u64::MAX));
-        for (index, dependency) in unit.dependencies.iter().enumerate() {
-            hash.text(dependency);
-            hash.text(unit.dependency_kinds.get(index).map_or("", String::as_str));
-        }
-        let mxml = sim::has_ext(&unit.source_name, "mxml");
-        hash.boolean(mxml);
-        if mxml {
-            hash.opt_text(unit.generated_text.as_ref());
-        }
-    }
-    hash.count(u64::try_from(initial_sources.len()).unwrap_or(u64::MAX));
-    for source in initial_sources {
-        hash.text(source);
-    }
-    hash.count(u64::from(factor));
-    hash.text(catalog_key);
-    hash.finish()
 }
 
 impl DependencyPreLink {
@@ -133,14 +141,6 @@ impl DependencyPreLink {
     /// `generate` (the port's emission point), so companion units
     /// see final host dependencies; the initial-batch host sees
     /// its parse1 snapshot and takes the simulation's root mint.
-    ///
-    /// Slice 14: the simulation is a pure function of the graph
-    /// input snapshot, so one run yields the ticket for every unit;
-    /// repeated calls on an unchanged snapshot (a warm cache replay
-    /// only restores effects outside the graph inputs) reuse the
-    /// cached ticket vector instead of rebuilding the graph per
-    /// unit. Any graph-relevant mutation changes the fingerprint
-    /// and recomputes the full simulation exactly as before.
     pub(super) fn assign_ticket_for(
         &mut self,
         units: &mut [CompilationUnit],
@@ -156,18 +156,18 @@ impl DependencyPreLink {
         {
             return;
         }
-        let catalog_key = swc.locations().join("\u{1f}");
-        let fingerprint = snapshot_fingerprint(units, &self.initial_sources, factor, &catalog_key);
-        if let Some(memo) = &self.ticket_memo
-            && memo.fingerprint == fingerprint
+        let swc_locations = swc.locations().to_vec();
+        if let Some(cache) = self.ticket_cache.as_ref()
+            && cache.matches(&swc_locations, factor, &self.initial_sources, units)
         {
+            let ticket = cache.tickets.get(idx).copied().flatten();
             if let Some(unit) = units.get_mut(idx) {
-                unit.file_private_ticket = memo.tickets.get(idx).copied().flatten();
+                unit.file_private_ticket = ticket;
             }
             return;
         }
         let initial_sources = self.initial_sources.clone();
-        let tickets = with_catalog(swc, |catalog| {
+        let (ticket, tickets) = with_catalog(swc, |catalog| {
             let mut graph = build_graph(units, catalog, &initial_sources, factor);
             let sim = &mut graph.sim;
             for &root in &graph.roots {
@@ -204,15 +204,19 @@ impl DependencyPreLink {
             sim.batch();
             sim.counter = 0;
             sim.batch2();
-            graph
+            let tickets: Vec<Option<u32>> = graph
                 .app_node_of_unit
                 .iter()
-                .map(|entry| (*entry).and_then(|node| graph.sim.nodes[node].ticket))
-                .collect::<Vec<_>>()
+                .map(|node| node.and_then(|n| graph.sim.nodes[n].ticket))
+                .collect();
+            let ticket = tickets.get(idx).copied().flatten();
+            (ticket, tickets)
         });
-        let ticket = tickets.get(idx).copied().flatten();
-        self.ticket_memo = Some(TicketMemo {
-            fingerprint,
+        self.ticket_cache = Some(TicketCache {
+            swc_locations,
+            factor,
+            initial_sources: self.initial_sources.clone(),
+            units: units.iter().map(UnitGraphInputs::capture).collect(),
             tickets,
         });
         if let Some(unit) = units.get_mut(idx) {

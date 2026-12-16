@@ -230,6 +230,7 @@ fn compile_payloads(
     sources.push(root_source);
     let mut pre_link = DependencyPreLink::new(source_path)
         .with_swc(libpath)
+        .with_jobs(jobs)
         .with_config(PreLinkConfig {
             is_library: true,
             ..Default::default()

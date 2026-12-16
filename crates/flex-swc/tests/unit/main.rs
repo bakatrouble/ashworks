@@ -8,6 +8,7 @@
 
 mod archive;
 mod archive_entries;
+mod catalog_doc_order;
 mod catalog_parse;
 mod catalog_writer;
 mod chains;
@@ -21,6 +22,7 @@ mod library_index;
 mod limits;
 mod load_recursive_cycle;
 mod member_data;
+mod metadata_bundle;
 mod names;
 mod parallel_load;
 mod probe_adapt;
