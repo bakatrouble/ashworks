@@ -32,6 +32,17 @@ fn run(extra: &[String]) -> (String, String) {
     let mut cli: Vec<String> = vec![format!("-output={}", out.display())];
     cli.extend(extra.iter().cloned());
     let args = CompcArgs::parse(&cli).expect("parse");
+    // Mirror the resolved-config layer for the CLI-only runs below
+    // (file-layer runs resolve through `crate::config::resolve`).
+    let benchmark = matches!(
+        args.benchmark.as_deref(),
+        Some(v) if matches!(v.trim().to_ascii_lowercase().as_str(), "" | "true" | "1")
+    );
+    let benchmark_compiler_details: i64 = args
+        .benchmark_compiler_details
+        .as_deref()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
     let config = Config {
         flexlib: dir.join("flexlib").to_string_lossy().into_owned(),
         target_player: "11.1".to_string(),
@@ -43,6 +54,8 @@ fn run(extra: &[String]) -> (String, String) {
         optimize: true,
         strict: true,
         allow_source_path_overlap: false,
+        benchmark,
+        benchmark_compiler_details,
         texts: Vec::new(),
     };
     let roots = Roots {
@@ -144,5 +157,149 @@ fn compc_benchmark_details_output_structure() {
     assert!(
         !off.contains("ms") && !off.contains("Compiling phase"),
         "benchmark off must stay silent:\n{off}"
+    );
+}
+
+/// Stage + build with the config resolved through the real file
+/// layer (`crate::config::resolve`): `config_xml` is written to a
+/// `-load-config` file, `extra` carries CLI benchmark flags.
+fn run_with_config(extra: &[String], config_xml: &str, tag: &str) -> String {
+    let dir = std::env::current_dir()
+        .unwrap()
+        .join(format!(".compc-bench-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("com")).unwrap();
+    std::fs::create_dir_all(dir.join("flexlib/libs")).unwrap();
+    let helper = dir.join("com/Helper.as");
+    std::fs::write(
+        &helper,
+        "package com { public class Helper { public function Helper() {} } }\n",
+    )
+    .unwrap();
+    let cfg_path = dir.join("bench-config.xml");
+    std::fs::write(&cfg_path, config_xml).unwrap();
+    let mut cli: Vec<String> = vec![
+        format!("-output={}", dir.join("out.swc").display()),
+        format!(
+            "--flexlib={}",
+            dir.join("flexlib").to_string_lossy().into_owned()
+        ),
+        format!("-load-config={}", cfg_path.display()),
+    ];
+    cli.extend(extra.iter().cloned());
+    let args_bench = CompcArgs::parse(&cli).expect("parse");
+    let tokens = compc_cli::config::token_context(&args_bench);
+    let mut sink = String::new();
+    let mut err_sink = String::new();
+    let config = compc_cli::config::resolve(&args_bench, &tokens, &mut sink, &mut err_sink)
+        .expect("resolve");
+    let roots = Roots {
+        sources: vec![RootSource {
+            path: helper,
+            qname: "com:Helper".to_string(),
+            source_name: "com/Helper".to_string(),
+        }],
+        components: Vec::new(),
+    };
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    library::build(&args_bench, &config, &roots, &mut stdout, &mut stderr).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    stdout
+}
+
+#[test]
+fn compc_benchmark_config_file_layer_and_cli_precedence() {
+    // File layer (slice 12): <benchmark>/<benchmark-compiler-details>
+    // enable details output with no CLI benchmark flags; CLI wins
+    // both ways.
+    let xml = "<flex-config>\
+        <benchmark>true</benchmark>\
+        <benchmark-compiler-details>5</benchmark-compiler-details>\
+        </flex-config>";
+    let file_only = run_with_config(&[], xml, "file");
+    assert!(
+        file_only.contains("Compiling phase Start... "),
+        "file-enabled coarse lines missing:\n{file_only}"
+    );
+    assert!(
+        file_only.contains(", phase generate... "),
+        "file-enabled per-source lines missing:\n{file_only}"
+    );
+    let cli_off = run_with_config(&["-benchmark=false".to_string()], xml, "off");
+    assert!(
+        !cli_off.contains("Initial setup:"),
+        "CLI off must silence file-on benchmark:\n{cli_off}"
+    );
+    let cli_low = run_with_config(&["-benchmark-compiler-details=1".to_string()], xml, "low");
+    assert!(
+        cli_low.contains("Compiling phase Start... "),
+        "CLI details=1 keeps coarse lines:\n{cli_low}"
+    );
+    assert!(
+        !cli_low.contains(", phase generate... "),
+        "CLI details=1 must drop per-source lines:\n{cli_low}"
+    );
+}
+
+#[test]
+fn compc_files_counts_prelink_pulled_sources() {
+    // `Files:` is the driver's final source count incl. the
+    // PreLink-pulled Helper (Foo root + Helper pulled + generated
+    // root class = 3), never the compile-entry length (2).
+    let dir = std::env::current_dir()
+        .unwrap()
+        .join(format!(".compc-bench-pull-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("com/acme")).unwrap();
+    std::fs::create_dir_all(dir.join("flexlib/libs")).unwrap();
+    let foo = dir.join("com/acme/Foo.as");
+    std::fs::write(
+        &foo,
+        "package com.acme { import com.acme.Helper; \
+         public class Foo { public var helper: Helper; public function Foo() {} } }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("com/acme/Helper.as"),
+        "package com.acme { public class Helper { public function Helper() {} } }\n",
+    )
+    .unwrap();
+    let cli: Vec<String> = vec![
+        format!("-output={}", dir.join("out.swc").display()),
+        format!("-source-path={}", dir.display()),
+        "-benchmark=true".to_string(),
+    ];
+    let args = CompcArgs::parse(&cli).expect("parse");
+    let config = Config {
+        flexlib: dir.join("flexlib").to_string_lossy().into_owned(),
+        target_player: "11.1".to_string(),
+        locales: Vec::new(),
+        library_path: Vec::new(),
+        keep_as3_metadata: Vec::new(),
+        debug: true,
+        omit_trace_statements: true,
+        optimize: true,
+        strict: true,
+        allow_source_path_overlap: false,
+        benchmark: true,
+        benchmark_compiler_details: 0,
+        texts: Vec::new(),
+    };
+    let roots = Roots {
+        sources: vec![RootSource {
+            path: foo,
+            qname: "com.acme:Foo".to_string(),
+            source_name: "com/acme/Foo".to_string(),
+        }],
+        components: Vec::new(),
+    };
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    library::build(&args, &config, &roots, &mut stdout, &mut stderr).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(
+        stdout.contains("Files: 3 Time:"),
+        "pulled sources must count in Files: (Foo + Helper + root):\n{stdout}\nstderr: {stderr}"
     );
 }

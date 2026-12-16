@@ -53,6 +53,8 @@ fn build_with_overlap(allow_overlap: bool) -> String {
         optimize: true,
         strict: true,
         allow_source_path_overlap: allow_overlap,
+        benchmark: false,
+        benchmark_compiler_details: 0,
         texts: Vec::new(),
     };
     let roots = Roots {

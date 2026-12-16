@@ -68,6 +68,8 @@ fn build(mtime_secs: u64) -> (Vec<u8>, Vec<u8>) {
         optimize: true,
         strict: true,
         allow_source_path_overlap: false,
+        benchmark: false,
+        benchmark_compiler_details: 0,
         texts: Vec::new(),
     };
     let roots = Roots {

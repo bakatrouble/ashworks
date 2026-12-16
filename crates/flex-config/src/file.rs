@@ -76,6 +76,12 @@ pub(crate) fn parse_bool(name: &str, raw: &str) -> Result<bool, ConfigError> {
     }
 }
 
+pub(crate) fn parse_int(name: &str, raw: &str) -> Result<i64, ConfigError> {
+    raw.trim()
+        .parse::<i64>()
+        .map_err(|_| ConfigError::Int(format!("{name} must be an integer, got '{}'", raw.trim())))
+}
+
 // `flex-config.xml` file model (serde shape for the covered subset).
 //
 // Serde structs ignore unknown elements by default, which is how the spike
@@ -89,6 +95,10 @@ pub(crate) struct FileConfig {
     pub(crate) target_player: Option<String>,
     #[serde(rename = "swf-version", default)]
     pub(crate) swf_version: Option<String>,
+    #[serde(default)]
+    pub(crate) benchmark: Option<String>,
+    #[serde(rename = "benchmark-compiler-details", default)]
+    pub(crate) benchmark_compiler_details: Option<String>,
     #[serde(default)]
     pub(crate) compiler: Option<CompilerXml>,
 }
@@ -165,6 +175,30 @@ impl ListXml {
     }
 }
 
+impl FlexConfig {
+    /// Top-level (non-`compiler`) scalar elements of one file layer:
+    /// `target-player`, `swf-version`, `benchmark`,
+    /// `benchmark-compiler-details` (Java `Configuration` vars).
+    pub(crate) fn apply_file_top_level(&mut self, parsed: &FileConfig) -> Result<(), ConfigError> {
+        if let Some(v) = &parsed.target_player {
+            self.target_player = Tracked::new(v.trim().to_string(), Source::File);
+        }
+        if let Some(v) = &parsed.swf_version {
+            self.swf_version = Tracked::new(v.trim().to_string(), Source::File);
+        }
+        // `<benchmark>` bool (missing/wrong shape errors like the
+        // `compiler.*` bools).
+        if let Some(v) = parsed.benchmark.as_deref() {
+            self.benchmark = Tracked::new(parse_bool("benchmark", v)?, Source::File);
+        }
+        if let Some(v) = &parsed.benchmark_compiler_details {
+            let details = parse_int("benchmark-compiler-details", v)?;
+            self.benchmark_compiler_details = Tracked::new(details, Source::File);
+        }
+        Ok(())
+    }
+}
+
 impl std::fmt::Display for super::Source {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -215,6 +249,7 @@ pub(crate) fn dump_xml(config: &FlexConfig) -> String {
         &c.advanced_telemetry,
     );
     switch_bool(&mut out, "warnings", "warnings", 3, &c.warnings);
+    switch_bool(&mut out, "benchmark", "benchmark", 3, &config.benchmark);
     replace_list(&mut out, "locale", "locale-element", &c.locale.value);
     replace_list(
         &mut out,

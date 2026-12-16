@@ -170,7 +170,7 @@ pub fn build(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
-    let mut session = bench_wire::BenchSession::new(args);
+    let mut session = bench_wire::BenchSession::new(config.benchmark);
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
     for swc in &args.include_libraries {

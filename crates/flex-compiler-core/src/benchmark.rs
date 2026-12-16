@@ -135,7 +135,15 @@ impl BenchmarkClock for InstantClock {
 #[must_use]
 pub fn benchmark_details_value(raw: Option<&str>) -> u8 {
     raw.and_then(|v| v.trim().parse::<i64>().ok())
-        .map_or(0, |v| u8::try_from(v.clamp(0, 255)).unwrap_or(0))
+        .map_or(0, benchmark_details_level)
+}
+
+/// Map a resolved Java `benchmarkCompilerDetails` int (config-file or
+/// CLI layer) to the driver level: negative = 0 (off), above 255
+/// clamps (only the `> 0` / `> 4` thresholds are observed).
+#[must_use]
+pub fn benchmark_details_level(value: i64) -> u8 {
+    u8::try_from(value.clamp(0, 255)).unwrap_or(0)
 }
 
 /// Java-format timing sink (`Benchmark.java`): renders each mark to

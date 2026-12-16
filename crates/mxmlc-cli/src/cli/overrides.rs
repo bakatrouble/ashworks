@@ -41,6 +41,12 @@ impl MxmlcArgs {
             show_binding_warnings: self.compiler.show_binding_value(),
             show_deprecation_warnings: self.compiler.show_deprecation_value(),
             omit_trace_statements: self.compiler.omit_trace_value(),
+            benchmark: self.swc_rsl.benchmark,
+            benchmark_compiler_details: self
+                .swc_rsl
+                .benchmark_compiler_details
+                .as_deref()
+                .and_then(|v| v.trim().parse::<i64>().ok()),
         }
     }
 }

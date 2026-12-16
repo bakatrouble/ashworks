@@ -5,18 +5,6 @@
 
 use flex_compiler_core::{Benchmark, InstantClock, NullBenchmark, TimingBenchmark};
 
-use crate::args::CompcArgs;
-
-/// Tolerant `-benchmark` reading (covered-set shape, see
-/// `config_args::toggles`): bare/`true`/`1` enable, `false`/`0` and
-/// unparseable values disable (accepted, no timings).
-fn benchmark_enabled(args: &CompcArgs) -> bool {
-    match &args.benchmark {
-        None => false,
-        Some(v) => matches!(v.trim().to_ascii_lowercase().as_str(), "" | "true" | "1"),
-    }
-}
-
 /// Shared benchmark session for one `build()` call: armed
 /// `TimingBenchmark` when enabled, `NullBenchmark` otherwise (marks
 /// no-op, drains empty). Creation mirrors `Compc.java:161-162`
@@ -28,8 +16,9 @@ pub(super) struct BenchSession {
 }
 
 impl BenchSession {
-    pub(super) fn new(args: &CompcArgs) -> Self {
-        let enabled = benchmark_enabled(args);
+    /// `enabled` is the resolved `<benchmark>` value (config-file
+    /// layer under the tolerant CLI override, `crate::config`).
+    pub(super) fn new(enabled: bool) -> Self {
         let mut timing = TimingBenchmark::new(InstantClock::new());
         if enabled {
             timing.start_timed("precompile");

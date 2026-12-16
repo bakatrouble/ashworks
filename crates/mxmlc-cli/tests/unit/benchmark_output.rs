@@ -161,6 +161,59 @@ fn benchmark_details_output_structure() {
 }
 
 #[test]
+fn benchmark_config_file_layer_and_cli_precedence() {
+    // File layer (FLEX-74 slice 12): <benchmark>/<benchmark-compiler-details>
+    // in a --load-config file enable details output with no CLI
+    // benchmark flags; CLI args win over file values in both
+    // directions (Java `Configuration` layering).
+    let dir = scratch("bench-file");
+    std::fs::write(dir.join("Solo.as"), "package { public class Solo {} }\n").unwrap();
+    let config_path = dir.join("bench-config.xml");
+    std::fs::write(
+        &config_path,
+        "<?xml version=\"1.0\"?>\n<flex-config>\n\
+         <benchmark>true</benchmark>\n\
+         <benchmark-compiler-details>5</benchmark-compiler-details>\n\
+         </flex-config>\n",
+    )
+    .unwrap();
+    let load = format!("--load-config={}", config_path.display());
+    let run = |extra: &[&str]| {
+        let mut owned: Vec<String> = vec![load.clone()];
+        owned.extend(extra.iter().map(|s| (*s).to_string()));
+        let (code, out, err) = compile(&dir, "Solo.as", &owned, false);
+        assert_eq!(code, ExitCode::SUCCESS, "{err}");
+        out
+    };
+    // File only: details output (coarse + per-source) with no CLI flags.
+    let file_only = run(&[]);
+    assert!(
+        file_only.contains("Compiling phase Start... "),
+        "file-enabled coarse lines missing:\n{file_only}"
+    );
+    assert!(
+        file_only.contains(", phase generate... "),
+        "file-enabled per-source lines missing:\n{file_only}"
+    );
+    // CLI -benchmark=false overrides file true: silent.
+    let cli_off = run(&["-benchmark=false"]);
+    assert!(
+        !cli_off.contains("Initial setup:"),
+        "CLI off must silence file-on benchmark:\n{cli_off}"
+    );
+    // CLI details=1 overrides file 5: coarse only, no per-source.
+    let cli_low = run(&["-benchmark-compiler-details=1"]);
+    assert!(
+        cli_low.contains("Compiling phase Start... "),
+        "CLI details=1 keeps coarse lines:\n{cli_low}"
+    );
+    assert!(
+        !cli_low.contains(", phase generate... "),
+        "CLI details=1 must drop per-source lines:\n{cli_low}"
+    );
+}
+
+#[test]
 fn benchmark_error_output_exact_parity() {
     // `Files:` stays in check mode; error matches byte-for-byte,
     // real timings match modulo ms values.

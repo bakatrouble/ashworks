@@ -187,7 +187,7 @@ fn adapter_compiles_bundle_to_real_abc() {
     );
     let mut symbols = SymbolTable::default();
     let mut pre_link = Noop;
-    let LinkInput { units } = driver
+    let LinkInput { units, .. } = driver
         .compile(vec![source], &mut symbols, &mut pre_link)
         .expect("compile");
     assert_eq!(units.len(), 1);
@@ -238,7 +238,7 @@ fn driver_dispatches_properties_to_i18n() {
     assert!(driver.compiler_for(&source).is_some());
     let mut symbols = SymbolTable::default();
     let mut pre_link = Noop;
-    let LinkInput { units } = driver
+    let LinkInput { units, .. } = driver
         .compile(vec![source], &mut symbols, &mut pre_link)
         .expect("compile");
     assert_eq!(units.len(), 1);

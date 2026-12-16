@@ -53,7 +53,7 @@ pub use api::{
 };
 pub use benchmark::{
     Benchmark, BenchmarkClock, InstantClock, NullBenchmark, RecordingBenchmark, TimingBenchmark,
-    benchmark_details_value,
+    benchmark_details_level, benchmark_details_value,
 };
 pub use cache::{Freshness, IncrementalCache};
 pub use cache_ops::{CacheDirSize, CachePrunePolicy, PruneReport};

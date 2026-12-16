@@ -79,7 +79,7 @@ pub(crate) fn compile_target(
     // config is already resolved by the caller, so creation lands here.
     // Disabled benchmark collapses to `NullBenchmark` (marks no-op,
     // drains empty), keeping every print site unconditional.
-    let benchmark_enabled = request.args.swc_rsl.benchmark == Some(true);
+    let benchmark_enabled = request.config.benchmark.value;
     let mut timing =
         flex_compiler_core::TimingBenchmark::new(flex_compiler_core::InstantClock::new());
     if benchmark_enabled {
@@ -111,6 +111,11 @@ pub(crate) fn compile_target(
     // plus the fixed playerglobal/factory/theme sources Java compiles
     // alongside them for a plain file-spec build). Java emits it from
     // `compile`'s finally (`CompilerAPI.java:1671`) as a plain mark.
+    // The driver's own `source_count` is deliberately NOT used here:
+    // port staging compiles dozens of locale/theme bundle sources
+    // Java's count excludes (blessed `Files: 5` for one root), so the
+    // calibrated `root_count + 4` stays (residue §10 pin; compc's
+    // payload path has no such staging and uses the real count).
     let files = driven.root_count + 4;
     bench.mark_plain(&format!("Files: {files} Time:"));
     for line in bench.drain_lines() {

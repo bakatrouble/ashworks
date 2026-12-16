@@ -38,6 +38,12 @@ pub struct Config {
     pub strict: bool,
     /// `-compiler.allow-source-path-overlap` (Java field default false).
     pub allow_source_path_overlap: bool,
+    /// Top-level `<benchmark>` resolved (file < CLI tolerant parse;
+    /// Java field default false, `Configuration.java:368`).
+    pub benchmark: bool,
+    /// Top-level `<benchmark-compiler-details>` resolved raw int
+    /// (Java field default 0, `:393`); level mapping in core.
+    pub benchmark_compiler_details: i64,
     /// Raw config layer texts (uncovered sections are scanned by the
     /// pipeline exactly like `mxmlc-cli`'s staging does).
     pub texts: Vec<String>,
@@ -53,6 +59,17 @@ pub fn token_context(args: &CompcArgs) -> TokenContext {
         .clone()
         .unwrap_or_else(flex_config::compat::default_configname);
     TokenContext::new(flexlib, configname)
+}
+
+/// Tolerant `-benchmark` CLI reading (covered-set string shape):
+/// bare/`true`/`1` on, `false`/`0` off, anything else absent (the
+/// file layer then wins; Java would reject unparseable at commit).
+fn benchmark_cli_override(raw: Option<&str>) -> Option<bool> {
+    match raw? {
+        v if matches!(v.trim().to_ascii_lowercase().as_str(), "" | "true" | "1") => Some(true),
+        v if matches!(v.trim().to_ascii_lowercase().as_str(), "false" | "0") => Some(false),
+        _ => None,
+    }
 }
 
 fn absolutize(path: &str) -> String {
@@ -108,6 +125,11 @@ pub fn resolve(
         debug: args.debug,
         omit_trace_statements: args.omit_trace_statements,
         allow_source_path_overlap: args.allow_source_path_overlap,
+        benchmark: benchmark_cli_override(args.benchmark.as_deref()),
+        benchmark_compiler_details: args
+            .benchmark_compiler_details
+            .as_deref()
+            .and_then(|v| v.trim().parse::<i64>().ok()),
         target_player: args.target_player.clone(),
         locale: args.locale_occurrences(),
         library_path: (!args.library_path.is_empty()).then(|| args.library_path.clone()),
@@ -167,6 +189,8 @@ pub fn resolve(
         optimize: config.compiler.optimize.value,
         strict: config.compiler.strict.value,
         allow_source_path_overlap: config.compiler.allow_source_path_overlap.value,
+        benchmark: config.benchmark.value,
+        benchmark_compiler_details: config.benchmark_compiler_details.value,
         texts,
     })
 }

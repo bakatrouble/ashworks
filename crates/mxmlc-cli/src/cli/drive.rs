@@ -132,8 +132,8 @@ pub(crate) fn run_driver(
         conservative: false,
         strict,
         warnings,
-        benchmark_details: flex_compiler_core::benchmark_details_value(
-            request.args.swc_rsl.benchmark_compiler_details.as_deref(),
+        benchmark_details: flex_compiler_core::benchmark_details_level(
+            request.config.benchmark_compiler_details.value,
         ),
         incremental_cache_dir: cache_dir,
         incremental_options: cache_options,
