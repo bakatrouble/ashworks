@@ -209,6 +209,8 @@ pub struct Frame {
     pub has_morph_hints: bool,
     /// Parsed `<MorphHint>` records (points in twips).
     pub morph_hints: Vec<MorphHint>,
+    /// Stored `<MorphShape>` computed tween, when present.
+    pub stored_morph: Option<crate::stored_morph::StoredMorph>,
     pub elements: Vec<TimelineElement>,
     /// All frame attributes raw (sound attrs included).
     pub raw_attrs: RawAttrs,
@@ -301,8 +303,7 @@ pub enum EdgeSegment {
     CurveTo(f64, f64, f64, f64),
 }
 
-/// One `<Edge>`: style refs + decoded segments when the compact
-/// DSL decodes cleanly; malformed strings keep raw (`decodable=false`).
+/// One `<Edge>`: style refs + decoded segments (malformed raw).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShapeEdge {
     pub fill_style_0: u16,

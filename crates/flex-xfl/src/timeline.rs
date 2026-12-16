@@ -74,7 +74,7 @@ fn hint_number(raw: &str) -> Option<f64> {
 }
 
 /// `"x, y"` hint point in twips (exactly two coordinates).
-fn hint_point(raw: Option<&str>) -> Option<(f64, f64)> {
+pub(crate) fn hint_point(raw: Option<&str>) -> Option<(f64, f64)> {
     let mut parts = raw?.split(',').map(str::trim).filter(|p| !p.is_empty());
     let point = (hint_number(parts.next()?)?, hint_number(parts.next()?)?);
     parts.next().is_none().then_some(point)
@@ -318,6 +318,7 @@ fn parse_frame(node: Node, position: usize) -> Result<Frame, XflError> {
         }),
         has_morph_hints: child(node, "morphHintsList").is_some(),
         morph_hints: parse_morph_hints(node),
+        stored_morph: crate::stored_morph::parse_stored_morph(node),
         elements,
         raw_attrs: raw_attrs(node),
     })
