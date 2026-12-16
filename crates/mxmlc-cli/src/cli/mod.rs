@@ -125,6 +125,14 @@ pub fn run(
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
         });
+    // `--convert-config` (port-only): layered `flex-config.xml` ->
+    // `flex.toml`, then exit. Checked before project mode so project
+    // auto-discovery never hijacks a conversion invocation.
+    if let Some(code) =
+        project::convert::maybe_run_convert(&filtered, stdout, stderr, &custom_tokens)
+    {
+        return code;
+    }
     // `flex.toml` project mode (explicit `--project`, or discovery when
     // no file-spec was given): each resolved target compiles through its
     // own `run` below exactly like the equivalent CLI flags. `None`

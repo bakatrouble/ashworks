@@ -38,4 +38,22 @@ pub struct Invocation {
     /// `flex-config.xml` defaults (no Java counterpart).
     #[flex(compat = "project", value_name = "filename")]
     pub project: Option<String>,
+
+    /// Convert `flex-config.xml` file(s) to `flex.toml` and exit
+    /// (port-only; repeatable, layered in order like `-load-config`
+    /// files). `--output` names the TOML destination (stdout when
+    /// absent); see `cli::project::convert`.
+    #[flex(compat = "convert-config", value_name = "filename")]
+    pub convert_config: Vec<String>,
+
+    /// Target main source for the converted `[[target]]` (port-only;
+    /// `--convert-config` mode only). Without it, a single XML
+    /// `file-specs` entry supplies the main, else no target is emitted.
+    #[flex(compat = "convert-main", value_name = "filename")]
+    pub convert_main: Option<String>,
+
+    /// Target kind for the converted `[[target]]` (`application` or
+    /// `library`; port-only, `--convert-config` mode only).
+    #[flex(compat = "convert-kind", value_name = "kind")]
+    pub convert_kind: Option<String>,
 }

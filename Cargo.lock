@@ -1489,6 +1489,7 @@ dependencies = [
  "flex-swc",
  "golden-harness",
  "rayon",
+ "roxmltree",
  "serde",
  "swf",
  "toml",
