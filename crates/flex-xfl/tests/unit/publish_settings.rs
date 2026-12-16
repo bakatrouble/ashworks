@@ -30,6 +30,10 @@ const SETTINGS_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
    <CompressMovie>1</CompressMovie>
    <CompressionType>0</CompressionType>
    <DocumentClass>com.example.Main</DocumentClass>
+   <AS3Strict>0</AS3Strict>
+   <AS3Optimize>1</AS3Optimize>
+   <PackagePaths>src;lib</PackagePaths>
+   <AS3PackagePaths>as3src</AS3PackagePaths>
   </PublishFlashProperties>
  </flash_profile>
  <flash_profile version="1.0" name="Alt" current="false">
@@ -82,6 +86,10 @@ fn assert_default_flash(flash: &flex_xfl::PublishFlashProps) {
     assert_eq!(flash.version, Some(11));
     assert_eq!(flash.debugging_permitted, Some(true));
     assert_eq!(flash.document_class.as_deref(), Some("com.example.Main"));
+    assert_eq!(flash.as3_strict, Some(false));
+    assert_eq!(flash.as3_optimize, Some(true));
+    assert_eq!(flash.package_paths.as_deref(), Some("src;lib"));
+    assert_eq!(flash.as3_package_paths.as_deref(), Some("as3src"));
     // Untyped settings survive raw for downstream owners.
     assert_eq!(
         flash.raw.get("StreamCompress").map(String::as_str),

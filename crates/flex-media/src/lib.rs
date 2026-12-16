@@ -36,7 +36,7 @@ pub(crate) mod xfl_morph;
 pub(crate) mod xfl_paint;
 pub mod xfl_place;
 pub(crate) mod xfl_publish;
-pub use xfl_publish::{PublishHeaderOptions, publish_header_options};
+pub use xfl_publish::{PublishHeaderOptions, publish_as3_strict, publish_header_options};
 pub mod xfl_registration;
 pub(crate) mod xfl_scripts;
 pub(crate) mod xfl_sound;

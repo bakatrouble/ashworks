@@ -43,6 +43,30 @@ fn flash_header_options(flash: &flex_xfl::PublishFlashProps) -> Option<PublishHe
     })
 }
 
+/// AS3 strict derivation (outer `None` gates a malformed
+/// authored value; inner `None` = unauthored, caller keeps
+/// its current strict setting).
+#[allow(
+    clippy::option_option,
+    reason = "outer None gates malformed; inner None = unauthored"
+)]
+fn as3_strict_of(flash: &flex_xfl::PublishFlashProps) -> Option<Option<bool>> {
+    if flash.as3_strict.is_none() && flash.raw.contains_key("AS3Strict") {
+        return None;
+    }
+    Some(flash.as3_strict)
+}
+
+/// Derive the authored AS3 strict flag from the active
+/// profile. `None` gates (malformed authored text).
+#[must_use]
+pub fn publish_as3_strict(settings: &flex_xfl::PublishSettings) -> Option<Option<bool>> {
+    match settings.active().and_then(|p| p.flash.as_ref()) {
+        Some(flash) => as3_strict_of(flash),
+        None => Some(None),
+    }
+}
+
 /// Derive header options from the active publish profile;
 /// `None` gates (see `flash_header_options`). No active
 /// profile or flash section yields untouched defaults.
@@ -97,6 +121,33 @@ impl Lowerer<'_> {
             // Present-but-unusable header settings gate here
             // too (the linker derivation would refuse them).
             flash_header_options(flash)?;
+            // AS3Strict malformed text gates (the adapter
+            // derivation refuses it too).
+            as3_strict_of(flash)?;
+            // AS3Optimize has no optimizer-selection owner
+            // on this path: authored true would change ABC
+            // bytes we do not produce -> gate (false/absent
+            // lower; malformed gates likewise).
+            if flash.as3_optimize == Some(true)
+                || (flash.as3_optimize.is_none() && flash.raw.contains_key("AS3Optimize"))
+            {
+                return None;
+            }
+            // DocumentClass: the derived document class is
+            // `<package>.MainTimeline`; an authored class
+            // equal to it is a no-op, any other authored
+            // class is a root override this lowering cannot
+            // honor -> gate. Unknown package cannot verify
+            // a match -> gate.
+            if let Some(authored) = &flash.document_class {
+                let derived = self
+                    .document_package
+                    .as_deref()
+                    .map(|pkg| format!("{pkg}.MainTimeline"));
+                if derived.as_deref() != Some(authored.as_str()) {
+                    return None;
+                }
+            }
         }
         Some(())
     }
