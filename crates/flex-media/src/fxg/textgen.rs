@@ -227,19 +227,63 @@ fn generate_properties(
     Some(())
 }
 
-/// Text child push (`:842-847`): whitespace-only text is skipped
-/// outside inline leaves.
-fn push_text_child(parent_name: &str, info: &VarInfo, text: &str, buf: &mut String) -> Option<()> {
-    let inline_leaf = matches!(parent_name, "span" | "a" | "tcy");
-    if !inline_leaf && text.trim().is_empty() {
-        return Some(());
-    }
+/// Text child pushes (`:842-847`): every CDATA child pushes,
+/// whitespace included — all text nodes are
+/// `PreserveWhiteSpaceNode` (`TextNode.java:31`), so the
+/// scanner never trims text inside them
+/// (`FXGSAXScanner.java:328`). Line endings normalize to `\n`
+/// (XML spec, as the reference parser reports), and the JDK
+/// parser reports character data in chunks split before each
+/// newline (reference-probed for text and CDATA sections), so
+/// each chunk pushes separately.
+fn push_text_child(info: &VarInfo, text: &str, buf: &mut String) -> Option<()> {
     let content = info.content_var.as_ref()?;
-    buf.push_str(&format!(
-        "        {content}.push({});\r\n",
-        format_string(text)
-    ));
+    let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
+    let mut start = 0;
+    for (i, c) in normalized.char_indices() {
+        if c == '\n' && i > start {
+            buf.push_str(&format!(
+                "        {content}.push({});\r\n",
+                format_string(&normalized[start..i])
+            ));
+            start = i;
+        }
+    }
+    if start < normalized.len() {
+        buf.push_str(&format!(
+            "        {content}.push({});\r\n",
+            format_string(&normalized[start..])
+        ));
+    }
     Some(())
+}
+
+/// Content children for generation: property elements
+/// partitioned out; at a text root, direct text outside
+/// `<content>` is dropped (ignorable whitespace) or gates
+/// (non-whitespace). `None` on the gate arm.
+fn content_children(node: &TextTree, is_text_root: bool) -> Option<Vec<TextChild>> {
+    if is_text_root {
+        for child in &node.children {
+            if let TextChild::Text(t) = child
+                && !t
+                    .chars()
+                    .all(|c| matches!(c, ' ' | '\t' | '\n' | '\x0b' | '\x0c' | '\r'))
+            {
+                return None;
+            }
+        }
+    }
+    Some(
+        node.children
+            .iter()
+            .filter(|c| match c {
+                TextChild::Text(_) => !is_text_root,
+                TextChild::Elem(e) => !is_property_name(&e.name),
+            })
+            .cloned()
+            .collect(),
+    )
 }
 
 /// Java `generateTextVariable` with the caller's `setVar` result
@@ -280,18 +324,20 @@ fn generate_node(
     if !is_rich_text {
         generate_properties(node, &info.element_var, false, vars, buf)?;
     }
-    let content_owned: Vec<TextChild> = node
-        .children
-        .iter()
-        .filter(|c| !matches!(c, TextChild::Elem(e) if is_property_name(&e.name)))
-        .cloned()
-        .collect();
+    // Direct text under a RichText/TextGraphic root (outside
+    // <content>): ignorable whitespace is dropped and
+    // non-whitespace throws in Java (`RichTextNode.java:698-713`,
+    // `TextGraphicNode.java:259-275`); the port gates generation
+    // on the latter (parse-time placement rules are not modeled
+    // by the validator).
+    let is_text_root = matches!(node.name.as_str(), "RichText" | "TextGraphic");
+    let content_owned = content_children(node, is_text_root)?;
     let mut flat: Vec<&TextChild> = Vec::new();
     flatten_content(&content_owned, &mut flat);
     for child in flat {
         match child {
             TextChild::Text(text) => {
-                push_text_child(&node.name, info, text, buf)?;
+                push_text_child(info, text, buf)?;
             }
             TextChild::Elem(child_node) => {
                 if child_node.name == "br" {

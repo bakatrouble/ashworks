@@ -295,10 +295,12 @@ fn link_formats_generate_tlf_properties() {
             "linkElement.href = \"http://example.com\";",
             "tlfElement.color = \"#AA0000\";",
             "linkElement.linkActiveFormat = tlfElement;",
-            "linkContent.push(\"\\n            link text\\n          \");",
+            "linkContent.push(\"\\n            link text\");",
+            "linkContent.push(\"\\n          \");",
             "var tcyElement:TCYElement = new TCYElement();",
             "tcyElement.linkActiveFormat = tlfElement;",
-            "tcyContent.push(\"\\n            vertical\\n          \");",
+            "tcyContent.push(\"\\n            vertical\");",
+            "tcyContent.push(\"\\n          \");",
         ],
     );
 }

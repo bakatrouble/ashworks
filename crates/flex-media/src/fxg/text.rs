@@ -292,11 +292,11 @@ fn push_node(
 }
 
 fn push_text(stack: &mut [TextTree], text: String) {
+    // No merging: each parser text event becomes its own child,
+    // mirroring Java's per-`characters()` CDATA nodes
+    // (`FXGSAXScanner.java:333-340`).
     if let Some(top) = stack.last_mut() {
-        match top.children.last_mut() {
-            Some(TextChild::Text(prev)) => prev.push_str(&text),
-            _ => top.children.push(TextChild::Text(text)),
-        }
+        top.children.push(TextChild::Text(text));
     }
 }
 
