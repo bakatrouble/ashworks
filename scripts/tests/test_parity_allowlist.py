@@ -4,6 +4,7 @@
 Run with: python3 -m unittest discover -s scripts/tests -v
 """
 
+import hashlib
 import pathlib
 import sys
 import tempfile
@@ -62,6 +63,19 @@ class AllowlistTest(unittest.TestCase):
         self.assertEqual(mask_map(results), {
             (self.entry["file"], self.entry["hash"]): self.entry
         })
+
+    def test_validate_accepts_body_shaped_rows(self):
+        # source_functions rows carry "body", not "hash" (all_src rows
+        # carry "hash"); validate must not KeyError on the body shape.
+        body = "fn java_abs(x: i32) -> i32 { x }\n"
+        entry = dict(self.entry, hash=hashlib.sha256(body.encode()).hexdigest())
+        current = [{"file": entry["file"], "name": entry["name"], "body": body}]
+        results = validate([entry], current)
+        self.assertEqual([row["status"] for row in results], ["ok"])
+        # Rows with neither hash nor body are skipped, not a crash;
+        # the entry then reports stale (fail-loud).
+        results = validate([entry], [{"file": entry["file"], "name": entry["name"]}])
+        self.assertEqual([row["status"] for row in results], ["stale"])
 
     def test_invalid_entry_is_rejected(self):
         invalid = dict(self.entry, citation="not-a-citation")
