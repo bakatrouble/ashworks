@@ -232,12 +232,15 @@ pub(crate) fn validate_pair(
 
 /// Shape-span looped self-pair: both ends are the same
 /// symbol instance (`validate_pair` identity: library ref,
-/// name, filters, blend/cache, matrix gates) carrying the
-/// identical bakeable graphic-loop spec. Interior frames
-/// place the matrix-interpolated clone of the start
-/// element (loop attrs verbatim), so spec equality is what
-/// makes the end keyframe's authored placement coincide.
-/// Every other morph pair keeps the landed gates.
+/// name, filters, blend/cache, matrix gates) with bakeable
+/// graphic-loop specs at both ends (specs may differ).
+/// Each frame's variant is computed from the placed
+/// element's own attrs: interior frames place the
+/// matrix-interpolated clone of the start element (start
+/// spec verbatim), the end keyframe places the authored
+/// end element (end spec) with span_start at the span
+/// frame — the plain-placement computation for that
+/// element. Every other morph pair keeps the landed gates.
 fn looped_self_pair(
     start: &TimelineElement,
     end: &TimelineElement,
@@ -250,8 +253,8 @@ fn looped_self_pair(
     {
         return false;
     }
-    let start_loop = crate::xfl_blend::authored_graphic_loop(start);
-    start_loop.is_bake() && start_loop == crate::xfl_blend::authored_graphic_loop(end)
+    crate::xfl_blend::authored_graphic_loop(start).is_bake()
+        && crate::xfl_blend::authored_graphic_loop(end).is_bake()
 }
 
 fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {

@@ -9,8 +9,11 @@
 //! style/matrix changes and hinted spans gate. Expected bounds
 //! are computed in-test from the authored key points.
 
-use super::xfl::{frame_with, layer_with, shape_element, solid, symbol_with, timeline_with};
-use flex_xfl::{EdgeSegment, FillStyleEntry, ShapeEdge, ShapeInterior};
+use super::xfl::{
+    frame_with, instance_element, layer_with, shape_element, solid, symbol_with, timeline_with,
+};
+use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
+use flex_xfl::{EdgeSegment, FillStyleEntry, Matrix2d, ShapeEdge, ShapeInterior};
 
 type Pt = (i32, i32);
 
@@ -269,4 +272,78 @@ fn stored_morph_shape_is_publish_inert() {
     let symbols = vec![idle];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+}
+
+#[test]
+fn graphic_loop_shape_span_differing_specs_bake_per_frame() {
+    // Differing bakeable specs (f59): interior frames
+    // carry the START spec via the interpolated clone
+    // (loop+firstFrame=1: frames 1,2,0), the end keyframe
+    // carries its OWN authored spec (play once+firstFrame=0
+    // at elapsed=duration=3 -> frame 2) — the same
+    // computation plain placement of the placed element
+    // performs with span_start at the span frame.
+    let graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00", "#0000FF"]);
+    let inst = |tx: f64, mode: &str, first: &str| {
+        let mut inst = instance_element(
+            "GSym",
+            Matrix2d {
+                tx,
+                ..Matrix2d::default()
+            },
+        );
+        inst.raw_attrs.insert("loop".to_string(), mode.to_string());
+        inst.raw_attrs
+            .insert("firstFrame".to_string(), first.to_string());
+        inst
+    };
+    let mut start_frame = frame_with(vec![inst(0.0, "loop", "1")], 0, Some("shape"));
+    start_frame.duration = 3;
+    let end_frame = frame_with(vec![inst(90.0, "play once", "0")], 3, None);
+    let parent = symbol_with(
+        "Parent",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![start_frame, end_frame],
+        )]),
+    );
+    let symbols = vec![graphic, parent];
+    let leaked: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(leaked);
+    let parent_id = lowerer
+        .symbol_sprite(&leaked[1])
+        .expect("differing-spec shape self-pair bakes");
+    let sequence = placed_characters_per_frame(&lowerer, parent_id);
+    assert_eq!(sequence.len(), 4, "{sequence:?}");
+    // Frames 1,2,0 pairwise distinct variants.
+    assert_ne!(sequence[0], sequence[1]);
+    assert_ne!(sequence[1], sequence[2]);
+    assert_ne!(sequence[0], sequence[2]);
+    // End frame: play-once spec at elapsed 3 -> frame 2
+    // variant (== sequence[1]); start spec would give
+    // (1+3)%3=1 (== sequence[0]).
+    assert_eq!(sequence[3], sequence[1], "end frame uses end spec");
+    assert_ne!(sequence[3], sequence[0]);
+    // Matrix still interpolates from the clone path.
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == parent_id => Some(s),
+            _ => None,
+        })
+        .expect("parent sprite");
+    let mut txs = Vec::new();
+    let mut current = 0i32;
+    for tag in &sprite.tags {
+        match tag {
+            swf::Tag::PlaceObject(place) if place.depth == 1 => {
+                current = place.matrix.map_or(current, |m| m.tx.get());
+            }
+            swf::Tag::ShowFrame => txs.push(current),
+            _ => {}
+        }
+    }
+    assert_eq!(txs, vec![0, 600, 1200, 1800], "tx per frame");
 }
