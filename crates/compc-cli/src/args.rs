@@ -69,6 +69,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     // listed so the single-dash spelling normalizes explicitly).
     "incremental-cache-dir",
     "watch",
+    "check",
     // Port-only (FLEX-1), like the shared `diagnostics-*` extensions
     // above; mirrors `mxmlc`'s `-jobs` (whose spelling the
     // multi-char rule in `normalize_with_flags` would reach
@@ -130,6 +131,9 @@ pub struct CompcArgs {
     /// Port-only `--watch` (same spelling/semantics as `mxmlc-cli`):
     /// rebuild the library on input change until interrupted.
     pub watch: Option<bool>,
+    /// Port-only `--check` (same spelling/semantics as `mxmlc-cli`):
+    /// full diagnostics, no SWC or report writes.
+    pub check: Option<bool>,
     pub version: bool,
     pub help: bool,
 }
@@ -176,6 +180,12 @@ impl CompcArgs {
     #[must_use]
     pub fn is_watch_mode(&self) -> bool {
         self.watch.unwrap_or(false)
+    }
+
+    /// Effective `--check` mode (`--check=false` is a normal compile).
+    #[must_use]
+    pub fn is_check_mode(&self) -> bool {
+        self.check.unwrap_or(false)
     }
 
     /// Expanded `-locale` values (CLI wins over the config default).

@@ -1,9 +1,9 @@
 //! Persistent-cache wiring for the payload compile (slice 2):
 //! the opt-in `--incremental-cache-dir` plus the adapter-options
 //! fingerprint hashed into every cache key. Same spelling and
-//! semantics as `mxmlc-cli` (see `docs/workflow/incremental.md`);
-//! compc drives no check-mode or kept-generated-sources path
-//! here, so no exclusions apply.
+//! semantics as `mxmlc-cli` (see `docs/workflow/incremental.md`),
+//! including the check-mode exclusion: check mode never reads or
+//! writes the cache (diagnostics-only contract).
 
 use flex_compiler_core::CompileConfig;
 
@@ -30,10 +30,13 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
     );
     CompileConfig {
         jobs: args.effective_jobs(),
-        incremental_cache_dir: args
-            .incremental_cache_dir
-            .as_deref()
-            .map(std::path::PathBuf::from),
+        incremental_cache_dir: if args.is_check_mode() {
+            None
+        } else {
+            args.incremental_cache_dir
+                .as_deref()
+                .map(std::path::PathBuf::from)
+        },
         incremental_options,
         incremental_source_path: args
             .source_path

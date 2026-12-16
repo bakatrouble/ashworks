@@ -174,23 +174,3 @@ impl JavaHashMap {
             .collect()
     }
 }
-
-/// Order-only helper: iteration order of a Java `HashMap` fed
-/// `keys` (first-insert positions win) at the given explicit
-/// initial capacity (`usize::MAX` = default constructor).
-#[must_use]
-pub fn hash_order(keys: &[&str], initial: usize) -> Vec<usize> {
-    let mut map = if initial == usize::MAX {
-        JavaHashMap::new()
-    } else {
-        JavaHashMap::with_capacity(initial)
-    };
-    for k in keys {
-        map.put(k);
-    }
-    // Map each iterated key back to its first-insert position.
-    map.iteration_order()
-        .iter()
-        .map(|k| keys.iter().position(|x| x == k).unwrap_or(0))
-        .collect()
-}

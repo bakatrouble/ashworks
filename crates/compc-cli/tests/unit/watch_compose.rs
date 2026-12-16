@@ -1,7 +1,7 @@
-//! `--watch` composition tests for `compc-cli` (slice 2): the one
-//! watch-specific rejection (structured diagnostics), the flags
-//! compc does not define (unknown-variable parse errors, exactly
-//! as non-watch), flag spellings, bare-token behavior, and
+//! `--watch` composition tests for `compc-cli` (slice 2): the
+//! watch-specific rejections (structured diagnostics, `--check`),
+//! the flags compc does not define (unknown-variable parse errors,
+//! exactly as non-watch), flag spellings, bare-token behavior, and
 //! `--watch=false`. Contract: `docs/workflow/incremental.md`.
 
 use std::process::Command;
@@ -48,11 +48,12 @@ fn composition_rejections_exit_before_compiling() {
             "--watch may not be used with structured diagnostics",
             true,
         ),
-        // compc defines no --check/--project/-dump-config: those stay
+        // compc defines --check (port-only, as in `mxmlc-cli`) and
+        // rejects the watch combination; --project/-dump-config stay
         // unknown-variable parse errors, identical to non-watch.
         (
             vec!["--watch".into(), "--check".into()],
-            "unknown configuration variable 'check'",
+            "--watch may not be combined with --check",
             false,
         ),
         (

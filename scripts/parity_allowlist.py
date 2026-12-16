@@ -26,6 +26,7 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
 import pathlib
 import re
@@ -88,7 +89,17 @@ def validate(entries, current):
 
     Returns a list of {entry, status, message}; status is ok/stale/invalid.
     """
-    known = {(row["file"], row["name"], row["hash"]) for row in current}
+    # Rows come in two shapes: all_src rows carry "hash", while
+    # source_functions rows carry "body" (hash it the same way all_src
+    # does). Rows with neither key are skipped, so a shape mismatch
+    # reports entries stale instead of crashing with KeyError.
+    known = set()
+    for row in current:
+        digest = row.get("hash")
+        if digest is None and isinstance(row.get("body"), str):
+            digest = hashlib.sha256(row["body"].encode()).hexdigest()
+        if row.get("file") and row.get("name") and digest:
+            known.add((row["file"], row["name"], digest))
     out = []
     for entry in entries:
         missing = [field for field in REQUIRED if not entry.get(field)]
