@@ -4,6 +4,7 @@
 //! `ConstantEvaluator.java:1307-1316`).
 
 use super::core::{Resolver, Use, UseKind};
+use super::super_context::SuperPos;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use super::util::after_dot;
 use crate::ast::{Expr, ExprKind, SelectorKind};
@@ -63,7 +64,26 @@ impl Resolver {
             self.collect_expr(file, scope, target);
         } else if matches!(target.kind, ExprKind::Member { .. }) {
             self.note_assign_member(file, scope, target);
-            self.collect_member_expr(file, scope, target, false);
+            // Compound targets also evaluate as loads
+            // (`ConstantEvaluator.java:800-820` GET branch over the
+            // target ref): slot-null members report the load and
+            // the store (`:1006-1016` both sides), while
+            // const/read-only/method slots stay store-only (their
+            // GET succeeds). Plain `=` records no load. Direct
+            // `this.` compounds keep their `MemberAccess` pair via
+            // `note_compound_this_member`. A whole-target qualified
+            // chain folds to one dotted load in `collect_member_expr`
+            // (its early return skips the member load), so compound
+            // class-form targets (`Holder.field += …` with the head
+            // unbound in this unit) record the final-segment load
+            // explicitly through the same receiver classification.
+            let compound_chain = compound && self.qualified_chain(scope, target).is_some();
+            let prev = std::mem::replace(&mut self.super_pos, SuperPos::Store);
+            self.collect_member_expr(file, scope, target, compound && !compound_chain);
+            self.super_pos = prev;
+            if compound_chain && let ExprKind::Member { base, selector } = &target.kind {
+                self.note_member_load(file, scope, base, selector);
+            }
         } else {
             // `8 >>>= 1`: non-reference target (`kError_AssignmentToNonRefVar`).
             self.diagnostics.push(Diagnostic {
