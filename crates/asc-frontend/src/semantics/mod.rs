@@ -33,6 +33,7 @@ pub mod assign_readonly;
 pub mod calls;
 pub mod checks;
 pub mod class_hierarchy;
+pub mod coerce_arg_diag;
 pub mod coerce_args;
 pub mod coerce_compare;
 pub mod coerce_ctrl;
@@ -72,6 +73,7 @@ pub mod scope;
 pub mod symbols;
 pub mod util;
 pub mod validate;
+pub mod vector_coerce;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};

@@ -72,7 +72,7 @@ mod states_checks;
 mod swc;
 pub mod xfl;
 
-pub use asc::{AscAdapter, seed_factory_stubs};
+pub use asc::{AscAdapter, included_file_paths, seed_factory_stubs};
 pub use asc_lower::{lower_asc_program, lower_full, rewrite_program};
 pub use css::{CssAdapter, STANDARD_EXTERNS};
 pub use embed_source::top_level_swf_loader_source;
@@ -220,17 +220,23 @@ fn parse_asc_with(
     defines: &[(String, String)],
     memo: Option<&ParseMemo<asc_frontend::ast::Program>>,
 ) -> Result<Arc<asc_frontend::ast::Program>, CompileError> {
-    parse_asc_with_expanded(source, stage, defines, memo).map(|(program, _)| program)
+    parse_asc_with_expanded(source, stage, defines, memo).map(|(program, _, _)| program)
 }
 
 /// [`parse_asc_with`] plus the include-expanded text it parsed (the
 /// `generate` stage renders frame metadata and ABC over that text).
+type ExpandedParse = (
+    Arc<asc_frontend::ast::Program>,
+    String,
+    Vec<asc::IncludeSegment>,
+);
+
 fn parse_asc_with_expanded(
     source: &Source,
     stage: Stage,
     defines: &[(String, String)],
     memo: Option<&ParseMemo<asc_frontend::ast::Program>>,
-) -> Result<(Arc<asc_frontend::ast::Program>, String), CompileError> {
+) -> Result<ExpandedParse, CompileError> {
     let text =
         source_text::load_asc_text(source).map_err(|message| fail(source, stage, message))?;
     // Missing `include "file"` targets error on the original text (the
@@ -252,7 +258,10 @@ fn parse_asc_with_expanded(
     }
     // `include "file";` pastes file text inline before parsing (the ASC
     // scanner behavior), so every stage sees the same expanded tree.
-    let (expanded, segments) = asc::expand_includes_mapped(source, &text);
+    let (expanded, segments, cycles) = asc::expand_includes_mapped(source, &text);
+    // Include-trail re-entry (`Parser.java:4839-4845`) at the quote's
+    // expanded offset, so segment mapping renders the true origin.
+    errors.extend(asc::cycle_diagnostics(&expanded, &cycles));
     let mut program: Option<Arc<asc_frontend::ast::Program>> = None;
     if errors.is_empty() {
         // In-compile memo (slice 6): identical expanded text +
@@ -262,7 +271,7 @@ fn parse_asc_with_expanded(
         if let (Some(memo), Some(key)) = (memo, key)
             && let Some(hit) = memo.get(key)
         {
-            return Ok((hit, expanded));
+            return Ok((hit, expanded, segments));
         }
         match asc_frontend::parser::parse_all_with_defines(&expanded, defines) {
             Ok(parsed) => {
@@ -284,7 +293,11 @@ fn parse_asc_with_expanded(
             clippy::expect_used,
             reason = "errors.is_empty() with no syntax errors implies the clean parse succeeded"
         )]
-        return Ok((program.expect("clean parse has a program"), expanded));
+        return Ok((
+            program.expect("clean parse has a program"),
+            expanded,
+            segments,
+        ));
     }
     errors.sort_by_key(|(_, line, column, _)| (*line, *column));
     let path = embed::display_path(source);
@@ -296,7 +309,9 @@ fn parse_asc_with_expanded(
         // Diagnostics inside included text render in the reference
         // generated-code form with the included file's coordinates
         // (`flex2/compiler/util/LocalLogger.java:571`, `checkPath`).
-        if let Some((file, file_line, file_col)) = include_origin(&segments, &expanded, *offset) {
+        if let Some((file, file_line, file_col)) =
+            asc::include_origin(&segments, &expanded, *offset)
+        {
             blocks.push(format!(
                 "{path}\n\nError: {message} [Generated code (use -keep to save): Path: {file}, Line: {file_line}, Column: {file_col}]\n"
             ));
@@ -315,27 +330,6 @@ fn parse_asc_with_expanded(
     })
 }
 
-/// True origin of an expanded-text offset inside an included file:
-/// `(file, line, column)` in included-file coordinates for the deepest
-/// segment containing `offset`, else `None` (main-file diagnostic).
-fn include_origin<'a>(
-    segments: &'a [asc::IncludeSegment],
-    expanded: &str,
-    offset: usize,
-) -> Option<(&'a str, u32, u32)> {
-    let seg = segments
-        .iter()
-        .filter(|seg| offset >= seg.start && offset < seg.start + seg.len)
-        .min_by_key(|seg| seg.len)?;
-    let slice = expanded.get(seg.start..offset)?;
-    let file_line = u32::try_from(slice.matches('\n').count()).unwrap_or(u32::MAX) + 1;
-    let file_col = match slice.rfind('\n') {
-        Some(nl) => u32::try_from(offset - (seg.start + nl + 1)).unwrap_or(u32::MAX) + 1,
-        None => u32::try_from(offset - seg.start).unwrap_or(u32::MAX) + 1,
-    };
-    Some((&seg.file, file_line, file_col))
-}
-
 /// Per-use dependency QNames over one ASC tree: exactly the definitions
 /// actually referenced (imports/package/global/catalog via the trait
 /// boundary), never wildcard specs; kinds use the unit `i`/`n`/`s`/`e`
@@ -345,8 +339,10 @@ pub(crate) fn asc_dependency_qnames(
     program: &asc_frontend::ast::Program,
     source_name: &str,
     catalog: Option<&dyn asc_frontend::semantics::DefinitionCatalog>,
+    generated: bool,
 ) -> Vec<asc_frontend::semantics::Dependency> {
     let mut resolver = asc_frontend::semantics::Resolver::new();
+    resolver.set_generated(generated);
     resolver.add_source(source_name, program);
     let mut out: Vec<asc_frontend::semantics::Dependency> = Vec::new();
     for dep in resolver.referenced_definitions(catalog) {

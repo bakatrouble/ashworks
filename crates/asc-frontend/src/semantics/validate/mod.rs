@@ -74,14 +74,20 @@ use crate::ast::Program;
 
 /// Check sibling `.as` sources: `files` is `(path, text)` in a stable order.
 /// Parse failures are skipped (the driver reports those itself).
+/// `strict` is `compiler.strict` (`useStaticSemantics()`): off-strict,
+/// arity and implicit-coercion errors are suppressed
+/// (`ConstantEvaluator.java:2182-2197` under the static-semantics gate).
 #[must_use]
-pub fn check_sources(files: &[(&str, &str)]) -> Vec<CheckDiagnostic> {
-    check_sources_both(files).0
+pub fn check_sources(files: &[(&str, &str)], strict: bool) -> Vec<CheckDiagnostic> {
+    check_sources_both(files, strict).0
 }
 
 /// [`check_sources`] plus the `LintEvaluator` warnings channel.
 #[must_use]
-pub fn check_sources_both(files: &[(&str, &str)]) -> (Vec<CheckDiagnostic>, Vec<CheckDiagnostic>) {
+pub fn check_sources_both(
+    files: &[(&str, &str)],
+    strict: bool,
+) -> (Vec<CheckDiagnostic>, Vec<CheckDiagnostic>) {
     let mut parsed: Vec<(&str, &str, Option<Program>)> = Vec::new();
     for (path, text) in files {
         let program = crate::parser::parse(text).ok();
@@ -100,7 +106,7 @@ pub fn check_sources_both(files: &[(&str, &str)]) -> (Vec<CheckDiagnostic>, Vec<
         let Some(program) = program else {
             continue;
         };
-        let mut file_checks = checks::FileChecks::new(&tables, index, path, text);
+        let mut file_checks = checks::FileChecks::new(&tables, index, path, text, strict);
         file_checks.check_program(program, &mut out, &mut warns);
     }
     out.sort_by_key(|a| (a.path.clone(), a.line, a.col));

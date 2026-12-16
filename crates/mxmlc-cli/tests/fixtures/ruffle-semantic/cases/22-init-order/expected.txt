@@ -1,0 +1,9 @@
+main-static
+main-block
+a-block
+b-static
+b-block
+main-ctor-1
+a-ctor
+b-ctor
+main-ctor-2

@@ -51,12 +51,9 @@ pub struct CompilationUnit {
     /// for adapters that record already-qualified QName dependencies.
     pub resolve_state: UnitResolveState,
     /// Catalog category codes per entry of [`Self::dependencies`]
-    /// (parallel; a set string over `i`/`n`/`s`/`e`, `""` when
-    /// unclassified) — the `CompilationUnit` dependency sets
-    /// (`inheritance`/`namespaces`/`types`/`expressions`) `CULinkable`
-    /// feeds its deps `HashSet` from in category order. A name in
-    /// several categories carries every code (Java's sets are
-    /// independent).
+    /// (parallel `i`/`n`/`s`/`e` set string, `""` unclassified): the
+    /// `CompilationUnit` sets `CULinkable` unions into its deps set
+    /// (Java's per-category sets are independent).
     pub dependency_kinds: Vec<String>,
     /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
     /// Diagnostic copy only — link input is [`CompilationUnit::bytes`].
@@ -98,6 +95,10 @@ pub struct CompilationUnit {
     pub mxml_known_defs: Vec<String>,
     /// Source-path probes `parse1` touched (slice 9 recording).
     pub parse_probes: Vec<crate::resolve::ProbeRecord>,
+    /// Files spliced in by `include "…"` (transitive, canonical paths;
+    /// `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`): part
+    /// of this unit, never staged as units of their own.
+    pub file_includes: Vec<String>,
     /// Creation-site role copied from the unit's `Source`
     /// ([`GeneratedKind`]): post-compile consumers (version check,
     /// styles dep wiring) branch on this, never on `source_name`.
@@ -179,6 +180,7 @@ impl CompilationUnit {
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
             parse_probes: Vec::new(),
+            file_includes: Vec::new(),
             generated_kind: source.generated_kind,
             file_private_ticket: None,
         }

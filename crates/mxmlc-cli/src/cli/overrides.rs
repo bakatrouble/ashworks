@@ -29,6 +29,7 @@ impl MxmlcArgs {
             show_actionscript_warnings: self.compiler.show_actionscript_value(),
             show_binding_warnings: self.compiler.show_binding_value(),
             show_deprecation_warnings: self.compiler.show_deprecation_value(),
+            omit_trace_statements: self.compiler.omit_trace_value(),
         }
     }
 }

@@ -22,6 +22,7 @@ mod compat_wire;
 mod component_warn;
 mod config_env_merge;
 mod config_meta;
+mod config_omit_trace;
 mod config_parse;
 mod config_toml;
 mod drive_post;

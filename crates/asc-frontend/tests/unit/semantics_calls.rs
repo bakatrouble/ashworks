@@ -7,6 +7,16 @@ use asc_frontend::typed::SharedTables;
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
+    resolver.add_source("test.as", &program);
+    resolver.finish()
+}
+
+/// Non-strict resolution (`-strict=false`): undefined-method errors
+/// stay silent (dynamic lookup).
+fn resolve_one_open(src: &str) -> Resolution {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
     resolver.finish()
 }
@@ -316,7 +326,7 @@ fn new_call_checks_callee_like_bare_call() {
             .any(|m| m.contains("possibly undefined method missing.")),
         "errors: {error_texts:?}"
     );
-    let silent = resolve_one(
+    let silent = resolve_one_open(
         r"
             package {
                 public class Widget {}

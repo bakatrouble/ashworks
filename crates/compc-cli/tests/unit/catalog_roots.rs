@@ -51,6 +51,7 @@ fn build_catalog(tag: &str, files: &[(&str, &str, &str, &str)]) -> String {
         library_path: Vec::new(),
         keep_as3_metadata: Vec::new(),
         debug: true,
+        omit_trace_statements: true,
         optimize: true,
         strict: true,
         texts: Vec::new(),

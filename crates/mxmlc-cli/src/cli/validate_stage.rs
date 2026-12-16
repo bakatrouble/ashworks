@@ -45,10 +45,10 @@ pub(crate) fn missing_base_class_diagnostic(
 }
 
 #[must_use]
-pub(crate) fn as3_semantic_probe(target: &str, text: &str) -> Vec<String> {
+pub(crate) fn as3_semantic_probe(target: &str, text: &str, strict: bool) -> Vec<String> {
     let refs = sibling_sources(target, text);
     let refs: Vec<(&str, &str)> = refs.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-    asc_frontend::semantics::validate::check_sources(&refs)
+    asc_frontend::semantics::validate::check_sources(&refs, strict)
         .iter()
         .map(asc_frontend::semantics::validate::CheckDiagnostic::to_reference_line)
         .collect()

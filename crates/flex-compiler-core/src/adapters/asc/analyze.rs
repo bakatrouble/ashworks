@@ -14,7 +14,7 @@ use super::lower_asc_program;
 use super::run_as3_extensions;
 use super::strip_trace;
 use crate::adapters::fail;
-use crate::adapters::parse_asc_with;
+use crate::adapters::parse_asc_with_expanded;
 use crate::{CompilationUnit, CompileError, Source, Stage};
 
 impl AscAdapter {
@@ -43,7 +43,8 @@ impl AscAdapter {
         };
         // `[Embed]` transcoding validation first (`EmbedEvaluator` runs in
         // parse2, ahead of analysis): reference-fidelity errors abort here.
-        let rc = parse_asc_with(source, stage, &self.defines, self.memo())?;
+        let (rc, expanded, segments) =
+            parse_asc_with_expanded(source, stage, &self.defines, self.memo())?;
         let mut stripped;
         let program: &asc_frontend::ast::Program = if self.omit_trace_statements && !self.debug {
             stripped = (*rc).clone();
@@ -68,6 +69,7 @@ impl AscAdapter {
         }
         let mut resolver = asc_frontend::semantics::Resolver::new();
         resolver.set_strict(self.strict);
+        resolver.set_generated(source.is_generated());
         resolver.add_source(&source.name, program);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve
@@ -135,7 +137,10 @@ impl AscAdapter {
         };
         let errors: Vec<String> = resolution
             .errors()
-            .map(|diag| format!("{}: {}", diag.path, diag.message_with_position()))
+            .map(|diag| {
+                let diag = remap_include_origin(diag, &segments, &expanded);
+                format!("{}: {}", diag.path, diag.message_with_position())
+            })
             .collect();
         if !errors.is_empty() {
             return Err(fail(source, stage, errors.join("; ")));
@@ -151,4 +156,26 @@ impl AscAdapter {
         );
         Ok(())
     }
+}
+
+/// Diagnostics landing in spliced include text carry the included
+/// file's coordinates (the reference parser parses the included
+/// program under its own origin, `Parser.java:4882-4884`), not the
+/// includer's expanded line/column. The rendered header file stays
+/// the unit source (stage failures are unit-scoped in the port).
+fn remap_include_origin(
+    diag: &asc_frontend::semantics::Diagnostic,
+    segments: &[super::IncludeSegment],
+    expanded: &str,
+) -> asc_frontend::semantics::Diagnostic {
+    let mut diag = diag.clone();
+    if let Some((_, line, column)) = super::include_origin(segments, expanded, diag.span.offset) {
+        let trailer = format!(" [at {}:{}]", diag.span.line, diag.span.column);
+        diag.message = diag
+            .message
+            .replace(&trailer, &format!(" [at {line}:{column}]"));
+        diag.span.line = line;
+        diag.span.column = column;
+    }
+    diag
 }

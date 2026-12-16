@@ -114,8 +114,10 @@ impl super::Emitter<'_> {
 
     /// Whether joined `segments` resolve as a dotted class name: an
     /// explicit import of the full dotted name, a same-file class in the
-    /// dotted package, or a >=3-segment chain ending in an uppercase
-    /// segment (the `flash.events.IEventDispatcher` shape).
+    /// dotted package, a wildcard import of the dotted package (the
+    /// definition is the full chain — `helpers.Util` under
+    /// `import helpers.*;`), or a >=3-segment chain ending in an
+    /// uppercase segment (the `flash.events.IEventDispatcher` shape).
     fn dotted_ok(&self, segments: &[String]) -> Option<String> {
         let dotted = segments.join(".");
         if self.imports.explicit.values().any(|v| v == &dotted) {
@@ -133,6 +135,9 @@ impl super::Emitter<'_> {
             .last()
             .and_then(|s| s.chars().next())
             .is_some_and(|c| c.is_ascii_uppercase());
+        if last_upper && self.imports.wildcard_packages.iter().any(|w| w == pkg) {
+            return Some(dotted);
+        }
         if segments.len() >= 3 && last_upper {
             return Some(dotted);
         }

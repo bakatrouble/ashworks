@@ -228,7 +228,7 @@ pub(super) fn split_dotted(dotted: &str) -> (String, String) {
 pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
     let mut roots: Vec<String> = Vec::new();
     if let Ok(program) = asc_frontend::parser::parse(code) {
-        roots = crate::adapters::asc_dependency_qnames(&program, "_Styles", None)
+        roots = crate::adapters::asc_dependency_qnames(&program, "_Styles", None, true)
             .into_iter()
             .map(|dep| dep.qname)
             .collect();

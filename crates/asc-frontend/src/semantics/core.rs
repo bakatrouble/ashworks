@@ -185,6 +185,10 @@ pub(crate) struct ClassCtx {
 /// Builds scopes and symbol tables over any number of sources, then
 /// resolves. Mirrors `FlowAnalyzer` fa_part1 + `resolveInheritance`.
 #[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "strict/wildcard-strict/closed-world/generated are independent resolution modes, not a state machine"
+)]
 pub struct Resolver {
     pub(crate) scopes: Vec<Scope>,
     pub(crate) packages: HashMap<String, PackageSymbols>,
@@ -235,6 +239,13 @@ pub struct Resolver {
     /// cannot tell an off-path sibling type from a truly unknown one,
     /// so type uses stay open-world warnings.
     pub(crate) closed_world: bool,
+    /// Generated-unit mode (MXML-generated classes, loaders, styles):
+    /// the port's generated sources reference framework types by
+    /// dotted name (`mx.core.IVisualElement` field types) where the
+    /// reference templates import them instead, so catalog-known
+    /// external dotted chains are in scope here — and only here
+    /// (hand-written sources keep the strict per-file import rule).
+    pub(crate) generated: bool,
     /// Spans of bare identifiers used as the base of a member expression
     /// (`(file, offset)`). Java folds a dotted qualifier head into a
     /// qualified identifier (`NodeFactory.java:1328-1387`), so it is never a
@@ -349,6 +360,7 @@ impl Resolver {
             strict: false,
             wildcard_strict: false,
             closed_world: false,
+            generated: false,
             member_bases: HashSet::new(),
             programs: Vec::new(),
             class_vars: Vec::new(),
@@ -368,6 +380,12 @@ impl Resolver {
     /// catalog only (see `wildcard_strict`).
     pub fn set_wildcard_strict(&mut self, strict: bool) {
         self.wildcard_strict = strict;
+    }
+
+    /// Generated-unit mode: catalog-known external dotted chains are
+    /// in scope without imports (see `generated`).
+    pub fn set_generated(&mut self, generated: bool) {
+        self.generated = generated;
     }
 }
 
