@@ -43,8 +43,10 @@
 //! on a decoded char lands on its entity's source start,
 //! one past it past the entity). Element/comment/PI
 //! children skip the block (pinned); AS-parse-failing
-//! blocks are skipped (Royale additionally reports
-//! synthesized tokenization problems — divergence).
+//! blocks emit one mapped parse-error diagnostic and
+//! siblings still lint (FU12; Royale reports all
+//! tokenization problems and still runs rules on the
+//! recovered AST — retained divergence).
 
 use crate::lint::{Diagnostic, LintOptions, ParseFailure, RuleId};
 use asc_frontend::lexer::Span;

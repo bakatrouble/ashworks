@@ -10,16 +10,16 @@
 //! surface and exit codes untouched.
 //!
 //! Exit codes: 0 = clean; 1 = lint findings (no parse failures);
-//! 2 = a parse failure was reported (unless
-//! `--ignore-parsing-problems` is in effect, slice 5 — then an
-//! unparseable file produces no diagnostic and cannot force
-//! exit 2), or a fatal error (missing or unsupported file,
-//! unknown rule name, CLI misuse, or a fatal configuration
-//! problem — Royale exits 4 for those; see the doc). Diagnostics
-//! (including parse failures) go to stdout, one per line as
-//! `path:line:column: rule: message`, in file input order then
-//! position order; fatal errors go to stderr. See
-//! `docs/workflow/formatter-linter.md` for the full contract.
+//! 2 = a parse failure was reported (including per-block MXML
+//! script parse errors; unless `--ignore-parsing-problems` is
+//! in effect, slice 5 — then an unparseable file produces no
+//! diagnostic and cannot force exit 2), or a fatal error
+//! (missing or unsupported file, unknown rule name, CLI misuse,
+//! or a fatal configuration problem — Royale exits 4 for those;
+//! see the doc). Diagnostics (including parse failures) go to
+//! stdout, one per line as `path:line:column: rule: message`,
+//! in file input order then position order; fatal errors go to
+//! stderr. See `docs/workflow/formatter-linter.md`.
 
 use crate::lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use crate::lint_config::{ConfigError, load_layered};
@@ -330,12 +330,16 @@ fn report_outcome(
 ) -> FileOutcome {
     match result {
         Ok(diags) => {
+            // A parse-error diagnostic (rule `None`, only
+            // produced per-block by MXML script linting) is
+            // fatal like a whole-file parse failure: exit 2.
+            let fatal = diags.iter().any(|diag| diag.rule.is_none());
             for diag in diags {
                 let _ = writeln!(stdout, "{}", diag.render(label));
             }
             FileOutcome {
                 findings: !diags.is_empty(),
-                fatal: false,
+                fatal,
             }
         }
         Err(failure) => {

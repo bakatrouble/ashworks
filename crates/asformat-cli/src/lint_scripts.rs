@@ -17,8 +17,8 @@ const SCRIPT_NAMESPACES: [&str; 3] = [
 ];
 
 /// Lint every `<fx:Script>`-family block's contents as AS
-/// (see module docs). Blocks whose content is not exactly
-/// mappable, or fails AS parsing, are skipped.
+/// (see module docs). Unmappable blocks are skipped;
+/// AS-parse-failing blocks emit one mapped parse-error.
 pub(crate) fn lint_scripts(
     doc: &Document<'_>,
     src: &str,
@@ -57,10 +57,30 @@ pub(crate) fn lint_scripts(
             "/* @linter:off */package{{public class {class_name}{extends}{{/* @linter:on */\n"
         );
         let synth = format!("{header}{content}/* @linter:off */}}}}");
-        let Ok(diags) = lint_source(&synth, opts) else {
-            continue;
-        };
         let base = header.len();
+        let diags = match lint_source(&synth, opts) {
+            Ok(diags) => diags,
+            Err(failure) => {
+                // Royale reports synthesized-file problems and
+                // continues (FU12). Emit one parse-error at the
+                // mapped .mxml position when the failure offset
+                // lands in content; header/footer offsets (e.g.
+                // an invalid wrapper class name) stay skipped.
+                if (base..=base + content.len()).contains(&failure.offset)
+                    && let Some(src_off) = map_offset(&segments, base, failure.offset)
+                {
+                    let span = span_at(src, src_off, 0);
+                    out.push(Diagnostic {
+                        rule: None,
+                        offset: src_off,
+                        line: span.line,
+                        column: span.column,
+                        message: failure.message,
+                    });
+                }
+                continue;
+            }
+        };
         for diag in diags {
             if !(base..=base + content.len()).contains(&diag.offset) {
                 continue;

@@ -17,9 +17,8 @@
 //! unless `append="true"` (`storeValue` cross-source clear),
 //! and `LINTER` fatals on nonexistent entries.
 
-use crate::lint::RuleId;
 use crate::lint_config_parse::parse_config_text;
-use crate::lint_opts::{ConfigValue, ParsedConfig};
+use crate::lint_opts::ParsedConfig;
 
 pub(crate) use crate::lint_opts::apply_config;
 use std::fmt;

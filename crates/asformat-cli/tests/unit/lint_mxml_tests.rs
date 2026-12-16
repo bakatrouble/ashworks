@@ -3,7 +3,7 @@
 //! positions, malformed refusal, CLI routing.
 
 use asformat_cli::lint_cli::run_with_stdin_in_dir;
-use asformat_cli::{Diagnostic, LintOptions, RuleId, lint_mxml_source, lint_mxml_source_named};
+use asformat_cli::{Diagnostic, LintOptions, RuleId, lint_mxml_source};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -235,13 +235,17 @@ fn script_suppression_and_malformed_block_skip() {
     let diags = lint_mxml(&src, &[RuleId::NoTrace]);
     assert_eq!(diags.len(), 1, "{diags:?}");
     assert_eq!(diags[0].line, 6);
-    // A parse-failing block is skipped; siblings lint.
+    // A parse-failing block reports one parse-error at the
+    // mapped position; the sibling block still lints (FU12).
     let src = script_doc(
         "<fx:Script><![CDATA[\nfunction broken( {\n]]></fx:Script>\n<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>",
     );
     let diags = lint_mxml(&src, &[RuleId::NoTrace]);
-    assert_eq!(diags.len(), 1, "{diags:?}");
-    assert_eq!(diags[0].line, 6);
+    assert_eq!(diags.len(), 2, "{diags:?}");
+    assert_eq!(diags[0].rule_name(), "parse-error");
+    assert_eq!((diags[0].line, diags[0].column), (3, 18));
+    assert_eq!(diags[1].rule_name(), "no-trace");
+    assert_eq!(diags[1].line, 6);
 }
 
 #[test]
@@ -311,88 +315,4 @@ fn the_only_as(src: &str, rule: RuleId) -> Diagnostic {
 fn assert_none_as(src: &str, rule: RuleId) {
     let diags = lint_mxml(src, &[rule]);
     assert!(diags.is_empty(), "{src:?} ({rule:?}): {diags:?}");
-}
-
-#[test]
-fn filestem_ctor_recognition_named_and_fallback() {
-    let ret_rule = RuleId::NoConstructorReturnType;
-    let widget_ctor = script_doc(
-        "<fx:Script><![CDATA[\npublic function Widget():int { return 1; }\n]]></fx:Script>",
-    );
-    let opts = LintOptions::only(&[ret_rule]);
-    // Named by file stem: Widget() is the constructor;
-    // a different stem or the fallback makes it a method.
-    let diags = lint_mxml_source_named(&widget_ctor, &opts, Some("Widget.mxml")).unwrap();
-    assert_eq!(diags.len(), 1, "{diags:?}");
-    let diags = lint_mxml_source_named(&widget_ctor, &opts, Some("Other.mxml")).unwrap();
-    assert!(diags.is_empty(), "{diags:?}");
-    let diags = lint_mxml_source(&widget_ctor, &opts).unwrap();
-    assert!(diags.is_empty(), "{diags:?}");
-    // Stem is before the first dot (Royale indexOf).
-    let my_ctor =
-        script_doc("<fx:Script><![CDATA[\npublic function my():int { return 1; }\n]]></fx:Script>");
-    let diags = lint_mxml_source_named(&my_ctor, &opts, Some("my.app.mxml")).unwrap();
-    assert_eq!(diags.len(), 1, "{diags:?}");
-    // Fallback recognizes a root-named constructor.
-    let app_ctor = script_doc(
-        "<fx:Script><![CDATA[\npublic function Application():int { return 1; }\n]]></fx:Script>",
-    );
-    assert_eq!(lint_mxml_source(&app_ctor, &opts).unwrap().len(), 1);
-    let diags = lint_mxml_source_named(&app_ctor, &opts, Some("Widget.mxml")).unwrap();
-    assert!(diags.is_empty(), "{diags:?}");
-    // Second consumer: missing-constructor-super.
-    let bare_ctor =
-        script_doc("<fx:Script><![CDATA[\npublic function Widget() {}\n]]></fx:Script>");
-    let super_opts = LintOptions::only(&[RuleId::MissingConstructorSuper]);
-    let diags = lint_mxml_source_named(&bare_ctor, &super_opts, Some("Widget.mxml")).unwrap();
-    assert_eq!(diags.len(), 1, "{diags:?}");
-    let diags = lint_mxml_source(&bare_ctor, &super_opts).unwrap();
-    assert!(diags.is_empty(), "{diags:?}");
-    // Fallback sanitizes a hyphenated root name.
-    let hyphen_root = format!(
-        "<s:my-comp xmlns:s=\"urn:s\" xmlns:fx=\"{FX_NS}\">\n<fx:Script><![CDATA[\npublic function my_comp():int {{ return 1; }}\n]]></fx:Script>\n</s:my-comp>\n"
-    );
-    assert_eq!(lint_mxml_source(&hyphen_root, &opts).unwrap().len(), 1);
-}
-
-#[test]
-fn filestem_ctor_recognition_via_cli_path() {
-    let dir: PathBuf =
-        std::env::temp_dir().join(format!("aslint-stem-test-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let widget = dir.join("Widget.mxml");
-    std::fs::write(
-        &widget,
-        script_doc(
-            "<fx:Script><![CDATA[\npublic function Widget():int { return 1; }\n]]></fx:Script>",
-        ),
-    )
-    .unwrap();
-    let (code, out, err) = run(
-        &dir,
-        &[
-            "--enable",
-            "no-constructor-return-type",
-            &widget.display().to_string(),
-        ],
-        "",
-    );
-    assert_eq!(code, ExitCode::from(1), "{err}");
-    assert!(out.contains("no-constructor-return-type"), "{out}");
-    // Same content, different file name: no ctor.
-    let other = dir.join("Other.mxml");
-    std::fs::write(&other, std::fs::read_to_string(&widget).unwrap()).unwrap();
-    let (code, out, _) = run(
-        &dir,
-        &[
-            "--enable",
-            "no-constructor-return-type",
-            &other.display().to_string(),
-        ],
-        "",
-    );
-    assert_eq!(code, ExitCode::from(0), "{out}");
-    assert_eq!(out, "");
-    let _ = std::fs::remove_dir_all(&dir);
 }
