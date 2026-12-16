@@ -15,6 +15,11 @@ use crate::diag::AscCode;
 use crate::lexer::{Span, Token, TokenKind};
 use program::BlockKind;
 
+// The Chumsky grammar is the production default. The handwritten
+// recursive-descent parser is kept as an oracle/debug route (see
+// `parse_handwritten` / `parse_all_handwritten` and the
+// `ASC_PARSER=handwritten` runtime switch).
+pub mod chumsky_spike;
 pub mod decl;
 pub mod define_parse;
 pub mod depth;
@@ -31,7 +36,8 @@ pub mod stmt;
 pub mod ty;
 
 pub use define_parse::{
-    parse_all_with_defines, parse_script_body, parse_script_body_all, parse_with_defines,
+    parse_all_handwritten, parse_all_with_defines, parse_handwritten, parse_script_body,
+    parse_script_body_all, parse_with_defines,
 };
 
 /// Parse failure with a source position.
@@ -54,8 +60,12 @@ pub(crate) type PResult<T> = Result<T, ParseError>;
 pub(crate) type FunctionHead = (Option<String>, Option<Span>, FunctionSig, (bool, bool));
 
 /// Parse a full compilation unit (mirrors `Parser.parseProgram`).
+///
+/// Uses the Chumsky grammar by default. Set `ASC_PARSER=handwritten` to
+/// fall back to the handwritten parser (debug/oracle only), or call
+/// [`parse_handwritten`] directly.
 pub fn parse(src: &str) -> PResult<Program> {
-    parse_with_defines(src, &[])
+    chumsky_spike::dispatch_parse(src).unwrap_or_else(|| parse_handwritten(src))
 }
 
 /// Parse a full compilation unit collecting *every* syntax diagnostic
@@ -69,7 +79,7 @@ pub fn parse(src: &str) -> PResult<Program> {
 /// pass); `parse` remains the single-error form for internal
 /// callers that probe already-validated text.
 pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
-    parse_all_with_defines(src, &[])
+    chumsky_spike::dispatch_parse_all(src).unwrap_or_else(|| parse_all_handwritten(src))
 }
 
 pub(crate) struct Parser {

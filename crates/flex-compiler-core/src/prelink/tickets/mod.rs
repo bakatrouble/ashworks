@@ -25,6 +25,7 @@ mod deferred;
 pub mod graph;
 #[doc(hidden)]
 pub mod sim;
+mod wiring;
 
 use std::cell::RefCell;
 use std::collections::HashSet;

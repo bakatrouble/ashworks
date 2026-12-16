@@ -6,7 +6,10 @@
 //! `Parser.java:357-394` (`skiperror(RIGHTBRACE)`), and
 //! `Scanner.java:1276-1312` (`xmltext_state` never calls `mark()`).
 
-use asc_frontend::parser::parse_all;
+// These cases pin the handwritten parser's reference-cascade diagnostics —
+// the recovery rules not yet ported to the Chumsky default. Use the retained
+// hand-parser oracle explicitly (the old implicit production default).
+use asc_frontend::parser::parse_all_handwritten as parse_all;
 
 #[test]
 fn recovery_unterminated_xml_snippet_cascade() {

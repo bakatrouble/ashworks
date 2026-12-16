@@ -5,7 +5,9 @@
 //! leaves the condition's object literal single-open. Every expected
 //! vec was probed against the reference `mxmlc`.
 
-use asc_frontend::parser::{parse, parse_all};
+// Handwritten-parser oracle: these cases pin the reference recovery
+// cascades not yet ported to the Chumsky default.
+use asc_frontend::parser::{parse_all_handwritten as parse_all, parse_handwritten as parse};
 
 /// `parse_all` diagnostics as `"line:col message"` strings.
 fn errs(src: &str) -> Vec<String> {

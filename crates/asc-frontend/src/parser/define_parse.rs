@@ -9,8 +9,30 @@ use crate::diag::AscCode;
 use crate::lexer::{TokenKind, tokenize, tokenize_all};
 
 /// [`super::parse`] with `CONFIG::name` define values (`-define` pairs as
-/// `(name, value)`).
+/// `(name, value)`). Uses the Chumsky grammar when no defines are active;
+/// `CONFIG::name` conditionals are not implemented in that grammar, so a
+/// non-empty define set falls back to the handwritten parser.
 pub fn parse_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Program> {
+    if defines.is_empty()
+        && let Some(result) = super::chumsky_spike::dispatch_parse(src)
+    {
+        return result;
+    }
+    parse_handwritten_with_defines(src, defines)
+}
+
+/// Parse with the handwritten parser, bypassing the Chumsky default.
+/// Kept as a comparison oracle for tests and debugging.
+#[doc(hidden)]
+pub fn parse_handwritten(src: &str) -> PResult<Program> {
+    parse_handwritten_with_defines(src, &[])
+}
+
+/// Handwritten-parser implementation of [`parse_with_defines`] (oracle/debug route).
+pub(crate) fn parse_handwritten_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> PResult<Program> {
     let tokens = tokenize(src).map_err(|e| ParseError {
         offset: e.offset,
         line: e.line,
@@ -32,6 +54,12 @@ pub fn parse_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Pr
 /// block (`public var` / `public function` are legal) instead of the
 /// bare-program top level, where `public` needs a package.
 pub fn parse_script_body(src: &str) -> PResult<Program> {
+    super::chumsky_spike::dispatch_parse_script_body(src)
+        .unwrap_or_else(|| parse_handwritten_script_body(src))
+}
+
+/// Handwritten-parser implementation of [`parse_script_body`] (oracle/debug route).
+pub(crate) fn parse_handwritten_script_body(src: &str) -> PResult<Program> {
     let tokens = tokenize(src).map_err(|e| ParseError {
         offset: e.offset,
         line: e.line,
@@ -53,11 +81,39 @@ pub fn parse_script_body(src: &str) -> PResult<Program> {
 /// block kinds preloaded, no wrapper closers expected at fragment
 /// EOF).
 pub fn parse_script_body_all(src: &str) -> Result<Program, Vec<ParseError>> {
+    super::chumsky_spike::dispatch_parse_all_script_body(src)
+        .unwrap_or_else(|| parse_all_handwritten_script_body(src))
+}
+
+/// Handwritten-parser implementation of [`parse_script_body_all`] (oracle/debug route).
+pub(crate) fn parse_all_handwritten_script_body(src: &str) -> Result<Program, Vec<ParseError>> {
     parse_all_inner(src, &[], true)
 }
 
-/// [`super::parse_all`] with `CONFIG::name` define values.
+/// [`super::parse_all`] with `CONFIG::name` define values. Uses the Chumsky
+/// grammar when no defines are active; a non-empty define set falls back to
+/// the handwritten parser (see [`parse_with_defines`]).
 pub fn parse_all_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> Result<Program, Vec<ParseError>> {
+    if defines.is_empty()
+        && let Some(result) = super::chumsky_spike::dispatch_parse_all(src)
+    {
+        return result;
+    }
+    parse_all_handwritten_with_defines(src, defines)
+}
+
+/// Parse with handwritten recovery, bypassing the Chumsky default.
+/// Kept as a comparison oracle for tests and debugging.
+#[doc(hidden)]
+pub fn parse_all_handwritten(src: &str) -> Result<Program, Vec<ParseError>> {
+    parse_all_handwritten_with_defines(src, &[])
+}
+
+/// Handwritten-parser implementation of [`parse_all_with_defines`] (oracle/debug route).
+pub(crate) fn parse_all_handwritten_with_defines(
     src: &str,
     defines: &[(String, String)],
 ) -> Result<Program, Vec<ParseError>> {

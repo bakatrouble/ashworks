@@ -60,7 +60,7 @@ fn run_tickets(
     units: &[CompilationUnit],
     catalog: &Catalog,
     initial: &[String],
-) -> ([Vec<Dep>; 4], Vec<Option<u32>>) {
+) -> (std::sync::Arc<[Vec<Dep>; 4]>, Vec<Option<u32>>) {
     let mut graph = build_graph(units, catalog, initial, 1000);
     let deps = graph.sim.nodes[0].deps.clone();
     let sim = &mut graph.sim;
@@ -128,5 +128,50 @@ fn shared_catalog_templates_do_not_leak_between_snapshots() {
     assert_ne!(
         deps_a, deps_b,
         "app dep changes must still resolve per build under shared templates"
+    );
+}
+
+/// Slice 34: a pre-wired catalog node is reused only while its raw
+/// dep targets are unaffected by app definitions. When an app unit
+/// defines the same name, that node must be rewired to the app node
+/// (and the offset applied to the other catalog nodes must keep
+/// their wiring exact).
+#[test]
+fn app_def_shadow_rewires_prewired_catalog_node() {
+    let catalog = Catalog::from_scripts(
+        vec![
+            (vec!["lib.Dep0".to_string()], Vec::new()),
+            (
+                vec!["lib.Consumer".to_string()],
+                vec![("lib.Dep0".to_string(), "i".to_string())],
+            ),
+        ],
+        Vec::new(),
+        HashSet::new(),
+        HashSet::new(),
+    );
+    let initial = vec!["Main.as".to_string()];
+    // Node order: app Main = 0, catalog lib.Dep0 = 1, lib.Consumer = 2.
+    let plain = vec![unit("Main.as", &["Main"], &[])];
+    let g_plain = build_graph(&plain, &catalog, &initial, 1000);
+    assert_eq!(
+        g_plain.sim.nodes[2].deps[0].as_slice(),
+        &[Dep::Node(1)],
+        "unshadowed catalog dep keeps its pre-wired, offset target"
+    );
+
+    let shadow = vec![unit("Main.as", &["lib.Dep0"], &[])];
+    let g_shadow = build_graph(&shadow, &catalog, &initial, 1000);
+    assert_eq!(
+        g_shadow.sim.nodes[2].deps[0].as_slice(),
+        &[Dep::Node(0)],
+        "app def shadows the catalog dep and must rewire that node"
+    );
+
+    let g_again = build_graph(&plain, &catalog, &initial, 1000);
+    assert_eq!(
+        g_again.sim.nodes[2].deps[0].as_slice(),
+        &[Dep::Node(1)],
+        "reuse restored for the unshadowed snapshot"
     );
 }
