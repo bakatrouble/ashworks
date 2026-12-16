@@ -23,18 +23,20 @@
 //! Spec refresh (watch slice 4): the spec closure is re-evaluated
 //! only at baseline points — once at entry and once after each
 //! compile — never inside a debounce window, so snapshot
-//! comparisons never cross spec generations. Adoption is silent:
-//! paths a refreshed spec adds join the new baseline without
-//! firing (the compile that just ran already read the inputs
-//! that triggered it via the spec's own source of truth, e.g. a
-//! re-read project file), paths it drops stop being recorded,
-//! and the file that triggered a rebuild cannot re-trigger from
-//! the baseline shift because the baseline is taken after the
-//! compile. Deleting a watched directory without any spec-input
-//! change still fires one rebuild (its files vanish from the
-//! candidate), after which the refreshed spec drops it.
+//! comparisons never cross spec generations. Paths a refreshed
+//! spec adds join the new baseline; paths it drops stop being
+//! recorded. Recheck rule (slice 6): if the adopted baseline
+//! differs from the settled snapshot the last compile consumed
+//! (edits landed during the compile/adoption window, or the
+//! refreshed spec grew), the baseline is settle-checked and
+//! rebuilt once more — at most one extra rebuild, then stable
+//! (next adoption compares equal). Without it, an edit landing
+//! mid-adoption would be silently absorbed into the baseline
+//! and never rebuild. Deleting a watched directory without any
+//! spec-input change still fires one rebuild (its files vanish
+//! from the candidate), after which the refreshed spec drops it.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -43,13 +45,13 @@ use std::time::{Duration, Instant};
 
 #[cfg(unix)]
 mod native;
+mod snapshot;
+
+use snapshot::snapshot;
 
 /// Poll interval between snapshot scans (short constant: rebuild
 /// latency stays dev-loop-instant; tests bound waits by output).
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
-
-/// Content snapshot: path -> (byte length, FNV-1a content hash).
-type Snapshot = BTreeMap<PathBuf, (u64, u64)>;
 
 /// What to watch: directories scanned recursively, explicit files
 /// recorded individually (target sources, SWC/manifest inputs),
@@ -113,16 +115,31 @@ where
     let mut spec = spec_fn();
     let (mut excl_files, mut excl_dirs) = exclusions(&spec, &cwd);
     let mut waiter: Box<dyn Waiter> = make_waiter(&spec, &excl_files, &excl_dirs, &cwd);
+    // Settled snapshot the next compile will consume (entry:
+    // pre-compile snapshot; later: the debounce winner). The
+    // post-compile baseline is compared against it below.
+    let mut pre = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
     let mut last = compile();
     let mut baseline = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
     while !interrupted.load(Ordering::Relaxed) {
-        if !waiter.wait(&interrupted, waiter.main_interval()) {
-            break;
-        }
-        let candidate = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
-        if candidate == baseline {
-            continue;
-        }
+        // Recheck path: the baseline differs from what the last
+        // compile consumed — edits landed during the compile or
+        // its adoption window, or the refreshed spec grew. Those
+        // edits must not be silently absorbed into the baseline:
+        // settle-check the baseline and rebuild once more (the
+        // bounded at-most-one-extra adoption rebuild).
+        let mut stable = if baseline == pre {
+            if !waiter.wait(&interrupted, waiter.main_interval()) {
+                break;
+            }
+            let candidate = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
+            if candidate == baseline {
+                continue;
+            }
+            candidate
+        } else {
+            baseline.clone()
+        };
         // Debounce: rebuild only once two consecutive snapshots
         // agree, so a half-written file settles before compiling.
         // The spec generation is frozen for the whole window, and
@@ -130,7 +147,6 @@ where
         // when a native waiter wakes early on events — otherwise
         // two snapshots squeezed between burst writes (or inside
         // one torn write) could "agree" prematurely (slice 5).
-        let mut stable = candidate;
         let mut stable_at = Instant::now();
         loop {
             let remaining = POLL_INTERVAL.saturating_sub(stable_at.elapsed());
@@ -150,17 +166,24 @@ where
             stable = next;
             stable_at = Instant::now();
         }
+        pre = stable;
         last = compile();
         // Baseline adoption: refresh the spec, then snapshot the
         // post-compile state under it. Excluded outputs do not
-        // retrigger, files the compile itself wrote inside the
-        // tree join the baseline, and paths the refreshed spec
-        // adds appear for the first time here — silently, since
-        // this snapshot is the new baseline, not a candidate.
+        // retrigger; files the compile itself wrote inside the
+        // tree join the baseline. If that baseline differs from
+        // the settled snapshot this compile consumed (`pre`),
+        // the loop head settle-checks and rebuilds once more
+        // instead of absorbing the difference silently.
         spec = spec_fn();
         (excl_files, excl_dirs) = exclusions(&spec, &cwd);
-        waiter.reconfigure(&spec, &excl_files, &excl_dirs, &cwd);
+        // Baseline BEFORE reconfigure: an edit landing during
+        // watcher re-registration must not join the baseline
+        // silently (it would never rebuild). Snapshot first
+        // (the polling-equivalent window), then re-register;
+        // events queued meanwhile wake the next comparison.
         baseline = snapshot(&spec, &excl_files, &excl_dirs, &cwd);
+        waiter.reconfigure(&spec, &excl_files, &excl_dirs, &cwd);
     }
     last
 }
@@ -178,74 +201,6 @@ fn exclusions(spec: &WatchSpec, cwd: &Path) -> (HashSet<PathBuf>, Vec<PathBuf>) 
         .map(|p| absolutize_lexical(cwd, p))
         .collect();
     (files, dirs)
-}
-
-/// One hash pass: every regular file under `spec.dirs` (recursive,
-/// `.git` skipped, symlink cycles cut by canonicalized visited
-/// dirs) plus every `spec.files` entry, minus exclusions.
-/// Unreadable/vanishing files record as absent, which the
-/// debounce pass absorbs.
-fn snapshot(
-    spec: &WatchSpec,
-    excl_files: &HashSet<PathBuf>,
-    excl_dirs: &[PathBuf],
-    cwd: &Path,
-) -> Snapshot {
-    let mut map = Snapshot::new();
-    let mut visited: HashSet<PathBuf> = HashSet::new();
-    let mut stack: Vec<PathBuf> = spec.dirs.clone();
-    while let Some(dir) = stack.pop() {
-        let abs = absolutize_lexical(cwd, &dir);
-        if excl_dirs.iter().any(|d| abs.starts_with(d)) {
-            continue;
-        }
-        let key = std::fs::canonicalize(&dir).unwrap_or(abs);
-        if !visited.insert(key) {
-            continue;
-        }
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
-        paths.sort();
-        for path in paths {
-            if path.is_dir() {
-                let is_git = path
-                    .file_name()
-                    .is_some_and(|name| name == std::ffi::OsStr::new(".git"));
-                if !is_git {
-                    stack.push(path);
-                }
-            } else if path.is_file() {
-                record(&mut map, &path, excl_files, cwd);
-            }
-        }
-    }
-    for file in &spec.files {
-        record(&mut map, file, excl_files, cwd);
-    }
-    map
-}
-
-fn record(map: &mut Snapshot, path: &Path, excl_files: &HashSet<PathBuf>, cwd: &Path) {
-    if excl_files.contains(&absolutize_lexical(cwd, path)) {
-        return;
-    }
-    if let Ok(bytes) = std::fs::read(path) {
-        let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-        map.insert(path.to_path_buf(), (len, content_hash(&bytes)));
-    }
-}
-
-/// FNV-1a 64-bit over the file bytes (same stable hash family the
-/// persistent cache uses; never the process-random std hasher).
-fn content_hash(bytes: &[u8]) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
 }
 
 /// Wake-source for the poll loop: decides when the next snapshot

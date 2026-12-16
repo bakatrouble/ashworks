@@ -93,20 +93,22 @@ fn project_source_path_gain_mid_watch_is_adopted() {
         "adoption build resolves helper from the new source-path"
     );
 
-    // Adoption stability: exactly that one rebuild, then idle.
+    // Adoption stability: the triggering rebuild plus at most
+    // one bounded recheck rebuild (baseline moved: new tree in
+    // the refreshed spec), then idle — never a loop.
     std::thread::sleep(Duration::from_millis(1200));
     child.drain();
     assert_eq!(
         progress_lines(&child.stdout),
-        2,
-        "adoption must not re-trigger from the baseline shift"
+        3,
+        "adoption rechecks at most once, then stable"
     );
     assert!(child.alive());
 
     // Now the refreshed tree is watched in its own right.
     std::fs::write(outside.join("helper/Helper.as"), helper_as("outside-v3")).unwrap();
     assert!(
-        child.wait_until(WAIT, |out, _| progress_lines(out) >= 3),
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 4),
         "refreshed-tree edit rebuild: {} / {}",
         child.stdout,
         child.stderr
@@ -208,4 +210,55 @@ fn deleted_tree_fails_iteration_then_recreate_rebuilds() {
         Some(0),
         "SIGTERM exits with last-compile code"
     );
+}
+
+/// Slice 6: snapshot hashing goes parallel above 256 files.
+/// A 300-file tree still rebuilds deterministically (parallel
+/// completion order must not flap snapshot equality: idle
+/// stays idle, and the edit rebuild equals a clean compile).
+#[test]
+fn large_tree_parallel_snapshot_rebuilds_deterministically() {
+    let dir = scratch("bigtree");
+    write_fixture(&dir, "hello-v1");
+    let filler = dir.join("src").join("filler");
+    std::fs::create_dir_all(&filler).expect("filler dir");
+    for i in 0..300 {
+        std::fs::write(
+            filler.join(format!("F{i:03}.as")),
+            format!("package filler {{ public class F{i:03} {{ public var x:int = {i}; }} }}\n"),
+        )
+        .unwrap();
+    }
+    let mut child = WatchChild::spawn(&dir, &fixture_args(&dir, &["--watch".to_string()]));
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 1),
+        "initial output: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    std::thread::sleep(Duration::from_millis(900));
+    child.drain();
+    assert_eq!(
+        progress_lines(&child.stdout),
+        1,
+        "parallel snapshots must not flap while idle"
+    );
+    write_helper(&dir, &super::watch_harness::helper_as("hello-v2"));
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 2),
+        "large-tree rebuild: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    assert_eq!(
+        swf_dump(&dir),
+        clean_dump(&dir),
+        "large-tree rebuild == clean compile"
+    );
+    std::thread::sleep(Duration::from_millis(900));
+    child.drain();
+    assert_eq!(progress_lines(&child.stdout), 2, "stable after rebuild");
+    child.signal("-INT");
+    let (status, _, _) = child.finish(WAIT);
+    assert_eq!(status.code(), Some(0));
 }

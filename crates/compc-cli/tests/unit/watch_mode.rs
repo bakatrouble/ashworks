@@ -326,20 +326,22 @@ fn new_include_sources_member_joins_after_refresh() {
     );
     assert!(payload_has(&v2, b"other-v1"), "Other body compiled in");
 
-    // Adoption stability: exactly one rebuild, then idle.
+    // Adoption stability: triggering rebuild plus at most one
+    // bounded recheck rebuild (baseline moved: Other joined the
+    // watched files), then idle.
     std::thread::sleep(Duration::from_millis(1200));
     child.drain();
     assert_eq!(
         progress_lines(&child.stdout),
-        2,
-        "adoption must not re-trigger from the baseline shift"
+        3,
+        "adoption rechecks at most once, then stable"
     );
     assert!(child.alive());
 
     // The adopted root is watched in its own right now.
     write_elsewhere("Other", "Other", "other-v2");
     assert!(
-        child.wait_until(WAIT, |out, _| progress_lines(out) >= 3),
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 4),
         "adopted-root edit rebuild: {} / {}",
         child.stdout,
         child.stderr

@@ -7,7 +7,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::project_toml_run::{base_args, parse_swf};
 use super::watch_harness::{
@@ -59,6 +59,36 @@ fn run_binary(dir: &Path, args: &[String]) -> std::process::Output {
 
 fn frame_rate(dir: &Path, swf: &str) -> f32 {
     parse_swf(&dir.join(swf)).1.2
+}
+
+/// Wait until the accumulated stderr `Error:` count is unchanged
+/// across three 100 ms polls (bounded at 10 s): the broken
+/// iteration's full diagnostic block has landed and the engine
+/// has registered it as `last`. Replaces fixed settle sleeps
+/// (slice-6 addendum): no output exists to poll for during the
+/// registration window itself, so count stability is the proxy.
+fn wait_error_count_stable(child: &mut WatchChild) -> usize {
+    let start = Instant::now();
+    let mut last_count: Option<usize> = None;
+    let mut stable_polls = 0;
+    loop {
+        child.drain();
+        let count = child.stderr.matches("Error:").count();
+        if last_count == Some(count) {
+            stable_polls += 1;
+        } else {
+            stable_polls = 0;
+            last_count = Some(count);
+        }
+        if stable_polls >= 3 {
+            return count;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "stderr Error count never settled at {count}"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 #[test]
@@ -202,9 +232,7 @@ fn broken_edit_stays_alive_fix_succeeds_interrupt_matches_non_watch() {
     assert_eq!(progress_lines(&child.stdout), 1, "no progress on error");
     // The broken iteration can print several `Error:` lines; count
     // them once settled so the second-break wait below is exact.
-    std::thread::sleep(Duration::from_millis(600));
-    child.drain();
-    let first_error_count = child.stderr.matches("Error:").count();
+    let first_error_count = wait_error_count_stable(&mut child);
     assert!(first_error_count >= 1);
 
     // Fix edit: successful rebuild.
@@ -230,7 +258,7 @@ fn broken_edit_stays_alive_fix_succeeds_interrupt_matches_non_watch() {
     // Let the failed iteration finish registering as `last` before
     // interrupting (an interrupt in the debounce window would
     // faithfully report the previous good compile instead).
-    std::thread::sleep(Duration::from_millis(600));
+    let _ = wait_error_count_stable(&mut child);
     child.signal("-INT");
     let (status, _, _) = child.finish(WAIT);
     let plain = run_binary(&dir, &project_args(&dir, &[]));

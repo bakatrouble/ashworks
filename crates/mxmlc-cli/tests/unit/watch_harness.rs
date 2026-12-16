@@ -279,4 +279,8 @@ fn pump(mut stream: impl std::io::Read + Send + 'static) -> Receiver<String> {
     rx
 }
 
-pub(crate) const WAIT: Duration = Duration::from_secs(20);
+/// Output-bounded hang deadline (slice 6 addendum): polls for
+/// expected output, so the value only binds on true hangs or
+/// box starvation (the lead gate failed these at 20s under
+/// workspace-nextest contention; isolated runs pass in <1s).
+pub(crate) const WAIT: Duration = Duration::from_secs(60);

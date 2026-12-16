@@ -112,7 +112,13 @@ impl NativeWaiter {
             }
         }
         self.watcher = Some(watcher);
-        self.drain();
+        // No backlog drain here: events are wakeup hints only
+        // (the engine verifies by snapshot), and draining after
+        // registration would discard edits that land between
+        // re-registration and the baseline snapshot — they would
+        // join the baseline silently and never rebuild (slice-6
+        // race found by the compc broken-edit test under load).
+        // Stale-generation events merely cost one verify pass.
         true
     }
 
@@ -206,8 +212,10 @@ impl super::Waiter for NativeWaiter {
         self.excl_dirs.extend_from_slice(excl_dirs);
         self.cwd = cwd.to_path_buf();
         if !self.disabled {
-            // Fresh watcher per generation; the old one drops here.
-            self.watcher = None;
+            // Fresh watcher per generation; register() assigns
+            // over the old one, so watches overlap during the
+            // swap instead of leaving a gap (events duplicated
+            // into the shared channel are harmless hints).
             self.register(spec);
         }
     }
