@@ -26,7 +26,7 @@ use super::types::{AssetError, AssetKind, EmbedAsset, LinkError};
 /// Process-wide rayon pool cache (mirrors the abc merge cache,
 /// slice 15): cached by thread count, build failures uncached
 /// (caller falls back to the serial loop).
-fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
+pub(super) fn cached_pool(threads: usize) -> Option<Arc<rayon::ThreadPool>> {
     static POOLS: LazyLock<Mutex<HashMap<usize, Arc<rayon::ThreadPool>>>> =
         LazyLock::new(|| Mutex::new(HashMap::new()));
     if let Ok(map) = POOLS.lock()

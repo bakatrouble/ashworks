@@ -7,6 +7,7 @@
 
 mod define_dedup;
 mod emission_order;
+mod emit_parallel;
 mod framework;
 mod inheritance;
 mod java_hash_oracle;
