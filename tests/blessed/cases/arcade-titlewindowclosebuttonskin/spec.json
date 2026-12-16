@@ -1,0 +1,26 @@
+{
+  "name": "arcade-titlewindowclosebuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/TitleWindowCloseButtonSkin.mxml",
+  "src_sha256": "e59f284e08d3f144f0c70584072c926e68a830e97ba1a36ac6c7bc05203ac9e8",
+  "src_bytes": 4300,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "89b6358336729966f4fa240b3958b80d5fb8119a98270e1672ee8729e7c4009f",
+  "swf_bytes": 207879,
+  "swf_uncompressed_bytes": 443396,
+  "swf_stable": true,
+  "swf_masked_sha256": "3fd783c753a47103d9a84119a54b699c9fb0c25b65d2ad9763f09f0f2aad0dc0",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

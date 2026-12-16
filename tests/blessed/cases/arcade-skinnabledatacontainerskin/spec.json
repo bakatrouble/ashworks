@@ -1,0 +1,26 @@
+{
+  "name": "arcade-skinnabledatacontainerskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/SkinnableDataContainerSkin.mxml",
+  "src_sha256": "4bc8cdf0d7e81734de954eee08f21d6adf4b9e28bd2beab93c62a1b5e2a5eac3",
+  "src_bytes": 1559,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "17ca9b51c181ecb097159124773d5a951e130fab47b83925ece0db5bea7fcb55",
+  "swf_bytes": 191312,
+  "swf_uncompressed_bytes": 402851,
+  "swf_stable": true,
+  "swf_masked_sha256": "a5dafb21a8bbf05819d7a32b2f50a5552628ed1e1db5946f1c2a5d56c15815ac",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

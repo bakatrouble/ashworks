@@ -5,18 +5,18 @@ use golden_harness::corpus::{Case, blessed_dir, case_dir, corpus, sdk_src_dir, w
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_hundred_and_fifty_three_cases() {
+fn corpus_has_hundred_and_sixty_four_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        153,
+        164,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 153, "duplicate case names");
+    assert_eq!(names.len(), 164, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -157,7 +157,18 @@ fn assert_case_stage_spec(case: &Case) {
         | "arcade-defaultitemrenderer"
         | "arcade-scrollerskin"
         | "arcade-skinnablecontainerskin"
-        | "arcade-textareaskin" => Some(StageSpecExpect {
+        | "arcade-textareaskin"
+        | "arcade-applicationskin"
+        | "arcade-comboboxtextinputskin"
+        | "arcade-numericsteppertextinputskin"
+        | "arcade-panelskin"
+        | "arcade-skinnabledatacontainerskin"
+        | "arcade-textareaborderskin"
+        | "arcade-textinputborderskin"
+        | "arcade-textinputskin"
+        | "arcade-titlewindowclosebuttonskin"
+        | "arcade-videoplayerscrubbartrackskin-fullscreen"
+        | "arcade-videoplayerscrubbartrackskin-normal" => Some(StageSpecExpect {
             root: Some("samples/themes/arcade/src"),
             glob: "",
             dest: None,
