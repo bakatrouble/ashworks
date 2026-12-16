@@ -23,6 +23,7 @@ mod builder_checks;
 mod builder_syntax_analyzer;
 mod builder_textparser;
 mod cache_analyze;
+mod cache_equiv;
 mod cache_external_reuse;
 mod cache_gen_probes;
 mod cache_hash_memo;
