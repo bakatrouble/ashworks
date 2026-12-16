@@ -98,6 +98,36 @@ pub enum AscCode {
     /// overriding an inherited slot without `override`
     /// (`FlowAnalyzer.java:3814`).
     OverrideNotMarked,
+    /// `kError_OverrideNotFound` (1020) — `override` with no matching
+    /// inherited slot (`FlowAnalyzer.java:3891`).
+    OverrideNotFound,
+    /// `kError_OverrideFinalAccessor` (1022) — overriding a final
+    /// getter/setter (`FlowAnalyzer.java:3798`).
+    OverrideFinalAccessor,
+    /// `kError_FinalMethodRedefinition` (1025) — redefining a final
+    /// method (`FlowAnalyzer.java:3800`).
+    FinalMethodRedefinition,
+    /// `kError_AccessorTypesMustMatch` (1053) — getter/setter pair
+    /// type disagreement (`ConstantEvaluator.java:2716`).
+    AccessorTypesMustMatch,
+    /// `kError_InvalidFinalUsage` (1132) — `final` on a var or a
+    /// non-method (`FlowAnalyzer.java:3043`, `:3673`).
+    InvalidFinalUsage,
+    /// `kError_InvalidDynamic` (1134) — `dynamic` on a var
+    /// (`FlowAnalyzer.java:3038`).
+    InvalidDynamic,
+    /// `kError_InvalidOverrideUsage` (1143) — `override` on a var
+    /// (`FlowAnalyzer.java:3048`).
+    InvalidOverrideUsage,
+    /// `kError_VirtualVars` (1033) — `virtual` on a var
+    /// (`FlowAnalyzer.java:3202`).
+    VirtualVars,
+    /// `kError_NativeVars` (1034) — `native` on a var
+    /// (`FlowAnalyzer.java:3198`).
+    NativeVars,
+    /// `kError_VarIsFinalAndVirtual` (1035) — `final`+`virtual` var
+    /// (`FlowAnalyzer.java:3194`).
+    VarIsFinalAndVirtual,
     /// `kError_WrongNumberOfArguments` (1136) — too few arguments
     /// (`ConstantEvaluator.java:2196`).
     WrongNumberOfArguments,

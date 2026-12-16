@@ -255,11 +255,10 @@ fn run_generated_resolver(
     resolver.add_source(&source.name, program);
     // Thin configs (no SWC seeds, hermetic driver tests) provision
     // the same factory stubs as the ASC adapter (`adapters/asc/
-    // symbols.rs`): name-resolution diagnostics that depend on
-    // catalog completeness stay silent there, exactly like the
-    // plain-AS path — the reference resolves them against the real
-    // SWC context. Coercion and inherited-conflict diagnostics are
-    // catalog-independent (or local-source) and still surface.
+    // symbols.rs`): catalog-completeness diagnostics stay silent
+    // there, exactly like the plain-AS path — the reference resolves
+    // them against the real SWC context. Coercion and
+    // inherited-conflict diagnostics still surface.
     let augmented = super::asc::augmented_symbols(symbols);
     let has_swc_seeds = symbols
         .definitions
@@ -316,6 +315,8 @@ fn render_script_diagnostics(
                     | asc_frontend::diag::AscCode::UndefinedMethod
                     | asc_frontend::diag::AscCode::StrictUndefinedProperty
                     | asc_frontend::diag::AscCode::UnknownType
+                    // Absence-based: stubs cannot prove no override slot.
+                    | asc_frontend::diag::AscCode::OverrideNotFound
             )
         {
             continue;

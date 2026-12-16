@@ -118,6 +118,7 @@ mod arg_coerce;
 mod checks;
 mod inheritance;
 mod meta;
+mod override_checks;
 mod tables;
 mod walk;
 mod walk_call;
