@@ -200,7 +200,6 @@ impl<'a> Lowerer<'a> {
         if total_frames > usize::from(u16::MAX) {
             return None;
         }
-        // Frame sounds -> StartSound at span-start (xfl_sound).
         let mut sounds_by_frame = self.prepare_sounds(&timeline.layers, &layers)?;
         let labels = crate::xfl_mask::frame_labels(&layers)?;
         // Depth/clip planning (slice M mask model in
@@ -317,7 +316,9 @@ impl<'a> Lowerer<'a> {
         }
         let depth = *depths.get(slot)?;
         match element.kind {
-            ElementKind::Shape => {
+            // Primitives arrive with a synthesized shape interior
+            // (flex-xfl primitive synthesis) and place identically.
+            ElementKind::Shape | ElementKind::Primitive => {
                 // Held until frame end (merged then, slice J); first reserves its char id now.
                 let interior = element.shape.as_deref()?;
                 let lowered = lower_shape(interior)?;

@@ -20,6 +20,7 @@ mod interior;
 mod model;
 mod package;
 mod parse;
+mod primitive;
 mod sound;
 mod timeline;
 
