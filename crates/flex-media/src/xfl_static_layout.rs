@@ -4,18 +4,15 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! Static-text line layout: explicit-newline splitting is
-//! planned in `xfl_static_text`; here lines become records.
-//! Line advance = line ascent + descent + leading (FFDec
-//! `TextTag` derives the XFL `lineSpacing` attr exactly as
-//! yOffset delta minus ascent+descent; TLF `BaseCompose`
-//! offsets centered/right lines by extraSpace/2 / extraSpace
-//! within the parcel minus margins). Justified lines widen
-//! internal spaces (TLF inter-word default; FFDec
-//! `TextTag.alignText` integerization) except the
-//! paragraph-last line (TLF textAlignLast START); the
-//! paragraph-first line takes the run indent. Paragraphs
-//! are blank-line-delimited content-line runs.
+//! Static-text line layout (explicit-newline splitting
+//! planned in `xfl_static_text`): line advance is ascent
+//! plus descent plus leading (FFDec `TextTag` yOffset
+//! rule; TLF `BaseCompose` extraSpace offsets minus
+//! margins). Justified lines widen internal spaces
+//! (FFDec `TextTag.alignText` integerization) except the
+//! paragraph-last line (textAlignLast START); first
+//! lines take the run indent. Paragraphs are
+//! blank-line-delimited content-line runs.
 
 use crate::xfl_static_text::{
     FontEntry, Plan, StaticAlign, StaticFontKey, run_flag, scaled_metrics,
@@ -41,16 +38,22 @@ fn run_color(run: &flex_xfl::TextRun) -> swf::Color {
     run.fill_color
         .as_deref()
         .and_then(crate::xfl::parse_color)
-        .map_or(swf::Color::BLACK, |(r, g, b)| swf::Color {
-            r,
-            g,
-            b,
-            a: 255,
+        .map_or(swf::Color::BLACK, |(r, g, b)| {
+            swf::Color::from_rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b), 255)
         })
 }
 
 /// One run's alignment (unknown values gate).
 fn validate_run(run: &flex_xfl::TextRun) -> Option<StaticAlign> {
+    // TLF-internal separators (U+2029 is model-synthesized;
+    // FFDec writes \r breaks) and non-start textAlignLast
+    // (TLF-model property) gate here, not by glyph coverage.
+    let attrs = &run.raw_attrs;
+    let tal = attrs.get("textAlignLast").is_some_and(|v| v != "start");
+    let gated = tal || run.characters.contains('\u{2028}') || run.characters.contains('\u{2029}');
+    if gated {
+        return None;
+    }
     match run.alignment.as_deref() {
         None | Some("left") => Some(StaticAlign::Left),
         Some("center") => Some(StaticAlign::Center),
@@ -73,27 +76,25 @@ fn margin_twips(run: &flex_xfl::TextRun, name: &str) -> Option<i32> {
 }
 
 /// Split run characters on explicit breaks (`\r\n` as one;
-/// a leading break yields an empty first segment — the
-/// FFDec paragraph form).
+/// a leading break yields an empty first segment).
 fn split_segments(chars: &[char]) -> Vec<Vec<char>> {
     let mut segments: Vec<Vec<char>> = vec![Vec::new()];
-    let mut i = 0;
-    while i < chars.len() {
-        match chars[i] {
+    let mut iter = chars.iter().peekable();
+    while let Some(c) = iter.next() {
+        match c {
             '\r' => {
-                segments.push(Vec::new());
-                if chars.get(i + 1) == Some(&'\n') {
-                    i += 1;
+                if iter.peek() == Some(&&'\n') {
+                    iter.next();
                 }
+                segments.push(Vec::new());
             }
             '\n' => segments.push(Vec::new()),
             c => {
                 if let Some(last) = segments.last_mut() {
-                    last.push(c);
+                    last.push(*c);
                 }
             }
         }
-        i += 1;
     }
     segments
 }

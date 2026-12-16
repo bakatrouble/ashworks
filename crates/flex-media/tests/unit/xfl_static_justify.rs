@@ -123,3 +123,58 @@ fn static_justify_without_box_width_gates() {
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.defs().is_empty());
 }
+
+#[test]
+fn static_unicode_separators_gate() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // U+2029/U+2028 are TLF-internal terminators (SpanElement
+    // kParagraphTerminator), not evidenced classic XFL
+    // <characters> forms (FFDec export writes \r breaks):
+    // gate loudly instead of laying them out as glyphs.
+    for chars in ["AB\u{2029}CD", "AB\u{2028}CD"] {
+        let element = text_element(false, chars, "_sans", 40.0, 20.0);
+        let symbol = symbol_with_text("StaticUniSep", element);
+        let symbols = vec![symbol];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{chars:?}");
+        assert!(lowerer.defs().is_empty(), "{chars:?}: pre-emission gate");
+    }
+}
+
+#[test]
+fn static_text_align_last_non_start_gates() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // textAlignLast is a TLF-model property with no classic
+    // DOMTextAttrs authored form (absent from the pinned
+    // XSD; FFDec never writes it): non-start values would
+    // change paragraph-last justification unevidenced.
+    let mut element = text_element(false, "A B\nC", "_sans", 40.0, 20.0);
+    let run = &mut element.text.as_mut().unwrap().runs[0];
+    run.alignment = Some("justify".to_string());
+    run.raw_attrs
+        .insert("textAlignLast".to_string(), "justify".to_string());
+    let symbol = symbol_with_text("StaticAlignLast", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty(), "gate fires before emission");
+}
+
+#[test]
+fn static_tlf_text_element_gates() {
+    // DOMTLFText parses as preserved Unknown (flex-xfl
+    // pin): placement gates loudly, never a guessed layout.
+    let mut element = text_element(false, "Hi", "_sans", 40.0, 20.0);
+    element.kind = flex_xfl::ElementKind::Unknown("DOMTLFText".to_string());
+    element.text = None;
+    let symbol = symbol_with_text("StaticTlfGate", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+}

@@ -6,7 +6,7 @@
 //! parser round-trips each declared attribute) and holds for any text run of
 //! this class, rather than being a copy of one fixture's output.
 
-use flex_xfl::{TextData, XflPackage};
+use flex_xfl::{ElementKind, TextData, XflPackage};
 
 use crate::xfl::{scratch, write_zip};
 
@@ -159,4 +159,34 @@ fn static_text_run_roundtrips_declared_attrs() {
     assert_eq!(run.bitmap_size, Some(number(input.bitmap_size)));
     assert_eq!(run.alignment.as_deref(), input.alignment);
     assert_eq!(run.line_spacing, input.line_spacing.map(number));
+}
+
+/// Rule: TLF text objects (`DOMTLFText` with TextFlow
+/// markup paragraphs) have no classic text-run parse in
+/// flex-xfl: they surface as the preserved unknown kind
+/// with no text payload, so downstream lowering gates
+/// them loudly instead of guessing a layout.
+#[test]
+fn tlf_text_parses_as_preserved_unknown() {
+    let doc = r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
+ <timelines><DOMTimeline name="Main Timeline"><layers>
+  <DOMLayer name="Art"><frames>
+   <DOMFrame index="0"><elements>
+    <DOMTLFText width="80" height="20">
+     <tlfFonts/>
+     <markup><tlfTextObject><TextFlow xmlns="http://ns.adobe.com/textLayout/2008">
+      <p><span>Hi</span></p>
+     </TextFlow></tlfTextObject></markup>
+    </DOMTLFText>
+   </elements></DOMFrame></frames></DOMLayer>
+  </layers></DOMTimeline></timelines>
+ </DOMDocument>"#;
+    let dir = scratch("tlf-text-unknown");
+    let path = write_zip(&dir, &[("DOMDocument.xml", doc.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let parsed = pkg.parse_document().unwrap();
+    let element = &parsed.timelines[0].layers[0].frames[0].elements[0];
+    assert_eq!(element.kind, ElementKind::Unknown("DOMTLFText".to_string()));
+    assert!(element.text.is_none(), "no classic text payload guessed");
 }
