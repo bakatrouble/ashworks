@@ -20,6 +20,7 @@ use crate::deps;
 use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
+pub(crate) mod bundles;
 pub(crate) mod cache_wire;
 pub(crate) mod defs;
 pub mod digest;
@@ -300,6 +301,7 @@ pub fn build(
         }
     }
     let root_class = root_class_name(&units, config);
+    let bundle_units = bundles::dependency_units(args, config);
     let font_faces: Vec<(String, bool, bool)> = units
         .iter()
         .flat_map(|unit| unit.font_faces.iter().cloned())
@@ -329,6 +331,7 @@ pub fn build(
     ];
     let root_index = units.len();
     units.push(root_unit);
+    units.extend(bundle_units);
     compile_payloads(args, config, roots, &root_class, &root_text, &mut units);
 
     let inputs: Vec<UnitDefs> = units
@@ -342,7 +345,13 @@ pub fn build(
     let visit = order::visit_order(&inputs, external, Some(root_index));
     let scripts = export::catalog_scripts(&units, &visit);
     let components = export::catalog_components(roots);
-    let extras: Vec<ExtraFile> = assets::collect(args, roots)?;
+    let mut extras: Vec<ExtraFile> = assets::collect(args, roots)?;
+    for rb in bundles::archive_files(args, config)? {
+        if !extras.iter().any(|e| e.name == rb.name) {
+            extras.push(rb);
+        }
+    }
+    extras.sort_by(|a, b| a.name.cmp(&b.name));
     let files: Vec<CatalogFile> = extras
         .iter()
         .map(|e| CatalogFile {

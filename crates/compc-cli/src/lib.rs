@@ -92,6 +92,23 @@ fn run_parsed(
         );
         return ExitCode::from(1);
     }
+    // `CompcConfiguration.validateSwcInputs`: no classes, sources,
+    // namespaces, include-libraries, include-files or bundles.
+    if args.include_sources.is_empty()
+        && args.include_classes.is_empty()
+        && args.include_namespaces.is_empty()
+        && args.include_libraries.is_empty()
+        && args.include_files.is_empty()
+        && args.include_resource_bundles.is_empty()
+    {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = write!(
+            stderr,
+            "Error: nothing was specified to be included in the library\n{}",
+            help::HELP_SUFFIX
+        );
+        return ExitCode::from(1);
+    }
     let resolved = match roots::resolve(args) {
         Ok(resolved) => resolved,
         Err(error) => return error.emit(stdout, stderr),

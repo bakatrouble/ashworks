@@ -74,10 +74,12 @@ impl RootError {
         // Only the configuration-level unknown-namespace error carries the
         // CLI-help suffix; the compile-phase "could not find source" errors
         // print the single `Error:` line.
-        let suffix = if matches!(self, Self::UnknownNamespace { .. }) {
-            crate::help::HELP_SUFFIX
-        } else {
-            ""
+        let suffix = match self {
+            Self::UnknownNamespace { .. } => crate::help::HELP_SUFFIX,
+            // `SwcException.NoResourceBundleSource` is logged with its
+            // trailing empty line by the reference toolkit.
+            Self::MissingResourceBundle { .. } => "\n",
+            _ => "",
         };
         let _ = write!(stderr, "Error: {body}\n{suffix}");
         std::process::ExitCode::from(1)
@@ -307,25 +309,45 @@ pub fn check_icons(roots: &Roots) -> Result<(), RootError> {
     Ok(())
 }
 
-/// `-include-resource-bundles` resolution against `locale/{locale}`.
+/// Bundle-relative path for a bundle name (`ResourceBundlePath.findFile`
+/// `p = rbName.replace(':', '.').replace('.', '/')`): `foo.bar` and
+/// `foo:bar` both become `foo/bar.properties`.
+#[must_use]
+pub fn bundle_rel_path(name: &str) -> String {
+    to_colon(name).replace(':', ".").replace('.', "/")
+}
+
+/// Locate one locale's bundle source (`ResourceBundlePath.findFile`):
+/// each `-source-path` element with `{locale}` substituted is a
+/// bundle directory and the file sits directly inside it.
+#[must_use]
+pub fn bundle_source(args: &CompcArgs, locale: &str, name: &str) -> Option<PathBuf> {
+    let rel = format!("{}.properties", bundle_rel_path(name));
+    for dir in source_dirs(args) {
+        let expanded = PathBuf::from(dir.to_string_lossy().replace("{locale}", locale));
+        let candidate = expanded.join(&rel);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+/// `-include-resource-bundles` resolution: each bundle must resolve in
+/// at least one configured locale; a miss reports the colon QName
+/// (`SwcException.NoResourceBundleSource` through `NameFormatter.toColon`).
 pub fn check_resource_bundles(args: &CompcArgs, locales: &[String]) -> Result<(), RootError> {
     if args.include_resource_bundles.is_empty() || locales.is_empty() {
         return Ok(());
     }
     for name in &args.include_resource_bundles {
-        let mut found = false;
-        for locale in locales {
-            for dir in source_dirs(args) {
-                for base in [dir.join("locale"), dir] {
-                    let candidate = base.join(locale).join(format!("{name}.properties"));
-                    if candidate.is_file() {
-                        found = true;
-                    }
-                }
-            }
-        }
+        let found = locales
+            .iter()
+            .any(|locale| bundle_source(args, locale, name).is_some());
         if !found {
-            return Err(RootError::MissingResourceBundle { name: name.clone() });
+            return Err(RootError::MissingResourceBundle {
+                name: to_colon(name),
+            });
         }
     }
     Ok(())

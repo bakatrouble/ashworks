@@ -122,6 +122,31 @@ pub fn resolve(
         flex_config::Source::Defaults => true,
         _ => config.compiler.debug.value,
     };
+    // Java `CompilerConfiguration.cfgSourcePath` validates every
+    // source-path element (`checkNewSourcePathElements`): a missing
+    // path is `CannotOpen`, an existing non-directory `NotDirectory`.
+    let locales_now = &config.compiler.locale.value;
+    for entry in &args.source_path {
+        let candidates: Vec<String> = if entry.contains("{locale}") {
+            locales_now
+                .iter()
+                .map(|locale| entry.replace("{locale}", locale))
+                .collect()
+        } else {
+            vec![entry.clone()]
+        };
+        for path in candidates {
+            let p = std::path::Path::new(&path);
+            if !p.exists() {
+                let _ = writeln!(stderr, "command line: Error: unable to open '{path}'");
+                return Err(format!("unable to open '{path}'"));
+            }
+            if !p.is_dir() {
+                let _ = writeln!(stderr, "command line: Error: '{path}' is not a directory");
+                return Err(format!("'{path}' is not a directory"));
+            }
+        }
+    }
     Ok(Config {
         flexlib: tokens.flexlib.clone(),
         target_player: config.target_player.value,

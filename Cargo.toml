@@ -22,6 +22,7 @@ members = [
     "crates/asformat-cli",
     "crates/flex-config-derive",
     "crates/compc-cli",
+    "crates/copylocale-cli",
     "crates/flex-cli",
     "crates/golden-harness",
     "crates/mxmlc-cli",
@@ -68,6 +69,7 @@ flex-css = { path = "crates/flex-css" }
 flex-linker = { path = "crates/flex-linker" }
 flex-media = { path = "crates/flex-media" }
 flex-mxml = { path = "crates/flex-mxml" }
+compc-cli = { path = "crates/compc-cli" }
 flex-swc = { path = "crates/flex-swc" }
 flex-swf = { path = "crates/flex-swf" }
 flex-config-derive = { path = "crates/flex-config-derive" }
