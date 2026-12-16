@@ -115,7 +115,14 @@ impl Catalog {
         let no_watchers: HashSet<&str> = HashSet::new();
         let mut cache: HashMap<String, Dep> = HashMap::new();
         for node in swc_templates.iter_mut().chain(player_templates.iter_mut()) {
-            wire_node_deps(node, &resolver, &no_watchers, &player_defs, &mut cache);
+            wire_node_deps(
+                node,
+                &resolver,
+                &no_watchers,
+                &player_defs,
+                &HashSet::new(),
+                &mut cache,
+            );
         }
         Self {
             swc_templates,

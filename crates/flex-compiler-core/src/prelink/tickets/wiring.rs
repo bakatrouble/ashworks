@@ -26,10 +26,11 @@ fn slot_of(cat: char) -> Option<usize> {
 /// Resolve one raw dep name under a resolver. `K` may be an owned
 /// `String` (catalog template pre-wiring) or a borrowed `&str`
 /// (per-build graph assembly); both use exact string identity.
-pub(super) fn resolve_dep<K>(
+pub(super) fn resolve_dep<K, S: std::hash::BuildHasher>(
     resolver: &HashMap<K, Dep>,
     watcher_defs: &HashSet<&str>,
     player_defs: &HashSet<String>,
+    known_defs: &HashSet<String, S>,
     name: &str,
 ) -> Dep
 where
@@ -45,16 +46,20 @@ where
     if player_defs.contains(key.as_ref()) {
         return Dep::Player;
     }
+    if known_defs.contains(key.as_ref()) || known_defs.contains(&name.replace('.', ":")) {
+        return Dep::External;
+    }
     Dep::Unresolved
 }
 
 /// Wire one node's raw deps into its category slots (deduped by
 /// target) using the given resolver and per-build name cache.
-pub(super) fn wire_node_deps<K>(
+pub(super) fn wire_node_deps<K, S: std::hash::BuildHasher>(
     node: &mut TicketNode,
     resolver: &HashMap<K, Dep>,
     watcher_defs: &HashSet<&str>,
     player_defs: &HashSet<String>,
+    known_defs: &HashSet<String, S>,
     resolution_cache: &mut HashMap<String, Dep>,
 ) where
     K: std::hash::Hash + Eq + std::borrow::Borrow<str>,
@@ -64,7 +69,7 @@ pub(super) fn wire_node_deps<K>(
         let target = if let Some(&target) = resolution_cache.get(dep_name.as_str()) {
             target
         } else {
-            let target = resolve_dep(resolver, watcher_defs, player_defs, dep_name);
+            let target = resolve_dep(resolver, watcher_defs, player_defs, known_defs, dep_name);
             resolution_cache.insert(dep_name.clone(), target);
             target
         };

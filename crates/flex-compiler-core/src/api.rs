@@ -328,6 +328,11 @@ pub trait PreLink {
     /// (`CompilerAPI.java:1050-1062`, `Source.java:380-383`) instead
     /// of a stand-in size; default no-op.
     fn set_source_sizes(&mut self, _sizes: &[(String, u32)]) {}
+    /// Records the driver symbol table's definition names (keyed by
+    /// its mutation `version`), widening the ticket simulation's
+    /// resolver universe to the driver's for `check*` gates
+    /// (`CompilerAPI.java:1136,1183,1233`); default no-op.
+    fn set_ticket_known_defs(&mut self, _version: u64, _defs: Vec<String>) {}
     /// Assign the file-private namespace ticket before `generate`.
     fn assign_file_private_tickets(
         &mut self,

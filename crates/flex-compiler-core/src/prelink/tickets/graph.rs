@@ -69,7 +69,7 @@ pub struct Graph {
     reason = "Java calculateBudget divides a long file size in double arithmetic"
 )]
 #[must_use]
-pub fn build_graph(
+pub fn build_graph<S: std::hash::BuildHasher>(
     units: &[CompilationUnit],
     catalog: &Catalog,
     initial_sources: &[String],
@@ -78,6 +78,10 @@ pub fn build_graph(
     // fall back to the 1000 stand-in): charged as `size / factor`
     // by `calculateBudget` (`CompilerAPI.java:1050-1062`).
     sizes: &[u32],
+    // Driver-universe definitions with no graph node (symbol-table
+    // seeds/stubs + source-path-pullable dependency names): edges
+    // to them wire `Dep::External` instead of `Dep::Unresolved`.
+    known_defs: &HashSet<String, S>,
 ) -> Graph {
     let mut nodes: Vec<TicketNode> = Vec::new();
     let mut app_node_of_unit: Vec<Option<usize>> = Vec::with_capacity(units.len());
@@ -176,6 +180,7 @@ pub fn build_graph(
             &resolver,
             &watcher_defs,
             &catalog.player_defs,
+            known_defs,
             &mut resolution_cache,
         );
     }
@@ -197,6 +202,7 @@ pub fn build_graph(
             &resolver,
             &watcher_defs,
             &catalog.player_defs,
+            known_defs,
             &mut resolution_cache,
         );
     }
@@ -322,6 +328,8 @@ pub fn build_graph(
             pseudo_nodes,
             closure_defs,
             factor: f64::from(factor),
+            universe_loaded: !(catalog.swc_templates.is_empty()
+                && catalog.player_templates.is_empty()),
         },
         roots,
         extra,

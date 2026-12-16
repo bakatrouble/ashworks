@@ -264,6 +264,7 @@ impl Driver<'_> {
             units[idx].external_classes = std::sync::Arc::clone(&external_cache);
             crate::implements::fill_implements_entry_ordinals(units);
             crate::unit::mark_first_interface_dep(units, idx, &generated_before);
+            self.report_ticket_known_defs(symbols, pre_link);
             pre_link.assign_file_private_tickets(units, idx, self.config.factor);
             match self.cache_gate(Stage::Generate, &sources[si], &mut units[idx], symbols) {
                 Some(cache_hook::Gate::Hit) => {

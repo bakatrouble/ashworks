@@ -61,7 +61,7 @@ fn run_tickets(
     catalog: &Catalog,
     initial: &[String],
 ) -> (std::sync::Arc<[Vec<Dep>; 4]>, Vec<Option<u32>>) {
-    let mut graph = build_graph(units, catalog, initial, 1000, &[]);
+    let mut graph = build_graph(units, catalog, initial, 1000, &[], &HashSet::new());
     let deps = graph.sim.nodes[0].deps.clone();
     let sim = &mut graph.sim;
     for &root in &graph.roots {
@@ -153,7 +153,7 @@ fn app_def_shadow_rewires_prewired_catalog_node() {
     let initial = vec!["Main.as".to_string()];
     // Node order: app Main = 0, catalog lib.Dep0 = 1, lib.Consumer = 2.
     let plain = vec![unit("Main.as", &["Main"], &[])];
-    let g_plain = build_graph(&plain, &catalog, &initial, 1000, &[]);
+    let g_plain = build_graph(&plain, &catalog, &initial, 1000, &[], &HashSet::new());
     assert_eq!(
         g_plain.sim.nodes[2].deps[0].as_slice(),
         &[Dep::Node(1)],
@@ -161,14 +161,14 @@ fn app_def_shadow_rewires_prewired_catalog_node() {
     );
 
     let shadow = vec![unit("Main.as", &["lib.Dep0"], &[])];
-    let g_shadow = build_graph(&shadow, &catalog, &initial, 1000, &[]);
+    let g_shadow = build_graph(&shadow, &catalog, &initial, 1000, &[], &HashSet::new());
     assert_eq!(
         g_shadow.sim.nodes[2].deps[0].as_slice(),
         &[Dep::Node(0)],
         "app def shadows the catalog dep and must rewire that node"
     );
 
-    let g_again = build_graph(&plain, &catalog, &initial, 1000, &[]);
+    let g_again = build_graph(&plain, &catalog, &initial, 1000, &[], &HashSet::new());
     assert_eq!(
         g_again.sim.nodes[2].deps[0].as_slice(),
         &[Dep::Node(1)],
