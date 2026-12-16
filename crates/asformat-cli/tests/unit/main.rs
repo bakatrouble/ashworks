@@ -7,6 +7,7 @@
 )]
 
 mod cli_tests;
+mod format_closeout_tests;
 mod format_config_tests;
 mod format_corpus_tests;
 mod format_genco_tests;
