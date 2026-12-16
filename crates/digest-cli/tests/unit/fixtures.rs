@@ -152,11 +152,13 @@ pub fn try_read_entries(path: &Path) -> Option<Vec<EntrySnap>> {
     Some(out)
 }
 
-/// Mask the one reference-nondeterministic catalog field: the
-/// `<file mod>` millisecond digits (flex `fromDosTime` leaves
-/// the Calendar millisecond field at wall-clock time, so Java
-/// runs differ in exactly those three digits — proven by
-/// back-to-back reference runs). Everything else compares raw.
+/// Mask the reference-nondeterministic catalog field: the whole
+/// `<file mod>` value. Flex `fromDosTime` leaves the Calendar
+/// millisecond field at wall-clock time (Java runs differ in those
+/// digits — proven by back-to-back reference runs) and converts
+/// through the local zone; the port converts DOS as UTC for
+/// reproducibility (FLEX-8), shifting the value by the zone
+/// offset. Everything else compares raw.
 #[must_use]
 pub fn mask_file_mods(catalog: &str) -> String {
     let mut out = String::with_capacity(catalog.len());
@@ -168,14 +170,8 @@ pub fn mask_file_mods(catalog: &str) -> String {
             let (head, tail) = rest.split_at(mod_at + " mod=\"".len() + 1);
             // Skip the value digits; emit masked.
             let digits = tail.chars().take_while(char::is_ascii_digit).count();
-            let value = &tail[..digits];
             out.push_str(head);
-            if value.len() > 3 {
-                out.push_str(&value[..value.len() - 3]);
-                out.push_str("###");
-            } else {
-                out.push_str(value);
-            }
+            out.push_str("###");
             rest = &tail[digits..];
         }
     }

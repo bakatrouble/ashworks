@@ -1,10 +1,12 @@
-//! Catalog `mod` stamps (`CatalogWriter.java:191,263`): on-disk scripts
-//! and extra files carry their origin mtime (`LocalFile.java:129-132`
-//! via `Swc.java:210-212`); the generated root class carries its
-//! generation instant (`TextFile.java:30-33`, `CompcPreLink.java:396-401`).
+//! Catalog `mod` stamps: the reproducible epoch
+//! (`SOURCE_DATE_EPOCH` or `0`) for on-disk scripts, extra files and
+//! the generated root class (FLEX-8) — origin mtimes / generation
+//! instants (`LocalFile.java:129-132`, `TextFile.java:30-33`) are
+//! checkout/run artifacts, so identical inputs would not stay
+//! byte-identical.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
 
 use compc_cli::args::CompcArgs;
 use compc_cli::config::Config;
@@ -23,16 +25,6 @@ fn set_mtime(path: &Path, secs: u64) {
     let file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
     file.set_times(std::fs::FileTimes::new().set_modified(time))
         .unwrap();
-}
-
-fn now_ms() -> i64 {
-    i64::try_from(
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_millis(),
-    )
-    .unwrap()
 }
 
 /// The `mod="…"` value following `marker` in `catalog`.
@@ -84,27 +76,26 @@ fn catalog_mod_stamps_disk_and_generated_sources() {
     };
     let mut stdout = String::new();
     let mut stderr = String::new();
-    let start_ms = now_ms();
     library::build(&args, &config, &roots, &mut stdout, &mut stderr).unwrap();
-    let end_ms = now_ms();
 
     let catalog = std::fs::read_to_string(out.join("catalog.xml")).unwrap();
-    // On-disk script: origin file mtime (`Swc.java:211`).
+    // Every stamp is the reproducible epoch, whatever the origin
+    // mtimes (set above to 1.7e9/1.6e9 secs) or the wall clock (FLEX-8).
+    let epoch = flex_swc::write::dostime::repro_epoch_millis();
     assert_eq!(
         mod_after(&catalog, "name=\"com/dir/Helper\" mod=\""),
-        1_700_000_000_000
+        epoch,
+        "on-disk script mod"
     );
-    // Extra file: origin file mtime (`CatalogWriter.java:263`).
     assert_eq!(
         mod_after(&catalog, "path=\"GREETING\" mod=\""),
-        1_600_000_000_000
+        epoch,
+        "extra file mod"
     );
-    // Generated root: generation instant (`TextFile.java:32`), never 0.
-    let root_mod = mod_after(&catalog, "_flash_display_Sprite\" mod=\"");
-    assert_eq!(root_mod.to_string().len(), 13, "root mod: {root_mod}");
-    assert!(
-        (start_ms..=end_ms).contains(&root_mod),
-        "root mod {root_mod} outside [{start_ms}, {end_ms}]"
+    assert_eq!(
+        mod_after(&catalog, "_flash_display_Sprite\" mod=\""),
+        epoch,
+        "generated root mod"
     );
 
     let _ = std::fs::remove_dir_all(&dir);

@@ -1,6 +1,8 @@
 //! `link_report::normalize`: split from `link_report.rs`.
 
 /// Normalize a link-report for comparison: path roots → placeholders,
+/// SWC locations in script names → basenames (FLEX-8: our renderer
+/// emits basenames; reduce the reference side the same way),
 /// `mod="..."` → `mod="<MOD>"`, CRLF → LF, trailing whitespace per line,
 /// single trailing newline. Mirrors `tests/golden.rs::normalize` PATHS +
 /// LINK-MOD + LINE-ENDINGS (kept local so `flex-linker` has no test-only
@@ -13,6 +15,7 @@ pub fn normalize_link_report(text: &str, flex_home: &str, workdir: &str) -> Stri
     if !workdir.is_empty() {
         out = out.replace(workdir, "<WORKDIR>");
     }
+    out = basename_swcs(&out);
     out = mask_mod_attr(&out);
     let lines: Vec<&str> = out.split('\n').map(str::trim_end).collect();
     let mut s = lines.join("\n");
@@ -23,6 +26,34 @@ pub fn normalize_link_report(text: &str, flex_home: &str, workdir: &str) -> Stri
         s.push('\n');
     }
     s
+}
+
+/// Reduce `name="…/x.swc(…)"` and `name="…/x.swc$…"` script names to
+/// basename form (the port's renderer shape, FLEX-8).
+fn basename_swcs(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("name=\"") {
+        out.push_str(&rest[..start + 6]);
+        rest = &rest[start + 6..];
+        let Some(end) = rest.find('"') else {
+            out.push_str(rest);
+            return out;
+        };
+        let name = &rest[..end];
+        let reduced = match name.find(".swc") {
+            Some(at) if name[..at].contains('/') => {
+                let slash = name[..at].rfind('/').unwrap_or(name.len());
+                name[slash + 1..].to_string()
+            }
+            _ => name.to_string(),
+        };
+        out.push_str(&reduced);
+        out.push('"');
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    out
 }
 
 fn mask_mod_attr(text: &str) -> String {

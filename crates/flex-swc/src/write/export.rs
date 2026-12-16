@@ -9,16 +9,18 @@
 //! attribute concatenation. ZIP containers replicate the flex
 //! `ZipOutputStream` framing (version 20, data descriptors,
 //! DEFLATED level-default zlib streams — verified byte-equal
-//! against the reference). Two reference nondeterminisms stay:
-//! `<file mod>` millisecond digits (the `Calendar` field quirk in
-//! `fromDosTime`, mirrored here by sampling the current
-//! millisecond-of-second per entry) and the catalog entry's DOS
-//! time (the current instant, `Swc.save`'s `new Date()`).
+//! against the reference). The reference's two nondeterminisms
+//! (`<file mod>` millisecond digits from the `Calendar` field quirk
+//! in `fromDosTime`, and the catalog entry's DOS time from
+//! `Swc.save`'s `new Date()`) are NOT mirrored: both derive from
+//! the reproducible epoch / UTC conversion instead, so re-export
+//! is byte-identical across runs and zones (FLEX-8; the comparator
+//! masks both fields against the reference).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use super::dostime::{dos_to_epoch_millis, now_millis_part};
+use super::dostime::dos_to_epoch_millis;
 use super::javahash::{hashmap_order, hashset_order};
 use super::ordered_catalog::OrderedCatalog;
 use crate::archive::SwcArchive;
@@ -104,7 +106,11 @@ impl ExportArchive {
                         .map(|pos| {
                             let name = order[stage_a[pos]].clone();
                             let dos = dos_times.get(&name).copied().unwrap_or(0);
-                            (name, dos_to_epoch_millis(dos, now_millis_part()))
+                            // No wall-clock millisecond field and no
+                            // local-zone conversion (FLEX-8): the
+                            // reference's `Calendar` jitter made
+                            // re-export bytes run- and zone-dependent.
+                            (name, dos_to_epoch_millis(dos))
                         })
                         .collect();
                 (files, order.len())
@@ -139,7 +145,11 @@ fn walk_exploded(dir: &Path, prefix: &str, out: &mut Vec<(String, i64)>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
-    for entry in entries.flatten() {
+    // Canonical directory order: `readdir` sequence is filesystem
+    // dependent and feeds the hash-order stages below (FLEX-8).
+    let mut entries: Vec<_> = entries.flatten().collect();
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    for entry in entries {
         let name = entry.file_name().to_string_lossy().into_owned();
         let rel = if prefix.is_empty() {
             name

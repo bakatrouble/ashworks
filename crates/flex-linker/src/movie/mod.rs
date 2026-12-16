@@ -84,8 +84,8 @@ pub struct FlexMovieConfig {
     pub advanced_telemetry: bool,
     /// Emit the `Metadata` RDF tag with `HAS_METADATA`.
     pub metadata: bool,
-    /// Compile date rendered into `<dc:date>`; `None` → today
-    /// (`current_metadata_date`). Pass `Some` fixed text to mask volatility.
+    /// Compile date rendered into `<dc:date>`; `None` → the
+    /// reproducible epoch date (`current_metadata_date`).
     pub metadata_date: Option<String>,
     /// Verbatim `Metadata` payload (e.g. a custom `<metadata>` config
     /// block); `None` renders the default Flex template ([`metadata_xml`]).
@@ -96,7 +96,7 @@ pub struct FlexMovieConfig {
     /// `ProductInfo.build_number`; defaults to [`FLEX_BUILD_NUMBER`].
     pub product_build: u64,
     /// `ProductInfo.compilation_date` (`System.currentTimeMillis()` in
-    /// Java); `None` → now. Pass `Some` fixed millis to mask volatility.
+    /// Java); `None` → the reproducible epoch (FLEX-8).
     pub product_date: Option<u64>,
     /// Zlib (`CWS`) when true, uncompressed (`FWS`) when false.
     pub compress: bool,
@@ -247,63 +247,33 @@ pub fn metadata_xml(date: &str) -> String {
     )
 }
 
-/// Today's date as `DateFormat.getDateInstance(MEDIUM, US)` renders it
-/// (`Dec 10, 2026`): std-only days-to-civil, no date crate.
+/// Compile date as `DateFormat.getDateInstance(MEDIUM, US)` renders it
+/// (`Dec 10, 2026`): the reproducible epoch's UTC date
+/// (`SOURCE_DATE_EPOCH` or `0`, via `flex_swc::write::dostime`) —
+/// never the wall clock, so identical inputs stay byte-identical
+/// across runs and days (FLEX-8). Name retained for API stability.
 #[must_use]
 pub fn current_metadata_date() -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs() / 86_400).unwrap_or(0));
-    // Howard Hinnant's days-to-civil.
-    let z = now + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    format!(
-        "{} {}, {}",
-        MONTHS[usize::try_from(m - 1).unwrap_or(0)],
-        d,
-        year
-    )
+    flex_swc::write::dostime::medium_date(flex_swc::write::dostime::repro_epoch_millis())
 }
 
-/// Current time in millis since the epoch (`System.currentTimeMillis()`).
+/// `ProductInfo` compilation date in millis since the epoch: the
+/// reproducible epoch (`SOURCE_DATE_EPOCH` or `0`) — never
+/// `System.currentTimeMillis()` (FLEX-8). Name retained for API
+/// stability.
 #[must_use]
 pub fn current_product_date() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+    u64::try_from(flex_swc::write::dostime::repro_epoch_millis()).unwrap_or(0)
 }
 
-/// Fresh `DebugId` uuid for a debug SWF (Java `UUID.randomUUID()`; the
-/// value is volatile by definition — comparators mask it — so a
-/// time/pid-seeded splitmix stream is faithful enough).
+/// `DebugId` for a debug SWF: all-zero. Java writes a random
+/// `UUID.randomUUID()` (volatile by definition — comparators mask
+/// it); a run-/pid-seeded value made every debug build differ
+/// (FLEX-8), so the neutral zero replaces it (byte-identity with
+/// Java is not required; the field carries no behavior here).
 #[must_use]
 pub fn debug_id() -> [u8; 16] {
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX));
-    let mut state = nanos ^ (u64::from(std::process::id()) << 32) ^ 0x9E37_79B9_7F4A_7C15;
-    let mut out = [0u8; 16];
-    for chunk in out.chunks_mut(8) {
-        // splitmix64 step
-        state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^= z >> 31;
-        chunk.copy_from_slice(&z.to_le_bytes()[..chunk.len()]);
-    }
-    out
+    [0u8; 16]
 }
 
 mod emit;

@@ -118,7 +118,12 @@ pub(super) fn superclass_scope_statements(
             && let Some((info, base, interfaces)) =
                 crate::resolve::source_class_extent(&file.to_string_lossy(), &current)
         {
-            for name in info.properties.keys() {
+            // Sorted (FLEX-8): `properties` is a HashMap — its
+            // iteration order is per-process random and reaches the
+            // generated `var` decl order (hence ABC trait order).
+            let mut props: Vec<&String> = info.properties.keys().collect();
+            props.sort();
+            for name in props {
                 record(name, &mut names);
             }
             for name in &info.methods {

@@ -90,7 +90,18 @@ pub(crate) fn generate_resource_module(bundles: &[String], locales: &[String]) -
         .join("Flex")
         .join("GeneratedResourceModules");
     let _ = std::fs::create_dir_all(&dir);
-    let stem = format!("GeneratedResourceModule{}", std::process::id());
+    // Deterministic stem (FLEX-8): FNV-1a over the bundle/locale
+    // inputs — the pid suffix made the generated class name (and
+    // its DebugFile basename) differ on every run. Input-derived
+    // identity also keeps concurrent compiles collision-free.
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for part in bundles.iter().chain(locales.iter()) {
+        for byte in part.bytes().chain(std::iter::once(0)) {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    let stem = format!("GeneratedResourceModule{hash:016x}");
     let path = dir.join(format!("{stem}.as"));
     let mut metadata = String::new();
     for bundle in bundles {

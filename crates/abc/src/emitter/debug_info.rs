@@ -313,7 +313,28 @@ fn build_debug_file_name(src: Option<&str>, relative_path: Option<&str>) -> Stri
         .components()
         .filter(|part| !matches!(part, std::path::Component::CurDir))
         .collect();
+    // Reproducible builds (FLEX-8): a source under the working
+    // directory is named relative to it (`./…`), never with the
+    // machine's absolute cwd — the same inputs compiled from a
+    // different checkout path must yield identical ABC bytes. The
+    // reference absolutizes (masked `ABC-DEBUG-PATH`); sources
+    // outside the cwd keep their absolute form.
     let s = abs.to_string_lossy();
+    let s = match std::env::current_dir() {
+        Ok(cwd) => {
+            let cwd: std::path::PathBuf = cwd
+                .components()
+                .filter(|part| !matches!(part, std::path::Component::CurDir))
+                .collect();
+            let cwd = cwd.to_string_lossy();
+            match s.strip_prefix(cwd.as_ref()) {
+                Some(rest) if rest.starts_with('/') => format!(".{rest}"),
+                _ => s.into_owned(),
+            }
+        }
+        Err(_) => s.into_owned(),
+    };
+    let s: &str = &s;
     if let Some(rel) = relative_path.filter(|rel| !rel.is_empty()) {
         let upto = s.rfind('/').unwrap_or(s.len());
         if let Some(index) = s[..upto].rfind(rel)
@@ -329,7 +350,7 @@ fn build_debug_file_name(src: Option<&str>, relative_path: Option<&str>) -> Stri
     }
     match s.rfind('/') {
         Some(i) => format!("{};;{}", &s[..i], &s[i + 1..]),
-        None => s.into_owned(),
+        None => s.to_owned(),
     }
 }
 

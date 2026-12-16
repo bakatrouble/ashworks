@@ -45,7 +45,7 @@ impl Resolver {
     /// base, an interface's `extends` list).
     pub(crate) fn link_of_item(info: &ItemInfo) -> ChainLink {
         ChainLink {
-            members: info.members.keys().cloned().collect(),
+            members: info.sorted_member_names(),
             parents: info
                 .base
                 .clone()

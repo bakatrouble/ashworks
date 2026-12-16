@@ -41,8 +41,13 @@ pub(crate) fn build_local_scripts(
         // (relative stays relative; no cwd absolutization).
         let bundle_file = bundle_file_ref(&unit.source_name, ctx);
         let display_name = if let Some(file) = bundle_file {
-            // Locale bundle: the SWC `<file>` entry that owns the `.properties`.
-            format!("{}${}", file.swc_location, file.file_path)
+            // Locale bundle: the SWC `<file>` entry that owns the `.properties`
+            // (basename location, FLEX-8 — no machine directory prefix).
+            format!(
+                "{}${}",
+                flex_linker::report_location_name(&file.swc_location),
+                file.file_path
+            )
         } else if let Some(extra) = unit.context.get("mxml.extra_source") {
             // Synthetic MXML renderer companion: the recorded
             // `mxml.extra_source` name (`host$Class` inline TextFile
@@ -52,22 +57,15 @@ pub(crate) fn build_local_scripts(
         } else {
             unit.source_name.clone()
         };
-        // `Source.getLastModified()` for file sources; staged/generated
-        // names that never hit the filesystem fall back to 0 (harnesses
-        // normalize `mod` anyway).
+        // Local-unit `mod`: the reproducible epoch (FLEX-8) — a
+        // source file's mtime is a checkout artifact and made the
+        // report differ per copy. Bundle files keep their input
+        // catalog `mod` (input-derived, already deterministic).
+        // Harnesses normalize `mod` against the reference anyway.
         let modtime = if let Some(file) = bundle_file {
             file.modtime
         } else {
-            std::fs::metadata(&unit.source_name)
-                .and_then(|meta| {
-                    meta.modified()
-                        .map_err(|_| std::io::Error::other("no mtime"))
-                })
-                .and_then(|time| {
-                    time.duration_since(std::time::UNIX_EPOCH)
-                        .map_err(|_| std::io::Error::other("pre-epoch mtime"))
-                })
-                .map_or(0, |age| i64::try_from(age.as_millis()).unwrap_or(i64::MAX))
+            flex_swc::write::dostime::repro_epoch_millis()
         };
         // Real unit ABC bytes (`CompilationUnit.bytes` is the `abc_emit`
         // image, the same bytes `unit.bytes.size()` measures in Java).

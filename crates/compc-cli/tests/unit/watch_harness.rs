@@ -95,7 +95,37 @@ pub(crate) fn clean_payloads(dir: &Path) -> Vec<(String, Vec<u8>)> {
     );
     let payloads = archive_payloads(dir);
     std::fs::remove_file(dir.join("lib.swc")).ok();
+    // The in-process runner keeps the test binary's cwd, while
+    // watch children run under `dir` — so the clean side's
+    // DebugFile names carry the absolute scratch path where the
+    // watch side carries `./…` (FLEX-8 cwd-relative debug names).
+    // Reduce the absolute prefix to `.` for the comparison.
+    let needle = dir.to_string_lossy().into_owned().into_bytes();
     payloads
+        .into_iter()
+        .map(|(name, abc)| (name, replace_debug_dir(&abc, &needle)))
+        .collect()
+}
+
+/// Replace the absolute scratch prefix of the DebugFile string with
+/// `.`, patching its single-byte uleb128 length prefix (the string
+/// is well under 128 bytes in these fixtures).
+fn replace_debug_dir(abc: &[u8], needle: &[u8]) -> Vec<u8> {
+    let mut out = abc.to_vec();
+    let mut from = 0;
+    while let Some(rel) = out[from..].windows(needle.len()).position(|w| w == needle) {
+        let at = from + rel;
+        if at >= 1 {
+            let old_len = usize::from(out[at - 1]);
+            let new_len = old_len + 1 - needle.len();
+            if new_len < 128 {
+                out[at - 1] = u8::try_from(new_len).unwrap_or(u8::MAX);
+            }
+        }
+        out.splice(at..at + needle.len(), *b".");
+        from = at + 1;
+    }
+    out
 }
 
 /// Progress line carries the archive byte count; compare modulo it.

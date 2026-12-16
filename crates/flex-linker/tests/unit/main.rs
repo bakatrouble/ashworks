@@ -26,6 +26,7 @@ mod link_report_parse;
 mod linker_fidelity;
 mod movie_blessed;
 mod movie_layout;
+mod movie_repro;
 mod postlink;
 mod prepare_parallel;
 mod prepare_parallel_large;

@@ -3,6 +3,19 @@ use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
 use std::fmt::Write as _;
 
+/// Canonical report form of an SWC location: its file name only
+/// (FLEX-8 — directory prefixes are machine/cwd artifacts; the
+/// comparator normalizer reduces the reference side the same way).
+#[must_use]
+pub fn report_location_name(location: &str) -> String {
+    location
+        .rsplit(['/', '\\'])
+        .next()
+        .filter(|name| !name.is_empty())
+        .unwrap_or(location)
+        .to_string()
+}
+
 /// Minimal XML attribute/element escaping for report ids and paths
 /// (`&`, `<`, `>`, `"`, `'`; report ids otherwise use only `[A-Za-z0-9_$.:]`
 /// but paths and generated names must survive verbatim).
@@ -90,7 +103,14 @@ pub fn framework_script_report(
 ) -> ReportScript {
     let mut defs = script.defs.clone();
     defs.sort();
-    let name = format!("{}({})", script.swc_location, defs.join(", "));
+    // Basename only (FLEX-8): the full SDK path made the report
+    // machine-dependent; `normalize_link_report` applies the same
+    // reduction to the reference side for comparison.
+    let name = format!(
+        "{}({})",
+        report_location_name(&script.swc_location),
+        defs.join(", ")
+    );
     let mut modtime = 0i64;
     let mut prereqs = Vec::new();
     let mut dependencies = Vec::new();

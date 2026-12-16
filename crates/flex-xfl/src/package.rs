@@ -339,8 +339,11 @@ fn walk_folder(root: &Path, dir: &Path, out: &mut Vec<PackageEntry>) -> Result<(
     // PATH_MAX in practice, but the recursive form had no cap.
     let mut stack = vec![dir.to_path_buf()];
     while let Some(dir) = stack.pop() {
-        for entry in std::fs::read_dir(&dir)? {
-            let entry = entry?;
+        // Canonical order (FLEX-8): `readdir` sequence is
+        // filesystem dependent.
+        let mut entries: Vec<_> = std::fs::read_dir(&dir)?.collect::<Result<Vec<_>, _>>()?;
+        entries.sort_by_key(std::fs::DirEntry::file_name);
+        for entry in entries {
             let path = entry.path();
             if path.is_dir() {
                 stack.push(path);

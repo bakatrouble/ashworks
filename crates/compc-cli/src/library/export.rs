@@ -14,26 +14,24 @@ use crate::assets::ExtraFile;
 use crate::order;
 use crate::roots::Roots;
 
-fn millis_since_epoch(time: std::time::SystemTime) -> i64 {
-    time.duration_since(std::time::UNIX_EPOCH)
-        .ok()
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
-}
-
-/// On-disk origin mtime in epoch millis (`LocalFile.java:129-132`);
-/// `0` when the file cannot be stat'ed.
+/// Catalog `mod` stamp for an on-disk origin: the reproducible
+/// epoch (`SOURCE_DATE_EPOCH` or `0`, FLEX-8). The reference stamps
+/// the origin file's mtime (`LocalFile.java:129-132`), but an mtime
+/// is a checkout artifact (fresh copies differ per machine/run),
+/// so identical inputs would not stay byte-identical; the
+/// comparator masks `mod`. The `path` parameter is retained for
+/// call-site stability.
 pub(crate) fn file_modtime(path: &Path) -> i64 {
-    std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .map_or(0, millis_since_epoch)
+    let _ = path;
+    flex_swc::write::dostime::repro_epoch_millis()
 }
 
-/// Stamp for generated (in-memory) sources: `TextFile`'s four-arg
-/// constructor uses `System.currentTimeMillis()` (`io/TextFile.java:30-33`),
-/// which is what `CompcPreLink` gives the generated root class
-/// (`CompcPreLink.java:396-401`).
+/// Stamp for generated (in-memory) sources: the reproducible epoch
+/// (`SOURCE_DATE_EPOCH` or `0`, FLEX-8). The reference stamps the
+/// generation instant (`io/TextFile.java:30-33` via
+/// `CompcPreLink.java:396-401`); that made every compc run differ.
 pub(crate) fn generated_modtime() -> i64 {
-    millis_since_epoch(std::time::SystemTime::now())
+    flex_swc::write::dostime::repro_epoch_millis()
 }
 
 pub(super) fn external_def_count(flexlib: &str, player: &str) -> usize {

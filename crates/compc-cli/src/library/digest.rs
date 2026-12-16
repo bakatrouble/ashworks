@@ -12,7 +12,7 @@
 //! of whether the compiled units carry font assets.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use flex_swc::{CatalogScript, SwcArchive, compute_sha256_hex};
 
@@ -93,9 +93,12 @@ pub fn load_flexlib_catalogs(flexlib: &str) -> Vec<CatalogScript> {
     let Ok(entries) = std::fs::read_dir(&libs) else {
         return Vec::new();
     };
+    // Canonical scan order (FLEX-8): `readdir` sequence is
+    // filesystem dependent and would order the closure candidates.
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
     let mut scripts = Vec::new();
-    for entry in entries.flatten() {
-        let path = entry.path();
+    for path in paths {
         if path.extension().is_none_or(|ext| ext != "swc") {
             continue;
         }

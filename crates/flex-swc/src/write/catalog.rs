@@ -144,32 +144,12 @@ pub fn render(input: &CatalogInput<'_>) -> String {
     out
 }
 
-/// Today's date as `DateFormat.getDateInstance(MEDIUM, US)` renders it
-/// (`Dec 13, 2026`): std-only days-to-civil, no date crate.
+/// Compile date for the `Metadata` RDF: the reproducible epoch
+/// (`SOURCE_DATE_EPOCH` or `0`) rendered MEDIUM-US — never the wall
+/// clock, so identical inputs stay byte-identical across runs/days
+/// (FLEX-8; the reference stamps today, masked by the comparator).
 fn current_metadata_date() -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs() / 86_400).unwrap_or(0));
-    // Howard Hinnant's days-to-civil.
-    let z = now + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    format!(
-        "{} {}, {}",
-        MONTHS[usize::try_from(m - 1).unwrap_or(0)],
-        d,
-        year
-    )
+    super::dostime::medium_date(super::dostime::repro_epoch_millis())
 }
 
 /// The `Metadata` RDF template with `{date}` substituted (488 bytes with
@@ -238,9 +218,8 @@ pub fn library_swf_with_payloads(
         num_frames: 1,
     };
     let metadata = library_metadata_xml();
-    let compilation_date = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+    // Reproducible epoch, never the wall clock (FLEX-8).
+    let compilation_date = u64::try_from(super::dostime::repro_epoch_millis()).unwrap_or(0);
     let mut tags: Vec<Tag<'_>> = vec![
         Tag::FileAttributes(
             swf::FileAttributes::IS_ACTION_SCRIPT_3
@@ -336,8 +315,13 @@ fn zip_entries(catalog: &[u8], swf: &[u8], extra: &[(String, Vec<u8>)]) -> Vec<u
     let mut out = Cursor::new(Vec::new());
     {
         let mut zip = zip::ZipWriter::new(&mut out);
+        // Fixed DOS stamp from the reproducible epoch: the zip
+        // crate's default is the current instant (FLEX-8).
         let options = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Deflated);
+            .compression_method(zip::CompressionMethod::Deflated)
+            .last_modified_time(super::dostime::zip_date_time(
+                super::dostime::repro_epoch_millis(),
+            ));
         let mut put = |name: &str, data: &[u8]| {
             if zip.start_file(name, options).is_ok() {
                 let _ = zip.write_all(data);

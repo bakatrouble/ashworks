@@ -138,6 +138,18 @@ pub struct ItemInfo {
     pub span: Span,
 }
 
+impl ItemInfo {
+    /// Sorted member names (FLEX-8): the map's iteration order is
+    /// per-process random and reaches generated-code trait order
+    /// through `ClassView.members` consumers.
+    #[must_use]
+    pub fn sorted_member_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.members.keys().cloned().collect();
+        names.sort();
+        names
+    }
+}
+
 /// Per-package class / interface / namespace symbol tables.
 #[derive(Clone, Debug, Default)]
 pub struct PackageSymbols {

@@ -53,7 +53,7 @@ impl Provider<'_> {
                             } else {
                                 info.interfaces.clone()
                             },
-                            members: info.members.keys().cloned().collect(),
+                            members: info.sorted_member_names(),
                             member_details: info.member_details.clone(),
                             is_interface,
                             is_final: info.is_final,

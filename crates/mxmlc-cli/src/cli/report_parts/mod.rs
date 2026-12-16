@@ -54,7 +54,11 @@ pub(crate) fn build_framework_scripts(
         // the linked ABC size so the script inventory still round-trips.
         for script in linked {
             scripts.push(flex_linker::unit_script_report(
-                &format!("{}({})", script.swc_location, script.defs.join(", ")),
+                &format!(
+                    "{}({})",
+                    flex_linker::report_location_name(&script.swc_location),
+                    script.defs.join(", ")
+                ),
                 0,
                 script.abc.len() as u64,
                 &script.defs,

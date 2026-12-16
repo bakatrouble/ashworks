@@ -71,7 +71,14 @@ pub fn locale_bundle_sources(
         let Some(cached) = libpath.cache_location(location) else {
             continue;
         };
-        for (key, bytes) in &cached.archive.entries {
+        // Sorted entry order (FLEX-8): `entries` is a HashMap — its
+        // iteration order is per-process random, and the tie rule
+        // below (`>=` keeps the first load) would pick different
+        // bundle texts on equal `mod` stamps across runs.
+        let mut keys: Vec<&String> = cached.archive.entries.keys().collect();
+        keys.sort();
+        for key in keys {
+            let bytes = &cached.archive.entries[key];
             let in_locale = locales
                 .iter()
                 .any(|locale| key.starts_with(&format!("locale/{locale}/")));

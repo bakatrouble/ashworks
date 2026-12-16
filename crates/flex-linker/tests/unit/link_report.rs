@@ -115,7 +115,9 @@ fn normalize_masks_paths_and_mod() {
         "/fh",
         "/work",
     );
-    assert!(text.contains("<FLEX_HOME>/libs/f.swc(mx.A)"), "{text}");
+    // SWC locations reduce to basenames (FLEX-8), flex_home mask no
+    // longer applies inside script names.
+    assert!(text.contains("name=\"f.swc(mx.A)\""), "{text}");
     assert!(text.contains("mod=\"<MOD>\""), "{text}");
     assert!(!text.contains('\r'), "{text}");
 }

@@ -1,201 +1,65 @@
-//! DOS date/time <-> epoch-millis conversion with the reference's
-//! timezone semantics — the flex zip layer
-//! (`flex2.compiler.swc.zip.ZipFile.fromDosTime`,
-//! `ZipOutputStream.toDosTime`) converts through a default-zone
-//! `Calendar`, i.e. the system local zone, and `fromDosTime` leaves
-//! the millisecond field at the wall-clock value (the catalog
-//! `<file mod>` stamps inherit that jitter; see the digest export
-//! notes). Safe-Rust TZif reader (the workspace forbids `unsafe`);
-//! POSIX `TZ` strings without DST rules reduce to a fixed offset.
+//! DOS date/time <-> epoch-millis conversion and the reproducible
+//! build epoch (`SOURCE_DATE_EPOCH`, reproducible-builds audit
+//! FLEX-8).
+//!
+//! Conversion is UTC: DOS stamps in archives this port writes are
+//! derived from the reproducible epoch, and stamps read back from
+//! input archives are interpreted as UTC, so the same input yields
+//! the same output bytes on any machine and in any local zone
+//! (the reference converts through the default-zone `Calendar`;
+//! the zone then leaks into `<file mod>` values and ZIP DOS times —
+//! a non-behavioral volatile the comparator masks).
 
-use std::sync::OnceLock;
-
-/// Zone rule source: explicit UTC offsets plus transition table.
-struct Zone {
-    /// `(transition epoch, ttinfo index)` ascending.
-    transitions: Vec<(i64, usize)>,
-    /// UTC offsets (seconds east) per ttinfo.
-    offsets: Vec<i32>,
-}
-
-static ZONE: OnceLock<Zone> = OnceLock::new();
-
-fn zone() -> &'static Zone {
-    ZONE.get_or_init(load_zone)
-}
-
-fn load_zone() -> Zone {
-    if let Ok(tz) = std::env::var("TZ")
-        && let Some(z) = zone_from_tz_env(&tz)
-    {
-        return z;
-    }
-    if let Ok(bytes) = std::fs::read("/etc/localtime")
-        && let Some(z) = parse_tzif(&bytes)
-    {
-        return z;
-    }
-    Zone {
-        transitions: Vec::new(),
-        offsets: vec![0],
-    }
-}
-
-/// Resolve a `TZ` value the way the JDK does for the common shapes:
-/// zoneinfo name/path via TZif, or a POSIX fixed-offset string
-/// (`EST5`, `UTC+3` — sign inverted per POSIX). Named zones with
-/// DST rules are read from the zoneinfo database, whose files
-/// carry the transitions plus a POSIX footer for the future.
-fn zone_from_tz_env(tz: &str) -> Option<Zone> {
-    let name = tz.strip_prefix(':').unwrap_or(tz);
-    if !name.is_empty() {
-        let candidates = [
-            name.to_string(),
-            format!("/usr/share/zoneinfo/{name}"),
-            format!("/usr/share/lib/zoneinfo/{name}"),
-        ];
-        for path in &candidates {
-            if let Ok(bytes) = std::fs::read(path)
-                && let Some(z) = parse_tzif(&bytes)
-            {
-                return Some(z);
-            }
-        }
-    }
-    parse_posix_fixed_offset(name)
-}
-
-/// `NAME[-+]hh[:mm[:ss]]` with no DST rule: fixed offset. The sign
-/// follows POSIX (positive = west of Greenwich), so it is negated.
-fn parse_posix_fixed_offset(tz: &str) -> Option<Zone> {
-    let split = tz.find(|c: char| c == '+' || c == '-' || c.is_ascii_digit())?;
-    let rest = &tz[split..];
-    if rest.contains(',') {
-        return None; // DST rule present: not a fixed offset
-    }
-    let (sign, rest) = match rest.strip_prefix('-') {
-        Some(r) => (1i64, r),
-        None => (-1i64, rest.strip_prefix('+').unwrap_or(rest)),
-    };
-    let mut parts = rest.split(':');
-    let hours: i64 = parts.next()?.parse().ok()?;
-    let minutes: i64 = parts.next().map_or(Some(0), |p| p.parse().ok())?;
-    let seconds: i64 = parts.next().map_or(Some(0), |p| p.parse().ok())?;
-    if parts.next().is_some() {
-        return None;
-    }
-    let offset = sign * (hours * 3600 + minutes * 60 + seconds);
-    Some(Zone {
-        transitions: Vec::new(),
-        offsets: vec![i32::try_from(offset).ok()?],
-    })
-}
-
-fn be32(bytes: &[u8], at: usize) -> Option<u32> {
-    bytes
-        .get(at..at + 4)
-        .map(|s| u32::from_be_bytes([s[0], s[1], s[2], s[3]]))
-}
-
-fn be64(bytes: &[u8], at: usize) -> Option<i64> {
-    bytes
-        .get(at..at + 8)
-        .map(|s| i64::from_be_bytes([s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]]))
-}
-
-/// Header counts (`timecnt`, `typecnt`, `charcnt`) at a header
-/// starting at `at`.
-fn tzif_counts(bytes: &[u8], at: usize) -> Option<(usize, usize, usize)> {
-    Some((
-        usize::try_from(be32(bytes, at + 32)?).ok()?,
-        usize::try_from(be32(bytes, at + 36)?).ok()?,
-        usize::try_from(be32(bytes, at + 40)?).ok()?,
-    ))
-}
-
-/// Locate the data header: v2+ files carry a 64-bit second header
-/// after the v1 block (`timecnt*4 + timecnt + typecnt*6 + charcnt
-/// + leapcnt*8 + isstdcnt + isutcnt` bytes past the first header).
-fn tzif_data_header(bytes: &[u8]) -> Option<(usize, bool)> {
-    let (timecnt, typecnt, charcnt) = tzif_counts(bytes, 0)?;
-    let leapcnt = usize::try_from(be32(bytes, 28)?).ok()?;
-    let isstdcnt = usize::try_from(be32(bytes, 24)?).ok()?;
-    let isutcnt = usize::try_from(be32(bytes, 20)?).ok()?;
-    let v1_len = timecnt * 4 + timecnt + typecnt * 6 + charcnt + leapcnt * 8 + isstdcnt + isutcnt;
-    let version = *bytes.get(4)?;
-    if matches!(version, b'2' | b'3' | b'4') {
-        let at = 44 + v1_len;
-        if bytes.get(at..at + 4)? == b"TZif" {
-            return Some((at, true));
-        }
-    }
-    Some((0, false))
-}
-
-/// Parse a TZif file (v1 header block, or v2+ where the second
-/// header carries 64-bit transitions). Returns `None` on any
-/// structural fault so the caller falls back to UTC.
-fn parse_tzif(bytes: &[u8]) -> Option<Zone> {
-    if bytes.get(0..4)? != b"TZif" {
-        return None;
-    }
-    let (hdr, wide) = tzif_data_header(bytes)?;
-    let (timecnt, typecnt, _) = tzif_counts(bytes, hdr)?;
-
-    let mut at = hdr + 44;
-    let tsz = if wide { 8 } else { 4 };
-    let mut times = Vec::with_capacity(timecnt);
-    for _ in 0..timecnt {
-        let t = if wide {
-            be64(bytes, at)?
-        } else {
-            i64::from(i32::try_from(be32(bytes, at)?).ok()?)
-        };
-        times.push(t);
-        at += tsz;
-    }
-    let mut transitions = Vec::with_capacity(timecnt);
-    for t in times {
-        let idx = *bytes.get(at)? as usize;
-        transitions.push((t, idx));
-        at += 1;
-    }
-    let mut offsets = Vec::with_capacity(typecnt);
-    for _ in 0..typecnt {
-        offsets.push(i32::try_from(be32(bytes, at)?).ok()?);
-        at += 6; // offset(4) + isdst(1) + abbrind(1)
-    }
-    if offsets.is_empty() {
-        return None;
-    }
-    Some(Zone {
-        transitions,
-        offsets,
-    })
-}
-
-/// UTC offset (seconds east of Greenwich) in effect at epoch
-/// second `epoch` in the process local zone.
+/// The reproducible-build epoch in milliseconds: `$SOURCE_DATE_EPOCH`
+/// (seconds since the epoch, per the reproducible-builds convention)
+/// when set and parseable as a non-negative integer, else `0`.
+/// Every wall-clock stamp this port writes (SWF `ProductInfo`
+/// compilation date, `Metadata` `<dc:date>`, SWC catalog `mod`
+/// attributes, ZIP DOS times) derives from this value so identical
+/// inputs produce byte-identical outputs in any run, cwd, machine,
+/// local zone, or thread count.
 #[must_use]
-pub fn offset_at(epoch: i64) -> i32 {
-    let z = zone();
-    if z.transitions.is_empty() {
-        return z.offsets[0];
-    }
-    match z.transitions.binary_search_by(|(t, _)| t.cmp(&epoch)) {
-        Ok(_) | Err(_) => {
-            // Last transition at or before `epoch`; before the first
-            // one, TZif readers use the first standard-time type —
-            // approximated by the first transition's type here (DOS
-            // dates in SWCs are >= 1980, inside the table).
-            let idx = z.transitions.partition_point(|(t, _)| *t <= epoch);
-            if idx == 0 {
-                z.offsets[z.transitions[0].1]
-            } else {
-                z.offsets[z.transitions[idx - 1].1]
-            }
-        }
-    }
+pub fn repro_epoch_millis() -> i64 {
+    let secs = std::env::var("SOURCE_DATE_EPOCH")
+        .ok()
+        .and_then(|raw| raw.trim().parse::<i64>().ok())
+        .filter(|secs| *secs >= 0)
+        .unwrap_or(0);
+    secs.saturating_mul(1000)
+}
+
+/// `DateFormat.getDateInstance(MEDIUM, US)` rendering (`Dec 16, 2026`)
+/// of the UTC civil date at `epoch_ms`: std-only days-to-civil.
+#[must_use]
+pub fn medium_date(epoch_ms: i64) -> String {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let days = epoch_ms.div_euclid(86_400_000);
+    let (year, month, day) = civil_from_days(days);
+    let month = usize::try_from(month - 1).unwrap_or(0).min(11);
+    format!("{} {}, {}", MONTHS[month], day, year)
+}
+
+/// `zip::DateTime` (naive UTC fields) for `epoch_ms`, clamped to the
+/// DOS range (1980-01-01 ..= 2107-12-31; the reproducible epoch `0`
+/// lands on the 1980 floor).
+#[must_use]
+pub fn zip_date_time(epoch_ms: i64) -> zip::DateTime {
+    let secs = epoch_ms.div_euclid(1000);
+    let days = secs.div_euclid(86_400);
+    let tod = secs.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    let clamp = |v: i64, lo: i64, hi: i64| v.clamp(lo, hi);
+    zip::DateTime::from_date_and_time(
+        u16::try_from(clamp(year, 1980, 2107)).unwrap_or(1980),
+        u8::try_from(clamp(month, 1, 12)).unwrap_or(1),
+        u8::try_from(clamp(day, 1, 31)).unwrap_or(1),
+        u8::try_from(tod / 3600).unwrap_or(0),
+        u8::try_from((tod % 3600) / 60).unwrap_or(0),
+        u8::try_from(tod % 60).unwrap_or(0),
+    )
+    .unwrap_or_default()
 }
 
 /// Days from civil date (Howard Hinnant's algorithm), with the
@@ -224,64 +88,33 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
     (if m <= 2 { y + 1 } else { y }, m, d)
 }
 
-/// Current epoch milliseconds (`new Date().getTime()`).
+/// DOS stamp -> epoch millis, fields interpreted as UTC (see the
+/// module doc: no local-zone conversion, no wall-clock millisecond
+/// field). Lenient calendar arithmetic, like `Calendar.set`:
+/// month overflow and day overflow normalize arithmetically.
 #[must_use]
-pub fn now_epoch_millis() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
-}
-
-/// Current wall-clock millisecond-of-second, for the `Calendar`
-/// millisecond-field quirk in `fromDosTime`.
-#[must_use]
-pub fn now_millis_part() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| i64::from(d.subsec_millis()))
-}
-
-/// `ZipFile.fromDosTime` semantics: unpack the DOS fields into the
-/// local zone (lenient calendar arithmetic, like `Calendar.set`),
-/// keeping `ms_part` as the millisecond field the way a fresh
-/// `Calendar.getInstance()` leaves it.
-#[must_use]
-pub fn dos_to_epoch_millis(dos: u32, ms_part: i64) -> i64 {
+pub fn dos_to_epoch_millis(dos: u32) -> i64 {
     let year = i64::from((dos >> 25) & 0x7f) + 1980;
     let month = i64::from((dos >> 21) & 0xf);
     let day = i64::from((dos >> 16) & 0x1f);
     let hour = i64::from((dos >> 11) & 0x1f);
     let minute = i64::from((dos >> 5) & 0x3f);
     let second = i64::from(dos & 0x1f) * 2;
-    // Calendar leniency: normalize month into year, overflow days
-    // and time-of-day arithmetically.
     let total_months = year * 12 + (month - 1);
     let norm_year = total_months.div_euclid(12);
     let norm_month = total_months.rem_euclid(12) + 1;
     let days = days_from_civil(norm_year, norm_month, 1) + (day - 1);
-    let civil_as_utc = days * 86_400 + hour * 3600 + minute * 60 + second;
-    // Interpret as local wall time: guess the offset, refine once
-    // (DST gaps/ambiguity resolve to the post-transition side on
-    // the second pass, matching Calendar's lenient shift).
-    let guess = i64::from(offset_at(civil_as_utc));
-    let mut epoch = civil_as_utc - guess;
-    let refined = i64::from(offset_at(epoch));
-    if refined != guess {
-        epoch = civil_as_utc - refined;
-    }
-    epoch * 1000 + ms_part
+    (days * 86_400 + hour * 3600 + minute * 60 + second) * 1000
 }
 
-/// `ZipOutputStream.toDosTime` semantics: local-zone fields of the
-/// instant packed into DOS bits; years before 1980 yield the
-/// reference's `DOS_TIME_MIN` constant (`0x2100`,
+/// Epoch millis -> DOS stamp bits (UTC fields); years before 1980
+/// yield the reference's `DOS_TIME_MIN` constant (`0x2100`,
 /// `ZipOutputStream.java:760`).
 #[must_use]
 pub fn epoch_millis_to_dos(epoch_ms: i64) -> u32 {
     let epoch_sec = epoch_ms.div_euclid(1000);
-    let local = epoch_sec + i64::from(offset_at(epoch_sec));
-    let days = local.div_euclid(86_400);
-    let secs = local.rem_euclid(86_400);
+    let days = epoch_sec.div_euclid(86_400);
+    let secs = epoch_sec.rem_euclid(86_400);
     let (year, month, day) = civil_from_days(days);
     if year < 1980 {
         return 0x2100;

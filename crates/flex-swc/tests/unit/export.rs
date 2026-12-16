@@ -1,7 +1,7 @@
 //! DigestTool export pieces: Java collection orders, DOS time
 //! conversion, ordered catalog parse + `CatalogWriter` render.
 
-use flex_swc::write::dostime::{dos_to_epoch_millis, epoch_millis_to_dos};
+use flex_swc::write::dostime::{dos_to_epoch_millis, epoch_millis_to_dos, repro_epoch_millis};
 use flex_swc::write::javahash::{hashset_order, hashtable_enumeration, java_string_hash};
 use flex_swc::{
     Digest, ExportArchive, ExportError, OrderedCatalog, parse_catalog_ordered, persist_export,
@@ -74,13 +74,16 @@ fn hashtable_stage_matches_framework_zip() {
 
 #[test]
 fn dos_roundtrip_is_zone_consistent() {
-    // 2024-01-02 03:04:10 packed, plus the DOS_TIME_MIN shape.
+    // UTC interpretation (FLEX-8): round-trips identically in any
+    // local zone — 2024-01-02 03:04:10 packed, plus DOS_TIME_MIN.
     for dos in [0x5822_4205, 0x0021_0000, 0x2100] {
-        let epoch = dos_to_epoch_millis(dos, 0);
+        let epoch = dos_to_epoch_millis(dos);
         assert_eq!(dos, epoch_millis_to_dos(epoch), "dos {dos:#x}");
     }
-    // Pre-1980 stamps collapse to DOS_TIME_MIN (0x2100).
+    // Pre-1980 stamps collapse to DOS_TIME_MIN (0x2100), and the
+    // reproducible epoch (0) converts to the DOS floor stamp.
     assert_eq!(0x2100, epoch_millis_to_dos(0));
+    assert_eq!(0x2100, epoch_millis_to_dos(dos_to_epoch_millis(0x2100)));
 }
 
 fn render(catalog: &OrderedCatalog) -> String {
@@ -190,4 +193,28 @@ fn metadata_blocks_merge_in_hash_order() {
         metas,
         "{text}"
     );
+}
+
+#[test]
+fn assemble_archive_is_byte_identical_across_runs() {
+    // FLEX-8: library ProductInfo/Metadata stamps and ZIP DOS times
+    // derive from the reproducible epoch, never the wall clock.
+    let build = || {
+        flex_swc::assemble_archive(
+            &[flex_swc::CatalogScript {
+                name: "com/example/Widget".to_string(),
+                modtime: repro_epoch_millis(),
+                signature_checksum: Some(7),
+                defs: vec!["com.example:Widget".to_string()],
+                deps: Vec::new(),
+            }],
+            &[],
+            &[],
+            &[],
+            &["com/example/Widget".to_string()],
+            "com.example.Widget",
+            &[],
+        )
+    };
+    assert_eq!(build(), build());
 }
