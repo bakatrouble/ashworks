@@ -84,9 +84,21 @@ fn component_info_inner(
             Some("as" | "mxml")
         );
         if is_source_level {
-            if let Some((base, interfaces)) =
-                super::source_class::merge_source_class_any(&mut info, &location, &canonical)
-            {
+            // Known-definition probe for wildcard/own-package member
+            // type resolution inside the sibling file
+            // (`CompilerAPI.hasDefinition`, `:3398-3410`): census hit
+            // or a source-path file.
+            let known = |qname: &str| -> bool {
+                tables.owner_def(qname).is_some()
+                    || source_path
+                        .is_some_and(|path| path.find_file(qname).ok().flatten().is_some())
+            };
+            if let Some((base, interfaces)) = super::source_class::merge_source_class_any(
+                &mut info,
+                &location,
+                &canonical,
+                Some(&known),
+            ) {
                 found = true;
                 if let Some(base) = base {
                     stack.push(base);
@@ -125,7 +137,7 @@ fn component_info_inner(
 #[must_use]
 pub fn source_class_info(location: &str, qname: &str) -> Option<ComponentInfo> {
     let mut info = ComponentInfo::default();
-    super::source_class::merge_source_class_any(&mut info, location, qname)?;
+    super::source_class::merge_source_class_any(&mut info, location, qname, None)?;
     Some(info)
 }
 
@@ -141,7 +153,7 @@ pub fn source_class_extent(
 ) -> Option<(ComponentInfo, Option<String>, Vec<String>)> {
     let mut info = ComponentInfo::default();
     let (base, interfaces) =
-        super::source_class::merge_source_class_any(&mut info, location, qname)?;
+        super::source_class::merge_source_class_any(&mut info, location, qname, None)?;
     Some((info, base, interfaces))
 }
 

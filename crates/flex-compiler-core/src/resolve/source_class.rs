@@ -13,18 +13,12 @@
 use std::collections::HashMap;
 
 use asc_frontend::ast::{
-    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Stmt,
-    TypeExpression, VarDef,
+    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, MetaData, PackageItem, Stmt, VarDef,
 };
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 use super::source_class_meta::merge_class_meta;
-
-/// Type names that never resolve through the sibling file's package.
-const GLOBAL_TYPES: &[&str] = &[
-    "*", "Array", "Boolean", "Date", "Error", "Function", "int", "Number", "Object", "RegExp",
-    "String", "uint", "void", "XML", "XMLList",
-];
+use super::source_type::{TypeResolver, file_probe, fqname};
 
 /// Change events of one metadata kind on a declaration (Java
 /// `addBindables`/`addChangeEvents`/`addNonCommittingChangeEvents`,
@@ -86,37 +80,6 @@ fn meta_style(metas: &[MetaData]) -> bool {
 
 pub(super) fn has_meta(metas: &[MetaData], id: &str) -> bool {
     metas.iter().any(|m| m.id == id)
-}
-
-/// Short-name resolution inside one source file: explicit imports,
-/// then globals, then the file's package.
-struct TypeResolver {
-    package: String,
-    imports: HashMap<String, String>,
-}
-
-impl TypeResolver {
-    fn resolve(&self, ty: &TypeExpression) -> String {
-        let base = ty.base.replace("::", ".");
-        if base.contains('.') {
-            return ty.qualified().replace("::", ".");
-        }
-        if let Some(qname) = self.imports.get(&base) {
-            return qname.clone();
-        }
-        if GLOBAL_TYPES.contains(&base.as_str()) || self.package.is_empty() {
-            return base;
-        }
-        format!("{}.{}", self.package, base)
-    }
-}
-
-fn fqname(package: &str, name: &str) -> String {
-    if package.is_empty() {
-        name.to_string()
-    } else {
-        format!("{package}.{name}")
-    }
 }
 
 /// Union one property trait into the merged view (subclass entries
@@ -254,6 +217,7 @@ pub(super) fn merge_source_class(
     info: &mut ComponentInfo,
     location: &str,
     canonical: &str,
+    known: Option<&(dyn Fn(&str) -> bool + '_)>,
 ) -> Option<(Option<String>, Vec<String>)> {
     let text = std::fs::read_to_string(location).ok()?;
     let program = asc_frontend::parser::parse(&text).ok()?;
@@ -261,17 +225,22 @@ pub(super) fn merge_source_class(
     for package in &program.packages {
         let pkg = package.name.clone().unwrap_or_default();
         let mut imports: HashMap<String, String> = HashMap::new();
+        let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {
-            if let PackageItem::Import(imp) = item
-                && !imp.path.ends_with(".*")
-                && let Some(last) = imp.path.rsplit('.').next()
-            {
-                imports.insert(last.to_string(), imp.path.clone());
+            if let PackageItem::Import(imp) = item {
+                if let Some(wild) = imp.path.strip_suffix(".*") {
+                    wildcards.push(wild.to_string());
+                } else if let Some(last) = imp.path.rsplit('.').next() {
+                    imports.insert(last.to_string(), imp.path.clone());
+                }
             }
         }
+        let probe = file_probe(location, &pkg);
         let resolver = TypeResolver {
             package: pkg.clone(),
             imports,
+            wildcards,
+            known: known.or(Some(&probe as &dyn Fn(&str) -> bool)),
         };
         for item in &package.items {
             let PackageItem::Stmt(stmt) = item else {
@@ -316,6 +285,7 @@ pub(super) fn merge_mxml_class(
     info: &mut ComponentInfo,
     location: &str,
     canonical: &str,
+    known: Option<&(dyn Fn(&str) -> bool + '_)>,
 ) -> Option<(Option<String>, Vec<String>)> {
     let sup = super::mxml_class::mxml_superclass(location, canonical)?;
     let program = asc_frontend::parser::parse(&sup.text).ok()?;
@@ -323,17 +293,22 @@ pub(super) fn merge_mxml_class(
     for package in &program.packages {
         let pkg = package.name.clone().unwrap_or_default();
         let mut imports: HashMap<String, String> = HashMap::new();
+        let mut wildcards: Vec<String> = Vec::new();
         for item in &package.items {
-            if let PackageItem::Import(imp) = item
-                && !imp.path.ends_with(".*")
-                && let Some(last) = imp.path.rsplit('.').next()
-            {
-                imports.insert(last.to_string(), imp.path.clone());
+            if let PackageItem::Import(imp) = item {
+                if let Some(wild) = imp.path.strip_suffix(".*") {
+                    wildcards.push(wild.to_string());
+                } else if let Some(last) = imp.path.rsplit('.').next() {
+                    imports.insert(last.to_string(), imp.path.clone());
+                }
             }
         }
+        let probe = file_probe(location, &pkg);
         let resolver = TypeResolver {
             package: pkg.clone(),
             imports,
+            wildcards,
+            known: known.or(Some(&probe as &dyn Fn(&str) -> bool)),
         };
         for item in &package.items {
             let PackageItem::Stmt(stmt) = item else {
@@ -358,10 +333,11 @@ pub(super) fn merge_source_class_any(
     info: &mut ComponentInfo,
     location: &str,
     canonical: &str,
+    known: Option<&(dyn Fn(&str) -> bool + '_)>,
 ) -> Option<(Option<String>, Vec<String>)> {
     if location.to_ascii_lowercase().ends_with(".mxml") {
-        merge_mxml_class(info, location, canonical)
+        merge_mxml_class(info, location, canonical, known)
     } else {
-        merge_source_class(info, location, canonical)
+        merge_source_class(info, location, canonical, known)
     }
 }

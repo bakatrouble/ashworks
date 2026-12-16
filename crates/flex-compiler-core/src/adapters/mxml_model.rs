@@ -16,7 +16,9 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::mxml::component_tags::component_tags;
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
-use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
+use super::mxml_service_meta::{
+    collect_import_views, collect_renderer_views, collect_views, harvest_member_type_views,
+};
 use crate::resolve::{AbcCache, AbcMemberTables, component_info, component_info_with_sources};
 use crate::{Source, SourcePath, SymbolTable};
 
@@ -220,6 +222,8 @@ pub fn collect_component_model(
             &lines,
         ));
     }
+    // Transitive member-type views (post-validation: builder diags unchanged).
+    harvest_member_type_views(&tables, &cache, source_path, &mut views);
     unit.mxml_components = views.into_iter().collect();
     unit.mxml_known_defs = symbols.definitions.keys().cloned().collect();
     unresolved

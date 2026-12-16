@@ -321,6 +321,44 @@ pub(crate) fn collect_import_views(
     }
 }
 
+/// Transitive member-type views: Java's type table resolves
+/// member types on demand (`SourcePath.findFile` /
+/// `resolveInheritance`, `CompilerAPI.java:3230-3268`), so a
+/// harvested view's property and method-return types harvest
+/// their views too — a type reached only transitively (a
+/// sibling's wildcard-imported member type, a framework member
+/// type never imported by the document) still resolves for
+/// deeper watcher segments. Bounded by the distinct reachable
+/// types; cycles terminate on the contains check.
+pub(crate) fn harvest_member_type_views(
+    tables: &AbcMemberTables<'_>,
+    cache: &AbcCache,
+    source_path: Option<&SourcePath>,
+    views: &mut HashMap<String, ComponentInfo>,
+) {
+    let mut queue: Vec<String> = views.keys().cloned().collect();
+    while let Some(qname) = queue.pop() {
+        let Some(info) = views.get(&qname) else {
+            continue;
+        };
+        let mut member_types: Vec<String> = info
+            .properties
+            .values()
+            .filter_map(|prop| prop.type_name.clone())
+            .collect();
+        member_types.extend(info.method_return_types.values().cloned());
+        for ty in member_types {
+            let ty = ty.replace(':', ".");
+            if !views.contains_key(&ty)
+                && let Some(member_info) = view_for(tables, cache, source_path, &ty)
+            {
+                views.insert(ty.clone(), member_info);
+                queue.push(ty);
+            }
+        }
+    }
+}
+
 /// Merged view for one imported class: the SWC/source census
 /// first, then the source-path sibling file directly (sibling
 /// units may not be seeded into the census at this document's

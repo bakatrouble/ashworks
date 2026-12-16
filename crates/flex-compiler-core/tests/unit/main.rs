@@ -130,6 +130,7 @@ mod tickets;
 mod tickets_catalog;
 mod tickets_graph;
 mod timeline;
+mod transitive_wildcard;
 mod watcher_dep;
 mod watcher_identity;
 mod xfl_adapter;
