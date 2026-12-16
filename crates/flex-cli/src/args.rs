@@ -68,7 +68,9 @@ pub struct CommonArgs {
     #[command(flatten)]
     pub invocation: Invocation,
 
-    /// `--source-path`/`--library-path` (flex-only group).
+    /// `--source-path`/`--library-path` plus the paths extras
+    /// (`--external-library-path`/`--locale`/`--theme`/`--namespace`,
+    /// flex-only group).
     #[command(flatten)]
     pub paths: Paths,
 

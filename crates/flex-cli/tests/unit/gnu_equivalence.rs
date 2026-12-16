@@ -47,6 +47,42 @@ fn translate_single_flag_rows_match_handwritten_oracle() {
             &["build", "--library-path", "l1", "--library-path=l2"],
             &["--compiler.library-path=l1", "--compiler.library-path=l2"],
         ),
+        // FLEX-2 paths extras: external-library-path maps to the
+        // pipeline's canonical dotted spelling (the prefix-less
+        // form alone rejects in `mxmlc`, probed); locale/theme/
+        // namespace forward prefix-less, comma values verbatim.
+        (
+            &[
+                "build",
+                "--external-library-path",
+                "e1",
+                "--external-library-path=e2",
+            ],
+            &[
+                "--compiler.external-library-path=e1",
+                "--compiler.external-library-path=e2",
+            ],
+        ),
+        (
+            &["build", "--locale", "en_US", "--locale=en_US,en_GB"],
+            &["--locale=en_US", "--locale=en_US,en_GB"],
+        ),
+        (
+            &["build", "--theme", "t.css", "--theme=t2.swc"],
+            &["--theme=t.css", "--theme=t2.swc"],
+        ),
+        (
+            &[
+                "build",
+                "--namespace",
+                "http://e/a,m1.xml",
+                "--namespace=http://f/b,m2.xml",
+            ],
+            &[
+                "--namespace=http://e/a,m1.xml",
+                "--namespace=http://f/b,m2.xml",
+            ],
+        ),
         // TargetPlayer (shared def).
         (
             &["build", "--target-player", "27.0"],
@@ -114,6 +150,13 @@ fn translate_empty_equals_values_stay_accepted_at_flex_layer() {
         (&["build", "--project="], &["--project="]),
         (&["build", "--source-path="], &["--source-path="]),
         (&["build", "--library-path="], &["--compiler.library-path="]),
+        (
+            &["build", "--external-library-path="],
+            &["--compiler.external-library-path="],
+        ),
+        (&["build", "--locale="], &["--locale="]),
+        (&["build", "--theme="], &["--theme="]),
+        (&["build", "--namespace="], &["--namespace="]),
         (&["build", "--target-player="], &["--target-player="]),
         (
             &["build", "--diagnostics-output="],
@@ -164,12 +207,27 @@ fn translate_canonical_order_normalizes_interleaving() {
             "--debug",
             "--load-config",
             "c.xml",
+            "--namespace",
+            "http://e/a,m.xml",
+            "--locale",
+            "en_US",
+            "--external-library-path",
+            "ext",
+            "--library-path",
+            "libs",
+            "--theme",
+            "t.css",
         ]),
         [
             "--load-config=c.xml",
             "--flexlib=/fw",
             "--target-player=27.0",
             "--debug=true",
+            "--compiler.library-path=libs",
+            "--compiler.external-library-path=ext",
+            "--locale=en_US",
+            "--theme=t.css",
+            "--namespace=http://e/a,m.xml",
             "X.as",
         ]
     );
@@ -188,11 +246,24 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "exactly like `mxmlc --load-config`",
         "Translated to the pipeline's `--compiler.library-path`",
         "Structured diagnostics file (default stdout; json/sarif only)",
+        // FLEX-2 paths extras (flex-local group).
+        "Extern SWC library path (repeatable, type-check only). Translated to the pipeline's `--compiler.external-library-path`",
+        "--external-library-path <path>",
+        "--locale <locale>",
+        "--theme <filename>",
+        "--namespace <uri,manifest>",
     ];
     let shared_absent = [
         "Flex framework directory (the `mxmlc` `--flexlib`)",
         "Target player version (e.g. `27.0`)",
         "Structured formats are rendered by the shared pipeline",
+        // The dotted mxmlc spellings must not leak onto the
+        // modern surface as flags (external-library-path's
+        // dotted form appears only as translation prose).
+        "--compiler.locale",
+        "--compiler.theme",
+        "--compiler.namespaces.namespace",
+        "--compiler.external-library-path <",
     ];
     for sub in ["build", "check", "dump-config"] {
         let (code, out, err) = run_flex_strs(&[sub, "--help"]);

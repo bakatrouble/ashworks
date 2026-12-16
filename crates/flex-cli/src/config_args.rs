@@ -42,11 +42,15 @@ pub struct Invocation {
     pub project: Option<String>,
 }
 
-/// Path lists (`--source-path`, `--library-path`): `mxmlc`'s
-/// `Paths` group keeps separate dotted/prefix-less fields and
-/// rejects `--library-path` alone (pinned pipeline quirk), while
-/// the modern surface accepts exactly `--library-path` and
-/// translates it to the pipeline's `--compiler.library-path`
+/// Path lists (`--source-path`, `--library-path`, and the
+/// FLEX-2 paths extras `--external-library-path`, `--locale`,
+/// `--theme`, `--namespace`): `mxmlc`'s `Paths` group keeps
+/// separate dotted/prefix-less fields and rejects
+/// `--library-path`/`--external-library-path` alone (pinned
+/// pipeline quirks), while the modern surface accepts exactly
+/// the prefix-less spellings and translates the two library
+/// paths to the pipeline's dotted canonical forms. The dotted
+/// spellings themselves are not exposed on the modern surface.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct Paths {
     /// Source-path root (repeatable, comma-separated values are
@@ -68,6 +72,49 @@ pub struct Paths {
         list
     )]
     pub library_path: Vec<String>,
+
+    /// Extern SWC library path (repeatable, type-check only).
+    /// Translated to the pipeline's
+    /// `--compiler.external-library-path`
+    #[flex(
+        compat = "external-library-path",
+        canonical = "compiler.external-library-path",
+        value_name = "path",
+        list
+    )]
+    pub external_library_path: Vec<String>,
+
+    /// Locale (repeatable, comma-separated values are split by
+    /// the pipeline as for `mxmlc --locale`); expands `{locale}`
+    /// in paths and loads `locale/<locale>` RB SWCs
+    #[flex(
+        compat = "locale",
+        canonical = "compiler.locale",
+        value_name = "locale",
+        list
+    )]
+    pub locale: Vec<String>,
+
+    /// Theme file (repeatable `.css` as extra roots or `.swc`
+    /// linked statically, forwarded as `mxmlc --theme`); defaults
+    /// to the config `<theme>` entries
+    #[flex(
+        compat = "theme",
+        canonical = "compiler.theme",
+        value_name = "filename",
+        list
+    )]
+    pub theme: Vec<String>,
+
+    /// Extra namespace-to-manifest mapping (repeatable
+    /// `uri,manifest`), layered over the config `<namespaces>`
+    #[flex(
+        compat = "namespace",
+        canonical = "compiler.namespaces.namespace",
+        value_name = "uri,manifest",
+        list
+    )]
+    pub namespace: Vec<String>,
 }
 
 /// Tri-state bool toggles (`--debug`/`--optimize`/`--strict`):

@@ -81,12 +81,7 @@ fn argv_for(
     push_bool(&mut argv, "debug", common.toggles.debug);
     push_bool(&mut argv, "optimize", common.toggles.optimize);
     push_bool(&mut argv, "strict", common.toggles.strict);
-    for value in &common.paths.source_path {
-        argv.push(format!("--source-path={value}"));
-    }
-    for value in &common.paths.library_path {
-        argv.push(format!("--compiler.library-path={value}"));
-    }
+    push_paths(&mut argv, common);
     if let Some(format) = &common.diagnostics.diagnostics_format {
         argv.push(format!("--diagnostics-format={format}"));
     }
@@ -104,6 +99,33 @@ fn argv_for(
     }
     argv.extend(targets.iter().cloned());
     argv
+}
+
+/// Emit the path-list flags in canonical order: source-path,
+/// library-path, external-library-path (translated to the
+/// pipeline's dotted canonical forms), then locale, theme and
+/// namespace forwarded prefix-less — one `--flag=value` per use,
+/// in argv order.
+fn push_paths(argv: &mut Vec<String>, common: &CommonArgs) {
+    let paths = &common.paths;
+    for value in &paths.source_path {
+        argv.push(format!("--source-path={value}"));
+    }
+    for value in &paths.library_path {
+        argv.push(format!("--compiler.library-path={value}"));
+    }
+    for value in &paths.external_library_path {
+        argv.push(format!("--compiler.external-library-path={value}"));
+    }
+    for value in &paths.locale {
+        argv.push(format!("--locale={value}"));
+    }
+    for value in &paths.theme {
+        argv.push(format!("--theme={value}"));
+    }
+    for value in &paths.namespace {
+        argv.push(format!("--namespace={value}"));
+    }
 }
 
 fn push_bool(argv: &mut Vec<String>, name: &str, value: Option<bool>) {

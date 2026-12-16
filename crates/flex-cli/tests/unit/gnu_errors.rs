@@ -26,6 +26,36 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "--load-config+=cfg.xml", "X.as"],
         "unexpected argument '--load-config+'",
     ),
+    // FLEX-2 paths extras: the dotted mxmlc spellings stay
+    // unexposed (exit 2), as do Java single-dash and `+=` forms.
+    (
+        &["build", "--compiler.locale=en_US", "X.as"],
+        "unexpected argument '--compiler.locale'",
+    ),
+    (
+        &["build", "--compiler.theme=t.css", "X.as"],
+        "unexpected argument '--compiler.theme'",
+    ),
+    (
+        &[
+            "build",
+            "--compiler.namespaces.namespace=http://e/a,m.xml",
+            "X.as",
+        ],
+        "unexpected argument '--compiler.namespaces.namespace'",
+    ),
+    (
+        &["build", "--compiler.external-library-path=ext", "X.as"],
+        "unexpected argument '--compiler.external-library-path'",
+    ),
+    (
+        &["build", "--locale+=en_US", "X.as"],
+        "unexpected argument '--locale+'",
+    ),
+    (
+        &["build", "-locale=en_US", "X.as"],
+        "unexpected argument '-l'",
+    ),
     // check has no --output (any spelling): probed exit 2.
     (
         &["check", "--output", "out.swf", "X.as"],
@@ -97,6 +127,13 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
     (&["build", "--project"], "--project <filename>"),
     (&["build", "--source-path"], "--source-path <path>"),
     (&["build", "--library-path"], "--library-path <path>"),
+    (
+        &["build", "--external-library-path"],
+        "--external-library-path <path>",
+    ),
+    (&["build", "--locale"], "--locale <locale>"),
+    (&["build", "--theme"], "--theme <filename>"),
+    (&["build", "--namespace"], "--namespace <uri,manifest>"),
     (&["build", "--target-player"], "--target-player <version>"),
     (
         &["build", "--diagnostics-format"],
