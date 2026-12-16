@@ -3,7 +3,7 @@
 //! soundName placements to StartSound; stream sync, preset
 //! effects without envelope points, and missing bytes gate.
 
-fn wav_pcm16_mono(rate: u32, samples: &[i16]) -> Vec<u8> {
+pub(super) fn wav_pcm16_mono(rate: u32, samples: &[i16]) -> Vec<u8> {
     let mut data = Vec::with_capacity(samples.len() * 2);
     for s in samples {
         data.extend_from_slice(&s.to_le_bytes());
@@ -26,7 +26,7 @@ fn wav_pcm16_mono(rate: u32, samples: &[i16]) -> Vec<u8> {
 }
 
 /// One synthetic MPEG1 Layer-III frame: 128 kbps, 44.1 kHz, stereo.
-fn mp3_frames(count: usize) -> Vec<u8> {
+pub(super) fn mp3_frames(count: usize) -> Vec<u8> {
     let mut frame = vec![0u8; 417];
     frame[0] = 0xFF;
     frame[1] = 0xFB;
@@ -221,16 +221,11 @@ fn loop_points_and_envelope_map_to_sound_info() {
 
 #[test]
 fn gated_sound_cases_gate_the_document() {
-    // stream sync (needs SoundStreamHead/blocks — separate
-    // slice), preset effect without envelope points, and a
-    // missing sound file all gate loudly (no silent drop).
+    // Preset effect without envelope points, and a missing
+    // sound file gate loudly (no silent drop). Stream sync
+    // lowers via SoundStreamHead/blocks (covered above).
     let wav = wav_pcm16_mono(22050, &[1, 2, 3, 4]);
     for (tag, attrs, files) in [
-        (
-            "gate-stream",
-            r#"soundName="beep.wav" soundSync="stream""#,
-            vec![("beep.wav", wav.as_slice())],
-        ),
         (
             "gate-effect",
             r#"soundName="beep.wav" soundEffect="fade in""#,

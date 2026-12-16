@@ -170,6 +170,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             bitmap_hrefs: HashMap::new(),
             sound_chars: HashMap::new(),
             sound_sources: HashMap::new(),
+            frame_rate: 24.0,
             in_progress: HashSet::new(),
             defs: Vec::new(),
             symbols: symbols
