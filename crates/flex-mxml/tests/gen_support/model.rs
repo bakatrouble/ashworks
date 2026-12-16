@@ -5,8 +5,7 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 use super::custom_rows::apply_custom_rows;
 
 const ATTR_NAMES: &[&str] = &[
-    // `alpha`/`enabled` on `mx.core.UIComponent`; `creationPolicy`,
-    // `displayPopUp`/`top`, `groupName`, `selected` — harvest rows.
+    // `alpha`/`enabled`/`creationPolicy`/`selected` etc. — harvest rows.
     "alpha",
     // `DropShadowFilter`/`RectangularDropShadow` angle/distance (`DropShadowFilter.as:207,266`).
     "angle",
@@ -18,12 +17,10 @@ const ATTR_NAMES: &[&str] = &[
     "baseline",
     // `GraphicElement.blendMode` (`GraphicElement.as:530`).
     "blendMode",
-    // `spark.primitives.RectangularDropShadow` corner radii setters
-    // (`RectangularDropShadow.as:270,309,349,388`).
+    // `RectangularDropShadow` corner radii (`RectangularDropShadow.as:270,309,349,388`).
     "blRadius",
     "brRadius",
-    // Layout constraint on `SpriteVisualElement`/`GraphicElement` (`bottom`);
-    // Rect corner radii (`bottomLeftRadiusX` `Rect.as:106`, `bottomRightRadiusX` `:176`).
+    // Layout constraint (`bottom`); Rect corner radii (`Rect.as:106,176`).
     "bottom",
     "bottomLeftRadiusX",
     "bottomRightRadiusX",
@@ -99,6 +96,8 @@ const ATTR_NAMES: &[&str] = &[
     "horizontalCenter",
     "id",
     "includeIn",
+    // `spark.components.DataGroup.itemRenderer` setter (`DataGroup.as:484`).
+    "itemRenderer",
     "initialize",
     // `spark.filters.GlowFilter.inner` setter (`GlowFilter.as:237`).
     "inner",
@@ -136,6 +135,9 @@ const ATTR_NAMES: &[&str] = &[
     "moduleLoader.url",
     "msg.text",
     "multiline",
+    // `flash.display.DisplayObject.mouseEnabled`/`mouseChildren` (native traits).
+    "mouseChildren",
+    "mouseEnabled",
     "name",
     "negativeCurrencyFormat",
     "number",
@@ -143,6 +145,9 @@ const ATTR_NAMES: &[&str] = &[
     "paddingLeft",
     "paddingRight",
     "paddingTop",
+    // `PopUpAnchor` popUpPosition/WidthMatchesAnchor setters (`PopUpAnchor.as:302,181`).
+    "popUpPosition",
+    "popUpWidthMatchesAnchorWidth",
     "position",
     // `preliminaryWidth`/`preliminaryHeight` on `SkinnableComponent`.
     "preliminaryHeight",
@@ -183,8 +188,7 @@ const ATTR_NAMES: &[&str] = &[
     "top",
     "title",
     "top",
-    // `Rect.topLeftRadiusX`/`topRightRadiusX` setters
-    // (`Rect.as:318,388`; graphite tab/spinner skins).
+    // `Rect.topLeftRadiusX`/`topRightRadiusX` (`Rect.as:318,388`).
     "tlRadius",
     "topLeftRadiusX",
     "topRightRadiusX",
@@ -207,14 +211,12 @@ const ATTR_NAMES: &[&str] = &[
     "width",
     "widthInChars",
     "x",
-    // Transform endpoints: `spark.effects.Move` (`Move.as:146-239`),
-    // `spark.primitives.Line` setters (`Line.as:102,139,176,213`).
+    // Transform endpoints: `Move.as:146-239`, `Line.as:102,139,176,213`.
     "xField",
     "xFrom",
     "xTo",
     "y",
-    // `mx.charts.series.ColumnSeries.yField` setter
-    // (`ColumnSeries.as:1036`) and `BarSeries.xField` (`BarSeries.as:1009`).
+    // `ColumnSeries.yField`/`BarSeries.xField` (`ColumnSeries.as:1036`, `BarSeries.as:1009`).
     "yField",
     "yFrom",
     "yTo",
@@ -265,6 +267,9 @@ impl ComponentModel for GoldenModel {
             // (`BasicInheritingTextStyles.as:484`; graphite
             // `TextInputSkin.mxml` `RichEditableText`).
             ("textAlign", "String"),
+            // `[Style(name="skinClass", type="Class")]` on
+            // `SkinnableComponent` (`SkinnableComponent.as:76`).
+            ("skinClass", "Class"),
             // `[Style(name="verticalAlign", type="String", …)]`
             // (`BasicNonInheritingTextStyles.as:120`; skins' `Label`).
             ("verticalAlign", "String"),
@@ -274,9 +279,8 @@ impl ComponentModel for GoldenModel {
         for name in ["color", "backgroundColor"] {
             info.style_formats.insert(name.into(), Some("Color".into()));
         }
-        // `spark.components.Label.color` is a style
-        // (`BasicInheritingTextStyles.as:93`, at Label.as:63) — the
-        // harvest sees it on Label, not `spark.primitives.SolidColor`.
+        // `Label.color` style (`BasicInheritingTextStyles.as:93`):
+        // harvest sees it on Label, not `SolidColor`.
         if qname == "spark.components.Label" {
             info.styles.insert("color".into(), Some("uint".into()));
         }
@@ -293,8 +297,7 @@ impl ComponentModel for GoldenModel {
                 },
             );
         }
-        // `columns` is scoped to DataGrid in `custom_rows` (a blanket
-        // row would wrongly suppress `spark-datagrid`'s Group-root id).
+        // `columns` scoped to DataGrid in `custom_rows` (see there).
         for name in ["mxmlContent", "helpContent", "source"] {
             info.properties.insert(
                 name.into(),
@@ -306,13 +309,10 @@ impl ComponentModel for GoldenModel {
             );
         }
         apply_custom_rows(&mut info, qname);
-        // `text` is `String` on every text-bearing component the harvest
-        // sees (`spark/components/supportClasses/TextBase.as:527`
-        // `set text(value:String)`); `BindingExpression.
-        // getDestinationTypeName` reads it from the property type.
-        // `FormItem.sequenceLabel` is String-typed
-        // (`FormItem.as:321`): `sequenceLabel="1."` stays a quoted
-        // string, never the number `1.0`.
+        // `text` is `String` (`TextBase.as:527` setter);
+        // `BindingExpression.getDestinationTypeName` reads the type.
+        // `FormItem.sequenceLabel` String too (`FormItem.as:321`):
+        // `sequenceLabel="1."` stays quoted, never `1.0`.
         for (name, ty) in [
             ("digitsType", "uint"),
             ("fractionalDigits", "int"),

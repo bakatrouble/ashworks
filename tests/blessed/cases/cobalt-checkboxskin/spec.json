@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-checkboxskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/CheckBoxSkin.mxml",
+  "src_sha256": "3e101b86c0fba6a9f9cde9e965431a12fe6a4345e72f54428e5de5a89947e73c",
+  "src_bytes": 5468,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "3617965fe1d165bd1eb0b490f340682c361d3e50716733b6385a9eff7269e565",
+  "swf_bytes": 217836,
+  "swf_uncompressed_bytes": 465237,
+  "swf_stable": true,
+  "swf_masked_sha256": "6e5e7df133f1fa54b324b5f61538666591cbc5abb2b41f59b8bdf29f9053731e",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

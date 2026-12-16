@@ -1,0 +1,26 @@
+{
+  "name": "arcade-vscrollbarskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/VScrollBarSkin.mxml",
+  "src_sha256": "6223e1ada71dc42bbb8bdd1219250def786ed955f90965fe0ef50e367286f458",
+  "src_bytes": 2972,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "2a7351c4fc128118b4ea8fedf2fe255ade843397cc4c3adf82cb19d449182aa1",
+  "swf_bytes": 225293,
+  "swf_uncompressed_bytes": 481726,
+  "swf_stable": true,
+  "swf_masked_sha256": "9cc40a9f4a824aa0488f72e54978f07a45bd3031eff6b68781b771ea0ddfe210",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

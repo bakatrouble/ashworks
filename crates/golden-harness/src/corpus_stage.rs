@@ -13,7 +13,10 @@ use crate::corpus::Case;
 /// `glob` (relative to the case source's SDK directory; `*` inside a
 /// segment, `**` across segments) are staged beside the staged source
 /// at their source-relative path, or into `dest` (a directory relative
-/// to the staged source directory) when given.
+/// to the staged source directory) when given. Composite skins
+/// (slice 7) stage sibling `.mxml` skin files this way — same-dir
+/// globs land at their package path beside the main source and
+/// resolve through the workdir `sourcepath:.` root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SiblingSpec {
     pub glob: &'static str,

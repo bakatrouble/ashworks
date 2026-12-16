@@ -1,0 +1,26 @@
+{
+  "name": "arcade-hscrollbarskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/HScrollBarSkin.mxml",
+  "src_sha256": "5e88d54b0a90cf2ad09b3c20774754cbe92a7a1ac526034b065b9593d04d811c",
+  "src_bytes": 2976,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "4f80fe99c92fc7dd57cec79ac5f5713a55fa07b971515c3a7df2ea39bc2608b8",
+  "swf_bytes": 225453,
+  "swf_uncompressed_bytes": 481888,
+  "swf_stable": true,
+  "swf_masked_sha256": "e67b93c61bc73cb1e15fa1713b623e0645577201f65667cbb822349897d9d83b",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

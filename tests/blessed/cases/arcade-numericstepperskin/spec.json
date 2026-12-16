@@ -1,0 +1,26 @@
+{
+  "name": "arcade-numericstepperskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/NumericStepperSkin.mxml",
+  "src_sha256": "2f68543d7970d0f677842f30d693113b6a1526d99fb87216a2c6bbcb1e486be5",
+  "src_bytes": 2689,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "8699f95e4db942325ff81ae73745fff34d93b293332f7bdfb2c9b2deb48a37e2",
+  "swf_bytes": 460686,
+  "swf_uncompressed_bytes": 988290,
+  "swf_stable": true,
+  "swf_masked_sha256": "582e4942b5ce312ed56b861a3f0d67aa5eb8009bd3f8903a3f9d168860433d24",
+  "swf_volatile_windows": [
+    [
+      522,
+      6
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

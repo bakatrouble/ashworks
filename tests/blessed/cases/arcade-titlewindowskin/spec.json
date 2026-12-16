@@ -1,0 +1,28 @@
+{
+  "name": "arcade-titlewindowskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/TitleWindowSkin.mxml",
+  "src_sha256": "53904e632fee6cfd49fb6c608f847bbc293462ad06c4c4d6903eca7c23479262",
+  "src_bytes": 9722,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "9cd09f5aca2f581e2d6396d3d5c6cb6991da5c1cfdabdc6fdcad9493ccce1906",
+  "swf_bytes": 247813,
+  "swf_uncompressed_bytes": 530499,
+  "swf_stable": true,
+  "swf_masked_sha256": "a1982db4727bc1b3801f74227a52a8c566a957c1b9d3bbb4dbdc0aa48a2943f7",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    3
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

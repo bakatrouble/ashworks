@@ -1,0 +1,26 @@
+{
+  "name": "graphite-titlewindowskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/TitleWindowSkin.mxml",
+  "src_sha256": "3ae603431e2557ab198eacc95a0fce57272a42a57fcedfb29466358003a1602c",
+  "src_bytes": 10557,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "eaae9d22667bd9ed2841c2bdacf432933c9803d62c0a23bfd74a34685b94bf6e",
+  "swf_bytes": 242591,
+  "swf_uncompressed_bytes": 519682,
+  "swf_stable": true,
+  "swf_masked_sha256": "2b4052de1c099effe340990e6cfd37f3d2ff0030f6cbad02624b44201cbbbbf8",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
