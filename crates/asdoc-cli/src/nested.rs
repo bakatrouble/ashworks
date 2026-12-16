@@ -49,6 +49,7 @@ pub(crate) fn walk_nested_function(
                 },
                 &inner,
                 surface,
+                param.ty.as_ref(),
             );
         }
     }
@@ -107,6 +108,7 @@ pub(crate) fn walk_literal(
                 },
                 &inner,
                 surface,
+                param.ty.as_ref(),
             );
         }
     }

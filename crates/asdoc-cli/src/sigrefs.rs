@@ -145,6 +145,7 @@ fn param_refs(
             },
             &scope,
             surface,
+            param.ty.as_ref(),
         );
     }
 }
