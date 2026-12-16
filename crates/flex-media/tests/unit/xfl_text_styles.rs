@@ -126,6 +126,7 @@ fn tlf_parsed_element(
     name: &str,
     node_attrs: &str,
     object_attrs: &str,
+    flow_inner: &str,
 ) -> flex_xfl::TimelineElement {
     let dir = std::env::temp_dir().join(format!("flex-media-tlf-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -137,7 +138,7 @@ fn tlf_parsed_element(
   <DOMLayer name="L"><frames><DOMFrame index="0"><elements>
    <DOMTLFText left="0" top="0" right="800" bottom="400" {node_attrs}>
     <tlfFonts><TLFFont platformName="_sans" psName="_sans"/></tlfFonts>
-    <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="_sans" fontSize="12"><p><span>Hi</span></p></TextFlow></tlfTextObject></markup>
+    <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="_sans" fontSize="12"><p>{flow_inner}</p></TextFlow></tlfTextObject></markup>
    </DOMTLFText>
   </elements></DOMFrame></frames></DOMLayer>
  </layers></DOMTimeline></timelines>
@@ -213,6 +214,7 @@ fn tlf_readselect_flags_match_classic_dynamic() {
         "dyn-rw",
         r#"variableName="myVar""#,
         r#"type="Point" editPolicy="readSelect" multiline="true" maxChars="7""#,
+        "<span>Hi</span>",
     );
     assert!(
         tlf_element.text.as_ref().unwrap().dynamic,
@@ -271,6 +273,7 @@ fn tlf_readwrite_flags_match_classic_input() {
         "dyn-rw",
         r#"variableName="myVar""#,
         r#"type="Point" editPolicy="readWrite" multiline="true" maxChars="7""#,
+        "<span>Hi</span>",
     );
     let text = tlf_element.text.as_ref().unwrap();
     assert!(text.dynamic && text.input, "readWrite is dynamic input");
@@ -301,4 +304,64 @@ fn tlf_readwrite_flags_match_classic_input() {
         tlf_flags,
         edit_flags(&super::xfl_text::edit_text(&classic_lowerer))
     );
+}
+
+#[test]
+fn static_url_run_gates() {
+    // Static glyphs carry no anchor concept: a static
+    // run with url/target raw attrs gates loudly
+    // (classic precedent probe: pre-fix this lowered
+    // and silently dropped the link).
+    let mut element = text_element(false, "AB", "_sans", 40.0, 20.0);
+    element.text.as_mut().unwrap().runs[0]
+        .raw_attrs
+        .insert("url".to_string(), "http://x".to_string());
+    let symbol = symbol_with_text("StaticUrl", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty());
+}
+
+#[test]
+fn tlf_dynamic_link_encodes_anchor_tag() {
+    // TLF readSelect link lowers to the classic dynamic
+    // anchor encoding inside the segment <font>.
+    let element = tlf_parsed_element(
+        "dyn-link",
+        "",
+        r#"type="Point" editPolicy="readSelect""#,
+        r#"<span>Hi </span><a href="http://x" target="_blank"><span>Yo</span></a>"#,
+    );
+    assert!(element.text.as_ref().unwrap().dynamic);
+    let symbol = symbol_with_text("TlfLinkDyn", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "TLF dynamic link lowers"
+    );
+    let html = initial_html(&lowerer);
+    assert!(
+        html.contains("<a href=\"http://x\" target=\"_blank\">Yo</a></font>"),
+        "{html}"
+    );
+}
+
+#[test]
+fn tlf_static_link_gates() {
+    // Static TLF link: conversion carries url/target,
+    // static lowering gates loudly (no anchor form).
+    let element = tlf_parsed_element(
+        "static-link",
+        "",
+        r#"type="Point" editPolicy="readOnly""#,
+        r#"<a href="http://x"><span>Yo</span></a>"#,
+    );
+    assert!(!element.text.as_ref().unwrap().dynamic);
+    let symbol = symbol_with_text("TlfLinkStatic", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty());
 }

@@ -86,6 +86,79 @@ fn make_run(
     })
 }
 
+/// One span → run over the given cascade base
+/// (paragraph format, or link format inside `<a>`).
+fn convert_span(
+    child: Node,
+    base: &CharFmt,
+    para: &ParaFmt,
+    align: &str,
+    fonts: &HashSet<String>,
+    first: bool,
+) -> Option<TextRun> {
+    if !subset_attrs(child, CHAR_ATTRS) {
+        return None;
+    }
+    let text = span_text(child)?;
+    if text.is_empty() || (first && text.starts_with('\r')) {
+        return None;
+    }
+    let mut resolved = CharFmt::default();
+    resolved.overlay(base);
+    resolved.overlay(&parse_char_attrs(child)?);
+    make_run(text, &resolved, para, align, fonts, first)
+}
+
+/// TLF `<a>` inline (SDK TextLayoutImporter maps "a"
+/// to LinkElement; href/target string properties,
+/// format attrs cascade): spans inside convert over
+/// the link format layer and carry classic url/target
+/// raw attrs (empty values omitted, classic anchor
+/// semantics). Non-span children, direct text, nested
+/// anchors and unknown attrs gate.
+fn convert_link(
+    link: Node,
+    p_char: &CharFmt,
+    para: &ParaFmt,
+    align: &str,
+    fonts: &HashSet<String>,
+    runs: &mut Vec<TextRun>,
+) -> Option<()> {
+    let mut allowed: Vec<&str> = CHAR_ATTRS.to_vec();
+    allowed.extend(["href", "target"]);
+    if !subset_attrs(link, &allowed) {
+        return None;
+    }
+    let href = attr(link, "href").filter(|v| !v.is_empty());
+    let target = attr(link, "target").filter(|v| !v.is_empty());
+    let mut a_char = CharFmt::default();
+    a_char.overlay(p_char);
+    a_char.overlay(&parse_char_attrs(link)?);
+    let mut seen = false;
+    for child in link.children() {
+        if child.is_text() {
+            if !child.text().unwrap_or("").trim().is_empty() {
+                return None;
+            }
+            continue;
+        }
+        if local(child) != "span" {
+            return None;
+        }
+        let first = runs.is_empty();
+        let mut run = convert_span(child, &a_char, para, align, fonts, first)?;
+        if let Some(url) = href {
+            run.raw_attrs.insert("url".to_string(), url.to_string());
+        }
+        if let Some(t) = target {
+            run.raw_attrs.insert("target".to_string(), t.to_string());
+        }
+        runs.push(run);
+        seen = true;
+    }
+    seen.then_some(())
+}
+
 fn convert_paragraph(
     p: Node,
     flow_char: &CharFmt,
@@ -117,19 +190,10 @@ fn convert_paragraph(
         }
         match local(child) {
             "span" => {
-                if !subset_attrs(child, CHAR_ATTRS) {
-                    return None;
-                }
-                let text = span_text(child)?;
-                if text.is_empty() || (runs.len() == first_run && text.starts_with('\r')) {
-                    return None;
-                }
-                let mut resolved = CharFmt::default();
-                resolved.overlay(&p_char);
-                resolved.overlay(&parse_char_attrs(child)?);
                 let first = runs.len() == first_run;
-                runs.push(make_run(text, &resolved, &para, align, fonts, first)?);
+                runs.push(convert_span(child, &p_char, &para, align, fonts, first)?);
             }
+            "a" => convert_link(child, &p_char, &para, align, fonts, &mut runs)?,
             "br" => {
                 if child.attributes().next().is_some() {
                     return None;

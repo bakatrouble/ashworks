@@ -21,8 +21,14 @@ pub(crate) fn validate_run(run: &flex_xfl::TextRun) -> Option<StaticAlign> {
     // Static glyphs carry no underline form (dynamic
     // fields encode `<u>`; TLF static underline gates).
     let underlined = attrs.get("underline").is_some_and(|v| v == "true");
+    // Static glyphs carry no anchor form either
+    // (dynamic fields encode `<a>`; url/target gate).
+    let anchored = ["url", "target"]
+        .iter()
+        .any(|k| attrs.get(*k).is_some_and(|v| !v.is_empty()));
     let gated = tal
         || underlined
+        || anchored
         || run.characters.contains('\u{2028}')
         || run.characters.contains('\u{2029}');
     if gated {

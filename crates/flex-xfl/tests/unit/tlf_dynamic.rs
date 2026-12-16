@@ -135,3 +135,86 @@ fn tlf_readwrite_tofit_still_gates() {
     );
     assert!(element.text.is_none(), "readWrite toFit gates");
 }
+
+/// Rule: TLF `<a>` inlines (SDK TextLayoutImporter
+/// maps "a" → LinkElement; href/target string props)
+/// wrap spans: cascade identical inside the anchor
+/// (format attrs on <a> overlay between paragraph and
+/// span), runs carry classic url/target raw attrs.
+/// Non-span children, nested anchors, direct text and
+/// unknown attrs gate.
+#[test]
+fn tlf_link_inlines_convert_with_cascade() {
+    let element = tlf_element(
+        "tlf-link-basic",
+        r#"type="Point" editPolicy="readOnly""#,
+        "",
+        r#"<p><span>Hi </span><a href="http://x" target="_blank"><span>Yo</span></a></p>"#,
+    );
+    let text = element.text.expect("link TLF converts");
+    assert_eq!(text.runs.len(), 2);
+    assert!(!text.runs[0].raw_attrs.contains_key("url"));
+    assert_eq!(
+        text.runs[1].raw_attrs.get("url").map(String::as_str),
+        Some("http://x")
+    );
+    assert_eq!(
+        text.runs[1].raw_attrs.get("target").map(String::as_str),
+        Some("_blank")
+    );
+
+    // Format attrs on <a> cascade between p and span.
+    let element = tlf_element(
+        "tlf-link-format",
+        r#"type="Point" editPolicy="readOnly""#,
+        "",
+        r#"<p><a href="http://x" fontWeight="bold"><span>Yo</span></a></p>"#,
+    );
+    let text = element.text.expect("link format converts");
+    assert_eq!(
+        text.runs[0].raw_attrs.get("bold").map(String::as_str),
+        Some("true")
+    );
+    assert!(
+        text.runs[0].paragraph_start,
+        "anchor-first run stamps paragraph"
+    );
+
+    // Dynamic policy carries the same conversion.
+    let element = tlf_element(
+        "tlf-link-dyn",
+        r#"type="Point" editPolicy="readSelect""#,
+        "",
+        r#"<p><a href="http://x"><span>Yo</span></a></p>"#,
+    );
+    let text = element.text.expect("dynamic link converts");
+    assert!(text.dynamic);
+    assert_eq!(
+        text.runs[0].raw_attrs.get("url").map(String::as_str),
+        Some("http://x")
+    );
+}
+
+#[test]
+fn tlf_link_malformed_forms_gate() {
+    let cases: [(&str, &str); 5] = [
+        (
+            "tlf-link-img",
+            r#"<p><a href="http://x"><img source="i.png"/></a></p>"#,
+        ),
+        (
+            "tlf-link-nested",
+            r#"<p><a href="http://x"><a href="http://y"><span>Yo</span></a></a></p>"#,
+        ),
+        ("tlf-link-text", r#"<p><a href="http://x">Yo</a></p>"#),
+        (
+            "tlf-link-attr",
+            r#"<p><a href="http://x" onclick="evil()"><span>Yo</span></a></p>"#,
+        ),
+        ("tlf-link-empty", r#"<p><a href="http://x"></a></p>"#),
+    ];
+    for (name, flow) in cases {
+        let element = tlf_element(name, r#"type="Point" editPolicy="readOnly""#, "", flow);
+        assert!(element.text.is_none(), "{name} gates");
+    }
+}
