@@ -164,13 +164,11 @@ pub fn emit_program_abc_with(
 
 /// Emit with explicit chain source and [`EmitOptions`].
 ///
-/// This boundary mirrors Flex `BytecodeEmitter` (not pure-ASC
-/// `ActionBlockEmitter`): `[Embed]` metadata is stripped at trait
-/// attach because it can leak system paths, unless
-/// `-compiler.keep-as3-metadata` names `Embed`
-/// ([`EmitOptions::keep_embed_metadata`]). Every other annotation
-/// survives to the unit; PostLink filtering happens later in the
-/// merge.
+/// `[Embed]` metadata is stripped at trait attach because it can
+/// leak system paths, unless `-compiler.keep-as3-metadata` names
+/// `Embed` ([`EmitOptions::keep_embed_metadata`]). Every other
+/// annotation survives to the unit; filtering happens later in
+/// the merge.
 pub fn emit_program_abc_with_opts(
     program: &Program,
     chains: Option<&dyn abc::emitter::ClassChainSource>,
