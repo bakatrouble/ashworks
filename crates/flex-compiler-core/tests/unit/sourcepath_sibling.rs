@@ -260,3 +260,82 @@ fn wildcard_import_seeds_sibling_class_view() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Transitive sibling types seed the census through the files
+/// that name them, mirroring the reference's unit pull
+/// (`CompilerAPI.findDefinition`, `CompilerAPI.java:3230-3268`):
+/// the document imports only `helpers.Holder`, but `Holder`'s
+/// same-package member type `helpers.Inner` and `Inner`'s
+/// explicitly imported `deeppkg.Deep` seed too — cross-unit
+/// trait lookups through them (`holder.inner.ro`) depend on it —
+/// while a sibling nobody names stays out.
+#[test]
+fn transitive_sibling_types_seed_the_census() {
+    let dir = scratch("transseed");
+    let pkg = dir.join("helpers");
+    let deep = dir.join("deeppkg");
+    std::fs::create_dir_all(&pkg).unwrap();
+    std::fs::create_dir_all(&deep).unwrap();
+    std::fs::write(
+        pkg.join("Holder.as"),
+        "package helpers {\n\
+         public class Holder {\n\
+         public var inner:Inner;\n\
+         }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        pkg.join("Inner.as"),
+        "package helpers {\n\
+         import deeppkg.Deep;\n\
+         public class Inner {\n\
+         public function get ro():String { return \"r\"; }\n\
+         public var deep:Deep;\n\
+         }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        deep.join("Deep.as"),
+        "package deeppkg {\npublic class Deep {}\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        pkg.join("Unused.as"),
+        "package helpers {\npublic class Unused {}\n}\n",
+    )
+    .unwrap();
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+    let adapter = MxmlAdapter::with_source_path(source_path);
+    let source = Source::inline(
+        "Main.mxml",
+        mime::MXML,
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Script><![CDATA[import helpers.Holder; public var holder:Holder;]]></fx:Script>\
+         <s:Label id=\"lab\" text=\"x\"/>\
+         </s:Application>"
+            .to_string(),
+    );
+    let mut unit = CompilationUnit::for_source(&source);
+    let mut symbols = SymbolTable::default();
+    symbols.define("spark.components.Label", "label.swc");
+    adapter
+        .parse1(&source, &mut unit, &mut symbols)
+        .expect("parse1 transitive doc");
+    for (qname, file) in [
+        ("helpers.Holder", "Holder.as"),
+        ("helpers.Inner", "Inner.as"),
+        ("deeppkg.Deep", "Deep.as"),
+    ] {
+        let seeded = symbols.lookup(qname);
+        assert!(
+            seeded.is_some_and(|loc| loc.ends_with(file)),
+            "{qname} must seed transitively: {seeded:?}"
+        );
+    }
+    assert!(
+        symbols.lookup("helpers.Unused").is_none(),
+        "unnamed sibling must not seed transitively"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

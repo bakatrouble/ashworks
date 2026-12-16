@@ -61,6 +61,7 @@ mod kept;
 mod parse;
 mod parse1;
 mod renderer_units;
+mod seed_imports;
 use renderer_units::record_generated_context;
 
 use super::asc_lower::finish_generate_with;
