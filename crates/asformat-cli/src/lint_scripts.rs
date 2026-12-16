@@ -36,6 +36,7 @@ pub(crate) fn lint_scripts(
         ),
         None => (sanitize_class_name(root_short), String::new()),
     };
+    let mut wrapper_failure_reported = false;
     for node in doc.descendants() {
         if !node.is_element()
             || node.tag_name().name() != "Script"
@@ -62,10 +63,12 @@ pub(crate) fn lint_scripts(
             Ok(diags) => diags,
             Err(failure) => {
                 // Royale reports synthesized-file problems and
-                // continues (FU12). Emit one parse-error at the
-                // mapped .mxml position when the failure offset
-                // lands in content; header/footer offsets (e.g.
-                // an invalid wrapper class name) stay skipped.
+                // continues (FU12). Content-offset failures emit
+                // one mapped parse-error per block. Header/footer
+                // failures (e.g. an invalid wrapper class name)
+                // emit once per file at the first affected
+                // block's open-tag end (FU14; Royale synthesizes
+                // one file, so its multiplicity is per file).
                 if (base..=base + content.len()).contains(&failure.offset)
                     && let Some(src_off) = map_offset(&segments, base, failure.offset)
                 {
@@ -77,6 +80,19 @@ pub(crate) fn lint_scripts(
                         column: span.column,
                         message: failure.message,
                     });
+                } else if !wrapper_failure_reported
+                    && let Some(end) = open_tag_end(&src[node.range()])
+                {
+                    let src_off = node.range().start + end;
+                    let span = span_at(src, src_off, 0);
+                    out.push(Diagnostic {
+                        rule: None,
+                        offset: src_off,
+                        line: span.line,
+                        column: span.column,
+                        message: failure.message,
+                    });
+                    wrapper_failure_reported = true;
                 }
                 continue;
             }

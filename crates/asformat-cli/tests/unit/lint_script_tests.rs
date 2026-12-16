@@ -49,12 +49,14 @@ fn malformed_block_reporting_forms() {
     assert_eq!(diags.len(), 1, "{diags:?}");
     assert_eq!(diags[0].rule_name(), "parse-error");
     assert_eq!((diags[0].line, diags[0].column), (2, 51));
-    // Invalid filestem: synth fails in the wrapper header,
-    // which stays gated to a silent block skip (pinned).
+    // Invalid filestem: synth fails in the wrapper header
+    // — reported once at the block's open-tag end (FU14).
     let src = script_doc("<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>");
     let opts = LintOptions::only(&[RuleId::NoTrace]);
     let diags = lint_mxml_source_named(&src, &opts, Some("123.mxml")).unwrap();
-    assert!(diags.is_empty(), "{diags:?}");
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!(diags[0].rule_name(), "parse-error");
+    assert_eq!((diags[0].line, diags[0].column), (2, 12));
 }
 
 #[test]
@@ -216,4 +218,49 @@ fn element_children_are_pure_gaps() {
     assert_eq!(diags.len(), 1, "{diags:?}");
     assert_eq!(diags[0].rule_name(), "parse-error");
     assert_eq!((diags[0].line, diags[0].column), (2, 47));
+}
+
+#[test]
+fn wrapper_failure_reported_once_per_file() {
+    // Invalid stem + two Script blocks: exactly one
+    // parse-error (Royale multiplicity is per synthesized
+    // file), at the first block's open-tag end.
+    let src = script_doc(
+        "<fx:Script><![CDATA[\ntrace(\"a\");\n]]></fx:Script>\n<fx:Script><![CDATA[\ntrace(\"b\");\n]]></fx:Script>",
+    );
+    let opts = LintOptions::only(&[RuleId::NoTrace]);
+    let diags = lint_mxml_source_named(&src, &opts, Some("123.mxml")).unwrap();
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!(diags[0].rule_name(), "parse-error");
+    assert_eq!((diags[0].line, diags[0].column), (2, 12));
+    // Footer-offset failure (unclosed brace swallows the
+    // synth footer): same once-per-file reporting rule.
+    let src = script_doc("<fx:Script><![CDATA[\nfunction f() {\n]]></fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!(diags[0].rule_name(), "parse-error");
+    assert_eq!((diags[0].line, diags[0].column), (2, 12));
+}
+
+#[test]
+fn invalid_stem_cli_reports_once_exit2() {
+    let dir: PathBuf =
+        std::env::temp_dir().join(format!("aslint-stem123-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mxml = dir.join("123.mxml");
+    std::fs::write(
+        &mxml,
+        script_doc("<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>"),
+    )
+    .unwrap();
+    let (code, out, _err) = run(
+        &dir,
+        &["--enable", "no-trace", &mxml.display().to_string()],
+        "",
+    );
+    assert_eq!(code, ExitCode::from(2), "{out}");
+    assert_eq!(out.matches("parse-error").count(), 1, "{out}");
+    assert!(!out.contains("no-trace"), "{out}");
+    let _ = std::fs::remove_dir_all(&dir);
 }

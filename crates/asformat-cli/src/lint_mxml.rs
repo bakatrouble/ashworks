@@ -43,11 +43,12 @@
 //! on a decoded char lands on its entity's source start,
 //! one past it past the entity). Comment/PI/element
 //! children are pure gaps (FU13, Royale direct-text
-//! concatenation); AS-parse-failing
-//! blocks emit one mapped parse-error diagnostic and
-//! siblings still lint (FU12; Royale reports all
-//! tokenization problems and still runs rules on the
-//! recovered AST — retained divergence).
+//! concatenation); AS-parse-failing blocks emit one
+//! mapped parse-error diagnostic and siblings still
+//! lint (FU12; header/footer failures once per file at
+//! the first block's open-tag end, FU14; Royale reports
+//! all tokenization problems and still runs rules on
+//! the recovered AST — retained divergence).
 
 use crate::lint::{Diagnostic, LintOptions, ParseFailure, RuleId};
 use asc_frontend::lexer::Span;
