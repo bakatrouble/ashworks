@@ -10,15 +10,63 @@ use crate::{CompilationUnit, GeneratedKind, UnitEmbed, UnitEmbedClass};
 
 use super::{class_qnames, qualified};
 
+/// Prologue mutations captured by clone-diffing a unit before
+/// and after an adapter's generate prologue (slice 8: MXML/CSS/
+/// FXG/i18n prepare phases). Full-replacement fields plus a
+/// context delta, so driver fills applied before record
+/// application (extra-context keys) survive the replay.
+#[derive(Debug, Default, Clone)]
+pub(super) struct PrologueDelta {
+    pub(super) dependencies: Vec<String>,
+    pub(super) dependency_kinds: Vec<String>,
+    pub(super) diagnostics: Vec<String>,
+    pub(super) generated_text: Option<String>,
+    pub(super) extra_classes: Vec<String>,
+    pub(super) resource_bundle_history: Vec<String>,
+    pub(super) context_sets: Vec<(String, String)>,
+    pub(super) context_removes: Vec<String>,
+}
+
+/// Diff `clone` (post-prologue) against `snapshot` (pre-prologue).
+#[must_use]
+pub(super) fn prologue_diff(snapshot: &CompilationUnit, clone: &CompilationUnit) -> PrologueDelta {
+    let mut context_sets = Vec::new();
+    for (key, value) in &clone.context.attributes {
+        if snapshot.context.attributes.get(key) != Some(value) {
+            context_sets.push((key.clone(), value.clone()));
+        }
+    }
+    let context_removes = snapshot
+        .context
+        .attributes
+        .keys()
+        .filter(|key| !clone.context.attributes.contains_key(*key))
+        .cloned()
+        .collect();
+    PrologueDelta {
+        dependencies: clone.dependencies.clone(),
+        dependency_kinds: clone.dependency_kinds.clone(),
+        diagnostics: clone.diagnostics.clone(),
+        generated_text: clone.generated_text.clone(),
+        extra_classes: clone.extra_classes.clone(),
+        resource_bundle_history: clone.resource_bundle_history.clone(),
+        context_sets,
+        context_removes,
+    }
+}
+
 /// Record-phase deltas for one unit's `Generate` (the unit-local
 /// mutations the serial tail performs, in serial order).
 #[derive(Debug, Default)]
 pub struct GenerateRecords {
+    /// Adapter prologue mutations (clone-diff), when the prepare
+    /// phase ran a prologue on a snapshot clone.
+    pub(super) prologue: Option<PrologueDelta>,
     /// `(qname, kind-code)` dependency adds in serial call order
     /// (`""` = unclassified, the old `add_dependency`).
-    pub(super) deps: Vec<(String, String)>,
+    pub(crate) deps: Vec<(String, String)>,
     pub(super) embeds: Vec<UnitEmbed>,
-    pub(super) embed_classes: Vec<UnitEmbedClass>,
+    pub(crate) embed_classes: Vec<UnitEmbedClass>,
     pub(super) defined_classes: Vec<(String, String)>,
     pub(super) referenced_names: HashSet<String>,
     pub(super) implements_interfaces: Vec<String>,
@@ -29,11 +77,11 @@ pub struct GenerateRecords {
 }
 
 impl GenerateRecords {
-    pub(super) fn dep(&mut self, qname: String) {
+    pub(crate) fn dep(&mut self, qname: String) {
         self.deps.push((qname, String::new()));
     }
 
-    pub(super) fn dep_kinded(&mut self, qname: String, kind: &str) {
+    pub(crate) fn dep_kinded(&mut self, qname: String, kind: &str) {
         self.deps.push((qname, kind.to_string()));
     }
 
@@ -41,6 +89,21 @@ impl GenerateRecords {
     /// (dependency adds first, exactly as the serial tail calls
     /// them; the remaining fields are independent).
     pub(super) fn apply(&self, unit: &mut CompilationUnit) {
+        if let Some(prologue) = &self.prologue {
+            unit.dependencies.clone_from(&prologue.dependencies);
+            unit.dependency_kinds.clone_from(&prologue.dependency_kinds);
+            unit.diagnostics.clone_from(&prologue.diagnostics);
+            unit.generated_text.clone_from(&prologue.generated_text);
+            unit.extra_classes.clone_from(&prologue.extra_classes);
+            unit.resource_bundle_history
+                .clone_from(&prologue.resource_bundle_history);
+            for key in &prologue.context_removes {
+                unit.context.attributes.remove(key);
+            }
+            for (key, value) in &prologue.context_sets {
+                unit.context.set(key.clone(), value.clone());
+            }
+        }
         for (qname, kind) in &self.deps {
             unit.add_dependency_kinded(qname.clone(), kind);
         }

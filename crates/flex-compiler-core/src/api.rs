@@ -15,8 +15,6 @@ pub mod mime {
 
 /// Canonical sub-compiler slot order from `WebTierAPI.getCompilers`:
 /// `{ asc, mxmlc, abc, fxg, prop(i18n), css }`.
-/// Media types (jpeg/png/svg/mp3/swf/xml/ttf/pbj/skin) go through
-/// `Transcoder[]`, not `SubCompiler[]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CompilerSlot {
     Asc,
@@ -72,14 +70,70 @@ pub enum Stage {
     Postprocess,
     ResolveExpression,
 }
+pub(crate) fn rayon_batch<T, U, F>(items: &[T], jobs: usize, f: F) -> Option<Vec<U>>
+where
+    T: Sync,
+    F: Fn(&T) -> U + Send + Sync,
+    U: Send,
+{
+    use rayon::prelude::*;
+    if jobs <= 1 || items.len() <= 1 {
+        return None;
+    }
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(jobs.min(items.len()))
+        .build()
+        .ok()?;
+    Some(pool.install(|| items.par_iter().map(f).collect()))
+}
+
+pub(crate) fn rayon_batch_mut<T, U, F>(items: &mut [T], jobs: usize, f: F) -> Option<Vec<U>>
+where
+    T: Send,
+    F: Fn(&mut T) -> U + Send + Sync,
+    U: Send,
+{
+    use rayon::prelude::*;
+    if jobs <= 1 || items.len() <= 1 {
+        return None;
+    }
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(jobs.min(items.len()))
+        .build()
+        .ok()?;
+    Some(pool.install(|| items.par_iter_mut().map(f).collect()))
+}
+
+pub(crate) fn rayon_batch_zip_mut<T, U, V, F>(
+    a: &mut [T],
+    b: &mut [U],
+    jobs: usize,
+    f: F,
+) -> Option<Vec<V>>
+where
+    T: Send,
+    U: Send,
+    F: Fn(&mut T, &mut U) -> V + Send + Sync,
+    V: Send,
+{
+    use rayon::prelude::*;
+    if jobs <= 1 || a.len() <= 1 {
+        return None;
+    }
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(jobs.min(a.len()))
+        .build()
+        .ok()?;
+    Some(pool.install(|| {
+        a.par_iter_mut()
+            .zip(b.par_iter_mut())
+            .map(|(x, y)| f(x, y))
+            .collect()
+    }))
+}
+
 /// Sub-compiler phase contract. Mirrors `flex2.compiler.SubCompiler`
 /// (`preprocess`, `parse1/2`, `analyze1..4`, `generate`, `postprocess`).
-/// Every phase takes the originating [`Source`] alongside the
-/// [`CompilationUnit`] (Java phases reach it via `unit.getSource()`); the
-/// driver owns both and passes them together.
-/// Real impls live in [`crate::adapters`] (`AscAdapter`, `MxmlAdapter`,
-/// `CssAdapter`, `SwcAdapter`); `flex-media` (FXG/transcoders), `abc`, i18n
-/// plug in the same way.
 pub trait SubCompiler {
     fn name(&self) -> &str;
     fn slot(&self) -> CompilerSlot;
@@ -87,12 +141,6 @@ pub trait SubCompiler {
     fn preprocess(&self, source: &Source) -> Result<(), CompileError>;
     /// Batch `preprocess` hook (parallelization slice 3a, FLEX-1):
     /// validate independent sources concurrently. `sources` are in
-    /// driver order; the result vector aligns with them.
-    /// Implementations must produce exactly the per-source effects
-    /// of sequential [`preprocess`] calls (errors included) — the
-    /// driver applies workflow bits, benchmark marks, and
-    /// first-error handling in input order over the returned
-    /// results. `None` (the default) means unsupported: serial.
     fn preprocess_batch(
         &self,
         _sources: &[&Source],
@@ -108,13 +156,6 @@ pub trait SubCompiler {
     ) -> Result<(), CompileError>;
     /// Batch `parse1` hook (parallelization slice 2, FLEX-1): parse
     /// independent units concurrently against a read-only symbol
-    /// snapshot. `items` are `(source, unit)` pairs in driver order;
-    /// the result vector aligns with `items`. Implementations must
-    /// produce exactly the per-unit effects of sequential [`parse1`]
-    /// calls (same order/content, errors included) — the driver
-    /// applies workflow bits, benchmark marks, and first-error
-    /// handling in input order over the returned results. `None`
-    /// (the default) means unsupported: the driver stays serial.
     fn parse1_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -126,8 +167,6 @@ pub trait SubCompiler {
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
     /// Batch `parse2` hook (parallelization slice 4, FLEX-1): same
     /// contract as [`parse1_batch`], minus the symbol snapshot
-    /// (`parse2` takes no symbol table). `None` (the default) means
-    /// unsupported: serial.
     fn parse2_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -144,16 +183,6 @@ pub trait SubCompiler {
     ) -> Result<(), CompileError>;
     /// Batch `analyze` hook (parallelization slice 4, FLEX-1):
     /// analyze one pass over independent units concurrently against
-    /// a read-only symbol snapshot. `items` are `(source, unit)`
-    /// pairs in driver order; the result vector aligns with
-    /// `items`, and implementations must produce exactly the
-    /// per-unit effects of sequential [`analyze`] calls for `pass`
-    /// (same order/content, errors included) — the driver applies
-    /// workflow bits, benchmark marks, and first-error handling in
-    /// input order over the returned results, and its resolve
-    /// phases (`resolveNamespace`/`resolveType`/`resolveExpression`)
-    /// still run serially between barriers. `None` (the default)
-    /// means unsupported: serial.
     fn analyze_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -175,20 +204,29 @@ pub trait SubCompiler {
     }
     /// Whether this compiler supports the slice-6 split
     /// `generate` hooks below. The driver admits parallel
-    /// generate only when every pending unit's compiler answers
-    /// `true` (see `driver::generate_parallel`); the default
-    /// `false` keeps every other compiler on the exact serial
-    /// path.
     fn supports_generate_batch(&self) -> bool {
         false
     }
+    /// Record half for one unit (slice 6/8): record deltas +
+    /// prepared tree from a read-only snapshot, mutating
+    /// nothing. Default: unsupported.
+    fn generate_prepare_one(
+        &self,
+        source: &Source,
+        _unit: &CompilationUnit,
+        _symbols: &SymbolTable,
+    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+        Err(CompileError::SubCompilerFailed {
+            stage: Stage::Generate,
+            source: source.name.clone(),
+            message: "generate_prepare unsupported".to_string(),
+            kind: crate::SubCompilerFailureKind::Other,
+        })
+    }
     /// Record half of batch `generate` (slice 6, FLEX-1):
-    /// compute each unit's record deltas + prepared emission
-    /// tree concurrently against read-only snapshot units,
-    /// mutating nothing. The driver then replays fills, ticket
-    /// assignment, the cache gate, and record application
-    /// serially in source order before the emit half.
-    /// `None` (the default) means unsupported.
+    /// default maps `generate_prepare_one` over a rayon pool
+    /// via `rayon_batch` in concrete impls (the trait default
+    /// cannot rayon over `&Self` for non-`Sync` doubles).
     fn generate_prepare_batch(
         &self,
         _items: &[(&Source, &CompilationUnit)],
@@ -197,10 +235,25 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
         None
     }
-    /// Emit half of batch `generate` (slice 6, FLEX-1): emit ABC
-    /// for units whose records + fills the driver has applied,
-    /// consuming their prepared entries. `None` (the default)
-    /// means unsupported.
+    /// Emit half for one prepared unit (slice 6/8). Default:
+    /// unsupported.
+    fn generate_emit_one(
+        &self,
+        source: &Source,
+        _unit: &mut CompilationUnit,
+        _prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &SymbolTable,
+    ) -> Result<(), CompileError> {
+        Err(CompileError::SubCompilerFailed {
+            stage: Stage::Generate,
+            source: source.name.clone(),
+            message: "generate_emit unsupported".to_string(),
+            kind: crate::SubCompilerFailureKind::Other,
+        })
+    }
+    /// Emit half of batch `generate` (slice 6, FLEX-1). Default
+    /// `None`; concrete impls map `generate_emit_one` via
+    /// `rayon_batch_zip_mut`.
     fn generate_emit_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
@@ -237,8 +290,6 @@ pub trait SubCompiler {
 
 /// Pre-link hook. Mirrors `flex2.compiler.PreLink` (`run` returns `true`
 /// when new sources were added and pre-link must run again; `post_run`
-/// emits synthetic link-in units once stable). Real impl:
-/// `flex2.tools.PreLink` (mix-ins, RSL/FRM wiring, style deps).
 pub trait PreLink {
     /// Returns `true` if more sources were injected (run again).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
@@ -249,9 +300,6 @@ pub trait PreLink {
     fn set_initial_sources(&mut self, _sources: &[String]) {}
     /// Assign the exact file-private namespace ticket for
     /// `units[idx]` before its `generate` stage (the reference mints
-    /// it at the unit's `analyze1` execution; the port assigns at
-    /// generate, where emission reads it). Default no-op: hermetic
-    /// compiles without a catalog keep the emitter's default naming.
     fn assign_file_private_tickets(
         &mut self,
         _units: &mut [CompilationUnit],
@@ -261,12 +309,6 @@ pub trait PreLink {
     }
     /// Whether `assign_file_private_tickets` can change a unit's
     /// ticket (slice 5 admission for parallel `generate`: ticket
-    /// assignment simulates over a dependency snapshot that grows
-    /// during the serial generate sweep, so a ticket-assigning
-    /// pre-link keeps the whole sweep serial). Default `true` —
-    /// conservative for implementations the driver cannot see
-    /// through; `NoPreLink` and a catalog-less `DependencyPreLink`
-    /// answer `false`.
     fn assigns_file_private_tickets(&self) -> bool {
         true
     }
@@ -287,12 +329,6 @@ impl PreLink for NoPreLink {
 
 /// Compile inputs handed to a pre-compile extension. The fields are the
 /// Rust equivalents of the argument list of `IPreCompileExtension.run`
-/// (`flex2/compiler/CompilerAPI.java:1433-1436`,
-/// `flex2/compiler/extensions/IPreCompileExtension.java:39-43`): the
-/// source list extensions may grow, the symbol table, configuration,
-/// sub-compilers, and the pre-link hook. Inputs the port does not model
-/// (file spec, source path, resource containers, SWC context, license
-/// map) have no counterpart here.
 pub struct PreCompileInputs<'a> {
     pub sources: &'a mut Vec<Source>,
     pub symbols: &'a mut SymbolTable,
@@ -303,10 +339,6 @@ pub struct PreCompileInputs<'a> {
 
 /// Pre-compile extension hook. Java discovers these from the JAR manifest
 /// via `ExtensionManager.getPreCompileExtensions(...)` and runs every one
-/// at the top of `CompilerAPI.compile` before the first batch
-/// (`CompilerAPI.java:1431-1437`); here they are registered explicitly on
-/// the driver. `&self` mirrors a Java object reference — extensions mutate
-/// the inputs, not themselves.
 pub trait PreCompileExtension {
     fn run(&self, inputs: &mut PreCompileInputs<'_>);
 }

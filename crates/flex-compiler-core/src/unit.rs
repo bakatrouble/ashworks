@@ -12,7 +12,7 @@ use crate::{GeneratedKind, Source, Workflow};
 /// Per-unit compiler state. Mirrors `flex2.compiler.CompilationUnit`:
 /// one `Source` + syntax tree placeholder + [`CompilerContext`] +
 /// workflow bits + codegen bytes placeholder.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct CompilationUnit {
     pub source_name: String,
     pub workflow: Workflow,
@@ -303,7 +303,7 @@ fn frame_metadata_value(body: &str, key: &str) -> Option<String> {
 
 /// Attribute bag passed between phases. Mirrors
 /// `flex2.compiler.CompilerContext` (string attributes + ASC context slot).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct CompilerContext {
     pub attributes: HashMap<String, String>,
     /// Placeholder for ASC's `Context` object reuse across phases.

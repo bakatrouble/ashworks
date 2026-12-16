@@ -48,6 +48,7 @@ mod i18n;
 mod i18n_escaping;
 mod implements;
 mod inline_bindings;
+mod jobs_adapters;
 mod jobs_analyze;
 mod jobs_batch2;
 mod jobs_bulk_load;

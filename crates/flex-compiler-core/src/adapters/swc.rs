@@ -96,6 +96,14 @@ impl SubCompiler for SwcAdapter {
         Ok(())
     }
 
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| self.postprocess(item.0, item.1))
+    }
+
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         if unit.bytes.is_none() {
             return Err(fail(

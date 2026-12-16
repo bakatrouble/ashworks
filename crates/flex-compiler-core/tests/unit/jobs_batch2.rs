@@ -13,7 +13,7 @@ use flex_compiler_core::{
     RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
-use super::jobs_counting::{Counters, CountingAsc};
+use super::jobs_counting::{Counters, Counting};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
@@ -70,8 +70,8 @@ fn compile_b2(
     specs: &[(&str, String)],
     counts: &Arc<Counters>,
 ) -> Outcome {
-    let counting = CountingAsc {
-        inner: AscAdapter::new().with_strict(strict),
+    let counting = Counting {
+        inner: Box::new(AscAdapter::new().with_strict(strict)),
         counts: Arc::clone(counts),
     };
     let (mxml, css, swc) = (MxmlAdapter::new(), CssAdapter::new(), SwcAdapter::new());

@@ -9,8 +9,6 @@
 //! ride `unit.diagnostics`, and `generate` emits the skeleton AS3 through
 //! the shared ASC → ABC path.
 
-use std::fmt::Write as _;
-
 use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::{fail, sanitize_ident};
@@ -22,10 +20,10 @@ pub struct FxgAdapter {
     source_path: Option<crate::SourcePath>,
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
-    keep_embed_metadata: bool,
+    pub(super) keep_embed_metadata: bool,
     /// `-compiler.keep-generated-actionscript` config (skeleton and
     /// `-interface.as` write sites); `None` writes nothing.
-    keep_generated: Option<crate::codegen::PreLinkConfig>,
+    pub(super) keep_generated: Option<crate::codegen::PreLinkConfig>,
 }
 
 impl FxgAdapter {
@@ -35,8 +33,6 @@ impl FxgAdapter {
     }
 
     /// Adapter that names each view relative to the source-path directory
-    /// holding it (`/abs/app/fxg/views/x0.fxg` under `/abs/app` →
-    /// `fxg.views.x0`), so absolute paths resolve like relative ones.
     #[must_use]
     pub fn with_source_path(source_path: crate::SourcePath) -> Self {
         FxgAdapter {
@@ -64,7 +60,7 @@ impl FxgAdapter {
 impl FxgAdapter {
     /// `(package, class)` of a view: from the source-path-relative name when
     /// the adapter has a source path, else from the source name as given.
-    fn class_for(&self, source: &Source) -> (String, String) {
+    pub(super) fn class_for(&self, source: &Source) -> (String, String) {
         let relative = self
             .source_path
             .as_ref()
@@ -74,8 +70,6 @@ impl FxgAdapter {
 }
 
 /// Source name relative to the first source-path directory that contains
-/// it (both sides canonicalized when possible); `None` when no directory
-/// contains the file.
 fn relative_to_source_path(source_name: &str, source_path: &crate::SourcePath) -> Option<String> {
     use std::path::Path;
     let file = std::fs::canonicalize(source_name).unwrap_or_else(|_| Path::new(source_name).into());
@@ -89,13 +83,10 @@ fn relative_to_source_path(source_name: &str, source_path: &crate::SourcePath) -
 }
 
 /// Skeleton superclass (`StandardDefs.CLASS_SPARK_SPRITEVISUALELEMENT`).
-const SPRITE_VISUAL_ELEMENT: &str = "spark.core.SpriteVisualElement";
+pub(super) const SPRITE_VISUAL_ELEMENT: &str = "spark.core.SpriteVisualElement";
 
 /// Derive `(package, ClassName)` from an FXG source path (`fxg/views/x0.fxg`
 /// → `fxg.views` + `x0`), mirroring `DocumentInfo` (package from relative
-/// path, class from short name) like the MXML adapter. Staged sources carry
-/// a `./` prefix (source-path join); absolute paths degrade the same way
-/// the MXML adapter does (out of scope: source-path relativization).
 fn derive_fxg_class(source_name: &str) -> (String, String) {
     let normalized = source_name.replace('\\', "/");
     let trimmed = normalized.strip_prefix("./").unwrap_or(&normalized);
@@ -113,8 +104,6 @@ fn derive_fxg_class(source_name: &str) -> (String, String) {
 }
 
 /// Images the document names through `@Embed('…')` (bitmap fill sources),
-/// read beside the FXG file. Unreadable files are left out: the transcoder
-/// gates the leaf that needs them.
 fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage> {
     let Some(dir) = source
         .file_path
@@ -247,31 +236,7 @@ impl SubCompiler for FxgAdapter {
         unit: &mut CompilationUnit,
         _symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let (package, class) = self.class_for(source);
-        let package_decl = if package.is_empty() {
-            String::new()
-        } else {
-            format!("package {package} {{\n")
-        };
-        let package_close = if package.is_empty() { "" } else { "}" };
-        // The reference skeleton assigns the Graphic viewport
-        // (`GraphicClassGenerator`: `viewWidth = 100.0;` in the ctor).
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Generate, message))?;
-        let mut dims = String::new();
-        if let Some(width) = graphic_dim(&text, "viewWidth") {
-            let _ = writeln!(dims, "        viewWidth = {width};");
-        }
-        if let Some(height) = graphic_dim(&text, "viewHeight") {
-            let _ = writeln!(dims, "        viewHeight = {height};");
-        }
-        let code = format!(
-            "{package_decl}import {SPRITE_VISUAL_ELEMENT};\npublic class {class} extends SpriteVisualElement {{\n    public function {class}() {{\n        super();\n{dims}    }}\n}}\n{package_close}\n"
-        );
-        let program = asc_frontend::parser::parse(&code)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
-        unit.generated_text = Some(code.clone());
+        let (program, code, package, class, text) = self.generate_prologue(source, unit)?;
         finish_generate_with(
             source,
             unit,
@@ -282,33 +247,84 @@ impl SubCompiler for FxgAdapter {
                 ..Default::default()
             },
         )?;
-        // Text wrappers (`FlexFXG2SWFTranscoder` AS generation, ported
-        // in flex-media): compile each generated wrapper class as an
-        // additional unit beside the skeleton, and keep the skeleton +
-        // `-interface.as` stubs next to it like the reference sites.
-        let wrappers = flex_media::fxg_text_wrappers(text.as_bytes(), &package, &class);
-        for wrapper in &wrappers {
-            unit.add_dependency(wrapper.qualified_name.clone());
-            unit.embed_classes.push(crate::UnitEmbedClass {
-                qname: wrapper.qualified_name.clone(),
-                code: wrapper.source.clone(),
-                kind: crate::GeneratedKind::EmbedAsset,
-            });
+        let (deps, classes) = Self::wrapper_outputs(&text, &package, &class);
+        self.write_wrapper_files(&package, &class, &code, &classes);
+        for dep in deps {
+            unit.add_dependency(dep);
         }
-        if let Some(config) = &self.keep_generated {
-            let main = crate::codegen::generated_name(&package, &class, "-generated.as");
-            let _ = crate::codegen::maybe_keep_generated(config, &main, false, &code);
-            for wrapper in &wrappers {
-                let path = format!("{}.as", wrapper.qualified_name.replace('.', "/"));
-                let _ = crate::codegen::maybe_keep_generated(config, &path, false, &wrapper.source);
-            }
-            if !wrappers.is_empty() {
-                let name = crate::codegen::generated_name(&package, &class, "-interface.as");
-                let interface = interface_source(&package, &class);
-                let _ = crate::codegen::maybe_keep_generated(config, &name, false, &interface);
-            }
-        }
+        unit.embed_classes.extend(classes);
         Ok(())
+    }
+
+    fn supports_generate_batch(&self) -> bool {
+        true
+    }
+
+    fn generate_prepare_one(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+        self.prepare_generate(source, unit)
+    }
+
+    fn generate_emit_one(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, prepared)
+    }
+
+    fn generate_emit(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, &prepared)
+    }
+
+    fn generate_prepare_batch(
+        &self,
+        items: &[(&Source, &CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        crate::api::rayon_batch(items, jobs, |item| {
+            self.generate_prepare_one(item.0, item.1, symbols)
+        })
+    }
+
+    fn generate_emit_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_zip_mut(items, prepared, jobs, |item, prepared| {
+            match prepared.as_ref() {
+                Some(prepared) => self.generate_emit_one(item.0, item.1, prepared, symbols),
+                None => Err(fail(
+                    item.0,
+                    Stage::Generate,
+                    "missing prepared generate".to_string(),
+                )),
+            }
+        })
+    }
+
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| self.postprocess(item.0, item.1))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -325,7 +341,7 @@ impl SubCompiler for FxgAdapter {
 
 /// The `-interface.as` stub for a text-bearing view: the reference
 /// `InterfaceDef` skeleton with the fixed ATE `_temp*` carrier vars.
-fn interface_source(package: &str, class: &str) -> String {
+pub(super) fn interface_source(package: &str, class: &str) -> String {
     let package_decl = if package.is_empty() {
         "package \n{\n\n".to_string()
     } else {
@@ -338,7 +354,7 @@ fn interface_source(package: &str, class: &str) -> String {
 
 /// First `name="value"` attribute in the document (the `Graphic` root
 /// opens first), formatted Java-`double` style (`100` → `100.0`).
-fn graphic_dim(text: &str, name: &str) -> Option<String> {
+pub(super) fn graphic_dim(text: &str, name: &str) -> Option<String> {
     let at = text.find(name)?;
     let rest = text[at + name.len()..].trim_start();
     let rest = rest.strip_prefix('=')?.trim_start();

@@ -56,7 +56,7 @@ impl MultiName {
 /// strict-mode import statements (`CompilationUnit.java:176-195`,
 /// `:189-190`). Bundled so test literals for [`crate::CompilationUnit`]
 /// grow by one field.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct UnitResolveState {
     /// Unresolved `extends`/`implements` names (`unit.inheritance`).
     pub inheritance: Vec<MultiName>,

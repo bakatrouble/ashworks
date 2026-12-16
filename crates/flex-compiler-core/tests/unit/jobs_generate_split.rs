@@ -14,7 +14,7 @@ use flex_compiler_core::{
     SwcLibpath, SymbolTable, mime,
 };
 
-use super::jobs_counting::{Counters, CountingAsc};
+use super::jobs_counting::{Counters, Counting};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
@@ -310,13 +310,13 @@ fn stub_symbols() -> SymbolTable {
     symbols
 }
 
-/// Mixed .as + .mxml sweep: the MXML compiler does not support
-/// the split, so the whole sweep stays serial (counter stays 0).
+/// Mixed .as + .mxml sweep (slice 8: MXML supports the split;
+/// singleton per-compiler groups still take the serial sweep).
 #[test]
-fn mixed_sweep_falls_back_serial() {
+fn mixed_sweep_identical() {
     let run = |jobs: usize, counts: &Arc<Counters>| -> Outcome {
-        let counting = CountingAsc {
-            inner: AscAdapter::new().with_strict(false),
+        let counting = Counting {
+            inner: Box::new(AscAdapter::new().with_strict(false)),
             counts: Arc::clone(counts),
         };
         let (mxml, css, swc) = (MxmlAdapter::new(), CssAdapter::new(), SwcAdapter::new());
@@ -358,9 +358,8 @@ fn mixed_sweep_falls_back_serial() {
     let serial = run(1, &counts);
     let parallel = run(4, &counts);
     assert_same_outcome(&serial, &parallel);
-    assert_eq!(
-        counts.prepare.load(Ordering::SeqCst),
-        0,
-        "mixed sweep must never reach generate_prepare_batch"
+    assert!(
+        counts.prepare.load(Ordering::SeqCst) >= 1,
+        "mixed sweep must attempt the split prepare hook"
     );
 }

@@ -204,6 +204,9 @@ pub struct PreparedGenerate {
     pub(super) patched: asc_frontend::ast::Program,
     pub(super) records: records::GenerateRecords,
     pub(super) source_eof_line: u32,
+    /// Debug line remap computed by the adapter prologue
+    /// (MXML document units only; `None` elsewhere).
+    pub(super) debug_line_map: Option<Vec<Option<u32>>>,
 }
 
 impl PreparedGenerate {
@@ -211,6 +214,26 @@ impl PreparedGenerate {
     /// `records::GenerateRecords::apply`).
     pub(crate) fn apply_records(&self, unit: &mut CompilationUnit) {
         self.records.apply(unit);
+    }
+
+    /// Attach clone-diffed prologue mutations (non-Asc adapters).
+    pub(crate) fn set_prologue_diff(
+        &mut self,
+        snapshot: &CompilationUnit,
+        clone: &CompilationUnit,
+    ) {
+        self.records.prologue = Some(records::prologue_diff(snapshot, clone));
+    }
+
+    /// Attach the prologue-computed debug line remap (MXML).
+    pub(crate) fn set_debug_line_map(&mut self, map: Option<Vec<Option<u32>>>) {
+        self.debug_line_map = map;
+    }
+
+    /// The prologue-computed debug line remap, if any.
+    #[must_use]
+    pub fn debug_line_map(&self) -> Option<&Vec<Option<u32>>> {
+        self.debug_line_map.as_ref()
     }
 
     /// Fold the adapter prologue deltas (diagnostic render, frame
@@ -315,6 +338,7 @@ pub(super) fn prepare_finish(
         patched,
         records,
         source_eof_line,
+        debug_line_map: None,
     })
 }
 

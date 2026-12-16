@@ -11,7 +11,7 @@ use flex_compiler_core::{
     PreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
-use super::jobs_counting::{Counters, CountingAsc};
+use super::jobs_counting::{Counters, Counting};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
@@ -191,8 +191,8 @@ fn batch1_generate_first_interface_replay_identical() {
 fn batch1_generate_parallel_path_taken_and_identical() {
     let specs = iface_specs();
     let counts = Arc::new(Counters::default());
-    let counting = CountingAsc {
-        inner: AscAdapter::new().with_strict(false),
+    let counting = Counting {
+        inner: Box::new(AscAdapter::new().with_strict(false)),
         counts: Arc::clone(&counts),
     };
     let mut pre = NoPreLink;

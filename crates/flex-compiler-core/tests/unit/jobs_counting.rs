@@ -1,4 +1,4 @@
-//! Shared counting `AscAdapter` wrapper for the jobs_* tests:
+//! Shared counting sub-compiler wrapper for the jobs_* tests:
 //! delegates every `SubCompiler` method to a real adapter and
 //! counts batch-hook invocations per hook.
 
@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use flex_compiler_core::{
-    AscAdapter, CompilationUnit, CompileError as CE, CompilerSlot, Source, SubCompiler, SymbolTable,
+    CompilationUnit, CompileError as CE, CompilerSlot, Source, SubCompiler, SymbolTable,
 };
 
 #[derive(Default)]
@@ -18,12 +18,12 @@ pub(crate) struct Counters {
     pub(crate) prepare: AtomicUsize,
 }
 
-pub(crate) struct CountingAsc {
-    pub(crate) inner: AscAdapter,
+pub(crate) struct Counting {
+    pub(crate) inner: Box<dyn SubCompiler + Send + Sync>,
     pub(crate) counts: Arc<Counters>,
 }
 
-impl SubCompiler for CountingAsc {
+impl SubCompiler for Counting {
     fn name(&self) -> &str {
         self.inner.name()
     }
