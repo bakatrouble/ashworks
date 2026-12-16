@@ -47,6 +47,7 @@ mod driver74_check;
 mod driver74_extra;
 mod driver74_residue;
 mod driver74_sizes;
+mod driver74_sort;
 mod driver_api;
 mod driver_bundles;
 mod driver_iface;

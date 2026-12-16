@@ -175,12 +175,18 @@ fn batch1_generate_first_interface_replay_identical() {
     let specs = iface_specs();
     let serial = compile_jobs(1, true, &specs);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
+    // FLEX-74 slice 6: `sortInheritance` (batch1, `CompilerAPI.java:289`)
+    // reorders [Impl, Eta, Other] to topo order [Eta, Other, Impl]
+    // before generate, so the interface generates before its
+    // dependent and first-interface marking (keyed on generate
+    // order) never fires here — pin the topo order instead; the
+    // marking path itself stays covered by `driver_iface` tests.
     assert!(
         serial
             .units
-            .iter()
-            .any(|(text, _)| text.contains("src=pkg/Eta.as") && text.contains("ifdep=true")),
-        "first-interface fixture not exercised: {:?}",
+            .first()
+            .is_some_and(|(text, _)| text.contains("src=pkg/Eta.as")),
+        "topo order must put the interface first: {:?}",
         serial.units.iter().map(|u| &u.0).collect::<Vec<_>>()
     );
     let parallel = compile_jobs(4, true, &specs);

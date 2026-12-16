@@ -8,13 +8,17 @@
 //! phase, then break before later phases/resolves (`:283-287` et
 //! seq.); the cap/stop break is likewise checked between phases.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::stage_parallel;
 use super::unit_setup;
 use crate::{CompilationUnit, CompileError, Driver, PreLink, Source, Stage, SymbolTable};
 
 impl Driver<'_> {
+    #[allow(
+        clippy::cognitive_complexity,
+        reason = "direct transcription of the Java window loop (CompilerAPI.java:252-386)"
+    )]
     pub(super) fn batch1(
         &mut self,
         sources: &mut Vec<Source>,
@@ -47,8 +51,11 @@ impl Driver<'_> {
             if start < end {
                 continue 'outer;
             }
-            // `sortInheritance` (`:288`) has no port counterpart stage:
-            // registration order is units order throughout.
+            // `sortInheritance` (`:289`, impl `:3413-3450`).
+            if let Err(e) = self.sort_inheritance(sources, units) {
+                break_error = Some(e);
+                break 'outer;
+            }
             phase!(Stage::Parse2, &sources[..]);
             phase!(Stage::Analyze1, &sources[..]);
             self.resolve_namespace(units, symbols);
@@ -132,6 +139,113 @@ impl Driver<'_> {
                 count: unit_setup::error_count(&self.errors),
             });
         }
+        Ok(())
+    }
+
+    /// `sortInheritance` (`CompilerAPI.java:3413-3450` over
+    /// `Algorithms.topologicalSort`,
+    /// `util/graph/Algorithms.java:48-90`): Kahn's algorithm over
+    /// the inheritance graph — vertices in source order (Java ids
+    /// are `addVertex` insertion order), initial queue = degree-0
+    /// vertices in id order, FIFO visits decrementing successors
+    /// in edge-addition order. On success sources+units reorder
+    /// in lockstep to the visit order; on cycle (vertices missing
+    /// from the sort) each missing unit records a
+    /// `CircularInheritance` diagnostic and the caller breaks
+    /// without reordering. Edges are kind-`i` deps here (Java:
+    /// `resolveInheritance` igraph edges, deduped, self-edges
+    /// skipped); targets with no staged source (SWC-served in the
+    /// port, staged sources in Java) contribute no vertex.
+    fn sort_inheritance(
+        &mut self,
+        sources: &mut Vec<Source>,
+        units: &mut Vec<CompilationUnit>,
+    ) -> Result<(), CompileError> {
+        let n = sources.len();
+        // Definition -> staged source position (first wins, as in
+        // symbol registration order over current units order).
+        let mut def_source: HashMap<String, usize> = HashMap::new();
+        for (pos, source) in sources.iter().enumerate() {
+            let unit = &units[unit_setup::unit_idx(units, &source.name)];
+            for def in &unit.definitions {
+                def_source.entry(def.replace(':', ".")).or_insert(pos);
+            }
+        }
+        let mut successors: Vec<Vec<usize>> = vec![Vec::new(); n];
+        let mut in_degree = vec![0_usize; n];
+        for (derived, source) in sources.iter().enumerate() {
+            let unit = &units[unit_setup::unit_idx(units, &source.name)];
+            for (dep_index, dep) in unit.dependencies.iter().enumerate() {
+                let kinds = unit
+                    .dependency_kinds
+                    .get(dep_index)
+                    .map_or("", String::as_str);
+                if !kinds.contains('i') {
+                    continue;
+                }
+                let Some(&base) = def_source.get(&dep.replace(':', ".")) else {
+                    continue;
+                };
+                if base == derived || successors[base].contains(&derived) {
+                    continue;
+                }
+                successors[base].push(derived);
+                in_degree[derived] += 1;
+            }
+        }
+        let mut queue: VecDeque<usize> = (0..n).filter(|&i| in_degree[i] == 0).collect();
+        let mut tsort: Vec<usize> = Vec::with_capacity(n);
+        while let Some(v) = queue.pop_front() {
+            tsort.push(v);
+            for &succ in &successors[v] {
+                in_degree[succ] -= 1;
+                if in_degree[succ] == 0 {
+                    queue.push_back(succ);
+                }
+            }
+        }
+        if tsort.len() < n {
+            let missing: Vec<String> = sources
+                .iter()
+                .enumerate()
+                .filter(|(pos, _)| !tsort.contains(pos))
+                .map(|(_, s)| s.name.clone())
+                .collect();
+            let mut first = None;
+            for name in &missing {
+                let error = CompileError::ReportedDiagnostics {
+                    source: name.clone(),
+                    body: format!("{name}: Error: The definition is in circular inheritance.\n"),
+                    errors: 1,
+                };
+                self.errors.push(error.clone());
+                self.errored_units.insert(name.clone());
+                first.get_or_insert(error);
+            }
+            return Err(first.unwrap_or(CompileError::ForcedStop));
+        }
+        // Reorder lockstep; source-less units (postRun stamp) keep
+        // their relative order after the sorted sourced units.
+        let old_sources = sources.clone();
+        let mut by_name: HashMap<String, CompilationUnit> = HashMap::new();
+        let mut unsourced: Vec<CompilationUnit> = Vec::new();
+        for unit in std::mem::take(units) {
+            if old_sources.iter().any(|s| s.name == unit.source_name) {
+                by_name.insert(unit.source_name.clone(), unit);
+            } else {
+                unsourced.push(unit);
+            }
+        }
+        *sources = tsort.iter().map(|&i| old_sources[i].clone()).collect();
+        *units = tsort
+            .iter()
+            .map(|&i| {
+                by_name
+                    .remove(&old_sources[i].name)
+                    .unwrap_or_else(|| CompilationUnit::for_source(&old_sources[i]))
+            })
+            .collect();
+        units.extend(unsourced);
         Ok(())
     }
 }
