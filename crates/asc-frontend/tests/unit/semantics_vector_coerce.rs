@@ -43,32 +43,32 @@ fn wrap(body: &str) -> String {
 }
 
 #[test]
-fn array_literal_into_typed_vector_errors() {
-    let resolution = resolve_one(&wrap("var v:Vector.<int> = [7, 8];"));
-    assert_eq!(
-        errors(&resolution),
-        vec![
-            "Implicit coercion of a value of type Array to an unrelated type __AS3__.vec:Vector.<int>."
-        ],
-        "{:?}",
-        resolution.diagnostics
-    );
-}
-
-#[test]
-fn array_var_and_bare_vector_targets_error() {
-    let resolution = resolve_one(&wrap(
-        "var a:Array = [7]; var v:Vector.<int> = a; var w:Vector = [7];",
-    ));
-    assert_eq!(
-        errors(&resolution),
-        vec![
-            "Implicit coercion of a value of type Array to an unrelated type __AS3__.vec:Vector.<int>.",
-            "Implicit coercion of a value of type Array to an unrelated type __AS3__.vec:Vector."
-        ],
-        "{:?}",
-        resolution.diagnostics
-    );
+fn array_actuals_into_vector_targets_error() {
+    // Array actuals (literal or var) into typed and bare Vector
+    // targets are unrelated-type errors.
+    for (body, expected) in [
+        (
+            "var v:Vector.<int> = [7, 8];",
+            vec![
+                "Implicit coercion of a value of type Array to an unrelated type __AS3__.vec:Vector.<int>.",
+            ],
+        ),
+        (
+            "var a:Array = [7]; var v:Vector.<int> = a; var w:Vector = [7];",
+            vec![
+                "Implicit coercion of a value of type Array to an unrelated type __AS3__.vec:Vector.<int>.",
+                "Implicit coercion of a value of type Array to an unrelated type __AS3__.vec:Vector.",
+            ],
+        ),
+    ] {
+        let resolution = resolve_one(&wrap(body));
+        assert_eq!(
+            errors(&resolution),
+            expected,
+            "{:?}",
+            resolution.diagnostics
+        );
+    }
 }
 
 #[test]

@@ -20,12 +20,12 @@ fn resolve_one(src: &str) -> Resolution {
 // ---------- item 4: member-expression prototype base ----------
 
 #[test]
-fn this_field_read_untyped_local_stays_dynamic_for_members() {
-    // `var v = this.field;` is untyped to the slot lookup: the
-    // receiver's declared static type is `*`, so a missing method is
-    // silent in the reference (reference-probed).
-    let resolution = resolve_one(
-        r"
+fn field_read_untyped_local_stays_dynamic_for_members() {
+    // Both field-read shapes leave the local untyped to the slot
+    // lookup (`*`), so a missing method on it is silent in the
+    // reference: `var v = this.field;` (reference-probed), and
+    // `var w:Widget = …; var v = w.field;` through a typed local.
+    let this_field = r"
         package {
             public class Widget {
                 public function paint():void {}
@@ -38,18 +38,8 @@ fn this_field_read_untyped_local_stays_dynamic_for_members() {
                 }
             }
         }
-        ",
-    );
-    let errors: Vec<_> = resolution.errors().collect();
-    assert!(errors.is_empty(), "errors: {errors:?}");
-}
-
-#[test]
-fn typed_local_field_read_untyped_local_stays_dynamic_for_members() {
-    // `var w:Widget = …; var v = w.field;` leaves `v` untyped for the
-    // slot lookup (`*`), so a missing method is silent.
-    let resolution = resolve_one(
-        r"
+        ";
+    let typed_local_field = r"
         package {
             public class Inner {
                 public function ping():void {}
@@ -65,10 +55,15 @@ fn typed_local_field_read_untyped_local_stays_dynamic_for_members() {
                 }
             }
         }
-        ",
-    );
-    let errors: Vec<_> = resolution.errors().collect();
-    assert!(errors.is_empty(), "errors: {errors:?}");
+        ";
+    for (label, src) in [
+        ("this.field", this_field),
+        ("typed local w.field", typed_local_field),
+    ] {
+        let resolution = resolve_one(src);
+        let errors: Vec<_> = resolution.errors().collect();
+        assert!(errors.is_empty(), "{label} errors: {errors:?}");
+    }
 }
 
 #[test]
