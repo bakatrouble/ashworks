@@ -1,0 +1,147 @@
+//! `AscAdapter::analyze` body (split from `mod.rs` for the layout
+//! cap and slice-4 parallelism): the sequential implementation,
+//! shared verbatim by the trait `analyze` and the `analyze_batch`
+//! hook. Takes the symbol table read-only — the one change the
+//! batch path needs; sequential `analyze` only ever read it too
+//! (catalog construction, embed validation lookups, ABC member
+//! tables, package-function probes all take `&SymbolTable`).
+
+use super::AscAdapter;
+use super::as3_phase;
+use super::augmented_symbols;
+use super::harvest_multi_names;
+use super::lower_asc_program;
+use super::run_as3_extensions;
+use super::strip_trace;
+use crate::adapters::fail;
+use crate::adapters::parse_asc_with;
+use crate::{CompilationUnit, CompileError, Source, Stage};
+
+impl AscAdapter {
+    /// Sequential analyze effects for one unit/pass against a
+    /// read-only symbol snapshot (see module doc). Shared state
+    /// audit (slice 4): reads `self` configuration (immutable
+    /// during a compile), the snapshot, and `self.abc` /
+    /// `self.source_path` caches — both `Sync` with pure-function
+    /// answers (slice-2 `AbcCache` audit; `SourcePath` caches are
+    /// `Arc<Mutex<…>>` and only memoize filesystem answers) — plus
+    /// files on disk. Writes only `unit`. `augmented_symbols`
+    /// clones the snapshot before stub-seeding its clone, so the
+    /// shared table is never mutated here.
+    pub(super) fn analyze_with(
+        &self,
+        source: &Source,
+        pass: u8,
+        unit: &mut CompilationUnit,
+        symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        let stage = match pass {
+            1 => Stage::Analyze1,
+            2 => Stage::Analyze2,
+            3 => Stage::Analyze3,
+            _ => Stage::Analyze4,
+        };
+        // `[Embed]` transcoding validation first (`EmbedEvaluator` runs in
+        // parse2, ahead of analysis): reference-fidelity errors abort here.
+        let mut program = parse_asc_with(source, stage, &self.defines)?;
+        strip_trace::strip_trace_if_omitted(&mut program, self.omit_trace_statements, self.debug);
+        if pass == 1 {
+            let text = source
+                .load_text()
+                .map_err(|message| fail(source, stage, message))?;
+            super::super::embed::validate_embeds(source, &program, &text, symbols)?;
+        }
+        // Real name resolution (`FlowAnalyzer` fa_part1 + `resolveInheritance`).
+        let mut lowered = lower_asc_program(&program);
+        // Declarative per-use deps over the lowered skeleton (superclass /
+        // interfaces / member types, `i`/`s` kinds) — the resolver's
+        // expression-level names join the same list below.
+        for dep in flex_as3::dependencies::program_dependencies(&lowered) {
+            unit.add_dependency_kinded(dep.qname, dep.kind.code());
+        }
+        let mut resolver = asc_frontend::semantics::Resolver::new();
+        resolver.set_strict(self.strict);
+        resolver.add_source(&source.name, &program);
+        // Per-use refresh with the full table (SWC seeds + every unit's
+        // definitions via `resolveInheritance`): staged siblings resolve
+        // here even though analysis stays per-unit.
+        let catalog =
+            crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
+        for dep in resolver.referenced_definitions(Some(&catalog)) {
+            if !crate::resolve::is_wildcard_spec(&dep.qname)
+                && !self.is_package_function_dep(&dep, symbols)
+            {
+                unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            }
+        }
+        // Unresolved MultiNames for the driver resolve phases, at the
+        // Java transfer points: analyze1 namespaces
+        // (`As3Compiler.java:544`), analyze2 types + namespaces +
+        // runtime expressions (`:606-611`) and, under strict only, the
+        // import statements (`:611-616`).
+        {
+            use asc_frontend::semantics::DepKind;
+            match pass {
+                1 => harvest_multi_names(&resolver, unit, &[DepKind::Namespace]),
+                2 => {
+                    harvest_multi_names(
+                        &resolver,
+                        unit,
+                        &[DepKind::Signature, DepKind::Namespace, DepKind::Expression],
+                    );
+                    if self.strict {
+                        let (packages, definitions) = resolver.import_statements();
+                        for package in packages {
+                            unit.resolve_state.add_import_package(package);
+                        }
+                        for definition in definitions {
+                            unit.resolve_state.add_import_definition(definition);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        // The error check sees the same world as dependency collection:
+        // SWC-seeded (and sibling) definitions resolve here, mirroring
+        // `resolveImportStatements` running against the SWC context — plus
+        // the member tables for SWC-defined bases, mirroring the
+        // reference's ABC-backed inheritance checks.
+        let tables = crate::resolve::AbcMemberTables::new(symbols, &self.abc);
+        // Thin-config compiles (no SWC seeds for the generated
+        // factory's bare framework references) provision minimal
+        // stub definitions for the resolution check only, mirroring
+        // the hermetic test provisioning in
+        // `tests/generated_units.rs`; full catalogs take the
+        // unchanged path and dependency collection above is
+        // unaffected.
+        let resolution = match augmented_symbols(symbols) {
+            Some(augmented) => {
+                let catalog = crate::resolve::SymbolCatalog::with_source_path(
+                    &augmented,
+                    self.source_path.as_ref(),
+                );
+                let tables = crate::resolve::AbcMemberTables::new(&augmented, &self.abc);
+                resolver.finish_with_catalog(Some(&catalog), Some(&tables))
+            }
+            None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),
+        };
+        let errors: Vec<String> = resolution
+            .errors()
+            .map(|diag| format!("{}: {}", diag.path, diag.message_with_position()))
+            .collect();
+        if !errors.is_empty() {
+            return Err(fail(source, stage, errors.join("; ")));
+        }
+        // Real extension passes over the lowered skeleton.
+        if let Some(phase) = as3_phase(stage) {
+            run_as3_extensions(phase, &mut lowered)
+                .map_err(|message| fail(source, stage, message))?;
+        }
+        unit.context.set(
+            format!("asc.analyze{pass}"),
+            lowered.classes.len().to_string(),
+        );
+        Ok(())
+    }
+}

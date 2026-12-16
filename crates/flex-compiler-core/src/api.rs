@@ -124,6 +124,17 @@ pub trait SubCompiler {
         None
     }
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
+    /// Batch `parse2` hook (parallelization slice 4, FLEX-1): same
+    /// contract as [`parse1_batch`], minus the symbol snapshot
+    /// (`parse2` takes no symbol table). `None` (the default) means
+    /// unsupported: serial.
+    fn parse2_batch(
+        &self,
+        _items: &mut [(&Source, &mut CompilationUnit)],
+        _jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        None
+    }
     fn analyze(
         &self,
         source: &Source,
@@ -131,6 +142,41 @@ pub trait SubCompiler {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
+    /// Batch `analyze` hook (parallelization slice 4, FLEX-1):
+    /// analyze one pass over independent units concurrently against
+    /// a read-only symbol snapshot. `items` are `(source, unit)`
+    /// pairs in driver order; the result vector aligns with
+    /// `items`, and implementations must produce exactly the
+    /// per-unit effects of sequential [`analyze`] calls for `pass`
+    /// (same order/content, errors included) — the driver applies
+    /// workflow bits, benchmark marks, and first-error handling in
+    /// input order over the returned results, and its resolve
+    /// phases (`resolveNamespace`/`resolveType`/`resolveExpression`)
+    /// still run serially between barriers. `None` (the default)
+    /// means unsupported: serial.
+    fn analyze_batch(
+        &self,
+        _items: &mut [(&Source, &mut CompilationUnit)],
+        _pass: u8,
+        _symbols: &SymbolTable,
+        _jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        None
+    }
+    /// Batch `postprocess` hook (parallelization slice 4, FLEX-1):
+    /// same contract as [`parse2_batch`]. `None` (the default)
+    /// means unsupported: serial.
+    fn postprocess_batch(
+        &self,
+        _items: &mut [(&Source, &mut CompilationUnit)],
+        _jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        None
+    }
+    // No `generate_batch` hook by design (slice-4 audit): the
+    // driver's generate-time fills read other units' generate-time
+    // state (embeds, workflow bits, ticket snapshots), so generate
+    // stays serial — see `driver::stage_parallel` module docs.
     fn generate(
         &self,
         source: &Source,

@@ -1,5 +1,6 @@
 //! `As3Compiler` adapter: real `asc-frontend` parse plus the eight extension passes.
 
+mod analyze;
 mod class_file;
 mod include;
 mod options;
@@ -182,114 +183,83 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let stage = match pass {
-            1 => Stage::Analyze1,
-            2 => Stage::Analyze2,
-            3 => Stage::Analyze3,
-            _ => Stage::Analyze4,
-        };
-        // `[Embed]` transcoding validation first (`EmbedEvaluator` runs in
-        // parse2, ahead of analysis): reference-fidelity errors abort here.
-        let mut program = parse_asc_with(source, stage, &self.defines)?;
-        strip_trace::strip_trace_if_omitted(&mut program, self.omit_trace_statements, self.debug);
-        if pass == 1 {
-            let text = source
-                .load_text()
-                .map_err(|message| fail(source, stage, message))?;
-            super::embed::validate_embeds(source, &program, &text, symbols)?;
+        self.analyze_with(source, pass, unit, symbols)
+    }
+
+    fn parse2_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        use rayon::prelude::*;
+        // Slice 4 (FLEX-1): `parse2` is pure per unit — fresh
+        // parser over `self.defines`, writes only the unit's
+        // context marker, takes no symbol table.
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        // Real name resolution (`FlowAnalyzer` fa_part1 + `resolveInheritance`).
-        let mut lowered = lower_asc_program(&program);
-        // Declarative per-use deps over the lowered skeleton (superclass /
-        // interfaces / member types, `i`/`s` kinds) — the resolver's
-        // expression-level names join the same list below.
-        for dep in flex_as3::dependencies::program_dependencies(&lowered) {
-            unit.add_dependency_kinded(dep.qname, dep.kind.code());
+        let threads = jobs.min(items.len());
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?;
+        Some(pool.install(|| {
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.parse2(source, unit))
+                .collect()
+        }))
+    }
+
+    fn analyze_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        pass: u8,
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        use rayon::prelude::*;
+        // Slice 4 (FLEX-1): independent units analyze concurrently
+        // against the read-only snapshot (purity audit in
+        // `analyze.rs`); rayon `collect` keeps input order.
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        let mut resolver = asc_frontend::semantics::Resolver::new();
-        resolver.set_strict(self.strict);
-        resolver.add_source(&source.name, &program);
-        // Per-use refresh with the full table (SWC seeds + every unit's
-        // definitions via `resolveInheritance`): staged siblings resolve
-        // here even though analysis stays per-unit.
-        let catalog =
-            crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
-        for dep in resolver.referenced_definitions(Some(&catalog)) {
-            if !crate::resolve::is_wildcard_spec(&dep.qname)
-                && !self.is_package_function_dep(&dep, symbols)
-            {
-                unit.add_dependency_kinded(dep.qname, dep.kind.code());
-            }
+        let threads = jobs.min(items.len());
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?;
+        Some(pool.install(|| {
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.analyze_with(source, pass, unit, symbols))
+                .collect()
+        }))
+    }
+
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        use rayon::prelude::*;
+        // Slice 4 (FLEX-1): `postprocess` only checks the unit's
+        // own bytes — pure per unit.
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        // Unresolved MultiNames for the driver resolve phases, at the
-        // Java transfer points: analyze1 namespaces
-        // (`As3Compiler.java:544`), analyze2 types + namespaces +
-        // runtime expressions (`:606-611`) and, under strict only, the
-        // import statements (`:611-616`).
-        {
-            use asc_frontend::semantics::DepKind;
-            match pass {
-                1 => harvest_multi_names(&resolver, unit, &[DepKind::Namespace]),
-                2 => {
-                    harvest_multi_names(
-                        &resolver,
-                        unit,
-                        &[DepKind::Signature, DepKind::Namespace, DepKind::Expression],
-                    );
-                    if self.strict {
-                        let (packages, definitions) = resolver.import_statements();
-                        for package in packages {
-                            unit.resolve_state.add_import_package(package);
-                        }
-                        for definition in definitions {
-                            unit.resolve_state.add_import_definition(definition);
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-        // The error check sees the same world as dependency collection:
-        // SWC-seeded (and sibling) definitions resolve here, mirroring
-        // `resolveImportStatements` running against the SWC context — plus
-        // the member tables for SWC-defined bases, mirroring the
-        // reference's ABC-backed inheritance checks.
-        let tables = crate::resolve::AbcMemberTables::new(&*symbols, &self.abc);
-        // Thin-config compiles (no SWC seeds for the generated
-        // factory's bare framework references) provision minimal
-        // stub definitions for the resolution check only, mirroring
-        // the hermetic test provisioning in
-        // `tests/generated_units.rs`; full catalogs take the
-        // unchanged path and dependency collection above is
-        // unaffected.
-        let resolution = match augmented_symbols(symbols) {
-            Some(augmented) => {
-                let catalog = crate::resolve::SymbolCatalog::with_source_path(
-                    &augmented,
-                    self.source_path.as_ref(),
-                );
-                let tables = crate::resolve::AbcMemberTables::new(&augmented, &self.abc);
-                resolver.finish_with_catalog(Some(&catalog), Some(&tables))
-            }
-            None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),
-        };
-        let errors: Vec<String> = resolution
-            .errors()
-            .map(|diag| format!("{}: {}", diag.path, diag.message_with_position()))
-            .collect();
-        if !errors.is_empty() {
-            return Err(fail(source, stage, errors.join("; ")));
-        }
-        // Real extension passes over the lowered skeleton.
-        if let Some(phase) = as3_phase(stage) {
-            run_as3_extensions(phase, &mut lowered)
-                .map_err(|message| fail(source, stage, message))?;
-        }
-        unit.context.set(
-            format!("asc.analyze{pass}"),
-            lowered.classes.len().to_string(),
-        );
-        Ok(())
+        let threads = jobs.min(items.len());
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?;
+        Some(pool.install(|| {
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.postprocess(source, unit))
+                .collect()
+        }))
     }
 
     fn generate(

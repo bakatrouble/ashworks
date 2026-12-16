@@ -6,6 +6,7 @@ pub mod next_source;
 mod parse1_parallel;
 mod preprocess_parallel;
 mod resolve;
+mod stage_parallel;
 mod unit_setup;
 
 use crate::{
@@ -168,12 +169,9 @@ impl<'a> Driver<'a> {
         }
         pre_link.post_run(&mut units);
 
-        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`):
-        // `while (++count < 1000) { getExtraSources(...); batch(...);
-        // if (sources.size() == numSources) break; }`. The port's
-        // per-unit pass adds no sources (see [`bundles::get_extra_sources`]),
-        // so this converges on the first round; the batch re-run is
-        // the identity for completed units.
+        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`): the
+        // port's per-unit pass adds no sources (see
+        // [`bundles::get_extra_sources`]), so this converges at once.
         let mut extra_rounds = 0_usize;
         loop {
             extra_rounds += 1;
@@ -222,12 +220,14 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
-            // Slice 2/3a: the Parse1/Preprocess barriers parallelize
-            // in batch1 (see `parse1_parallel`/`preprocess_parallel`).
+            // Slice 2/3a/4: Parse1/Preprocess/semantics barriers
+            // parallelize in batch1 (see the `*_parallel` modules).
             if stage == Stage::Parse1 && self.config.jobs > 1 {
                 self.batch1_parse1(sources, units, symbols, pre_link)?;
             } else if stage == Stage::Preprocess && self.config.jobs > 1 {
                 self.batch1_preprocess(sources, units, symbols, pre_link)?;
+            } else if stage_parallel::is_parallel_stage(stage) && self.config.jobs > 1 {
+                self.batch1_stage(stage, sources, units, symbols, pre_link)?;
             } else {
                 for s in sources {
                     if self.failed() {
