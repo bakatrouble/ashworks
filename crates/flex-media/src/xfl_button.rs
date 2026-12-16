@@ -10,14 +10,16 @@ use crate::xfl_place::{MAX_NESTING_DEPTH, compose, cxform, flatten_layers, swf_m
 use crate::xfl_sprite::Lowerer;
 use flex_xfl::{ElementKind, Layer, Matrix2d, SymbolItem, Timeline};
 
-/// (character, matrix, color transform, authored blendMode).
-/// Blend travels per record: the record is the unit (its
-/// `ButtonRecord.blend_mode` carries the SWF blend byte).
+/// (character, matrix, color transform, authored blendMode,
+/// authored filters). Blend and filters travel per record:
+/// the record is the unit (`ButtonRecord.blend_mode` /
+/// `ButtonRecord.filters` carry them).
 type ButtonRecords = Vec<(
     u16,
     swf::Matrix,
     Option<swf::ColorTransform>,
     Option<swf::BlendMode>,
+    Vec<swf::Filter>,
 )>;
 
 impl<'a> Lowerer<'a> {
@@ -88,14 +90,14 @@ impl<'a> Lowerer<'a> {
         let hit = by_state[3].take();
         let mut out: Vec<swf::ButtonRecord> = Vec::new();
         let mut push = |src: &ButtonRecords, states: swf::ButtonState| {
-            for (i, (character, matrix, cxform, blend)) in src.iter().enumerate() {
+            for (i, (character, matrix, cxform, blend, filters)) in src.iter().enumerate() {
                 out.push(swf::ButtonRecord {
                     states,
                     id: *character,
                     depth: (i + 1) as u16,
                     matrix: *matrix,
                     color_transform: cxform.unwrap_or(swf::ColorTransform::IDENTITY),
-                    filters: Vec::new(),
+                    filters: filters.clone(),
                     // Absent/authored-normal writes no blend byte
                     // (the swf writer sets HasBlendMode only for
                     // non-Normal); authored values emit per record,
@@ -153,23 +155,25 @@ impl<'a> Lowerer<'a> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
         }
-        // Filters stay gated here (button records carry no
-        // threaded filter list). Blend uses the shared table:
-        // gated values (no SWF byte / unknown) gate the button;
-        // group-level blend gates (group has no record of its
-        // own, mirroring the sprite route); member blend
-        // threads per record below.
-        if !element.filters.is_empty() {
-            return None;
-        }
+        // Filters and blend use the shared lowering helpers
+        // placements use (`element_filters`, `xfl_blend`):
+        // gated kinds/values gate the button exactly as they
+        // gate placements; group-level filters/blend gate
+        // (group has no record of its own, mirroring the
+        // sprite route); member values thread per record below.
+        let filters = {
+            let list = crate::xfl_place::element_filters(element)?;
+            (!list.is_empty()).then_some(list)
+        };
         let blend_mode = match crate::xfl_blend::authored_blend_mode(element) {
             crate::xfl_blend::AuthoredBlend::Gated => return None,
             crate::xfl_blend::AuthoredBlend::Absent => None,
             crate::xfl_blend::AuthoredBlend::Blend(mode) => Some(mode),
         };
-        if element.kind == ElementKind::Group && blend_mode.is_some() {
+        if element.kind == ElementKind::Group && (blend_mode.is_some() || filters.is_some()) {
             return None;
         }
+        let filters = filters.unwrap_or_default();
         match element.kind {
             ElementKind::Shape => {
                 let interior = element.shape.as_deref()?;
@@ -180,6 +184,7 @@ impl<'a> Lowerer<'a> {
                     swf_matrix(&compose(parent, &own)),
                     None,
                     blend_mode,
+                    filters,
                 ));
                 Some(())
             }
@@ -193,6 +198,7 @@ impl<'a> Lowerer<'a> {
                     swf_matrix(&compose(parent, &own)),
                     element.color.as_ref().and_then(cxform),
                     blend_mode,
+                    filters,
                 ));
                 Some(())
             }
@@ -208,6 +214,7 @@ impl<'a> Lowerer<'a> {
                     swf_matrix(&compose(parent, &own)),
                     element.color.as_ref().and_then(cxform),
                     blend_mode,
+                    filters,
                 ));
                 Some(())
             }
@@ -219,6 +226,7 @@ impl<'a> Lowerer<'a> {
                     swf_matrix(&compose(parent, &own)),
                     element.color.as_ref().and_then(cxform),
                     blend_mode,
+                    filters,
                 ));
                 Some(())
             }

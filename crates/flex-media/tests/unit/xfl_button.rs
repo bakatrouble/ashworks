@@ -6,7 +6,7 @@ use super::xfl::{
 };
 use flex_xfl::Matrix2d;
 
-fn button_symbol(name: &str, frames: Vec<flex_xfl::Frame>) -> flex_xfl::SymbolItem {
+pub(super) fn button_symbol(name: &str, frames: Vec<flex_xfl::Frame>) -> flex_xfl::SymbolItem {
     let mut symbol = symbol_with(
         name,
         timeline_with(vec![layer_with("L", flex_xfl::LayerType::Normal, frames)]),
@@ -15,7 +15,7 @@ fn button_symbol(name: &str, frames: Vec<flex_xfl::Frame>) -> flex_xfl::SymbolIt
     symbol
 }
 
-fn button_records(lowerer: &flex_media::Lowerer<'_>) -> Vec<swf::ButtonRecord> {
+pub(super) fn button_records(lowerer: &flex_media::Lowerer<'_>) -> Vec<swf::ButtonRecord> {
     lowerer
         .defs()
         .iter()
@@ -182,7 +182,7 @@ fn gated_symbol_shapes() {
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
 
-fn roundtripped_records(lowerer: &flex_media::Lowerer<'_>) -> Vec<swf::ButtonRecord> {
+pub(super) fn roundtripped_records(lowerer: &flex_media::Lowerer<'_>) -> Vec<swf::ButtonRecord> {
     // Serialize the emitted DefineButton2 (rebuilt from its
     // cloned records; swf::Tag is not Clone) and parse it back.
     let (id, records) = lowerer
@@ -275,6 +275,10 @@ fn unblended_and_normal_button_records_stay_normal() {
                 .iter()
                 .all(|r| r.blend_mode == swf::BlendMode::Normal),
             "unblended/normal records carry no blend"
+        );
+        assert!(
+            records.iter().all(|r| r.filters.is_empty()),
+            "unfiltered records carry no filter list"
         );
     }
 }
