@@ -60,6 +60,7 @@ mod mxml_styles;
 mod mxml_syntax_checks;
 mod mxml_vector_checks;
 mod parse1_twophase;
+pub(crate) mod pool;
 pub mod report;
 mod source_text;
 mod states_checks;

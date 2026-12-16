@@ -16,12 +16,12 @@ use flex_swc::{CatalogFile, SwcArchive, compute_sha256_hex};
 use crate::args::CompcArgs;
 use crate::assets::{self, ExtraFile};
 use crate::config::Config;
-use crate::deps;
 use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
 pub(crate) mod bundles;
 pub(crate) mod cache_wire;
+pub(crate) mod catalog;
 pub(crate) mod defs;
 pub mod digest;
 pub(crate) mod export;
@@ -65,28 +65,6 @@ impl Unit {
             font_faces: Vec::new(),
         }
     }
-}
-
-fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| format!("could not read '{}': {e}", path.display()))?;
-    let program =
-        asc_frontend::parser::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let deps = deps::unit_dependencies(&program);
-    let [inheritance, types, namespaces, expressions] = deps::split(&deps);
-    let checksum = flex_as3::signature::asc::checksum(&program, &text);
-    Ok(Unit {
-        script_name: source_name.to_string(),
-        defs: defs::top_level_defs(&program),
-        inheritance: inheritance.clone(),
-        checksum: Some(i64::from(checksum)),
-        modtime: export::file_modtime(path),
-        deps: [inheritance, types, namespaces, expressions],
-        catalog_deps: None,
-        abc: None,
-        has_font_embed: digest::fonts_present_in_source(&text),
-        font_faces: factory::font_faces(&text),
-    })
 }
 
 fn load_included(
@@ -285,10 +263,7 @@ pub fn build(
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
     let _ = stderr;
-    let mut units: Vec<Unit> = Vec::new();
-    for root in &roots.sources {
-        units.push(compile_unit(&root.source_name, &root.path)?);
-    }
+    let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
     for swc in &args.include_libraries {
         load_included(swc, &mut units, &mut metadata)?;

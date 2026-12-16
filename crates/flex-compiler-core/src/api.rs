@@ -80,10 +80,7 @@ where
     if jobs <= 1 || items.len() <= 1 {
         return None;
     }
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(jobs.min(items.len()))
-        .build()
-        .ok()?;
+    let pool = crate::adapters::pool::cached_pool(jobs.min(items.len()))?;
     Some(pool.install(|| items.par_iter().map(f).collect()))
 }
 
@@ -97,10 +94,7 @@ where
     if jobs <= 1 || items.len() <= 1 {
         return None;
     }
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(jobs.min(items.len()))
-        .build()
-        .ok()?;
+    let pool = crate::adapters::pool::cached_pool(jobs.min(items.len()))?;
     Some(pool.install(|| items.par_iter_mut().map(f).collect()))
 }
 
@@ -120,10 +114,7 @@ where
     if jobs <= 1 || a.len() <= 1 {
         return None;
     }
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(jobs.min(a.len()))
-        .build()
-        .ok()?;
+    let pool = crate::adapters::pool::cached_pool(jobs.min(a.len()))?;
     Some(pool.install(|| {
         a.par_iter_mut()
             .zip(b.par_iter_mut())

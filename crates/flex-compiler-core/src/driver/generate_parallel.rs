@@ -203,11 +203,20 @@ impl Driver<'_> {
             prepare_errs: (0..pending.len()).map(|_| None).collect(),
             ready: (0..pending.len()).map(|_| None).collect(),
         };
+        // Slice 13: merged external-classes table computed
+        // once per sweep (was rebuilt from cloned census
+        // rows at every unit — the dominant replay cost at
+        // scale). Records/restores that actually change a
+        // unit's census invalidate the cache; Asc records
+        // rewrite identical censuses, so Asc sweeps never
+        // invalidate after the first compute.
+        let mut external_cache = unit_setup::merged_external_classes(units);
         for pos in 0..pending.len() {
             let (si, idx) = pending[pos];
+            let census_before = units[idx].class_census.clone();
             crate::unit::fill_extra_unit_context(units, idx);
             unit_setup::fill_placeholders(units, idx);
-            unit_setup::fill_external_classes(units, idx);
+            units[idx].external_classes = external_cache.clone();
             crate::implements::fill_implements_entry_ordinals(units);
             crate::unit::mark_first_interface_dep(units, idx, &generated_before);
             pre_link.assign_file_private_tickets(units, idx, self.config.factor);
@@ -215,6 +224,9 @@ impl Driver<'_> {
                 Some(cache_hook::Gate::Hit) => {
                     state.hits[pos] = true;
                     generated_before[idx] = true;
+                    if units[idx].class_census != census_before {
+                        external_cache = unit_setup::merged_external_classes(units);
+                    }
                     continue;
                 }
                 Some(cache_hook::Gate::Miss(p)) => state.pendings[pos] = Some(p),
@@ -223,6 +235,9 @@ impl Driver<'_> {
             match prepareds[pos].take() {
                 Some(Ok(prepared)) => {
                     prepared.apply_records(&mut units[idx]);
+                    if units[idx].class_census != census_before {
+                        external_cache = unit_setup::merged_external_classes(units);
+                    }
                     state.ready[pos] = Some(prepared);
                 }
                 Some(Err(e)) => {

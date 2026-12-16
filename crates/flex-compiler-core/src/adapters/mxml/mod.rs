@@ -192,10 +192,7 @@ impl SubCompiler for MxmlAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -219,10 +216,7 @@ impl SubCompiler for MxmlAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -243,10 +237,7 @@ impl SubCompiler for MxmlAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             use rayon::prelude::*;
             items
@@ -283,10 +274,7 @@ impl SubCompiler for MxmlAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             use rayon::prelude::*;
             items

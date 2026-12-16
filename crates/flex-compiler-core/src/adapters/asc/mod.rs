@@ -119,10 +119,7 @@ impl SubCompiler for AscAdapter {
             return None;
         }
         let threads = jobs.min(sources.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             sources
                 .par_iter()
@@ -155,10 +152,7 @@ impl SubCompiler for AscAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -241,10 +235,7 @@ impl SubCompiler for AscAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -268,10 +259,7 @@ impl SubCompiler for AscAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -292,10 +280,7 @@ impl SubCompiler for AscAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             items
                 .par_iter_mut()
@@ -333,10 +318,7 @@ impl SubCompiler for AscAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             items
                 .par_iter()
@@ -357,10 +339,7 @@ impl SubCompiler for AscAdapter {
             return None;
         }
         let threads = jobs.min(items.len());
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(threads)
-            .build()
-            .ok()?;
+        let pool = crate::adapters::pool::cached_pool(threads)?;
         Some(pool.install(|| {
             items
                 .par_iter_mut()

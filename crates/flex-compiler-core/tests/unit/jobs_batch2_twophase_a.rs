@@ -383,4 +383,13 @@ fn batch2_parse1_two_phase_timing_note() {
         "batch2 parse1 two-phase (16 AS units): jobs=1 {serial_elapsed:?} jobs=4 {parallel_elapsed:?}"
     );
     assert_same_outcome(&serial, &parallel);
+    // Slice 13: second jobs=4 compile reuses process-wide
+    // rayon pools (no per-call pool builds) — printed delta.
+    let t0 = Instant::now();
+    let parallel2 = compile_b2(4, roots(), &counts);
+    eprintln!(
+        "batch2 parse1 two-phase (16 AS units): jobs=4 again (pools warm) {:?}",
+        t0.elapsed()
+    );
+    assert_same_outcome(&serial, &parallel2);
 }

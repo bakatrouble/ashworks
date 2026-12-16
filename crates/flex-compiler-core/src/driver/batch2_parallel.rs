@@ -237,13 +237,9 @@ impl Driver<'_> {
                     self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)?;
                 }
             }
-            let committed: HashSet<usize> = units
-                .iter()
-                .enumerate()
-                .filter(|(_, unit)| unit.workflow.has(Stage::Parse1))
-                .map(|(i, _)| i)
-                .collect();
-            self.resolve_inheritance_scoped(units, symbols, &committed);
+            self.resolve_inheritance_scoped(units, symbols, &|unit: &CompilationUnit| {
+                unit.workflow.has(Stage::Parse1)
+            });
         }
         Ok(true)
     }

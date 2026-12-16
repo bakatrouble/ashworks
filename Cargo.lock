@@ -507,6 +507,7 @@ dependencies = [
  "flex-media",
  "flex-swc",
  "flex-swf",
+ "rayon",
  "serde",
  "sha2",
  "zip",
