@@ -192,6 +192,17 @@ fn script_surface(
                 Stmt::Function(fun) => {
                     if let Some(fun_name) = &fun.name {
                         class_info.members.insert(fun_name.clone());
+                        if let Some(ret) = &fun.sig.return_type {
+                            class_info
+                                .method_returns
+                                .insert(fun_name.clone(), ret.qualified());
+                        }
+                        let ret_callable = fun.sig.return_type.as_ref().is_none_or(|ret| {
+                            crate::surface::is_callable_type_token(&ret.qualified())
+                        });
+                        if fun.is_setter || (fun.is_getter && !ret_callable) {
+                            class_info.noncallable.insert(fun_name.clone());
+                        }
                     }
                 }
                 Stmt::Var(var) => {
@@ -201,6 +212,9 @@ fn script_surface(
                             class_info
                                 .member_types
                                 .insert(binding.name.clone(), ty.qualified());
+                            if !crate::surface::is_callable_type_token(&ty.qualified()) {
+                                class_info.noncallable.insert(binding.name.clone());
+                            }
                         }
                     }
                 }

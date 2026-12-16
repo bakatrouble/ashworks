@@ -1,41 +1,82 @@
 //! Resolution universe for staged compile checks: parsed type
 //! and package-level member names, per-type member tables,
-//! ancestry closure, and member-check resolution (`this.…`,
-//! typed receivers, type-name receivers), split out of `select`.
+//! ancestry closure, and type-key resolution across parsed
+//! types and ASC-context builtin tables (see `builtins`).
+//! Member-chain walking lives in `memberwalk`.
 
 use std::collections::{HashMap, HashSet};
 
-use crate::discover;
-use crate::model::{Access, Document, TypeKind};
-use crate::resolve::{candidates_for, colon_form};
-use crate::surface::{MemberCheck, MemberRoot, SurfaceRef};
+use flex_swc::LibraryMemberTables;
 
-/// Member facts for one parsed type.
+use crate::builtins::{BuiltinType, vector_elem};
+use crate::discover;
+use crate::model::{Access, Document, MemberKind as ModelMemberKind, TypeKind};
+use crate::resolve::colon_form;
+use crate::surface::SurfaceRef;
+
+/// Member facts for one parsed or builtin type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MemberKind {
+    Method,
+    Getter,
+    Setter,
+    Field,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct MemberInfo {
-    ty: Option<String>,
-    is_static: bool,
-    is_private: bool,
+    pub ty: Option<String>,
+    pub kind: MemberKind,
+    pub is_static: bool,
+    pub is_private: bool,
+}
+
+impl MemberInfo {
+    /// Callable as a method: a method trait, or a
+    /// function/class/`*`/`Object`-typed member (probed:
+    /// calling a getter/field/const is the inaccessible-method
+    /// error, `ConstantEvaluator.java:530-540`).
+    pub(crate) fn callable(&self) -> bool {
+        if self.kind == MemberKind::Method {
+            return true;
+        }
+        match self.ty.as_deref() {
+            Some(token) => matches!(base_of(token), "Function" | "Class" | "*" | "Object"),
+            None => false,
+        }
+    }
+}
+
+/// Leaf base name of a type token (`a.b.C<T>` → `C`).
+pub(crate) fn base_of(token: &str) -> &str {
+    let token = token.split('<').next().unwrap_or(token);
+    token.rsplit(['.', ':']).next().unwrap_or(token)
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct TypeInfo {
-    members: HashMap<String, MemberInfo>,
-    bases: Vec<String>,
-    dynamic: bool,
-    package: String,
-    imports: Vec<String>,
+    pub instance: HashMap<String, MemberInfo>,
+    pub statics: HashMap<String, MemberInfo>,
+    pub bases: Vec<String>,
+    pub dynamic: bool,
+    pub package: String,
+    pub imports: Vec<String>,
 }
 
 /// Resolution universe for staged checks: parsed types, package
 /// level members, member tables and ancestry closure.
 pub(crate) struct Universe<'a, S: std::hash::BuildHasher> {
-    types: HashSet<String>,
-    pkg_members: HashSet<String>,
-    swc: &'a HashSet<String, S>,
-    source_roots: &'a [String],
-    infos: HashMap<String, TypeInfo>,
-    effective_cache: HashMap<String, Option<HashMap<String, MemberInfo>>>,
+    pub types: HashSet<String>,
+    pub pkg_members: HashSet<String>,
+    /// Dotted package function → declared return type token.
+    pub pkg_func_returns: HashMap<String, String>,
+    pub swc: &'a HashSet<String, S>,
+    pub source_roots: &'a [String],
+    pub infos: HashMap<String, TypeInfo>,
+    /// ASC-context builtin tables by type key.
+    pub builtins: HashMap<String, BuiltinType>,
+    effective_cache: HashMap<String, (HashMap<String, MemberInfo>, bool)>,
+    builtin_cache: HashMap<String, HashMap<String, MemberInfo>>,
 }
 
 impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
@@ -43,38 +84,58 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
         documents: &[&Document],
         swc: &'a HashSet<String, S>,
         source_roots: &'a [String],
+        runtime_tables: &LibraryMemberTables,
     ) -> Self {
         let mut universe = Universe {
             types: HashSet::new(),
             pkg_members: HashSet::new(),
+            pkg_func_returns: HashMap::new(),
             swc,
             source_roots,
             infos: HashMap::new(),
+            builtins: crate::builtins::merged_tables(runtime_tables),
             effective_cache: HashMap::new(),
+            builtin_cache: HashMap::new(),
         };
         for doc in documents {
             for pkg in &doc.packages {
                 for member in &pkg.members {
-                    universe
-                        .pkg_members
-                        .insert(format!("{}.{}", pkg.name, member.name));
+                    let dotted = if pkg.name.is_empty() {
+                        member.name.clone()
+                    } else {
+                        format!("{}.{}", pkg.name, member.name)
+                    };
+                    universe.pkg_members.insert(dotted.clone());
+                    if member.kind == ModelMemberKind::Method
+                        && let Some(ty) = &member.ty
+                    {
+                        universe.pkg_func_returns.insert(dotted, ty.clone());
+                    }
                 }
                 for ty in &pkg.types {
                     universe.types.insert(ty.dotted());
-                    let mut members: HashMap<String, MemberInfo> = HashMap::new();
+                    let mut instance: HashMap<String, MemberInfo> = HashMap::new();
+                    let mut statics: HashMap<String, MemberInfo> = HashMap::new();
                     for member in &ty.members {
                         let info = MemberInfo {
                             ty: member.ty.clone(),
+                            kind: match member.kind {
+                                ModelMemberKind::Method | ModelMemberKind::Constructor => {
+                                    MemberKind::Method
+                                }
+                                ModelMemberKind::Getter => MemberKind::Getter,
+                                ModelMemberKind::Setter => MemberKind::Setter,
+                                ModelMemberKind::Field => MemberKind::Field,
+                            },
                             is_static: member.is_static,
                             is_private: member.access == Access::Private,
                         };
-                        match members.get_mut(&member.name) {
-                            Some(existing) if existing.ty.is_some() => {}
-                            slot => {
-                                let _ = slot;
-                                members.insert(member.name.clone(), info);
-                            }
-                        }
+                        let table = if member.is_static {
+                            &mut statics
+                        } else {
+                            &mut instance
+                        };
+                        insert_member(table, &member.name, info);
                     }
                     let bases = match ty.kind {
                         TypeKind::Class => ty.base.iter().cloned().collect(),
@@ -83,7 +144,8 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
                     universe.infos.insert(
                         ty.dotted(),
                         TypeInfo {
-                            members,
+                            instance,
+                            statics,
                             bases,
                             dynamic: ty.is_dynamic,
                             package: ty.package.clone(),
@@ -104,13 +166,9 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
             // be distinguished from an inherited member, so it is
             // suppressed (probed: inherited SWC calls pass,
             // undefined names in such classes are not reported).
-            match self.effective_members(owner) {
-                None => return true,
-                Some(members) => {
-                    if members.contains_key(ident) {
-                        return true;
-                    }
-                }
+            let (members, open) = self.effective_members(owner);
+            if open || members.contains_key(ident) {
+                return true;
             }
         }
         reference.candidates.iter().any(|candidate| {
@@ -122,9 +180,13 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
         })
     }
 
-    /// Effective (own + inherited) members of a type, or `None`
-    /// when ancestry is open (SWC or otherwise unparsed base).
-    fn effective_members(&mut self, dotted: &str) -> Option<HashMap<String, MemberInfo>> {
+    /// Effective (own + inherited) instance members of a parsed
+    /// type plus whether its ancestry is open (SWC or otherwise
+    /// unparsed base; known members are still returned).
+    pub(crate) fn effective_members(
+        &mut self,
+        dotted: &str,
+    ) -> (HashMap<String, MemberInfo>, bool) {
         let mut visiting = HashSet::new();
         self.effective_inner(dotted, &mut visiting)
     }
@@ -133,215 +195,136 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
         &mut self,
         dotted: &str,
         visiting: &mut HashSet<String>,
-    ) -> Option<HashMap<String, MemberInfo>> {
+    ) -> (HashMap<String, MemberInfo>, bool) {
         if let Some(cached) = self.effective_cache.get(dotted) {
             return cached.clone();
         }
-        let info = self.infos.get(dotted)?.clone();
+        let Some(info) = self.infos.get(dotted).cloned() else {
+            return (HashMap::new(), true);
+        };
         if !visiting.insert(dotted.to_string()) {
-            return None;
+            return (info.instance.clone(), true);
         }
-        let mut effective = info.members.clone();
+        let mut effective = info.instance.clone();
         let mut open = false;
         for base in &info.bases {
-            if is_builtin_token(base) {
-                continue;
-            }
-            let candidates = candidates_for(&info.package, &info.imports, base);
-            let winner = candidates
-                .iter()
-                .find(|candidate| self.infos.contains_key(*candidate))
-                .cloned();
-            let Some(winner) = winner else {
+            let Some(key) = self.key_from_token(base, &info.package, &info.imports) else {
                 open = true;
                 break;
             };
-            let Some(base_members) = self.effective_inner(&winner, visiting) else {
-                open = true;
-                break;
+            let (base_members, base_open) = if self.infos.contains_key(&key) {
+                self.effective_inner(&key, visiting)
+            } else {
+                (self.builtin_effective(&key), false)
             };
             for (name, member) in base_members {
                 if !member.is_private {
                     effective.entry(name).or_insert(member);
                 }
             }
+            if base_open {
+                open = true;
+                break;
+            }
         }
         visiting.remove(dotted);
-        let result = if open { None } else { Some(effective) };
+        let result = (effective, open);
         self.effective_cache
             .insert(dotted.to_string(), result.clone());
         result
     }
 
-    pub(crate) fn resolve_member_check(
+    /// Effective instance members of a builtin type key
+    /// (own + ancestry; `Vector.<T>` uses the template).
+    pub(crate) fn builtin_effective(&mut self, key: &str) -> HashMap<String, MemberInfo> {
+        let mut visiting = HashSet::new();
+        self.builtin_effective_inner(key, &mut visiting)
+    }
+
+    fn builtin_effective_inner(
         &mut self,
-        check: &MemberCheck,
-        fallback: &[(usize, String)],
-    ) -> Vec<(usize, String)> {
-        match &check.root {
-            MemberRoot::This(owner) => {
-                let Some(effective) = self.effective_members(owner) else {
-                    return Vec::new();
-                };
-                let display = if check.display_class {
-                    "Class".to_string()
-                } else {
-                    colon_form(owner)
-                };
-                self.walk_chain(owner, effective, &check.chain, check, true, display)
+        key: &str,
+        visiting: &mut HashSet<String>,
+    ) -> HashMap<String, MemberInfo> {
+        let base_key = if vector_elem(key).is_some() {
+            crate::builtins::VECTOR_OBJECT_KEY.to_string()
+        } else {
+            key.to_string()
+        };
+        if let Some(cached) = self.builtin_cache.get(&base_key) {
+            return cached.clone();
+        }
+        let Some(info) = self.builtins.get(&base_key).cloned() else {
+            return HashMap::new();
+        };
+        if !visiting.insert(base_key.clone()) {
+            return info.instance.clone();
+        }
+        let mut effective = info.instance.clone();
+        for sup in &info.supers {
+            let base_members = self.builtin_effective_inner(sup, visiting);
+            for (name, member) in base_members {
+                effective.entry(name).or_insert(member);
             }
-            MemberRoot::Typed(candidates) => {
-                let Some(winner) = candidates
-                    .iter()
-                    .find(|candidate| self.infos.contains_key(*candidate))
-                    .cloned()
-                else {
-                    return Vec::new();
-                };
-                if self.infos[&winner].dynamic {
-                    return Vec::new();
-                }
-                let Some(effective) = self.effective_members(&winner) else {
-                    return Vec::new();
-                };
-                self.walk_chain(
-                    &winner,
-                    effective,
-                    &check.chain,
-                    check,
-                    true,
-                    colon_form(&winner),
-                )
-            }
-            MemberRoot::TypeName(name, simple_candidates) => {
-                if let Some(winner) = simple_candidates
-                    .iter()
-                    .find(|candidate| self.infos.contains_key(*candidate))
-                    .cloned()
-                {
-                    if self.infos[&winner].dynamic {
-                        return Vec::new();
-                    }
-                    let Some(effective) = self.effective_members(&winner) else {
-                        return Vec::new();
-                    };
-                    return self.walk_chain(
-                        &winner,
-                        effective,
-                        &check.chain,
-                        check,
-                        false,
-                        "Class".to_string(),
-                    );
-                }
-                // Dotted type-name prefixes (`p.Known.K`).
-                let mut segments: Vec<&str> = vec![name.as_str()];
-                for (member, _) in &check.chain {
-                    segments.push(member.as_str());
-                }
-                let mut swc_hit = simple_candidates
-                    .iter()
-                    .any(|candidate| self.swc.contains(candidate));
-                for k in 2..=segments.len() {
-                    let joined = segments[..k].join(".");
-                    if self.infos.contains_key(&joined) {
-                        if self.infos[&joined].dynamic {
-                            return Vec::new();
-                        }
-                        let Some(effective) = self.effective_members(&joined) else {
-                            return Vec::new();
-                        };
-                        return self.walk_chain(
-                            &joined,
-                            effective,
-                            &check.chain[k - 1..],
-                            check,
-                            false,
-                            "Class".to_string(),
-                        );
-                    }
-                    if self.swc.contains(&joined) {
-                        swc_hit = true;
-                    }
-                }
-                if swc_hit
-                    || simple_candidates
-                        .iter()
-                        .any(|candidate| self.pkg_members.contains(candidate))
-                {
-                    return Vec::new();
-                }
-                fallback.to_vec()
-            }
+        }
+        visiting.remove(&base_key);
+        self.builtin_cache.insert(base_key, effective.clone());
+        effective
+    }
+
+    /// `(effective instance members, ancestry open)` for a type key.
+    pub(crate) fn instance_table(&mut self, key: &str) -> (HashMap<String, MemberInfo>, bool) {
+        if self.infos.contains_key(key) {
+            self.effective_members(key)
+        } else if vector_elem(key).is_some() || self.builtins.contains_key(key) {
+            (self.builtin_effective(key), false)
+        } else {
+            (HashMap::new(), true)
         }
     }
 
-    /// Walk a member chain through member tables; `instance_mode`
-    /// is false only for the first selector of a type-name receiver
-    /// (static members only, static type `Class`).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "chain state (current type/display/mode) threaded explicitly"
-    )]
-    fn walk_chain(
-        &mut self,
-        start: &str,
-        mut effective: HashMap<String, MemberInfo>,
-        chain: &[(String, usize)],
-        check: &MemberCheck,
-        instance_mode: bool,
-        first_display: String,
-    ) -> Vec<(usize, String)> {
-        let mut current = start.to_string();
-        let mut display = first_display;
-        for (index, (name, offset)) in chain.iter().enumerate() {
-            let is_call = check.call_last && index + 1 == chain.len();
-            let found = effective
-                .get(name)
-                .filter(|member| index != 0 || instance_mode || member.is_static);
-            let Some(member) = found.cloned() else {
-                let body = if is_call {
-                    format!(
-                        "Call to a possibly undefined method {name} through a reference with static type {display}."
-                    )
-                } else {
-                    format!(
-                        "Access of possibly undefined property {name} through a reference with static type {display}."
-                    )
-                };
-                return vec![(*offset, body)];
-            };
-            if index + 1 == chain.len() {
-                return Vec::new();
-            }
-            let Some(ty_token) = member.ty.clone() else {
-                return Vec::new();
-            };
-            let (package, imports) = {
-                let info = &self.infos[&current];
-                (info.package.clone(), info.imports.clone())
-            };
-            let candidates = candidates_for(&package, &imports, &ty_token);
-            let Some(winner) = candidates
-                .iter()
-                .find(|candidate| self.infos.contains_key(*candidate))
-                .cloned()
-            else {
-                return Vec::new();
-            };
-            let Some(next) = self.effective_members(&winner) else {
-                return Vec::new();
-            };
-            display = colon_form(&winner);
-            current = winner;
-            effective = next;
+    /// Own static members of a type key (statics are not
+    /// inherited — probed for parsed and builtin subclasses).
+    pub(crate) fn own_statics(&self, key: &str) -> HashMap<String, MemberInfo> {
+        if let Some(info) = self.infos.get(key) {
+            return info.statics.clone();
         }
-        Vec::new()
+        let base_key = if vector_elem(key).is_some() {
+            crate::builtins::VECTOR_OBJECT_KEY
+        } else {
+            key
+        };
+        self.builtins
+            .get(base_key)
+            .map_or_else(HashMap::new, |info| info.statics.clone())
+    }
+
+    /// `(package, imports)` context for resolving member return
+    /// tokens declared on a type key.
+    pub(crate) fn context_of(&self, key: &str) -> (String, Vec<String>) {
+        self.infos.get(key).map_or_else(
+            || (String::new(), Vec::new()),
+            |info| (info.package.clone(), info.imports.clone()),
+        )
     }
 }
 
-fn is_builtin_token(token: &str) -> bool {
-    !token.contains('.') && !token.contains(':') && crate::surface::BUILTINS.contains(&token)
+/// Display form of a type key in diagnostics.
+pub(crate) fn key_display(key: &str) -> String {
+    if let Some(elem) = vector_elem(key) {
+        return format!("__AS3__.vec:Vector.<{}>", key_display(elem));
+    }
+    colon_form(key)
+}
+
+fn insert_member(table: &mut HashMap<String, MemberInfo>, name: &str, info: MemberInfo) {
+    match table.get_mut(name) {
+        Some(existing) if existing.ty.is_some() => {}
+        slot => {
+            let _ = slot;
+            table.insert(name.to_string(), info);
+        }
+    }
 }
 
 /// Diagnostics for one reference after resolution (empty when the

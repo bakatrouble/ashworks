@@ -90,15 +90,20 @@ pub enum MemberRoot {
     /// Receiver spelled as a type name (root identifier plus its
     /// candidates, including dotted prefixes of the full chain).
     TypeName(String, Vec<String>),
+    /// Result of a plain function call (`fn().member`), resolved
+    /// through the declared return types of package-level
+    /// functions (candidates).
+    FunctionCall(Vec<String>),
 }
 
 /// Member-existence check payload (see `select` resolution).
 #[derive(Clone, Debug)]
 pub struct MemberCheck {
     pub root: MemberRoot,
-    /// `(member name, byte offset of the name)` per selector.
-    pub chain: Vec<(String, usize)>,
-    pub call_last: bool,
+    /// `(member name, byte offset, called)` per selector; an
+    /// empty name marks a computed (`[e]`) step. `called` is set
+    /// when the selector's value is immediately called.
+    pub chain: Vec<(String, usize, bool)>,
     /// Field-initializer `this` reports static type `Class`
     /// (probed), not the owner class.
     pub display_class: bool,
@@ -160,7 +165,21 @@ pub(crate) struct ClassInfo {
     pub members: HashSet<String>,
     /// Field name → declared type token (member receiver typing).
     pub member_types: HashMap<String, String>,
-    pub dynamic: bool,
+    /// Method name → declared return type token (call-result
+    /// receiver typing for `ownMethod().member`).
+    pub method_returns: HashMap<String, String>,
+    /// Members callable only as values (fields/accessors with
+    /// non-function declared types): calling one reports the
+    /// plain undefined-method error (probed).
+    pub noncallable: HashSet<String>,
+}
+
+/// Whether a declared type token can be called (`Function`,
+/// `Class` or `*` typed values).
+pub(crate) fn is_callable_type_token(token: &str) -> bool {
+    let base = token.split('<').next().unwrap_or(token);
+    let leaf = base.rsplit(['.', ':']).next().unwrap_or(base);
+    matches!(leaf, "Function" | "Class" | "*")
 }
 
 #[must_use]
@@ -172,7 +191,6 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
     };
     let mut info = ClassInfo {
         owner,
-        dynamic: def.attrs.iter().any(|a| a == "dynamic"),
         ..ClassInfo::default()
     };
     for member in &def.members {
@@ -180,6 +198,17 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
             Stmt::Function(fun) => {
                 if let Some(name) = &fun.name {
                     info.members.insert(name.clone());
+                    if let Some(ret) = &fun.sig.return_type {
+                        info.method_returns.insert(name.clone(), ret.qualified());
+                    }
+                    let ret_callable = fun
+                        .sig
+                        .return_type
+                        .as_ref()
+                        .is_none_or(|ret| is_callable_type_token(&ret.qualified()));
+                    if fun.is_setter || (fun.is_getter && !ret_callable) {
+                        info.noncallable.insert(name.clone());
+                    }
                 }
             }
             Stmt::Var(var) => {
@@ -188,6 +217,9 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
                     if let Some(ty) = &binding.ty {
                         info.member_types
                             .insert(binding.name.clone(), ty.qualified());
+                        if !is_callable_type_token(&ty.qualified()) {
+                            info.noncallable.insert(binding.name.clone());
+                        }
                     }
                 }
             }

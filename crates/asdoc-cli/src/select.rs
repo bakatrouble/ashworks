@@ -16,11 +16,9 @@
 //! (`CompilerAPI.java:252-359,3044-3055`, probed): parse, then the
 //! externally-visible-definition count check, then unresolved
 //! references in header, signature, literal-signature (barriers),
-//! field and body order (field errors do not suppress body
-//! errors). Exit code is the error count (`ASDoc.java:52-56`).
-//! The closure is always parsed for compilation —
-//! `-exclude-dependencies` only limits documented units (probed:
-//! errors in undocumented dependencies still abort).
+//! field and body order (field errors do not suppress body errors).
+//! Exit code is the error count (`ASDoc.java:52-56`); the closure
+//! is always parsed (`-exclude-dependencies` only limits docs).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -69,6 +67,7 @@ pub fn collect<S: std::hash::BuildHasher>(
     args: &AsdocArgs,
     namespace_map: &BTreeMap<String, String>,
     swc_classes: &HashSet<String, S>,
+    swc_tables: &flex_swc::LibraryMemberTables,
 ) -> Result<Selection, SelectFailure> {
     let (explicit_files, io_errors) =
         discover::collect_files(&args.doc_sources, &args.exclude_sources);
@@ -150,7 +149,7 @@ pub fn collect<S: std::hash::BuildHasher>(
             }
         }
     }
-    check_stages(args, &results, swc_classes)?;
+    check_stages(args, &results, swc_classes, swc_tables)?;
     let mut selection = Selection::default();
     for result in &results {
         if args.exclude_dependencies && !result.root {
@@ -173,6 +172,7 @@ fn check_stages<S: std::hash::BuildHasher>(
     args: &AsdocArgs,
     results: &[FileResult],
     swc_classes: &HashSet<String, S>,
+    swc_tables: &flex_swc::LibraryMemberTables,
 ) -> Result<(), SelectFailure> {
     let parse_blocks: Vec<String> = results
         .iter()
@@ -215,7 +215,8 @@ fn check_stages<S: std::hash::BuildHasher>(
         .iter()
         .filter_map(|result| result.part.as_ref())
         .collect();
-    let mut universe = crate::universe::Universe::build(&documents, swc_classes, &args.source_path);
+    let mut universe =
+        crate::universe::Universe::build(&documents, swc_classes, &args.source_path, swc_tables);
     for stage in [RefStage::Header, RefStage::Signature, RefStage::LiteralSig] {
         let blocks = collect_stage(stage, results, &mut universe);
         if !blocks.is_empty() {

@@ -21,13 +21,17 @@ use std::path::{Path, PathBuf};
 use flex_swc::{SwcArchive, parse_catalog_xml};
 
 /// Resolved SWC inputs: loaded catalogs and their union of class
-/// names (dotted, from `<def>` entries and `<component>`s).
+/// names (dotted, from `<def>` entries and `<component>`s), plus
+/// split ABC member tables (used only for ASC-context builtin
+/// types — see `builtins`).
 #[derive(Debug, Default, Clone)]
 pub struct SwcInputs {
     /// Canonical-ish locations of loaded SWCs, in load order.
     pub loaded: Vec<String>,
     /// Dotted class names known to the loaded SWC catalogs.
     pub class_names: HashSet<String>,
+    /// Split instance/static member tables from the loaded SWCs.
+    pub member_tables: flex_swc::LibraryMemberTables,
 }
 
 /// Load error: the formatted `unable to load SWC …` diagnostic.
@@ -119,6 +123,18 @@ fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
     for component in catalog.components.values() {
         inputs.class_names.insert(component.class_name.clone());
     }
+    // Member tables are best-effort context (the catalog load
+    // above is the validating step); undecodable payloads yield
+    // an empty harvest.
+    let tables = if path.is_dir() {
+        std::fs::read(path.join(flex_swc::LIBRARY_SWF)).map_or_else(
+            |_| flex_swc::LibraryMemberTables::default(),
+            |bytes| flex_swc::member_tables_from_library_swf(&bytes),
+        )
+    } else {
+        flex_swc::member_tables_from_swc(path).unwrap_or_default()
+    };
+    flex_swc::merge_member_tables(&mut inputs.member_tables, tables);
     let location = std::fs::canonicalize(path)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
     inputs.loaded.push(location);

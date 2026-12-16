@@ -1,19 +1,20 @@
 //! Member-chain surface references (`a.b.c`, `this.b`,
-//! `Type.b`): emits one member-check reference per chain for
-//! `select` to resolve against member tables, or walks inner
-//! expressions when a computed/qualified/apply-type selector
-//! breaks the chain.
+//! `Type.b`, `f(x).b`, literals): flattens the chain through
+//! member/call/paren wrappers into one member-check reference
+//! for `select` to resolve against member tables (see
+//! `chain` for root dispatch and `memberwalk` for walking),
+//! or walks inner expressions when a descendant/filter/
+//! qualified/apply-type selector breaks the chain.
 
 use asc_frontend::ast::{Expr, ExprKind, SelectorKind, TypeExpression};
 
+use crate::callroot::call_result_root;
+use crate::chain::{Sel, chain_root, name_offset};
 use crate::news::{ExprScope, param_init_ref, walk_expr};
 use crate::resolve::candidates_for;
-use crate::surface::{BUILTINS, MemberCheck, MemberRoot, NewCtx, Surface, SurfaceRef, leaf_of};
+use crate::surface::{BUILTINS, NewCtx, Surface, SurfaceRef, leaf_of};
 
-/// Member chain (`a.b.c`, `this.b`, `Type.b`): emits one
-/// member-check reference for name selectors, or walks inner
-/// expressions when a computed/qualified/apply-type selector
-/// breaks the chain.
+/// Member chain root dispatch (see module docs).
 #[allow(
     clippy::too_many_arguments,
     reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
@@ -28,6 +29,93 @@ pub(crate) fn member_chain(
     scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
+    // Selectors that break flattening fall back to walking
+    // the inner root and each selector expression.
+    let mut scan_root: &Expr = expr;
+    let mut broken = false;
+    while let ExprKind::Member { base, selector } = &scan_root.kind {
+        if !matches!(
+            selector.kind,
+            SelectorKind::Name(_) | SelectorKind::Computed(_)
+        ) {
+            broken = true;
+        }
+        scan_root = base;
+    }
+    if broken {
+        legacy_chain(src, pkg, imports, expr, ctx, scope, surface);
+        return;
+    }
+    // Flatten outermost-first through member/call/paren.
+    let mut reversed: Vec<Sel> = Vec::new();
+    let mut cur: &Expr = expr;
+    let mut next_called = call_last;
+    loop {
+        match &cur.kind {
+            ExprKind::Member { base, selector } => {
+                match &selector.kind {
+                    SelectorKind::Name(name) => {
+                        reversed.push(Sel {
+                            name: name.clone(),
+                            offset: name_offset(src, selector, name),
+                            called: next_called,
+                        });
+                    }
+                    SelectorKind::Computed(inner) => {
+                        walk_expr(src, pkg, imports, inner, ctx, scope, surface);
+                        reversed.push(Sel {
+                            name: String::new(),
+                            offset: selector.span.offset,
+                            called: false,
+                        });
+                    }
+                    _ => unreachable!("scan filtered breaking selectors"),
+                }
+                next_called = false;
+                cur = base;
+            }
+            ExprKind::Paren(items) if items.len() == 1 => {
+                cur = &items[0];
+            }
+            ExprKind::Call { callee, args } => {
+                for arg in args {
+                    walk_expr(src, pkg, imports, arg, ctx, scope, surface);
+                }
+                match &callee.kind {
+                    ExprKind::Member { .. } | ExprKind::Paren(_) | ExprKind::Call { .. } => {
+                        next_called = true;
+                        cur = callee;
+                    }
+                    _ => {
+                        reversed.reverse();
+                        call_result_root(src, pkg, imports, callee, &reversed, ctx, scope, surface);
+                        return;
+                    }
+                }
+            }
+            _ => break,
+        }
+    }
+    reversed.reverse();
+    chain_root(src, pkg, imports, cur, &reversed, ctx, scope, surface);
+}
+
+/// Legacy path for chains broken by descendant/filter/
+/// qualified/apply-type selectors: walk the inner root and
+/// every selector expression, with no member check.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
+)]
+fn legacy_chain(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    expr: &Expr,
+    ctx: NewCtx,
+    scope: &ExprScope<'_>,
+    surface: &mut Surface,
+) {
     let mut selectors: Vec<&asc_frontend::ast::Selector> = Vec::new();
     let mut root: &Expr = expr;
     while let ExprKind::Member { base, selector } = &root.kind {
@@ -35,129 +123,14 @@ pub(crate) fn member_chain(
         root = base;
     }
     selectors.reverse();
-    if selectors
-        .iter()
-        .any(|s| !matches!(s.kind, SelectorKind::Name(_)))
-    {
-        walk_expr(src, pkg, imports, root, ctx, scope, surface);
-        let root_text = src
-            .get(root.span.offset..root.span.end())
-            .unwrap_or_default()
-            .trim();
-        let anchor = root.span.offset + leaf_of(root_text).1;
-        for selector in &selectors {
-            walk_selector(src, pkg, imports, selector, ctx, anchor, scope, surface);
-        }
-        return;
-    }
-    let chain: Vec<(String, usize)> = selectors
-        .iter()
-        .map(|selector| {
-            let SelectorKind::Name(name) = &selector.kind else {
-                unreachable!("checked above");
-            };
-            let window = src
-                .get(selector.span.offset..selector.span.end())
-                .unwrap_or_default();
-            let offset = window
-                .find(name.as_str())
-                .map_or(selector.span.offset + 1, |pos| selector.span.offset + pos);
-            (name.clone(), offset)
-        })
-        .collect();
-    chain_root(
-        src, pkg, imports, root, &chain, call_last, ctx, scope, surface,
-    );
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
-fn chain_root(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    root: &Expr,
-    chain: &[(String, usize)],
-    call_last: bool,
-    ctx: NewCtx,
-    scope: &ExprScope<'_>,
-    surface: &mut Surface,
-) {
-    let _ = src;
-    let push_check =
-        |member_root: MemberRoot, fallback: Vec<(usize, String)>, surface: &mut Surface| {
-            let mut reference = SurfaceRef::new(ctx.stage(), Vec::new(), fallback);
-            reference.member_check = Some(MemberCheck {
-                root: member_root,
-                chain: chain.to_vec(),
-                call_last,
-                display_class: matches!(ctx, NewCtx::FieldInit),
-            });
-            reference.repeat = ctx.repeat();
-            surface.refs.push(reference);
-        };
-    match &root.kind {
-        ExprKind::This => {
-            if let Some(class) = scope.class
-                && !class.dynamic
-            {
-                push_check(MemberRoot::This(class.owner.clone()), Vec::new(), surface);
-            }
-        }
-        ExprKind::Super => {}
-        ExprKind::Ident(name) => {
-            if let Some(ty) = scope.local_types.get(name) {
-                push_check(
-                    MemberRoot::Typed(candidates_for(pkg, imports, ty)),
-                    Vec::new(),
-                    surface,
-                );
-            } else if scope.locals.contains(name) || scope.suppress_values {
-                // Dynamic receiver (untyped local / `with` scope).
-            } else if let Some(class) = scope.class
-                && class.members.contains(name)
-            {
-                if let Some(ty) = class.member_types.get(name) {
-                    push_check(
-                        MemberRoot::Typed(candidates_for(pkg, imports, ty)),
-                        Vec::new(),
-                        surface,
-                    );
-                }
-            } else {
-                let simple_candidates = candidates_for(pkg, imports, name);
-                let mut candidates = simple_candidates.clone();
-                let mut segments: Vec<&str> = vec![name.as_str()];
-                for (member, _) in chain {
-                    segments.push(member.as_str());
-                }
-                for k in 2..=segments.len() {
-                    let joined = segments[..k].join(".");
-                    if !candidates.contains(&joined) {
-                        candidates.push(joined);
-                    }
-                }
-                let mut reference = SurfaceRef::new(
-                    ctx.stage(),
-                    candidates,
-                    vec![(
-                        root.span.offset,
-                        format!("Access of undefined property {name}."),
-                    )],
-                );
-                reference.member_check = Some(MemberCheck {
-                    root: MemberRoot::TypeName(name.clone(), simple_candidates),
-                    chain: chain.to_vec(),
-                    call_last,
-                    display_class: matches!(ctx, NewCtx::FieldInit),
-                });
-                reference.repeat = ctx.repeat();
-                surface.refs.push(reference);
-            }
-        }
-        _ => walk_expr(src, pkg, imports, root, ctx, scope, surface),
+    walk_expr(src, pkg, imports, root, ctx, scope, surface);
+    let root_text = src
+        .get(root.span.offset..root.span.end())
+        .unwrap_or_default()
+        .trim();
+    let anchor = root.span.offset + leaf_of(root_text).1;
+    for selector in &selectors {
+        walk_selector(src, pkg, imports, selector, ctx, anchor, scope, surface);
     }
 }
 

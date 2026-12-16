@@ -97,6 +97,11 @@ impl Surface {
             for (offset, _) in &mut reference.diagnostics {
                 *offset = offset.saturating_add(base);
             }
+            if let Some(check) = &mut reference.member_check {
+                for (_, offset, _) in &mut check.chain {
+                    *offset = offset.saturating_add(base);
+                }
+            }
         }
     }
 }

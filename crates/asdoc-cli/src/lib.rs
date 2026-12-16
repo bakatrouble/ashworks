@@ -15,16 +15,21 @@
 //! no XSLT/template/CSS/JS rendering (plain derived HTML instead),
 //! no metadata-specialized XML attributes, source-comment whitespace
 //! is normalized, `Vector.<T>` keeps source form, SWC catalog has no
-//! doc comments (never fabricated), dependency closure and
-//! missing-reference diagnostics only follow declaration-surface
-//! type references (method bodies/casts remain unchecked),
+//! doc comments (never fabricated), bare value references are
+//! suppressed under open (SWC) ancestry,
 //! `-package-description-file` and `-examples-path` contents are
 //! validated but not consumed. Compilation aborts before output on
-//! the first failing stage (parse, definition count, header,
-//! signature, field references), exiting with the error count.
+//! the first failing barrier stage (parse, definition count,
+//! header, signature, literal-signature, field/body references),
+//! exiting with the error count.
 
 pub mod args;
 pub mod body;
+pub(crate) mod builtins;
+#[path = "builtins.generated.rs"]
+mod builtins_generated;
+pub(crate) mod callroot;
+pub(crate) mod chain;
 pub(crate) mod clap_args;
 pub mod comment;
 pub mod config;
@@ -39,6 +44,7 @@ pub mod inherit;
 pub mod json;
 pub mod manifest;
 pub mod member;
+pub(crate) mod memberwalk;
 pub mod model;
 pub mod news;
 pub mod precollect;
@@ -47,6 +53,7 @@ pub mod select;
 pub mod sigrefs;
 pub mod surface;
 pub mod swcinput;
+pub(crate) mod typekey;
 pub mod universe;
 pub mod validate;
 pub mod walk;
@@ -153,7 +160,12 @@ fn run_pipeline(
             return ExitCode::from(1);
         }
     };
-    let selection = match select::collect(args, namespace_map, &swc_inputs.class_names) {
+    let selection = match select::collect(
+        args,
+        namespace_map,
+        &swc_inputs.class_names,
+        &swc_inputs.member_tables,
+    ) {
         Ok(selection) => selection,
         Err(select::SelectFailure::Config(line)) => {
             return config_error_exit(&line, stdout, stderr);

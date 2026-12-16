@@ -17,16 +17,15 @@ pub type MemberReturns = HashMap<String, HashMap<String, String>>;
 /// Dotted class → implemented interface dotted names (candidates).
 pub type ImplementsMap = HashMap<String, Vec<String>>;
 
-/// One compiled-library member trait: its declared type and the namespace
-/// of its trait name. Instance and static (class) traits are both recorded;
-/// the namespace kind is the AVM2 constant (`0x18` = protected, `0x16` =
-/// public, …), so the emitter can reconstruct the reference QName.
+/// One compiled-library member trait: declared type plus trait-name
+/// namespace (kind byte `0x18` protected, `0x16` public, …).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LibraryMember {
+    /// Trait shape: method, getter, setter or field/const slot.
+    pub kind: LibraryMemberKind,
     /// Declared return/slot type base name (`"*"` when untyped).
     pub return_type: String,
-    /// Namespace URI of the trait name (the declaring class's protected
-    /// namespace URI when the trait is protected).
+    /// Namespace URI of the trait name.
     pub namespace_uri: String,
     /// AVM2 namespace kind byte of the trait name.
     pub namespace_kind: u8,
@@ -34,6 +33,15 @@ pub struct LibraryMember {
 
 /// Dotted class → member name → declared member (instance and static).
 pub type MemberInfoMap = HashMap<String, HashMap<String, LibraryMember>>;
+
+/// Trait shape of a [`LibraryMember`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LibraryMemberKind {
+    Method,
+    Getter,
+    Setter,
+    Field,
+}
 
 /// Namespace URI and AVM2 kind byte of a QName multiname.
 pub(crate) fn multiname_ns_kind(
@@ -70,6 +78,15 @@ pub(crate) fn declared_member(
 ) -> Option<(String, LibraryMember)> {
     let local = multiname_local(pool, trait_ref.name)?;
     let (namespace_uri, namespace_kind) = multiname_ns_kind(pool, trait_ref.name)?;
+    let kind = match &trait_ref.kind {
+        swf::avm2::types::TraitKind::Method { .. } => LibraryMemberKind::Method,
+        swf::avm2::types::TraitKind::Getter { .. } => LibraryMemberKind::Getter,
+        swf::avm2::types::TraitKind::Setter { .. } => LibraryMemberKind::Setter,
+        swf::avm2::types::TraitKind::Slot { .. } | swf::avm2::types::TraitKind::Const { .. } => {
+            LibraryMemberKind::Field
+        }
+        _ => return None,
+    };
     let return_type = match &trait_ref.kind {
         swf::avm2::types::TraitKind::Method { method, .. }
         | swf::avm2::types::TraitKind::Getter { method, .. }
@@ -99,6 +116,7 @@ pub(crate) fn declared_member(
     Some((
         local,
         LibraryMember {
+            kind,
             return_type,
             namespace_uri,
             namespace_kind,
@@ -195,10 +213,8 @@ pub(crate) fn declared_return(
 }
 
 /// Candidate dotted names for an interface-list multiname: a `QName`
-/// resolves exactly; a scope-set `Multiname` (the shape compiled
-/// libraries use for `interfaces`/`extends` lists) yields one candidate
-/// per non-empty `Package` namespace in its set — exactly one names a
-/// real interface, and map lookups reject the rest.
+/// resolves exactly; a scope-set `Multiname` yields one candidate per
+/// non-empty `Package` namespace in its set.
 pub(crate) fn multiname_candidates(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
@@ -303,12 +319,8 @@ pub fn member_data_from_swc(path: &Path) -> Result<(MemberReturns, ImplementsMap
     with_library_bytes(path, member_data_from_library_swf)
 }
 
-/// Single-pass implements+bases harvest from one `library.swf`:
-/// dotted class → direct interfaces, and dotted interface →
-/// direct base interfaces. Mirrors the two maps the ASC
-/// `TypeAnalyzer` builds (`Info.implementsInterface`,
-/// Info.java:301-335): class `implements` edges plus interface
-/// `extends` edges, both read off the ABC instance tables.
+/// Single-pass implements+bases harvest from one `library.swf`
+/// (mirrors ASC `TypeAnalyzer`, `Info.java:301-335`).
 #[must_use]
 pub fn implements_and_bases_from_library_swf(
     swf_bytes: &[u8],

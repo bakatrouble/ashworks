@@ -166,6 +166,22 @@ pub(crate) fn param_init_ref(stage: RefStage, offset: usize) -> SurfaceRef {
     reference
 }
 
+/// Unconditional plain undefined-method diagnostic (calling a
+/// bound non-function value), paired in parameter defaults.
+pub(crate) fn plain_call_ref(surface: &mut Surface, ctx: NewCtx, name: &str, offset: usize) {
+    let mut diagnostics = vec![(
+        offset,
+        format!("Call to a possibly undefined method {name}."),
+    )];
+    if let NewCtx::ParamDefault { .. } = ctx {
+        diagnostics.push((offset, PARAM_INIT_MSG.to_string()));
+    }
+    let mut reference = SurfaceRef::new(ctx.stage(), Vec::new(), diagnostics);
+    reference.unconditional = true;
+    reference.repeat = ctx.repeat();
+    surface.refs.push(reference);
+}
+
 /// Root identifier in value or call position. Emits nothing when
 /// the name is locally bound (locals, own-class members, builtins);
 /// otherwise a conditional reference whose resolution `select`
@@ -186,12 +202,27 @@ fn root_ref(
     surface: &mut Surface,
 ) {
     let _ = src;
-    if scope.suppress_values || scope.locals.contains(name) {
+    if scope.suppress_values {
+        return;
+    }
+    if scope.locals.contains(name) {
+        // Calling a non-function-typed local reports the plain
+        // undefined-method error (probed for members; bare
+        // locals follow the same slot-kind rule).
+        if is_call
+            && let Some(ty) = scope.local_types.get(name)
+            && !crate::surface::is_callable_type_token(ty)
+        {
+            plain_call_ref(surface, ctx, name, offset);
+        }
         return;
     }
     if let Some(class) = scope.class
         && class.members.contains(name)
     {
+        if is_call && class.noncallable.contains(name) {
+            plain_call_ref(surface, ctx, name, offset);
+        }
         return;
     }
     if BUILTINS.contains(&name) || VALUE_BUILTINS.contains(&name) {
