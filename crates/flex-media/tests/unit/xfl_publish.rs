@@ -276,3 +276,49 @@ fn publish_header_options_gate_malformed() {
         assert!(lower_with(Some(settings)).is_none());
     }
 }
+
+#[test]
+fn document_class_mismatch_gates_scripted_before_generation() {
+    // Root-override disposition (follow-up 45 inventory):
+    // a mismatched authored DocumentClass gates in
+    // publish_gate BEFORE the timeline generator runs, so
+    // no authored-class merging is ever attempted; the
+    // derived-equal class lowers through the generator
+    // exactly as unauthored. Flash publish merges timeline
+    // code into an authored document class file — that
+    // merging has no owner on this path (see docs gap).
+    use std::cell::Cell;
+    use std::rc::Rc;
+    let lower_scripted = |document_class: &str| {
+        let mut document = document_with_bitmap();
+        document.timelines[0].layers[0].frames[0].script = Some("trace(1);".to_string());
+        let calls = Rc::new(Cell::new(0usize));
+        let generator_calls = Rc::clone(&calls);
+        let generator: flex_media::TimelineGenerator<'static> = Box::new(move |_| {
+            generator_calls.set(generator_calls.get() + 1);
+            Some(vec![1u8])
+        });
+        let mut flash = flash_props(Some(80));
+        flash.document_class = Some(document_class.to_string());
+        let resolver: flex_media::FileResolver<'static> =
+            Box::new(|name| (name == "img.png").then(|| PNG_2X2.to_vec()));
+        let mut lowerer = flex_media::Lowerer::new_with_resolver(&[], Some(resolver))
+            .with_timeline_generator(generator)
+            .with_document_package("Test_fla".to_string())
+            .with_publish_settings(settings_with(flash));
+        let ok = lowerer.document_tags(&document).is_some();
+        let classes: Vec<(String, u16)> = lowerer
+            .timeline_classes()
+            .iter()
+            .map(|(name, id, _)| (name.clone(), *id))
+            .collect();
+        (ok, calls.get(), classes)
+    };
+    let (mismatch, mismatch_calls, _) = lower_scripted("com.example.Main");
+    assert!(!mismatch, "mismatched authored class gates");
+    assert_eq!(mismatch_calls, 0, "gate fires before generation");
+    let (matched, matched_calls, classes) = lower_scripted("Test_fla.MainTimeline");
+    assert!(matched, "derived-equal authored class lowers");
+    assert_eq!(matched_calls, 1);
+    assert_eq!(classes, vec![("Test_fla.MainTimeline".to_string(), 0)]);
+}
