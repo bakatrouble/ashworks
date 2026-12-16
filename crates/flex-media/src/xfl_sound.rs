@@ -148,7 +148,7 @@ fn build_sound(
     ))
 }
 
-fn mark44_to_sample(mark44: f64, rate_hz: u32) -> Option<u32> {
+pub(crate) fn mark44_to_sample(mark44: f64, rate_hz: u32) -> Option<u32> {
     if !mark44.is_finite() || mark44 < 0.0 {
         return None;
     }
