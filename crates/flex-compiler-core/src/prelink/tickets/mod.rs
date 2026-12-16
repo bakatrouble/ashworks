@@ -18,12 +18,14 @@
 //! Graph construction lives in `graph`, stage execution in
 //! `sim`, readiness in `check`.
 
+mod catalog;
 mod check;
 mod deferred;
 #[doc(hidden)]
 pub mod graph;
 #[doc(hidden)]
 pub mod sim;
+mod wiring;
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -47,12 +49,12 @@ fn with_catalog<R>(swc: &crate::resolve::SwcLibpath, run: impl FnOnce(&Catalog) 
         }
         match slot.as_ref() {
             Some((_, catalog)) => run(catalog),
-            None => run(&Catalog {
-                swc_scripts: Vec::new(),
-                player_scripts: Vec::new(),
-                player_defs: HashSet::new(),
-                components: HashSet::new(),
-            }),
+            None => run(&Catalog::from_scripts(
+                Vec::new(),
+                Vec::new(),
+                HashSet::new(),
+                HashSet::new(),
+            )),
         }
     })
 }

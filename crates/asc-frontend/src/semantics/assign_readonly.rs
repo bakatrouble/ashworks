@@ -15,6 +15,18 @@
 //! Reachability, probed against the reference binary:
 //! - direct script assignments and generated reverses alike, plain
 //!   and compound (`+=` reports once);
+//! - slot-null stores on known non-dynamic receivers report
+//!   possibly-undefined (`:1006-1016`), or inaccessible when the
+//!   name exists at this staticness under an inapplicable
+//!   private/internal namespace (`hasNameUnqualified` witness):
+//!   static traits through instances, instance traits through
+//!   the class form, absent names. Class-form lookup sees only
+//!   the named class's own statics (plus the `Function` traits
+//!   for the const fallback). Loads of general receivers are
+//!   not recorded uses in this pass (only explicit-`this`
+//!   loads and method calls are), so the load side of the same
+//!   Java branches (`GetExpressionNode.java:800-820`) stays
+//!   silent here — probed and documented, stores only;
 //! - single-level receivers (`rep.currentItem`, `h.ro`) and deeper
 //!   chains whose intermediate member types are known
 //!   (`holder.inner.ro`); a chain ending on an `Object`/`*`/`XML`
@@ -55,7 +67,7 @@
 //!   (`Holder.K = …` is possibly-undefined in the reference).
 
 use super::assign_const::trait_const_store;
-use super::assign_lookup::getter_only_shape;
+use super::assign_lookup::{TraitLookup, getter_only_shape};
 use super::core::{Receiver, Resolver, Use, type_head};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use crate::diag::AscCode;
@@ -65,11 +77,37 @@ use crate::typed::{ClassCatalog, MemberDetail};
 /// Receiver types whose member slots the reference resolves
 /// dynamically (`Object`, `XML`, `XMLList`): assignments through
 /// them never report read-only.
-fn is_dynamic_type(ty: &str) -> bool {
+pub(crate) fn is_dynamic_type(ty: &str) -> bool {
     matches!(type_head(ty), "Object" | "XML" | "XMLList")
 }
 
-fn trait_getter_only(details: &[MemberDetail]) -> bool {
+/// Static-type display for the slot-null diagnostics: the
+/// reference prints `Class` for class-form receivers and the
+/// colon-form QName (`helpers:Holder`) for instance receivers
+/// (`ConstantEvaluator.java:1013-1015` type names).
+pub(crate) fn receiver_display(is_static: bool, lookup: &TraitLookup, ty: &str) -> String {
+    if is_static {
+        return "Class".to_string();
+    }
+    let qname = lookup.receiver_qname.as_deref().unwrap_or(ty);
+    let qname = qname.trim_start_matches(':');
+    match qname.rfind('.') {
+        Some(i) => format!("{}:{}", &qname[..i], &qname[i + 1..]),
+        None => qname.to_string(),
+    }
+}
+
+/// Whether a receiver chain is headed by an explicit `this`
+/// (through plain member segments).
+fn receiver_is_this(receiver: &Receiver) -> bool {
+    match receiver {
+        Receiver::This { .. } => true,
+        Receiver::Member { base, .. } => receiver_is_this(base),
+        _ => false,
+    }
+}
+
+pub(crate) fn trait_getter_only(details: &[MemberDetail]) -> bool {
     !details.is_empty() && details.iter().all(getter_only_shape)
 }
 
@@ -119,10 +157,39 @@ impl Resolver {
                 return;
             }
         }
-        if !lookup.complete || !trait_getter_only(&lookup.details) {
+        if lookup.complete && trait_getter_only(&lookup.details) {
+            self.push_read_only(use_);
             return;
         }
-        self.push_read_only(use_);
+        // Slot-null branch (`ConstantEvaluator.java:1006-1016`):
+        // skipped for `this`-headed chains: their explicit-`this`
+        // load use (`MemberAccess`) owns slot-null on both sides.
+        if !receiver_is_this(receiver)
+            && lookup.complete
+            && !lookup.first_partial
+            && lookup.details.is_empty()
+        {
+            let display = receiver_display(is_static, &lookup, &ty);
+            let protected_inaccessible = lookup.seen_protected_matching
+                && lookup
+                    .protected_defining_qname
+                    .as_deref()
+                    .is_some_and(|defining| {
+                        !self.enclosing_is_subclass_of(use_, defining, classes)
+                    });
+            if lookup.seen_private_matching
+                || lookup.seen_internal_matching
+                || protected_inaccessible
+            {
+                self.push_inaccessible(use_, &display);
+            } else if !(lookup.seen_matching || receiver_is_this(receiver) && !lookup.seen_any) {
+                // Absent names on a `this`-headed chain are
+                // already diagnosed by the explicit-`this` load
+                // check (`MemberAccess` uses, counts preserved);
+                // mismatched-staticness names are not.
+                self.push_undefined_member(use_, &display);
+            }
+        }
     }
 
     /// Getter-only evidence for a bare assignment target inside
@@ -160,6 +227,23 @@ impl Resolver {
         });
     }
 
+    /// Push the possibly-undefined-property diagnostic for a
+    /// slot-null store (`ConstantEvaluator.java:1015`, 1119 —
+    /// same code family as the load-side
+    /// `StrictUndefinedProperty` phrasing in `checks.rs`).
+    pub(crate) fn push_undefined_member(&mut self, use_: &Use, display: &str) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[use_.file].clone(),
+            message: format!(
+                "Access of possibly undefined property {} through a reference with static type {}.",
+                use_.path, display
+            ),
+            span: use_.span,
+            severity: Severity::Error,
+            code: AscCode::StrictUndefinedProperty,
+        });
+    }
+
     /// Push the bare-target inaccessible diagnostic
     /// (`ConstantEvaluator.java:1290`): the reference reports it
     /// before the read-only error for the same store.
@@ -179,7 +263,7 @@ impl Resolver {
     /// `true` when any enclosing scope is a `with`/filter scope:
     /// dynamically-scoped bodies resolve members at runtime, so
     /// the reference slot lookup reports nothing there.
-    fn scope_has_with(&self, mut scope: ScopeId) -> bool {
+    pub(crate) fn scope_has_with(&self, mut scope: ScopeId) -> bool {
         loop {
             if self.scopes[scope.0].kind == ScopeKind::With {
                 return true;
@@ -198,7 +282,7 @@ impl Resolver {
     /// `Object`/`XML`-typed, broken imports, nested-closure
     /// `this` — the reference resolves those through the scope
     /// set, `ConstantEvaluator.java:1035-1060`).
-    fn receiver_base_type(
+    pub(crate) fn receiver_base_type(
         &self,
         receiver: &Receiver,
         use_: &Use,
@@ -220,8 +304,30 @@ impl Resolver {
                 }
                 Some((class_name.clone(), false))
             }
-            // `new C()` receivers (`receiver_static`): instance traits.
-            Receiver::Class(name) => Some((name.clone(), false)),
+            // `new C()` and cast receivers: instance traits.
+            Receiver::Class(name) | Receiver::Cast(name) => Some((name.clone(), false)),
+            Receiver::StaticClass(name) => Some((name.clone(), true)),
+            Receiver::Super { scope, class_name } => {
+                if self.fn_depth(*scope) != 1 {
+                    return None;
+                }
+                let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
+                let info = self
+                    .packages
+                    .get(&pkg)
+                    .and_then(|symbols| symbols.classes.get(class_name))
+                    .filter(|info| info.file == use_.file)?;
+                if info.is_dynamic {
+                    return None;
+                }
+                let base = info.base.clone()?;
+                let head = type_head(&base).to_string();
+                if is_any(&head) || head == "void" || is_dynamic_type(&head) {
+                    None
+                } else {
+                    Some((head, false))
+                }
+            }
             Receiver::Local { scope, name } => {
                 // Explicit-import class heads (`Helper.sro = …`):
                 // `local_receiver_link` gates imports on a catalog

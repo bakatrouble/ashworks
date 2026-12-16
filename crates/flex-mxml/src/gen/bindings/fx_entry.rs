@@ -26,7 +26,10 @@ impl Codegen<'_> {
         } else {
             e.push_line("            function():*");
             e.push_line("            {");
-            e.push_line(&format!("                return ({source});"));
+            e.embed_text_compile_only(
+                &format!("                return ({source});"),
+                usize::try_from(line).unwrap_or(0),
+            );
             e.push_line("            },");
         }
         e.push_line("            function(value:*):void");

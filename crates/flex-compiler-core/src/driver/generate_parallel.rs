@@ -83,6 +83,10 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<bool, CompileError> {
+        // Parallel replay maintains its own per-sweep table; drop
+        // any serial-path cache/provenance first (a serial fallback
+        // after this sweep recomputes from the post-replay units).
+        self.external_classes_cache.invalidate();
         if !pending.iter().all(|&(si, _)| {
             self.compiler_for(&sources[si])
                 .is_some_and(SubCompiler::supports_generate_batch)

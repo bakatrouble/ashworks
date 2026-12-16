@@ -343,6 +343,8 @@ impl ClassCatalog for MiniCatalog<'_> {
             member_details: Vec::new(),
             is_interface: false,
             is_final: false,
+            is_dynamic: false,
+            partial_traits: false,
         })
     }
 }

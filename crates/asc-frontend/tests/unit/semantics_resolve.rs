@@ -349,6 +349,8 @@ fn bare_member_read_uses_class_chain() {
         member_details: Vec::new(),
         is_interface: false,
         is_final: false,
+        is_dynamic: false,
+        partial_traits: false,
     };
     let tables = Tables {
         classes: HashMap::from([("Error".to_string(), error_view)]),

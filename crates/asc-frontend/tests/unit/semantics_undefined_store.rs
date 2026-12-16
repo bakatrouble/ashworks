@@ -1,0 +1,215 @@
+//! Slot-null member stores (`kError_UndefinedProperty` 1119 /
+//! inaccessible 1178): static traits through instances and
+//! instance traits through the class form find no slot under
+//! static semantics (`ConstantEvaluator.java:1006-1016`), as do
+//! absent names on known receivers. Loads of general receivers
+//! are not recorded uses in this pass and stay silent (probed
+//! against the reference; see `watchers-deferred2.md` watch38/
+//! watch39) — these tests pin the store side only.
+
+use asc_frontend::parser::parse;
+use asc_frontend::semantics::{Resolution, Resolver};
+use asc_frontend::typed::SharedTables;
+
+fn resolve_one(src: &str) -> Resolution {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    resolver.finish()
+}
+
+fn errors(resolution: &Resolution) -> Vec<(u32, String)> {
+    let mut out: Vec<(u32, String)> = resolution
+        .errors()
+        .map(|d| (d.span.line, d.message.clone()))
+        .collect();
+    out.sort();
+    out
+}
+
+const CONST: &str = "Illegal assignment to a variable specified as constant.";
+
+fn undefined(name: &str, ty: &str) -> String {
+    format!(
+        "Access of possibly undefined property {name} through a reference with static type {ty}."
+    )
+}
+
+fn inaccessible(name: &str, ty: &str) -> String {
+    format!(
+        "Attempted access of inaccessible property {name} through a reference with static type {ty}."
+    )
+}
+
+#[test]
+fn static_via_instance_and_instance_via_class_stores_undefined() {
+    let resolution = resolve_one(
+        r"
+            package {
+                public class Holder {
+                    public var field:int;
+                    public const K:int = 1;
+                    public function get ro():String { return 'r'; }
+                    public static var SV:int;
+                    public static const SK:int = 2;
+                    public static function get SRO():String { return 'r'; }
+                }
+                public class T {
+                    public function run(h:Holder):void {
+                        h.SK = 5;
+                        h.SV = 5;
+                        h.SRO = 'x';
+                        Holder.field = 5;
+                        Holder.ro = 'x';
+                        Holder.K = 5;
+                        Holder.SV = 5;
+                        h.field = 5;
+                    }
+                }
+            }
+        ",
+    );
+    assert_eq!(
+        errors(&resolution),
+        vec![
+            (13, undefined("SK", "Holder")),
+            (14, undefined("SV", "Holder")),
+            (15, undefined("SRO", "Holder")),
+            (16, undefined("field", "Class")),
+            (17, undefined("ro", "Class")),
+            (18, undefined("K", "Class")),
+        ],
+        "{:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
+fn subclass_statics_via_subclass_class_are_undefined() {
+    // Class-form lookup sees only the named class's own statics:
+    // inherited statics named through the subclass class object
+    // are possibly-undefined (reference-probed), while the
+    // subclass's own static const still reports const.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class Base {
+                    public static var SV:int;
+                    public static const SK:int = 2;
+                }
+                public class Sub extends Base {
+                    public static const SSK:int = 9;
+                }
+                public class T {
+                    public function run():void {
+                        Sub.SK = 5;
+                        Sub.SV = 5;
+                        Sub.SSK = 5;
+                        Base.SSK = 5;
+                    }
+                }
+            }
+        ",
+    );
+    assert_eq!(
+        errors(&resolution),
+        vec![
+            (12, undefined("SK", "Class")),
+            (13, undefined("SV", "Class")),
+            (14, CONST.to_string()),
+            (15, undefined("SSK", "Class")),
+        ],
+        "{:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
+fn private_and_protected_stores_inaccessible_subclass_protected_clean() {
+    let resolution = resolve_one(
+        r"
+            package {
+                public class Base {
+                    private var priv:int;
+                    protected var prot:int;
+                }
+                public class Sub extends Base {
+                    public function ok():void { this.prot = 5; }
+                    public function bad():void { this.priv = 5; }
+                }
+                public class T {
+                    public function run(b:Base):void {
+                        b.priv = 5;
+                        b.prot = 5;
+                    }
+                }
+            }
+        ",
+    );
+    assert_eq!(
+        errors(&resolution),
+        vec![
+            (9, inaccessible("priv", "Sub")),
+            (13, inaccessible("priv", "Base")),
+            (14, inaccessible("prot", "Base")),
+        ],
+        "{:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
+fn transitive_static_via_instance_undefined_cross_unit() {
+    // `Inner` is reached only through `Holder`'s member type;
+    // the merged snapshot carries both units (watch37 seeding
+    // in the driver; here via `SharedTables`).
+    let src_inner = r"
+            package p {
+                public class Inner {
+                    public static const SK:int = 4;
+                    var intv:int;
+                }
+            }
+    ";
+    let src_holder = r"
+            package q {
+                import p.Inner;
+                public class Holder {
+                    public var inner:Inner;
+                }
+            }
+    ";
+    let src_t = r"
+            package r {
+                import q.Holder;
+                public class T {
+                    public function run(h:Holder):void {
+                        h.inner.SK = 5;
+                        h.inner.intv = 5;
+                    }
+                }
+            }
+    ";
+    let mut shared = SharedTables::new();
+    for src in [src_inner, src_holder] {
+        let mut resolver = Resolver::new();
+        resolver.add_source("sib.as", &parse(src).unwrap());
+        shared.insert_resolution(&resolver.finish());
+    }
+    let mut rt = Resolver::new();
+    rt.add_source("T.as", &parse(src_t).unwrap());
+    let joined = rt.finish_with_catalog(Some(&shared), Some(&shared));
+    let relevant: Vec<(u32, String)> = joined
+        .errors()
+        .map(|d| (d.span.line, d.message.clone()))
+        .collect();
+    assert_eq!(
+        relevant,
+        vec![
+            (6, undefined("SK", "p:Inner")),
+            (7, inaccessible("intv", "p:Inner")),
+        ],
+        "errors: {:?}",
+        joined.errors().collect::<Vec<_>>()
+    );
+}

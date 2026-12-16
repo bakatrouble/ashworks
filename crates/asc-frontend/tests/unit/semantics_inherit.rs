@@ -251,6 +251,8 @@ fn framework_tables() -> SharedTables {
         )],
         is_interface: true,
         is_final: false,
+        is_dynamic: false,
+        partial_traits: false,
     };
     tables.insert(iface("mx.core.IFlexDisplayObject"));
     tables.insert(iface("mx.core.IVisualElement"));
@@ -262,6 +264,8 @@ fn framework_tables() -> SharedTables {
         member_details: vec![detail("x", NamespaceView::public(), true, true, false)],
         is_interface: false,
         is_final: false,
+        is_dynamic: false,
+        partial_traits: false,
     });
     tables.insert(ClassView {
         qname: "mx.core.UIComponent".to_string(),
@@ -274,6 +278,8 @@ fn framework_tables() -> SharedTables {
         member_details: vec![detail("x", NamespaceView::public(), true, true, false)],
         is_interface: false,
         is_final: false,
+        is_dynamic: false,
+        partial_traits: false,
     });
     tables.insert(ClassView {
         qname: "spark.components.Application".to_string(),
@@ -283,6 +289,8 @@ fn framework_tables() -> SharedTables {
         member_details: vec![],
         is_interface: false,
         is_final: false,
+        is_dynamic: false,
+        partial_traits: false,
     });
     tables
 }
@@ -322,6 +330,8 @@ fn object_methods_do_not_conflict_but_vars_do() {
         ],
         is_interface: false,
         is_final: false,
+        is_dynamic: false,
+        partial_traits: false,
     });
     let clean = resolve_catalog(
         "package {\npublic class Test extends Object { public var toString; }\n}\n",

@@ -143,6 +143,9 @@ pub enum AscCode {
     /// instance (`ConstantEvaluator.java:1286-1292`, rendered
     /// `ErrorConstants.java:165,370`).
     InaccessiblePropertyReference,
+    /// `kError_InaccessibleMethodReference` (1195) — calling a member
+    /// that is not callable (`ConstantEvaluator.java:561-562`).
+    InaccessibleMethodReference,
 }
 
 impl AscCode {

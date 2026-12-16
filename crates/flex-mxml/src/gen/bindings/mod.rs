@@ -160,7 +160,7 @@ impl Codegen<'_> {
                 e.push_line(&format!("            \"{}\"", b.dest));
                 e.push_line(&format!("            , \"{}\");", b.source));
             } else {
-                Self::emit_binding_source_fn(e, &dest_ty, &b.source);
+                Self::emit_binding_source_fn(e, &dest_ty, &b.source, b.line);
                 e.push_line("            },");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_line(&format!("            \"{}\"", b.dest));

@@ -33,6 +33,7 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        self.external_classes_cache.invalidate();
         let mut pending: Vec<(usize, usize)> = Vec::new();
         for (si, s) in sources.iter().enumerate() {
             let idx = unit_setup::unit_idx(units, &s.name);

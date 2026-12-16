@@ -57,6 +57,8 @@ impl Provider<'_> {
                             member_details: info.member_details.clone(),
                             is_interface,
                             is_final: info.is_final,
+                            is_dynamic: info.is_dynamic,
+                            partial_traits: false,
                         });
                     }
                 }
@@ -86,6 +88,8 @@ impl Provider<'_> {
             member_details: rec.own_members.iter().map(|(_, d)| d.clone()).collect(),
             is_interface: false,
             is_final: rec.is_final,
+            is_dynamic: false,
+            partial_traits: false,
         }
     }
 

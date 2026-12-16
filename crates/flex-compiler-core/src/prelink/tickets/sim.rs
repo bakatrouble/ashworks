@@ -6,6 +6,7 @@
 //! construction and segment driving in `super::graph`/`super`.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use crate::GeneratedKind;
 
@@ -43,13 +44,13 @@ impl Dep {
 
 /// One simulation node (application unit, SWC script wrapper,
 /// playerglobal script, or a binding pseudo-unit).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "simulation node flags mirror the reference phase state"
 )]
 pub struct TicketNode {
-    pub(super) name: String,
+    pub(super) name: std::sync::Arc<str>,
     pub(super) kind: NodeKind,
     /// Creation-site role copied from the unit's `Source`
     /// (`GeneratedKind`), used to place the node in the Java PreLink /
@@ -58,12 +59,13 @@ pub struct TicketNode {
     /// `Source` (`StylesContainer.java:693-696`, `PreLink.java:
     /// 1064-1074,1236-1244,2655-2665`, `EmbedEvaluator.java:430-437`).
     pub(super) generated_kind: GeneratedKind,
-    pub(super) defs: Vec<String>,
+    pub(super) defs: Arc<[String]>,
     /// Dependency edges per category slot (`i`/`n`/`s`/`e`).
-    pub deps: [Vec<Dep>; 4],
+    /// Wired edges per slot; `Arc` shares immutable catalog templates.
+    pub deps: std::sync::Arc<[Vec<Dep>; 4]>,
     /// Raw `(name, kind-codes)` edges as recorded, for the generated
     /// companion hooks (watcher matching, deferred seeds).
-    pub(super) raw_deps: Vec<(String, String)>,
+    pub(super) raw_deps: Arc<[(String, String)]>,
     pub stage: u8,
     pub typeinfo: bool,
     /// Cached-typeInfo flag (`CompilationUnit.hasTypeInfo`): true for
@@ -103,12 +105,12 @@ impl TicketNode {
         size: u32,
     ) -> Self {
         Self {
-            name,
+            name: name.into(),
             kind,
             generated_kind,
-            defs,
-            deps: Default::default(),
-            raw_deps,
+            defs: defs.into(),
+            deps: std::sync::Arc::new(Default::default()),
+            raw_deps: raw_deps.into(),
             stage: 0,
             typeinfo: false,
             cached_typeinfo: matches!(kind, NodeKind::Swc | NodeKind::Player),
