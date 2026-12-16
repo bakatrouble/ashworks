@@ -2,6 +2,7 @@
 
 mod bundles;
 mod cache_hook;
+mod generate_parallel;
 pub mod next_source;
 mod parse1_parallel;
 mod preprocess_parallel;
@@ -220,8 +221,7 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
-            // Slice 2/3a/4: Parse1/Preprocess/semantics barriers
-            // parallelize in batch1 (see the `*_parallel` modules).
+            // Slice 2/3a/4/5 barriers parallelize in batch1 (`*_parallel`).
             if stage == Stage::Parse1 && self.config.jobs > 1 {
                 self.batch1_parse1(sources, units, symbols, pre_link)?;
             } else if stage == Stage::Preprocess && self.config.jobs > 1 {
@@ -258,12 +258,8 @@ impl<'a> Driver<'a> {
         Ok(())
     }
 
-    /// `batch2` (default): dependency-driven — each ready source advances
-    /// one stage per visit, releasing syntax trees early. The ready set is
-    /// `CompilerAPI.nextSource`'s 11 preference passes with the
-    /// `maxBudget = 100` memory budget (`CompilerAPI.java:604-1046`);
-    /// targets execute in forward order, as Java's `batch2` does after
-    /// `nextSource` fills `bits`.
+    /// `batch2` (default): dependency-driven (`nextSource` preference
+    /// passes, `maxBudget = 100`); targets run in forward order.
     fn batch2(
         &mut self,
         sources: &[Source],
@@ -327,11 +323,14 @@ impl<'a> Driver<'a> {
             unit_setup::fill_placeholders(units, unit_idx);
             unit_setup::fill_external_classes(units, unit_idx);
             crate::implements::fill_implements_entry_ordinals(units);
-            crate::unit::mark_first_interface_dep(units, unit_idx);
+            let generated_before: Vec<bool> = units
+                .iter()
+                .map(|unit| unit.workflow.has(Stage::Generate))
+                .collect();
+            crate::unit::mark_first_interface_dep(units, unit_idx, &generated_before);
             pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
         }
-        // Persistent per-unit cache (slice 1): gate at generate
-        // entry (after the fills above); a hit replays stored effects.
+        // Persistent cache gate at generate entry (after fills).
         let gate = self.cache_gate(stage, source, &mut units[unit_idx], symbols);
         if matches!(gate, Some(cache_hook::Gate::Hit)) {
             units[unit_idx].workflow.set(stage);

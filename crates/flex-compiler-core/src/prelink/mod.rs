@@ -37,11 +37,7 @@ pub mod wave_order;
 use main_role::{MainRole, find_main};
 pub use rsl_harvest::external_resource_bundles;
 /// Dependency-driven pre-link: injects missing sources, then stamps.
-///
-/// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]) and
-/// hand to [`crate::Driver::compile`] as the `PreLink`. The driver's
-/// `PreLink` loop re-batches after every injection round, so injected units
-/// compile before link handoff — exactly the Java `run` → `batch` cycle.
+/// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]).
 #[derive(Debug, Default)]
 pub struct DependencyPreLink {
     /// Where missing QName dependencies are searched.
@@ -182,9 +178,7 @@ impl DependencyPreLink {
     }
 }
 
-/// Fixed-point growth key: `_Styles` selector headers / FlexInit
-/// accessibility calls (both monotone as reachability grows),
-/// dispatched on the creation-site kind, not the source name.
+/// Fixed-point growth key (`_Styles` headers / FlexInit calls).
 fn generated_growth_key(kind: GeneratedKind, code: &str) -> HashSet<String> {
     if kind == GeneratedKind::Styles {
         style_blocks(code)
@@ -197,7 +191,6 @@ fn generated_growth_key(kind: GeneratedKind, code: &str) -> HashSet<String> {
     }
 }
 
-/// Selector-block headers (`// global`, …) of a `_Styles` body.
 fn style_blocks(code: &str) -> HashSet<String> {
     code.lines()
         .map(str::trim_start)
@@ -219,6 +212,11 @@ impl PreLink for DependencyPreLink {
         factor: u32,
     ) {
         self.assign_ticket_for(units, idx, factor);
+    }
+
+    fn assigns_file_private_tickets(&self) -> bool {
+        // `assign_ticket_for` early-returns without an SWC catalog.
+        self.swc.is_some()
     }
     /// Inject mixin roots + dependencies discovered from finished units.
     /// Returns `true` when new sources arrived (driver re-batches).

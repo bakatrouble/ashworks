@@ -51,6 +51,7 @@ mod inline_bindings;
 mod jobs_analyze;
 mod jobs_bulk_load;
 mod jobs_config;
+mod jobs_generate;
 mod jobs_parse;
 mod jobs_preprocess;
 mod managed_abc;

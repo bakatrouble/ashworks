@@ -22,21 +22,17 @@
 //!   first-insert-wins (slice-2 policy) — and writes only its own
 //!   unit. See `adapters/asc/analyze.rs` for the per-read audit.
 //!
-//! `Generate` is deliberately NOT hooked (the audit's blocked
-//! stage): its driver fills in `run_stage` read other units'
-//! generate-time state — `placeholder_holders` reads earlier
-//! units' `[Embed]` rows (recorded only at generate,
-//! `adapters/asc_lower/records.rs`), `mark_first_interface_dep`
-//! reads earlier units' `Generate` workflow bits
-//! (`unit.rs`), and the prelink ticket simulation reads a
-//! dependency snapshot that grows as earlier units generate
-//! (`prelink/tickets/`; its catalog cache is `thread_local!` and
-//! the assignment takes `&mut dyn PreLink` + `&mut [CompilationUnit]`
-//! besides). The persistent-cache gate also lives at `Generate`
-//! only (`driver/cache_hook.rs`). Parallel generate needs a
-//! record-then-emit split (parallel generate-records, serial
-//! fill replay in source order, parallel emission) — follow-up
-//! work, not this slice. `batch2` likewise stays serial.
+//! `Generate` (slice 5) routes here too, but only into the
+//! admitted subset of `driver/generate_parallel.rs`: the serial
+//! fills are replayed in source order first (they read
+//! generate-time sibling state — embeds recorded only at
+//! generate, `Generate` workflow bits, the ticket simulation's
+//! dependency snapshot), and parallel emission runs only when
+//! the replay is provably exact (no cache, ticket-inert
+//! pre-link, single `supports_generate_batch` compiler, no
+//! embed/include text, no `trace`-named or `IEventDispatcher`
+//! interface definitions). Everything else takes the exact
+//! serial `run_stage` path. `batch2` likewise stays serial.
 //!
 //! Mechanics mirror `parse1_parallel`: group pending sources by
 //! compiler (`SubCompiler::*_batch` hook, default `None` = serial
@@ -54,8 +50,8 @@ use crate::{
     CompilationUnit, CompileError, Driver, PreLink, Source, Stage, SubCompiler, SymbolTable,
 };
 
-/// Stages this module parallelizes at the batch1 barrier
-/// (`Generate` excluded — see module docs).
+/// Stages routed through a parallel batch1 barrier (`Generate`
+/// included — admission-gated in `generate_parallel`).
 pub(super) fn is_parallel_stage(stage: Stage) -> bool {
     matches!(
         stage,
@@ -64,6 +60,7 @@ pub(super) fn is_parallel_stage(stage: Stage) -> bool {
             | Stage::Analyze2
             | Stage::Analyze3
             | Stage::Analyze4
+            | Stage::Generate
             | Stage::Postprocess
     )
 }
@@ -88,6 +85,9 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        if stage == Stage::Generate {
+            return self.batch1_generate(sources, units, symbols, pre_link);
+        }
         let mut pending: Vec<(usize, usize)> = Vec::new();
         for (si, s) in sources.iter().enumerate() {
             let idx = unit_setup::unit_idx(units, &s.name);
@@ -166,7 +166,7 @@ impl Driver<'_> {
 
     /// Serial sweep over pre-filtered pending positions (the
     /// batch1 loop body, one stage only).
-    fn stage_serial(
+    pub(super) fn stage_serial(
         &mut self,
         stage: Stage,
         pending: &[(usize, usize)],

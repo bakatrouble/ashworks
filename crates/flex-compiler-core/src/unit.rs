@@ -322,12 +322,14 @@ impl CompilerContext {
     }
 }
 
-/// Mark `units[idx]` as the compile's first interface dependency:
-/// it defines an interface, and an already-generated unit recorded
-/// an inheritance (`i`) or signature (`s`) edge to one of its
-/// interfaces. Only the first such unit is marked.
-pub(crate) fn mark_first_interface_dep(units: &mut [CompilationUnit], idx: usize) {
-    use crate::Stage;
+/// Mark `units[idx]` as the compile's first interface dependency
+/// (only the first such unit): it defines an interface an
+/// already-generated unit (`generated_before`) edges to with `i`/`s`.
+pub(crate) fn mark_first_interface_dep(
+    units: &mut [CompilationUnit],
+    idx: usize,
+    generated_before: &[bool],
+) {
     if units.iter().any(|unit| unit.interface_first_dep) {
         return;
     }
@@ -342,7 +344,7 @@ pub(crate) fn mark_first_interface_dep(units: &mut [CompilationUnit], idx: usize
     }
     let hit = units.iter().enumerate().any(|(other_idx, other)| {
         other_idx != idx
-            && other.workflow.has(Stage::Generate)
+            && generated_before[other_idx]
             && other
                 .dependencies
                 .iter()
@@ -357,9 +359,7 @@ pub(crate) fn mark_first_interface_dep(units: &mut [CompilationUnit], idx: usize
     }
 }
 
-/// Flag synthetic MXML renderer units for generate (see
-/// `renderer_units::record`): document-kind loads, the early-generated
-/// slot fact (`placeholders::early_generated_class`), and host source identity.
+/// Flag synthetic MXML renderer units for generate.
 pub(crate) fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {
     let Some(stem) = units[idx].source_name.strip_suffix("-generated.as") else {
         return;
@@ -384,7 +384,6 @@ pub(crate) fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize)
     }
     if is_extra {
         units[idx].context.set("mxml.extra_document", "true");
-        // Java source identity (see `renderer_units::record`).
         for (name, value) in ["mxml.extra_source", "mxml.extra_emit_source"]
             .into_iter()
             .zip(found)

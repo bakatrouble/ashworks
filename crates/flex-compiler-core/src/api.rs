@@ -173,10 +173,31 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    // No `generate_batch` hook by design (slice-4 audit): the
-    // driver's generate-time fills read other units' generate-time
-    // state (embeds, workflow bits, ticket snapshots), so generate
-    // stays serial — see `driver::stage_parallel` module docs.
+    /// Whether this compiler supports the `generate_batch` hook
+    /// (slice 5, FLEX-1). The driver only replays its serial
+    /// generate-time fills and calls the hook for compilers
+    /// answering `true` under its admission checks (see
+    /// `driver::generate_parallel`); the default `false` keeps
+    /// every other compiler on the exact serial path.
+    fn supports_generate_batch(&self) -> bool {
+        false
+    }
+    /// Batch `generate` hook (slice 5, FLEX-1): emit independent
+    /// units concurrently. The driver has already applied the
+    /// serial fills (placeholders, external classes, implements
+    /// ordinals, first-interface mark, ticket assignment) in
+    /// source order before calling; implementations must produce
+    /// exactly the per-unit effects of sequential [`generate`]
+    /// calls *given those filled units*, against the read-only
+    /// symbol snapshot. `None` (the default) means unsupported.
+    fn generate_batch(
+        &self,
+        _items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &SymbolTable,
+        _jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        None
+    }
     fn generate(
         &self,
         source: &Source,
@@ -210,6 +231,17 @@ pub trait PreLink {
         _factor: u32,
     ) {
     }
+    /// Whether `assign_file_private_tickets` can change a unit's
+    /// ticket (slice 5 admission for parallel `generate`: ticket
+    /// assignment simulates over a dependency snapshot that grows
+    /// during the serial generate sweep, so a ticket-assigning
+    /// pre-link keeps the whole sweep serial). Default `true` —
+    /// conservative for implementations the driver cannot see
+    /// through; `NoPreLink` and a catalog-less `DependencyPreLink`
+    /// answer `false`.
+    fn assigns_file_private_tickets(&self) -> bool {
+        true
+    }
 }
 
 /// No-op pre-link used when no `PreLink` is configured.
@@ -220,6 +252,9 @@ impl PreLink for NoPreLink {
         false
     }
     fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}
+    fn assigns_file_private_tickets(&self) -> bool {
+        false
+    }
 }
 
 /// Compile inputs handed to a pre-compile extension. The fields are the

@@ -2,6 +2,7 @@
 
 mod analyze;
 mod class_file;
+mod generate;
 mod include;
 mod options;
 mod parse1;
@@ -14,10 +15,9 @@ pub(crate) use symbols::augmented_symbols;
 use symbols::harvest_multi_names;
 pub use symbols::seed_factory_stubs;
 
-use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
-use super::{fail, parse_asc_with, parse_asc_with_expanded};
+use super::asc_lower::{as3_phase, lower_asc_program, run_as3_extensions};
+use super::{fail, parse_asc_with};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use strip_trace::strip_trace_statements;
 
 /// `As3Compiler` + the eight extension passes (slot [`CompilerSlot::Asc`]).
 ///
@@ -268,64 +268,39 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         _symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        // Generate sees the same include-expanded text as every other phase
-        // (included declarations must reach ABC, not just resolution), and
-        // the same multi-error recovery: a direct `generate` call on a
-        // broken unit reports every syntax diagnostic, exactly like
-        // preprocess/parse1/analyze (`parse_asc_with`).
-        let (mut program, text) = parse_asc_with_expanded(source, Stage::Generate, &self.defines)?;
-        // `omitTrace` (`!debug && omit-trace-statements`, both reference
-        // defaults): bare `trace(...)` calls become empty statements
-        // (reference `NodeFactory.callExpression`).
-        if self.omit_trace_statements && !self.debug {
-            strip_trace_statements(&mut program);
+        self.generate_with(source, unit)
+    }
+
+    fn supports_generate_batch(&self) -> bool {
+        // Slice 5 (FLEX-1): Asc generate ignores the symbol table
+        // and reads only filled unit fields (see `generate.rs`
+        // audit); the driver replays fills serially before the
+        // hook and admits only embed/include/trace-free,
+        // ticket-inert, cache-free sweeps.
+        true
+    }
+
+    fn generate_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        use rayon::prelude::*;
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        // Diagnostic render of the pass-rewritten program; link input is the
-        // real ABC emitted below.
-        let code = flex_as3::ast::render(&lower_asc_program(&program));
-        unit.record_frame_metadata(&text);
-        unit.generated_text = Some(code);
-        finish_generate_with(
-            source,
-            unit,
-            &program,
-            &text,
-            crate::abc_emit::EmitOptions {
-                strict: self.strict,
-                debug: self.debug,
-                // `MetaDataEvaluator(debug, !optimize)`
-                // (`As3Compiler.java:678-679`).
-                go_to_file: !self.optimize,
-                keep_embed_metadata: self.keep_embed_metadata,
-                // Synthetic MXML renderer units (driver-flagged
-                // `mxml.extra_document`) are MxmlCompiler documents in
-                // Java, so their namespace-variable loads take the
-                // MXML-document kind; plain .as / PreLink units keep
-                // the package kind. `-keep-generated-actionscript`
-                // forces AST generation off
-                // (`CompilerConfiguration.java:1067-1071`;
-                // `ImplementationCompiler.java:200-225`), and renderer
-                // documents then compile from generated text like
-                // plain .as units.
-                mxml_document: unit.context.get("mxml.extra_document").is_some()
-                    && !self.keep_generated_actionscript,
-                debug_line_map: None,
-                source_eof_line: None,
-                interface_first_dep: false,
-                implements_entry_ordinal: unit.implements_entry_ordinal,
-                debug_ops: None,
-                debug_file_verbatim: false,
-                debug_relative_path: None,
-                file_private_ticket: None,
-                // Renderer companions: Java document origin (see
-                // `renderer_units::record`).
-                emit_source_name: unit
-                    .context
-                    .get("mxml.extra_emit_source")
-                    .map(str::to_string),
-                embed_css_asset: false,
-            },
-        )
+        let threads = jobs.min(items.len());
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?;
+        Some(pool.install(|| {
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.generate_with(source, unit))
+                .collect()
+        }))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
