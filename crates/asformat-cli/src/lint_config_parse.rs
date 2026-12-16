@@ -9,10 +9,10 @@
 //! list encoding `FileConfigurator.setVar` expects (item name
 //! must equal the arg name, `string` for `List<String>` vars).
 
+use crate::lint::LineCommentPosition;
 use crate::lint::RuleId;
-use crate::lint_config::{
-    ConfigError, ConfigValue, DEFERRED_VARS, ParsedConfig, UNSUPPORTED_RULES,
-};
+use crate::lint_config::{ConfigError, DEFERRED_VARS, UNSUPPORTED_RULES};
+use crate::lint_opts::{ConfigValue, ParsedConfig};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use std::collections::HashSet;
@@ -357,6 +357,31 @@ impl Parser {
                     self.cfg.files_first_append = elem.append.unwrap_or(false);
                 }
                 self.cfg.files.extend(elem.items.iter().cloned());
+                return Ok(());
+            }
+            ElemKind::Rule(rule)
+                if crate::lint::LintOptions::default_enum_value(rule).is_some() =>
+            {
+                let text = elem.text.trim();
+                let default = crate::lint::LintOptions::default_enum_value(rule)
+                    .unwrap_or(LineCommentPosition::Above);
+                let value = match text.to_lowercase().as_str() {
+                    "true" => ConfigValue::Enum(default),
+                    "false" => ConfigValue::Toggle(false),
+                    _ => match LineCommentPosition::from_name(text) {
+                        Some(position) => ConfigValue::Enum(position),
+                        None => {
+                            return Err(self.err(
+                                elem.line,
+                                format!(
+                                    "invalid value '{text}' for '{}' (expected 'above' or 'beside')",
+                                    elem.name
+                                ),
+                            ));
+                        }
+                    },
+                };
+                self.cfg.entries.push((rule, value));
                 return Ok(());
             }
             ElemKind::Rule(rule) if crate::lint::LintOptions::default_int_value(rule).is_some() => {

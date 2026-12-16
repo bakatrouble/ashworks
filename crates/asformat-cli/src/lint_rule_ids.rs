@@ -6,7 +6,7 @@ use crate::lint::RuleId;
 
 impl RuleId {
     /// Every rule, in the appendix (alphabetical) order.
-    pub const ALL: [RuleId; 40] = [
+    pub const ALL: [RuleId; 41] = [
         RuleId::ClassName,
         RuleId::ConstantName,
         RuleId::EmptyComment,
@@ -16,6 +16,7 @@ impl RuleId {
         RuleId::FieldName,
         RuleId::FunctionName,
         RuleId::InterfaceName,
+        RuleId::LineCommentPosition,
         RuleId::LocalVarParamName,
         RuleId::LocalVarShadowsField,
         RuleId::MaxBlockDepth,
@@ -62,6 +63,7 @@ impl RuleId {
             RuleId::FieldName => "field-name",
             RuleId::FunctionName => "function-name",
             RuleId::InterfaceName => "interface-name",
+            RuleId::LineCommentPosition => "line-comment-position",
             RuleId::LocalVarParamName => "local-var-param-name",
             RuleId::LocalVarShadowsField => "local-var-shadows-field",
             RuleId::MaxBlockDepth => "max-block-depth",

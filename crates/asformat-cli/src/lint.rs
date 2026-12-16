@@ -49,6 +49,10 @@ pub enum RuleId {
     /// `interface-name`: interface names match
     /// `^I[A-Z][a-zA-Z0-9]*$`.
     InterfaceName,
+    /// `line-comment-position`: line comments must be
+    /// `above`/`beside` code (string-enum option, see
+    /// `LintOptions::line_comment_position`).
+    LineCommentPosition,
     /// `local-var-param-name`: local/parameter names match
     /// `^[a-z][a-zA-Z0-9]*$`.
     LocalVarParamName,
@@ -124,6 +128,40 @@ pub enum RuleId {
     VarsOnTop,
 }
 
+/// Royale's `LineCommentPosition` enum (`above`/`beside`
+/// spellings are the enum's `getPosition()` strings).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineCommentPosition {
+    /// Comments must be on their own line above code.
+    Above,
+    /// Comments must share a line beside code.
+    Beside,
+}
+
+impl LineCommentPosition {
+    /// Royale's spelling (`above` / `beside`).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Above => "above",
+            Self::Beside => "beside",
+        }
+    }
+
+    /// Parse a spelling, case-insensitively (Royale's
+    /// config setter uppercases before `valueOf`).
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        if name.eq_ignore_ascii_case("above") {
+            Some(Self::Above)
+        } else if name.eq_ignore_ascii_case("beside") {
+            Some(Self::Beside)
+        } else {
+            None
+        }
+    }
+}
+
 /// Which rules are on, and how parse failures are handled. The
 /// default is Royale's default-enabled set: exactly the eight
 /// default-on rules (Royale enables exactly these out of the
@@ -148,6 +186,11 @@ pub struct LintOptions {
     pub max_params: Option<u32>,
     /// Threshold for `max-block-depth` (same convention).
     pub max_block_depth: Option<u32>,
+    /// Required position for `line-comment-position`
+    /// (`None` = rule off unless also present in `enabled`
+    /// via a bare `--enable`, which substitutes the Royale
+    /// rule default `Above` — see `set_enum_rule`).
+    pub line_comment_position: Option<LineCommentPosition>,
 }
 
 impl Default for LintOptions {
@@ -155,6 +198,7 @@ impl Default for LintOptions {
         Self {
             max_params: None,
             max_block_depth: None,
+            line_comment_position: None,
             enabled: [
                 RuleId::EmptyStatement,
                 RuleId::NoDuplicateKeys,
@@ -186,6 +230,7 @@ impl LintOptions {
         Self {
             max_params: None,
             max_block_depth: None,
+            line_comment_position: None,
             enabled: rules.iter().copied().collect(),
             ignore_parsing_problems: false,
         }
@@ -329,6 +374,13 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
     let mut out = Vec::new();
     lint_tokens::lint_tokens(&toks, opts, &suppressions, &mut out);
     crate::lint_comments::check_empty_comments(opts, &mut out, &suppressions, &comments);
+    crate::lint_comments::check_line_comment_position(
+        opts,
+        &mut out,
+        &suppressions,
+        &toks,
+        &comments,
+    );
     lint_ast::lint_ast(
         &program,
         &toks,

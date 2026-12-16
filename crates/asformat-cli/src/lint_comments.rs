@@ -6,7 +6,7 @@
 //! each comment's span (offset/length/line/column) from the
 //! source and token offsets, in source order.
 
-use crate::lint::{Diagnostic, LintOptions, RuleId};
+use crate::lint::{Diagnostic, LineCommentPosition, LintOptions, RuleId};
 use crate::lint_checks::push_diag;
 use crate::lint_suppress::Suppressions;
 use crate::trivia::{Segment, split_gap};
@@ -123,6 +123,49 @@ pub(crate) fn check_empty_comments(
                 comment.span,
                 comment.span.offset,
                 "Comment must not be empty".to_string(),
+            );
+        }
+    }
+}
+
+/// `line-comment-position` (Royale token visitor over
+/// single-line comments only — block/ASDoc comments never
+/// count): in `Above` mode a comment sharing its line
+/// with the previous significant token is flagged (a
+/// file-leading comment with no previous token passes);
+/// in `Beside` mode any comment *not* sharing the previous
+/// token's line is flagged, including a file-leading
+/// comment (Royale has no header exemption). Position is
+/// the comment token.
+pub(crate) fn check_line_comment_position(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    toks: &[Token],
+    comments: &[CommentInfo],
+) {
+    let Some(position) = opts.enum_value(RuleId::LineCommentPosition) else {
+        return;
+    };
+    for comment in comments.iter().filter(|c| c.line_comment) {
+        let beside = toks
+            .iter()
+            .rev()
+            .find(|tok| tok.span.offset < comment.span.offset)
+            .is_some_and(|tok| tok.span.line == comment.span.line);
+        let fire = match position {
+            LineCommentPosition::Above => beside,
+            LineCommentPosition::Beside => !beside,
+        };
+        if fire {
+            push_diag(
+                opts,
+                out,
+                suppressions,
+                RuleId::LineCommentPosition,
+                comment.span,
+                comment.span.offset,
+                format!("Comment must be {} code", position.as_str()),
             );
         }
     }

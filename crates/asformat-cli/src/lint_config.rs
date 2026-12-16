@@ -19,12 +19,14 @@
 
 use crate::lint::RuleId;
 use crate::lint_config_parse::parse_config_text;
+use crate::lint_opts::{ConfigValue, ParsedConfig};
+
+pub(crate) use crate::lint_opts::apply_config;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// Royale rule elements `aslint` does not implement (space-separated).
-pub(crate) const UNSUPPORTED_RULES: &str =
-    "line-comment-position missing-semicolon mxml-empty-attr mxml-id";
+pub(crate) const UNSUPPORTED_RULES: &str = "missing-semicolon mxml-empty-attr mxml-id";
 
 /// Royale non-rule variables deferred by this slice.
 pub(crate) const DEFERRED_VARS: &str = "help version";
@@ -48,54 +50,6 @@ impl fmt::Display for ConfigError {
 }
 
 impl std::error::Error for ConfigError {}
-
-/// One rule's configured value: a boolean toggle, or an
-/// integer threshold for the integer-valued rules
-/// (`max-params` / `max-block-depth`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ConfigValue {
-    Toggle(bool),
-    Int(u32),
-}
-
-/// One parsed config file. `load_configs` are inert existence
-/// checks (Royale never loads them from a file — see module
-/// doc); `files` is the slice-6 `<files>` list in document
-/// order, where `files_first_append` records the first
-/// element's `append` attribute for cross-file replacement.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ParsedConfig {
-    pub(crate) entries: Vec<(RuleId, ConfigValue)>,
-    pub(crate) skip_local: Option<bool>,
-    pub(crate) ignore_parsing_problems: Option<bool>,
-    pub(crate) load_configs: Vec<(String, u32)>,
-    pub(crate) files: Vec<String>,
-    pub(crate) files_present: bool,
-    pub(crate) files_first_append: bool,
-}
-
-/// Apply one file's values in document order onto the layered
-/// options being built (toggles adjust the enabled set;
-/// integer thresholds go through `set_int_rule`, which keeps
-/// the two in sync).
-pub(crate) fn apply_config(opts: &mut crate::lint::LintOptions, cfg: &ParsedConfig) {
-    for (rule, value) in &cfg.entries {
-        match value {
-            ConfigValue::Toggle(on) => {
-                if *on {
-                    opts.enabled.insert(*rule);
-                    let default = crate::lint::LintOptions::default_int_value(*rule);
-                    if default.is_some() && opts.int_value(*rule).is_none() {
-                        opts.set_int_rule(*rule, default);
-                    }
-                } else {
-                    opts.set_int_rule(*rule, None);
-                }
-            }
-            ConfigValue::Int(threshold) => opts.set_int_rule(*rule, Some(*threshold)),
-        }
-    }
-}
 
 /// Read, parse and validate one config file. Validation covers
 /// the in-file `<load-config>` references (slice 6): each must

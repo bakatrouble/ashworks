@@ -142,11 +142,22 @@ fn build_options(
     let mut opts = layered.opts;
     for (rule, value) in enable {
         match value {
-            Some(threshold) => opts.set_int_rule(rule, Some(threshold)),
+            Some(crate::lint_opts::RuleSpecValue::Amount(threshold)) => {
+                opts.set_int_rule(rule, Some(threshold));
+            }
+            Some(crate::lint_opts::RuleSpecValue::Position(position)) => {
+                opts.set_enum_rule(rule, Some(position));
+            }
             None => {
                 if let Some(default) = LintOptions::default_int_value(rule) {
                     if opts.int_value(rule).is_none() {
                         opts.set_int_rule(rule, Some(default));
+                    } else {
+                        opts.enabled.insert(rule);
+                    }
+                } else if let Some(default) = LintOptions::default_enum_value(rule) {
+                    if opts.enum_value(rule).is_none() {
+                        opts.set_enum_rule(rule, Some(default));
                     } else {
                         opts.enabled.insert(rule);
                     }
@@ -158,6 +169,7 @@ fn build_options(
     }
     for rule in &disable {
         opts.set_int_rule(*rule, None);
+        opts.set_enum_rule(*rule, None);
         opts.enabled.remove(rule);
     }
     if let Some(ignore) = cli.ignore_parsing_problems {
