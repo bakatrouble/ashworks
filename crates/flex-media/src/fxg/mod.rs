@@ -35,6 +35,7 @@ mod attrs;
 mod bounds;
 mod classify;
 mod emit;
+mod filters;
 mod gradient;
 mod joint;
 mod lower;

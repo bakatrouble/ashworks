@@ -8,13 +8,17 @@
 //! `ImageHelper.createShapeForImage`/`create9SlicedShape`), split
 //! from `leaf.rs` for file size.
 
+use super::super::classify::FxgGate;
 use super::super::lower::LowerMode;
-use super::super::paint::{SwfPaint, bitmap_image_fill, bitmap_image_needs_clipping};
+use super::super::paint::{
+    SwfPaint, bitmap_image_fill, bitmap_image_needs_clipping, image_clip_dim, image_display_dim,
+    image_invisible_dim,
+};
 use super::super::path::geometry_for;
 use super::super::tree::FxgNode;
 use super::FxgScalingGrid;
-use super::leaf::{build_shape_paint, placed, push_shape, push_solid_rect};
-use super::state::{BitmapSlot, FxgCx, Stage};
+use super::leaf::{build_shape_paint, place_image_sprite, placed, push_shape, push_solid_rect};
+use super::state::{BitmapSlot, FxgCx, Stage, source_key};
 use super::transform::Transform;
 use super::{FxgGroup, FxgPiece, FxgTarget};
 
@@ -24,7 +28,7 @@ use super::{FxgGroup, FxgPiece, FxgTarget};
 /// rect geometry for the caller's flat shape.
 pub(super) enum ImageLeaf {
     Handled,
-    Plain(FxgNode),
+    Plain(BitmapSlot, FxgNode),
 }
 
 /// Java `bitmap()` dispatch for a resolved image element
@@ -38,15 +42,27 @@ pub(super) enum ImageLeaf {
 )]
 pub(super) fn emit_image_special(
     node: &FxgNode,
-    slot: &BitmapSlot,
     t: &Transform,
     parent_alpha: f32,
     color_transform: Option<swf::ColorTransform>,
+    filters: Option<Vec<swf::Filter>>,
     cx: &mut FxgCx,
     stage: &mut Stage,
     grid: Option<FxgScalingGrid>,
     invisible: bool,
 ) -> Result<ImageLeaf, String> {
+    let slot = node
+        .attr("source")
+        .and_then(source_key)
+        .and_then(|key| cx.define_bitmap(&key).ok());
+    let Some(slot) = slot else {
+        cx.gates.push(FxgGate {
+            element: "BitmapImage",
+            reason: "BitmapImage source is missing, unresolvable, or undecodable; the image is not emitted",
+        });
+        return Ok(ImageLeaf::Handled);
+    };
+    let slot = &slot;
     if invisible {
         let clipped =
             bitmap_image_needs_clipping(node, slot.width, slot.height, cx.file_version_v1);
@@ -54,17 +70,38 @@ pub(super) fn emit_image_special(
         let h = image_invisible_dim(slot.height, node, "height", clipped);
         cx.undefine_bitmap(slot);
         let index = push_solid_rect(w, h, cx)?;
-        stage.push_cx(FxgTarget::Shape(index), t, parent_alpha, color_transform);
+        stage.push_cx(
+            FxgTarget::Shape(index),
+            t,
+            parent_alpha,
+            color_transform,
+            filters,
+        );
         return Ok(ImageLeaf::Handled);
     }
     if let Some(grid) = grid {
         cx.note_bitmap(slot);
         let index = push_nine_slice_shape(slot, grid, cx);
-        stage.push_cx(FxgTarget::Shape(index), t, parent_alpha, color_transform);
+        stage.push_cx(
+            FxgTarget::Shape(index),
+            t,
+            parent_alpha,
+            color_transform,
+            filters,
+        );
         return Ok(ImageLeaf::Handled);
     }
     if bitmap_image_needs_clipping(node, slot.width, slot.height, cx.file_version_v1) {
-        emit_bitmap_graphic_clip_leaf(node, slot, t, parent_alpha, color_transform, cx, stage)?;
+        emit_bitmap_graphic_clip_leaf(
+            node,
+            slot,
+            t,
+            parent_alpha,
+            color_transform,
+            filters,
+            cx,
+            stage,
+        )?;
         return Ok(ImageLeaf::Handled);
     }
     // Plain image: rect of the display size (node size, else the
@@ -83,43 +120,14 @@ pub(super) fn emit_image_special(
         "height".to_string(),
         image_display_dim(slot.height, node, "height").to_string(),
     ));
-    Ok(ImageLeaf::Plain(FxgNode {
-        name: "Rect".to_string(),
-        attrs,
-        children: Vec::new(),
-    }))
-}
-
-/// Java clip-rect dimension for a bitmap element
-/// (`FXG2SWFTranscoder.bitmapWithClip`, `:215-216`):
-/// `(image < node) ? image : node`, with an unset node dimension
-/// (NaN in Java) collapsing to 0.
-pub(super) fn image_clip_dim(img_px: u32, node: &FxgNode, attr: &str) -> f64 {
-    match node.attr(attr).and_then(|v| v.parse::<f64>().ok()) {
-        Some(n) if f64::from(img_px) < n => f64::from(img_px),
-        Some(n) => n,
-        None => 0.0,
-    }
-}
-
-/// Java invisible-bitmap-rect dimension (the `!visible` arm,
-/// `FXG2SWFTranscoder.java:303-304` when clipping,
-/// `:294-295` otherwise): unset node size falls back to the image.
-pub(super) fn image_invisible_dim(img_px: u32, node: &FxgNode, attr: &str, clipped: bool) -> f64 {
-    match node.attr(attr).and_then(|v| v.parse::<f64>().ok()) {
-        Some(n) if clipped && f64::from(img_px) < n => f64::from(img_px),
-        Some(n) => n,
-        None => f64::from(img_px),
-    }
-}
-
-/// The image element's display dimension: the node attribute, or
-/// the image size when unset (`ImageHelper.createShapeForImage`,
-/// `:89-93`).
-pub(super) fn image_display_dim(img_px: u32, node: &FxgNode, attr: &str) -> f64 {
-    node.attr(attr)
-        .and_then(|v| v.parse::<f64>().ok())
-        .unwrap_or(f64::from(img_px))
+    Ok(ImageLeaf::Plain(
+        *slot,
+        FxgNode {
+            name: "Rect".to_string(),
+            attrs,
+            children: Vec::new(),
+        },
+    ))
 }
 
 /// Java `FXG2SWFTranscoder.bitmapWithClip`
@@ -128,8 +136,8 @@ pub(super) fn image_display_dim(img_px: u32, node: &FxgNode, attr: &str) -> f64 
 /// `min(image, node)` per axis, identity placement) masking the
 /// image shape at depth 2, both placed by the leaf context; the
 /// image sprite rides the parent stage under a fresh identity
-/// context. Filter deferral to a `MaskFilter` sprite stays
-/// unmodeled (the recorded filters residue).
+/// context. Leaf filters defer past clipping to a `MaskFilter`
+/// sprite (`:233-243`).
 #[allow(
     clippy::too_many_arguments,
     reason = "clip-leaf construction inputs mirror emit_leaf's context"
@@ -140,6 +148,7 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
     t: &Transform,
     parent_alpha: f32,
     color_transform: Option<swf::ColorTransform>,
+    filters: Option<Vec<swf::Filter>>,
     cx: &mut FxgCx,
     stage: &mut Stage,
 ) -> Result<(), String> {
@@ -152,6 +161,7 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
             1,
             FxgTarget::Shape(clip_shape_index),
             swf::Matrix::default(),
+            None,
             None,
             None,
             None,
@@ -220,6 +230,7 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
                 color_transform,
                 Some(swf::BlendMode::Normal),
                 Some(2),
+                None,
             ),
             placed(
                 2,
@@ -229,16 +240,13 @@ pub(super) fn emit_bitmap_graphic_clip_leaf(
                 color_transform,
                 Some(swf::BlendMode::Normal),
                 None,
+                None,
             ),
         ],
         scaling_grid: None,
     });
     cx.order.push(FxgPiece::Group(image_group_index));
-    stage.push_placed(
-        FxgTarget::Group(image_group_index),
-        swf::Matrix::default(),
-        None,
-    );
+    place_image_sprite(image_group_index, filters, cx, stage);
     Ok(())
 }
 

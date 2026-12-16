@@ -4,25 +4,22 @@
 )]
 
 use super::super::classify::{FxgGate, parse_f32};
+use super::super::filters::{has_filters, leaf_filters};
 use super::super::lower::LowerMode;
 use super::super::paint::{SwfPaint, bitmap_fill_needs_clip, bitmap_image_fill};
 use super::super::path::geometry_for;
 use super::super::tree::FxgNode;
 use super::image::{ImageLeaf, emit_image_special};
 use super::leaf::{build_shape, emit_bitmap_clip_leaf, push_shape};
-use super::state::{BitmapSlot, FxgCx, Stage, source_key};
+use super::state::{BitmapSlot, FxgCx, Stage};
 use super::transform::Transform;
 use super::{FxgGroup, FxgPiece, FxgTarget};
 use std::collections::HashMap;
 
-/// Placement color transform for a leaf, mirroring Java
-/// `GraphicContentNode.createGraphicContext` + `TypeHelper.cxFormWithAlpha`:
-/// an explicit `<colorTransform><ColorTransform …/></colorTransform>`
-/// child wins (multipliers default 1.0, offsets default 0, parsed
-/// offsets clamp to ±255); otherwise the leaf's own `alpha` attribute
-/// becomes an alpha-multiplier transform, scaled by the inherited
-/// `parent_alpha` (definition-instance flow). No transform when neither
-/// is present (the caller's alpha path applies).
+/// Placement color transform for a leaf (Java
+/// `GraphicContentNode.createGraphicContext`): explicit
+/// `<colorTransform>` child wins; else the leaf `alpha` (scaled by
+/// inherited `parent_alpha`) as alpha multiplier; else none.
 fn leaf_color_transform(
     node: &FxgNode,
     parent_alpha: f32,
@@ -46,9 +43,8 @@ fn leaf_color_transform(
     })
 }
 
-/// Explicit `<colorTransform><ColorTransform …/></colorTransform>`
-/// child transform (multipliers default 1.0, offsets default 0,
-/// clamped to ±255), shared by leaf and text placements.
+/// Explicit `<colorTransform>` child transform, shared by leaf
+/// and text placements.
 fn explicit_color_transform(node: &FxgNode) -> Option<swf::ColorTransform> {
     let ct = node
         .children
@@ -90,17 +86,13 @@ fn bitmap_fill_inputs<'a>(node: &'a FxgNode, cx: &mut FxgCx) -> Option<BitmapFil
         .iter()
         .find(|c| c.name == "fill")
         .and_then(|f| f.children.iter().find(|c| c.name == "BitmapFill"));
-    // Java `placeDefineShape` clip path (`FXG2SWFTranscoder.java:880`):
-    // non-repeating bitmap fills (clip mode, transformed scale)
-    // split into clip sprite + image shape (+ stroke shape).
+    // Java `placeDefineShape` clip path (`FXG2SWFTranscoder.java:880`).
     let clip_fill = fill_node.filter(|f| bitmap_fill_needs_clip(f, cx.file_version_v1));
     let bitmap = slot.map(|s| (s.index, s.width, s.height));
     Some((bitmap, slot, clip_fill))
 }
 
-/// Lower one leaf element (`Path`/`Rect`/`Ellipse`/`Line`, or an image
-/// element) to a shape placed on `stage`. Image elements are a rect of their
-/// size filled with the image.
+/// Lower one leaf element to a shape placed on `stage`.
 fn emit_leaf(
     node: &FxgNode,
     parent: &Transform,
@@ -111,46 +103,34 @@ fn emit_leaf(
 ) -> Result<(), String> {
     let local = Transform::from_attrs(&node.attrs);
     let t = parent.then(&local);
-    // An image element is a rectangle of its size filled with the
-    // image (`BitmapImage` source, `@Embed`); a `BitmapFill` leaf
-    // defines its image from the fill. Either image defines first
-    // (`DefineBitsLossless2`). A missing or undecodable image gates
-    // the leaf and keeps the sibling art.
+    // Image elements define their raster first; a missing or
+    // undecodable image gates the leaf, sibling art survives.
     let is_image = node.name.starts_with("Bitmap") && node.name != "BitmapFill";
     // Java `graphicContentNode`: invisible shape leaves keep their
     // records but lose fill and stroke (and get the alpha-0 CXForm).
     let invisible = node.attr("visible") == Some("false");
+    let filters = leaf_filters(node, &mut cx.gates);
     let image_rect: FxgNode;
     let (geometry_node, image_paint, bitmap, slot, clip_fill) = if is_image {
-        let slot = node
-            .attr("source")
-            .and_then(source_key)
-            .and_then(|key| cx.define_bitmap(&key).ok());
-        let Some(slot) = slot else {
-            cx.gates.push(FxgGate {
-                element: "BitmapImage",
-                reason: "BitmapImage source is missing, unresolvable, or undecodable; the image is not emitted",
-            });
-            return Ok(());
-        };
         let color_transform = leaf_color_transform(node, parent_alpha, invisible);
-        // Java `bitmap()` dispatch (`FXG2SWFTranscoder.java:251-310`):
-        // invisible solid rect, 9-sliced shape, or clip sprite tree;
-        // anything else is the plain display-size rect.
-        match emit_image_special(
+        // Java `bitmap()` dispatch (`FXG2SWFTranscoder.java:251-310`).
+        let slot = match emit_image_special(
             node,
-            &slot,
             &t,
             parent_alpha,
             color_transform,
+            filters.clone(),
             cx,
             stage,
             grid,
             invisible,
         )? {
             ImageLeaf::Handled => return Ok(()),
-            ImageLeaf::Plain(rect) => image_rect = rect,
-        }
+            ImageLeaf::Plain(slot, rect) => {
+                image_rect = rect;
+                slot
+            }
+        };
         let paint = SwfPaint {
             fill: Some(bitmap_image_fill(
                 node,
@@ -194,6 +174,7 @@ fn emit_leaf(
             &t,
             parent_alpha,
             color_transform,
+            filters,
             &segs,
             mode,
             cx,
@@ -214,7 +195,13 @@ fn emit_leaf(
         cx.shape_id,
     )?;
     let index = push_shape(cx, shape);
-    stage.push_cx(FxgTarget::Shape(index), &t, parent_alpha, color_transform);
+    stage.push_cx(
+        FxgTarget::Shape(index),
+        &t,
+        parent_alpha,
+        color_transform,
+        filters,
+    );
     Ok(())
 }
 
@@ -242,19 +229,23 @@ fn emit_group(
     let local = Transform::from_attrs(&node.attrs);
     let t = parent.then(&local);
     let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
-    // Scale-grid context for children (`GroupNode.addChild`
-    // snapshots the group's context, `GroupNode.java:85`):
-    // a definition's content group contributes none
-    // (`GroupDefinitionNode.addChild` sets no parent context).
+    // Scale-grid context for children (`GroupNode.java:85`);
+    // definition content contributes none.
     let own_grid = super::scaling_grid_of(node);
     let child_grid = if in_definition {
         None
     } else {
         own_grid.or(grid)
     };
+    // Group filters ride the group placement (`:454`); the
+    // `<filters>` child is consumed here, not re-emitted.
+    let filters = leaf_filters(node, &mut cx.gates);
     let identity = Transform::default();
     let mut inner = Stage::default();
     for child in &node.children {
+        if child.name == "filters" {
+            continue;
+        }
         emit_node(
             child,
             &identity,
@@ -285,9 +276,10 @@ fn emit_group(
                     a_multiply: swf::Fixed8::from_f32(0.0),
                     ..swf::ColorTransform::IDENTITY
                 }),
+                filters,
             );
         } else {
-            stage.push(FxgTarget::Group(index), &t, alpha);
+            stage.push(FxgTarget::Group(index), &t, alpha, filters);
         }
     }
     Ok(())
@@ -344,14 +336,9 @@ pub(super) fn emit_node(
         | "GradientEntry"
         | "BitmapFill" => {}
         "RichText" | "TextGraphic" => {
-            // Reference: text content lowers through a generated AS3 wrapper
-            // (FlexFXG2SWFTranscoder), so the SWF keeps only an empty
-            // frameless sprite for the element. Its placement uses the
-            // Flex text graphic context, which drops the node's own
-            // x/y/scale/rotation/blendMode/alpha
-            // (`FlexTextGraphicNode.java:100-136`,
-            // `FlexRichTextNode.java:78-94`): parent transform only,
-            // no blend byte, explicit color transform only.
+            // Text lowers through a generated AS3 wrapper; the SWF
+            // keeps an empty sprite placed by the Flex text context
+            // (parent transform only, no blend, explicit CXForm).
             let index = cx.groups.len();
             cx.groups.push(FxgGroup::default());
             cx.order.push(FxgPiece::Group(index));
@@ -364,17 +351,23 @@ pub(super) fn emit_node(
         "filters" => {
             cx.gates.push(FxgGate {
                 element: "filters",
-                reason: "FXG filters shell to AS3 in FlexFXG2SWFTranscoder (PixelBender blends), no DefineShape equivalent",
+                reason: "stray FXG filters element outside a leaf or group; not emitted",
             });
         }
         other => {
             if let Some(children) = defs.get(other) {
+                // Instance filters have no placement when inlined.
+                if has_filters(node) {
+                    cx.gates.push(FxgGate {
+                        element: "filters",
+                        reason: "filters on a definition instance are not emitted",
+                    });
+                }
                 let local = Transform::from_attrs(&node.attrs);
                 let t = parent.then(&local);
                 let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
-                // Definition content inline at the use site is still
-                // Java `GroupDefinitionNode` content: no scale-grid
-                // context reaches its children.
+                // Inline definition content is `GroupDefinitionNode`
+                // content: no scale-grid context reaches children.
                 for child in children {
                     emit_node(child, &t, alpha, defs, cx, stage, nest + 1, grid, true)?;
                 }

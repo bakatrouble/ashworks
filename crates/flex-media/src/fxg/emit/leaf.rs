@@ -27,6 +27,10 @@ pub(super) fn push_shape(cx: &mut FxgCx, shape: swf::Shape) -> usize {
 }
 
 /// One display-list placement for the clip structure's sprites.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "placement fields mirror FxgPlacement's construction sites"
+)]
 pub(super) fn placed(
     depth: u16,
     target: FxgTarget,
@@ -35,6 +39,7 @@ pub(super) fn placed(
     color_transform: Option<swf::ColorTransform>,
     blend_mode: Option<swf::BlendMode>,
     clip_depth: Option<u16>,
+    filters: Option<Vec<swf::Filter>>,
 ) -> FxgPlacement {
     FxgPlacement {
         depth,
@@ -42,9 +47,46 @@ pub(super) fn placed(
         alpha,
         color_transform,
         blend_mode,
+        filters,
         clip_depth,
         target,
     }
+}
+
+/// Place a clipped bitmap's image sprite, wrapping it in a
+/// `MaskFilter` sprite when the leaf carries filters (Java
+/// defers filters past clipping so Flash processes masks first:
+/// `bitmapWithClip` `:233-243`, `placeDefineShape` `:997-1008`).
+/// The wrapper placement rides a fresh identity context with the
+/// filter list.
+pub(super) fn place_image_sprite(
+    image_group_index: usize,
+    filters: Option<Vec<swf::Filter>>,
+    cx: &mut FxgCx,
+    stage: &mut Stage,
+) {
+    let target = match filters {
+        Some(list) if !list.is_empty() => {
+            let filter_index = cx.groups.len();
+            cx.groups.push(FxgGroup {
+                placements: vec![placed(
+                    1,
+                    FxgTarget::Group(image_group_index),
+                    swf::Matrix::default(),
+                    None,
+                    None,
+                    None,
+                    None,
+                    Some(list),
+                )],
+                scaling_grid: None,
+            });
+            cx.order.push(FxgPiece::Group(filter_index));
+            FxgTarget::Group(filter_index)
+        }
+        _ => FxgTarget::Group(image_group_index),
+    };
+    stage.push_placed(target, swf::Matrix::default(), None, None);
 }
 
 /// Java `placeDefineShape` bitmap-clip path
@@ -54,8 +96,8 @@ pub(super) fn placed(
 /// defined between the two sprites), and — with a stroke — a
 /// separate stroke-only shape; the image sprite masks the fill with
 /// the clip sprite at depth 1 (clip depth 2) and rides the parent
-/// stage under a fresh identity context. Filters stay unmodeled
-/// (the leaf `filters` gate already records that residue).
+/// stage under a fresh identity context. Leaf filters defer past
+/// clipping to a `MaskFilter` sprite (`:997-1008`).
 #[allow(
     clippy::too_many_arguments,
     reason = "clip-leaf construction inputs mirror emit_leaf's context"
@@ -67,6 +109,7 @@ pub(super) fn emit_bitmap_clip_leaf(
     t: &Transform,
     parent_alpha: f32,
     color_transform: Option<swf::ColorTransform>,
+    filters: Option<Vec<swf::Filter>>,
     segs: &[Seg],
     mode: LowerMode,
     cx: &mut FxgCx,
@@ -110,6 +153,7 @@ pub(super) fn emit_bitmap_clip_leaf(
             None,
             None,
             None,
+            None,
         )],
         scaling_grid: None,
     });
@@ -135,6 +179,8 @@ pub(super) fn emit_bitmap_clip_leaf(
     );
 
     // Stroke shape (`:965-994`): stroke-expanded bounds, no fill.
+    // Leaf filters are deferred past clipping (see
+    // `place_image_sprite`); the inner placements carry none.
     let leaves = |depth, target| {
         placed(
             depth,
@@ -143,6 +189,7 @@ pub(super) fn emit_bitmap_clip_leaf(
             leaf_alpha,
             color_transform,
             Some(swf::BlendMode::Normal),
+            None,
             None,
         )
     };
@@ -155,6 +202,7 @@ pub(super) fn emit_bitmap_clip_leaf(
             None,
             None,
             Some(2),
+            None,
         ),
         leaves(2, FxgTarget::Shape(image_index)),
     ];
@@ -171,11 +219,7 @@ pub(super) fn emit_bitmap_clip_leaf(
         scaling_grid: None,
     });
     cx.order.push(FxgPiece::Group(image_group_index));
-    stage.push_placed(
-        FxgTarget::Group(image_group_index),
-        swf::Matrix::default(),
-        None,
-    );
+    place_image_sprite(image_group_index, filters, cx, stage);
     Ok(())
 }
 

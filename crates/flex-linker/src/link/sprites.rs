@@ -315,7 +315,6 @@ fn fxg_place_tags<'a>(
                 name: None,
                 clip_depth: place.clip_depth,
                 class_name: None,
-                filters: None,
                 background_color: None,
                 // Java `FXG2SWFTranscoder.placeObject` sets the PO3 blend
                 // byte whenever the graphic context carries a blend mode
@@ -329,6 +328,7 @@ fn fxg_place_tags<'a>(
                 // shader path stay unimplemented (documented residue;
                 // the emit carries no blend attribute yet).
                 blend_mode: place.blend_mode,
+                filters: place.filters.clone(),
                 clip_actions: None,
                 has_image: false,
                 is_bitmap_cached: None,
