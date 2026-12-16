@@ -238,6 +238,17 @@ impl SubCompiler for I18nAdapter {
         "i18n"
     }
 
+    // Slice 7: `parse1` is text+options pure (locale definitions,
+    // bundle name, entry count) and writes only the unit. Its
+    // one filesystem probe — `Embed` source existence in
+    // `prop_diagnostics` — only gates the error path (never
+    // cached), and resolvable embed files are content-framed by
+    // the slice-3 literal scan (`source=`/positional), so a
+    // deletion changes the parse key and re-errors live.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::I18n
     }

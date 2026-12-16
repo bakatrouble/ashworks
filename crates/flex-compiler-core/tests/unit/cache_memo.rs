@@ -204,6 +204,68 @@ fn mxml_memo_reuse_across_parse_stages() {
 }
 
 #[test]
+fn i18n_parse_cache_hit_and_embed_probe_miss() {
+    // Slice 7: i18n parse1 admits cross-run persistence; the
+    // Embed existence probe is content-framed, so deleting the
+    // embed file misses the parse entry and re-errors live.
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!("flex-i18n-cache-{}-{n}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("scratch");
+    let props = dir.join("core.properties");
+    let img = dir.join("img.png");
+    std::fs::write(&props, "greeting=Hello\npic=Embed(source=\"img.png\")\n").expect("props");
+    std::fs::write(&img, b"PNGDATA").expect("img");
+    let cache = dir.join("cache");
+    let run = |cache: Option<&std::path::Path>| {
+        let adapter = I18nAdapter::new();
+        let config = CompileConfig {
+            incremental_cache_dir: cache.map(std::path::Path::to_path_buf),
+            ..CompileConfig::default()
+        };
+        let mut bench = NullBenchmark;
+        let mut driver = Driver::new(config, vec![&adapter as &dyn SubCompiler], &mut bench);
+        let mut symbols = SymbolTable::default();
+        let mut pre = NoPreLink;
+        let roots = vec![Source::file(props.clone(), mime::PROPERTIES)];
+        match driver.compile(roots, &mut symbols, &mut pre) {
+            Ok(link) => {
+                let unit = &link.units[0];
+                Ok((
+                    unit.bytes.clone().expect("bytes"),
+                    unit.definitions.clone(),
+                    unit.diagnostics.clone(),
+                    driver.cache_stats(),
+                ))
+            }
+            Err(err) => Err(format!("{err}")),
+        }
+    };
+
+    let (cold_bytes, cold_defs, _, cold_stats) = run(Some(&cache)).expect("cold compiles");
+    assert_eq!(cold_stats.expect("cache on").parse_stores, 1);
+    assert_eq!(cold_defs, vec!["en_US$core_properties".to_string()]);
+    let (warm_bytes, warm_defs, _, warm_stats) = run(Some(&cache)).expect("warm compiles");
+    assert_eq!(warm_bytes, cold_bytes, "warm bytes == cold");
+    assert_eq!(warm_defs, cold_defs);
+    assert_eq!(
+        warm_stats.expect("cache on").parse_hits,
+        1,
+        "parse1 skipped warm"
+    );
+
+    std::fs::remove_file(&img).expect("delete embed file");
+    let cached_err = run(Some(&cache)).expect_err("missing embed must error, not stale-hit");
+    assert!(cached_err.contains("Invalid Embed"), "{cached_err}");
+    let clean_err = run(None).expect_err("clean compile errors identically");
+    assert_eq!(cached_err, clean_err, "cached error == clean error");
+
+    std::fs::write(&img, b"PNGDATA").expect("restore embed file");
+    let (restored_bytes, _, _, _) = run(Some(&cache)).expect("restored file compiles");
+    assert_eq!(restored_bytes, cold_bytes, "restored == cold");
+}
+
+#[test]
 fn i18n_memo_reuse_across_parse_stages() {
     let adapter = I18nAdapter::new();
     let source = Source::inline(
