@@ -308,3 +308,45 @@ fn button_blend_gated_values_and_group_blend_gate() {
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }
+
+#[test]
+fn button_cache_as_bitmap_true_gates_false_lowers() {
+    // ButtonRecord has no cache field (swf crate types), so
+    // authored cacheAsBitmap="true" gates the button;
+    // "false" is the default and lowers unchanged.
+    for (value, lowers) in [("true", false), ("false", true)] {
+        let mut element = shape_element(rect_interior());
+        element
+            .raw_attrs
+            .insert("cacheAsBitmap".to_string(), value.to_string());
+        let button = button_symbol("CacheBtn", vec![frame_with(vec![element], 0, None)]);
+        let symbols = vec![button];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert_eq!(
+            lowerer.symbol_sprite(&symbols[0]).is_some(),
+            lowers,
+            "cacheAsBitmap={value}"
+        );
+    }
+}
+
+#[test]
+fn button_symbol_instance_loop_mode_gates() {
+    // Graphic loopMode/firstFrame on a symbol instance inside
+    // a button state gates, mirroring the sprite route.
+    let inner = symbol_with(
+        "Inner",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+        )]),
+    );
+    let mut inst = instance_element("Inner", Matrix2d::default());
+    inst.raw_attrs
+        .insert("loopMode".to_string(), "play once".to_string());
+    let button = button_symbol("LoopBtn", vec![frame_with(vec![inst], 0, None)]);
+    let symbols = vec![inner, button];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
+}
