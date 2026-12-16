@@ -222,9 +222,22 @@ fn stray_service_tag_is_generic_component() {
     // Flex2 lex state, operation/request/method/arguments tokens are
     // downgraded to START_ELEMENT (the builder then cannot resolve
     // `<mx:operation>`), so the parser sees a generic component.
-    let doc = parse(&app("<mx:operation name=\"o\"/>")).expect("generic component must parse");
-    let dump = doc.dump();
-    assert!(dump.contains("mx:operation"), "{dump}");
+    // FLEX-170: merged pair — both tag/placement shapes preserved
+    // (stray `<mx:operation>` under the root, stray `<mx:request>`
+    // inside a component).
+    for (source, tag) in [
+        (app("<mx:operation name=\"o\"/>"), "mx:operation"),
+        (
+            format!(
+                "<s:Application {SPARK} {MX}><s:Button><mx:request/></s:Button></s:Application>"
+            ),
+            "mx:request",
+        ),
+    ] {
+        let doc = parse(&source).expect("generic component must parse");
+        let dump = doc.dump();
+        assert!(dump.contains(tag), "{dump}");
+    }
 }
 
 #[test]

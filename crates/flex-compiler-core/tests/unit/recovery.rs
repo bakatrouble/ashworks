@@ -75,23 +75,6 @@ fn asc_error_count_covers_burst_inputs() {
     assert_eq!(body.matches("Error:").count(), 300);
 }
 
-/// `e13`-adjacent shape: two broken siblings report two diagnostics in
-/// document order (element-level recovery, exit 2 on the CLI side).
-#[test]
-fn mxml_reports_every_sibling_parse_error() {
-    let text = "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" \
-        xmlns:fx=\"http://ns.adobe.com/mxml/2009\"><fx:Declarations>\
-        <fx:Vector id=\"a\"><fx:String>x</fx:String></fx:Vector>\
-        <fx:Vector id=\"b\"><fx:String>y</fx:String></fx:Vector>\
-        </fx:Declarations></s:Application>";
-    let error = drive_inline(&MxmlAdapter::new(), "Main.mxml", mime::MXML, text).unwrap_err();
-    let CompileError::ReportedDiagnostics { body, errors, .. } = error else {
-        panic!("expected pre-rendered diagnostics, got {error:?}");
-    };
-    assert_eq!(errors, 2, "{body}");
-    assert_eq!(body.matches("Error:").count(), 2, "{body}");
-}
-
 /// `e56-undefined-bindings` shape: one block per undefined name in file
 /// order, with the binding line as excerpt.
 #[test]

@@ -151,27 +151,23 @@ fn arguments_unknown_attribute_rejected() {
 
 #[test]
 fn http_request_format_xml_rejected() {
-    let (errors, body) = err(&decls(
-        "<mx:HTTPService id=\"h\" url=\"http://x\">\
-         <mx:request format=\"xml\"><a>1</a></mx:request></mx:HTTPService>",
-    ));
-    assert_eq!(errors, 1, "{body}");
-    assert!(
-        body.contains("Component declarations are not allowed here."),
-        "{body}"
-    );
-}
-
-#[test]
-fn http_request_format_xml_empty_rejected() {
-    let (errors, body) = err(&decls(
-        "<mx:HTTPService id=\"h\"><mx:request format=\"xml\"></mx:request></mx:HTTPService>",
-    ));
-    assert_eq!(errors, 1, "{body}");
-    assert!(
-        body.contains("Component declarations are not allowed here."),
-        "{body}"
-    );
+    // Both the with-child and the empty shape: `format="xml"` on an
+    // HTTPService request is rejected regardless of content (FLEX-170:
+    // merged pair, both inputs preserved).
+    for input in [
+        decls(
+            "<mx:HTTPService id=\"h\" url=\"http://x\">\
+             <mx:request format=\"xml\"><a>1</a></mx:request></mx:HTTPService>",
+        ),
+        decls("<mx:HTTPService id=\"h\"><mx:request format=\"xml\"></mx:request></mx:HTTPService>"),
+    ] {
+        let (errors, body) = err(&input);
+        assert_eq!(errors, 1, "{body}");
+        assert!(
+            body.contains("Component declarations are not allowed here."),
+            "{body}"
+        );
+    }
 }
 
 #[test]

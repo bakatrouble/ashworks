@@ -194,7 +194,9 @@ fn asc_generate_reports_every_syntax_error() {
 
 /// Direct `MxmlAdapter::generate` on a malformed document reports
 /// every sibling parse error (the parse1 `parse_all_mxml` shape),
-/// not just the first.
+/// not just the first — and so does the full `Driver::compile`
+/// path over the same document (FLEX-170: merged pair, both
+/// entry points pinned).
 #[test]
 fn mxml_generate_reports_every_parse_error() {
     let text = "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" \
@@ -209,6 +211,13 @@ fn mxml_generate_reports_every_parse_error() {
     let error = adapter
         .generate(&source, &mut unit, &mut symbols)
         .unwrap_err();
+    let CompileError::ReportedDiagnostics { body, errors, .. } = error else {
+        panic!("expected pre-rendered diagnostics, got {error:?}");
+    };
+    assert_eq!(errors, 2, "{body}");
+    assert_eq!(body.matches("Error:").count(), 2, "{body}");
+
+    let error = drive_inline(&MxmlAdapter::new(), "Main.mxml", mime::MXML, text).unwrap_err();
     let CompileError::ReportedDiagnostics { body, errors, .. } = error else {
         panic!("expected pre-rendered diagnostics, got {error:?}");
     };

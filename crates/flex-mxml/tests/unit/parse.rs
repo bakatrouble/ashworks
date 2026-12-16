@@ -15,19 +15,6 @@ const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
 const MX: &str = "xmlns:mx=\"library://ns.adobe.com/flex/mx\"";
 
 #[test]
-fn stray_request_tag_is_generic_component() {
-    // `MxmlScanner.findElementType` (`MxmlScanner.java:285-296`): in the
-    // Flex2 lex state `<mx:request>` downgrades to START_ELEMENT, so the
-    // parser accepts it as a generic component (the builder then reports
-    // it cannot resolve `<mx:request>`, downstream of the parser).
-    let doc = parse(&format!(
-        "<s:Application {SPARK} {MX}><s:Button><mx:request/></s:Button></s:Application>"
-    ))
-    .expect("stray request tag parses as a generic component");
-    assert!(doc.dump().contains("mx:request"), "{}", doc.dump());
-}
-
-#[test]
 fn mismatched_end_tag_matches_xerces() {
     // quick-xml surfaces real mismatches as `Xml` errors first, so the
     // defensive `MismatchedEnd` arm is asserted through its rendering.
