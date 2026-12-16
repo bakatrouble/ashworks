@@ -222,10 +222,52 @@ fn multi_parallel_same_classname_targets_identical() {
 }
 
 #[test]
+fn multi_parallel_jobs32_capped_identical() {
+    // Slice 41 nested-pool cap: jobs=32 admits outer=min(32, app
+    // targets) workers with inner jobs divided by the outer count
+    // (6 targets here: outer 6, inner 6 — aggregate pool threads
+    // bounded near 32 instead of 32x32). Results must stay
+    // identical to the serial run, failing target included.
+    let dir = scratch("parallel-32");
+    let mut specs: Vec<(String, std::path::PathBuf)> = Vec::new();
+    for i in 0..6 {
+        let src = write_big(&dir, &format!("Cap{i}.as"), &format!("Cap{i}"), 250);
+        let out = dir.join(format!("Cap{i}.swf"));
+        specs.push((format!("{}={}", src.display(), out.display()), out));
+        if i == 2 {
+            let broken = write_broken(&dir);
+            let out_broken = dir.join("Broken.swf");
+            specs.push((
+                format!("{}={}", broken.display(), out_broken.display()),
+                out_broken,
+            ));
+        }
+    }
+
+    let serial = run_multi(&dir, "1", &specs);
+    assert_ne!(
+        serial.exit, 0,
+        "broken target must aggregate: {}",
+        serial.stderr
+    );
+    remove_outputs(&specs);
+    let t0 = Instant::now();
+    let parallel = run_multi(&dir, "32", &specs);
+    let parallel_elapsed = t0.elapsed();
+    eprintln!(
+        "multi-target jobs=32 capped wall: {parallel_elapsed:?} (6 targets x 250 methods + broken)"
+    );
+    assert_eq!(parallel.exit, serial.exit, "exit aggregation differs");
+    assert_eq!(parallel.stdout, serial.stdout, "stdout differs");
+    assert_eq!(parallel.stderr, serial.stderr, "stderr differs");
+    assert_eq!(parallel.dumps, serial.dumps, "outputs differ");
+}
+
+#[test]
 fn multi_parallel_timing_note() {
     // Printed, not asserted (box noise): sequential vs jobs=4
-    // wall time on an 8-target multi compile. Identity is
-    // asserted like the other multi tests.
+    // and capped jobs=32 wall time on an 8-target multi compile.
+    // Identity is asserted like the other multi tests.
     let dir = scratch("parallel-timing");
     let mut specs: Vec<(String, std::path::PathBuf)> = Vec::new();
     for i in 0..8 {
@@ -248,4 +290,16 @@ fn multi_parallel_timing_note() {
     assert_eq!(parallel.exit, 0, "parallel failed: {}", parallel.stderr);
     assert_eq!(parallel.stderr, serial.stderr, "stderr differs");
     assert_eq!(parallel.dumps, serial.dumps, "outputs differ");
+
+    // Slice 41: capped jobs=32 on the same shape (outer 8,
+    // inner 4) — printed wall only, identity asserted.
+    remove_outputs(&specs);
+    let t0 = Instant::now();
+    let capped = run_multi(&dir, "32", &specs);
+    let capped_elapsed = t0.elapsed();
+    eprintln!("multi-target timing jobs=32 capped: {capped_elapsed:?}");
+    assert_eq!(capped.exit, 0, "capped failed: {}", capped.stderr);
+    assert_eq!(capped.stdout, serial.stdout, "stdout differs at jobs=32");
+    assert_eq!(capped.stderr, serial.stderr, "stderr differs at jobs=32");
+    assert_eq!(capped.dumps, serial.dumps, "outputs differ at jobs=32");
 }

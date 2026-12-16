@@ -15,6 +15,10 @@
 //! failure and kept-generated-sources mode take the exact serial
 //! loop (kept sources write per-class files into a shared
 //! `generated/` dir, whose last-writer order is observable).
+//! Nested pools are capped (slice 41): the outer pool gets
+//! `min(jobs, targets)` workers and each target's inner pipeline
+//! jobs are divided by that count, so total pool threads stay
+//! within ~`jobs` instead of outer x inner.
 //!
 //! TOML hand-off seam: the `fix/toml-proj` lane builds per-target project
 //! configs behind this same [`TargetSpec`]/`run_targets` surface, so a
@@ -198,6 +202,10 @@ pub(crate) fn validate_target_specs(
 /// `SharedLoads` mutex (the SWC-side template build is
 /// target-independent — `load_swc_side` ignores its target — so
 /// whichever worker builds it first yields the serial template).
+/// Each target's inner pipeline jobs are capped to
+/// `ceil(jobs / outer_workers)` via a cloned args (slice 41), so
+/// nested pools (driver/linker/optimizer inside a target compile)
+/// cannot oversubscribe: outer x inner <= jobs + outer.
 #[allow(
     clippy::too_many_arguments,
     reason = "mirrors CompileRequest threading; grouping would churn the single call site"
@@ -214,6 +222,11 @@ pub(crate) fn run_targets(
 ) -> ExitCode {
     let shared = Mutex::new(super::shared_loads::SharedLoads::default());
     let jobs = args.effective_jobs();
+    let admission = parallel_admission(specs, config, args, jobs);
+    let divided_args = admission
+        .as_ref()
+        .map(|(_, inner)| divided_jobs_args(args, *inner));
+    let target_args: &MxmlcArgs = divided_args.as_ref().unwrap_or(args);
     let compile_one = |spec: &TargetSpec| {
         compile_spec(
             spec,
@@ -221,18 +234,17 @@ pub(crate) fn run_targets(
             config_texts,
             config_paths,
             tokens,
-            args,
+            target_args,
             &shared,
             specs.len() > 1,
         )
     };
-    let results: Vec<(String, String, u32)> =
-        if let Some(pool) = parallel_pool(specs, config, args, jobs) {
-            use rayon::prelude::*;
-            pool.install(|| specs.par_iter().map(compile_one).collect())
-        } else {
-            specs.iter().map(compile_one).collect()
-        };
+    let results: Vec<(String, String, u32)> = if let Some((pool, _)) = &admission {
+        use rayon::prelude::*;
+        pool.install(|| specs.par_iter().map(compile_one).collect())
+    } else {
+        specs.iter().map(compile_one).collect()
+    };
     let mut total_errors: u32 = 0;
     for (out_buf, err_buf, errors) in &results {
         let _ = write!(stdout, "{out_buf}");
@@ -242,20 +254,28 @@ pub(crate) fn run_targets(
     ExitCode::from(u8::try_from(total_errors % 256).unwrap_or(u8::MAX))
 }
 
-/// The concurrency pool for the parallel multi-target loop, when
-/// admitted: effective `jobs > 1`, more than one application
-/// target, and no kept-generated-sources writes (those land in a
-/// shared `generated/` dir where sequential last-writer order is
+/// Admission for the parallel multi-target loop: effective
+/// `jobs > 1`, more than one application target, and no
+/// kept-generated-sources writes (those land in a shared
+/// `generated/` dir where sequential last-writer order is
 /// observable — slice 40). The persistent cache does not gate:
 /// entries write via unique atomic tmp names and the documented
 /// last-write-wins index contract (flex-compiler-core cache).
 /// Pool-build failure declines to the serial loop.
-fn parallel_pool(
+///
+/// Returns the pool plus the per-target inner jobs cap
+/// (slice 41): outer workers are `min(jobs, applications)` and
+/// inner jobs are `ceil(jobs / outer)`, so nested pools inside
+/// each target compile (driver stages, SWC loads, linker
+/// prepare/emit, optimizer) stay bounded in aggregate instead
+/// of multiplying outer x inner (jobs=32 with 8 targets was
+/// up to 8 x 32 pool threads before the cap).
+fn parallel_admission(
     specs: &[TargetSpec],
     config: &FlexConfig,
     args: &MxmlcArgs,
     jobs: usize,
-) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+) -> Option<(std::sync::Arc<rayon::ThreadPool>, usize)> {
     if jobs <= 1 {
         return None;
     }
@@ -267,7 +287,32 @@ fn parallel_pool(
     if applications <= 1 || kept_sources {
         return None;
     }
-    crate::movie::frame_abcs::cached_pool(jobs.min(applications))
+    let (outer, inner) = capped_workers(jobs, applications);
+    let pool = crate::movie::frame_abcs::cached_pool(outer)?;
+    Some((pool, inner))
+}
+
+/// `(outer, inner)` worker counts for nested-pool accounting:
+/// outer = `min(jobs, applications)`, inner =
+/// `ceil(jobs / outer)`, so `outer * inner` is the smallest
+/// multiple-of-outer bound >= jobs. Pure; unit-checked through
+/// the jobs=32 multi-target shape.
+fn capped_workers(jobs: usize, applications: usize) -> (usize, usize) {
+    let outer = jobs.min(applications.max(1));
+    (outer, jobs.div_ceil(outer.max(1)))
+}
+
+/// Clone the invocation args with `-jobs` replaced by the capped
+/// inner count. Every inner jobs consumer (driver config, SWC
+/// loaders, linker/optimizer inputs, prelink harvest) reads
+/// `args.effective_jobs()` off the per-target `CompileRequest`,
+/// so this one clone bounds all nested pools for the target.
+/// Output-invariant: jobs only changes scheduling, never
+/// collection order (slice-40 argument unchanged).
+fn divided_jobs_args(args: &MxmlcArgs, inner: usize) -> MxmlcArgs {
+    let mut divided = args.clone();
+    divided.compiler.jobs = Some(inner.to_string());
+    divided
 }
 
 /// One target's buffered outcome: (stdout, stderr, error count).
