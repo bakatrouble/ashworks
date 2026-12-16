@@ -38,10 +38,22 @@ impl Codegen<'_> {
     /// `emitBindingInitializers` (`ClassDefLib.vm`): constructor prologue
     /// wiring the `Binding` array through the generated watcher setup
     /// utility. The `getDefinitionByName` string uses the reference
-    /// companion name (`_ClassWatcherSetupUtil`, as `ClassDef.vm` emits
-    /// and `mxmlc -keep` materializes).
+    /// companion name (`_<Package_>ClassWatcherSetupUtil`, dots become
+    /// underscores; default package: `_ClassWatcherSetupUtil` — as
+    /// `MxmlDocument.getWatcherSetupUtilClassName` computes it,
+    /// `MxmlDocument.java:987-1003`, and `ClassDef.vm` /
+    /// `ImplementationGenerator.java:3095-3105` emit it).
     pub(crate) fn emit_binding_initializers(&mut self, e: &mut Emitter) {
         let setup_fn = format!("_{}_bindingsSetup", self.opts.class_name);
+        let watcher_name = if self.opts.package.is_empty() {
+            format!("_{}WatcherSetupUtil", self.opts.class_name)
+        } else {
+            format!(
+                "_{}_{}WatcherSetupUtil",
+                self.opts.package.replace('.', "_"),
+                self.opts.class_name
+            )
+        };
         e.push_line(&format!("        var bindings:Array = {setup_fn}();"));
         e.push_line("        var watchers:Array = [];");
         e.push_blank();
@@ -50,8 +62,7 @@ impl Codegen<'_> {
         e.push_line("        if (_watcherSetupUtil == null)");
         e.push_line("        {");
         e.push_line(&format!(
-            "            var watcherSetupUtilClass:Object = getDefinitionByName(\"_{}WatcherSetupUtil\");",
-            self.opts.class_name
+            "            var watcherSetupUtilClass:Object = getDefinitionByName(\"{watcher_name}\");"
         ));
         e.push_line("            watcherSetupUtilClass[\"init\"](null);");
         e.push_line("        }");

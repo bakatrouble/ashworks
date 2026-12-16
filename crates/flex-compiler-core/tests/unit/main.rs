@@ -131,4 +131,5 @@ mod xfl_adapter;
 
 mod binding_chains;
 mod binding_twoway_syntax;
+mod bindpkg_watchers;
 mod const_binding;

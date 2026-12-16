@@ -3,6 +3,26 @@
 use asc_frontend::lexer::{TokenKind, tokenize};
 
 #[test]
+fn logos_longest_matches_and_number_boundaries() {
+    let tokens = tokenize("café >>>= 0x12; x = .5e+2; y = 1e+z;").unwrap();
+    let kinds: Vec<_> = tokens.iter().map(|token| &token.kind).collect();
+    assert_eq!(*kinds[0], TokenKind::Ident("café".to_string()));
+    assert_eq!(*kinds[1], TokenKind::ShrUAssign);
+    assert_eq!(*kinds[2], TokenKind::Number("0x12".to_string()));
+    assert_eq!(*kinds[6], TokenKind::Number(".5e+2".to_string()));
+    assert_eq!(*kinds[10], TokenKind::Number("1".to_string()));
+    assert_eq!(*kinds[11], TokenKind::Ident("e".to_string()));
+    assert_eq!((tokens[1].span.offset, tokens[1].span.column), (6, 6));
+}
+
+#[test]
+fn identifiers_follow_rust_unicode_tables() {
+    let tokens = tokenize("a\u{0558}1 \u{0558}2").unwrap();
+    assert_eq!(tokens[0].kind, TokenKind::Ident("a\u{0558}1".into()));
+    assert_eq!(tokens[1].kind, TokenKind::Ident("\u{0558}2".into()));
+}
+
+#[test]
 fn tokenizes_keywords_and_shapes() {
     let toks = tokenize("package foo { public var x:int = 1; }").unwrap();
     let kinds: Vec<String> = toks.iter().map(|t| format!("{}", t.kind)).collect();
@@ -156,6 +176,122 @@ fn byte_order_mark_is_skipped() {
     // A BOM-only file is an empty program.
     let only = tokenize("\u{FEFF}").unwrap();
     assert!(matches!(&only[..], [t] if matches!(t.kind, TokenKind::Eof)));
+}
+
+/// Token kinds with the trailing `Eof` stripped.
+fn kinds(src: &str) -> Vec<TokenKind> {
+    let mut toks = tokenize(src).unwrap();
+    assert!(matches!(toks.pop().map(|t| t.kind), Some(TokenKind::Eof)));
+    toks.into_iter().map(|t| t.kind).collect()
+}
+
+fn num(s: &str) -> TokenKind {
+    TokenKind::Number(s.to_string())
+}
+
+fn ident(s: &str) -> TokenKind {
+    TokenKind::Ident(s.to_string())
+}
+
+#[test]
+fn number_edge_forms() {
+    use TokenKind::*;
+    // Exponent needs a digit after `e`/`E` and optional sign, exactly like
+    // the reference number states: the rejected tail lexes as new tokens.
+    for (src, want) in [
+        ("1.", vec![num("1.")]),
+        (".5", vec![num(".5")]),
+        ("1.e3", vec![num("1.e3")]),
+        ("5.e", vec![num("5."), ident("e")]),
+        ("1e", vec![num("1"), ident("e")]),
+        ("1e+", vec![num("1"), ident("e"), Plus]),
+        ("1e-", vec![num("1"), ident("e"), Minus]),
+        ("1e-2", vec![num("1e-2")]),
+        (".5e", vec![num(".5"), ident("e")]),
+        (".e5", vec![Dot, ident("e5")]),
+        // No octal/binary/underscore/suffix forms: the literal text ends
+        // where the reference states end, the rest is an identifier.
+        ("0777", vec![num("0777")]),
+        ("08", vec![num("08")]),
+        ("0b101", vec![num("0"), ident("b101")]),
+        ("1_000", vec![num("1"), ident("_000")]),
+        ("123abc", vec![num("123"), ident("abc")]),
+        ("1f", vec![num("1"), ident("f")]),
+        ("0x1Fu", vec![num("0x1F"), ident("u")]),
+        ("0XdeadBEEF", vec![num("0XdeadBEEF")]),
+        // One fractional part: a second dot starts the next number.
+        ("1.5.6", vec![num("1.5"), num(".6")]),
+        ("1..2", vec![num("1."), num(".2")]),
+        ("1...2", vec![num("1."), DotDot, num("2")]),
+        // The dot after `1` belongs to the number, not a member access.
+        (
+            "x = 1.toString();",
+            vec![
+                ident("x"),
+                Assign,
+                num("1."),
+                ident("toString"),
+                LParen,
+                RParen,
+                Semi,
+            ],
+        ),
+    ] {
+        assert_eq!(kinds(src), want, "{src}");
+    }
+}
+
+#[test]
+fn bare_hex_prefix_is_error_at_the_zero() {
+    for src in ["0x", "0xZ", "var v:* = 0x;"] {
+        let err = tokenize(src).unwrap_err();
+        assert_eq!(err.message, "Syntax error.", "{src}");
+        assert_eq!(err.line, 1, "{src}");
+        assert_eq!(
+            err.column,
+            if src.starts_with("var") { 11 } else { 1 },
+            "{src}"
+        );
+    }
+    // Recovery skips the `0`, so `x` still surfaces as an identifier.
+    let (toks, errs) = asc_frontend::lexer::tokenize_all("0x");
+    assert_eq!(toks[0].kind, ident("x"));
+    assert_eq!(errs.len(), 1);
+    assert_eq!((errs[0].offset, errs[0].line, errs[0].column), (0, 1, 1));
+}
+
+#[test]
+fn punctuation_maximal_munch() {
+    use TokenKind::*;
+    for (src, want) in [
+        (">>>=", vec![ShrUAssign]),
+        (">>>", vec![ShrU]),
+        (">>", vec![Shr]),
+        (">>>>", vec![ShrU, Gt]),
+        ("====", vec![EqEqEq, Assign]),
+        ("!==", vec![BangEqEq]),
+        ("**", vec![Star, Star]), // no power operator in the token set
+        ("=>", vec![Arrow]),
+        ("...", vec![DotDotDot]),
+        ("....", vec![DotDotDot, Dot]),
+        ("..", vec![DotDot]),
+        ("..5", vec![DotDot, num("5")]),
+        ("::", vec![ColonColon]),
+        (":::", vec![ColonColon, Colon]),
+        ("<<=", vec![ShlAssign]),
+        ("<<<=", vec![Shl, LtEq]),
+        ("+++", vec![PlusPlus, Plus]),
+        ("&&=", vec![AmpAmp, Assign]),
+        (">==", vec![GtEq, Assign]),
+    ] {
+        assert_eq!(kinds(src), want, "{src}");
+    }
+    let toks = tokenize("a >>>= b").unwrap();
+    assert_eq!(toks[1].kind, TokenKind::ShrUAssign);
+    assert_eq!(
+        (toks[1].span.offset, toks[1].span.len, toks[1].span.column),
+        (2, 4, 3)
+    );
 }
 
 #[test]
