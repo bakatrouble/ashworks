@@ -23,8 +23,8 @@
 //! declaration. External (SWC/playerglobal)
 //! symbols are not resolved in this slice: an unresolved import
 //! resolves to the import statement itself (see `symbol_at`).
-//! `documentSymbol` ([`document_symbols`]) needs no lookup: it
-//! enumerates the one document's AST directly.
+//! `documentSymbol`/`workspace/symbol` ([`document_symbols`])
+//! need no lookup: they enumerate open documents' ASTs directly.
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, PackageItem, Param, Program,
@@ -165,6 +165,17 @@ pub(crate) fn references(
 /// [`document_symbols::document_symbols`]).
 pub(crate) fn document_symbols(doc: &Document, hierarchical: bool) -> Option<Value> {
     document_symbols::document_symbols(doc, hierarchical)
+}
+
+/// `workspace/symbol`: flat symbols across the open documents
+/// matching `params.query` (see
+/// [`document_symbols::workspace_symbols`]); `None` (answered
+/// `null`) when `query` is missing or not a string.
+pub(crate) fn workspace_symbols(docs: &DocumentStore, params: &Value) -> Option<Value> {
+    let query = params.get("query").and_then(Value::as_str)?;
+    Some(Value::Array(document_symbols::workspace_symbols(
+        docs, query,
+    )))
 }
 
 /// Signature text from the AST declaration whose name span equals

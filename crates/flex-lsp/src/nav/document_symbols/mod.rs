@@ -47,6 +47,10 @@
 //! Unparseable, MXML/other-kind, and unknown documents answer
 //! `null` (the hover/references convention); a parseable
 //! document with no declarations answers `[]`.
+//!
+//! `workspace/symbol` (see [`workspace_symbols`]) reuses the
+//! same per-document collection: the flat form of every open
+//! `.as` document, filtered by query.
 
 use asc_frontend::ast::{
     ClassDef, FunctionDef, InterfaceDef, InterfaceMember, PackageItem, Program, Stmt, VarBinding,
@@ -55,7 +59,7 @@ use asc_frontend::ast::{
 use asc_frontend::lexer::{Token, TokenKind};
 use serde_json::{Value, json};
 
-use crate::documents::{Document, DocumentKind};
+use crate::documents::{Document, DocumentKind, DocumentStore};
 
 use super::format::format_return;
 
@@ -68,12 +72,7 @@ mod ranges;
 /// `None` (answered `null`) for non-ActionScript documents and
 /// documents that do not parse.
 pub(crate) fn document_symbols(doc: &Document, hierarchical: bool) -> Option<Value> {
-    if doc.kind() != DocumentKind::ActionScript {
-        return None;
-    }
-    let program = asc_frontend::parser::parse_all(&doc.text).ok()?;
-    let tokens = asc_frontend::lexer::tokenize_all(&doc.text).0;
-    let symbols = top_level(&program, &doc.text, &tokens);
+    let symbols = collect(doc)?;
     if hierarchical {
         Some(json!(symbols))
     } else {
@@ -81,6 +80,58 @@ pub(crate) fn document_symbols(doc: &Document, hierarchical: bool) -> Option<Val
         flatten(&symbols, &doc.uri, None, &mut flat);
         Some(Value::Array(flat))
     }
+}
+
+/// The hierarchical symbols of one document, or `None` for
+/// non-ActionScript documents and documents that do not parse.
+/// Shared by `documentSymbol` and `workspace/symbol`.
+fn collect(doc: &Document) -> Option<Vec<Value>> {
+    if doc.kind() != DocumentKind::ActionScript {
+        return None;
+    }
+    let program = asc_frontend::parser::parse_all(&doc.text).ok()?;
+    let tokens = asc_frontend::lexer::tokenize_all(&doc.text).0;
+    Some(top_level(&program, &doc.text, &tokens))
+}
+
+/// `workspace/symbol` over every open document: flat
+/// `SymbolInformation[]` for the symbols whose name contains
+/// `query` (case-insensitive substring, used verbatim — never
+/// trimmed; the empty query matches every name), ordered by
+/// document URI then selection offset. Non-ActionScript and
+/// unparseable documents contribute nothing; on-disk discovery
+/// is out of scope.
+pub(crate) fn workspace_symbols(docs: &DocumentStore, query: &str) -> Vec<Value> {
+    let lowered = query.to_lowercase();
+    let mut out = Vec::new();
+    for doc in docs.values() {
+        if let Some(symbols) = collect(doc) {
+            let mut flat = Vec::new();
+            flatten(&symbols, &doc.uri, None, &mut flat);
+            out.extend(flat.into_iter().filter(|entry| {
+                entry["name"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_lowercase()
+                    .contains(lowered.as_str())
+            }));
+        }
+    }
+    out.sort_by_key(|entry| {
+        (
+            entry["location"]["uri"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+            entry["location"]["range"]["start"]["line"]
+                .as_i64()
+                .unwrap_or(0),
+            entry["location"]["range"]["start"]["character"]
+                .as_i64()
+                .unwrap_or(0),
+        )
+    });
+    out
 }
 
 /// Where a declaration sits, for kind mapping.

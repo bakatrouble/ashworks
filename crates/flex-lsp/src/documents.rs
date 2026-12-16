@@ -154,6 +154,18 @@ fn apply_one_change(text: &str, change: &Value) -> Option<String> {
     Some(next)
 }
 
+/// Whether `initialize` params advertised
+/// `hierarchicalDocumentSymbolSupport` (absent = flat).
+pub(crate) fn hierarchical_document_symbols(params: &Value) -> bool {
+    params
+        .get("capabilities")
+        .and_then(|caps| caps.get("textDocument"))
+        .and_then(|doc| doc.get("documentSymbol"))
+        .and_then(|sym| sym.get("hierarchicalDocumentSymbolSupport"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
 /// `textDocument.uri` of a request's params, when present.
 pub(crate) fn text_document_uri(params: &Value) -> Option<String> {
     params

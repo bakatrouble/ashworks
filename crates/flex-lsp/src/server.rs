@@ -141,13 +141,8 @@ impl Server {
                     return send_error(writer, id, ERR_INVALID_REQUEST, "Invalid Request");
                 }
                 self.initialize_received = true;
-                self.hierarchical_document_symbols = params
-                    .get("capabilities")
-                    .and_then(|caps| caps.get("textDocument"))
-                    .and_then(|doc| doc.get("documentSymbol"))
-                    .and_then(|sym| sym.get("hierarchicalDocumentSymbolSupport"))
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
+                self.hierarchical_document_symbols =
+                    crate::documents::hierarchical_document_symbols(params);
                 send_result(writer, id, &initialize_result())
             }
             "shutdown" => {
@@ -167,6 +162,11 @@ impl Server {
             }
             "textDocument/documentSymbol" => {
                 let result = self.document_symbols(params);
+                send_result(writer, id, &result)
+            }
+            "workspace/symbol" => {
+                let result =
+                    crate::nav::workspace_symbols(&self.documents, params).unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
             // Every other request (completion/…) still
@@ -345,8 +345,8 @@ impl Server {
 /// The `initialize` result: incremental sync with open/close,
 /// UTF-16 positions (the LSP default, always used here), and —
 /// since slice 2 — hover and definition over open ActionScript
-/// documents, plus find-references since slice 3 and document
-/// symbols since slice 4.
+/// documents, plus references (slice 3), document symbols
+/// (slice 4), and workspace symbols (slice 5).
 fn initialize_result() -> Value {
     json!({
         "capabilities": {
@@ -355,6 +355,7 @@ fn initialize_result() -> Value {
             "definitionProvider": true,
             "referencesProvider": true,
             "documentSymbolProvider": true,
+            "workspaceSymbolProvider": {"resolveProvider": false},
         },
         "serverInfo": {
             "name": SERVER_NAME,

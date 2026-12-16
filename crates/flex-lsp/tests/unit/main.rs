@@ -17,3 +17,4 @@ mod hover_definition;
 mod lifecycle;
 mod positions;
 mod references;
+mod workspace_symbol;

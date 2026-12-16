@@ -23,6 +23,10 @@ fn happy_path_exits_zero_after_shutdown() {
     assert_eq!(sync["change"], 2, "incremental sync advertised");
     assert_eq!(init["capabilities"]["referencesProvider"], true);
     assert_eq!(init["capabilities"]["documentSymbolProvider"], true);
+    assert_eq!(
+        init["capabilities"]["workspaceSymbolProvider"],
+        json!({"resolveProvider": false})
+    );
 
     assert!(result_for(&output, 2).expect("shutdown result").is_null());
 }
@@ -93,7 +97,7 @@ fn unknown_requests_answer_null() {
     messages.extend(shutdown_exit());
     let (code, output) = run_messages(&messages);
     assert_eq!(code, 0);
-    for id in [7, 8, 10] {
+    for id in [7, 8] {
         assert!(
             result_for(&output, id)
                 .expect("null result present")
@@ -101,6 +105,13 @@ fn unknown_requests_answer_null() {
             "id {id} must answer null"
         );
     }
+    // Workspace symbols are implemented: an empty query over no
+    // open documents answers an empty array, not null.
+    assert_eq!(
+        result_for(&output, 10).expect("workspace result"),
+        &json!([]),
+        "workspace/symbol with no open documents"
+    );
     let string_id = output
         .iter()
         .find(|m| m.get("id").and_then(serde_json::Value::as_str) == Some("req-1"))
