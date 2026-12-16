@@ -16,7 +16,7 @@ use std::process::ExitCode;
 use mxmlc_cli::cli::multi_target::{TargetKind, TargetSpec};
 use mxmlc_cli::cli::run;
 
-fn scratch(name: &str) -> std::path::PathBuf {
+pub(super) fn scratch(name: &str) -> std::path::PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-multi-{name}-{n}-{}", std::process::id()));
@@ -34,7 +34,7 @@ fn fixture_config() -> std::path::PathBuf {
 /// Base argv: hermetic frameworks dir + minimal config (same shape as
 /// the `link_swc` compile helper). All paths absolute: the harness
 /// runs cases in parallel threads, cwd is never touched.
-fn base_args(dir: &std::path::Path) -> Vec<String> {
+pub(super) fn base_args(dir: &std::path::Path) -> Vec<String> {
     vec![
         "--flexlib".to_string(),
         dir.join("frameworks").to_string_lossy().into_owned(),
@@ -43,7 +43,7 @@ fn base_args(dir: &std::path::Path) -> Vec<String> {
     ]
 }
 
-fn run_raw(args: &[String]) -> (ExitCode, String, String) {
+pub(super) fn run_raw(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
     let code = run(args, &mut out, &mut err);
@@ -51,7 +51,7 @@ fn run_raw(args: &[String]) -> (ExitCode, String, String) {
 }
 
 /// `ExitCode` has no stable numeric accessor: probe the 256 values.
-fn exit_n(code: ExitCode) -> u32 {
+pub(super) fn exit_n(code: ExitCode) -> u32 {
     (0..=255u16)
         .find(|&n| code == ExitCode::from(u8::try_from(n).unwrap_or(u8::MAX)))
         .map_or(999, u32::from)
@@ -63,7 +63,7 @@ fn exit_n(code: ExitCode) -> u32 {
 /// never run-to-run stable (the ProductInfo timestamp alone differs
 /// between any two compiles, separate invocations included), so
 /// multi-vs-separate equivalence is judged on this masked dump.
-fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
+pub(super) fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
     let movie = swf::decompress_swf(swf_bytes).expect("decompress output.swf");
     let movie = swf::parse_swf(&movie).expect("parse output.swf (Ruffle reader)");
     movie
@@ -90,7 +90,7 @@ fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
         .collect()
 }
 
-fn write_as(dir: &std::path::Path, rel: &str, class: &str) -> std::path::PathBuf {
+pub(super) fn write_as(dir: &std::path::Path, rel: &str, class: &str) -> std::path::PathBuf {
     let path = dir.join(rel);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).expect("mkdir");

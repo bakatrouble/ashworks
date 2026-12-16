@@ -4,9 +4,17 @@
 //! resolution, the assembled SWC libpath, link-side framework inputs)
 //! instead of paying them per compile. See `docs/workflow/multi-target.md`
 //! for the full semantics; this module owns the spec types, the
-//! per-invocation shared-load cache, CLI validation, and the sequential
-//! run loop with Java-style exit-code aggregation (exit == total
-//! `Error:` count across targets, modulo the OS byte width).
+//! per-invocation shared-load cache, CLI validation, and the run loop
+//! with Java-style exit-code aggregation (exit == total `Error:`
+//! count across targets, modulo the OS byte width). At `-jobs > 1`
+//! application targets compile concurrently on the cached movie
+//! pool (FLEX-1 slice 40); per-target stdout/stderr buffers are
+//! collected indexed by spec position and replayed in argv order,
+//! so outputs, diagnostics order and the exit aggregation are
+//! identical at every `jobs` value. `jobs <= 1`, singletons, pool
+//! failure and kept-generated-sources mode take the exact serial
+//! loop (kept sources write per-class files into a shared
+//! `generated/` dir, whose last-writer order is observable).
 //!
 //! TOML hand-off seam: the `fix/toml-proj` lane builds per-target project
 //! configs behind this same [`TargetSpec`]/`run_targets` surface, so a
@@ -173,14 +181,23 @@ pub(crate) fn validate_target_specs(
     Ok(specs)
 }
 
-/// Compile every spec sequentially in argv order against the shared
-/// resolved config, attempting all targets even when some fail.
-/// Per-target stdout/stderr are buffered and replayed verbatim (so
-/// each target's stream matches a separate invocation; the config
-/// `Loading` lines were already printed once by the driver). The
-/// process exit code is the total per-target error count modulo 256,
-/// mirroring the Java `exit == #Error: lines` rule composed over
-/// targets. Library targets count one error each and are skipped.
+/// Compile every spec in argv order against the shared resolved
+/// config, attempting all targets even when some fail. Per-target
+/// stdout/stderr are buffered and replayed verbatim in argv order
+/// (so each target's stream matches a separate invocation; the
+/// config `Loading` lines were already printed once by the driver;
+/// completion order never surfaces). The process exit code is the
+/// total per-target error count modulo 256, mirroring the Java
+/// `exit == #Error: lines` rule composed over targets. Library
+/// targets count one error each and are skipped.
+///
+/// At effective `jobs > 1` with at least two application targets
+/// the compiles run concurrently on the cached pool (slice 40);
+/// the indexed collect makes replay order = argv order regardless
+/// of completion order. Shared loads build once behind the
+/// `SharedLoads` mutex (the SWC-side template build is
+/// target-independent — `load_swc_side` ignores its target — so
+/// whichever worker builds it first yields the serial template).
 #[allow(
     clippy::too_many_arguments,
     reason = "mirrors CompileRequest threading; grouping would churn the single call site"
@@ -196,38 +213,106 @@ pub(crate) fn run_targets(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let shared = Mutex::new(super::shared_loads::SharedLoads::default());
+    let jobs = args.effective_jobs();
+    let compile_one = |spec: &TargetSpec| {
+        compile_spec(
+            spec,
+            config,
+            config_texts,
+            config_paths,
+            tokens,
+            args,
+            &shared,
+            specs.len() > 1,
+        )
+    };
+    let results: Vec<(String, String, u32)> =
+        if let Some(pool) = parallel_pool(specs, config, args, jobs) {
+            use rayon::prelude::*;
+            pool.install(|| specs.par_iter().map(compile_one).collect())
+        } else {
+            specs.iter().map(compile_one).collect()
+        };
     let mut total_errors: u32 = 0;
-    for spec in specs {
-        if spec.kind == TargetKind::Library {
-            let _ = writeln!(
-                stderr,
-                "Error: library targets are not supported in multi-target mode: {}",
-                spec.source
-            );
-            total_errors += 1;
-            continue;
-        }
-        let mut out_buf = String::new();
-        let mut err_buf = String::new();
-        let code = compile_target(
-            &CompileRequest {
-                target: &spec.source,
-                config,
-                tokens,
-                args,
-                config_texts,
-                config_paths,
-                link_report: args.output_extras.link_report.as_deref(),
-                output_override: spec.output.as_deref(),
-                ignore_shared_output: specs.len() > 1 && spec.output.is_none(),
-                shared: Some(&shared),
-            },
-            &mut out_buf,
-            &mut err_buf,
-        );
+    for (out_buf, err_buf, errors) in &results {
         let _ = write!(stdout, "{out_buf}");
         let _ = write!(stderr, "{err_buf}");
-        total_errors += exit_value(code);
+        total_errors += errors;
     }
     ExitCode::from(u8::try_from(total_errors % 256).unwrap_or(u8::MAX))
+}
+
+/// The concurrency pool for the parallel multi-target loop, when
+/// admitted: effective `jobs > 1`, more than one application
+/// target, and no kept-generated-sources writes (those land in a
+/// shared `generated/` dir where sequential last-writer order is
+/// observable — slice 40). The persistent cache does not gate:
+/// entries write via unique atomic tmp names and the documented
+/// last-write-wins index contract (flex-compiler-core cache).
+/// Pool-build failure declines to the serial loop.
+fn parallel_pool(
+    specs: &[TargetSpec],
+    config: &FlexConfig,
+    args: &MxmlcArgs,
+    jobs: usize,
+) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+    if jobs <= 1 {
+        return None;
+    }
+    let applications = specs
+        .iter()
+        .filter(|spec| spec.kind == TargetKind::Application)
+        .count();
+    let kept_sources = config.compiler.keep_generated_actionscript.value && !args.is_check_mode();
+    if applications <= 1 || kept_sources {
+        return None;
+    }
+    crate::movie::frame_abcs::cached_pool(jobs.min(applications))
+}
+
+/// One target's buffered outcome: (stdout, stderr, error count).
+/// Library targets never compile (one error, fixed line).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors CompileRequest threading; grouping would churn the single call site"
+)]
+fn compile_spec(
+    spec: &TargetSpec,
+    config: &FlexConfig,
+    config_texts: &[String],
+    config_paths: &[String],
+    tokens: &TokenContext,
+    args: &MxmlcArgs,
+    shared: &Mutex<super::shared_loads::SharedLoads>,
+    multi: bool,
+) -> (String, String, u32) {
+    if spec.kind == TargetKind::Library {
+        return (
+            String::new(),
+            format!(
+                "Error: library targets are not supported in multi-target mode: {}\n",
+                spec.source
+            ),
+            1,
+        );
+    }
+    let mut out_buf = String::new();
+    let mut err_buf = String::new();
+    let code = compile_target(
+        &CompileRequest {
+            target: &spec.source,
+            config,
+            tokens,
+            args,
+            config_texts,
+            config_paths,
+            link_report: args.output_extras.link_report.as_deref(),
+            output_override: spec.output.as_deref(),
+            ignore_shared_output: multi && spec.output.is_none(),
+            shared: Some(shared),
+        },
+        &mut out_buf,
+        &mut err_buf,
+    );
+    (out_buf, err_buf, exit_value(code))
 }
