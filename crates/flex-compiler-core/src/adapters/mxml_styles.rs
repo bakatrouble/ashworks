@@ -144,7 +144,7 @@ fn has_class_condition(selector: &str, name: &str) -> bool {
 fn style_blocks(text: &str) -> Vec<(String, usize)> {
     let mut out = Vec::new();
     let mut search = 0usize;
-    while let Some(open) = find_style_open(&text[search..]) {
+    while let Some((open, close_tag)) = find_style_open(&text[search..]) {
         let abs_open = search + open;
         let tag_line = text[..abs_open].bytes().filter(|&b| b == b'\n').count() + 1;
         let after = &text[abs_open..];
@@ -157,7 +157,9 @@ fn style_blocks(text: &str) -> Vec<(String, usize)> {
             continue;
         }
         let inner_start = search;
-        let Some(close_rel) = text[inner_start..].find("</") else {
+        // Matching close tag only: a stray `</…>` inside the CSS
+        // (comment/string payload) must not truncate the block.
+        let Some(close_rel) = find_style_close(&text[inner_start..], close_tag) else {
             break;
         };
         let inner = text[inner_start..inner_start + close_rel].to_string();
@@ -167,15 +169,42 @@ fn style_blocks(text: &str) -> Vec<(String, usize)> {
     out
 }
 
+/// Offset of the matching `</fx:Style`/`</mx:Style` end tag in `text`,
+/// requiring a tag-name boundary after the prefix.
+fn find_style_close(text: &str, close_tag: &str) -> Option<usize> {
+    let mut search = text;
+    let mut base = 0usize;
+    while let Some(rel) = search.find(close_tag) {
+        let after = &search[rel + close_tag.len()..];
+        let boundary = after
+            .chars()
+            .next()
+            .is_none_or(|c| c == '>' || c.is_whitespace());
+        if boundary {
+            return Some(base + rel);
+        }
+        let next = rel + close_tag.len();
+        base += next;
+        search = &search[next..];
+    }
+    None
+}
+
 /// Offset of `<fx:Style` or `<mx:Style` (with or without attributes) in the
-/// haystack, if any.
-fn find_style_open(haystack: &str) -> Option<usize> {
+/// haystack, if any, with its matching close-tag prefix.
+fn find_style_open(haystack: &str) -> Option<(usize, &'static str)> {
     let fx = haystack.find("<fx:Style");
     let mx = haystack.find("<mx:Style");
     match (fx, mx) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
+        (Some(a), Some(b)) => {
+            if a <= b {
+                Some((a, "</fx:Style"))
+            } else {
+                Some((b, "</mx:Style"))
+            }
+        }
+        (Some(a), None) => Some((a, "</fx:Style")),
+        (None, Some(b)) => Some((b, "</mx:Style")),
         (None, None) => None,
     }
 }
