@@ -35,6 +35,17 @@ use crate::{CompilationUnit, GeneratedKind};
 use graph::{Catalog, build_graph};
 use sim::has_ext;
 
+// Per-thread single-entry cache, keyed by the joined SWC
+// locations. Deliberate (FLEX-1 audit): ticket assignment runs
+// only on the calling thread in the generate replay (slices
+// 5-6), so no unit's ticket work ever crosses threads, and
+// `Catalog::load` is a pure function of the locations key —
+// each thread's copy is immutable and identical. A process-wide
+// single-entry cache would add lock traffic and cross-compile
+// thrash between differing location keys for no sharing win
+// on the current schedule; if ticket assignment ever moves
+// onto workers, convert this to a shared `Arc<Catalog>` slot
+// keyed the same way (load outside the lock, clone the `Arc`).
 thread_local! {
     static CATALOG_CACHE: RefCell<Option<(String, Catalog)>> = const { RefCell::new(None) };
 }

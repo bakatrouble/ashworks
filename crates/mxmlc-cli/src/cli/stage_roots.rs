@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 use flex_config::TokenContext;
@@ -194,7 +194,7 @@ pub(crate) struct Staged {
     pub(crate) roots: Vec<Source>,
     pub(crate) theme_files: Vec<PathBuf>,
     pub(crate) libpath: Option<SwcLibpath>,
-    pub(crate) framework_inputs: Option<Rc<framework::FrameworkInputs>>,
+    pub(crate) framework_inputs: Option<Arc<framework::FrameworkInputs>>,
     pub(crate) symbols: SymbolTable,
     pub(crate) source_path: SourcePath,
     /// Strict `-frames.frame` entries (config + CLI merged).

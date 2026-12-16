@@ -65,6 +65,11 @@ pub(crate) fn dep_satisfied(
 /// are type-check-only (extern). RSL SWCs link statically
 /// (`static-link-runtime-shared-libraries` defaults to true in
 /// `flex-config.xml`), so they keep `Library` linkage.
+///
+/// `Send + Sync` (compile-time asserted in `shared_loads`): the
+/// fields are plain loaded data plus the `SwcContext` memo
+/// (`Arc<RwLock<…>>`), so `Arc<FrameworkInputs>` is shareable
+/// across targets/threads.
 pub(crate) struct FrameworkInputs {
     pub(crate) cache: flex_swc::SwcCache,
     pub(crate) ctx: flex_swc::SwcContext,

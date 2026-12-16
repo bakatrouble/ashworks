@@ -2,13 +2,13 @@
 //! (extracted from [`super::multi_target`] for the layout cap):
 //! config extras, namespace manifests, theme resolution, flexlib
 //! property bundles, the assembled SWC side (template + per-target
-//! replay), and link-side framework inputs (`Rc`-shared). Stage-time
+//! replay), and link-side framework inputs (`Arc`-shared). Stage-time
 //! entry points [`swc_side_for`]/[`framework_inputs_for`] hide the
 //! shared-vs-legacy split from `stage`.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::rc::Rc;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use flex_compiler_core::{NamespaceManifests, SwcLibpath, SymbolTable};
 
@@ -61,7 +61,29 @@ pub(crate) struct SharedLoads {
 }
 
 /// One cached framework-inputs build: lookup key plus shared value.
-type FrameworkSlot = (Vec<PathBuf>, Vec<PathBuf>, Option<Rc<FrameworkInputs>>);
+type FrameworkSlot = (Vec<PathBuf>, Vec<PathBuf>, Option<Arc<FrameworkInputs>>);
+
+/// Lock the per-invocation shared loads. Poisoned locks recover the
+/// inner value (the cache holds only immutable loads; a poisoned
+/// lock means a build closure panicked, and reusing the partial
+/// cache matches the former `RefCell` serial behavior of simply
+/// continuing on the same thread).
+pub(crate) fn lock_shared(shared: &Mutex<SharedLoads>) -> MutexGuard<'_, SharedLoads> {
+    shared
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+// `FrameworkInputs`/`SharedLoads` are shared across targets by
+// `Arc`/`Mutex` (FLEX-1 slice 39, follow-up item 6): keep them
+// `Send + Sync` so a future parallel multi-target loop can hand a
+// `CompileRequest` (which borrows `&Mutex<SharedLoads>`) to worker
+// threads. Compile-time checked; a new non-`Sync` field fails here.
+const _: fn() = || {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<FrameworkInputs>();
+    assert_send_sync::<SharedLoads>();
+};
 
 impl SharedLoads {
     pub(crate) fn extra_config(&mut self, build: impl FnOnce() -> ExtraConfig) -> ExtraConfig {
@@ -110,21 +132,21 @@ impl SharedLoads {
     }
 
     /// Link-side framework inputs for one `(extras, externs)` key,
-    /// built once and shared by `Rc` afterwards (the context's
+    /// built once and shared by `Arc` afterwards (the context's
     /// interior index cache is a pure memo, safe to share).
     pub(crate) fn framework_inputs(
         &mut self,
         extras: &[PathBuf],
         externs: &[PathBuf],
         build: impl FnOnce() -> Option<FrameworkInputs>,
-    ) -> Option<Rc<FrameworkInputs>> {
+    ) -> Option<Arc<FrameworkInputs>> {
         if let Some((key_extras, key_externs, cached)) = &self.framework
             && key_extras == extras
             && key_externs == externs
         {
             return cached.clone();
         }
-        let computed = build().map(Rc::new);
+        let computed = build().map(Arc::new);
         self.framework = Some((extras.to_vec(), externs.to_vec(), computed.clone()));
         computed
     }
@@ -212,7 +234,7 @@ pub(crate) fn swc_side_for(
     match &request.shared {
         Some(shared) => {
             let output_path = super::compile::derived_output(request);
-            shared.borrow_mut().swc_side(
+            lock_shared(shared).swc_side(
                 |scratch, buf| {
                     crate::staging::swc_side::load_swc_side(
                         target,
@@ -254,29 +276,27 @@ pub(crate) fn swc_side_for(
 }
 
 /// Stage-time link-side framework inputs for one target: the shared
-/// `Rc` in multi-target mode, a fresh load in legacy mode.
+/// `Arc` in multi-target mode, a fresh load in legacy mode.
 pub(crate) fn framework_inputs_for(
     request: &super::compile::CompileRequest<'_>,
     link_extras: &[PathBuf],
     extern_paths: &[PathBuf],
-) -> Option<Rc<FrameworkInputs>> {
+) -> Option<Arc<FrameworkInputs>> {
     match &request.shared {
-        Some(shared) => shared
-            .borrow_mut()
-            .framework_inputs(link_extras, extern_paths, || {
-                super::framework::load_framework_inputs(
-                    request.tokens,
-                    link_extras,
-                    extern_paths,
-                    request.args.effective_jobs(),
-                )
-            }),
+        Some(shared) => lock_shared(shared).framework_inputs(link_extras, extern_paths, || {
+            super::framework::load_framework_inputs(
+                request.tokens,
+                link_extras,
+                extern_paths,
+                request.args.effective_jobs(),
+            )
+        }),
         None => super::framework::load_framework_inputs(
             request.tokens,
             link_extras,
             extern_paths,
             request.args.effective_jobs(),
         )
-        .map(Rc::new),
+        .map(Arc::new),
     }
 }

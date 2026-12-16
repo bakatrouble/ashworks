@@ -12,9 +12,9 @@
 //! configs behind this same [`TargetSpec`]/`run_targets` surface, so a
 //! project file can feed the invocation-level mechanism unchanged.
 
-use std::cell::RefCell;
 use std::path::Path;
 use std::process::ExitCode;
+use std::sync::Mutex;
 
 use flex_config::{FlexConfig, TokenContext};
 
@@ -195,7 +195,7 @@ pub(crate) fn run_targets(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let shared = RefCell::new(super::shared_loads::SharedLoads::default());
+    let shared = Mutex::new(super::shared_loads::SharedLoads::default());
     let mut total_errors: u32 = 0;
     for spec in specs {
         if spec.kind == TargetKind::Library {
