@@ -28,8 +28,8 @@ mod timeline;
 
 pub use error::XflError;
 pub use filters::{
-    BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData, GradientEntryData,
-    GradientFilterData,
+    AdjustColorData, BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData,
+    GradientEntryData, GradientFilterData,
 };
 pub use model::{
     DomDocument, EdgeSegment, ElementKind, FillKind, FillStyleEntry, FontItem, Frame,

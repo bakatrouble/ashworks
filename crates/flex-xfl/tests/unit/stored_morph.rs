@@ -32,8 +32,8 @@ const DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
  </layers></DOMTimeline></timelines>
 </DOMDocument>"##;
 
-fn parsed_frames() -> Vec<flex_xfl::Frame> {
-    let dir = scratch("stored-morph-parse");
+fn parsed_frames(scratch_name: &str) -> Vec<flex_xfl::Frame> {
+    let dir = scratch(scratch_name);
     let path = write_zip(&dir, &[("DOMDocument.xml", DOC.as_bytes())]);
     let package = XflPackage::open(&path).unwrap();
     let document = package.parse_document().unwrap();
@@ -42,7 +42,7 @@ fn parsed_frames() -> Vec<flex_xfl::Frame> {
 
 #[test]
 fn stored_morph_attrs_and_indices_parse() {
-    let frames = parsed_frames();
+    let frames = parsed_frames("stored-morph-attrs");
     let frame = &frames[0];
     // The hints list inside MorphShape is not the frame's
     // morphHintsList (anicraft reads only the frame-level one).
@@ -64,7 +64,7 @@ fn stored_morph_attrs_and_indices_parse() {
 
 #[test]
 fn stored_morph_points_parse() {
-    let frames = parsed_frames();
+    let frames = parsed_frames("stored-morph-points");
     let morph = frames[0]
         .stored_morph
         .as_ref()

@@ -45,6 +45,7 @@ mod svg_pattern;
 mod swf_symbol;
 mod transcoder;
 mod xfl;
+mod xfl_adjust;
 mod xfl_auto_morph;
 mod xfl_bevel;
 mod xfl_bitmap;

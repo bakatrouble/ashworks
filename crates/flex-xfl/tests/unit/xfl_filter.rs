@@ -16,7 +16,7 @@ const FILTER_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
      <filters><DropShadowFilter blurX="3" blurY="3" distance="0" quality="3" strength="1.15"/></filters>
     </DOMDynamicText>
     <DOMSymbolInstance libraryItemName="breathSymbol" name="heldBreathSymbol">
-     <filters><DropShadowFilter blurX="7" blurY="7" distance="0" knockout="true" quality="3" strength="0.47"/><GlowFilter blurX="5" color="#00FF00" alpha="0.5" inner="true"/><BlurFilter blurX="4" blurY="6" quality="2"/><BevelFilter blurX="3" blurY="4" angle="90" distance="2.5" strength="1.15" quality="2" knockout="true" type="full" highlightColor="#00FF00" highlightAlpha="0.5" shadowColor="#FF0000"/><GradientBevelFilter blurX="6" angle="30" distance="3" strength="0.8" quality="3" type="outer"><GradientEntry color="#FF0000" alpha="0.5" ratio="0.25"/><GradientEntry color="#0000FF" ratio="1"/></GradientBevelFilter><GradientGlowFilter blurX="7" blurY="8" knockout="true"><GradientEntry color="#00FF00"/></GradientGlowFilter></filters>
+     <filters><DropShadowFilter blurX="7" blurY="7" distance="0" knockout="true" quality="3" strength="0.47"/><GlowFilter blurX="5" color="#00FF00" alpha="0.5" inner="true"/><BlurFilter blurX="4" blurY="6" quality="2"/><BevelFilter blurX="3" blurY="4" angle="90" distance="2.5" strength="1.15" quality="2" knockout="true" type="full" highlightColor="#00FF00" highlightAlpha="0.5" shadowColor="#FF0000"/><GradientBevelFilter blurX="6" angle="30" distance="3" strength="0.8" quality="3" type="outer"><GradientEntry color="#FF0000" alpha="0.5" ratio="0.25"/><GradientEntry color="#0000FF" ratio="1"/></GradientBevelFilter><GradientGlowFilter blurX="7" blurY="8" knockout="true"><GradientEntry color="#00FF00"/></GradientGlowFilter><AdjustColorFilter brightness="50" contrast="-20" saturation="30" hue="90"/></filters>
     </DOMSymbolInstance>
    </elements></DOMFrame>
   </frames></DOMLayer>
@@ -87,13 +87,25 @@ fn filter_children_parse_typed() {
         elements[0].filters[0].raw_attrs.get("strength").unwrap(),
         "1.15"
     );
-    assert_eq!(elements[1].filters.len(), 6);
+    assert_eq!(elements[1].filters.len(), 7);
     assert_drop_shadow(&elements[1].filters[0], 7.0, 0.47, true);
     assert_glow(&elements[1].filters[1]);
     assert_blur(&elements[1].filters[2]);
     assert_bevel(&elements[1].filters[3]);
     assert_gradient_bevel(&elements[1].filters[4]);
     assert_gradient_glow(&elements[1].filters[5]);
+    let flex_xfl::FilterKind::AdjustColor(adjust) = &elements[1].filters[6].kind else {
+        panic!("expected typed adjust color");
+    };
+    assert_eq!(
+        (
+            adjust.brightness,
+            adjust.contrast,
+            adjust.saturation,
+            adjust.hue
+        ),
+        (Some(50.0), Some(-20.0), Some(30.0), Some(90.0))
+    );
 }
 
 fn assert_gradient_bevel(entry: &flex_xfl::FilterEntry) {
