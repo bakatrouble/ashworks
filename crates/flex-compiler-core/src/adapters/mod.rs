@@ -339,8 +339,10 @@ pub(crate) fn asc_dependency_qnames(
     program: &asc_frontend::ast::Program,
     source_name: &str,
     catalog: Option<&dyn asc_frontend::semantics::DefinitionCatalog>,
+    generated: bool,
 ) -> Vec<asc_frontend::semantics::Dependency> {
     let mut resolver = asc_frontend::semantics::Resolver::new();
+    resolver.set_generated(generated);
     resolver.add_source(source_name, program);
     let mut out: Vec<asc_frontend::semantics::Dependency> = Vec::new();
     for dep in resolver.referenced_definitions(catalog) {

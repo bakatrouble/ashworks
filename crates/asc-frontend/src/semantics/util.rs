@@ -1,7 +1,9 @@
 //! Semantics: Small helpers shared by the semantic passes.
 
-use super::symbols::{ItemInfo, PackageSymbols};
+use super::core::UseKind;
+use super::symbols::{ItemInfo, PackageSymbols, Severity};
 use crate::ast::{FunctionDef, Stmt, TypeExpression};
+use crate::diag::AscCode;
 use crate::lexer::Span;
 
 pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
@@ -147,3 +149,43 @@ pub(crate) const BUILTINS: &[&str] = &[
     "QName",
     "Math",
 ];
+
+/// Printed form of a type annotation for accessor comparison (`*` when
+/// absent, matching the untyped default).
+pub(crate) fn printed_ty(ty: Option<&TypeExpression>) -> String {
+    ty.map_or_else(|| "*".to_string(), print_ty)
+}
+
+/// Diagnostic code for one unresolved use, from the use kind and
+/// severity (`kError_UnfoundProperty` 1120 for lowercase loads).
+pub(crate) fn unresolved_code(kind: UseKind, unfound: bool, severity: Severity) -> AscCode {
+    if unfound {
+        return AscCode::UnfoundProperty;
+    }
+    if severity != Severity::Error {
+        return AscCode::Uncoded;
+    }
+    match kind {
+        UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall => AscCode::UndefinedMethod,
+        UseKind::MemberAccess => AscCode::StrictUndefinedProperty,
+        UseKind::Type => AscCode::UnknownType,
+        _ => AscCode::Uncoded,
+    }
+}
+
+/// Short segment + span of a dotted type name (`helpers.Util` errors
+/// as `Util` at the short segment's own column), probed.
+pub(crate) fn type_short_span<'a>(name: &'a str, span: &Span) -> (&'a str, Span) {
+    match name.rsplit_once('.') {
+        Some((_, last)) => {
+            let skip = name.len() - last.len();
+            let span = Span {
+                offset: span.offset + skip,
+                column: span.column + u32::try_from(skip).unwrap_or(u32::MAX),
+                ..*span
+            };
+            (last, span)
+        }
+        None => (name, *span),
+    }
+}

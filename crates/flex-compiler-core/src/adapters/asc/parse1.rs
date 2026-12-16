@@ -123,7 +123,12 @@ impl AscAdapter {
     ) {
         let catalog =
             crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
-        for dep in asc_dependency_qnames(dep_program, &source.name, Some(&catalog)) {
+        for dep in asc_dependency_qnames(
+            dep_program,
+            &source.name,
+            Some(&catalog),
+            source.is_generated(),
+        ) {
             if !self.is_package_function_dep(&dep, symbols) {
                 unit.add_dependency_kinded(dep.qname, dep.kind.code());
             }

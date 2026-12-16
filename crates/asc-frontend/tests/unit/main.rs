@@ -36,6 +36,7 @@ mod semantics_checks;
 mod semantics_coerce;
 mod semantics_deps;
 mod semantics_deps_dotted;
+mod semantics_dotted_scope;
 mod semantics_dup;
 mod semantics_inherit;
 mod semantics_lookup;

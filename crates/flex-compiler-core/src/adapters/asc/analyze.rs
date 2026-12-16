@@ -69,6 +69,7 @@ impl AscAdapter {
         }
         let mut resolver = asc_frontend::semantics::Resolver::new();
         resolver.set_strict(self.strict);
+        resolver.set_generated(source.is_generated());
         resolver.add_source(&source.name, program);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve

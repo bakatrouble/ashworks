@@ -30,19 +30,13 @@ pub enum GeneratedKind {
     /// `mx.core.FlexModuleFactory` factory subclass (same
     /// `PreLink.java:1243` site, AS/CSS/module flavor).
     ModuleFactoryLoader,
-    /// `_XWatcherSetupUtil` (`DataBindingExtension.java:195-201`
-    /// creates it non-debuggable in Java; the port keeps its
-    /// debuggable default, preserved from the pre-kind name rules).
+    /// `_XWatcherSetupUtil` (debuggable default preserved).
     WatcherSetup,
     /// Plain `[Embed]`/transcoder asset class
     /// (`EmbedEvaluator.java:432` creates asset sources; the port
     /// keeps the debuggable default for plain assets, preserved).
     EmbedAsset,
-    /// CSS embed carrier (`_class_embed_css_…`): created by the
-    /// styles-body embed generator and by `EmbedExtension` for
-    /// `_embed_css_` vars (Java `StylesContainer.java:696` /
-    /// `EmbedEvaluator.java:432`, non-debuggable). Its placeholder
-    /// self-lookup is a plain QName (probed blessed shape).
+    /// CSS embed carrier (`_class_embed_css_…`, non-debuggable).
     CssEmbedAsset,
     /// `@font-face` embed asset (`_embed__font_…` vars; Java
     /// `StyleModule.java:846` naming, non-debuggable via
@@ -125,8 +119,7 @@ impl Source {
         s
     }
 
-    /// A real on-disk source. `name` doubles as the display path when the
-    /// file is later moved; `file_path` is what adapters read.
+    /// A real on-disk source (`file_path` is what adapters read).
     pub fn file(path: impl Into<PathBuf>, mime: impl Into<String>) -> Self {
         let path = path.into();
         let name = path.to_string_lossy().into_owned();
@@ -146,6 +139,13 @@ impl Source {
         s
     }
 
+    /// Machine-generated text: kinded, or inline (production inline
+    /// sources are generated units; hand-written ones are file-backed).
+    #[must_use]
+    pub fn is_generated(&self) -> bool {
+        self.generated_kind != GeneratedKind::None || self.inline_text.is_some()
+    }
+
     /// A PreLink-generated unit (FlexInit / SystemManager / Styles / …).
     /// Owner `PreLink` marks it as generated so main-unit detection skips
     /// it; content is inline ActionScript compiled by the ASC adapter.
@@ -154,9 +154,7 @@ impl Source {
     }
 
     /// A generated unit with its creation-site [`GeneratedKind`]: the
-    /// kind carries the debuggability flags Java sets at the creation
-    /// site (non-debuggable: FlexInit/Styles/BundleInfo/CSS+font embed
-    /// assets; verbatim DebugFile: loader/factory subclasses), so no
+    /// kind carries Java's debuggability/DebugFile flags, so no
     /// consumer matches on the source name.
     pub fn generated_with_kind(
         name: impl Into<String>,

@@ -7,8 +7,10 @@
 use super::core::Resolver;
 use super::core::{Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
-use super::util::{position_trailer, print_ty, starts_uppercase};
-use crate::ast::{Expr, ExprKind, FunctionDef, Stmt, TypeExpression};
+use super::util::{
+    position_trailer, printed_ty, starts_uppercase, type_short_span, unresolved_code,
+};
+use crate::ast::{Expr, ExprKind, FunctionDef, Stmt};
 use crate::diag::AscCode;
 use crate::lexer::Span;
 
@@ -227,29 +229,6 @@ fn member_namespace(attrs: &[String]) -> &str {
         .map_or("", String::as_str)
 }
 
-/// Printed form of a type annotation for accessor comparison (`*` when
-/// absent, matching the untyped default).
-fn printed_ty(ty: Option<&TypeExpression>) -> String {
-    ty.map_or_else(|| "*".to_string(), print_ty)
-}
-
-/// Diagnostic code for one unresolved use, from the use kind and
-/// severity (`kError_UnfoundProperty` 1120 for lowercase loads).
-fn unresolved_code(kind: UseKind, unfound: bool, severity: Severity) -> AscCode {
-    if unfound {
-        return AscCode::UnfoundProperty;
-    }
-    if severity != Severity::Error {
-        return AscCode::Uncoded;
-    }
-    match kind {
-        UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall => AscCode::UndefinedMethod,
-        UseKind::MemberAccess => AscCode::StrictUndefinedProperty,
-        UseKind::Type => AscCode::UnknownType,
-        _ => AscCode::Uncoded,
-    }
-}
-
 impl Resolver {
     /// Phrase one unresolved use as a diagnostic, mirroring the
     /// reference's strict-method / undefined-property / unknown-type /
@@ -276,29 +255,23 @@ impl Resolver {
             // property %s.", id 1120). UpperCamel names may be off-path
             // sibling types (the open-world rule); only calls are strict
             // for them.
-            UseKind::Load | UseKind::CallBase => {
-                if starts_uppercase(name) {
-                    (format!("unresolved name `{name}`"), Severity::Warning)
-                } else {
-                    (
-                        format!("Access of undefined property {name}."),
-                        Severity::Error,
-                    )
-                }
-            }
+            UseKind::Load | UseKind::CallBase => load_unresolved_phrase(name),
             // Type names go through the compiled type table: with a
             // driver catalog (closed world) a name the resolver,
             // catalog, and sibling tables all reject is the reference
             // `kError_UnknownType` 1046, an error even with
             // `-strict=false`. Without a catalog the open-world warning
             // stands (an off-path sibling may define the type).
-            UseKind::Type if self.closed_world => (
-                format!(
-                    "Type was not found or was not a compile-time constant: {name}.{}",
-                    position_trailer(&use_.span),
-                ),
-                Severity::Error,
-            ),
+            UseKind::Type if self.closed_world => {
+                let (shown, span) = type_short_span(name, &use_.span);
+                (
+                    format!(
+                        "Type was not found or was not a compile-time constant: {shown}.{}",
+                        position_trailer(&span),
+                    ),
+                    Severity::Error,
+                )
+            }
             UseKind::Type => (format!("unresolved type `{name}`"), Severity::Warning),
             UseKind::Qualifier => (format!("unresolved qualifier `{name}`"), Severity::Warning),
             // Analysis-side `ns::name` resolution: the reference
@@ -393,5 +366,21 @@ impl Resolver {
             severity,
             code,
         });
+    }
+}
+
+/// Phrase a bare-load (`Load`/`CallBase`) unresolved use: dotted
+/// chains diagnose on the head segment only (`helpers` in
+/// `helpers.Util.run(…)`); uppercase heads warn (open-world
+/// sibling types), lowercase heads error.
+fn load_unresolved_phrase(name: &str) -> (String, Severity) {
+    let head = name.split('.').next().unwrap_or(name);
+    if starts_uppercase(head) {
+        (format!("unresolved name `{name}`"), Severity::Warning)
+    } else {
+        (
+            format!("Access of undefined property {head}."),
+            Severity::Error,
+        )
     }
 }
