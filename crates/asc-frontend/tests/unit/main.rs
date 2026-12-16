@@ -39,6 +39,7 @@ mod semantics_resolve;
 mod semantics_this;
 mod semantics_undef;
 mod semantics_validate;
+mod semantics_vector_coerce;
 mod trivia_audit;
 mod type_lattice;
 mod typed;

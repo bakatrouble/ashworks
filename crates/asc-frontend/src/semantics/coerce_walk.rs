@@ -44,6 +44,8 @@ fn is_value_type(ty: &str) -> bool {
     )
 }
 
+use super::vector_coerce::vector_widening;
+
 pub(crate) struct WalkState<'c> {
     /// Cross-unit class catalog for method-signature lookups
     /// (argument-coercion expected types).
@@ -155,6 +157,21 @@ impl Resolver {
             }
             return;
         }
+        // Vector-family pairings (`vector_target_diag`).
+        if let Some((body, subtype)) = super::vector_coerce::vector_target_diag(expected, actual) {
+            self.diagnostics.push(Diagnostic {
+                path: self.files[file].clone(),
+                message: format!("{body}.{}", position_trailer(&span)),
+                span,
+                severity: Severity::Error,
+                code: if subtype {
+                    AscCode::ImplicitCoercionToSubtype
+                } else {
+                    AscCode::ImplicitCoercion
+                },
+            });
+            return;
+        }
         if !is_value_type(expected) || actual == "Null" {
             return;
         }
@@ -210,6 +227,7 @@ impl Resolver {
         actual: &str,
         span: Span,
         at_return: bool,
+        fresh_new: bool,
     ) {
         if actual == "Null" {
             // The Lint return check captures `uint` in its
@@ -236,6 +254,19 @@ impl Resolver {
                     code: AscCode::BadNullAssignment,
                 });
             }
+            return;
+        }
+        // Return-site Vector widening (`Vector.<T>` → `Vector.<*>` /
+        // bare `Vector` and back) reaches the `Context.java:770-775`
+        // carve-out and stays silent; every other Vector-family
+        // pairing falls to the unrelated-type error in `coerce_diag`.
+        // Reference probes: return widening accepted,
+        // initializer/assignment/argument widening of typed
+        // variables rejected, while a fresh `new Vector.<T>(…)`
+        // actual widens into bare/untyped targets everywhere (its
+        // widened type chain reaches the untemplatized `Vector`,
+        // `Context.java:770` + `TypeValue.java:206-215`).
+        if (at_return || fresh_new) && vector_widening(expected, actual) {
             return;
         }
         self.coerce_diag(file, expected, actual, span);

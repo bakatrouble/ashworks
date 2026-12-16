@@ -185,6 +185,23 @@ impl Resolver {
                 _ => None,
             }
         };
+        // `Vector.<T>.sort` arity (`ConstantEvaluator.java:2175-2197`).
+        if !is_new
+            && let ExprKind::Member { base, selector } = &callee.kind
+            && let SelectorKind::Name(method) = &selector.kind
+            && method == "sort"
+            && let Some(receiver_ty) = self.infer_type(base, state)
+        {
+            // Templatized: exact-one rule. Bare `Vector`/`*`/`Object`:
+            // dynamic slot, silent — never the catalog-arity path.
+            if super::vector_coerce::is_vector_type(&receiver_ty) && receiver_ty.contains(".<") {
+                self.check_vector_sort_arity(file, callee, args);
+                return;
+            }
+            if receiver_ty == "Vector" || receiver_ty == "*" || receiver_ty == "Object" {
+                return;
+            }
+        }
         let Some(params) = params else { return };
         for (index, arg) in args.iter().enumerate() {
             let Some(raw) = params.get(index) else {
@@ -245,41 +262,43 @@ impl Resolver {
         }
     }
 
-    /// One argument against its declared parameter type
-    /// (`Context.coerce` for value types; the Lint
-    /// `BadNullAssignment`/`BadBoolAssignment` warnings for
-    /// `null`/Boolean targets, `LintEvaluator.java:1310-1325`).
-    fn arg_coerce_diag(&mut self, file: usize, expected: &str, actual: &str, arg: &Expr) {
-        if is_any(expected) || is_any(actual) || expected == actual {
-            return;
-        }
-        let path = self.files[file].clone();
-        let span = arg.span;
+    /// `Vector.<T>.sort` arity delegates to `vector_coerce`.
+    fn check_vector_sort_arity(&mut self, file: usize, callee: &Expr, args: &[Expr]) {
+        super::vector_coerce::check_vector_sort_arity(
+            &mut self.diagnostics,
+            self.files[file].clone(),
+            callee,
+            args,
+        );
+    }
+
+    /// Null/Boolean Lint prefix (`LintEvaluator.java:1310-1325`).
+    fn arg_null_bool_diag(
+        &mut self,
+        path: &str,
+        expected: &str,
+        actual: &str,
+        arg: &Expr,
+        span: crate::lexer::Span,
+    ) -> bool {
         if actual == "Null" {
-            // Only a literal `null` argument warns (the Lint check
-            // is on `LiteralNullNode` items); a null-typed value
-            // coerces silently like everywhere else. (Unlike the
-            // return check, the argument else-if chain tests the
-            // item shape in the uint branch condition, so `null`
-            // into `uint` still warns here —
-            // `LintEvaluator.java:1307-1317`.)
             if matches!(unwrapped(arg).kind, ExprKind::Null)
                 && (is_numeric(expected) || expected == "Boolean")
             {
                 self.diagnostics.push(Diagnostic {
-                    path,
+                    path: path.to_string(),
                     message: format!("null used where a {expected} value was expected."),
                     span,
                     severity: Severity::Warning,
                     code: AscCode::BadNullAssignment,
                 });
             }
-            return;
+            return true;
         }
         if expected == "Boolean" {
             if actual != "Object" && (is_value_type(actual) || actual == "void") {
                 self.diagnostics.push(Diagnostic {
-                    path,
+                    path: path.to_string(),
                     message: format!(
                         "{actual} used where a Boolean value was expected.  The expression will be type coerced to Boolean."
                     ),
@@ -288,6 +307,21 @@ impl Resolver {
                     code: AscCode::BadBoolAssignment,
                 });
             }
+            return true;
+        }
+        false
+    }
+
+    /// One argument against its declared parameter type
+    /// (`Context.coerce` for value types; the Lint warnings live
+    /// in `arg_null_bool_diag`).
+    fn arg_coerce_diag(&mut self, file: usize, expected: &str, actual: &str, arg: &Expr) {
+        if is_any(expected) || is_any(actual) || expected == actual {
+            return;
+        }
+        let path = self.files[file].clone();
+        let span = arg.span;
+        if self.arg_null_bool_diag(&path, expected, actual, arg, span) {
             return;
         }
         if expected == "Object" {
@@ -304,7 +338,7 @@ impl Resolver {
             });
             return;
         }
-        if actual == "Object" {
+        if actual == "Object" && !super::vector_coerce::is_vector_type(expected) {
             self.diagnostics.push(Diagnostic {
                 path,
                 message: format!(
@@ -318,11 +352,27 @@ impl Resolver {
             });
             return;
         }
+        // Vector-family pairings at argument sites (fresh-`new`
+        // widening still applies, `Context.java:770`).
+        if let Some((body, subtype)) = super::vector_coerce::vector_target_diag(expected, actual)
+            && !(matches!(unwrapped(arg).kind, ExprKind::New { .. })
+                && super::vector_coerce::vector_widening(expected, actual))
+        {
+            self.diagnostics.push(Diagnostic {
+                path,
+                message: format!("{body}.{}", position_trailer(&span)),
+                span,
+                severity: Severity::Error,
+                code: if subtype {
+                    AscCode::ImplicitCoercionToSubtype
+                } else {
+                    AscCode::ImplicitCoercion
+                },
+            });
+            return;
+        }
         // Unrelated-type error (`Context.java:788`): value-typed
-        // actuals never coerce implicitly into String/numeric/class
-        // targets (XML actuals are string-transparent, `:779-782`).
-        // Class-typed actuals stay silent here: assignability needs
-        // the full hierarchy walk the value rules do not.
+        // actuals only (XML→String transparent, `:779-782`).
         let value_actual = is_value_type(actual) && actual != "Object" || actual == "void";
         if !value_actual {
             return;

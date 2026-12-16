@@ -67,6 +67,7 @@ pub mod scope;
 pub mod symbols;
 pub mod util;
 pub mod validate;
+pub mod vector_coerce;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};
