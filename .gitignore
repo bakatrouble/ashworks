@@ -5,3 +5,8 @@ __pycache__/
 /spike-templates/target/
 /docs/workflow/spike-libs-proto/target/
 /vendor/ruffle
+# Local debris: extracted flexlib config trees + generated classifier rules
+/alpha/
+/core/
+/foo.bar/
+/scripts/parity-rules.jsonl
