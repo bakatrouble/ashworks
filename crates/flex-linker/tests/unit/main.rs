@@ -22,6 +22,7 @@ mod link_common;
 mod link_fxg;
 mod link_movie;
 mod link_report;
+mod link_report_parse;
 mod linker_fidelity;
 mod movie_blessed;
 mod movie_layout;

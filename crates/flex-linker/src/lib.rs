@@ -41,11 +41,12 @@ pub use link::{
     swc_contains_entry, symbol_class_order,
 };
 pub use link_report::{
-    LinkReport, REPORT_ALLOW_LIST, ReportFidelity, ReportScript, WhyLinkedEntry, WhyLinkedReport,
-    WhyLinkedRoot, WhyStep, analyze_why_linked, canonicalize_link_report, escape_xml,
-    first_divergence, fold_qname, framework_script_report, is_link_id, is_reportable_dep,
-    normalize_link_report, qualify_bare_id, render_link_report, render_why_linked, report_def_name,
-    resolve_bare_pair, simple_name, split_inheritance, unit_script_report,
+    LinkReport, LinkReportParseError, REPORT_ALLOW_LIST, ReportFidelity, ReportScript,
+    WhyLinkedEntry, WhyLinkedPackage, WhyLinkedReport, WhyLinkedRoot, WhyStep, analyze_why_linked,
+    canonicalize_link_report, escape_xml, first_divergence, fold_qname, framework_script_report,
+    is_link_id, is_reportable_dep, normalize_link_report, parse_link_report, qualify_bare_id,
+    render_link_report, render_why_linked, report_def_name, resolve_bare_pair, simple_name,
+    split_inheritance, unit_script_report,
 };
 pub use movie::registration::RegistrationOutputs;
 pub use movie::{

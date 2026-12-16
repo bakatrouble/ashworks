@@ -1,5 +1,5 @@
 //! `swf-inspect` command line via `clap` derive: subcommands
-//! `dump`/`diff`/`swc dump`/`swc diff` over one shared leaf flag set
+//! `dump`/`diff`/`linked`/`swc dump`/`swc diff` over one shared leaf flag set
 //! (`--tags`/`--abc`/`--abc-symbolic`/`--json`/`--help`), matching the
 //! pre-clap parser's acceptance exactly (the shared set is accepted at
 //! every leaf; irrelevant flags are ignored downstream). Help/usage
@@ -22,6 +22,9 @@ pub struct LeafArgs {
     pub options: DumpOptions,
     /// `--help`/`-h` present at this leaf.
     pub help: bool,
+    /// `--root <def>` values (why-linked roots; ignored by dump/diff,
+    /// like the rest of the shared leaf flag set).
+    pub roots: Vec<String>,
 }
 
 /// Parsed command (help-at-top and errors are [`ParseFailure`]).
@@ -31,6 +34,8 @@ pub enum ParsedCommand {
     Dump(LeafArgs),
     /// `diff <a.swf> <b.swf> [flags]`
     Diff(LeafArgs),
+    /// `linked <report.xml> [--root <def>]... [flags]`
+    Linked(LeafArgs),
     /// `swc dump <file.swc> [flags]`
     SwcDump(LeafArgs),
     /// `swc diff <a.swc> <b.swc> [flags]`
@@ -76,6 +81,8 @@ enum Command {
     Dump(Leaf),
     /// Semantically compare two SWFs (or SWCs).
     Diff(Leaf),
+    /// Why-linked size/dependency analysis of a saved link-report XML.
+    Linked(Leaf),
     /// SWC archive commands.
     Swc(SwcArgs),
 }
@@ -123,6 +130,9 @@ struct LeafFlags {
     /// Print JSON instead of text.
     #[arg(long = "json", action = clap::ArgAction::Count)]
     json: u8,
+    /// Why-linked root def/script name (repeatable; `linked` only).
+    #[arg(long = "root", value_name = "def")]
+    roots: Vec<String>,
     /// Print usage (manual `-h`/`--help` at this leaf).
     #[arg(short = 'h', long = "help", action = clap::ArgAction::Count)]
     help: u8,
@@ -147,6 +157,7 @@ impl Leaf {
                 json: self.flags.json > 0,
             },
             help: self.flags.help > 0,
+            roots: self.flags.roots,
         }
     }
 }
@@ -168,6 +179,7 @@ fn parsed_of(cli: Cli) -> Result<ParsedCommand, ParseFailure> {
         None => Err(ParseFailure::Empty),
         Some(Command::Dump(leaf)) => Ok(ParsedCommand::Dump(leaf.into_leaf())),
         Some(Command::Diff(leaf)) => Ok(ParsedCommand::Diff(leaf.into_leaf())),
+        Some(Command::Linked(leaf)) => Ok(ParsedCommand::Linked(leaf.into_leaf())),
         Some(Command::Swc(swc)) => {
             if swc.help > 0 {
                 return Err(ParseFailure::Help);
@@ -193,6 +205,7 @@ pub fn leaf_prefix(args: &[String]) -> &'static str {
         (Some("swc"), Some("diff")) => "swf-inspect swc diff",
         (Some("dump"), _) => "swf-inspect dump",
         (Some("diff"), _) => "swf-inspect diff",
+        (Some("linked"), _) => "swf-inspect linked",
         _ => "swf-inspect",
     }
 }
@@ -218,7 +231,7 @@ fn classify(args: &[String], error: &clap::Error) -> ParseFailure {
             args.first().map(String::as_str),
             args.get(1).map(String::as_str)
         ),
-        (Some("dump" | "diff"), _) | (Some("swc"), Some("dump" | "diff"))
+        (Some("dump" | "diff" | "linked"), _) | (Some("swc"), Some("dump" | "diff"))
     );
     if at_leaf {
         ParseFailure::UnknownOption(token)

@@ -39,6 +39,20 @@ pub fn render_why_linked(report: &WhyLinkedReport) -> String {
             root.root, root.scripts, root.size, root.optimized_size, root.exclusive_size
         );
     }
+    for package in &report.packages {
+        let _ = writeln!(
+            out,
+            "package {} scripts={} size={} optimized_size={}",
+            if package.package.is_empty() {
+                "(default)"
+            } else {
+                &package.package
+            },
+            package.scripts,
+            package.size,
+            package.optimized_size
+        );
+    }
     let mut sorted: Vec<&WhyLinkedEntry> = report.entries.iter().collect();
     sorted.sort_by(|a, b| a.name.cmp(&b.name));
     for entry in sorted {

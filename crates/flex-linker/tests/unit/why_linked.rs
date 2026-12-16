@@ -301,6 +301,40 @@ fn render_carries_totals_roots_and_chains() {
 }
 
 #[test]
+fn package_rollup_groups_by_first_def_package() {
+    let report = analyze_why_linked(&diamond(), &[]);
+    let rows: Vec<(&str, usize, u64)> = report
+        .packages
+        .iter()
+        .map(|p| (p.package.as_str(), p.scripts, p.size))
+        .collect();
+    assert_eq!(
+        rows,
+        [("a", 1, 10), ("app", 1, 100), ("b", 1, 20), ("d", 1, 30)]
+    );
+    // Package totals partition the report total exactly.
+    let summed: u64 = report.packages.iter().map(|p| p.size).sum();
+    assert_eq!(summed, report.total_size);
+
+    // Bare defs land in the default package; a multi-package script
+    // groups by its first sorted def. Dotted and colon defs agree.
+    let input = LinkReport {
+        scripts: vec![
+            script("Main.as", 5, &["Main"], &[], &[]),
+            script("W.as", 7, &["zeta:Z", "alpha.A"], &[], &[]),
+        ],
+        ..Default::default()
+    };
+    let report = analyze_why_linked(&input, &[]);
+    let text = render_why_linked(&report);
+    assert!(
+        text.contains("package (default) scripts=1 size=5"),
+        "{text}"
+    );
+    assert!(text.contains("package alpha scripts=1 size=7"), "{text}");
+}
+
+#[test]
 fn empty_report_is_zero_not_panic() {
     let report = analyze_why_linked(&LinkReport::default(), &[]);
     assert!(report.entries.is_empty());

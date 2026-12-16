@@ -43,7 +43,9 @@
 //!
 //! [`analyze_why_linked`] is an additive sibling over the same
 //! [`LinkReport`] graph (pulling roots/chains + size attribution);
-//! it changes no XML output.
+//! it changes no XML output. [`parse_link_report`] reads a saved
+//! report back into a [`LinkReport`] (the one parser behind both
+//! [`first_divergence`] and saved-report consumers).
 
 /// One visited linkable's report entry (mirrors the `Linkable` surface
 /// `DependencyWalker.dump` reads: name, last-modified, byte size,
@@ -117,6 +119,7 @@ pub(super) fn ordered_unique(ids: impl IntoIterator<Item = String>) -> Vec<Strin
 mod compare;
 mod names;
 mod normalize;
+mod parse;
 mod render;
 mod why_linked;
 
@@ -126,7 +129,9 @@ pub use names::{
     simple_name, split_inheritance,
 };
 pub use normalize::{canonicalize_link_report, normalize_link_report};
+pub use parse::{LinkReportParseError, parse_link_report};
 pub use render::{escape_xml, framework_script_report, render_link_report, unit_script_report};
 pub use why_linked::{
-    WhyLinkedEntry, WhyLinkedReport, WhyLinkedRoot, WhyStep, analyze_why_linked, render_why_linked,
+    WhyLinkedEntry, WhyLinkedPackage, WhyLinkedReport, WhyLinkedRoot, WhyStep, analyze_why_linked,
+    render_why_linked,
 };

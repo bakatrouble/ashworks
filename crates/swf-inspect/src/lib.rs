@@ -5,6 +5,7 @@
 //! ```text
 //! swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
 //! swf-inspect diff <a.swf> <b.swf> [--json]
+//! swf-inspect linked <report.xml> [--root <def>]...
 //! swf-inspect swc dump <file.swc> [--json]
 //! swc-inspect dump <file.swc> [--json]
 //! swf-inspect swc diff <a.swc> <b.swc> [--json]
@@ -33,6 +34,10 @@
 //! ABC unit, the first differing method body with hex byte offsets
 //! plus a per-method size table. Exit codes: `0` equal, `1`
 //! different, `2` error; malformed input is an error, never a panic.
+//!
+//! `linked` renders the why-linked analysis (`flex_linker`) of a
+//! saved link-report XML: pulling roots/chains and size rollups
+//! per script, per root, and per package.
 //!
 //! `--abc-symbolic` renders each ABC unit with `abc_symbolic`:
 //! order-independent symbolic text (every pool index resolved,

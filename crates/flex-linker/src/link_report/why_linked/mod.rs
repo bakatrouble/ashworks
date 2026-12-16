@@ -24,7 +24,8 @@
 //!
 //! Attribution: per root, `size` sums every reachable script (a script
 //! shared by two roots counts under both — the reachability total),
-//! while `exclusive_size` sums only scripts that root alone reaches.
+//! while `exclusive_size` sums only scripts that root alone reaches;
+//! per package, scripts group by the package of their first def.
 //! Chains are shortest (BFS) with neighbours consumed in script-name
 //! order, so the rendering is deterministic.
 
@@ -93,6 +94,22 @@ pub struct WhyLinkedRoot {
     pub exclusive_size: u64,
 }
 
+/// Per-package size rollup over the included scripts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WhyLinkedPackage {
+    /// Package of the script's first (sorted) def — the prefix before
+    /// the last `.`/`:` separator, `:` folded to `.`. Empty string is
+    /// the default package (bare defs, or a script with no defs).
+    pub package: String,
+    /// Included scripts grouped under this package.
+    pub scripts: usize,
+    /// Sum of `size` over those scripts.
+    pub size: u64,
+    /// Sum of `optimized_size` over those scripts (same caveat as
+    /// [`WhyLinkedEntry::optimized_size`]).
+    pub optimized_size: u64,
+}
+
 /// Whole-report why-linked attribution.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WhyLinkedReport {
@@ -106,6 +123,9 @@ pub struct WhyLinkedReport {
     pub roots_inferred: bool,
     /// Per-root size attribution, in `roots` order.
     pub root_attribution: Vec<WhyLinkedRoot>,
+    /// Per-package size rollup, sorted by package (the empty default
+    /// package sorts first).
+    pub packages: Vec<WhyLinkedPackage>,
     /// Sum of entry `size` over all included scripts.
     pub total_size: u64,
     /// Sum of entry `optimized_size` over all included scripts.
@@ -304,6 +324,37 @@ fn build_root_attribution(
         .collect()
 }
 
+/// Package of one entry: prefix of its first (sorted) def before the
+/// last `.`/`:` separator (`:` folded to `.`); bare defs and def-less
+/// scripts land in the empty (default) package.
+fn package_of(entry: &WhyLinkedEntry) -> String {
+    entry
+        .defs
+        .first()
+        .and_then(|def| def.rfind(['.', ':']).map(|at| def[..at].replace(':', ".")))
+        .unwrap_or_default()
+}
+
+fn build_packages(entries: &[WhyLinkedEntry]) -> Vec<WhyLinkedPackage> {
+    let mut by_package: std::collections::BTreeMap<String, WhyLinkedPackage> =
+        std::collections::BTreeMap::new();
+    for entry in entries {
+        let package = package_of(entry);
+        let row = by_package
+            .entry(package.clone())
+            .or_insert(WhyLinkedPackage {
+                package,
+                scripts: 0,
+                size: 0,
+                optimized_size: 0,
+            });
+        row.scripts += 1;
+        row.size = row.size.saturating_add(entry.size);
+        row.optimized_size = row.optimized_size.saturating_add(entry.optimized_size);
+    }
+    by_package.into_values().collect()
+}
+
 /// Analyse `report`: per-script pulling roots + shortest chains and
 /// byte-size attribution (totals, shares, per-root reach/exclusive).
 ///
@@ -330,11 +381,13 @@ pub fn analyze_why_linked(report: &LinkReport, roots: &[String]) -> WhyLinkedRep
     let (entries, unreachable) =
         build_entries(&graph, scripts, &names, &root_idxs, &per_root, total_size);
     let root_attribution = build_root_attribution(scripts, &names, &root_idxs, &per_root);
+    let packages = build_packages(&entries);
     WhyLinkedReport {
         entries,
         roots: root_idxs.iter().map(|&i| names[i].clone()).collect(),
         roots_inferred,
         root_attribution,
+        packages,
         total_size,
         total_optimized_size,
         unreachable,

@@ -185,6 +185,42 @@ fn parse_swc_dump_and_unknowns() {
 }
 
 #[test]
+fn linked_leaf_renders_saved_report() {
+    let report = temp_path("cli-linked.xml");
+    std::fs::write(
+        &report,
+        "<report>\n  <scripts>\n    <script name=\"Root.as\" mod=\"0\" size=\"100\" optimizedsize=\"80\">\n      <def id=\"app:Main\" />\n      <dep id=\"a:A\" />\n    </script>\n    <script name=\"A.as\" mod=\"0\" size=\"10\" optimizedsize=\"10\">\n      <def id=\"a:A\" />\n      <dep id=\"d:Shared\" />\n    </script>\n    <script name=\"Shared.as\" mod=\"0\" size=\"30\" optimizedsize=\"30\">\n      <def id=\"d:Shared\" />\n    </script>\n  </scripts>\n  <external-defs>\n  </external-defs>\n</report>\n",
+    )
+    .unwrap();
+    let report_s = report.to_string_lossy().into_owned();
+
+    let (code, out, err) = run_cli(&["linked", &report_s]);
+    assert_eq!(code, 0, "linked ok: {err}");
+    assert!(
+        out.contains("Root.as --[a:A]--> A.as --[d:Shared]--> Shared.as"),
+        "{out}"
+    );
+    assert!(out.contains("package app scripts=1 size=100"), "{out}");
+
+    let (code, out, _) = run_cli(&["linked", &report_s, "--root", "app:Main"]);
+    assert_eq!(code, 0);
+    assert!(out.contains("roots_inferred=false"), "{out}");
+
+    let (code, _, _) = run_cli(&["linked"]);
+    assert_eq!(code, 2, "linked needs one file");
+    let bad = temp_path("cli-linked-bad.xml");
+    std::fs::write(&bad, b"not xml <").unwrap();
+    let bad_s = bad.to_string_lossy().into_owned();
+    let (code, _, err) = run_cli(&["linked", &bad_s]);
+    assert_eq!(code, 2, "malformed linked: {err}");
+    assert!(err.contains("linked"), "{err}");
+    let (code, _, _) = run_cli(&["linked", &report_s, "--bogus"]);
+    assert_eq!(code, 2, "unknown linked flag");
+    let _ = std::fs::remove_file(&report);
+    let _ = std::fs::remove_file(&bad);
+}
+
+#[test]
 fn repeated_boolean_flags_accepted() {
     let good = temp_path("cli-repeat.swf");
     std::fs::write(&good, rich_swf(&Variant::default())).unwrap();

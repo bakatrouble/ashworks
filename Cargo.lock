@@ -2442,6 +2442,7 @@ version = "0.1.0"
 dependencies = [
  "abc",
  "clap",
+ "flex-linker",
  "flex-swc",
  "flex-swf",
  "swf",

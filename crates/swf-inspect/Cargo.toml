@@ -20,6 +20,7 @@ path = "src/swc_main.rs"
 [dependencies]
 abc = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
+flex-linker = { workspace = true }
 flex-swc = { workspace = true }
 flex-swf = { workspace = true }
 swf = { workspace = true }

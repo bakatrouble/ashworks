@@ -37,6 +37,13 @@ Usage:
       body with byte offsets plus a per-method size table.
       Exit 0 = equal, 1 = different, 2 = error.
 
+  swf-inspect linked <report.xml> [--root <def>]...
+      Why-linked size/dependency analysis of a saved link-report
+      XML (the `-link-report` output): per-script pulling roots
+      and shortest chains, per-root and per-package size rollups.
+      --root names a root def/script (repeatable); without it,
+      in-degree-zero scripts are inferred as roots.
+
   swf-inspect swc dump <file.swc> [--json]
   swc-inspect dump <file.swc> [--json]
       List a SWC archive: entries (sizes/compression), catalog
@@ -87,6 +94,7 @@ pub fn run(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fm
         }
         Ok(ParsedCommand::Dump(leaf)) => run_dump(&leaf, out, err),
         Ok(ParsedCommand::Diff(leaf)) => run_diff(&leaf, out, err),
+        Ok(ParsedCommand::Linked(leaf)) => run_linked(&leaf, out, err),
         Ok(ParsedCommand::SwcDump(leaf)) => run_swc_dump(&leaf, out, err),
         Ok(ParsedCommand::SwcDiff(leaf)) => run_swc_diff(&leaf, out, err),
     }
@@ -225,6 +233,43 @@ fn run_diff_auto(
         write_out(out, &crate::swc_render::render_diff_text(&report));
     }
     Some(u8::from(!report.equal))
+}
+
+/// `linked <report.xml>`: why-linked rendering of a saved
+/// link-report (see `flex_linker::render_why_linked`).
+fn run_linked(
+    flags: &LeafArgs,
+    out: &mut dyn std::fmt::Write,
+    err: &mut dyn std::fmt::Write,
+) -> u8 {
+    if flags.help {
+        write_out(out, USAGE);
+        return 0;
+    }
+    if flags.files.len() != 1 {
+        let _ = writeln!(err, "swf-inspect linked: expected exactly one <report.xml>");
+        write_err(err, USAGE);
+        return 2;
+    }
+    let path = &flags.files[0];
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) => {
+            let _ = writeln!(err, "swf-inspect linked: {path}: I/O error: {e}");
+            return 2;
+        }
+    };
+    match flex_linker::parse_link_report(&text) {
+        Ok(report) => {
+            let analysis = flex_linker::analyze_why_linked(&report, &flags.roots);
+            write_out(out, &flex_linker::render_why_linked(&analysis));
+            0
+        }
+        Err(e) => {
+            let _ = writeln!(err, "swf-inspect linked: {path}: {e}");
+            2
+        }
+    }
 }
 
 fn run_swc_dump(
