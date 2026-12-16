@@ -3,7 +3,7 @@
 
 use crate::cache_codec::Reader;
 use crate::cache_codec::{put_assets, put_embeds, put_pairs, put_texts};
-use crate::cache_hash::{Hash64, symbols_hash};
+use crate::cache_hash::Hash64;
 use crate::cache_mxml_codec::{put_mxml_model, put_parse_probes};
 use crate::cache_parse_codec::{put_census, put_opt_bytes, put_resolve_state};
 use crate::cache_payload::ParsedPayload;
@@ -194,7 +194,7 @@ impl PersistentCache {
     /// recomputes with parse1-entry symbols and restores (or
     /// misses live) independently.
     pub(crate) fn has_parsed_entry(
-        &self,
+        &mut self,
         source: &Source,
         symbols: &SymbolTable,
         slot: CompilerSlot,
@@ -300,7 +300,7 @@ impl PersistentCache {
     /// scrape gate adds those deps only when the catalog knows
     /// the name). Computed before any parsing, from disk only.
     fn parse_key(
-        &self,
+        &mut self,
         source: &Source,
         symbols: &SymbolTable,
         slot: CompilerSlot,
@@ -312,7 +312,7 @@ impl PersistentCache {
         hash.count(self.config_hash);
         source_identity(&mut hash, source, slot, compiler_name);
         hash.count(content_hash);
-        hash.count(symbols_hash(symbols));
+        hash.count(self.memoized_symbols_hash(symbols));
         if source.mime != mime::ABC
             && let Ok(text) = source.load_text()
         {
