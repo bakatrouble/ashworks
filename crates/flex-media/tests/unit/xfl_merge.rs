@@ -153,6 +153,83 @@ fn filtered_shape_blocks_merge() {
     assert_eq!(defined_shapes(&lowerer).len(), 2);
 }
 
+fn sprite_places(
+    lowerer: &flex_media::Lowerer<'_>,
+    sprite_id: u16,
+) -> Vec<(u16, u8, Option<swf::BlendMode>)> {
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("sprite");
+    sprite
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::PlaceObject(p) => Some((p.depth, p.version, p.blend_mode)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn blended_shape_places_po3_and_blocks_merge() {
+    // A blended shape keeps its own placement carrying the PO3
+    // blend byte; it never merges into the frame's shared char
+    // (a merged placement composites once, per-shape blends
+    // must composite per shape). Mirrors filtered_shape_blocks_merge.
+    let mut blended = shape_element(plain_rect("#000000"));
+    blended
+        .raw_attrs
+        .insert("blendMode".to_string(), "screen".to_string());
+    let symbol = symbol_with(
+        "Blended",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(
+                vec![blended, shape_element(plain_rect("#00FF00"))],
+                0,
+                None,
+            )],
+        )]),
+    );
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
+    assert_eq!(
+        sprite_places(&lowerer, id),
+        [(1, 3, Some(swf::BlendMode::Screen)), (2, 2, None),]
+    );
+    assert_eq!(defined_shapes(&lowerer).len(), 2);
+}
+
+#[test]
+fn single_blended_shape_places_po3() {
+    let mut blended = shape_element(plain_rect("#000000"));
+    blended
+        .raw_attrs
+        .insert("blendMode".to_string(), "multiply".to_string());
+    let symbol = symbol_with(
+        "SoloBlend",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![blended], 0, None)],
+        )]),
+    );
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
+    assert_eq!(
+        sprite_places(&lowerer, id),
+        [(1, 3, Some(swf::BlendMode::Multiply))]
+    );
+}
+
 #[test]
 fn breath_boundary_segments_at_new_threshold() {
     // Slice K re-fit (unrounded perp, T=3.63): breathSymbol

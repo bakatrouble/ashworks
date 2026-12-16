@@ -12,7 +12,7 @@
 //! last shape's depth). Gated (`None`): tweened/scripted frames,
 //! mask layers, components, static/named-face/multi-run text,
 //! bitmap/unknown elements,
-//! blend modes without a SWF byte, unknown filter kinds.
+//! blend modes without a SWF byte or on groups, unknown filter kinds.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
@@ -258,36 +258,16 @@ impl<'a> Lowerer<'a> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
         }
-        // Blend modes: every authored value with a SWF
-        // `PlaceObject3` byte, per the FXG `BlendMode` ordinal table
-        // (`BlendMode.java:26-45`: normal=0/1, layer=2, multiply=3,
-        // screen=4, lighten=5, darken=6, difference=7, add=8,
-        // subtract=9, invert=10, alpha=11, erase=12, overlay=13,
-        // hardlight=14). `normal` maps to `Some(Normal)` so a span
-        // leaving a blended keyframe emits a clearing placement;
-        // bytes 0 and 1 both decode as normal so the spelling is
-        // behaviorally free. Values without a SWF byte stay gated:
-        // the FXG 2.0 PixelBender modes (`BlendMode.java:47-58`),
-        // `auto` (`BlendMode.java:60-63`), and any unknown spelling.
-        let blend_mode = match element.raw_attrs.get("blendMode").map(String::as_str) {
-            None => None,
-            Some("normal") => Some(swf::BlendMode::Normal),
-            Some("layer") => Some(swf::BlendMode::Layer),
-            Some("multiply") => Some(swf::BlendMode::Multiply),
-            Some("screen") => Some(swf::BlendMode::Screen),
-            Some("lighten") => Some(swf::BlendMode::Lighten),
-            Some("darken") => Some(swf::BlendMode::Darken),
-            Some("difference") => Some(swf::BlendMode::Difference),
-            Some("add") => Some(swf::BlendMode::Add),
-            Some("subtract") => Some(swf::BlendMode::Subtract),
-            Some("invert") => Some(swf::BlendMode::Invert),
-            Some("alpha") => Some(swf::BlendMode::Alpha),
-            Some("erase") => Some(swf::BlendMode::Erase),
-            Some("overlay") => Some(swf::BlendMode::Overlay),
-            Some("hardlight") => Some(swf::BlendMode::HardLight),
-            Some(_) => return None,
+        // Blend modes: shared table (`xfl_blend`); every
+        // PlaceObject route below (symbol/text/bitmap/shape)
+        // carries the byte on its placement. Groups gate (no
+        // placement of their own, see below).
+        let blend_mode = match crate::xfl_blend::authored_blend_mode(element) {
+            crate::xfl_blend::AuthoredBlend::Gated => return None,
+            crate::xfl_blend::AuthoredBlend::Absent => None,
+            crate::xfl_blend::AuthoredBlend::Blend(mode) => Some(mode),
         };
-        if blend_mode.is_some() && element.kind != ElementKind::SymbolInstance {
+        if element.kind == ElementKind::Group && blend_mode.is_some() {
             return None;
         }
         let filters = {
@@ -336,6 +316,7 @@ impl<'a> Lowerer<'a> {
                     depth,
                     matrix: swf_matrix(parent),
                     filters,
+                    blend_mode,
                     lowered,
                     payload,
                     reserved,
@@ -364,7 +345,7 @@ impl<'a> Lowerer<'a> {
                 Some(())
             }
             ElementKind::BitmapInstance => {
-                self.place_bitmap_element(element, parent, depth, active, filters)
+                self.place_bitmap_element(element, parent, depth, active, filters, blend_mode)
             }
             ElementKind::Text => {
                 let character = self.text_char(element)?;

@@ -251,3 +251,47 @@ fn button_with_generic_text_lowers_records() {
         swf::ButtonState::OVER | swf::ButtonState::DOWN | swf::ButtonState::HIT_TEST
     );
 }
+
+#[test]
+fn blended_text_places_po3_with_filters() {
+    // Text placements share the sprite PlaceObject route, so an
+    // authored blendMode emits PO3 alongside drop-shadow filters.
+    let mut blended = text_element(true, "", "_sans", 10.0, 10.0);
+    blended.filters = vec![flex_xfl::FilterEntry {
+        kind: flex_xfl::FilterKind::DropShadow(flex_xfl::DropShadowData {
+            blur_x: Some(3.0),
+            blur_y: Some(3.0),
+            strength: Some(1.15),
+            quality: Some(3.0),
+            ..flex_xfl::DropShadowData::default()
+        }),
+        raw_attrs: std::collections::BTreeMap::new(),
+    }];
+    blended
+        .raw_attrs
+        .insert("blendMode".to_string(), "overlay".to_string());
+    let symbol = symbol_with_text("Blended", blended);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("sprite");
+    let places: Vec<&swf::PlaceObject<'_>> = sprite
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::PlaceObject(p) => Some(p.as_ref()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(places.len(), 1);
+    assert_eq!(places[0].version, 3);
+    assert_eq!(places[0].blend_mode, Some(swf::BlendMode::Overlay));
+    assert!(places[0].filters.is_some());
+}

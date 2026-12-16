@@ -46,6 +46,52 @@ fn bitmap_symbol() -> flex_xfl::SymbolItem {
     )
 }
 
+#[test]
+fn blended_bitmap_instance_places_po3() {
+    // Bitmap placements share the sprite PlaceObject route, so
+    // an authored blendMode emits PO3 (byte 3 for multiply)
+    // instead of gating the timeline.
+    let mut el = instance_element("unused", Matrix2d::default());
+    el.kind = flex_xfl::ElementKind::BitmapInstance;
+    el.library_item_ref = None;
+    el.bitmap_item_ref = Some("img.png".to_string());
+    el.name = None;
+    el.color = None;
+    el.raw_attrs
+        .insert("blendMode".to_string(), "multiply".to_string());
+    let symbol = symbol_with(
+        "PicBlend",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![el], 0, None)],
+        )]),
+    );
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new_with_resolver(&symbols, Some(img_resolver()));
+    let sprite_id = lowerer.symbol_sprite(&symbols[0]).expect("sprite");
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("sprite");
+    let places: Vec<&swf::PlaceObject<'_>> = sprite
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::PlaceObject(p) => Some(p.as_ref()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(places.len(), 1);
+    assert_eq!(places[0].version, 3);
+    assert_eq!(places[0].blend_mode, Some(swf::BlendMode::Multiply));
+    assert_eq!(places[0].blend_mode.map(|b| b as u8), Some(3u8));
+}
+
 fn bitmap_tag(lowerer: &flex_media::Lowerer<'_>) -> (u16, u16, u16, bool) {
     for tag in lowerer.defs() {
         if let swf::Tag::DefineBitsLossless(b) = tag {

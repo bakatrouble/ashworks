@@ -181,3 +181,19 @@ fn gated_symbol_shapes() {
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }
+
+#[test]
+fn blended_button_element_gates() {
+    // Button records are DefineButton2 ButtonRecords, not
+    // PlaceObject placements: they do not share the PO3 route,
+    // so an authored blendMode gates the button (recorded gap;
+    // ButtonRecord.blend_mode exists but is not threaded).
+    let mut blended = shape_element(rect_interior());
+    blended
+        .raw_attrs
+        .insert("blendMode".to_string(), "add".to_string());
+    let button = button_symbol("BlendBtn", vec![frame_with(vec![blended], 0, None)]);
+    let symbols = vec![button];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+}

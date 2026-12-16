@@ -280,6 +280,11 @@ pub(crate) struct FrameShape {
     pub depth: u16,
     pub matrix: swf::Matrix,
     pub filters: Option<Vec<swf::Filter>>,
+    /// Authored `blendMode` on the shape element, carried to
+    /// its placement (blended shapes never merge, like filtered
+    /// ones: a merged placement composites once, per-shape
+    /// blends must composite per shape).
+    pub blend_mode: Option<swf::BlendMode>,
     pub lowered: swf::Shape,
     pub payload: Vec<u8>,
     pub reserved: Option<(u16, usize)>,
@@ -314,8 +319,10 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
-    /// Finish one frame's held shapes: 2+ filterless shapes merge
-    /// into one char at the last shape's depth; else separate.
+    /// Finish one frame's held shapes: 2+ filterless, unblended
+    /// shapes merge into one char at the last shape's depth;
+    /// else separate (each placement carries its own
+    /// filters/blend).
     pub(crate) fn finish_frame_shapes(
         &mut self,
         shapes: &mut Vec<FrameShape>,
@@ -324,8 +331,10 @@ impl<'a> Lowerer<'a> {
         if shapes.is_empty() {
             return Some(());
         }
-        let mergeable =
-            shapes.len() > 1 && shapes.iter().all(|s| s.filters.is_none() && !s.no_merge);
+        let mergeable = shapes.len() > 1
+            && shapes
+                .iter()
+                .all(|s| s.filters.is_none() && s.blend_mode.is_none() && !s.no_merge);
         let reserved = shapes.first().and_then(|s| s.reserved);
         if mergeable {
             let Some(last) = shapes.last() else {
@@ -358,6 +367,7 @@ impl<'a> Lowerer<'a> {
                 depth,
                 matrix,
                 filters,
+                blend_mode,
                 lowered,
                 payload,
                 reserved,
@@ -373,7 +383,7 @@ impl<'a> Lowerer<'a> {
                     name: None,
                     filters,
                     clip_depth: None,
-                    blend_mode: None,
+                    blend_mode,
                 },
             );
         }
