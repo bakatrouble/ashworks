@@ -292,3 +292,79 @@ fn mp3_stream_trim_drops_whole_frames_before_in_point() {
     assert_eq!(blocks, [(1152u16, 0i16, 4 + 417), (1152, 686, 4 + 417)]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// (head index, block indexes) of stream tags in one sprite def.
+fn sprite_stream_tags(tags: &[swf::Tag<'_>], sprite_id: u16) -> (Vec<usize>, Vec<usize>) {
+    let sprite = tags
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("variant sprite");
+    let mut heads = Vec::new();
+    let mut blocks = Vec::new();
+    for (i, tag) in sprite.tags.iter().enumerate() {
+        match tag {
+            swf::Tag::SoundStreamHead(_) | swf::Tag::SoundStreamHead2(_) => heads.push(i),
+            swf::Tag::SoundStreamBlock(_) => blocks.push(i),
+            _ => {}
+        }
+    }
+    (heads, blocks)
+}
+
+#[test]
+fn pcm_stream_symbol_bakes_per_frame_chunks() {
+    use super::xfl_graphic::{root_sequence, sound_doc_lower};
+    let stream: &[(&str, &str)] = &[("soundSync", "stream")];
+    // Play once: frame-0 variant carries head+its block
+    // (head first); frame-1 variant silently held (same
+    // char on frame 3: no re-instantiation, no replay).
+    let tags =
+        sound_doc_lower(&[(0, stream)], &[("loop", "play once")], false).expect("pcm stream bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[1], "held variant: no replay");
+    let (heads, blocks) = sprite_stream_tags(&tags, sequence[0]);
+    assert_eq!(heads.len(), 1, "frame-0 variant head");
+    assert_eq!(blocks.len(), 1, "frame-0 variant block");
+    assert!(heads[0] < blocks[0], "head precedes block");
+    let (heads, blocks) = sprite_stream_tags(&tags, sequence[1]);
+    assert!(heads.is_empty() && blocks.is_empty(), "frame-1 variant dry");
+    // Loop from firstFrame=1: wrap re-shows frame 0 (its
+    // chunk restarts there); frame-1 variant stays dry.
+    let tags = sound_doc_lower(
+        &[(0, stream)],
+        &[("loop", "loop"), ("firstFrame", "1")],
+        false,
+    )
+    .expect("pcm stream wrap bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[0], "wrap re-shows frame 1");
+    let (heads, blocks) = sprite_stream_tags(&tags, sequence[1]);
+    assert_eq!(
+        (heads.len(), blocks.len()),
+        (1, 1),
+        "frame-0 variant at wrap"
+    );
+    let (heads, blocks) = sprite_stream_tags(&tags, sequence[0]);
+    assert!(heads.is_empty() && blocks.is_empty(), "frame-1 variant dry");
+}
+
+#[test]
+fn mp3_stream_symbol_gates_bake() {
+    use super::xfl_graphic::sound_doc_lower;
+    // MP3 stream decoder over-reads past a 1-frame
+    // variant's ShowFrame (buffered-sample tally), so
+    // MP3 streams decline baking; plain placement lowers.
+    let stream: &[(&str, &str)] = &[("soundSync", "stream")];
+    assert!(sound_doc_lower(&[(0, stream)], &[("loop", "play once")], true).is_none());
+    assert!(
+        sound_doc_lower(&[(0, stream)], &[], true).is_some(),
+        "plain lowers"
+    );
+}

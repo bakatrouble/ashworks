@@ -251,6 +251,7 @@ fn graphic_loop_unevidenced_forms_gate() {
 pub(super) fn sound_doc_lower(
     sound_frames: &[(usize, &[(&str, &str)])],
     loop_attrs: &[(&str, &str)],
+    mp3: bool,
 ) -> Option<Vec<swf::Tag<'static>>> {
     let mut graphic = graphic_symbol("GSym", &["#FF0000", "#00FF00"]);
     for (index, attrs) in sound_frames {
@@ -292,7 +293,11 @@ pub(super) fn sound_doc_lower(
         )])],
     }));
     let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![graphic].into_boxed_slice());
-    let wav = super::xfl_sound_pkg::wav_pcm16_mono(22050, &[0; 800]);
+    let wav = if mp3 {
+        super::xfl_sound_pkg::mp3_frames(6)
+    } else {
+        super::xfl_sound_pkg::wav_pcm16_mono(22050, &[0; 800])
+    };
     let resolver: flex_media::FileResolver<'static> =
         Box::new(move |name| (name == "snd.wav").then(|| wav.clone()));
     flex_media::Lowerer::new_with_resolver(symbols, Some(resolver)).document_tags(doc)
@@ -348,8 +353,12 @@ pub(super) fn sound_char_id(tags: &[swf::Tag<'_>]) -> u16 {
 fn graphic_loop_over_event_sound_symbol_bakes() {
     // Event sound on graphic frame 0 (loop x3): carried
     // verbatim into the frame-0 variant only.
-    let tags = sound_doc_lower(&[(0, &[("soundLoop", "3")])], &[("loop", "play once")])
-        .expect("event sound bakes");
+    let tags = sound_doc_lower(
+        &[(0, &[("soundLoop", "3")])],
+        &[("loop", "play once")],
+        false,
+    )
+    .expect("event sound bakes");
     let sequence = root_sequence(&tags);
     assert_eq!(sequence.len(), 3, "{sequence:?}");
     assert_ne!(sequence[0], sequence[1]);
@@ -366,8 +375,12 @@ fn graphic_loop_over_event_sound_symbol_bakes() {
 fn graphic_loop_over_start_sound_on_later_frame_bakes() {
     // Start-sync sound on graphic frame 1: silent frame-0
     // variant, Start-mode sound in the frame-1 variant.
-    let tags = sound_doc_lower(&[(1, &[("soundSync", "start")])], &[("loop", "play once")])
-        .expect("start sound bakes");
+    let tags = sound_doc_lower(
+        &[(1, &[("soundSync", "start")])],
+        &[("loop", "play once")],
+        false,
+    )
+    .expect("start sound bakes");
     let sequence = root_sequence(&tags);
     assert_eq!(sequence.len(), 3, "{sequence:?}");
     assert_ne!(sequence[0], sequence[1]);
@@ -377,13 +390,4 @@ fn graphic_loop_over_start_sound_on_later_frame_bakes() {
         sprite_sounds(&tags, sequence[1]),
         vec![(sound_char_id(&tags), swf::SoundEvent::Start, 1)]
     );
-}
-
-#[test]
-fn graphic_loop_over_stream_sound_symbol_gates() {
-    // Stream sounds are frame-sequence-bound: decline
-    // baking (plain placement still lowers the fixture).
-    let attrs: &[(&str, &str)] = &[("soundSync", "stream")];
-    assert!(sound_doc_lower(&[(0, attrs)], &[("loop", "play once")]).is_none());
-    assert!(sound_doc_lower(&[(0, attrs)], &[]).is_some());
 }

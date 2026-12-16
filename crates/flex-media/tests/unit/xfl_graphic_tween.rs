@@ -5,7 +5,7 @@
 //! Graphic-loop corrective/tween-span pins: motion/
 //! classic, motion-object and shape self-pair spans
 //! bake; differing/hinted shape pairs gate. Sound-
-//! bearing symbols: see the xfl_graphic event/stream pins.
+//! bearing symbols: see xfl_graphic and stream-package pins.
 
 use super::xfl::{frame_with, instance_element, layer_with, symbol_with, timeline_with};
 use super::xfl_graphic::{graphic_symbol, placed_characters_per_frame};
@@ -330,8 +330,12 @@ fn graphic_loop_over_stop_sound_symbol_bakes() {
     // variant; the Stop tag rides the frame-1 variant,
     // held (same character) on the third frame so it
     // cannot refire there.
-    let tags = sound_doc_lower(&[(1, &[("soundSync", "stop")])], &[("loop", "play once")])
-        .expect("stop sound bakes");
+    let tags = sound_doc_lower(
+        &[(1, &[("soundSync", "stop")])],
+        &[("loop", "play once")],
+        false,
+    )
+    .expect("stop sound bakes");
     let sequence = root_sequence(&tags);
     assert_eq!(sequence.len(), 3, "{sequence:?}");
     assert_ne!(sequence[0], sequence[1]);
@@ -347,6 +351,7 @@ fn graphic_loop_over_stop_sound_symbol_bakes() {
     let tags = sound_doc_lower(
         &[(0, &[("soundSync", "stop")])],
         &[("loop", "loop"), ("firstFrame", "1")],
+        false,
     )
     .expect("stop wrap bakes");
     let sequence = root_sequence(&tags);
@@ -371,6 +376,7 @@ fn graphic_loop_over_start_then_stop_cross_frame_bakes() {
             (1, &[("soundSync", "stop")][..]),
         ],
         &[("loop", "play once")],
+        false,
     )
     .expect("start-stop bakes");
     let sequence = root_sequence(&tags);
