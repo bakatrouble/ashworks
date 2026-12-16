@@ -1,12 +1,9 @@
-//! MXML tag rules (FLEX-21 follow-up 7): `mxml-empty-attr`
-//! and `mxml-id` over the roxmltree DOM — raw-value
-//! semantics (entity spellings), exact positions,
-//! namespace-declaration separation, no suppression for
-//! tag rules (Royale `MXMLLinter` evidence), malformed
-//! XML refusal, and CLI routing.
+//! MXML linting (FU7 tag rules, FU9/10 Script delegation,
+//! FU11 filestem class name): raw-value semantics, exact
+//! positions, malformed refusal, CLI routing.
 
 use asformat_cli::lint_cli::run_with_stdin_in_dir;
-use asformat_cli::{Diagnostic, LintOptions, RuleId, lint_mxml_source};
+use asformat_cli::{Diagnostic, LintOptions, RuleId, lint_mxml_source, lint_mxml_source_named};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -191,14 +188,12 @@ fn mxml_cli_and_config_routing() {
     );
     assert_eq!(code, ExitCode::from(1), "{out}");
     assert!(out.contains("mxml-id"), "{out}");
-    // Malformed .mxml is a parse-error diagnostic (exit 2),
-    // never a partial guess.
+    // Malformed .mxml is a parse-error diagnostic (exit 2).
     std::fs::write(&mxml, "<s:Application>\n").unwrap();
     let (code, out, _) = run(&dir, &["--enable", "mxml-id", &mxml_s], "");
     assert_eq!(code, ExitCode::from(2), "{out}");
     assert!(out.contains("parse-error"), "{out}");
-    // Stdin stays AS mode (routing is by extension only):
-    // an AS default-rule finding comes back as usual.
+    // Stdin stays AS mode (routing is by extension only).
     let (code, out, _) = run(&dir, &["-"], "var a = 0123;\n");
     assert_eq!(code, ExitCode::from(1), "{out}");
     assert!(out.contains("no-leading-zero"), "{out}");
@@ -222,29 +217,25 @@ fn script_cdata_and_plain_text_exact_positions() {
     let src = script_doc("<fx:Script>trace(\"x\");</fx:Script>");
     let diag = the_only_as(&src, RuleId::NoTrace);
     assert_eq!((diag.line, diag.column), (2, 12));
-    // Entity-escaped text lints with exact mapping (FU10):
-    // the diagnostic lands on `trace` after the tag.
+    // Entity-escaped text lints exactly (FU10).
     let src = script_doc("<fx:Script>trace(&quot;x&quot;);</fx:Script>");
     let diag = the_only_as(&src, RuleId::NoTrace);
     assert_eq!((diag.line, diag.column), (2, 12));
-    // A Script element outside the MXML namespaces is not
-    // a script block for this delegation.
+    // Non-MXML-namespace Script elements are ignored.
     let src = script_doc("<s:Script><![CDATA[trace(\"x\");]]></s:Script>");
     assert_none_as(&src, RuleId::NoTrace);
 }
 
 #[test]
 fn script_suppression_and_malformed_block_skip() {
-    // Directives inside the script are honored (the
-    // synthesized wrapper re-enables around the block).
+    // Directives inside the script are honored.
     let src = script_doc(
         "<fx:Script><![CDATA[\n// @linter:off\ntrace(\"a\");\n// @linter:on\ntrace(\"b\");\n]]></fx:Script>",
     );
     let diags = lint_mxml(&src, &[RuleId::NoTrace]);
     assert_eq!(diags.len(), 1, "{diags:?}");
     assert_eq!(diags[0].line, 6);
-    // A block that fails AS parsing is skipped wholesale;
-    // a later good block still lints.
+    // A parse-failing block is skipped; siblings lint.
     let src = script_doc(
         "<fx:Script><![CDATA[\nfunction broken( {\n]]></fx:Script>\n<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>",
     );
@@ -259,13 +250,11 @@ fn script_wrapper_context_and_rule_coexistence() {
     // Wrapper = class body: the declaration is a field.
     assert_eq!(lint_mxml(&src, &[RuleId::FieldName]).len(), 1);
     assert_none_as(&src, RuleId::LocalVarParamName);
-    // AS rules inside scripts include missing-semicolon,
-    // at exact .mxml positions.
+    // missing-semicolon inside scripts, exact positions.
     let src = script_doc("<fx:Script><![CDATA[\nfoo()\nbar();\n]]></fx:Script>");
     let diag = the_only_as(&src, RuleId::MissingSemicolon);
     assert_eq!((diag.line, diag.column), (3, 6));
-    // Tag rules and script rules coexist in one sorted
-    // result; defaults keep both off.
+    // Tag + script rules coexist; defaults keep both off.
     let src = script_doc("<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>");
     let with_attr = src.replacen("<s:Application", "<s:Application width=\"\"", 1);
     let diags = lint_mxml(&with_attr, &[RuleId::MxmlEmptyAttr, RuleId::NoTrace]);
@@ -322,4 +311,88 @@ fn the_only_as(src: &str, rule: RuleId) -> Diagnostic {
 fn assert_none_as(src: &str, rule: RuleId) {
     let diags = lint_mxml(src, &[rule]);
     assert!(diags.is_empty(), "{src:?} ({rule:?}): {diags:?}");
+}
+
+#[test]
+fn filestem_ctor_recognition_named_and_fallback() {
+    let ret_rule = RuleId::NoConstructorReturnType;
+    let widget_ctor = script_doc(
+        "<fx:Script><![CDATA[\npublic function Widget():int { return 1; }\n]]></fx:Script>",
+    );
+    let opts = LintOptions::only(&[ret_rule]);
+    // Named by file stem: Widget() is the constructor;
+    // a different stem or the fallback makes it a method.
+    let diags = lint_mxml_source_named(&widget_ctor, &opts, Some("Widget.mxml")).unwrap();
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    let diags = lint_mxml_source_named(&widget_ctor, &opts, Some("Other.mxml")).unwrap();
+    assert!(diags.is_empty(), "{diags:?}");
+    let diags = lint_mxml_source(&widget_ctor, &opts).unwrap();
+    assert!(diags.is_empty(), "{diags:?}");
+    // Stem is before the first dot (Royale indexOf).
+    let my_ctor =
+        script_doc("<fx:Script><![CDATA[\npublic function my():int { return 1; }\n]]></fx:Script>");
+    let diags = lint_mxml_source_named(&my_ctor, &opts, Some("my.app.mxml")).unwrap();
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    // Fallback recognizes a root-named constructor.
+    let app_ctor = script_doc(
+        "<fx:Script><![CDATA[\npublic function Application():int { return 1; }\n]]></fx:Script>",
+    );
+    assert_eq!(lint_mxml_source(&app_ctor, &opts).unwrap().len(), 1);
+    let diags = lint_mxml_source_named(&app_ctor, &opts, Some("Widget.mxml")).unwrap();
+    assert!(diags.is_empty(), "{diags:?}");
+    // Second consumer: missing-constructor-super.
+    let bare_ctor =
+        script_doc("<fx:Script><![CDATA[\npublic function Widget() {}\n]]></fx:Script>");
+    let super_opts = LintOptions::only(&[RuleId::MissingConstructorSuper]);
+    let diags = lint_mxml_source_named(&bare_ctor, &super_opts, Some("Widget.mxml")).unwrap();
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    let diags = lint_mxml_source(&bare_ctor, &super_opts).unwrap();
+    assert!(diags.is_empty(), "{diags:?}");
+    // Fallback sanitizes a hyphenated root name.
+    let hyphen_root = format!(
+        "<s:my-comp xmlns:s=\"urn:s\" xmlns:fx=\"{FX_NS}\">\n<fx:Script><![CDATA[\npublic function my_comp():int {{ return 1; }}\n]]></fx:Script>\n</s:my-comp>\n"
+    );
+    assert_eq!(lint_mxml_source(&hyphen_root, &opts).unwrap().len(), 1);
+}
+
+#[test]
+fn filestem_ctor_recognition_via_cli_path() {
+    let dir: PathBuf =
+        std::env::temp_dir().join(format!("aslint-stem-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let widget = dir.join("Widget.mxml");
+    std::fs::write(
+        &widget,
+        script_doc(
+            "<fx:Script><![CDATA[\npublic function Widget():int { return 1; }\n]]></fx:Script>",
+        ),
+    )
+    .unwrap();
+    let (code, out, err) = run(
+        &dir,
+        &[
+            "--enable",
+            "no-constructor-return-type",
+            &widget.display().to_string(),
+        ],
+        "",
+    );
+    assert_eq!(code, ExitCode::from(1), "{err}");
+    assert!(out.contains("no-constructor-return-type"), "{out}");
+    // Same content, different file name: no ctor.
+    let other = dir.join("Other.mxml");
+    std::fs::write(&other, std::fs::read_to_string(&widget).unwrap()).unwrap();
+    let (code, out, _) = run(
+        &dir,
+        &[
+            "--enable",
+            "no-constructor-return-type",
+            &other.display().to_string(),
+        ],
+        "",
+    );
+    assert_eq!(code, ExitCode::from(0), "{out}");
+    assert_eq!(out, "");
+    let _ = std::fs::remove_dir_all(&dir);
 }

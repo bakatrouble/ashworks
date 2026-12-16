@@ -23,7 +23,7 @@
 
 use crate::lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use crate::lint_config::{ConfigError, load_layered};
-use crate::lint_mxml::lint_mxml_source;
+use crate::lint_mxml::lint_mxml_source_named;
 use clap::Parser;
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
@@ -307,7 +307,7 @@ fn process_file(
         }
     };
     let result = if path.extension().is_some_and(|ext| ext == "mxml") {
-        lint_mxml_source(&src, opts)
+        lint_mxml_source_named(&src, opts, path.file_name().and_then(|name| name.to_str()))
     } else {
         lint_source(&src, opts)
     };
