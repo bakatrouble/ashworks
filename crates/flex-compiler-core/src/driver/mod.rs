@@ -1,5 +1,6 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
+mod batch2;
 mod batch2_parallel;
 mod bundles;
 mod cache_hook;
@@ -234,69 +235,6 @@ impl<'a> Driver<'a> {
                     self.resolve_expressions(units, symbols);
                 }
                 _ => {}
-            }
-        }
-        self.mark_done(units);
-        Ok(())
-    }
-
-    /// `batch2` (default): dependency-driven target waves.
-    fn batch2(
-        &mut self,
-        sources: &[Source],
-        units: &mut [CompilationUnit],
-        symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
-    ) -> Result<(), CompileError> {
-        loop {
-            let targets = next_source::select_targets(sources, units, self.config.factor);
-            if targets.is_empty() {
-                break;
-            }
-            let mut tpos = 0;
-            while tpos < targets.len() {
-                if self.failed() {
-                    return Err(CompileError::TooManyErrors {
-                        count: unit_setup::error_count(&self.errors),
-                    });
-                }
-                let s = &sources[targets[tpos]];
-                let idx = unit_setup::unit_idx(units, &s.name);
-                let Some(next) = units[idx].workflow.next_pending() else {
-                    tpos += 1;
-                    continue;
-                };
-                // Contiguous same-stage run (slice 7); Parse1 never groups.
-                let mut end = tpos + 1;
-                while end < targets.len() {
-                    let idx2 = unit_setup::unit_idx(units, &sources[targets[end]].name);
-                    if units[idx2].workflow.next_pending() == Some(next) {
-                        end += 1;
-                    } else {
-                        break;
-                    }
-                }
-                if self.config.jobs > 1 && end - tpos > 1 && next != Stage::Parse1 {
-                    let run: Vec<(usize, usize)> = targets[tpos..end]
-                        .iter()
-                        .map(|&si| (si, unit_setup::unit_idx(units, &sources[si].name)))
-                        .collect();
-                    if self.batch2_run(next, &run, sources, units, symbols, pre_link)? {
-                        tpos = end;
-                        continue;
-                    }
-                }
-                self.run_stage(next, s, units, idx, symbols, pre_link)?;
-                match next {
-                    Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                    Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                    Stage::Analyze2 => {
-                        self.resolve_type(units, symbols);
-                        self.resolve_expressions(units, symbols);
-                    }
-                    _ => {}
-                }
-                tpos += 1;
             }
         }
         self.mark_done(units);

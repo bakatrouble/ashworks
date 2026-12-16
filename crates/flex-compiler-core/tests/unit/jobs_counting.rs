@@ -12,6 +12,7 @@ use flex_compiler_core::{
 #[derive(Default)]
 pub(crate) struct Counters {
     pub(crate) pre: AtomicUsize,
+    pub(crate) parse1_prep: AtomicUsize,
     pub(crate) parse2: AtomicUsize,
     pub(crate) analyze: AtomicUsize,
     pub(crate) post: AtomicUsize,
@@ -42,6 +43,26 @@ impl SubCompiler for Counting {
     }
     fn parse1(&self, s: &Source, u: &mut CompilationUnit, t: &mut SymbolTable) -> Result<(), CE> {
         self.inner.parse1(s, u, t)
+    }
+    fn supports_parse1_two_phase(&self) -> bool {
+        self.inner.supports_parse1_two_phase()
+    }
+    fn parse1_prepare_batch(
+        &self,
+        i: &mut [(&Source, &mut CompilationUnit)],
+        t: &SymbolTable,
+        j: usize,
+    ) -> Option<Vec<Result<(), CE>>> {
+        self.counts.parse1_prep.fetch_add(1, Ordering::SeqCst);
+        self.inner.parse1_prepare_batch(i, t, j)
+    }
+    fn parse1_tail(
+        &self,
+        s: &Source,
+        u: &mut CompilationUnit,
+        t: &mut SymbolTable,
+    ) -> Result<(), CE> {
+        self.inner.parse1_tail(s, u, t)
     }
     fn parse2(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
         self.inner.parse2(s, u)

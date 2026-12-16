@@ -66,6 +66,21 @@ impl SubCompiler for SwcAdapter {
         Ok(())
     }
 
+    // Slice 11 rung (b): SWC parse1 is `load_bytes` + own
+    // definition only — catalog-free, two-phase eligible.
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        self.two_phase_parse1_prepare(items, symbols, jobs)
+    }
+
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {
         Ok(())
     }

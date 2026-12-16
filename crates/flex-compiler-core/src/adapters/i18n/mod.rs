@@ -232,6 +232,21 @@ impl SubCompiler for I18nAdapter {
         Ok(())
     }
 
+    // Slice 11 rung (b): i18n parse1 parses properties and
+    // records on its own unit only — catalog-free.
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        self.two_phase_parse1_prepare(items, symbols, jobs)
+    }
+
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         source
             .load_text()

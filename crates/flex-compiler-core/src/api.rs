@@ -164,6 +164,33 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
+    /// Batch2 two-phase `parse1` admission (slice 11):
+    /// phase A reads no symbol-table state, so the driver
+    /// may parallelize it (see `driver/batch2_parallel.rs`).
+    fn supports_parse1_two_phase(&self) -> bool {
+        false
+    }
+    /// Phase-A catalog-free parse of grouped units. Must
+    /// not read `symbols`; `None` must not have mutated
+    /// any unit (per-unit serial fallback). Default: none.
+    fn parse1_prepare_batch(
+        &self,
+        _items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &SymbolTable,
+        _jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        None
+    }
+    /// Phase-B catalog tail, replayed serially against
+    /// the live table before registration. Default: none.
+    fn parse1_tail(
+        &self,
+        _source: &Source,
+        _unit: &mut CompilationUnit,
+        _symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
+        Ok(())
+    }
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
     /// Batch `parse2` hook (parallelization slice 4, FLEX-1): same
     /// contract as [`parse1_batch`], minus the symbol snapshot

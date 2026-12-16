@@ -8,19 +8,24 @@
 //!
 //! * `Preprocess` — pure per source (slice-3a audit: no symbol
 //!   table, no unit). Safe to group anywhere in the target list.
-//! * `Parse1` — **never grouped** (slice-2 hazard): the
+//! * `Parse1` — **serial, or two-phase rung (b) below**
+//!   (slice-2 hazard): the
 //!   interleaved `resolveInheritance` registers definitions
 //!   (`driver/resolve.rs`) that later `parse1`s read through
 //!   the catalog, and MultiName promotion outcomes depend on
 //!   which definitions exist at promotion time. A grouped
 //!   snapshot changes both (proven by the schedule test in
 //!   `tests/unit/jobs_batch2_parse1.rs`). Slice 10 proved
-//!   `parse1`
-//!   itself reads sibling registrations (dependency census
-//!   against the catalog), so deferred promotion alone is
-//!   also unsafe — see the two-phase design in the slice-10
-//!   section of `docs/workflow/parallelize.md`. Always serial
-//!   here.
+//!   `parse1` itself reads sibling registrations (dependency
+//!   census against the catalog), so deferred promotion
+//!   alone is also unsafe. Slice 11 ships rung (b) of the
+//!   two-phase design (`batch2_parse1_two_phase` below):
+//!   catalog-free adapters (FXG/i18n/SWC) prepare in
+//!   parallel against the snapshot, then replay serially
+//!   (tail, bit/mark, prefix-scoped `resolveInheritance`);
+//!   Asc/MXML/CSS parse1s stay serial at their turns —
+//!   rung (a) needs program-carrying prepared payloads
+//!   (slice-11 section of `docs/workflow/parallelize.md`).
 //! * `Parse2` / `Postprocess` — pure per unit, no resolver
 //!   interleave. Safe to group.
 //! * `Analyze1..4` — reads the definitions snapshot (catalog
@@ -123,6 +128,123 @@ impl Driver<'_> {
             }
             _ => Ok(false),
         }
+    }
+
+    /// batch2 two-phase `Parse1` block (slice 11): phase A
+    /// runs catalog-free parse1 halves in parallel for
+    /// `supports_parse1_two_phase` compilers; phase B
+    /// replays in target order (tail, workflow bit, mark,
+    /// prefix-scoped `resolveInheritance` with the
+    /// committed set = units whose `Parse1` bit is set).
+    /// Unsupported or declined positions take the serial
+    /// `run_stage` at their turn (with the same scoped
+    /// resolve, so phase-A definitions of later units
+    /// never register early). `Ok(false)` = not admitted
+    /// (before any mutation); caller takes the serial path.
+    pub(super) fn batch2_parse1_two_phase(
+        &mut self,
+        block: &[(usize, usize)],
+        sources: &[Source],
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
+    ) -> Result<bool, CompileError> {
+        let mut seen = HashSet::new();
+        if block.iter().any(|&(_, idx)| !seen.insert(idx)) {
+            return Ok(false);
+        }
+        let eligible: Vec<bool> = block
+            .iter()
+            .map(|&(si, _)| {
+                self.compiler_for(&sources[si])
+                    .is_some_and(SubCompiler::supports_parse1_two_phase)
+            })
+            .collect();
+        if eligible.iter().filter(|&&e| e).count() < 2 {
+            return Ok(false);
+        }
+        // Phase A (parallel, catalog-free): prepare per
+        // compiler group. A declined group leaves its
+        // positions `None` — replay falls back to serial
+        // `run_stage` for them (hook contract: `None` did
+        // not mutate).
+        let mut results: Vec<Option<Result<(), CompileError>>> =
+            block.iter().map(|_| None).collect();
+        let compilers: Vec<&dyn SubCompiler> = self.compilers.clone();
+        for &compiler in &compilers {
+            let group: Vec<usize> = block
+                .iter()
+                .enumerate()
+                .filter_map(|(pos, &(si, _))| {
+                    (eligible[pos]
+                        && self
+                            .compiler_for(&sources[si])
+                            .is_some_and(|c| same_compiler(c, compiler)))
+                    .then_some(pos)
+                })
+                .collect();
+            if group.is_empty() {
+                continue;
+            }
+            let by_unit: HashMap<usize, usize> = group
+                .iter()
+                .enumerate()
+                .map(|(slot, &pos)| (block[pos].1, slot))
+                .collect();
+            let mut staged: Vec<(usize, &Source, &mut CompilationUnit)> =
+                Vec::with_capacity(group.len());
+            for (ui, unit) in units.iter_mut().enumerate() {
+                if let Some(&slot) = by_unit.get(&ui) {
+                    staged.push((slot, &sources[block[group[slot]].0], unit));
+                }
+            }
+            staged.sort_unstable_by_key(|(slot, _, _)| *slot);
+            let mut items: Vec<(&Source, &mut CompilationUnit)> =
+                staged.into_iter().map(|(_, s, u)| (s, u)).collect();
+            if let Some(group_results) =
+                compiler.parse1_prepare_batch(&mut items, symbols, self.config.jobs)
+            {
+                debug_assert_eq!(group_results.len(), group.len());
+                for (pos, result) in group.into_iter().zip(group_results) {
+                    results[pos] = Some(result);
+                }
+            }
+        }
+        // Phase B (serial replay in target order).
+        for (pos, &(si, idx)) in block.iter().enumerate() {
+            if self.failed() {
+                return Err(CompileError::TooManyErrors {
+                    count: unit_setup::error_count(&self.errors),
+                });
+            }
+            match results[pos].take() {
+                Some(Ok(())) => {
+                    let Some(compiler) = self.compiler_for(&sources[si]) else {
+                        return Err(CompileError::NoCompilerForMime {
+                            source: sources[si].name.clone(),
+                            mime: sources[si].mime.clone(),
+                        });
+                    };
+                    compiler
+                        .parse1_tail(&sources[si], &mut units[idx], symbols)
+                        .map_err(|e| self.wrap_error(e, Stage::Parse1, &sources[si]))?;
+                    units[idx].workflow.set(Stage::Parse1);
+                    self.mark_source(Stage::Parse1, &sources[si].name);
+                }
+                Some(Err(e)) => return Err(self.wrap_error(e, Stage::Parse1, &sources[si])),
+                None => {
+                    self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)?;
+                }
+            }
+            let committed: HashSet<usize> = units
+                .iter()
+                .enumerate()
+                .filter(|(_, unit)| unit.workflow.has(Stage::Parse1))
+                .map(|(i, _)| i)
+                .collect();
+            self.resolve_inheritance_scoped(units, symbols, &committed);
+        }
+        Ok(true)
     }
 
     /// Hook compute + in-order apply for the non-Generate run

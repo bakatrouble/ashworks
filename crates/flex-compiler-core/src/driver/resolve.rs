@@ -124,15 +124,48 @@ impl Driver<'_> {
     /// `CompilerAPI.resolveInheritance`: register top-level definitions,
     /// then promote each unit's unresolved inheritance MultiNames to
     /// QName dependency edges (range citations in the body below).
+    /// Registers/promotes over every unit (serial semantics).
     pub(super) fn resolve_inheritance(
         &mut self,
         _sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
     ) {
+        self.resolve_inheritance_inner(units, symbols, None);
+    }
+
+    /// Scoped `resolveInheritance` (slice 11, FLEX-1): like
+    /// [`resolve_inheritance`](Self::resolve_inheritance) but
+    /// only units whose index is in `committed` register
+    /// definitions or promote MultiNames. Batch2 two-phase
+    /// `parse1` replays this per unit with the committed set
+    /// = units whose `Parse1` bit is set, reproducing the
+    /// serial register-after-each-parse1 timing even though
+    /// phase A already filled later units' definitions.
+    /// On the serial path the scoped and stock forms agree:
+    /// uncommitted units have empty definitions.
+    pub(super) fn resolve_inheritance_scoped(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        committed: &std::collections::HashSet<usize>,
+    ) {
+        self.resolve_inheritance_inner(units, symbols, Some(committed));
+    }
+
+    fn resolve_inheritance_inner(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        committed: Option<&std::collections::HashSet<usize>>,
+    ) {
+        let in_scope = |idx: usize| committed.is_none_or(|set| set.contains(&idx));
         // `symbolTable.registerQNames(u.topLevelDefinitions, ...)`
         // (`CompilerAPI.java:2884`, in the parse1 wrapper).
-        for unit in units.iter() {
+        for (idx, unit) in units.iter().enumerate() {
+            if !in_scope(idx) {
+                continue;
+            }
             for definition in &unit.definitions {
                 symbols.define(definition, &unit.source_name);
             }
@@ -141,8 +174,8 @@ impl Driver<'_> {
         // generated factory's bare framework references; see
         // `adapters/asc/symbols.rs` `seed_factory_stubs`.
         crate::adapters::seed_factory_stubs(symbols);
-        for unit in units.iter_mut() {
-            if unit.resolve_state.inheritance.is_empty() {
+        for (idx, unit) in units.iter_mut().enumerate() {
+            if !in_scope(idx) || unit.resolve_state.inheritance.is_empty() {
                 continue;
             }
             let pending = std::mem::take(&mut unit.resolve_state.inheritance);
