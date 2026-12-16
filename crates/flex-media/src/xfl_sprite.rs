@@ -7,9 +7,10 @@
 //! XFL symbol-instance lowering (slices B/C/D/J): library symbols
 //! -> `DefineSprite`s (buttons in `xfl_button`, text in `xfl_text`),
 //! static spans -> placement transitions, shape-record dedup across
-//! symbols, and multi-shape frame merges (slice J). Gated (`None`):
-//! tweened/scripted frames, masks, components, unresolved/newline/
-//! non-left static text, named/multi-run dynamic text, unknowns.
+//! symbols, and multi-shape frame merges (slice J). Motion-tween
+//! spans interpolate in `xfl_tween`. Gated (`None`): other tweens,
+//! scripted frames, masks, components, unresolved static text,
+//! named/multi-run dynamic text, unknowns.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
@@ -127,9 +128,8 @@ impl<'a> Lowerer<'a> {
             return self.button_char_at(symbol, nesting);
         }
         let timeline = symbol.timeline.as_ref()?;
-        // Script handling decided before lowering (and before
-        // the cycle insert): scriptless proceeds untouched;
-        // tweened gates without invoking the generator;
+        // Script handling decided before lowering: scriptless
+        // proceeds; tweened gates without the generator;
         // scripted invokes it once and gates on decline.
         let pending_class = match self.prepare_timeline_class(name, timeline) {
             crate::xfl_scripts::TimelinePrep::Scriptless => None,
@@ -173,14 +173,14 @@ impl<'a> Lowerer<'a> {
         let layers: Vec<&Layer> = flat.iter().map(|f| f.layer).collect();
         for layer in &layers {
             for frame in &layer.frames {
-                // Tweens always gate; scripts gate unless the
-                // timeline-generator seam accepted them
-                // (`allow_scripts`, symbol path only today).
-                if frame.tween_type.is_some() || (frame.script.is_some() && !allow_scripts) {
+                // Scripts gate unless the generator seam accepted
+                // them; motion spans validate in `xfl_tween`.
+                if frame.script.is_some() && !allow_scripts {
                     return None;
                 }
             }
         }
+        crate::xfl_tween::validate_tweens(&layers)?;
         let total_frames = layers
             .iter()
             .flat_map(|l| {
@@ -219,8 +219,9 @@ impl<'a> Lowerer<'a> {
                 };
                 let merge_ok = !plan.no_merge.contains(&fi);
                 for (ei, element) in frame.elements.iter().enumerate() {
+                    let placed = crate::xfl_tween::placed_element(layer, frame, f, ei, element)?;
                     self.place_element(
-                        element,
+                        placed,
                         &Matrix2d::default(),
                         &format!("{li}:{ei}"),
                         depths,
