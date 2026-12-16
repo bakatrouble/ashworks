@@ -21,9 +21,11 @@
 //! traits (`abc_sig.rs` in flex-compiler-core, same shape).
 //! The check itself lives in `assign_readonly.rs`.
 
-use super::core::{Resolver, Use, type_head};
-use super::symbols::{Diagnostic, ScopeId, Severity};
+use super::core::{Resolver, Use, UseKind, type_head};
+use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
+use crate::ast::{Expr, VarBinding};
 use crate::diag::AscCode;
+use crate::lexer::Span;
 use crate::typed::{ClassCatalog, MemberDetail};
 
 /// A detail that is a const data slot (`is_const` with the
@@ -46,6 +48,50 @@ pub(crate) fn trait_const_store(details: &[MemberDetail]) -> bool {
                     .as_deref()
                     .is_some_and(|value_type| matches!(type_head(value_type), "Class" | "Function"))
         })
+}
+
+/// Defined-function store evidence (`ConstantEvaluator.java:
+/// 947-967` SET slot is the defined function, and `:980-998` GET
+/// slot is a defined function with no setter): every applicable
+/// detail is a method trait (no data slot, no setter pair).
+pub(crate) fn trait_function_store(details: &[MemberDetail]) -> bool {
+    !details.is_empty()
+        && details
+            .iter()
+            .all(|detail| detail.has_method && !detail.has_set && !detail.is_data)
+}
+
+/// Which defined const branch claims a slot (`:935-967`):
+/// `Function`-typed consts report the defined-function error
+/// (1168), `Class`-typed consts the defined-class error (1188) —
+/// but only for null-initialized slots (reference-probed:
+/// function-/method-initialized `Function` consts and
+/// class-initialized `Class` consts stay silent on stores).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum DefinedConst {
+    Function,
+    Class,
+}
+
+/// Defined-const store evidence: every applicable detail is a
+/// null-initialized const data slot of one defined kind.
+pub(crate) fn trait_defined_const_store(details: &[MemberDetail]) -> Option<DefinedConst> {
+    if details.is_empty() || !details.iter().all(|d| const_data_shape(d) && d.init_null) {
+        return None;
+    }
+    let kinds: Vec<Option<DefinedConst>> = details
+        .iter()
+        .map(|detail| match detail.value_type.as_deref() {
+            Some(value_type) if type_head(value_type) == "Function" => Some(DefinedConst::Function),
+            Some(value_type) if type_head(value_type) == "Class" => Some(DefinedConst::Class),
+            _ => None,
+        })
+        .collect();
+    let first = kinds.first().copied().flatten()?;
+    kinds
+        .iter()
+        .all(|kind| *kind == Some(first))
+        .then_some(first)
 }
 
 impl Resolver {
@@ -130,6 +176,175 @@ impl Resolver {
             class_name, &use_.path, false, use_.scope, use_.file, classes, false,
         );
         lookup.complete && trait_const_store(&lookup.details)
+    }
+
+    /// Bare-store evidence for a defined function of the enclosing
+    /// class (`meth = …`): the enclosing class's display name when
+    /// the trait walk positively proves a method-only trait
+    /// (`ConstantEvaluator.java:947-967,980-998` over the inherited
+    /// slot, paired with the inaccessible instance-scope error at
+    /// `:1286-1292` by the caller).
+    pub(crate) fn bare_assign_function(
+        &self,
+        use_: &Use,
+        class_name: &str,
+        classes: Option<&dyn ClassCatalog>,
+    ) -> Option<String> {
+        let lookup = self.lookup_traits(
+            class_name, &use_.path, false, use_.scope, use_.file, classes, false,
+        );
+        if lookup.complete && trait_function_store(&lookup.details) {
+            Some(super::assign_readonly::receiver_display(
+                false, &lookup, class_name,
+            ))
+        } else {
+            None
+        }
+    }
+
+    /// Bare-store evidence for an inherited defined const
+    /// (`FF = …` in a subclass over a null-initialized base
+    /// `Function` const, `:947-967`).
+    pub(crate) fn bare_assign_defined_const(
+        &self,
+        use_: &Use,
+        class_name: &str,
+        classes: Option<&dyn ClassCatalog>,
+    ) -> Option<DefinedConst> {
+        let lookup = self.lookup_traits(
+            class_name, &use_.path, false, use_.scope, use_.file, classes, false,
+        );
+        if lookup.complete {
+            trait_defined_const_store(&lookup.details)
+        } else {
+            None
+        }
+    }
+
+    /// Null-initialized `Class`/`Function` const declaration
+    /// (`ConstantEvaluator.java:935-967` over the declaration's
+    /// synthetic assignment — the binding-name span,
+    /// reference-probed): record the gate for later stores and
+    /// report 1168/1188 here.
+    pub(crate) fn note_const_null_decl(
+        &mut self,
+        file: usize,
+        target: ScopeId,
+        binding: &VarBinding,
+        _init: &Expr,
+    ) {
+        self.const_null_inits.insert((target, binding.name.clone()));
+        let declared = binding.ty.as_ref().map_or("", |ty| type_head(&ty.base));
+        match declared {
+            "Function" => self.push_function_assign_at(file, binding.span, &binding.name),
+            "Class" => self.push_class_assign_at(file, binding.span, &binding.name),
+            _ => {}
+        }
+    }
+
+    /// Error when assigning to a `const` binding (collect-time).
+    /// `Class`-/`Function`-typed consts take the defined branches
+    /// (`:935-967`): silent except null-initialized bindings
+    /// (1168/1188); everything else reports 1049 (`:969-971`).
+    pub(crate) fn check_const_assign(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        name: &str,
+        span: Span,
+    ) {
+        let Some((bscope, kind)) = self.binding_scope_of(scope, name) else {
+            return;
+        };
+        if kind != BindingKind::Const {
+            return;
+        }
+        let declared = self
+            .decl_types
+            .get(&(bscope, name.to_string()))
+            .map_or("", |ty| type_head(ty));
+        let null_init = self.const_null_inits.contains(&(bscope, name.to_string()));
+        let use_ = Use {
+            path: name.to_string(),
+            span,
+            scope,
+            kind: UseKind::AssignTarget,
+            receiver: None,
+            file,
+        };
+        match declared {
+            "Function" if null_init => self.push_function_assign(&use_),
+            "Class" if null_init => self.push_class_assign(&use_),
+            "Function" | "Class" => {}
+            _ => self.push_const_assign(&use_),
+        }
+    }
+
+    /// Push the assignment-to-defined-function diagnostic
+    /// (`ConstantEvaluator.java:965,997`, 1168).
+    pub(crate) fn push_function_assign(&mut self, use_: &Use) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[use_.file].clone(),
+            message: format!("Illegal assignment to function {}.", use_.path),
+            span: use_.span,
+            severity: Severity::Error,
+            code: AscCode::AssignmentToDefinedFunction,
+        });
+    }
+
+    /// Push the assignment-to-defined-function diagnostic at an
+    /// explicit span (binding-name declaration sites).
+    pub(crate) fn push_function_assign_at(
+        &mut self,
+        file: usize,
+        span: crate::lexer::Span,
+        name: &str,
+    ) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: format!("Illegal assignment to function {name}."),
+            span,
+            severity: Severity::Error,
+            code: AscCode::AssignmentToDefinedFunction,
+        });
+    }
+
+    /// Push the assignment-to-defined-class diagnostic
+    /// (`ConstantEvaluator.java:943`, 1188).
+    pub(crate) fn push_class_assign(&mut self, use_: &Use) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[use_.file].clone(),
+            message: format!("Illegal assignment to class {}.", use_.path),
+            span: use_.span,
+            severity: Severity::Error,
+            code: AscCode::AssignmentToDefinedClass,
+        });
+    }
+
+    /// Push the assignment-to-defined-class diagnostic at an
+    /// explicit span (binding-name declaration sites).
+    pub(crate) fn push_class_assign_at(
+        &mut self,
+        file: usize,
+        span: crate::lexer::Span,
+        name: &str,
+    ) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: format!("Illegal assignment to class {name}."),
+            span,
+            severity: Severity::Error,
+            code: AscCode::AssignmentToDefinedClass,
+        });
+    }
+
+    /// Push the defined-const diagnostic for one store
+    /// (`ConstantEvaluator.java:935-967`).
+    pub(crate) fn push_defined_const(&mut self, use_: &Use, kind: DefinedConst) {
+        match kind {
+            DefinedConst::Function => self.push_function_assign(use_),
+            DefinedConst::Class => self.push_class_assign(use_),
+        }
     }
 
     /// Push the const-assignment diagnostic at the use span
