@@ -62,18 +62,30 @@ impl Resolver {
             return;
         }
         let display = receiver_display(is_static, &lookup, &ty);
+        // GET-side applicability: setter-only traits have no GET
+        // slot (`ConstantEvaluator.java:800-820`), so they witness
+        // nothing for loads/calls (stores keep the unfiltered set).
+        let get_details: Vec<&MemberDetail> = lookup
+            .details
+            .iter()
+            .filter(|d| d.has_get || d.has_method || d.is_data)
+            .collect();
+        let seen_get = !get_details.is_empty();
         if use_.kind == UseKind::MethodCall {
-            if lookup.details.iter().any(callable_shape) {
+            if get_details.iter().any(|d| callable_shape(d)) {
                 return;
             }
-            if lookup.seen_matching {
+            let witness = lookup.seen_private_matching
+                || lookup.seen_internal_matching
+                || lookup.seen_protected_matching;
+            if witness || lookup.seen_get_matching {
                 self.push_inaccessible_method(use_, &display);
             } else {
                 self.push_undefined_method(use_, &display);
             }
             return;
         }
-        if !lookup.details.is_empty() {
+        if seen_get {
             return;
         }
         let witness = lookup.seen_private_matching
@@ -81,7 +93,7 @@ impl Resolver {
             || lookup.seen_protected_matching;
         if witness {
             self.push_inaccessible(use_, &display);
-        } else if !lookup.seen_matching {
+        } else if !lookup.seen_get_matching {
             self.push_undefined_member(use_, &display);
         }
     }

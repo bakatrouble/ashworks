@@ -228,6 +228,8 @@ impl Resolver {
             // `check_assign_member_use` before this path.
             UseKind::QualifiedLoad
             | UseKind::AssignMember
+            | UseKind::IncrementOperand
+            | UseKind::DecrementOperand
             | UseKind::LoadMember
             | UseKind::SuperExpression
             | UseKind::SuperStatement => return,

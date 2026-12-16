@@ -21,16 +21,9 @@ struct AccessCtx {
     enclosing: Option<String>,
     /// Normalized QNames of the enclosing class and its ancestors.
     chain: HashSet<String>,
-    /// A protected trait is applicable only when the receiver's
-    /// static type is the enclosing class or a subclass of it, or
-    /// the access is explicitly `super`/`this`. The reference opens
-    /// only the enclosing class's protected namespace at a member
-    /// access (`FlowAnalyzer.java:4680-4692`); `super` additionally
-    /// rewrites the reference's namespace to the base's
-    /// (`FlowAnalyzer.java:6451-6468`, called at `:705-707`), and
-    /// `hasName` walks a receiver's prototypes with that namespace
-    /// (`ObjectValue.java:338-339,438-444`). A receiver typed as a
-    /// supertype cannot see the subclass namespace.
+    /// Protected traits apply only through enclosing-class-typed
+    /// (or `super`/`this`) receivers (`FlowAnalyzer.java:4680-4692,
+    /// 6451-6468`; `ObjectValue.java:338-339,438-444`).
     protected_receiver_ok: bool,
 }
 
@@ -54,6 +47,9 @@ pub(crate) struct TraitLookup {
     /// any namespace (the Java `hasNameUnqualified` witness for
     /// the slot-null branch, `ConstantEvaluator.java:1013-1015`).
     pub(crate) seen_matching: bool,
+    /// GET-capable trait at matching staticness (load/call
+    /// `hasNameUnqualified` witness, `:800-820`).
+    pub(crate) seen_get_matching: bool,
     /// Any trait with this name at any staticness: distinguishes
     /// absent names (the `this.` load check owns those) from
     /// static/instance mismatches.
@@ -120,6 +116,9 @@ fn record_detail(
         return;
     }
     lookup.seen_matching = true;
+    if detail.has_get || detail.has_method || detail.is_data {
+        lookup.seen_get_matching = true;
+    }
     if trait_accessible(detail, &link.qname, access) {
         if lookup.defining.is_none() && getter_only_shape(detail) {
             lookup.defining = Some(link.short.clone());
@@ -274,6 +273,7 @@ impl Resolver {
             defining: None,
             complete: true,
             seen_matching: false,
+            seen_get_matching: false,
             seen_any: false,
             seen_private_matching: false,
             seen_internal_matching: false,

@@ -68,7 +68,7 @@
 
 use super::assign_const::{trait_const_store, trait_defined_const_store, trait_function_store};
 use super::assign_lookup::{TraitLookup, getter_only_shape};
-use super::core::{Receiver, Resolver, Use, type_head};
+use super::core::{Receiver, Resolver, Use, UseKind, type_head};
 use super::receiver::base_receiver;
 use super::symbols::{Diagnostic, ScopeId, ScopeKind, Severity};
 use crate::diag::AscCode;
@@ -100,6 +100,17 @@ pub(crate) fn receiver_display(is_static: bool, lookup: &TraitLookup, ty: &str) 
 
 pub(crate) fn trait_getter_only(details: &[MemberDetail]) -> bool {
     !details.is_empty() && details.iter().all(getter_only_shape)
+}
+
+/// Increment-operand invalidity (`ConstantEvaluator.java:1495-1500`):
+/// a GET slot exists, is no variable (data) slot, and has no SET
+/// slot — every applicable detail is getter-only-shaped or a
+/// method, with no setter and no data trait.
+pub(crate) fn increment_invalid(details: &[MemberDetail]) -> bool {
+    !details.is_empty()
+        && details
+            .iter()
+            .all(|d| !d.has_set && !d.is_data && (getter_only_shape(d) || d.has_method))
 }
 
 impl Resolver {
@@ -235,6 +246,74 @@ impl Resolver {
         } else {
             None
         }
+    }
+
+    /// Finish-time check for `++`/`--` operands
+    /// (`ConstantEvaluator.java:1453-1500`): a GET slot that is
+    /// not a variable slot (getter-only or method) with no SET
+    /// slot reports the invalid-increment error. Member operands
+    /// share the load/store trait walk; bare operands resolve
+    /// against the enclosing class (locals stay silent).
+    pub(crate) fn check_increment_use(&mut self, use_: &Use, classes: Option<&dyn ClassCatalog>) {
+        if self.scope_has_with(use_.scope) {
+            return;
+        }
+        let dec = use_.kind == UseKind::DecrementOperand;
+        if let Some(receiver) = &use_.receiver {
+            let Some((ty, is_static)) = self.receiver_base_type(receiver, use_, classes) else {
+                return;
+            };
+            if !is_static && is_dynamic_type(&ty) {
+                return;
+            }
+            let lookup = self.lookup_traits(
+                &ty,
+                &use_.path,
+                is_static,
+                use_.scope,
+                use_.file,
+                classes,
+                base_receiver(receiver),
+            );
+            if lookup.complete && !lookup.first_partial && increment_invalid(&lookup.details) {
+                self.push_increment_invalid(use_, dec);
+            }
+            return;
+        }
+        if self.resolve_name_real(use_.scope, &use_.path)
+            && !self.is_class_member_fn(use_.scope, &use_.path)
+        {
+            return;
+        }
+        if let Some(class) = self.enclosing_class(use_.scope)
+            && (self
+                .bare_assign_getter_only(use_, &class, classes)
+                .is_some()
+                || self.bare_assign_function(use_, &class, classes).is_some())
+        {
+            self.push_increment_invalid(use_, dec);
+        }
+    }
+
+    fn push_increment_invalid(&mut self, use_: &Use, dec: bool) {
+        let (message, code) = if dec {
+            (
+                "Decrement operand is invalid.".to_string(),
+                AscCode::InvalidDecrementOperand,
+            )
+        } else {
+            (
+                "Increment operand is invalid.".to_string(),
+                AscCode::InvalidIncrementOperand,
+            )
+        };
+        self.diagnostics.push(Diagnostic {
+            path: self.files[use_.file].clone(),
+            message,
+            span: use_.span,
+            severity: Severity::Error,
+            code,
+        });
     }
 
     /// Push the read-only diagnostic at the use span

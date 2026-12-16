@@ -7,7 +7,7 @@ use super::core::{Resolver, Use, UseKind};
 use super::super_context::SuperPos;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use super::util::after_dot;
-use crate::ast::{Expr, ExprKind, SelectorKind};
+use crate::ast::{Expr, ExprKind, SelectorKind, UnOp};
 use crate::diag::AscCode;
 
 impl Resolver {
@@ -107,6 +107,52 @@ impl Resolver {
                 kind == BindingKind::Function
                     && self.scopes[bscope.0].kind == super::symbols::ScopeKind::Class
             })
+    }
+
+    /// Record a `++`/`--` operand for the invalid-increment slot
+    /// check (`ConstantEvaluator.java:1453-1500`): member targets
+    /// carry their receiver chain like assignment targets; bare
+    /// names finish-check against the enclosing class (locals
+    /// stay silent). Other operand shapes record nothing.
+    pub(crate) fn note_increment_operand(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        operand: &Expr,
+        op: UnOp,
+    ) {
+        let kind = if matches!(op, UnOp::PreInc | UnOp::PostInc) {
+            UseKind::IncrementOperand
+        } else {
+            UseKind::DecrementOperand
+        };
+        match &operand.kind {
+            ExprKind::Member { base, selector } => {
+                if let SelectorKind::Name(name) = &selector.kind
+                    && let Some(receiver) = self.assign_receiver_static(scope, base)
+                {
+                    self.uses.push(Use {
+                        path: name.clone(),
+                        span: after_dot(selector.span),
+                        scope,
+                        kind,
+                        receiver: Some(receiver),
+                        file,
+                    });
+                }
+            }
+            ExprKind::Ident(name) => {
+                self.uses.push(Use {
+                    path: name.clone(),
+                    span: operand.span,
+                    scope,
+                    kind,
+                    receiver: None,
+                    file,
+                });
+            }
+            _ => {}
+        }
     }
 
     /// Record a [`UseKind::AssignMember`] for a plain-name member

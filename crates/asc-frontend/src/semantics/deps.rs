@@ -64,6 +64,8 @@ impl DepKind {
             | UseKind::AssignTarget
             | UseKind::AssignTargetCompound
             | UseKind::AssignMember
+            | UseKind::IncrementOperand
+            | UseKind::DecrementOperand
             | UseKind::SuperExpression
             | UseKind::SuperStatement
             | UseKind::QualifiedLoad => DepKind::Expression,
@@ -82,14 +84,12 @@ pub struct Dependency {
 /// External definition source for name resolution (SWC catalog, driver
 /// symbol table). This crate never reads SWC/driver tables directly.
 pub trait DefinitionCatalog {
-    /// `true` when `qname` names a known definition. Implementors accept
-    /// both `a.b.C` and `a.b:C` folds.
+    /// `true` when `qname` names a known definition (both folds).
     fn has_definition(&self, qname: &str) -> bool;
 
-    /// `true` when `package` names a known package (for `a.b.*` wildcard
-    /// imports). Defaults to `false` so existing implementors (the driver
-    /// `SymbolCatalog`) keep working untouched; the shared cross-unit
-    /// table ([`crate::typed::SharedTables`]) overrides it.
+    /// `true` when `package` names a known package (for `a.b.*`).
+    /// Defaults to `false` (existing implementors keep working;
+    /// `SharedTables` overrides it).
     fn has_package(&self, _package: &str) -> bool {
         false
     }

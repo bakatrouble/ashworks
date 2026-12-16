@@ -237,11 +237,12 @@ impl Resolver {
                 self.check_member_load_use(use_, classes);
                 return;
             }
-            // Getter-only member stores (`assign_readonly.rs`):
-            // silent unless the receiver chain positively proves
-            // a getter-only trait over a complete base chain.
             UseKind::AssignMember => {
                 self.check_assign_member_use(use_, classes);
+                return;
+            }
+            UseKind::IncrementOperand | UseKind::DecrementOperand => {
+                self.check_increment_use(use_, classes);
                 return;
             }
             // `super` context (`FlowAnalyzer.java:5791-5851`):

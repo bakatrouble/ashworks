@@ -46,22 +46,22 @@ pub(crate) enum UseKind {
     /// diagnostics match [`UseKind::Load`], no dependency edge (the
     /// receiver never triggers source discovery in the reference).
     CallBase,
-    /// Fully-qualified value reference (`spark.skins.spark.ApplicationSkin`
-    /// with a non-local head). A dependency when the dotted name is a known
-    /// definition; silent when it is not (a package path or a member read).
+    /// Fully-qualified value reference: a dependency when the dotted
+    /// name is known; silent otherwise (a package path or member read).
     QualifiedLoad,
     /// Bare assignment target (`s = …`) unresolved at collection:
     /// strict check `kError_UnfoundProperty` (1120,
     /// `ConstantEvaluator.java:1307-1316`), re-resolved at finish.
     AssignTarget,
-    /// Compound assignment target (`s += …`): the reference
-    /// evaluates the target as both a load and a set, reporting
-    /// the undefined-property error twice at the same span
-    /// (reference-verified).
+    /// Compound assignment target (`s += …`): load+set, reporting
+    /// the undefined-property error twice (reference-verified).
     AssignTargetCompound,
     /// Member assignment target (`recv.prop = …`): read-only slot check
     /// (`ConstantEvaluator.java:973-1004`); unknowable/dynamic silent.
     AssignMember,
+    /// `++`/`--` operand: invalid-increment check (`:1453-1500`).
+    IncrementOperand,
+    DecrementOperand,
     /// A `super` expression in a rejected context (1006,
     /// `FlowAnalyzer.java:5791-5802`; see `super_context.rs`).
     SuperExpression,

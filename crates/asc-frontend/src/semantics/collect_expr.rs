@@ -51,6 +51,7 @@ impl Resolver {
                     op,
                     UnOp::PreInc | UnOp::PreDec | UnOp::PostInc | UnOp::PostDec
                 ) {
+                    self.note_increment_operand(file, scope, operand, *op);
                     let prev = std::mem::replace(&mut self.super_pos, SuperPos::Store);
                     self.collect_expr(file, scope, operand);
                     self.super_pos = prev;

@@ -164,6 +164,11 @@ pub enum AscCode {
     /// getter-only property (`ConstantEvaluator.java:973-1004`,
     /// rendered `ErrorConstants.java:68,273`).
     PropertyIsReadOnly,
+    /// `kError_InvalidIncrementOperand` (1107) — `++` on a
+    /// getter-only/method slot (`ConstantEvaluator.java:1495-1500`).
+    InvalidIncrementOperand,
+    /// `kError_InvalidDecrementOperand` (1108) — `--` twin.
+    InvalidDecrementOperand,
     /// `kError_AssignmentToConstVar` (1049) — assignment to a
     /// const slot (`ConstantEvaluator.java:969-971`, rendered
     /// `ErrorConstants.java:61,266`).

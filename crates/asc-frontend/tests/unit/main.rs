@@ -49,6 +49,7 @@ mod semantics_deps_dotted;
 mod semantics_dotted_scope;
 mod semantics_dup;
 mod semantics_function_assign;
+mod semantics_increment;
 mod semantics_inherit;
 mod semantics_lookup;
 mod semantics_member_load;
