@@ -107,12 +107,12 @@ fn covered_application_parent_does_not_warn() {
     std::fs::create_dir(&skins).unwrap();
     let mut path = SourcePath::from_directories_and_parent(
         skins.to_string_lossy().into_owned(),
-        strings(&[base.clone()]),
+        vec![base.to_string_lossy().into_owned()],
         false,
     );
     assert!(path.warnings.is_empty(), "{:?}", path.warnings);
     assert_eq!(path.directories[0], skins.to_string_lossy().into_owned());
-    path.add_directories(strings(&[skins.clone()]));
+    path.add_directories(vec![skins.to_string_lossy().into_owned()]);
     assert_eq!(
         path.warnings,
         vec![ClasspathOverlap {
@@ -134,7 +134,7 @@ fn uncovered_application_parent_joins_unchecked() {
     std::fs::create_dir(&skins).unwrap();
     let path = SourcePath::from_directories_and_parent(
         base.to_string_lossy().into_owned(),
-        strings(&[skins.clone()]),
+        vec![skins.to_string_lossy().into_owned()],
         false,
     );
     assert_eq!(
