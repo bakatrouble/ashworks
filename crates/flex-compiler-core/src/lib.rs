@@ -20,6 +20,7 @@ mod cache;
 mod cache_codec;
 mod cache_hash;
 mod cache_payload;
+mod cache_probe;
 mod cache_refs;
 mod cache_store;
 pub mod codegen;

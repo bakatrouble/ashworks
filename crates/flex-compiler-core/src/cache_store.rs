@@ -27,8 +27,8 @@ use std::path::{Path, PathBuf};
 use crate::cache::Freshness;
 use crate::cache_hash::{Hash64, signature_hash, symbols_hash, unit_state_hash};
 use crate::cache_payload::UnitPayload;
-use crate::cache_refs::{resolve_reference, scan_literals};
-use crate::{CompilationUnit, CompileConfig, CompilerSlot, Source, SymbolTable, mime};
+use crate::cache_probe::content_fingerprint;
+use crate::{CompilationUnit, CompileConfig, CompilerSlot, Source, SourcePath, SymbolTable};
 
 /// Counters for one compile run with the cache enabled.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +69,10 @@ pub struct PersistentCache {
     dir: PathBuf,
     options_hash: u64,
     config_hash: u64,
+    /// Source-path probe surface for `generate` (slice 3): the
+    /// directories MXML package-class checks and named-renderer
+    /// reads resolve against, from `CompileConfig`.
+    probe_path: SourcePath,
     index: HashMap<String, IndexEntry>,
     stats: CacheStats,
 }
@@ -89,10 +93,19 @@ impl PersistentCache {
         hash.boolean(config.strict);
         hash.count(u64::from(config.factor));
         let config_hash = hash.finish();
+        let probe_path = SourcePath::from_directories(
+            config
+                .incremental_source_path
+                .iter()
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect(),
+            false,
+        );
         let mut cache = PersistentCache {
             dir: dir.to_path_buf(),
             options_hash,
             config_hash,
+            probe_path,
             index: HashMap::new(),
             stats: CacheStats::default(),
         };
@@ -168,7 +181,7 @@ impl PersistentCache {
         slot: CompilerSlot,
         compiler_name: &str,
     ) -> Option<PendingUnit> {
-        let content_hash = content_fingerprint(source)?;
+        let content_hash = content_fingerprint(source, &self.probe_path)?;
         let signature = signature_hash(unit);
         let mut hash = Hash64::new("flex-unit-key-v1");
         hash.count(self.options_hash);
@@ -306,42 +319,4 @@ fn unescape_name(raw: &str) -> String {
         }
     }
     out
-}
-
-/// Content fingerprint: the source bytes plus the contents of every
-/// file the source text references by literal (`include "..."`,
-/// `source="..."`, `url(...)`) — the files `generate` reads beyond
-/// the source itself (include expansion, `[Embed]` assets, external
-/// model/style payloads). Unresolvable or missing references frame
-/// as absent, so deleting one changes the fingerprint (and the live
-/// `generate` then errors exactly as a clean compile would).
-fn content_fingerprint(source: &Source) -> Option<u64> {
-    let mut hash = Hash64::new("flex-unit-content-v1");
-    if source.mime == mime::ABC {
-        let path = source
-            .file_path
-            .clone()
-            .unwrap_or_else(|| PathBuf::from(&source.name));
-        let bytes = std::fs::read(&path).ok()?;
-        hash.framed(&bytes);
-        return Some(hash.finish());
-    }
-    let text = source.load_text().ok()?;
-    hash.framed(text.as_bytes());
-    for literal in scan_literals(&text) {
-        hash.text(&literal);
-        if literal.contains("://") {
-            hash.feed(&[0]);
-            continue;
-        }
-        let resolved = resolve_reference(source, &literal);
-        match std::fs::read(&resolved) {
-            Ok(bytes) => {
-                hash.feed(&[1]);
-                hash.framed(&bytes);
-            }
-            Err(_) => hash.feed(&[0]),
-        }
-    }
-    Some(hash.finish())
 }
