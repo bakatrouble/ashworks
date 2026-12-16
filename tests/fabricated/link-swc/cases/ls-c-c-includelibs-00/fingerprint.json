@@ -22,7 +22,7 @@
   }
  ],
  "swc_bytes": 2333,
- "catalog_sha256": "30c21feee29578b2d84f80461d261d44a45faeca86da403d65cef977f358c440",
+ "catalog_sha256": "fe8c6292a13ceb42af8893f084978d022369dc844b24f4c36d802f1ee90887cd",
  "swc_volatile": true,
  "bless_runs": 3,
  "coverage_new_lines": 8,

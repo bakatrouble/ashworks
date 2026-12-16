@@ -1,10 +1,13 @@
 //! SWC write path: `catalog.xml` rendering, `library.swf` emission and ZIP
 //! assembly — the `SwcCache.export` tail (`CatalogWriter` + `Swc.save`).
 //!
-//! The catalog bytes are Java-exact (element order, attribute spacing and
-//! trailing spaces matter: comparisons hash the normalized text). Script
-//! order and per-type dependency order are the caller's job;
-//! they follow the reference's `HashMap`/`HashSet` walks, not this module.
+//! The catalog is built through genco-xml in the spaced style
+//! (FLEX-32 respell): element/attribute order matches Java
+//! `CatalogWriter`, intra-tag spacing is normalized (the
+//! golden-harness `canon_catalog` mask equates the spellings).
+//! Script order and per-type dependency order are the caller's
+//! job; they follow the reference's `HashMap`/`HashSet` walks,
+//! not this module.
 
 use std::io::Cursor;
 use std::io::Write as _;
@@ -50,68 +53,75 @@ pub struct CatalogInput<'a> {
     pub digest: &'a str,
 }
 
-/// Render the catalog exactly like `CatalogWriter.write()`.
+/// Render the catalog like `CatalogWriter.write()` (element
+/// and attribute order preserved; genco-xml spaced spellings,
+/// see `write/shared.rs`).
 #[must_use]
 pub fn render(input: &CatalogInput<'_>) -> String {
-    let mut out = String::with_capacity(1536);
-    shared::push_header(&mut out);
-    shared::push_versions(&mut out, "3.0.0");
+    let mut sections = vec![shared::versions("3.0.0")];
     let mut feature_flags = shared::F_SCRIPT_DEPS | shared::F_FILES;
     if !input.components.is_empty() {
         feature_flags |= shared::F_COMPONENTS;
     }
-    shared::push_features(&mut out, feature_flags);
+    sections.push(shared::features(feature_flags));
     if !input.components.is_empty() {
-        out.push_str("  <components>\n");
-        for component in input.components {
-            out.push_str("    <component ");
-            shared::attr(&mut out, "className", &component.class_name);
-            if let Some(name) = &component.name {
-                shared::attr(&mut out, "name", name);
-            }
-            if let Some(uri) = &component.uri {
-                shared::attr(&mut out, "uri", uri);
-            }
-            out.push_str(" />\n");
-        }
-        out.push_str("  </components>\n");
+        let components: Vec<_> = input
+            .components
+            .iter()
+            .map(|component| {
+                let mut attrs = vec![shared::pair("className", &component.class_name)];
+                if let Some(name) = &component.name {
+                    attrs.push(shared::pair("name", name));
+                }
+                if let Some(uri) = &component.uri {
+                    attrs.push(shared::pair("uri", uri));
+                }
+                shared::empty("component", &attrs)
+            })
+            .collect();
+        sections.push(shared::container("components", &[], &components, 2));
     }
-    out.push_str("  <libraries>\n");
-    shared::library_open(&mut out, "library.swf");
-    for script in input.scripts {
-        shared::script_open(
-            &mut out,
-            &script.name,
-            script.modtime,
-            script.signature_checksum,
-        );
-        for def in &script.defs {
-            shared::def_line(&mut out, def);
-        }
-        for (id, kind) in &script.deps {
-            shared::dep_line(&mut out, id, kind);
-        }
-        out.push_str("      </script>\n");
-    }
+    let mut library_children: Vec<_> = input
+        .scripts
+        .iter()
+        .map(|script| {
+            let mut children: Vec<_> = script.defs.iter().map(|def| shared::def(def)).collect();
+            children.extend(script.deps.iter().map(|(id, kind)| shared::dep(id, kind)));
+            shared::script(
+                &script.name,
+                script.modtime,
+                script.signature_checksum,
+                &children,
+            )
+        })
+        .collect();
     if !input.metadata.is_empty() {
-        out.push_str("      <keep-as3-metadata>\n");
-        for name in input.metadata {
-            shared::metadata_line(&mut out, name);
-        }
-        out.push_str("      </keep-as3-metadata>\n");
+        let metadata: Vec<_> = input
+            .metadata
+            .iter()
+            .map(|name| shared::metadata(name))
+            .collect();
+        library_children.push(shared::container("keep-as3-metadata", &[], &metadata, 4));
     }
-    out.push_str("      <digests>\n");
-    shared::digest_line(&mut out, "SHA-256", "false", input.digest);
-    out.push_str("      </digests>\n");
-    out.push_str("    </library>\n");
-    out.push_str("  </libraries>\n");
-    out.push_str("  <files>\n");
-    for file in input.files {
-        shared::file_line(&mut out, &file.path, file.modtime);
-    }
-    out.push_str("  </files>\n");
-    out.push_str("</swc>\n");
-    out
+    library_children.push(shared::container(
+        "digests",
+        &[],
+        &[shared::digest("SHA-256", "false", input.digest)],
+        4,
+    ));
+    sections.push(shared::container(
+        "libraries",
+        &[],
+        &[shared::library("library.swf", &library_children)],
+        2,
+    ));
+    let files: Vec<_> = input
+        .files
+        .iter()
+        .map(|file| shared::file(&file.path, file.modtime))
+        .collect();
+    sections.push(shared::container("files", &[], &files, 2));
+    shared::document(&sections)
 }
 
 /// Compile date for the `Metadata` RDF: the reproducible epoch

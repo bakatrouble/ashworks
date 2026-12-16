@@ -275,7 +275,61 @@ def canon_link(text: str, work: str, flex: str, ws: str,
     return s
 
 
+def _normalize_catalog_spacing(text: str) -> str:
+    """Intra-tag catalog spacing mask (mirrors the Rust
+    `normalize_catalog_tag_spacing` in golden-harness
+    `tests/fabricated/json.rs` exactly): Java `CatalogWriter`
+    spellings (space before `=` in the declaration, trailing
+    space before `>` on start tags, multiple spaces before
+    `/>`) collapse to the genco spaced form (no space before
+    `=`/`>`, exactly one before `/>`). Quote-aware: spaces
+    inside attribute values are content and survive; attribute
+    order and inter-element layout are preserved."""
+    chars = list(text)
+    out: list[str] = []
+    in_tag = False
+    in_quote = False
+    i = 0
+    while i < len(chars):
+        c = chars[i]
+        if in_quote:
+            out.append(c)
+            if c == '"':
+                in_quote = False
+            i += 1
+            continue
+        if c == '"':
+            in_quote = True
+            out.append(c)
+            i += 1
+        elif c == '<':
+            in_tag = True
+            out.append(c)
+            i += 1
+        elif c == '>':
+            in_tag = False
+            out.append(c)
+            i += 1
+        elif in_tag and c in ' \t':
+            j = i
+            while j < len(chars) and chars[j] in ' \t':
+                j += 1
+            if j < len(chars) and chars[j] in '=>':
+                i = j  # drop spacing before `=` / `>`
+            elif j + 1 < len(chars) and chars[j] == '/' and chars[j + 1] == '>':
+                out.append(' ')  # exactly one space before `/>`
+                i = j
+            else:
+                out.extend(chars[i:j])
+                i = j
+        else:
+            out.append(c)
+            i += 1
+    return ''.join(out)
+
+
 def canon_catalog(text: str, sort_scripts: bool = False) -> str:
+    text = _normalize_catalog_spacing(text)
     s = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     s = re.sub(r'value="[0-9a-fA-F]{16,}"', 'value="<DIGEST>"', s)
     s = re.sub(r'signatureChecksum="\d+"', 'signatureChecksum="<SIG>"', s)

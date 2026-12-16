@@ -35,7 +35,9 @@
 
 mod abc_cmp;
 mod areas;
+mod catalog_canon;
 mod compc;
+mod compc_tests;
 mod diag_shape;
 mod exec;
 mod json;

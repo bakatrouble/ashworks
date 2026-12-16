@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+pub use super::catalog_mask::mask_catalog;
+
 pub const CATALOG: &str = include_str!("fixture_catalog.xml");
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -188,7 +190,7 @@ pub fn normalized(entries: Vec<EntrySnap>) -> Vec<EntrySnap> {
         .map(|(name, time, bytes)| {
             if name == "catalog.xml" {
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                (name, None, mask_file_mods(&text).into_bytes())
+                (name, None, mask_catalog(&text).into_bytes())
             } else {
                 (name, time, bytes)
             }
@@ -249,7 +251,7 @@ pub fn compare(tag: &str, setup: &dyn Fn(&Path), args: &[&str], swc_rel: Option<
             let target = dir.join(rel);
             if target.is_dir() {
                 let cat = std::fs::read_to_string(target.join("catalog.xml")).unwrap_or_default();
-                outcome.exploded_catalog = Some(mask_file_mods(&cat));
+                outcome.exploded_catalog = Some(mask_catalog(&cat));
             } else if target.exists() {
                 let snap = try_read_entries(&target).unwrap_or_else(|| {
                     vec![(

@@ -2,7 +2,7 @@
 //! (harness in `fixtures`): identical fixtures at identical
 //! paths through both tools; exit/stdout/stderr and the
 //! rewritten SWC must match exactly modulo the reference's
-//! own nondeterminism (see `fixtures::mask_file_mods`).
+//! own nondeterminism (see `fixtures::mask_catalog`).
 
 use std::path::Path;
 

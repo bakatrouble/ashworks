@@ -18,7 +18,7 @@ fn sample_script() -> CatalogScript {
 }
 
 #[test]
-fn catalog_bytes_match_catalog_writer() {
+fn catalog_bytes_match_genco_form() {
     let scripts = [sample_script()];
     let text = render(&CatalogInput {
         scripts: &scripts,
@@ -28,7 +28,7 @@ fn catalog_bytes_match_catalog_writer() {
         digest: "aa",
     });
     let mut expected = String::new();
-    expected.push_str("<?xml version=\"1.0\" encoding =\"utf-8\"?>\n");
+    expected.push_str("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
     expected.push_str("<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n");
     expected.push_str("  <versions>\n");
     expected.push_str("    <swc version=\"1.2\" />\n");
@@ -42,12 +42,12 @@ fn catalog_bytes_match_catalog_writer() {
     expected.push_str("  </features>\n");
     expected.push_str("  <libraries>\n");
     expected.push_str("    <library path=\"library.swf\">\n");
-    expected.push_str("      <script name=\"a/B\" mod=\"7\" signatureChecksum=\"9\" >\n");
-    expected.push_str("        <def id=\"a:B\" /> \n");
-    expected.push_str("        <dep id=\"Object\" type=\"i\" /> \n");
+    expected.push_str("      <script name=\"a/B\" mod=\"7\" signatureChecksum=\"9\">\n");
+    expected.push_str("        <def id=\"a:B\" />\n");
+    expected.push_str("        <dep id=\"Object\" type=\"i\" />\n");
     expected.push_str("      </script>\n");
     expected.push_str("      <digests>\n");
-    expected.push_str("        <digest type=\"SHA-256\" signed=\"false\" value=\"aa\"   />\n");
+    expected.push_str("        <digest type=\"SHA-256\" signed=\"false\" value=\"aa\" />\n");
     expected.push_str("      </digests>\n");
     expected.push_str("    </library>\n");
     expected.push_str("  </libraries>\n");
@@ -76,7 +76,7 @@ fn components_and_files_render_in_schema_order() {
     let feature = text.find("<feature-components />").expect("feature");
     let files = text.find("<file path=\"GREETING\"").expect("file");
     assert!(feature < files);
-    assert!(text.contains("    <component className=\"com.acme:NsApi\" name=\"NsApi\" uri=\"http://acme.example.com/ns\"  />\n"));
+    assert!(text.contains("    <component className=\"com.acme:NsApi\" name=\"NsApi\" uri=\"http://acme.example.com/ns\" />\n"));
     assert!(text.contains("      <keep-as3-metadata>\n        <metadata name=\"Bindable\" />\n"));
 }
 

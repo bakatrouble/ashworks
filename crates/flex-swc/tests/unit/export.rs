@@ -99,7 +99,7 @@ fn ordered_parse_and_render_matches_catalog_writer() {
     assert!(!before.contains("<ext>"), "{before}");
     // Defs come out TreeSet-sorted even when the file is not.
     let widget_defs: Vec<&str> = before.lines().filter(|l| l.contains("<def id=")).collect();
-    assert_eq!(widget_defs[0], "        <def id=\"alpha.First\" /> ");
+    assert_eq!(widget_defs[0], "        <def id=\"alpha.First\" />");
     set_library_digest(
         &mut catalog,
         &Digest {
@@ -123,9 +123,12 @@ fn ordered_parse_and_render_matches_catalog_writer() {
 }
 
 /// Byte-shape pins for the re-export writer (FLEX-32 genco
-/// inventory): the declaration spacing and the digest line's
-/// trailing spaces are part of the Java-exact bytes the golden
-/// harness hashes (normalized); see `docs/workflow/swc-gencode.md`.
+/// respell): the genco form writes the normalized declaration
+/// and a single space before `/>` on digest lines; the
+/// structure-equivalence test below proves the old Java
+/// spellings carried the same catalog. The golden harness
+/// hashes the normalized catalog, whose tag-spacing mask
+/// equates the two spellings; see `docs/workflow/swc-gencode.md`.
 #[test]
 fn export_render_spelling_pins() {
     let catalog = parse_catalog_ordered(MINI).expect("parse");
@@ -133,13 +136,75 @@ fn export_render_spelling_pins() {
     let mut lines = text.lines();
     assert_eq!(
         lines.next(),
-        Some("<?xml version=\"1.0\" encoding =\"utf-8\"?>"),
+        Some("<?xml version=\"1.0\" encoding=\"utf-8\"?>"),
         "{text}"
     );
     let digest_lines: Vec<&str> = text.lines().filter(|l| l.contains("<digest ")).collect();
-    assert!(
-        digest_lines.iter().all(|l| l.ends_with("\"   />")),
-        "{text}"
+    assert!(digest_lines.iter().all(|l| l.ends_with("\" />")), "{text}");
+}
+
+/// The pre-respell (Java `CatalogWriter`) bytes of the MINI
+/// fixture render, captured from the byte-exact writer and
+/// kept as the structure-equivalence oracle.
+const OLD_EXPORT_BYTES: &str = concat!(
+    "<?xml version=\"1.0\" encoding =\"utf-8\"?>\n",
+    "<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n",
+    "  <versions>\n",
+    "    <swc version=\"1.2\" />\n",
+    "    <flex version=\"4.16.1\" build=\"20171115\" minimumSupportedVersion=\"3.0.0\" />\n",
+    "  </versions>\n",
+    "  <features>\n",
+    "    <feature-script-deps />\n",
+    "    <feature-components />\n",
+    "    <feature-files />\n",
+    "  </features>\n",
+    "  <components>\n",
+    "    <component className=\"com.example.Widget\" name=\"Widget\" uri=\"http://example.com/widgets\" icon=\"icons/widget.png\" docs=\"docs/widget.html\" preview=\"preview/widget.png\"  />\n",
+    "    <component className=\"com.example.Gadget\"  />\n",
+    "  </components>\n",
+    "  <libraries>\n",
+    "    <library path=\"library.swf\">\n",
+    "      <script name=\"com/example/Widget\" mod=\"1700000000000\" signatureChecksum=\"12345\" >\n",
+    "        <def id=\"alpha.First\" /> \n",
+    "        <def id=\"com.example.Widget\" /> \n",
+    "        <def id=\"zeta.Last\" /> \n",
+    "        <dep id=\"no.type.dep\" type=\"null\" /> \n",
+    "        <dep id=\"com.example.Gadget\" type=\"s\" /> \n",
+    "        <dep id=\"flash.display.Sprite\" type=\"i\" /> \n",
+    "      </script>\n",
+    "      <script name=\"com/example/Gadget\" mod=\"1700000001000\" >\n",
+    "        <def id=\"com.example.Gadget\" /> \n",
+    "      </script>\n",
+    "      <keep-as3-metadata>\n",
+    "        <metadata name=\"Zeta\" />\n",
+    "        <metadata name=\"alpha\" />\n",
+    "        <metadata name=\"Bindable\" />\n",
+    "        <metadata name=\"second-block\" />\n",
+    "        <metadata name=\"Managed\" />\n",
+    "      </keep-as3-metadata>\n",
+    "      <digests>\n",
+    "        <digest type=\"SHA-256\" signed=\"true\" value=\"1111oldsigned\"   />\n",
+    "        <digest type=\"SHA-256\" signed=\"false\" value=\"0000oldunsigned\"   />\n",
+    "      </digests>\n",
+    "    </library>\n",
+    "  </libraries>\n",
+    "  <files>\n",
+    "  </files>\n",
+    "</swc>\n",
+);
+
+/// Respell structure equivalence for the re-export path: the
+/// genco form parses to the identical canonical event sequence
+/// as the old Java-spelled bytes (ordering logic untouched,
+/// only intra-tag spellings differ).
+#[test]
+fn export_respelled_matches_old_bytes_structure() {
+    let catalog = parse_catalog_ordered(MINI).expect("parse");
+    let text = render(&catalog);
+    assert_eq!(
+        super::support::catalog_canonical_events(&text),
+        super::support::catalog_canonical_events(OLD_EXPORT_BYTES),
+        "new:\n{text}\nold:\n{OLD_EXPORT_BYTES}"
     );
 }
 

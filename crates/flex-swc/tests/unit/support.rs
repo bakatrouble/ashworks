@@ -44,6 +44,84 @@ pub(crate) const SAMPLE: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </files>
 </swc>"#;
 
+/// Canonical event sequence of a catalog document: declaration,
+/// events in document order, attribute `(name, value)` pairs in
+/// source order (values entity-decoded), and non-whitespace text.
+/// Intra-tag spacing and inter-element whitespace are dropped, so
+/// the Java-spelled and genco-spelled renderings of one catalog
+/// compare equal here iff their structure is identical
+/// (FLEX-32 genco respell proof).
+pub(crate) fn catalog_canonical_events(xml: &str) -> Vec<String> {
+    use quick_xml::events::Event;
+    fn attrs<'a>(
+        iter: impl Iterator<
+            Item = Result<
+                quick_xml::events::attributes::Attribute<'a>,
+                quick_xml::events::attributes::AttrError,
+            >,
+        >,
+    ) -> String {
+        use std::fmt::Write as _;
+        let mut out = String::new();
+        for attr in iter {
+            let attr = attr.expect("attribute parses");
+            let key = attr.key.as_ref();
+            let value = attr
+                .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                .expect("attribute value normalizes");
+            let _ = write!(out, " {key}={value:?}");
+        }
+        out
+    }
+    let mut reader = quick_xml::Reader::from_str(xml);
+    reader.config_mut().trim_text(true);
+    let mut out = Vec::new();
+    let mut buf = Vec::new();
+    loop {
+        match reader.read_event_into(&mut buf).expect("catalog parses") {
+            Event::Eof => break,
+            Event::Decl(decl) => {
+                let version = decl.version().expect("decl version parses");
+                let encoding = decl
+                    .encoding()
+                    .map(|v| v.expect("decl encoding parses").into_owned());
+                let standalone = decl
+                    .standalone()
+                    .map(|v| v.expect("decl standalone parses").into_owned());
+                out.push(format!(
+                    "decl version={version:?} encoding={encoding:?} standalone={standalone:?}"
+                ));
+            }
+            Event::Start(e) => {
+                out.push(format!(
+                    "start {}{}",
+                    e.name().as_ref(),
+                    attrs(e.attributes().with_checks(false))
+                ));
+            }
+            Event::Empty(e) => {
+                out.push(format!(
+                    "empty {}{}",
+                    e.name().as_ref(),
+                    attrs(e.attributes().with_checks(false))
+                ));
+            }
+            Event::End(e) => {
+                out.push(format!("end {}", e.name().as_ref()));
+            }
+            Event::Text(e) => {
+                let text = e.xml_content(quick_xml::XmlVersion::Implicit1_0);
+                if !text.trim().is_empty() {
+                    out.push(format!("text {text:?}"));
+                }
+            }
+            other => out.push(format!("other {other:?}")),
+        }
+        buf.clear();
+    }
+    out
+}
+
 /// Encode a real minimal SWF (header + `ShowFrame`) with Ruffle `swf`.
 /// Never hand-roll header bytes: the 8-byte stub the old probe accepted is
 /// rejected by a full load, as it should be.

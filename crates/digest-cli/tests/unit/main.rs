@@ -6,6 +6,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod catalog_mask;
 mod cli;
 mod fixtures;
 mod golden;

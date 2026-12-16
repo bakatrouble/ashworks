@@ -217,10 +217,17 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
                     {"name": e["name"], "size": 0}
                     for e in check_old["swc_entries"]]
             else:
+                # Catalog size rule (mirrors Rust `compare_swc`):
+                # `catalog.xml` size is spelling-dependent, so a
+                # stored `catalog_sha256` replaces the size check.
+                catalog_masked = old.get("catalog_sha256") is not None
                 for check in (check_new, check_old):
                     check["swc_entries"] = [
                         {"name": e["name"],
-                         "size": 0 if e["name"] in old_masked else e["size"]}
+                         "size": 0 if (e["name"] in old_masked or
+                                       (catalog_masked and
+                                        e["name"] == "catalog.xml"))
+                         else e["size"]}
                         for e in check["swc_entries"]]
         else:
             names_only = bool(old.get("swf_volatile")) or volatile

@@ -3,10 +3,14 @@
 //! ZIP) / `SwcDirectoryArchive.putFile`, the write tail of
 //! `flex2.tools.DigestTool` (`DigestTool.java:123-142`).
 //!
-//! Byte fidelity notes: the catalog bytes replicate
-//! `CatalogWriter` exactly, including Java hash-collection
-//! iteration orders (see [`super::javahash`]) and raw (unescaped)
-//! attribute concatenation. ZIP containers replicate the flex
+//! Byte fidelity notes: the catalog replicates
+//! `CatalogWriter` structure and Java hash-collection
+//! iteration orders (see [`super::javahash`]), respelled
+//! through genco-xml (FLEX-32): intra-tag spellings are
+//! normalized and attribute values XML-escaped, the parsed
+//! catalog identical (the golden-harness `canon_catalog`
+//! tag-spacing mask equates the spellings). ZIP containers
+//! replicate the flex
 //! `ZipOutputStream` framing (version 20, data descriptors,
 //! DEFLATED level-default zlib streams — verified byte-equal
 //! against the reference). The reference's two nondeterminisms

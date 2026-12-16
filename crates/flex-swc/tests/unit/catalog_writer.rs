@@ -40,7 +40,7 @@ fn optional_attributes_are_omitted_when_unset() {
         digest: "aa",
     });
     assert!(
-        text.contains("<component className=\"p:Bare\"  />"),
+        text.contains("<component className=\"p:Bare\" />"),
         "{text}"
     );
     assert!(!text.contains("signatureChecksum"), "{text}");
@@ -60,7 +60,7 @@ fn optional_attributes_are_omitted_when_unset() {
         digest: "aa",
     });
     assert!(
-        text.contains("<component className=\"p:C\" name=\"C\" uri=\"uri:test\"  />"),
+        text.contains("<component className=\"p:C\" name=\"C\" uri=\"uri:test\" />"),
         "{text}"
     );
     assert!(text.contains("signatureChecksum=\"456\""), "{text}");
@@ -159,14 +159,14 @@ fn rendered_catalog_round_trips_through_reader() {
     assert_eq!(catalog.files["assets/data.txt"].modtime, 3);
 }
 
-/// Byte-shape pin (FLEX-32 genco inventory): the rendered bytes
-/// replicate Java `CatalogWriter` exactly, quirks included —
-/// the `encoding ="utf-8"` declaration spacing, a trailing space
-/// after every attribute (`attr`), `" /> \n"` def/dep lines, and
-/// the digest line's three spaces before `/>`. These bytes feed
-/// the golden harness's normalized catalog SHA-256, so a
-/// spelling change here is a fingerprint change (lead-gated);
-/// see `docs/workflow/swc-gencode.md`.
+/// Byte-shape pin (FLEX-32 genco respell, user decision
+/// 2026-12-16): the rendered bytes are the genco-xml spaced
+/// form (normalized `encoding="utf-8"` declaration, one space
+/// before `/>`, no trailing spaces); the Java `CatalogWriter`
+/// spellings the pre-respell writer emitted are kept in
+/// [`OLD_BYTES`] below and the structure-equivalence test
+/// proves the two forms carry identical XML structure.
+/// See `docs/workflow/swc-gencode.md`.
 #[test]
 fn render_output_bytes_are_pinned() {
     let components = [CatalogComponent {
@@ -188,7 +188,7 @@ fn render_output_bytes_are_pinned() {
         digest: "cafebabe",
     });
     let expected = concat!(
-        "<?xml version=\"1.0\" encoding =\"utf-8\"?>\n",
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n",
         "<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n",
         "  <versions>\n",
         "    <swc version=\"1.2\" />\n",
@@ -200,20 +200,20 @@ fn render_output_bytes_are_pinned() {
         "    <feature-files />\n",
         "  </features>\n",
         "  <components>\n",
-        "    <component className=\"p:C\" name=\"C\" uri=\"uri:test\"  />\n",
+        "    <component className=\"p:C\" name=\"C\" uri=\"uri:test\" />\n",
         "  </components>\n",
         "  <libraries>\n",
         "    <library path=\"library.swf\">\n",
-        "      <script name=\"p/First\" mod=\"123\" signatureChecksum=\"456\" >\n",
-        "        <def id=\"p:First\" /> \n",
-        "        <dep id=\"base:Type\" type=\"i\" /> \n",
-        "        <dep id=\"p:Other\" type=\"s\" /> \n",
+        "      <script name=\"p/First\" mod=\"123\" signatureChecksum=\"456\">\n",
+        "        <def id=\"p:First\" />\n",
+        "        <dep id=\"base:Type\" type=\"i\" />\n",
+        "        <dep id=\"p:Other\" type=\"s\" />\n",
         "      </script>\n",
         "      <keep-as3-metadata>\n",
         "        <metadata name=\"Bindable\" />\n",
         "      </keep-as3-metadata>\n",
         "      <digests>\n",
-        "        <digest type=\"SHA-256\" signed=\"false\" value=\"cafebabe\"   />\n",
+        "        <digest type=\"SHA-256\" signed=\"false\" value=\"cafebabe\" />\n",
         "      </digests>\n",
         "    </library>\n",
         "  </libraries>\n",
@@ -225,13 +225,83 @@ fn render_output_bytes_are_pinned() {
     assert_eq!(text, expected);
 }
 
-/// Raw-interpolation pin: attribute values are concatenated
-/// unescaped, mirroring `CatalogWriter` (see the byte-fidelity
-/// note in `src/write/export.rs`). A future genco migration
-/// would escape `&` and change these bytes; this pin makes
-/// that change deliberate and visible.
+/// The pre-respell (Java `CatalogWriter`) spellings of the
+/// [`render_output_bytes_are_pinned`] document, kept as the
+/// structure-equivalence oracle.
+const OLD_BYTES: &str = concat!(
+    "<?xml version=\"1.0\" encoding =\"utf-8\"?>\n",
+    "<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n",
+    "  <versions>\n",
+    "    <swc version=\"1.2\" />\n",
+    "    <flex version=\"4.16.1\" build=\"20171115\" minimumSupportedVersion=\"3.0.0\" />\n",
+    "  </versions>\n",
+    "  <features>\n",
+    "    <feature-script-deps />\n",
+    "    <feature-components />\n",
+    "    <feature-files />\n",
+    "  </features>\n",
+    "  <components>\n",
+    "    <component className=\"p:C\" name=\"C\" uri=\"uri:test\"  />\n",
+    "  </components>\n",
+    "  <libraries>\n",
+    "    <library path=\"library.swf\">\n",
+    "      <script name=\"p/First\" mod=\"123\" signatureChecksum=\"456\" >\n",
+    "        <def id=\"p:First\" /> \n",
+    "        <dep id=\"base:Type\" type=\"i\" /> \n",
+    "        <dep id=\"p:Other\" type=\"s\" /> \n",
+    "      </script>\n",
+    "      <keep-as3-metadata>\n",
+    "        <metadata name=\"Bindable\" />\n",
+    "      </keep-as3-metadata>\n",
+    "      <digests>\n",
+    "        <digest type=\"SHA-256\" signed=\"false\" value=\"cafebabe\"   />\n",
+    "      </digests>\n",
+    "    </library>\n",
+    "  </libraries>\n",
+    "  <files>\n",
+    "    <file path=\"assets/data.txt\" mod=\"3\" />\n",
+    "  </files>\n",
+    "</swc>\n",
+);
+
+/// Respell structure equivalence: the genco form and the old
+/// Java-spelled bytes parse to the identical canonical event
+/// sequence (elements, attribute order and values, text),
+/// differing only in intra-tag spacing / trailing spaces.
 #[test]
-fn render_interpolates_attribute_values_raw() {
+fn respelled_output_matches_old_bytes_structure() {
+    let components = [CatalogComponent {
+        class_name: "p:C".into(),
+        name: Some("C".into()),
+        uri: Some("uri:test".into()),
+    }];
+    let files = [CatalogFile {
+        path: "assets/data.txt".into(),
+        modtime: 3,
+    }];
+    let mut signed = script();
+    signed.signature_checksum = Some(456);
+    let text = render(&CatalogInput {
+        scripts: &[signed],
+        components: &components,
+        files: &files,
+        metadata: &["Bindable".into()],
+        digest: "cafebabe",
+    });
+    assert_eq!(
+        super::support::catalog_canonical_events(&text),
+        super::support::catalog_canonical_events(OLD_BYTES),
+        "new:\n{text}\nold:\n{OLD_BYTES}"
+    );
+}
+
+/// Escaping pin (FLEX-32 genco respell): attribute values are
+/// XML-escaped by genco-xml on emit (`&` → `&amp;`), where the
+/// pre-respell builders interpolated them raw (invalid XML for
+/// values containing `&`/`<`/`"`). The parsed attribute value
+/// is unchanged; see `docs/workflow/swc-gencode.md`.
+#[test]
+fn render_escapes_attribute_values() {
     let special = CatalogScript {
         name: "a&b".into(),
         modtime: 1,
@@ -246,8 +316,12 @@ fn render_interpolates_attribute_values_raw() {
         metadata: &[],
         digest: "aa",
     });
-    assert!(text.contains("<script name=\"a&b\" mod=\"1\" >"), "{text}");
-    assert!(text.contains("<def id=\"x&y\" /> \n"), "{text}");
+    assert!(
+        text.contains("<script name=\"a&amp;b\" mod=\"1\">"),
+        "{text}"
+    );
+    assert!(text.contains("<def id=\"x&amp;y\" />\n"), "{text}");
+    assert!(!text.contains("name=\"a&b\""), "{text}");
 }
 
 /// Java `Swc.addComponent` (`Swc.java:643-646`) and the reader's
