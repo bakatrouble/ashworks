@@ -20,6 +20,7 @@ path = "src/lint_main.rs"
 [dependencies]
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
+quick-xml = { workspace = true }
 thiserror = { workspace = true }
 
 [[test]]

@@ -1,6 +1,8 @@
 //! `aslint` command line: read-only linting of `.as` files with
 //! Royale's default-enabled ruleset, `--enable`/`--disable` rule
-//! selection, and `--list-rules`.
+//! selection, `--list-rules`, and `aslint-config.xml` loading
+//! (slice 4: `--load-config`, local discovery in the working
+//! directory, `--skip-local-config-file`).
 //!
 //! The binary is a separate entry point from `asformat`, mirroring
 //! Royale's split (`asformat` formatter, `aslint` linter): linting
@@ -9,13 +11,16 @@
 //!
 //! Exit codes: 0 = clean; 1 = lint findings (no parse failures);
 //! 2 = a parse failure was reported, or a fatal error (missing or
-//! unsupported file, unknown rule name, CLI misuse). Diagnostics
+//! unsupported file, unknown rule name, CLI misuse, or a fatal
+//! configuration problem — Royale exits 4 for those; see the
+//! doc). Diagnostics
 //! (including parse failures) go to stdout, one per line as
 //! `path:line:column: rule: message`, in file input order then
 //! position order; fatal errors go to stderr. See
 //! `docs/workflow/formatter-linter.md` for the full contract.
 
 use crate::lint::{Diagnostic, LintOptions, RuleId, lint_source};
+use crate::lint_config::{ConfigError, apply_config, load_config_file};
 use clap::Parser;
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
@@ -39,18 +44,42 @@ struct Cli {
     /// List rules with their effective state, then exit.
     #[arg(long)]
     list_rules: bool,
+    /// Load a configuration file (repeatable; later files win
+    /// for the same rule). Relative paths resolve against the
+    /// working directory.
+    #[arg(long = "load-config", value_name = "PATH")]
+    load_config: Vec<PathBuf>,
+    /// Do not load a local `aslint-config.xml` from the working
+    /// directory (explicit `--load-config` files still load).
+    #[arg(long = "skip-local-config-file")]
+    skip_local_config_file: bool,
     /// `.as` files or directories (searched recursively), or `-`
     /// for standard input.
     #[arg(value_name = "PATH")]
     paths: Vec<PathBuf>,
 }
 
-/// Run with an injected stdin (tests pass a cursor).
+/// Run with an injected stdin (tests pass a cursor). Local
+/// config discovery looks in the process working directory,
+/// like Royale's `user.dir` resolver.
 pub fn run_with_stdin(
     args: &[String],
     stdin: &mut dyn Read,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
+) -> ExitCode {
+    run_with_stdin_in_dir(args, stdin, stdout, stderr, Path::new("."))
+}
+
+/// [`run_with_stdin`] with an explicit directory for local
+/// `aslint-config.xml` discovery (tests pass a scratch dir so
+/// discovery never depends on the test process's cwd).
+pub fn run_with_stdin_in_dir(
+    args: &[String],
+    stdin: &mut dyn Read,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    config_dir: &Path,
 ) -> ExitCode {
     let cli =
         match Cli::try_parse_from(std::iter::once("aslint").chain(args.iter().map(String::as_str)))
@@ -62,7 +91,7 @@ pub fn run_with_stdin(
                 return ExitCode::from(code);
             }
         };
-    run_cli(&cli, stdin, stdout, stderr)
+    run_cli(&cli, config_dir, stdin, stdout, stderr)
 }
 
 /// Run with the process's real stdin.
@@ -71,9 +100,21 @@ pub fn run(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) -> E
     run_with_stdin(args, &mut stdin, stdout, stderr)
 }
 
-/// Build the effective options, or report the first unknown rule
-/// name (exit 2).
-fn build_options(cli: &Cli, stderr: &mut dyn Write) -> Result<LintOptions, ExitCode> {
+/// Build the effective options (exit 2 on the first problem).
+///
+/// Precedence, lowest to highest (Royale's `Configurator`
+/// order): defaults, explicit `--load-config` files in argument
+/// order (a later file replaces an earlier file's value for the
+/// same rule), the local `aslint-config.xml` in `config_dir`,
+/// then the command line (enables applied, then disables win,
+/// as before). CLI rule names are validated first, so an
+/// unknown `--enable`/`--disable` name is reported before any
+/// configuration problem, as Royale's first CLI parse would.
+fn build_options(
+    cli: &Cli,
+    config_dir: &Path,
+    stderr: &mut dyn Write,
+) -> Result<LintOptions, ExitCode> {
     let enable = parse_rule_names(&cli.enable).map_err(|name| {
         unknown_rule(&name, stderr);
         ExitCode::from(2)
@@ -86,9 +127,43 @@ fn build_options(cli: &Cli, stderr: &mut dyn Write) -> Result<LintOptions, ExitC
         .into_iter()
         .collect();
     let mut enabled: BTreeSet<RuleId> = RuleId::ALL.into_iter().collect();
+    // Explicit files always load; the last one's
+    // `skip-local-config-file` value wins among explicit files,
+    // and the CLI flag wins over any of them (documented
+    // simplification of Royale's peek order — see the doc).
+    let mut explicit_skip_local: Option<bool> = None;
+    for path in &cli.load_config {
+        let cfg = load_config_file(path).map_err(|e| {
+            config_problem(&e, stderr);
+            ExitCode::from(2)
+        })?;
+        if let Some(skip) = cfg.skip_local {
+            explicit_skip_local = Some(skip);
+        }
+        apply_config(&mut enabled, &cfg);
+    }
+    let skip_local = cli.skip_local_config_file || explicit_skip_local.unwrap_or(false);
+    if !skip_local {
+        let local = config_dir.join("aslint-config.xml");
+        if local.exists() {
+            let cfg = load_config_file(&local).map_err(|e| {
+                config_problem(&e, stderr);
+                ExitCode::from(2)
+            })?;
+            // A local file's own `skip-local-config-file` is
+            // parsed (for duplicate/boolean errors) but cannot
+            // un-load itself; like Royale, it has no effect once
+            // the file is being loaded.
+            apply_config(&mut enabled, &cfg);
+        }
+    }
     enabled.extend(enable);
     enabled.retain(|rule| !disable.contains(rule));
     Ok(LintOptions { enabled })
+}
+
+fn config_problem(err: &ConfigError, stderr: &mut dyn Write) {
+    let _ = writeln!(stderr, "aslint: {err}");
 }
 
 fn unknown_rule(name: &str, stderr: &mut dyn Write) {
@@ -118,11 +193,12 @@ fn parse_rule_names(values: &[String]) -> Result<Vec<RuleId>, String> {
 
 fn run_cli(
     cli: &Cli,
+    config_dir: &Path,
     stdin: &mut dyn Read,
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> ExitCode {
-    let opts = match build_options(cli, stderr) {
+    let opts = match build_options(cli, config_dir, stderr) {
         Ok(opts) => opts,
         Err(code) => return code,
     };
