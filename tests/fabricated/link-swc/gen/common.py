@@ -100,6 +100,64 @@ def in_area(package: str, cls: str) -> bool:
     return False
 
 
+
+_FONT_CAST = ('.: class java.lang.String cannot be cast to class '
+              'java.util.List (java.lang.String and java.util.List are in '
+              "module java.base of loader 'bootstrap')")
+
+
+def _fontface_canon(text):
+    nl = text.find("\n")
+    if nl < 0:
+        return None
+    first, rest = text[:nl + 1], text[nl + 1:]
+    marker = ": Error: Unable to create source "
+    at = first.find(marker)
+    if at < 0:
+        return None
+    start = at + len(marker)
+    end = first.find(_FONT_CAST, start)
+    if end < 0:
+        return None
+    token = first[start:end]
+    if (not token or "__embed__font_" not in token
+            or not token.endswith("<HASH>")
+            or any(c.isspace() for c in token)):
+        return None
+    if first[end + len(_FONT_CAST):].strip():
+        return None
+    return (first[:at] + ": Error: multiple @font-face sources are "
+            "not supported\n" + rest)
+
+
+_JAVA_KINDS = {
+    "flex2.compiler.media.LosslessImageTranscoder": "LosslessImage",
+    "flex2.compiler.media.JPEGTranscoder": "Jpeg",
+    "flex2.compiler.media.FontTranscoder": "Font",
+    "flex2.compiler.media.MovieTranscoder": "Movie",
+    "flex2.compiler.media.PBJTranscoder": "Pbj",
+    "flex2.compiler.media.SkinTranscoder": "Skin",
+    "flex2.compiler.media.SVGTranscoder": "Svg",
+    "flex2.compiler.media.XMLTranscoder": "Xml",
+    "flex2.compiler.media.DataTranscoder": "Data",
+    "flex2.compiler.media.SoundTranscoder": "Mp3Sound",
+}
+_BADATTR_RE = re.compile(
+    r"transcoding parameter '[^'\n]*' is not supported by "
+    r"'(flex2\.compiler\.media\.[A-Za-z]+)'")
+
+
+def _bad_attr_canon(text):
+    if " is not supported by 'flex2.compiler.media." not in text:
+        return None
+    for m in _BADATTR_RE.finditer(text):
+        if m.group(1) not in _JAVA_KINDS:
+            return None
+    def repl(m):
+        return m.group(0).replace(m.group(1), _JAVA_KINDS[m.group(1)])
+    return _BADATTR_RE.sub(repl, text)
+
+
 def mask_diag_shape(text: str) -> str:
     # DIAG-SHAPE twin (golden-harness tests/fabricated/diag_shape.rs):
     # whole-stderr Java crash shapes collapse to the port's clean
@@ -121,6 +179,12 @@ def mask_diag_shape(text: str) -> str:
     if m:
         return (f"Error: destination '{m.group('id')}' must specify"
                 " at least one channel.\n")
+    canon = _fontface_canon(text)
+    if canon is not None:
+        return canon
+    canon = _bad_attr_canon(text)
+    if canon is not None:
+        return canon
     return text
 
 
@@ -168,6 +232,7 @@ def mask_locale_swc_owner(text: str) -> str:
 def canon_link(text: str, work: str, flex: str, ws: str,
                mask_sizes: bool = False) -> str:
     s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
+    s = s.replace('="<WORKDIR>/', '="')
     if mask_sizes:
         # `link_sizes_masked` cases: Debug-mode masking (Rust SizeMode::Debug).
         s = re.sub(r'size="\d+"', 'size="<SIZE>"', s)

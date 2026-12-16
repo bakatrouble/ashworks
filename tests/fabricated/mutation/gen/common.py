@@ -130,7 +130,8 @@ def canon_link_report(text: str, work: str, flex: str, ws: str,
         run.clear()
 
     run_kind = None
-    for line in mask_gen_names(norm(text, work, flex, ws)).split("\n"):
+    text = norm(text, work, flex, ws).replace('="<WORKDIR>/', '="')
+    for line in mask_gen_names(text).split("\n"):
         kind = element_kind(line)
         if kind is not None and kind == run_kind:
             run.append(line)

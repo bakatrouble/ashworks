@@ -111,6 +111,7 @@ def mask_locale_swc_owner(text: str) -> str:
 
 def canon(text: str, work: str, flex: str, ws: str, mask_sizes: bool = False) -> str:
     s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
+    s = s.replace('="<WORKDIR>/', '="')
     if mask_sizes:
         # -debug builds embed volatile bytes that shift ABC size attributes.
         s = re.sub(r'size="\d+"', 'size="<SIZE>"', s)

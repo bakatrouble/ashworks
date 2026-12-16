@@ -151,6 +151,7 @@ def mask_locale_swc_owner(text: str) -> str:
 
 def canon_link(text: str, work: str, flex: str, ws: str) -> str:
     s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
+    s = s.replace('="<WORKDIR>/', '="')
     # A masked name still has a varying digit count run to run, so the
     # generated script's size/optimizedsize varies too. Mask sizes only on
     # scripts containing a masked hash; every other script keeps its exact

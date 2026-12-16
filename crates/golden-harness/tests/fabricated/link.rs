@@ -39,6 +39,13 @@ pub enum SizeMode {
 #[must_use]
 pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) -> String {
     let mut out = mask_paths(&mask_gen_names(text), work, flex, ws);
+    // S1 (FLEX-107): the port no longer absolutizes report source
+    // names (verbatim relative names), while the reference emits
+    // cwd-absolutized ones. Strip the `<WORKDIR>/` prefix at
+    // attribute-value starts so both spellings canon to the
+    // relative form; full relative paths stay distinct. Mirrored
+    // in every area's Python `canon_link`/`canon` twin.
+    out = out.replace("=\"<WORKDIR>/", "=\"");
     out = mask_locale_swc_owner(&out);
     // No-mtime sentinel: the reference renders `mod="-1"` for virtual
     // embed-font units with no backing file (probed: only the `local()`
