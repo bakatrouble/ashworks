@@ -337,6 +337,7 @@ fn render_script_diagnostics(
             diag.code,
             asc_frontend::diag::AscCode::PropertyIsReadOnly
                 | asc_frontend::diag::AscCode::InaccessiblePropertyReference
+                | asc_frontend::diag::AscCode::AssignmentToConstVar
         ) {
             // Generated-only stores (two-way binding reverses and
             // their `_bindingExprs` initializers): the reference

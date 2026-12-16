@@ -134,6 +134,10 @@ pub enum AscCode {
     /// getter-only property (`ConstantEvaluator.java:973-1004`,
     /// rendered `ErrorConstants.java:68,273`).
     PropertyIsReadOnly,
+    /// `kError_AssignmentToConstVar` (1049) — assignment to a
+    /// const slot (`ConstantEvaluator.java:969-971`, rendered
+    /// `ErrorConstants.java:61,266`).
+    AssignmentToConstVar,
     /// `kError_InaccessiblePropertyReference` (1178) — bare
     /// assignment/load naming a getter-only member of the enclosing
     /// instance (`ConstantEvaluator.java:1286-1292`, rendered

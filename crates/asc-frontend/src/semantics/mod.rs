@@ -27,6 +27,8 @@
 //! `with` bodies get a scope in which every load resolves (members are
 //! unknowable statically).
 
+pub mod assign_const;
+pub mod assign_lookup;
 pub mod assign_readonly;
 pub mod calls;
 pub mod checks;

@@ -115,7 +115,7 @@ impl Resolver {
                 message: "Illegal assignment to a variable specified as constant.".to_string(),
                 span,
                 severity: Severity::Error,
-                code: AscCode::Uncoded,
+                code: AscCode::AssignmentToConstVar,
             });
         }
     }

@@ -102,11 +102,12 @@ impl MxmlAdapter {
         // diagnostics surface remapped to MXML lines; generated-only
         // diagnostics stay silent (the generator is correct by
         // construction and the port resolver is incomplete there),
-        // except read-only stores (`PropertyIsReadOnly` /
-        // `InaccessiblePropertyReference` from `ConstantEvaluator`):
-        // a two-way binding whose source is getter-only is a user
-        // error in the reference, surfaced through the compile-only
-        // line map at the assignment sites.
+        // except read-only/const stores (`PropertyIsReadOnly` /
+        // `InaccessiblePropertyReference` / `AssignmentToConstVar`
+        // from `ConstantEvaluator`): a two-way binding whose source
+        // is getter-only or const is a user error in the reference,
+        // surfaced through the compile-only line map at the
+        // assignment sites.
         super::super::gen_scripts::check_generated_scripts(
             super::super::gen_scripts::GeneratedScriptInput {
                 source,
