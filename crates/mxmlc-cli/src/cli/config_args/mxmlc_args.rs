@@ -37,10 +37,15 @@ pub struct MxmlcArgs {
     #[serde(flatten)]
     pub tokens: flex_config::defs::InvocationTokens,
 
-    /// Shared output/target flags (`flex_config::defs`).
+    /// Shared output-file flag (`flex_config::defs`).
     #[command(flatten)]
     #[serde(flatten)]
-    pub output: flex_config::defs::OutputTarget,
+    pub output: flex_config::defs::OutputFile,
+
+    /// Shared target-player flag (`flex_config::defs`).
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub target_player: flex_config::defs::TargetPlayer,
 
     /// `mxmlc`-only output flags (swf-version/dump-config/target).
     #[command(flatten)]

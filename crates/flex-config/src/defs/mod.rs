@@ -16,5 +16,5 @@ pub mod output;
 pub mod tokens;
 
 pub use diagnostics::Diagnostics;
-pub use output::OutputTarget;
+pub use output::{OutputFile, TargetPlayer};
 pub use tokens::InvocationTokens;

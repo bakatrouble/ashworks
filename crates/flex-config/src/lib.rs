@@ -34,6 +34,7 @@ pub use cli_layer::CliOverrides;
 pub use error::ConfigError;
 
 pub mod compat;
+pub mod convert;
 pub mod defs;
 pub mod group;
 pub mod normalize;
