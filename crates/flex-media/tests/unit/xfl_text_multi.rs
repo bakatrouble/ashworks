@@ -274,3 +274,102 @@ fn multi_run_uniform_library_face_lowers() {
         "{html}"
     );
 }
+
+fn anchored(
+    mut run: flex_xfl::TextRun,
+    url: Option<&str>,
+    target: Option<&str>,
+) -> flex_xfl::TextRun {
+    if let Some(url) = url {
+        run.raw_attrs.insert("url".to_string(), url.to_string());
+    }
+    if let Some(target) = target {
+        run.raw_attrs
+            .insert("target".to_string(), target.to_string());
+    }
+    run
+}
+
+#[test]
+fn single_run_anchor_emits_a_tag_inside_font() {
+    let lowerer = multi_symbol(
+        "AnchorSingle",
+        vec![anchored(
+            run("_sans", "vars"),
+            Some("http://example.com/?a=1&b=2"),
+            Some("_blank"),
+        )],
+    );
+    let html = initial_html(&lowerer);
+    assert!(
+        html.contains(
+            "<a href=\"http://example.com/?a=1&amp;b=2\" target=\"_blank\">vars</a></font>"
+        ),
+        "{html}"
+    );
+}
+
+#[test]
+fn single_run_target_only_anchor() {
+    let lowerer = multi_symbol(
+        "AnchorTarget",
+        vec![anchored(run("_sans", "vars"), None, Some("_self"))],
+    );
+    let html = initial_html(&lowerer);
+    assert!(
+        html.contains("<a target=\"_self\">vars</a></font>"),
+        "{html}"
+    );
+}
+
+#[test]
+fn multi_run_anchor_wraps_bold_segment() {
+    // TLF exporter nesting: FONT > A > B.
+    let mut bold = anchored(run("Arial", "CD"), Some("http://example.com"), None);
+    bold.raw_attrs
+        .insert("bold".to_string(), "true".to_string());
+    let lowerer = multi_symbol("AnchorBold", vec![run("Arial", "AB"), bold]);
+    let html = initial_html(&lowerer);
+    assert!(
+        html.contains("<a href=\"http://example.com\"><b>CD</b></a></font>"),
+        "{html}"
+    );
+    assert!(html.contains(">AB</font>"), "{html}");
+}
+
+#[test]
+fn multi_run_anchor_reopens_per_paragraph() {
+    // Anchors cannot span paragraphs (TLF links live
+    // inside a paragraph): each paragraph segment of an
+    // anchored run gets its own <a>.
+    let lowerer = multi_symbol(
+        "AnchorParas",
+        vec![
+            run("_sans", "AB"),
+            anchored(run("_sans", "A\nB"), Some("http://example.com"), None),
+        ],
+    );
+    let html = initial_html(&lowerer);
+    assert_eq!(
+        html.matches("<a href=\"http://example.com\">").count(),
+        2,
+        "{html}"
+    );
+}
+
+#[test]
+fn multi_run_underline_still_gates() {
+    // No authored underline form is evidenced (absent
+    // from the classic schema and FFDec export drops it).
+    let mut underlined = run("Arial", "CD");
+    underlined
+        .raw_attrs
+        .insert("underline".to_string(), "true".to_string());
+    let mut element = text_element(true, "", "_sans", 40.0, 20.0);
+    element.text.as_mut().unwrap().runs = vec![run("Arial", "AB"), underlined];
+    let symbol = symbol_with_text("MUnderline", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty());
+}

@@ -12,8 +12,8 @@
 //! library font embed (`xfl_font_embed`). Static text
 //! lowers in `xfl_static_text`; multi-run dynamic text
 //! lowers with first-run field format (lesser styles,
-//! url/target/underline, unknown `*` markers, and empty
-//! faces gate).
+//! underline, unknown `*` markers, and empty faces gate;
+//! url/target anchor attrs encode as `<a>`).
 
 use crate::xfl_sprite::Lowerer;
 
@@ -21,6 +21,36 @@ fn escape_xml(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+/// Attribute-value escaping for anchor href/target.
+fn escape_attr(text: &str) -> String {
+    escape_xml(text).replace('"', "&quot;")
+}
+
+/// Opening `<a>` tag for a run's url/target raw attrs
+/// (FFDec writes these run attrs from `<a href target>`;
+/// TLF importer defaults a missing target to `_self`, so
+/// an absent target emits no attribute). Empty = no anchor.
+fn anchor_open_tag(run: &flex_xfl::TextRun) -> String {
+    let url = run.raw_attrs.get("url").filter(|v| !v.is_empty());
+    let target = run.raw_attrs.get("target").filter(|v| !v.is_empty());
+    if url.is_none() && target.is_none() {
+        return String::new();
+    }
+    let mut tag = String::from("<a");
+    if let Some(url) = url {
+        tag.push_str(" href=\"");
+        tag.push_str(&escape_attr(url));
+        tag.push('"');
+    }
+    if let Some(target) = target {
+        tag.push_str(" target=\"");
+        tag.push_str(&escape_attr(target));
+        tag.push('"');
+    }
+    tag.push('>');
+    tag
 }
 
 /// Effective (bold, italic) for one run under landed
@@ -69,8 +99,10 @@ fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun, face: &str) -> &'a 
                 format!("<p align=\"{align}\"></p>")
             } else {
                 let escaped = escape_xml(paragraph);
+                let anchor = anchor_open_tag(run);
+                let close_anchor = if anchor.is_empty() { "" } else { "</a>" };
                 format!(
-                    "<p align=\"{align}\">{}{escaped}</font></p>",
+                    "<p align=\"{align}\">{}{anchor}{escaped}{close_anchor}</font></p>",
                     font_open_tag(run, face)
                 )
             }
@@ -98,6 +130,8 @@ fn multi_run_html(data: &flex_xfl::TextData, displays: &[&str], wraps: &[(bool, 
                 continue;
             }
             let mut segment = font_open_tag(run, display);
+            let anchor = anchor_open_tag(run);
+            segment.push_str(&anchor);
             if wrap_bold {
                 segment.push_str("<b>");
             }
@@ -110,6 +144,9 @@ fn multi_run_html(data: &flex_xfl::TextData, displays: &[&str], wraps: &[(bool, 
             }
             if wrap_bold {
                 segment.push_str("</b>");
+            }
+            if !anchor.is_empty() {
+                segment.push_str("</a>");
             }
             segment.push_str("</font>");
             if let Some((_, segments)) = paragraphs.last_mut() {
@@ -229,9 +266,11 @@ impl<'a> Lowerer<'a> {
     /// form, so lesser styles gate. Library runs emit
     /// their embedded chars per (item, effective style) —
     /// the player resolves HTML faces by name against
-    /// embedded chars and device substitution. url/target/
-    /// underline raw attrs gate. All gates fire before any
-    /// allocation.
+    /// embedded chars and device substitution. Anchored
+    /// runs encode `<a href target>` inside the segment
+    /// `<font>` (TLF exporter nesting); underline raw
+    /// attrs gate (no authored form evidenced). All gates
+    /// fire before any allocation.
     fn multi_run_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<u16> {
         let first = &data.runs[0];
         let (bold0, italic0) = effective_style(first, first.face.as_deref()?);
@@ -245,7 +284,7 @@ impl<'a> Lowerer<'a> {
             if face.is_empty()
                 || (bold0 && !bold)
                 || (italic0 && !italic)
-                || ["url", "target", "underline"]
+                || ["underline"]
                     .iter()
                     .any(|k| run.raw_attrs.get(*k).is_some_and(|v| !v.is_empty()))
             {
