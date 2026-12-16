@@ -7,6 +7,53 @@ use super::regions::inline_component_regions;
 use super::scrape::{Binding, blanked_for_bindings, scrape_ids, script_bodies};
 use super::{normalized_expr, script_declared_names, wrapper_path};
 
+/// Declaration-only scope statements: binding validation needs the
+/// *names* a Script body declares (functions, vars, imports, classes),
+/// never its executable logic. In the reference, binding expressions
+/// compile into methods of the generated document class
+/// (`ImplementationGenerator` binding functions) and resolve against
+/// the complete class scope — own members in any order plus the
+/// superclass chain — while script bodies are analyzed separately by
+/// the generated-Script ASC pass in that same class context. The
+/// port simulates the scope with top-level wrapper statements, where
+/// function bodies flow-check in file scope: loads of members
+/// declared later in the script, or inherited from the superclass,
+/// then spuriously report undefined and are attributed to the
+/// binding. Stripping bodies/initializers keeps name resolution
+/// (the only thing binding checks consume) and drops the leak;
+/// script-internal diagnostics still surface from the generated
+/// program pass.
+pub(super) fn declaration_only(statements: &[Stmt]) -> Vec<Stmt> {
+    let mut out = Vec::new();
+    for stmt in statements {
+        match stmt {
+            Stmt::Function(func) => {
+                let mut func = func.clone();
+                func.body = None;
+                for param in &mut func.sig.params {
+                    param.default = None;
+                }
+                out.push(Stmt::Function(func));
+            }
+            Stmt::Var(var) => {
+                let mut var = var.clone();
+                for binding in &mut var.bindings {
+                    binding.init = None;
+                }
+                out.push(Stmt::Var(var));
+            }
+            Stmt::Class(class) => {
+                let mut class = class.clone();
+                class.members = declaration_only(&class.members);
+                out.push(Stmt::Class(class));
+            }
+            Stmt::Import(_) | Stmt::Interface(_) => out.push(stmt.clone()),
+            _ => {}
+        }
+    }
+    out
+}
+
 /// Per-region inner scopes for every inline `<fx:Component>` body.
 /// Inline bodies are separate units in the reference
 /// (`InterfaceCompiler.createInlineComponentUnit`,
@@ -77,7 +124,7 @@ pub(super) fn inline_scope(
     }
     let mut statements = Vec::new();
     for program in &programs {
-        statements.extend(program.statements.clone());
+        statements.extend(declaration_only(&program.statements));
     }
     if !id_decls.is_empty() {
         statements.extend(asc_frontend::parser::parse(&id_decls).ok()?.statements);

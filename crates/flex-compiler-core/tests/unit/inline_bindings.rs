@@ -147,14 +147,16 @@ fn script_close_tag_in_comment_does_not_truncate_script_region() {
 }
 
 #[test]
-fn mask_binding_script_scope_gap() {
-    // Known gap (FLEX-35 PanelBorderSkin layer 2, pre-existing):
-    // with a `{…}` binding present, script-member loads in the
-    // generated-Script resolver report undefined (own var +
-    // inherited `width`/`parent`) instead of resolving. Minimized
-    // from cobalt PanelBorderSkin (`mask="{contentMask}"`); the
-    // same document without the binding compiles. Update this
-    // test when the bindings-validation scope defect is fixed.
+fn mask_binding_script_scope_resolves() {
+    // FLEX-35 PanelBorderSkin layer 2: with a `{…}` binding
+    // present, script-member loads used to report undefined (own
+    // var declared later in the script + inherited `width`) —
+    // the binding scope simulation flow-checked script function
+    // bodies in top-level file scope. Scope statements are now
+    // declaration-only (names, no bodies/initializers), matching
+    // the reference: binding expressions resolve against the
+    // complete generated-class scope, and script bodies are
+    // analyzed by the generated-Script pass instead.
     let source = format!(
         "{SKIN_HEAD}<fx:Script><![CDATA[\n\
          override protected function updateDisplayList(uW:Number, uH:Number):void\n\
@@ -164,12 +166,5 @@ fn mask_binding_script_scope_gap() {
          <s:Group id=\"contentMask\"/><s:Group id=\"contents\" mask=\"{{contentMask}}\"/>\
          </s:Skin>"
     );
-    let err = compile_doc(&source).expect_err("known gap: mask binding loses script scope");
-    let CompileError::ReportedDiagnostics { body, .. } = err else {
-        panic!("expected pre-rendered diagnostics, got {err:?}");
-    };
-    assert!(
-        body.contains("Access of undefined property cornerRadius."),
-        "{body}"
-    );
+    compile_doc(&source).expect("mask binding with script scope must compile");
 }

@@ -237,7 +237,7 @@ fn host_scope_statements(text: &str, script_programs: &[asc_frontend::ast::Progr
     };
     let mut scope_statements = Vec::new();
     for program in script_programs {
-        scope_statements.extend(program.statements.clone());
+        scope_statements.extend(inner::declaration_only(&program.statements));
     }
     if let Some(program) = &id_program {
         scope_statements.extend(program.statements.clone());
