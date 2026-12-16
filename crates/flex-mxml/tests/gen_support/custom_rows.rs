@@ -17,6 +17,18 @@ pub(super) fn apply_custom_rows(info: &mut ComponentInfo, qname: &str) {
             },
         );
     }
+    // `mx.controls.Image.source` is `Object` (`Image.as:215`), like
+    // `BitmapImage.source` above; arcade symbol skins embed glyphs.
+    if qname == "mx.controls.Image" {
+        info.properties.insert(
+            "source".into(),
+            PropertyInfo {
+                type_name: Some("Object".into()),
+                writable: true,
+                ..Default::default()
+            },
+        );
+    }
     // LayoutDirectionTests rows: VGroup `layoutDirection` String property
     // + `direction` String style (`TextStyles.as:144`); DateChooser
     // Class-typed `textFieldClass` (`TextStyles.as:339`).

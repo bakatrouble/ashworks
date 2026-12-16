@@ -30,7 +30,17 @@ export LC_ALL=C
 export PLAYERGLOBAL_HOME="$FLEX_HOME/frameworks/libs/player"
 SRC_ROOT="${FLEX_SDK_SRC:-$PWD/apache-flex-sdk-4.16.1-src}"
 BLESS_ROOT="$PWD/tests/blessed/cases"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/bless-XXXXXX")"
+# Pin the case workdir at the reference runner's fixed virtual path
+# (`golden_harness::reference::virtual_workdir` = `$TMPDIR/golden-ref`):
+# `@Embed` carrier-name hashes are over the *canonical* resolved
+# embed path (`AtEmbed.java:362-370`, `LocalFile.java:184-187`), so a
+# random bless dir would bake machine/run-specific hash digits (and
+# hash-ordered pool/tag emission) into blessed SWFs that no live run
+# at the virtual path can reproduce. Bless and live-compare must run
+# with the same `$TMPDIR` for the pin to match. Serial use only: the
+# directory is wiped per case.
+WORK="${TMPDIR:-/tmp}/golden-ref"
+mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT
 
 MXMLC="$FLEX_HOME/bin/mxmlc"
@@ -124,7 +134,7 @@ while IFS=$'\t' read -r name tier kind src flags; do
 
   mkdir -p "$case_dir"
   base="$(basename "$src")"
-  w="$WORK/$name"
+  w="$WORK"
   # Multi-file staging plan (corpus.tsv root:/sib:/pkg: flags), same
   # rules as golden_harness::corpus_stage::Case::staged_files:
   #   root:<sdk-rel-prefix> — stage the main source at that depth
@@ -154,7 +164,7 @@ while IFS=$'\t' read -r name tier kind src flags; do
   src_dir_rel="$(dirname "$src")"
   staged_dir="$(dirname "$staged_rel")"
   [ "$staged_dir" = "." ] && staged_dir=""
-  plan="$WORK/$name.plan"
+  plan="$(mktemp "${TMPDIR:-/tmp}/bless-plan-XXXXXX")"
   : > "$plan"
   printf '%s\t%s\n' "$src_file" "$staged_rel" >> "$plan"
   plan_ok=1
@@ -186,6 +196,13 @@ print(joined)' "$staged_dir" "$rel_from" "$destov" "$(basename "$f")")" \
           printf '%s\t%s\n' "$f" "$dest" >> "$plan"
         done
         [ "$matched_any" -eq 1 ] || { echo "FAIL  $name: sib:$spec matched nothing"; plan_ok=0; }
+        ;;
+      asset:*)
+        spec="${flag#asset:}"
+        asrc="${spec%%=*}"; adest="$asrc"
+        case "$spec" in *=*) adest="${spec#*=}";; *) adest="$(basename "$asrc")";; esac
+        [ -f "$PWD/tests/assets/$asrc" ] || { echo "FAIL  $name: asset:$asrc not found"; plan_ok=0; }
+        printf '%s\t%s\n' "$PWD/tests/assets/$asrc" "$adest" >> "$plan"
         ;;
     esac
   done
@@ -435,6 +452,7 @@ PYEOF
          "$case_dir"/link-report.xml "$case_dir"/output.swf "$case_dir"/spec.json
   done
   if [ "$BLESSED" -eq 0 ]; then bless_fail=1; echo "FAIL  $name (3 rounds failed)"; fi
+  rm -f "$plan"
 done < tests/corpus.tsv
 [ "$fail" -eq 0 ] && [ "$bless_fail" -eq 0 ] || { echo "MISSING/FAILED cases" >&2; exit 1; }
 echo OK

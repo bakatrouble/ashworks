@@ -194,6 +194,13 @@ print(joined)' "$staged_dir" "$rel_from" "$destov" "$(basename "$f")")" \
           done
           [ "$matched_any" -eq 1 ] || { echo "FAIL corpus $name: sib:$spec matched nothing" >&2; exit 2; }
           ;;
+        asset:*)
+          spec="${flag#asset:}"
+          asrc="${spec%%=*}"; adest="$asrc"
+          case "$spec" in *=*) adest="${spec#*=}";; *) adest="$(basename "$asrc")";; esac
+          [ -f "$ROOT/tests/assets/$asrc" ] || { echo "FAIL corpus $name: asset:$asrc not found" >&2; exit 2; }
+          printf '%s\t%s\n' "$ROOT/tests/assets/$asrc" "$adest" >> "$plan"
+          ;;
       esac
     done
     IFS="$oldifs"

@@ -8,8 +8,7 @@ const ATTR_NAMES: &[&str] = &[
     // `alpha`/`enabled` on `mx.core.UIComponent`; `creationPolicy`,
     // `displayPopUp`/`top`, `groupName`, `selected` — harvest rows.
     "alpha",
-    // `spark.filters.DropShadowFilter.angle`/`distance` (`DropShadowFilter.as:207,266`);
-    // spark `RectangularDropShadow` `angle`/`distance` (`RectangularDropShadow.as:157,231`).
+    // `DropShadowFilter`/`RectangularDropShadow` angle/distance (`DropShadowFilter.as:207,266`).
     "angle",
     // `mx.olap.OLAPMeasure.aggregator` (`OLAPMeasure.as:131`), `attributeName` (`:236`).
     "aggregator",
@@ -119,6 +118,8 @@ const ATTR_NAMES: &[&str] = &[
     // `TextBase.maxDisplayedLines` setter (`TextBase.as:439`).
     "maxDisplayedLines",
     "maximum",
+    // `SWFLoader.maintainAspectRatio` setter (`SWFLoader.as:962`).
+    "maintainAspectRatio",
     // `GraphicElement.mask` setter (`GraphicElement.as:1181`).
     "mask",
     // `UIComponent` min/max setters (`UIComponent.as:5479,5535,5597,5660`).

@@ -1,0 +1,26 @@
+{
+  "name": "arcade-vscrollbarthumbskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/VScrollBarThumbSkin.mxml",
+  "src_sha256": "5d533917b0edd3a2da231e62ac23eb687e8e12acd27afb2cd0d0f09366ba4684",
+  "src_bytes": 2140,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "e4534db98b48d12d626f5c98bf923f7fff6f2c7ab3a1da3f04c5dc9517e4caa6",
+  "swf_bytes": 207871,
+  "swf_uncompressed_bytes": 441541,
+  "swf_stable": true,
+  "swf_masked_sha256": "9e80a36549d7d8eb07d5838083e236800235c38772de9638bc22516b3f4eada6",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

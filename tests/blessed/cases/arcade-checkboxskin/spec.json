@@ -1,0 +1,26 @@
+{
+  "name": "arcade-checkboxskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/CheckBoxSkin.mxml",
+  "src_sha256": "8f83347d49dddb21597f432b7026e21897f37593754975f83f31603954f6c913",
+  "src_bytes": 3101,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "caf1a1b1f1239085caf56ab0a658a04cd7c20bf901a58679f167df22d6c8c6ac",
+  "swf_bytes": 215445,
+  "swf_uncompressed_bytes": 457256,
+  "swf_stable": true,
+  "swf_masked_sha256": "f70c1216d50478e7f5867db39cbab4dad115ee13b52f67ca2f0b743d1b836d94",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

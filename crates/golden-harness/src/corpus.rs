@@ -19,11 +19,13 @@ pub struct Case {
     pub src: &'static str,
     /// Optional comma-separated flags (`swf-order-unstable`, `pkg:<dir>`,
     /// `root:<sdk-rel-prefix>`, `sib:<glob>[=<dest-dir>]`,
-    /// `sourcepath:<workdir-rel-entry>`).
+    /// `sourcepath:<workdir-rel-entry>`, `asset:<src>=<dest>`).
     pub flags: &'static str,
 }
 
-pub use crate::corpus_stage::{SiblingSpec, glob_match, normalize_rel, rel_diff, segment_match};
+pub use crate::corpus_stage::{
+    AssetSpec, SiblingSpec, glob_match, normalize_rel, rel_diff, segment_match,
+};
 
 impl Case {
     /// Package-form staging dirs from `pkg:<dir>` flags (see
