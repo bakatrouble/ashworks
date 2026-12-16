@@ -90,11 +90,13 @@ pub(super) fn mask_usable(
 }
 
 /// Emit mask content into `stage` and set its placement's clip
-/// depth (`depth + clip_count`, Java `mask()` `:584-605`:
-/// group/root = depthCounter + children.size(), leaf = +1 —
-/// callers pass the count). Returns false when `mask_usable`
-/// already gated (nothing emitted). Mask content inherits no
-/// alpha (Java parent context copies only grid/maskType).
+/// depth (`depth + clip_count`, Java `mask()` `:584-610`:
+/// `GroupNode` `:587-591` and root `GraphicNode` `:593-597` use
+/// `depthCounter + children.size()`; leaf else-branch `:599-603`
+/// uses `po3.depth + 1` regardless of leaf fill/stroke/filter
+/// children — callers pass the count). Returns false when
+/// `mask_usable` already gated (nothing emitted). Mask content
+/// inherits no alpha (parent context copies only grid/maskType).
 #[allow(
     clippy::too_many_arguments,
     reason = "mask emission inputs mirror emit_node's context chain"

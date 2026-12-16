@@ -294,6 +294,7 @@ impl<'a> Validator<'a> {
             ElementRule::Attrs(list) => list,
             ElementRule::Bare => &[],
         };
+        let mut group_grid = super::validate::GroupGridState::default();
         for attr in attrs {
             let Some((_, name)) = self.keep_attr(attr) else {
                 continue;
@@ -324,6 +325,7 @@ impl<'a> Validator<'a> {
                 self.version_greater,
                 self.vocab_major,
             )?;
+            group_grid.attr(&node_name, &name, line, col)?;
         }
         Ok(true)
     }

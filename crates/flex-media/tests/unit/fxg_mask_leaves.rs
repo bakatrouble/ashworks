@@ -159,3 +159,47 @@ fn mask_content_bitmap_fill_stays_flat() {
     assert_eq!(swf.main.groups[0].placements.len(), 1);
     assert_eq!(swf.main.groups[0].placements[0].clip_depth, None);
 }
+
+#[test]
+fn leaf_mask_fill_stroke_clip_depth_is_depth_plus_one() {
+    // Fu10 corrective pin: Java `mask()` leaf else-branch
+    // (`FXG2SWFTranscoder.java:599-603`) sets
+    // `clipDepth = po3.depth + 1` — the `GraphicNode` branch
+    // (`:593-597`, `depthCounter + children.size()`) is root-only,
+    // so leaf fill/stroke/filter children never widen the clip.
+    // Both-compiler decoded values: mask depth 1, clip to 2.
+    for stroke in [
+        "<stroke><SolidColorStroke color=\"#0000FF\" weight=\"2\"/></stroke>",
+        "",
+    ] {
+        let view = doc(&format!(
+            "<Rect x=\"10\" y=\"10\" width=\"40\" height=\"30\">{MASK}<fill><SolidColor color=\"#FF0000\"/></fill>{stroke}{BLUR}</Rect>"
+        ));
+        let swf = fxg_to_swf(view.as_bytes(), 1).expect("masked leaf");
+        assert_eq!(swf.main.groups.len(), 2, "mask sprite + MaskFilter sprite");
+        let inner = &swf.main.groups[1].placements;
+        assert_eq!(inner[0].depth, 1);
+        assert_eq!(inner[0].clip_depth, Some(2), "leaf clip = depth + 1");
+        let leaf_shape = &swf.main.shapes[1];
+        assert!(!leaf_shape.styles.fill_styles.is_empty());
+        assert_eq!(
+            leaf_shape.styles.line_styles.is_empty(),
+            stroke.is_empty(),
+            "stroke presence mirrors the variant"
+        );
+    }
+}
+
+#[test]
+fn root_mask_two_children_clip_covers_both() {
+    // Root `GraphicNode` branch (`:593-597`): clip depth =
+    // depthCounter + graphic children size (2 content rects).
+    let view = doc(&format!(
+        "{MASK}<Rect width=\"40\" height=\"30\"><fill><SolidColor color=\"#FF0000\"/></fill></Rect><Rect x=\"50\" width=\"40\" height=\"30\"><fill><SolidColor color=\"#00FF00\"/></fill></Rect>"
+    ));
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("root mask");
+    assert_eq!(swf.main.groups.len(), 1, "mask sprite only");
+    assert_eq!(swf.main.placements.len(), 3);
+    assert_eq!(swf.main.placements[0].depth, 1);
+    assert_eq!(swf.main.placements[0].clip_depth, Some(3));
+}

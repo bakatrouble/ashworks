@@ -128,6 +128,46 @@ impl PrivateState {
     }
 }
 
+/// Per-element `Group` scale-grid/rotation state (Java
+/// `GroupNode.setAttribute`, `GroupNode.java:160-163`): defining
+/// a scale grid while `rotation` is set throws
+/// `InvalidScaleGridRotationAttribute` (bundle `FXGException_en`
+/// `:43`), checked per attribute in document order after that
+/// attribute's value parse. Root `Graphic` has no such check.
+#[derive(Debug, Default)]
+pub(crate) struct GroupGridState {
+    scale_grid: bool,
+    rotation: bool,
+}
+
+impl GroupGridState {
+    /// Feed one validated attribute of the current element.
+    pub(crate) fn attr(
+        &mut self,
+        node_name: &str,
+        name: &str,
+        line: u32,
+        col: u32,
+    ) -> Result<(), FxgError> {
+        if node_name == "Group" {
+            self.scale_grid |= matches!(
+                name,
+                "scaleGridLeft" | "scaleGridTop" | "scaleGridRight" | "scaleGridBottom"
+            );
+            self.rotation |= name == "rotation";
+            if self.scale_grid && self.rotation {
+                return Err(FxgError::new(
+                    line,
+                    col,
+                    "A Group that defines scale grid cannot specify rotation attribute."
+                        .to_string(),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// One raw attribute: qualified name plus unescaped value.
 pub(crate) struct RawAttr {
     pub(crate) qualified: String,
