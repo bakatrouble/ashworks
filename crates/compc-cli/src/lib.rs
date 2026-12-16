@@ -17,6 +17,7 @@ pub mod library;
 pub mod order;
 pub mod output;
 pub mod roots;
+pub(crate) mod watch;
 
 use std::process::ExitCode;
 
@@ -65,6 +66,13 @@ fn run_parsed(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
+    // Watch composition is a usage error: reject before any config
+    // load or compile, exactly like other command-line errors.
+    if args.is_watch_mode()
+        && let Err(code) = watch::validate_watch_composition(args, stdout, stderr)
+    {
+        return code;
+    }
     let tokens = config::token_context(args);
     let Ok(config) = config::resolve(args, &tokens, stdout, stderr) else {
         let _ = write!(stdout, "{}", help::start_message());
@@ -127,6 +135,11 @@ fn run_parsed(
     if output::output_tmp_unwritable(args) {
         output::emit_bad_output(args, stderr);
         return ExitCode::SUCCESS;
+    }
+    // Watch mode: iteration 1 runs the same roots → build tail as
+    // the one-shot path below, then poll-and-rebuild.
+    if args.is_watch_mode() {
+        return watch::run_watch_loop(args, &config, stdout, stderr);
     }
     // Library compile/export (SWC directory or archive).
     match library::build(args, &config, &resolved, stdout, stderr) {
