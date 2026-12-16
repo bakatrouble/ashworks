@@ -27,6 +27,7 @@ mod cache_inputs;
 mod cache_memo;
 mod cache_mxml_parse;
 mod cache_mxml_probes;
+mod cache_ops;
 mod cache_parse;
 mod cache_store;
 mod catalog_defs;
