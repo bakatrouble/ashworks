@@ -9,7 +9,9 @@
 4. Soft cap of 400 lines per non-generated .rs file (generated files are
    named `*.generated.rs` or live under a `generated/` folder).
 
-Exit 0 when clean, 1 otherwise. No baseline: every violation fails.
+Paths in .layout-ignore are omitted from all checks. Entries are repo-relative
+files or directories, one per line; blank lines and # comments are ignored.
+Exit 0 when clean, 1 otherwise.
 Run from anywhere: paths are repo-relative.
 """
 
@@ -32,9 +34,28 @@ SKIP_DIRS = {
 LINE_CAP = 400
 
 
+def ignored_paths() -> set[pathlib.Path]:
+    path = ROOT / ".layout-ignore"
+    if not path.exists():
+        return set()
+    return {
+        pathlib.Path(line)
+        for raw in path.read_text().splitlines()
+        if (line := raw.strip()) and not line.startswith("#")
+    }
+
+
+def ignored(path: pathlib.Path, paths: set[pathlib.Path]) -> bool:
+    rel = path.relative_to(ROOT)
+    return rel in paths or any(parent in paths for parent in rel.parents)
+
+
 def rust_files():
+    paths = ignored_paths()
     for path in ROOT.rglob("*.rs"):
         if SKIP_DIRS.intersection(path.relative_to(ROOT).parts):
+            continue
+        if ignored(path, paths):
             continue
         yield path
 
@@ -57,8 +78,11 @@ def cfg_test_in_src() -> list[str]:
 
 def mod_only_folders() -> list[str]:
     found = []
+    paths = ignored_paths()
     for path in ROOT.rglob("mod.rs"):
         if SKIP_DIRS.intersection(path.relative_to(ROOT).parts):
+            continue
+        if ignored(path, paths):
             continue
         if len(list(path.parent.iterdir())) == 1:
             found.append(path.parent.relative_to(ROOT).as_posix())

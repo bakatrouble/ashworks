@@ -7,6 +7,8 @@ members = [
     "crates/asc-cli",
     "crates/asc-frontend",
     "crates/flex-as3",
+    "crates/genco-as3",
+    "crates/genco-xml",
     "crates/flex-compiler-core",
     "crates/flex-config",
     "crates/flex-css",
@@ -49,6 +51,7 @@ clap = "4.6.10"
 criterion = "0.8"
 crc32fast = "1"
 cssparser = "0.38"
+genco = "0.20.2"
 indexmap = "2"
 proptest = "1.12"
 quick-xml = "0.42"
@@ -78,6 +81,7 @@ usvg = "0.51"
 zip = "9"
 
 abc = { path = "crates/abc" }
+genco-xml = { path = "crates/genco-xml" }
 asc-frontend = { path = "crates/asc-frontend" }
 flex-as3 = { path = "crates/flex-as3" }
 flex-compiler-core = { path = "crates/flex-compiler-core" }

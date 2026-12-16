@@ -1,0 +1,15 @@
+[package]
+name = "genco-xml"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+genco = { workspace = true }
+
+[dev-dependencies]
+quick-xml = { workspace = true }
+
+[lints]
+workspace = true
