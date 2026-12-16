@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-titlewindowskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/TitleWindowSkin.mxml",
+  "src_sha256": "2960d93645933682b17ab4a9bac77992c6d7ecf3738873b68793f6c0f7f09229",
+  "src_bytes": 8956,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "fb8259989fbb4faf2d34f56921b22b0a8e69ee31d815a142648ded6e7875ed0f",
+  "swf_bytes": 246956,
+  "swf_uncompressed_bytes": 530182,
+  "swf_stable": true,
+  "swf_masked_sha256": "5f45d5e92db52bb90b244ca7ac68270907b99e6b865dc8c530f3366e5ee3cdc3",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

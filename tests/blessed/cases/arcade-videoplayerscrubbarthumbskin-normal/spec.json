@@ -1,0 +1,26 @@
+{
+  "name": "arcade-videoplayerscrubbarthumbskin-normal",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/mediaClasses/normal/VideoPlayerScrubBarThumbSkin.mxml",
+  "src_sha256": "a559a632b8b0d1b85e5f95bbdbbc255ee293c7eeb980ad0a0d7afb76135b177c",
+  "src_bytes": 2733,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "3bdf2d055b6a22fb6046c4f6cbf87aea45ce645cd5fc6f58c88e1284766e9112",
+  "swf_bytes": 203897,
+  "swf_uncompressed_bytes": 434660,
+  "swf_stable": true,
+  "swf_masked_sha256": "2583136b63cd49567159735f817d9258de88a70228e0654470c0e8dbb1dc8deb",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

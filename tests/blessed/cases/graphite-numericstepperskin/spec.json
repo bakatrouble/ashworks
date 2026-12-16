@@ -1,0 +1,26 @@
+{
+  "name": "graphite-numericstepperskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/NumericStepperSkin.mxml",
+  "src_sha256": "a4503ff76cb7a5f8d035f0ea3d05912242b60255409650e996992f8d5c230590",
+  "src_bytes": 3831,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "38aa027b25f9e124c0661926f49a0e0b75bacee4471ba3de8d5877ec7c3bc020",
+  "swf_bytes": 456749,
+  "swf_uncompressed_bytes": 978074,
+  "swf_stable": true,
+  "swf_masked_sha256": "2238b281624b20657e609e90bc6950291a42d9de967c3f8dcc1eb1073be4ccc5",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

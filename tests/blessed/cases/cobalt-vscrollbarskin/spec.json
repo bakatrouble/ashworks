@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-vscrollbarskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/VScrollBarSkin.mxml",
+  "src_sha256": "a1575aa41bebf1a4c433c2d1b1e3b1776bdca120380da32168ce96876d129c25",
+  "src_bytes": 2955,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "ae2d61cc9dd218b7ce5d3e9b86ca49121715272de6d041aa51e7caac2bd223e1",
+  "swf_bytes": 230549,
+  "swf_uncompressed_bytes": 501283,
+  "swf_stable": true,
+  "swf_masked_sha256": "1d92721861ef0c647bdb6f9ecc065fd982b127624678209c5ed8d40cc5c31604",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
