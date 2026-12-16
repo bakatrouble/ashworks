@@ -238,3 +238,126 @@ macro_rules! choice_bp {
     };
 }
 pub(crate) use choice_bp;
+
+/// `true` for tokens that can close a type-argument list (the hand
+/// parser's `expect_gt_close` set).
+#[must_use]
+fn is_gt_class(kind: &TokenKind) -> bool {
+    matches!(
+        kind,
+        TokenKind::Gt
+            | TokenKind::Shr
+            | TokenKind::ShrU
+            | TokenKind::GtEq
+            | TokenKind::ShrAssign
+            | TokenKind::ShrUAssign
+    )
+}
+
+/// Consume one `>` close from `tok`, pushing any remainder onto
+/// the pending stack (mirrors `Parser::expect_gt_close` splitting
+/// `>>`/`>>>`/`>=`/`>>=`/`>>>=`; LIFO like `inject`/`peek`).
+fn split_gt_close(tok: &Token, pending: &mut super::tokens::RollbackStack<Token>) -> Token {
+    let synth = |kind: TokenKind| Token {
+        kind,
+        span: tok.span,
+        newline_before: false,
+    };
+    match &tok.kind {
+        TokenKind::Shr => {
+            pending.push(synth(TokenKind::Gt));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::ShrU => {
+            pending.push(synth(TokenKind::Gt));
+            pending.push(synth(TokenKind::Gt));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::GtEq => {
+            pending.push(synth(TokenKind::Assign));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::ShrAssign => {
+            pending.push(synth(TokenKind::GtEq));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::ShrUAssign => {
+            pending.push(synth(TokenKind::ShrAssign));
+            synth(TokenKind::Gt)
+        }
+        _ => tok.clone(),
+    }
+}
+
+/// One `>` closing type arguments, with token splitting (mirrors
+/// `Parser::expect_gt_close`): a multi-character token (`>>`,
+/// `>>>`, `>=`, `>>=`, `>>>=`) closes one argument list and pushes
+/// its remainder onto the pending stack, where the next close (or
+/// the following `=`-expecting parser) picks it up. Insert-recovery
+/// when no close is present matches the other closers.
+pub(crate) fn gt_close<'a>(_ctx: &Ctx) -> BP<'a, super::tokens::Tok<'a>> {
+    let pending = empty::<_, super::tokens::SpikeExtra>().try_map_with(move |(), extra| {
+        let span = extra.span();
+        let state = &mut extra.state().pending;
+        match state.last() {
+            Some(front) if is_gt_class(&front.kind) => match state.pop() {
+                Some(tok) => Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state))),
+                None => Err(SpikeError::at(
+                    span,
+                    expecting_message("greaterthan", &TokenKind::Eof),
+                )),
+            },
+            Some(front) => Err(SpikeError::at(
+                span,
+                expecting_message("greaterthan", &front.kind),
+            )),
+            None => Err(SpikeError::at(
+                span,
+                expecting_message("greaterthan", &TokenKind::Eof),
+            )),
+        }
+    });
+    let input = super::tokens::any_tok().try_map_with(|tok, extra| {
+        let span = extra.span();
+        if let Some(front) = extra.state().pending.last() {
+            return Err(SpikeError::text(
+                span,
+                expecting_message("greaterthan", &front.kind),
+            ));
+        }
+        if is_gt_class(&tok.kind) {
+            let state = &mut extra.state().pending;
+            Ok(super::tokens::Tok::Owned(split_gt_close(&tok, state)))
+        } else {
+            Err(SpikeError::expecting(span, "greaterthan"))
+        }
+    });
+    let close = choice_bp![pending.boxed(), input.boxed(),];
+    let recovered = close
+        .recover_with(chumsky::recovery::via_parser(
+            empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
+                let span = extra.span();
+                let idx = span.end;
+                let found_span = tok_at(super::tokens::state_ctx(extra.state()), idx).span;
+                emit.emit(SpikeError::expecting(span, "greaterthan"));
+                super::tokens::Tok::Owned(Token {
+                    kind: TokenKind::Gt,
+                    span: found_span,
+                    newline_before: false,
+                })
+            }),
+        ))
+        .boxed();
+    custom::<_, &[Token], super::tokens::Tok<'a>, super::tokens::SpikeExtra>(move |inp| {
+        if inp.state().depth_aborting {
+            let idx = inp.state().depth_trip_at;
+            Err(SpikeError::text(
+                SimpleSpan::from(idx..idx),
+                "Syntax error: input nested too deeply.".to_string(),
+            ))
+        } else {
+            inp.parse(recovered.clone())
+        }
+    })
+    .boxed()
+}

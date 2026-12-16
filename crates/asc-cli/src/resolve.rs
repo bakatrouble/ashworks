@@ -48,6 +48,7 @@ pub fn resolve_all(
     }
     let mut resolver = Resolver::new();
     resolver.set_strict(flags.use_static_semantics);
+    resolver.set_config_defines(&flags.defines());
     for imp in imported {
         if let Some(program) = &imp.program {
             resolver.add_source(&imp.display, program);

@@ -121,29 +121,32 @@ fn load_driver_config(
         return Err(ExitCode::from(1));
     }
     // Resolve with a dummy target to get the Loading line, then validate.
+    // Locale occurrences are scanned from the raw argv here (the
+    // `+=` flags and spelling interleave the normalized parse loses).
+    let scanned_locale = flex_config::normalize::scan_locale_occurrences(raw);
     let dummy = parsed.file_specs.first().map_or("", String::as_str);
-    let (config, config_texts, loaded) = match resolve_config(parsed, tokens, dummy, stdout, stderr)
-    {
-        Ok(resolved) => resolved,
-        Err(code) => {
-            // Sentinel 3 (directory `-load-config`): reference prints only
-            // `Error: ... (Is a directory)`, no `StartMessage`, no suffix.
-            if code == ExitCode::from(3) {
-                return Err(ExitCode::from(1));
-            }
-            // Sentinel 4 (strict config content error): `Loading` lines and
-            // the `{path}({line}): Error:` body are already printed by
-            // `resolve_config`; only `StartMessage` still belongs on stdout
-            // (reference prints no help suffix for file content errors).
-            if code == ExitCode::from(4) {
+    let (config, config_texts, loaded) =
+        match resolve_config(parsed, tokens, dummy, Some(&scanned_locale), stdout, stderr) {
+            Ok(resolved) => resolved,
+            Err(code) => {
+                // Sentinel 3 (directory `-load-config`): reference prints only
+                // `Error: ... (Is a directory)`, no `StartMessage`, no suffix.
+                if code == ExitCode::from(3) {
+                    return Err(ExitCode::from(1));
+                }
+                // Sentinel 4 (strict config content error): `Loading` lines and
+                // the `{path}({line}): Error:` body are already printed by
+                // `resolve_config`; only `StartMessage` still belongs on stdout
+                // (reference prints no help suffix for file content errors).
+                if code == ExitCode::from(4) {
+                    let _ = write!(stdout, "{}", super::help::start_message());
+                    return Err(ExitCode::from(1));
+                }
                 let _ = write!(stdout, "{}", super::help::start_message());
-                return Err(ExitCode::from(1));
+                let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+                return Err(code);
             }
-            let _ = write!(stdout, "{}", super::help::start_message());
-            let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
-            return Err(code);
-        }
-    };
+        };
     for path in &loaded {
         // Reference prints config paths absolute (`<WORKDIR>/mini.xml`);
         // the runner passes relative `mini.xml`, so absolutize for display.

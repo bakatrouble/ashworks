@@ -50,27 +50,24 @@ fn object_err(inner: &str) -> (usize, String) {
 }
 
 #[test]
-fn unqualified_object_child_rejected() {
+fn unresolved_object_children_rejected() {
     // `<a>` is not in the parent's namespace: it routes unknown and
     // resolves to no component (`InterfaceCompiler.java:1861-1876`).
-    let (errors, body) = object_err("<a>hello</a>");
-    assert_eq!(errors, 1, "{body}");
-    assert!(
-        body.contains("Could not resolve <a> to a component implementation."),
-        "{body}"
-    );
-}
-
-#[test]
-fn attributed_fx_child_rejected() {
-    // Any attribute routes a same-namespace child unknown
+    // Any attribute likewise routes a same-namespace child unknown
     // (`ChildNodeHandler.java:124-151`); `fx:a` resolves to nothing.
-    let (errors, body) = object_err("<fx:a x='1'>hello</fx:a>");
-    assert_eq!(errors, 1, "{body}");
-    assert!(
-        body.contains("Could not resolve <fx:a> to a component implementation."),
-        "{body}"
-    );
+    for (inner, tag) in [
+        ("<a>hello</a>", "<a>"),
+        ("<fx:a x='1'>hello</fx:a>", "<fx:a>"),
+    ] {
+        let (errors, body) = object_err(inner);
+        assert_eq!(errors, 1, "{body}");
+        assert!(
+            body.contains(&format!(
+                "Could not resolve {tag} to a component implementation."
+            )),
+            "{body}"
+        );
+    }
 }
 
 #[test]

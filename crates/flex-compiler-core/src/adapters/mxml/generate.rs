@@ -96,7 +96,8 @@ impl MxmlAdapter {
         }
         // The generated AS3 feeds the same ASC → ABC path: parse it and emit
         // real ABC (like `MxmlCompiler` delegating to `As3Compiler`).
-        let program = super::super::gen_errors::parse_generated(source, &text, &generated)?;
+        let program =
+            super::super::gen_errors::parse_generated(source, &text, &generated, &self.defines)?;
         // ASC analysis over the generated class (`ImplementationCompiler
         // .analyze*`, `ImplementationCompiler.java:296-348`): script
         // diagnostics surface remapped to MXML lines; generated-only

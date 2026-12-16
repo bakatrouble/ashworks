@@ -176,6 +176,7 @@ impl Driver<'_> {
         // generated factory's bare framework references; see
         // `adapters/asc/symbols.rs` `seed_factory_stubs`.
         crate::adapters::seed_factory_stubs(symbols);
+        self.replay_promotions(units, symbols, |s| &s.inheritance_history, committed);
         for unit in units.iter_mut() {
             if !committed(unit) || unit.resolve_state.inheritance.is_empty() {
                 continue;
@@ -222,6 +223,7 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
     ) {
+        self.replay_promotions(units, symbols, |s| &s.namespace_history, &|_| true);
         for unit in units.iter_mut() {
             if unit.resolve_state.namespaces.is_empty() {
                 continue;
@@ -263,6 +265,7 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
     ) {
+        self.replay_promotions(units, symbols, |s| &s.type_history, &|_| true);
         // First loop: `u.types` MultiNames (:3582-3607).
         for unit in units.iter_mut() {
             if unit.resolve_state.types.is_empty() {
@@ -347,6 +350,7 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
     ) {
+        self.replay_promotions(units, symbols, |s| &s.expression_history, &|_| true);
         for unit in units.iter_mut() {
             if unit.resolve_state.expressions.is_empty() {
                 continue;

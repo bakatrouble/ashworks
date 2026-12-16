@@ -109,6 +109,11 @@ pub struct CompcArgs {
     pub target_player: Option<String>,
     /// `-locale` (comma lists kept raw).
     pub locale: Vec<String>,
+    /// `compiler.locale` occurrences scanned from the raw argv
+    /// (`flex_config::normalize::scan_locale_occurrences`): argv
+    /// interleave and `+=` append flags the parsed field loses.
+    /// Empty for hand-built `CompcArgs` (fall back to `locale`).
+    pub locale_scan: Vec<flex_config::LocaleOccurrence>,
     /// `-compiler.keep-as3-metadata` (names kept in bytecode/catalog).
     pub keep_as3_metadata: Vec<String>,
     /// `-compute-digest` (catalog `<digests>`; the reference default is on).
@@ -176,8 +181,13 @@ impl CompcArgs {
         let argv = std::iter::once("compc-cli".to_string()).chain(
             flex_config::normalize::normalize_with_flags(raw, JAVA_LONG_FLAGS),
         );
+        let scanned = flex_config::normalize::scan_locale_occurrences(raw);
         crate::config_args::ClapArgs::try_parse_from(argv)
-            .map(crate::config_args::ClapArgs::into_compc)
+            .map(|clap| {
+                let mut parsed_args = clap.into_compc();
+                parsed_args.locale_scan = scanned;
+                parsed_args
+            })
             .map_err(|error| parse_error(&error))
     }
 
@@ -193,7 +203,8 @@ impl CompcArgs {
         self.check.unwrap_or(false)
     }
 
-    /// Expanded `-locale` values (CLI wins over the config default).
+    /// Expanded `-locale` values in argv order (raw expansion;
+    /// layer folding lives in `flex-config`).
     #[must_use]
     pub fn cli_locales(&self) -> Vec<String> {
         let mut out = Vec::new();
@@ -201,6 +212,19 @@ impl CompcArgs {
             push_list(&mut out, value);
         }
         out
+    }
+
+    /// Locale occurrences for the shared `flex-config` fold: the
+    /// raw-argv scan when present (append flags and alias
+    /// interleave intact), else plain occurrences from the parsed
+    /// field. `None` when no locale flag was given.
+    #[must_use]
+    pub fn locale_occurrences(&self) -> Option<Vec<flex_config::LocaleOccurrence>> {
+        if !self.locale_scan.is_empty() {
+            return Some(self.locale_scan.clone());
+        }
+        let occurrences = flex_config::locale_occurrences_from_raw(&self.locale);
+        (!occurrences.is_empty()).then_some(occurrences)
     }
 }
 

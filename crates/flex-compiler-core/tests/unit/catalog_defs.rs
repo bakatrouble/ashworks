@@ -32,28 +32,33 @@ fn definitions_of(name: &str, text: &str) -> Vec<String> {
 }
 
 #[test]
-fn package_function_is_a_unit_definition() {
-    let defs = definitions_of(
-        "topFn.as",
-        "package probe { public function topFn(a:int):int { return a; } }",
-    );
-    assert_eq!(defs, ["probe.topFn"]);
-}
-
-#[test]
-fn package_var_and_const_are_unit_definitions() {
-    let defs = definitions_of("pkgVar.as", "package probe { public var pkgVar:int = 3; }");
-    assert_eq!(defs, ["probe.pkgVar"]);
-    let defs = definitions_of(
-        "pkgConst.as",
-        "package probe { public const pkgConst:int = 4; }",
-    );
-    assert_eq!(defs, ["probe.pkgConst"]);
-    let defs = definitions_of(
-        "multi.as",
-        "package probe { public var a:int = 1, b:int = 2; }",
-    );
-    assert_eq!(defs, ["probe.a", "probe.b"]);
+fn package_function_var_and_const_are_unit_definitions() {
+    let cases: [(&str, &str, &[&str]); 4] = [
+        (
+            "topFn.as",
+            "package probe { public function topFn(a:int):int { return a; } }",
+            &["probe.topFn"],
+        ),
+        (
+            "pkgVar.as",
+            "package probe { public var pkgVar:int = 3; }",
+            &["probe.pkgVar"],
+        ),
+        (
+            "pkgConst.as",
+            "package probe { public const pkgConst:int = 4; }",
+            &["probe.pkgConst"],
+        ),
+        (
+            "multi.as",
+            "package probe { public var a:int = 1, b:int = 2; }",
+            &["probe.a", "probe.b"],
+        ),
+    ];
+    for (name, text, expected) in cases {
+        let defs = definitions_of(name, text);
+        assert_eq!(defs, expected, "{name}");
+    }
 }
 
 #[test]

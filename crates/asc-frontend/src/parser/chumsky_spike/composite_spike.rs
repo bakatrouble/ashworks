@@ -3,9 +3,9 @@
 use super::decl::function_head;
 use super::error::SpikeError;
 use super::stmt::block_body;
-use super::tokens::{BP, Ctx, Tok, choice_bp, expect_insert, kind_is, peek_kind};
+use super::tokens::{BP, Ctx, Tok, expect_insert, kind_is};
 use crate::ast::{Expr, ExprKind, FunctionDef, ObjectKey};
-use crate::lexer::TokenKind;
+use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 
 pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
@@ -18,24 +18,50 @@ pub(crate) fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Ex
             format!("expected object key, found {other}"),
         )),
     });
-    let field = key.then(expect_insert(ctx, TokenKind::Colon).ignore_then(self_expr.clone()));
-    // Commit after `{`: a bad first key must fail the object
-    // alternative with the key diagnostic (furthest-start merge
-    // then prefers it over the leaf dispatch at `{`), not degrade
-    // to an empty object with an insert-recovered `}` error.
-    let fields = choice_bp![
-        peek_kind(&TokenKind::RBrace)
-            .ignore_then(empty::<_, super::tokens::SpikeExtra>().to(Vec::new()))
-            .boxed(),
-        super::tokens::separated1(field.clone().boxed(), field.boxed()),
-    ];
-    let trailing_comma = kind_is(&TokenKind::Comma)
-        .then_ignore(peek_kind(&TokenKind::RBrace))
-        .or_not()
-        .ignored();
+    // Field loop with config-attribute prefixes (`{ns::flag y: v}`
+    // drops the field past index 0 when falsy — mirrors the hand
+    // `parse_object_literal`). Commit after `{`: a bad first key
+    // fails with the key diagnostic (furthest-start merge then
+    // prefers it over the leaf dispatch at `{`).
+    let key_b = key.clone();
+    let colon = expect_insert(ctx, TokenKind::Colon);
+    let fields =
+        custom::<_, &[Token], Vec<(ObjectKey, Expr)>, super::tokens::SpikeExtra>(move |inp| {
+            let mut fields: Vec<(ObjectKey, Expr)> = Vec::new();
+            let mut index = 0_usize;
+            loop {
+                let at_end = super::tokens::peek_map(inp, |t| {
+                    matches!(t.kind, TokenKind::RBrace | TokenKind::Eof)
+                })
+                .unwrap_or(true);
+                if at_end {
+                    break;
+                }
+                let include = super::config_stmt::take_config_arg_prefix(inp, index, |k| {
+                    matches!(
+                        k,
+                        TokenKind::Ident(_) | TokenKind::Str(_) | TokenKind::Number(_)
+                    )
+                });
+                let key = inp.parse(key_b.clone())?;
+                inp.parse(colon.clone())?;
+                let value = inp.parse(self_expr.clone())?;
+                index += 1;
+                if include {
+                    fields.push((key, value));
+                }
+                let comma = super::tokens::peek_map(inp, |t| matches!(t.kind, TokenKind::Comma))
+                    .unwrap_or(false);
+                if !comma {
+                    break;
+                }
+                super::tokens::take_next(inp);
+            }
+            Ok(fields)
+        })
+        .boxed();
     let object = kind_is(&TokenKind::LBrace)
         .then(fields)
-        .then_ignore(trailing_comma)
         .then_ignore(expect_insert(ctx, TokenKind::RBrace))
         .map_with(|(tok, fields): (Tok<'_>, Vec<(ObjectKey, Expr)>), extra| {
             Expr::new(

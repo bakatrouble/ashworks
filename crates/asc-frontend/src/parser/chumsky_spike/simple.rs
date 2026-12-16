@@ -167,14 +167,22 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
     ident_tok()
         .then(value)
         .then_ignore(terminator(ctx))
-        .map(move |(name_tok, value)| Stmt::NamespaceDef {
-            attrs: Vec::new(),
-            metadata: Vec::new(),
-            name: ident_text(&name_tok),
-            name_span: Some(name_tok.span),
-            value,
-            is_config,
-            span: name_tok.span,
+        .map_with(move |(name_tok, value), extra| {
+            let name = ident_text(&name_tok);
+            if is_config {
+                // In-source `config namespace` joins the config
+                // set for later reads (mirrors the hand parser).
+                extra.state().extra_config_ns.push(name.clone());
+            }
+            Stmt::NamespaceDef {
+                attrs: Vec::new(),
+                metadata: Vec::new(),
+                name,
+                name_span: Some(name_tok.span),
+                value,
+                is_config,
+                span: name_tok.span,
+            }
         })
         .boxed()
 }
