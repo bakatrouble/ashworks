@@ -39,7 +39,10 @@ impl Transform {
             tx: get("x").unwrap_or(0.0),
             ty: get("y").unwrap_or(0.0),
             sx: get("scaleX").unwrap_or(1.0),
-            sy: get("scaleY").unwrap_or_else(|| get("scaleX").unwrap_or(1.0)),
+            // Java `GraphicContentNode`: scaleX/scaleY each default
+            // to 1.0 (`GraphicContentNode.java:88,91`) — no
+            // scaleY-from-scaleX fallback.
+            sy: get("scaleY").unwrap_or(1.0),
             rot_deg: get("rotation").unwrap_or(0.0),
         }
     }

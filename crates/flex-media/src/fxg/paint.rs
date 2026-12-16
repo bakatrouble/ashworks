@@ -171,6 +171,31 @@ pub(crate) fn bitmap_fill_needs_clip(node: &FxgNode, v1: bool) -> bool {
     true
 }
 
+/// Java `ImageHelper.bitmapImageNeedsClipping` for a
+/// `BitmapImage`/`BitmapGraphic` element (`ImageHelper.java:159-170`):
+/// clip mode (v2 `fillMode="clip"`, or v1 `repeat="false"` — the v1
+/// parse ignores `fillMode`, `BitmapGraphicNode.java:106-109`) with
+/// the element rect larger than the image on some axis. Unset
+/// width/height compare false (NaN), so they never clip.
+pub(crate) fn bitmap_image_needs_clipping(
+    node: &FxgNode,
+    img_w: u32,
+    img_h: u32,
+    v1: bool,
+) -> bool {
+    let clip_mode = (v1 && node.attr("repeat") == Some("false"))
+        || (!v1 && node.attr("fillMode") == Some("clip"));
+    if !clip_mode {
+        return false;
+    }
+    let exceeds = |attr: &str, img: u32| {
+        node.attr(attr)
+            .and_then(|v| v.parse::<f64>().ok())
+            .is_some_and(|n| f64::from(img) < n)
+    };
+    exceeds("width", img_w) || exceeds("height", img_h)
+}
+
 /// Bitmap fill of a defined image slot; `matrix` is the Java
 /// fill matrix (`bitmapFillMatrix` / `createShapeForImage`).
 pub(crate) fn bitmap_fill(slot: u16, repeating: bool, matrix: swf::Matrix) -> swf::FillStyle {

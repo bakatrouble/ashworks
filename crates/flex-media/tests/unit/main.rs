@@ -13,6 +13,7 @@ mod font;
 mod font_predicates;
 mod fxg;
 mod fxg_bitmap_clip;
+mod fxg_bitmap_graphic;
 mod fxg_emit;
 mod fxg_private;
 mod fxg_probe;

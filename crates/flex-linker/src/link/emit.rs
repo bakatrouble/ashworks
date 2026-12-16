@@ -326,7 +326,7 @@ pub(super) fn emit_asset_tags_inner<'a>(
                 sinks.exports.push((id, export_name(None)));
             }
             PreparedAsset::Fxg { build } => {
-                let (id, text_ids) = emit_fxg_sprite(sinks.tags, sinks.next_id, build);
+                let (id, text_ids) = emit_fxg_sprite(sinks.tags, sinks.next_id, build, sinks.grids);
                 sinks.bindings.push((id, Some(asset_index)));
                 // Main graphic sprite is unnamed in the reference (no
                 // export); text placeholders are named (`createDefineSprite`

@@ -178,6 +178,18 @@ pub(super) fn emit_svg_sprite<'a>(
     sprite_id
 }
 
+/// FXG scale grid `(left, top, right, bottom)` in pixels to the SWF
+/// splitter rect (Java `TypeHelper.rect`,
+/// `FXG2SWFTranscoder.createDefineScalingGrid`, `:804-809`).
+fn fxg_grid_rect(grid: flex_media::FxgScalingGrid) -> swf::Rectangle<swf::Twips> {
+    swf::Rectangle {
+        x_min: swf::Twips::from_pixels(f64::from(grid.0)),
+        x_max: swf::Twips::from_pixels(f64::from(grid.2)),
+        y_min: swf::Twips::from_pixels(f64::from(grid.1)),
+        y_max: swf::Twips::from_pixels(f64::from(grid.3)),
+    }
+}
+
 /// Emit an FXG asset in the reference transcoder order: each leaf shape
 /// (`DefineShape4`) and each group sprite is defined as it finishes, and the
 /// root `DefineSprite` (framecount 0, placements only) comes last. Returns
@@ -189,6 +201,7 @@ pub(super) fn emit_fxg_sprite<'a>(
     tags: &mut Vec<swf::Tag<'a>>,
     next_id: &mut u16,
     build: &'a flex_media::FxgSwf,
+    grids: &mut Vec<(u16, swf::Rectangle<swf::Twips>)>,
 ) -> (u16, Vec<u16>) {
     use flex_media::FxgPiece;
     let main = &build.main;
@@ -238,6 +251,11 @@ pub(super) fn emit_fxg_sprite<'a>(
                         num_frames: 0,
                         tags: inner,
                     }));
+                    // `DefineScalingGrid` rides right after its sprite
+                    // (finalize inserts it from this sink).
+                    if let Some(rect) = group.scaling_grid {
+                        grids.push((id, fxg_grid_rect(rect)));
+                    }
                 }
             }
         }
@@ -250,6 +268,9 @@ pub(super) fn emit_fxg_sprite<'a>(
         num_frames: 0,
         tags: inner,
     }));
+    if let Some(rect) = main.scaling_grid {
+        grids.push((sprite_id, fxg_grid_rect(rect)));
+    }
     // Placeholder text sprites are the groups the transcoder leaves
     // empty (`emit_node` RichText branch); index order is document order.
     let text_ids: Vec<u16> = main

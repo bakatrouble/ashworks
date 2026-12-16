@@ -60,6 +60,7 @@ impl FxgCx {
             order: self.order,
             placements,
             gates: self.gates,
+            scaling_grid: None,
         }
     }
 
@@ -112,6 +113,16 @@ impl FxgCx {
             data: crate::zlib::zlib_compress_best(&asset.argb),
         });
         Ok(slot)
+    }
+
+    /// Drop a just-defined bitmap again (invisible image elements
+    /// resolve their source like Java's `createDefineBits` but the
+    /// tag is never emitted). A reused slot stays.
+    pub(super) fn undefine_bitmap(&mut self, slot: &BitmapSlot) {
+        if slot.created && self.bitmaps.len() == usize::from(slot.index) + 1 {
+            self.bitmaps.pop();
+            self.bitmap_keys.pop();
+        }
     }
 
     /// Emit the `DefineBitsLossless2` piece for a newly defined bitmap.
