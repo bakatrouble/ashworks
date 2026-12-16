@@ -17,6 +17,7 @@ mod framing;
 mod harness;
 mod hover_definition;
 mod lifecycle;
+mod mxml_script;
 mod positions;
 mod references;
 mod workspace_symbol;
