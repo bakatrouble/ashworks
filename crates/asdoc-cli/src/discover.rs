@@ -4,10 +4,22 @@
 
 use std::path::{Path, PathBuf};
 
+/// A `-doc-sources` root that cannot be compiled: the reference
+/// aborts on the first such root (`getVirtualFileList`,
+/// `CompilerAPI.java:4463-4499`): a missing root is a
+/// configuration error (`unable to open`), an explicit
+/// non-source file is a compile error (`UnsupportedFileType`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DiscoverError {
+    Missing(PathBuf),
+    Unsupported(PathBuf),
+}
+
 /// Collect `.as`/`.mxml` files under each root (a root may itself be
-/// a file), skipping `-exclude-sources` paths. Missing roots are
-/// reported as errors; other files are ignored.
-pub fn collect_files(roots: &[String], excludes: &[String]) -> (Vec<PathBuf>, Vec<String>) {
+/// a file), skipping `-exclude-sources` paths. Directory roots are
+/// scanned for source files only; explicit file roots must be
+/// `.as`/`.mxml`.
+pub fn collect_files(roots: &[String], excludes: &[String]) -> (Vec<PathBuf>, Vec<DiscoverError>) {
     let exclude_paths: Vec<PathBuf> = excludes.iter().map(PathBuf::from).collect();
     let mut files = Vec::new();
     let mut errors = Vec::new();
@@ -21,9 +33,11 @@ pub fn collect_files(roots: &[String], excludes: &[String]) -> (Vec<PathBuf>, Ve
             Ok(_) => {
                 if is_source(&path) {
                     files.push(path);
+                } else {
+                    errors.push(DiscoverError::Unsupported(path));
                 }
             }
-            Err(e) => errors.push(format!("{}: {e}", path.display())),
+            Err(_) => errors.push(DiscoverError::Missing(path)),
         }
     }
     files.sort();
@@ -156,4 +170,26 @@ pub fn find_type_file(dotted: &str, source_roots: &[String]) -> Option<PathBuf> 
         }
     }
     None
+}
+
+/// Whether `path` sits under a `-source-path` root: the reference
+/// `SourcePath`/`SourceList` ownership behind the definition-count
+/// check (`Source.java:246-254`, split by
+/// `SourceList.calculatePathRoot`, `SourceList.java:107-120`).
+/// Files outside every root are `FileSpec`-owned and exempt.
+pub(crate) fn is_source_owned(path: &Path, source_roots: &[String]) -> bool {
+    let absolute = absolutize(path);
+    source_roots
+        .iter()
+        .any(|root| absolute.starts_with(absolutize(Path::new(root))))
+}
+
+fn absolutize(path: &Path) -> PathBuf {
+    std::fs::canonicalize(path).unwrap_or_else(|_| {
+        if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            std::env::current_dir().unwrap_or_default().join(path)
+        }
+    })
 }

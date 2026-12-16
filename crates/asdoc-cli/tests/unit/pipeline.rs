@@ -71,7 +71,8 @@ fn doc_classes_and_doc_sources_pull_dependencies_from_source_path() {
     assert!(xml.contains("<classRec name='Base'"));
     let _ = std::fs::remove_dir_all(&out);
 
-    // Without source-path only the listed source is documented.
+    // Without source-path the base class resolves nowhere: the
+    // reference aborts compilation (no output), exit = error count.
     let out2 = crate::scratch("deps-out2");
     let (code, _stdout, stderr) = run_cli(&[
         "-doc-sources",
@@ -81,10 +82,15 @@ fn doc_classes_and_doc_sources_pull_dependencies_from_source_path() {
         "-keep-xml=true",
         "-skip-xsl=true",
     ]);
-    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
-    let xml = std::fs::read_to_string(out2.join("toplevel.xml")).unwrap();
-    assert!(xml.contains("<classRec name='Sub'"));
-    assert!(!xml.contains("<classRec name='Base'"));
+    assert_eq!(code, ExitCode::from(1), "stderr: {stderr}");
+    assert_eq!(
+        stderr,
+        format!(
+            "{}(7): col: 30 Error: The definition of base class Base was not found.\n\n    public class Sub extends Base\n                             ^\n\n",
+            sub.display()
+        )
+    );
+    assert!(!out2.join("toplevel.xml").exists());
     let _ = std::fs::remove_dir_all(&out2);
 
     // -document-classes selection with exclude-dependencies keeps only

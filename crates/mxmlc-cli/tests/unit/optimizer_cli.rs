@@ -166,7 +166,7 @@ fn unknown_and_conflicting_selection_are_config_errors() {
 
 /// Unit ABC with dead code after `return` (mirrors the stage 3
 /// Ruffle fixture shape; traces kept so the dead `trace` emits).
-fn dead_code_abc() -> Vec<u8> {
+pub(crate) fn dead_code_abc() -> Vec<u8> {
     let src = "package {\n\
 import flash.display.Sprite;\n\
 public class OptDoc extends Sprite {\n\

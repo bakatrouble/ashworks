@@ -21,13 +21,17 @@ use std::path::{Path, PathBuf};
 use flex_swc::{SwcArchive, parse_catalog_xml};
 
 /// Resolved SWC inputs: loaded catalogs and their union of class
-/// names (dotted, from `<def>` entries and `<component>`s).
+/// names (dotted, from `<def>` entries and `<component>`s), plus
+/// split ABC member tables (used only for ASC-context builtin
+/// types — see `builtins`).
 #[derive(Debug, Default, Clone)]
 pub struct SwcInputs {
     /// Canonical-ish locations of loaded SWCs, in load order.
     pub loaded: Vec<String>,
     /// Dotted class names known to the loaded SWC catalogs.
     pub class_names: HashSet<String>,
+    /// Split instance/static member tables from the loaded SWCs.
+    pub member_tables: flex_swc::LibraryMemberTables,
 }
 
 /// Load error: the formatted `unable to load SWC …` diagnostic.
@@ -89,6 +93,13 @@ fn resolve_group(entry: &str) -> Vec<PathBuf> {
     out
 }
 
+/// Real catalogs carry colon-form def ids (`mx.core:UIComponent`);
+/// resolution candidates are dotted — index both forms.
+fn insert_class_name(set: &mut HashSet<String>, name: &str) {
+    set.insert(flex_swc::names::to_dot(name));
+    set.insert(flex_swc::names::to_colon(name));
+}
+
 fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
     let base = path.file_name().map_or_else(
         || path.display().to_string(),
@@ -113,12 +124,24 @@ fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
     let catalog = parse_catalog_xml(&catalog_text).map_err(|e| fail(e.to_string()))?;
     for script in catalog.libraries.values().flat_map(|l| l.scripts.iter()) {
         for def in &script.defs {
-            inputs.class_names.insert(def.clone());
+            insert_class_name(&mut inputs.class_names, def);
         }
     }
     for component in catalog.components.values() {
-        inputs.class_names.insert(component.class_name.clone());
+        insert_class_name(&mut inputs.class_names, &component.class_name);
     }
+    // Member tables are best-effort context (the catalog load
+    // above is the validating step); undecodable payloads yield
+    // an empty harvest.
+    let tables = if path.is_dir() {
+        std::fs::read(path.join(flex_swc::LIBRARY_SWF)).map_or_else(
+            |_| flex_swc::LibraryMemberTables::default(),
+            |bytes| flex_swc::member_tables_from_library_swf(&bytes),
+        )
+    } else {
+        flex_swc::member_tables_from_swc(path).unwrap_or_default()
+    };
+    flex_swc::merge_member_tables(&mut inputs.member_tables, tables);
     let location = std::fs::canonicalize(path)
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
     inputs.loaded.push(location);

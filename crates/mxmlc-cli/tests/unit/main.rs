@@ -47,6 +47,7 @@ mod multierr_cli;
 mod optimizer_cli;
 mod optimizer_cli_roots;
 mod optimizer_cli_ruffle;
+mod optimizer_jobs;
 mod probe_webtier;
 mod project_check;
 mod project_toml;

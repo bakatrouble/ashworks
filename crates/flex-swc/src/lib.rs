@@ -18,6 +18,7 @@ pub mod group;
 pub mod harvest;
 pub mod library;
 pub mod member_data;
+pub mod member_tables;
 pub mod metadata_entries;
 pub mod metadata_maps;
 pub mod names;
@@ -51,11 +52,15 @@ pub use harvest::{
 };
 pub use library::{LibraryIndexError, LibrarySwfIndex};
 pub use member_data::{
-    ImplementsMap, LibraryMember, MemberInfoMap, MemberReturns,
+    ImplementsMap, LibraryMember, LibraryMemberKind, MemberInfoMap, MemberReturns,
     implements_and_bases_from_library_swf, implements_and_bases_from_swc,
     member_data_from_library_swf, member_data_from_swc, member_info_from_library_swf,
     member_info_from_swc, merge_implements_maps, merge_interface_base_maps, merge_member_info_maps,
     merge_member_return_maps,
+};
+pub use member_tables::{
+    LibraryMemberTables, member_tables_from_library_swf, member_tables_from_swc,
+    merge_member_tables,
 };
 pub use metadata_entries::{
     class_effect_triggers_from_library_swf, class_effect_triggers_from_swc,
