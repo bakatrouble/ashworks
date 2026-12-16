@@ -6,7 +6,7 @@
 //! `convert_values`; reverse + round-trips in `convert_roundtrip`.
 
 use flex_config::convert::flat_to_project;
-use flex_config::defs::{Diagnostics, InvocationTokens, OutputTarget};
+use flex_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
 use flex_config::group::{FieldMeta, FlexConfigGroup};
 use flex_config_derive::FlexConfig;
 
@@ -129,7 +129,8 @@ pub(crate) fn meta() -> Vec<FieldMeta> {
     let mut out = Vec::new();
     out.extend_from_slice(InvocationDummy::field_meta());
     out.extend_from_slice(InvocationTokens::field_meta());
-    out.extend_from_slice(OutputTarget::field_meta());
+    out.extend_from_slice(OutputFile::field_meta());
+    out.extend_from_slice(TargetPlayer::field_meta());
     out.extend_from_slice(Diagnostics::field_meta());
     out.extend_from_slice(PathsDummy::field_meta());
     out.extend_from_slice(CompilerDummy::field_meta());
