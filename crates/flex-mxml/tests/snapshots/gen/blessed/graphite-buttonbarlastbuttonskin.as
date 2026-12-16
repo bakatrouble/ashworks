@@ -70,46 +70,46 @@ public class ButtonBarLastButtonSkin
 /**
  * @private
  **/
-    public var _ButtonBarLastButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _ButtonBarLastButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarLastButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _ButtonBarLastButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarLastButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _ButtonBarLastButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ButtonBarLastButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _ButtonBarLastButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var borderFill : spark.primitives.Rect;
+    public var borderFill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerFill : spark.primitives.Rect;
+    public var innerFill: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
 
 
@@ -156,7 +156,7 @@ public class ButtonBarLastButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -164,7 +164,7 @@ public class ButtonBarLastButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -186,7 +186,7 @@ public class ButtonBarLastButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -197,7 +197,7 @@ public class ButtonBarLastButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ButtonBarLastButtonSkin_Group1_c() : spark.components.Group
+private function _ButtonBarLastButtonSkin_Group1_c(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.left = 0;
@@ -209,7 +209,7 @@ private function _ButtonBarLastButtonSkin_Group1_c() : spark.components.Group
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _ButtonBarLastButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -225,7 +225,7 @@ private function _ButtonBarLastButtonSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _ButtonBarLastButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -233,7 +233,7 @@ private function _ButtonBarLastButtonSkin_LinearGradient1_c() : mx.graphics.Line
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _ButtonBarLastButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -244,7 +244,7 @@ private function _ButtonBarLastButtonSkin_GradientEntry1_i() : mx.graphics.Gradi
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _ButtonBarLastButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -255,7 +255,7 @@ private function _ButtonBarLastButtonSkin_GradientEntry2_i() : mx.graphics.Gradi
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _ButtonBarLastButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -271,7 +271,7 @@ private function _ButtonBarLastButtonSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _ButtonBarLastButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -279,7 +279,7 @@ private function _ButtonBarLastButtonSkin_LinearGradient2_c() : mx.graphics.Line
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _ButtonBarLastButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 6974314;
@@ -290,7 +290,7 @@ private function _ButtonBarLastButtonSkin_GradientEntry3_i() : mx.graphics.Gradi
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _ButtonBarLastButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 2631720;
@@ -301,7 +301,7 @@ private function _ButtonBarLastButtonSkin_GradientEntry4_i() : mx.graphics.Gradi
 	return temp;
 }
 
-private function _ButtonBarLastButtonSkin_Label1_i() : spark.components.Label
+private function _ButtonBarLastButtonSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.maxDisplayedLines = 1;
@@ -333,13 +333,13 @@ private function _ButtonBarLastButtonSkin_Label1_i() : spark.components.Label
         else
             mx_internal::_ButtonBarLastButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

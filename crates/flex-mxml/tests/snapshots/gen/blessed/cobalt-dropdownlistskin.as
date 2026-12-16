@@ -76,67 +76,67 @@ public class DropDownListSkin
 	/**
  * @private
  **/
-    public var background : spark.primitives.Rect;
+    public var background: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bgFill : mx.graphics.SolidColor;
+    public var bgFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var borderStroke : mx.graphics.SolidColorStroke;
+    public var borderStroke: mx.graphics.SolidColorStroke;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dataGroup : spark.components.DataGroup;
+    public var dataGroup: spark.components.DataGroup;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dropDown : spark.components.Group;
+    public var dropDown: spark.components.Group;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var dropShadow : spark.primitives.RectangularDropShadow;
+    public var dropShadow: spark.primitives.RectangularDropShadow;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var labelDisplay : spark.components.Label;
+    public var labelDisplay: spark.components.Label;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var openButton : spark.components.Button;
+    public var openButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var popUp : spark.components.PopUpAnchor;
+    public var popUp: spark.components.PopUpAnchor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var scroller : spark.components.Scroller;
+    public var scroller: spark.components.Scroller;
 
 
 
@@ -182,7 +182,7 @@ public class DropDownListSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -190,7 +190,7 @@ public class DropDownListSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -212,7 +212,7 @@ public class DropDownListSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -266,7 +266,7 @@ public class DropDownListSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _DropDownListSkin_PopUpAnchor1_i() : spark.components.PopUpAnchor
+private function _DropDownListSkin_PopUpAnchor1_i(): spark.components.PopUpAnchor
 {
 	var temp : spark.components.PopUpAnchor = new spark.components.PopUpAnchor();
 	temp.left = 0;
@@ -283,7 +283,7 @@ private function _DropDownListSkin_PopUpAnchor1_i() : spark.components.PopUpAnch
 	return temp;
 }
 
-private function _DropDownListSkin_Group1_i() : spark.components.Group
+private function _DropDownListSkin_Group1_i(): spark.components.Group
 {
 	var temp : spark.components.Group = new spark.components.Group();
 	temp.maxHeight = 134;
@@ -296,7 +296,7 @@ private function _DropDownListSkin_Group1_i() : spark.components.Group
 	return temp;
 }
 
-private function _DropDownListSkin_RectangularDropShadow1_i() : spark.primitives.RectangularDropShadow
+private function _DropDownListSkin_RectangularDropShadow1_i(): spark.primitives.RectangularDropShadow
 {
 	var temp : spark.primitives.RectangularDropShadow = new spark.primitives.RectangularDropShadow();
 	temp.blurX = 20;
@@ -315,7 +315,7 @@ private function _DropDownListSkin_RectangularDropShadow1_i() : spark.primitives
 	return temp;
 }
 
-private function _DropDownListSkin_Rect1_i() : spark.primitives.Rect
+private function _DropDownListSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -329,7 +329,7 @@ private function _DropDownListSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _DropDownListSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStroke
+private function _DropDownListSkin_SolidColorStroke1_i(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.weight = 1;
@@ -339,7 +339,7 @@ private function _DropDownListSkin_SolidColorStroke1_i() : mx.graphics.SolidColo
 	return temp;
 }
 
-private function _DropDownListSkin_Rect2_i() : spark.primitives.Rect
+private function _DropDownListSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -353,7 +353,7 @@ private function _DropDownListSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _DropDownListSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _DropDownListSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
@@ -363,7 +363,7 @@ private function _DropDownListSkin_SolidColor1_i() : mx.graphics.SolidColor
 	return temp;
 }
 
-private function _DropDownListSkin_Scroller1_i() : spark.components.Scroller
+private function _DropDownListSkin_Scroller1_i(): spark.components.Scroller
 {
 	var temp : spark.components.Scroller = new spark.components.Scroller();
 	temp.left = 0;
@@ -380,7 +380,7 @@ private function _DropDownListSkin_Scroller1_i() : spark.components.Scroller
 	return temp;
 }
 
-private function _DropDownListSkin_DataGroup1_i() : spark.components.DataGroup
+private function _DropDownListSkin_DataGroup1_i(): spark.components.DataGroup
 {
 	var temp : spark.components.DataGroup = new spark.components.DataGroup();
 	temp.itemRenderer = "cobalt.skins.DefaultItemRenderer";
@@ -392,7 +392,7 @@ private function _DropDownListSkin_DataGroup1_i() : spark.components.DataGroup
 	return temp;
 }
 
-private function _DropDownListSkin_VerticalLayout1_c() : spark.layouts.VerticalLayout
+private function _DropDownListSkin_VerticalLayout1_c(): spark.layouts.VerticalLayout
 {
 	var temp : spark.layouts.VerticalLayout = new spark.layouts.VerticalLayout();
 	temp.gap = 0;
@@ -400,7 +400,7 @@ private function _DropDownListSkin_VerticalLayout1_c() : spark.layouts.VerticalL
 	return temp;
 }
 
-private function _DropDownListSkin_Button1_i() : spark.components.Button
+private function _DropDownListSkin_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 0;
@@ -416,7 +416,7 @@ private function _DropDownListSkin_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _DropDownListSkin_Label1_i() : spark.components.Label
+private function _DropDownListSkin_Label1_i(): spark.components.Label
 {
 	var temp : spark.components.Label = new spark.components.Label();
 	temp.maxDisplayedLines = 1;
@@ -450,13 +450,13 @@ private function _DropDownListSkin_Label1_i() : spark.components.Label
         else
             mx_internal::_DropDownListSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

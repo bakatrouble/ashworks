@@ -70,58 +70,58 @@ public class ComboBoxButtonSkin
 /**
  * @private
  **/
-    public var _ComboBoxButtonSkin_GradientEntry1 : mx.graphics.GradientEntry;
+    public var _ComboBoxButtonSkin_GradientEntry1: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ComboBoxButtonSkin_GradientEntry2 : mx.graphics.GradientEntry;
+    public var _ComboBoxButtonSkin_GradientEntry2: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ComboBoxButtonSkin_GradientEntry3 : mx.graphics.GradientEntry;
+    public var _ComboBoxButtonSkin_GradientEntry3: mx.graphics.GradientEntry;
 
     [Inspectable]
     [Bindable]
 /**
  * @private
  **/
-    public var _ComboBoxButtonSkin_GradientEntry4 : mx.graphics.GradientEntry;
+    public var _ComboBoxButtonSkin_GradientEntry4: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrow : spark.primitives.Path;
+    public var arrow: spark.primitives.Path;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrowFill1 : mx.graphics.GradientEntry;
+    public var arrowFill1: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var arrowFill2 : mx.graphics.GradientEntry;
+    public var arrowFill2: mx.graphics.GradientEntry;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var innerFill : spark.primitives.Rect;
+    public var innerFill: spark.primitives.Rect;
 
 
 
@@ -168,7 +168,7 @@ public class ComboBoxButtonSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -176,7 +176,7 @@ public class ComboBoxButtonSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -198,7 +198,7 @@ public class ComboBoxButtonSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -209,7 +209,7 @@ public class ComboBoxButtonSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ComboBoxButtonSkin_Rect1_i() : spark.primitives.Rect
+private function _ComboBoxButtonSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -225,7 +225,7 @@ private function _ComboBoxButtonSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_LinearGradient1_c() : mx.graphics.LinearGradient
+private function _ComboBoxButtonSkin_LinearGradient1_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -233,7 +233,7 @@ private function _ComboBoxButtonSkin_LinearGradient1_c() : mx.graphics.LinearGra
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_GradientEntry1_i() : mx.graphics.GradientEntry
+private function _ComboBoxButtonSkin_GradientEntry1_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -244,7 +244,7 @@ private function _ComboBoxButtonSkin_GradientEntry1_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_GradientEntry2_i() : mx.graphics.GradientEntry
+private function _ComboBoxButtonSkin_GradientEntry2_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 8092795;
@@ -255,7 +255,7 @@ private function _ComboBoxButtonSkin_GradientEntry2_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_Rect2_i() : spark.primitives.Rect
+private function _ComboBoxButtonSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 2;
@@ -271,7 +271,7 @@ private function _ComboBoxButtonSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_LinearGradient2_c() : mx.graphics.LinearGradient
+private function _ComboBoxButtonSkin_LinearGradient2_c(): mx.graphics.LinearGradient
 {
 	var temp : mx.graphics.LinearGradient = new mx.graphics.LinearGradient();
 	temp.rotation = 90;
@@ -279,7 +279,7 @@ private function _ComboBoxButtonSkin_LinearGradient2_c() : mx.graphics.LinearGra
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_GradientEntry3_i() : mx.graphics.GradientEntry
+private function _ComboBoxButtonSkin_GradientEntry3_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 6974314;
@@ -290,7 +290,7 @@ private function _ComboBoxButtonSkin_GradientEntry3_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_GradientEntry4_i() : mx.graphics.GradientEntry
+private function _ComboBoxButtonSkin_GradientEntry4_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 2631720;
@@ -301,7 +301,7 @@ private function _ComboBoxButtonSkin_GradientEntry4_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_Path1_i() : spark.primitives.Path
+private function _ComboBoxButtonSkin_Path1_i(): spark.primitives.Path
 {
 	var temp : spark.primitives.Path = new spark.primitives.Path();
 	temp.right = 7;
@@ -314,7 +314,7 @@ private function _ComboBoxButtonSkin_Path1_i() : spark.primitives.Path
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_RadialGradient1_c() : mx.graphics.RadialGradient
+private function _ComboBoxButtonSkin_RadialGradient1_c(): mx.graphics.RadialGradient
 {
 	var temp : mx.graphics.RadialGradient = new mx.graphics.RadialGradient();
 	temp.rotation = 90;
@@ -323,7 +323,7 @@ private function _ComboBoxButtonSkin_RadialGradient1_c() : mx.graphics.RadialGra
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_GradientEntry5_i() : mx.graphics.GradientEntry
+private function _ComboBoxButtonSkin_GradientEntry5_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 13421772;
@@ -334,7 +334,7 @@ private function _ComboBoxButtonSkin_GradientEntry5_i() : mx.graphics.GradientEn
 	return temp;
 }
 
-private function _ComboBoxButtonSkin_GradientEntry6_i() : mx.graphics.GradientEntry
+private function _ComboBoxButtonSkin_GradientEntry6_i(): mx.graphics.GradientEntry
 {
 	var temp : mx.graphics.GradientEntry = new mx.graphics.GradientEntry();
 	temp.color = 13421772;
@@ -358,13 +358,13 @@ private function _ComboBoxButtonSkin_GradientEntry6_i() : mx.graphics.GradientEn
         else
             mx_internal::_ComboBoxButtonSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

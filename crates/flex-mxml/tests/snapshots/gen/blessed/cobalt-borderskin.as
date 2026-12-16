@@ -57,25 +57,25 @@ public class BorderSkin
 	/**
  * @private
  **/
-    public var background : spark.primitives.Rect;
+    public var background: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var bgFill : mx.graphics.SolidColor;
+    public var bgFill: mx.graphics.SolidColor;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var border : spark.primitives.Rect;
+    public var border: spark.primitives.Rect;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var borderStroke : mx.graphics.SolidColorStroke;
+    public var borderStroke: mx.graphics.SolidColorStroke;
 
 
 
@@ -120,7 +120,7 @@ public class BorderSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -128,7 +128,7 @@ public class BorderSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -150,7 +150,7 @@ public class BorderSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -268,7 +268,7 @@ public class BorderSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _BorderSkin_Rect1_i() : spark.primitives.Rect
+private function _BorderSkin_Rect1_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 0;
@@ -283,7 +283,7 @@ private function _BorderSkin_Rect1_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _BorderSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStroke
+private function _BorderSkin_SolidColorStroke1_i(): mx.graphics.SolidColorStroke
 {
 	var temp : mx.graphics.SolidColorStroke = new mx.graphics.SolidColorStroke();
 	temp.color = 0;
@@ -293,7 +293,7 @@ private function _BorderSkin_SolidColorStroke1_i() : mx.graphics.SolidColorStrok
 	return temp;
 }
 
-private function _BorderSkin_Rect2_i() : spark.primitives.Rect
+private function _BorderSkin_Rect2_i(): spark.primitives.Rect
 {
 	var temp : spark.primitives.Rect = new spark.primitives.Rect();
 	temp.left = 1;
@@ -308,7 +308,7 @@ private function _BorderSkin_Rect2_i() : spark.primitives.Rect
 	return temp;
 }
 
-private function _BorderSkin_SolidColor1_i() : mx.graphics.SolidColor
+private function _BorderSkin_SolidColor1_i(): mx.graphics.SolidColor
 {
 	var temp : mx.graphics.SolidColor = new mx.graphics.SolidColor();
 	temp.color = 16777215;
@@ -331,13 +331,13 @@ private function _BorderSkin_SolidColor1_i() : mx.graphics.SolidColor
         else
             mx_internal::_BorderSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }

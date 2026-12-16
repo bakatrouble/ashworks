@@ -67,13 +67,13 @@ public class SpinnerSkin
 	/**
  * @private
  **/
-    public var decrementButton : spark.components.Button;
+    public var decrementButton: spark.components.Button;
 
     [Bindable]
 	/**
  * @private
  **/
-    public var incrementButton : spark.components.Button;
+    public var incrementButton: spark.components.Button;
 
 
 
@@ -120,7 +120,7 @@ public class SpinnerSkin
     /**
      * @private
      **/ 
-    private var __moduleFactoryInitialized:Boolean = false;
+    private var __moduleFactoryInitialized: Boolean = false;
 
     /**
      * @private
@@ -128,7 +128,7 @@ public class SpinnerSkin
      * until a module factory is set. Without the correct module factory set
      * the style declaration will end up in the wrong style manager.
      **/ 
-    override public function set moduleFactory(factory:IFlexModuleFactory):void
+    override public function set moduleFactory(factory: IFlexModuleFactory): void
     {
         super.moduleFactory = factory;
         
@@ -150,7 +150,7 @@ public class SpinnerSkin
     /**
      * @private
      **/
-    override public function initialize():void
+    override public function initialize(): void
     {
 
 
@@ -161,7 +161,7 @@ public class SpinnerSkin
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _SpinnerSkin_Button1_i() : spark.components.Button
+private function _SpinnerSkin_Button1_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 0;
@@ -176,7 +176,7 @@ private function _SpinnerSkin_Button1_i() : spark.components.Button
 	return temp;
 }
 
-private function _SpinnerSkin_Button2_i() : spark.components.Button
+private function _SpinnerSkin_Button2_i(): spark.components.Button
 {
 	var temp : spark.components.Button = new spark.components.Button();
 	temp.left = 0;
@@ -204,13 +204,13 @@ private function _SpinnerSkin_Button2_i() : spark.components.Button
         else
             mx_internal::_SpinnerSkin_StylesInit_done = true;
             
-        var style:CSSStyleDeclaration;
-        var effects:Array;
+        var style: CSSStyleDeclaration;
+        var effects: Array;
                     
 
-        var conditions:Array;
-        var condition:CSSCondition;
-        var selector:CSSSelector;
+        var conditions: Array;
+        var condition: CSSCondition;
+        var selector: CSSSelector;
 
         styleManager.initProtoChainRoots();
     }
