@@ -77,6 +77,7 @@ pub mod universe;
 pub mod validate;
 pub mod walk;
 pub mod xml;
+pub(crate) mod xml_genco;
 pub mod xml_meta;
 
 use std::collections::{BTreeMap, HashSet};

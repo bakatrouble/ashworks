@@ -23,11 +23,16 @@
 //!   the source spelling (gap: no player-global/ABC resolution,
 //!   `Vector.<T>` stays source form vs `Vector$T`).
 //! - Attribute values are escaped (the reference appends raw).
+//!   Tag scaffolding renders through genco-xml items
+//!   (`xml_genco`, single-quoted attributes; enumerated
+//!   spacing/escaping deltas in `docs/workflow/asdoc-gencode.md`),
+//!   bodies stay raw.
 
 use std::collections::HashSet;
 
 use crate::model::{Document, Member, MemberKind, PackageDef, TypeDef, TypeKind};
 use crate::resolve::RefContext;
+use crate::xml_genco::{append_tag, esc_attr, xml_default};
 use crate::xml_meta::{emit_metadata, emit_tags};
 
 /// Render the whole document as `toplevel.xml` text (document-only
@@ -75,11 +80,14 @@ fn package_member_fullname(pkg: &PackageDef, member: &Member) -> String {
 
 fn emit_package(out: &mut String, pkg: &PackageDef) {
     let fullname = crate::model::package_fullname(&pkg.name);
-    out.push_str(&format!(
-        "\n<packageRec name='{}' fullname='{}'>",
+    let attrs = vec![("name", fullname.clone()), ("fullname", fullname.clone())];
+    let fallback = format!(
+        "<packageRec name='{}' fullname='{}'>",
         esc_attr(&fullname),
         esc_attr(&fullname)
-    ));
+    );
+    out.push('\n');
+    out.push_str(&crate::xml_genco::open_or("packageRec", &attrs, fallback));
     emit_description(out, &pkg.doc);
     emit_tags(out, &pkg.doc);
     out.push_str("\n</packageRec>");
@@ -91,37 +99,49 @@ fn emit_type(out: &mut String, ctx: &RefContext<'_>, ty: &TypeDef) {
     } else {
         "classRec"
     };
-    out.push_str(&format!(
-        "\n<{tag} name='{}' fullname='{}'",
+    let mut attrs: Vec<(&str, String)> =
+        vec![("name", ty.name.clone()), ("fullname", ty.fullname())];
+    let mut fallback = format!(
+        "<{tag} name='{}' fullname='{}'",
         esc_attr(&ty.name),
         esc_attr(&ty.fullname())
-    ));
+    );
     if !ty.source_file.is_empty() {
-        out.push_str(&format!(" sourcefile='{}'", esc_attr(&ty.source_file)));
+        attrs.push(("sourcefile", ty.source_file.clone()));
+        fallback.push_str(&format!(" sourcefile='{}'", esc_attr(&ty.source_file)));
     }
-    out.push_str(&format!(
+    attrs.push(("namespace", ty.package.clone()));
+    attrs.push(("access", ty.access.as_str().to_string()));
+    fallback.push_str(&format!(
         " namespace='{}' access='{}' ",
         esc_attr(&ty.package),
         esc_attr(ty.access.as_str())
     ));
     if ty.kind == TypeKind::Interface {
         let bases: Vec<String> = ty.bases.iter().map(|b| ctx.display(ty, b)).collect();
-        out.push_str(&format!("baseClasses='{}' ", esc_attr(&bases.join(";"))));
+        attrs.push(("baseClasses", bases.join(";")));
+        fallback.push_str(&format!("baseClasses='{}' ", esc_attr(&bases.join(";"))));
     } else {
         let base = ty
             .base
             .as_deref()
             .map_or_else(|| "Object".to_string(), |b| ctx.display(ty, b));
-        out.push_str(&format!("baseclass='{}' ", esc_attr(&base)));
+        attrs.push(("baseclass", base.clone()));
+        fallback.push_str(&format!("baseclass='{}' ", esc_attr(&base)));
         if !ty.interfaces.is_empty() {
             let ifaces: Vec<String> = ty.interfaces.iter().map(|i| ctx.display(ty, i)).collect();
-            out.push_str(&format!("interfaces='{}' ", esc_attr(&ifaces.join(";"))));
+            attrs.push(("interfaces", ifaces.join(";")));
+            fallback.push_str(&format!("interfaces='{}' ", esc_attr(&ifaces.join(";"))));
         }
     }
-    out.push_str(&format!(
+    attrs.push(("isFinal", ty.is_final.to_string()));
+    attrs.push(("isDynamic", ty.is_dynamic.to_string()));
+    fallback.push_str(&format!(
         "isFinal='{}' isDynamic='{}' >",
         ty.is_final, ty.is_dynamic
     ));
+    out.push('\n');
+    out.push_str(&crate::xml_genco::open_or(tag, &attrs, fallback));
     emit_description(out, &ty.doc);
     emit_tags(out, &ty.doc);
     emit_metadata(out, &ty.metadata, &ty.fullname());
@@ -240,14 +260,21 @@ fn emit_method(
     fullname: &str,
     member: &Member,
 ) {
-    out.push_str(&format!(
-        "\n<method name='{}' fullname='{}' isStatic='{}' isFinal='{}' isOverride='{}' ",
+    let mut attrs: Vec<(&str, String)> = vec![
+        ("name", member.name.clone()),
+        ("fullname", fullname.to_string()),
+        ("isStatic", member.is_static.to_string()),
+        ("isFinal", member.is_final.to_string()),
+        ("isOverride", member.is_override.to_string()),
+    ];
+    let mut fallback = format!(
+        "<method name='{}' fullname='{}' isStatic='{}' isFinal='{}' isOverride='{}' ",
         esc_attr(&member.name),
         esc_attr(fullname),
         member.is_static,
         member.is_final,
         member.is_override
-    ));
+    );
     if !member.params.is_empty() {
         let names: Vec<&str> = member.params.iter().map(|p| p.name.as_str()).collect();
         let types: Vec<String> = member
@@ -272,7 +299,10 @@ fn emit_method(
                     .to_string()
             })
             .collect();
-        out.push_str(&format!(
+        attrs.push(("param_names", names.join(";")));
+        attrs.push(("param_types", types.join(";")));
+        attrs.push(("param_defaults", defaults.join(";")));
+        fallback.push_str(&format!(
             " param_names='{}' param_types='{}' param_defaults='{}'",
             esc_attr(&names.join(";")),
             esc_attr(&types.join(";")),
@@ -283,7 +313,10 @@ fn emit_method(
         .ty
         .as_deref()
         .map_or_else(|| "*".to_string(), |ty| ctx.display(owner, ty));
-    out.push_str(&format!(" result_type='{}'>", esc_attr(&result)));
+    attrs.push(("result_type", result.clone()));
+    fallback.push_str(&format!(" result_type='{}'>", esc_attr(&result)));
+    out.push('\n');
+    out.push_str(&crate::xml_genco::open_or("method", &attrs, fallback));
     emit_description(out, &member.doc);
     emit_tags(out, &member.doc);
     emit_metadata(out, &member.metadata, fullname);
@@ -301,21 +334,31 @@ fn emit_field(
         .ty
         .as_deref()
         .map_or_else(String::new, |ty| ctx.display(owner, ty));
-    out.push_str(&format!(
-        "\n<field name='{}' fullname='{}' type='{}' isStatic='{}' isConst='{}' ",
+    let mut attrs: Vec<(&str, String)> = vec![
+        ("name", member.name.clone()),
+        ("fullname", fullname.to_string()),
+        ("type", ty_text.clone()),
+        ("isStatic", member.is_static.to_string()),
+        ("isConst", member.is_const.to_string()),
+    ];
+    let mut fallback = format!(
+        "<field name='{}' fullname='{}' type='{}' isStatic='{}' isConst='{}' ",
         esc_attr(&member.name),
         esc_attr(fullname),
         esc_attr(&ty_text),
         member.is_static,
         member.is_const
-    ));
+    );
     if let Some(default) = &member.default {
-        out.push_str(&format!(
+        attrs.push(("defaultValue", xml_default(default).to_string()));
+        fallback.push_str(&format!(
             "defaultValue='{}' ",
             esc_attr(xml_default(default))
         ));
     }
-    out.push('>');
+    fallback.push('>');
+    out.push('\n');
+    out.push_str(&crate::xml_genco::open_or("field", &attrs, fallback));
     emit_description(out, &member.doc);
     emit_tags(out, &member.doc);
     emit_metadata(out, &member.metadata, fullname);
@@ -325,36 +368,5 @@ fn emit_field(
 fn emit_description(out: &mut String, doc: &crate::model::DocComment) {
     if !doc.description.is_empty() {
         append_tag(out, "description", &doc.description);
-    }
-}
-
-pub(crate) fn append_tag(out: &mut String, name: &str, value: &str) {
-    out.push_str(&format!("\n<{name}><![CDATA[{}]]></{name}>", cdata(value)));
-}
-
-pub(crate) fn esc_attr(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
-}
-
-fn cdata(value: &str) -> String {
-    value.replace("]]>", "]]]]><![CDATA[>")
-}
-
-/// Reference `param_defaults`/`defaultValue` use the literal value:
-/// strings lose their quotes (`"hi"` → `hi`).
-fn xml_default(source_text: &str) -> &str {
-    let text = source_text.trim();
-    if text.len() >= 2
-        && ((text.starts_with('"') && text.ends_with('"'))
-            || (text.starts_with('\'') && text.ends_with('\'')))
-    {
-        &text[1..text.len() - 1]
-    } else {
-        text
     }
 }

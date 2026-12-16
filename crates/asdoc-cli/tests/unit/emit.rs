@@ -39,7 +39,7 @@ fn toplevel_xml_type_records() {
 fn toplevel_xml_member_records() {
     let xml = emit_toplevel_xml(&widget_document());
     assert!(xml.contains(
-        "<method name='doIt' fullname='com.example:Widget/doIt' isStatic='false' isFinal='false' isOverride='false'  param_names='n;rest;more' param_types='int;String;restParam' param_defaults='undefined;hi;undefined' result_type='int'>"
+        "<method name='doIt' fullname='com.example:Widget/doIt' isStatic='false' isFinal='false' isOverride='false' param_names='n;rest;more' param_types='int;String;restParam' param_defaults='undefined;hi;undefined' result_type='int'>"
     ));
     assert!(xml.contains("<description><![CDATA[A widget thing.]]></description>"));
     assert!(xml.contains("<param><![CDATA[n the count]]></param>"));
@@ -49,7 +49,7 @@ fn toplevel_xml_member_records() {
     assert!(xml.contains("fullname='com.example:Widget/com.example:plain'"));
     assert!(xml.contains("fullname='com.example:Widget/label/get'"));
     assert!(xml.contains(
-        "<field name='MAX' fullname='com.example:Widget/MAX' type='int' isStatic='true' isConst='true' defaultValue='1' >"
+        "<field name='MAX' fullname='com.example:Widget/MAX' type='int' isStatic='true' isConst='true' defaultValue='1'>"
     ));
     assert!(xml.contains("defaultValue='hello'"));
     assert!(xml.contains("<private><![CDATA[]]></private>"));
@@ -64,6 +64,84 @@ fn toplevel_xml_escapes_cdata_breakout() {
     let xml = emit_toplevel_xml(&doc);
     assert!(!xml.contains("<![CDATA[evil ]]>"));
     assert!(xml.contains("]]]]><![CDATA[>"));
+}
+
+/// DOM-normalized shape of the genco-rendered `toplevel.xml`:
+/// the whole document parses, record elements carry the
+/// reference-probed attribute values (entity-decoded), and
+/// descriptions/tags ride as CDATA. Spelling deltas from the
+/// genco migration (trailing-space normalization, `"`/`\t`/
+/// newline attribute escaping) are invisible at this level —
+/// see `docs/workflow/asdoc-gencode.md`.
+#[test]
+fn toplevel_xml_dom_shape_matches_reference_records() {
+    use std::collections::BTreeMap;
+
+    use quick_xml::Reader;
+    use quick_xml::events::Event;
+
+    let xml = emit_toplevel_xml(&widget_document());
+    let mut reader = Reader::from_str(&xml);
+    let mut starts: Vec<(String, BTreeMap<String, String>)> = Vec::new();
+    let mut cdata_texts: Vec<String> = Vec::new();
+    loop {
+        match reader.read_event().expect("well-formed toplevel.xml") {
+            Event::Start(e) | Event::Empty(e) => {
+                let attrs: BTreeMap<String, String> = e
+                    .attributes()
+                    .flatten()
+                    .map(|a| {
+                        (
+                            a.key.as_ref().to_owned(),
+                            a.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                                .map_or_else(|_| String::new(), std::borrow::Cow::into_owned),
+                        )
+                    })
+                    .collect();
+                starts.push((e.name().as_ref().to_owned(), attrs));
+            }
+            Event::CData(e) => {
+                cdata_texts.push(e.as_ref().to_owned());
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    let find = |name: &str, key: &str, value: &str| {
+        starts
+            .iter()
+            .any(|(n, attrs)| n == name && attrs.get(key).map(String::as_str) == Some(value))
+    };
+    assert!(find("packageRec", "name", "com.example.null"), "{starts:?}");
+    assert!(
+        find("classRec", "fullname", "com.example:Widget"),
+        "{starts:?}"
+    );
+    assert!(
+        find("classRec", "baseclass", "com.example:Base"),
+        "{starts:?}"
+    );
+    assert!(
+        find("classRec", "interfaces", "com.example:Widgetable"),
+        "{starts:?}"
+    );
+    assert!(find("classRec", "isFinal", "true"), "{starts:?}");
+    assert!(find("interfaceRec", "name", "Widgetable"), "{starts:?}");
+    assert!(find("method", "param_names", "n;rest;more"), "{starts:?}");
+    assert!(
+        find("method", "param_types", "int;String;restParam"),
+        "{starts:?}"
+    );
+    assert!(find("method", "result_type", "int"), "{starts:?}");
+    assert!(find("field", "defaultValue", "1"), "{starts:?}");
+    assert!(
+        cdata_texts.iter().any(|t| t == "A widget thing."),
+        "{cdata_texts:?}"
+    );
+    assert!(
+        cdata_texts.iter().any(|t| t == "n the count"),
+        "{cdata_texts:?}"
+    );
 }
 
 #[test]

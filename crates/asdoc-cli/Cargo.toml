@@ -23,6 +23,7 @@ clap = { workspace = true, features = ["derive"] }
 flex-config = { workspace = true }
 flex-mxml = { workspace = true }
 flex-swc = { workspace = true }
+genco-xml = { workspace = true }
 quick-xml = { workspace = true }
 
 [dev-dependencies]

@@ -203,6 +203,7 @@ dependencies = [
  "flex-config",
  "flex-mxml",
  "flex-swc",
+ "genco-xml",
  "quick-xml",
  "zip",
 ]
