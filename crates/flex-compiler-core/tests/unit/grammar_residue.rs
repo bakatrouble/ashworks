@@ -49,32 +49,23 @@ fn decls(inner: &str) -> String {
 // ---- item 1: <mx:request> scalar ---------------------------------------
 
 #[test]
-fn request_scalar_only_rejected() {
-    let (errors, body) = err(&decls(
+fn request_scalar_only_rejected_under_service_and_http() {
+    // The same scalar rejection fires for a WebService operation
+    // request and for a direct HTTPService request.
+    for inner in [
         "<mx:WebService id=\"w\"><mx:operation name=\"o\">\
          <mx:request>hello</mx:request></mx:operation></mx:WebService>",
-    ));
-    assert_eq!(errors, 1, "{body}");
-    assert!(
-        body.contains(
-            "Model 'request' contains only scalar content - this is currently unsupported."
-        ),
-        "{body}"
-    );
-}
-
-#[test]
-fn http_request_scalar_only_rejected() {
-    let (errors, body) = err(&decls(
         "<mx:HTTPService id=\"h\"><mx:request>hello</mx:request></mx:HTTPService>",
-    ));
-    assert_eq!(errors, 1, "{body}");
-    assert!(
-        body.contains(
-            "Model 'request' contains only scalar content - this is currently unsupported."
-        ),
-        "{body}"
-    );
+    ] {
+        let (errors, body) = err(&decls(inner));
+        assert_eq!(errors, 1, "{body}");
+        assert!(
+            body.contains(
+                "Model 'request' contains only scalar content - this is currently unsupported."
+            ),
+            "{body}"
+        );
+    }
 }
 
 #[test]

@@ -37,7 +37,7 @@ pub(crate) fn scan_keep_as3_names(xml: &str) -> Vec<String> {
 }
 
 /// First `name="…"` / `name='…'` attribute value in one tag's text.
-fn attr_value(tag: &str, attr: &str) -> Option<String> {
+pub(crate) fn attr_value(tag: &str, attr: &str) -> Option<String> {
     let bytes = tag.as_bytes();
     let mut i = 0;
     while i + attr.len() < bytes.len() {
@@ -119,8 +119,9 @@ pub(crate) struct CompilerXml {
     pub(crate) show_deprecation_warnings: Option<String>,
     #[serde(rename = "keep-generated-actionscript", default)]
     pub(crate) keep_generated_actionscript: Option<String>,
-    #[serde(default)]
-    pub(crate) locale: Option<ListXml>,
+    // `<locale>` is intentionally not modelled here: repeated
+    // elements are duplicate-field errors for serde, while the
+    // reference folds every occurrence (`scan_locale_occurrences`).
     #[serde(rename = "library-path", default)]
     pub(crate) library_path: Option<ListXml>,
 }

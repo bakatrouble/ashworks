@@ -110,6 +110,7 @@ impl ClapArgs {
             size_report: self.output_remainder.size_report,
             target_player: self.target_player.target_player,
             locale: expanded(&self.paths.locale),
+            locale_scan: Vec::new(),
             keep_as3_metadata: expanded(&self.paths.keep_as3_metadata),
             compute_digest: self.toggles.compute_digest,
             debug: self.toggles.debug,

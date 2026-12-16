@@ -103,16 +103,15 @@ pub(crate) struct Parser {
     pub(crate) block_kinds: Vec<BlockKind>,
     /// Live recursion depth for `enter_depth` guards (see `recover.rs`).
     depth: u32,
+    type_arg_depth: u32,
     /// `directiveString` from `Parser.parseAnnotatedDirectiveOrStatement`
-    /// (`Parser.java:4293`): the token text right after a user-namespace
-    /// attribute, captured before `parseAttributeList()` consumes it and
-    /// used by `kError_Parser_ExpectingAnnotatableDirectiveAfterAttributes`
-    /// (`:4370`). Set by the user-namespace path in `parse_qualifier_attrs`.
+    /// (`Parser.java:4293`): token text right after a user-namespace
+    /// attribute, used by the annotatable-directive error (`:4370`).
     pub(crate) user_ns_directive: Option<String>,
-    /// `CONFIG::name` define values (`-define`), name → value text.
-    /// `CONFIG::name { … }` blocks splice only when the value is truthy;
-    /// undefined names are `Access of undefined property {name}.`
-    pub(crate) defines: std::collections::HashMap<String, String>,
+    /// Evaluated `-define` values (see `define_eval`): config
+    /// namespaces splice folded constants; undefined names in a
+    /// config namespace are `Access of undefined property {name}.`
+    pub(crate) defines: define_parse::DefineSet,
     /// Reference `positionOfMark` (`InputBuffer.java:459-470`) after an
     /// unterminated XML literal: `xmltext_state` never marks
     /// (`Scanner.java:1276-1312`), so the reference anchors its later
@@ -132,8 +131,9 @@ impl Parser {
             stall_at: None,
             block_kinds: Vec::new(),
             depth: 0,
+            type_arg_depth: 0,
             user_ns_directive: None,
-            defines: std::collections::HashMap::new(),
+            defines: define_parse::DefineSet::default(),
             sticky_mark: None,
         }
     }

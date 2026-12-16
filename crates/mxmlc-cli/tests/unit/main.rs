@@ -11,6 +11,7 @@
 )]
 
 mod bundle_info_link;
+mod cfgap_script_defines;
 mod check_mode;
 mod cli_basic;
 mod cli_diagnostics;
@@ -20,6 +21,7 @@ mod cli_reference;
 mod collect_parallel;
 mod compat_wire;
 mod component_warn;
+mod config_alias;
 mod config_env_merge;
 mod config_meta;
 mod config_omit_trace;

@@ -1,52 +1,57 @@
 //! Compiler-options group (defined once via `#[derive(FlexConfig)]`
-//! in `mxmlc-cli`, its consumer). Dotted/prefix-less spellings stay
-//! separate fields; `*_value` accessors merge them exactly as the
-//! former `Args::cli_overrides` did.
+//! in `mxmlc-cli`, its consumer). Each Java variable is ONE field
+//! whose `compat` is the canonical dotted spelling and whose `gnu`
+//! (plus `aliases` where a third spelling exists) carries the
+//! prefix-less Java leaf alias (`CommandLineConfigurator.java:
+//! 339-357` auto-generates it; `ConfigurationBuffer.java:304-307`
+//! rejects a second set of a single-set variable). `*_value`
+//! accessors read the single field. See `docs/workflow/
+//! config-crate.md` (FLEX-161).
 
 use flex_config_derive::FlexConfig;
 
 /// Compiler toggles and lists (Java `CompilerConfiguration` subset).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct Compiler {
-    /// Generate debuggable SWFs (Java `-compiler.debug`).
-    #[flex(compat = "debug", canonical = "compiler.debug", value_name = "bool")]
+    /// Generate debuggable SWFs (Java `-compiler.debug`, alias
+    /// `-debug`; single-set, `CompilerConfiguration.java:693`).
+    #[flex(
+        compat = "compiler.debug",
+        gnu = "debug",
+        toml = "debug",
+        value_name = "bool"
+    )]
     pub debug: Option<bool>,
 
-    /// Enable post-link SWF optimization (Java `-compiler.optimize`).
+    /// Enable post-link SWF optimization (Java `-compiler.optimize`,
+    /// alias `-optimize`; single-set).
     #[flex(
-        compat = "optimize",
-        canonical = "compiler.optimize",
+        compat = "compiler.optimize",
+        gnu = "optimize",
+        toml = "optimize",
         value_name = "bool"
     )]
     pub optimize: Option<bool>,
 
-    /// AS3 strict error checking (Java `-compiler.strict`).
-    #[flex(compat = "strict", canonical = "compiler.strict", value_name = "bool")]
+    /// AS3 strict error checking (Java `-compiler.strict`, alias
+    /// `-strict`; single-set).
+    #[flex(
+        compat = "compiler.strict",
+        gnu = "strict",
+        toml = "strict",
+        value_name = "bool"
+    )]
     pub strict: Option<bool>,
 
-    /// Accessible SWFs (Java `-compiler.accessible`).
+    /// Accessible SWFs (Java `-compiler.accessible`, alias
+    /// `-accessible`; single-set).
     #[flex(
-        compat = "accessible",
-        canonical = "compiler.accessible",
+        compat = "compiler.accessible",
+        gnu = "accessible",
+        toml = "accessible",
         value_name = "bool"
     )]
     pub accessible: Option<bool>,
-
-    /// Debug SWFs via the dotted spelling (Java `-compiler.debug`).
-    #[flex(compat = "compiler.debug", value_name = "bool")]
-    pub compiler_debug: Option<bool>,
-
-    /// Optimize via the dotted spelling (Java `-compiler.optimize`).
-    #[flex(compat = "compiler.optimize", value_name = "bool")]
-    pub compiler_optimize: Option<bool>,
-
-    /// Strict via the dotted spelling (Java `-compiler.strict`).
-    #[flex(compat = "compiler.strict", value_name = "bool")]
-    pub compiler_strict: Option<bool>,
-
-    /// Accessible via the dotted spelling (Java `-compiler.accessible`).
-    #[flex(compat = "compiler.accessible", value_name = "bool")]
-    pub compiler_accessible: Option<bool>,
 
     /// Advanced telemetry (Java `-compiler.advanced-telemetry`).
     #[flex(compat = "compiler.advanced-telemetry", value_name = "bool")]
@@ -98,12 +103,19 @@ pub struct Compiler {
     #[flex(compat = "compiler.keep-generated-signatures", value_name = "bool")]
     pub compiler_keep_generated_signatures: Option<bool>,
 
-    /// AS3 object model (Java `-as3`, `-compiler.as3`).
-    #[flex(compat = "as3", canonical = "compiler.as3", value_name = "bool")]
+    /// AS3 object model (Java `-compiler.as3`, alias `-as3`;
+    /// single-set).
+    #[flex(
+        compat = "compiler.as3",
+        gnu = "as3",
+        toml = "as3",
+        value_name = "bool"
+    )]
     pub as3: Option<bool>,
 
-    /// ES object model (Java `-es`, `-compiler.es`).
-    #[flex(compat = "es", canonical = "compiler.es", value_name = "bool")]
+    /// ES object model (Java `-compiler.es`, alias `-es`;
+    /// single-set).
+    #[flex(compat = "compiler.es", gnu = "es", toml = "es", value_name = "bool")]
     pub es: Option<bool>,
 
     /// Warnings toggle (Java `-warnings`).
@@ -150,65 +162,56 @@ pub struct Compiler {
     #[flex(compat = "compiler.resource-hack", value_name = "bool")]
     pub compiler_resource_hack: Option<bool>,
 
-    /// Keep generated ActionScript (Java `-keep-generated-actionscript`).
+    /// Keep generated ActionScript (Java
+    /// `-compiler.keep-generated-actionscript`, leaf alias
+    /// `-keep-generated-actionscript`, explicit alias `-keep`
+    /// (`Configuration.java:210`); single-set).
     #[flex(
-        compat = "keep-generated-actionscript",
-        canonical = "compiler.keep-generated-actionscript",
+        compat = "compiler.keep-generated-actionscript",
+        gnu = "keep-generated-actionscript",
+        aliases = ["keep"],
+        toml = "keep-generated-actionscript",
         value_name = "bool"
     )]
     pub keep_generated_actionscript: Option<bool>,
 
-    /// Keep generated ActionScript via the dotted spelling.
-    #[flex(compat = "compiler.keep-generated-actionscript", value_name = "bool")]
-    pub compiler_keep_generated_actionscript: Option<bool>,
-
-    /// Keep short alias (Java `-keep`).
+    /// ASC lint warnings (Java `-compiler.show-actionscript-warnings`,
+    /// alias `-show-actionscript-warnings`; single-set).
     #[flex(
-        compat = "keep",
-        canonical = "compiler.keep-generated-actionscript",
-        value_name = "bool"
-    )]
-    pub keep_alias: Option<bool>,
-
-    /// ASC lint warnings (`-show-actionscript-warnings`).
-    #[flex(
-        compat = "show-actionscript-warnings",
-        canonical = "compiler.show-actionscript-warnings",
+        compat = "compiler.show-actionscript-warnings",
+        gnu = "show-actionscript-warnings",
+        toml = "show-actionscript-warnings",
         value_name = "bool"
     )]
     pub show_actionscript_warnings: Option<bool>,
 
-    /// Dotted spelling of the flag above.
-    #[flex(compat = "compiler.show-actionscript-warnings", value_name = "bool")]
-    pub compiler_show_actionscript_warnings: Option<bool>,
-
-    /// Binding-extension warnings (`-show-binding-warnings`).
+    /// Binding-extension warnings (Java
+    /// `-compiler.show-binding-warnings`, alias
+    /// `-show-binding-warnings`; single-set).
     #[flex(
-        compat = "show-binding-warnings",
-        canonical = "compiler.show-binding-warnings",
+        compat = "compiler.show-binding-warnings",
+        gnu = "show-binding-warnings",
+        toml = "show-binding-warnings",
         value_name = "bool"
     )]
     pub show_binding_warnings: Option<bool>,
 
-    /// Dotted spelling of the flag above.
-    #[flex(compat = "compiler.show-binding-warnings", value_name = "bool")]
-    pub compiler_show_binding_warnings: Option<bool>,
-
-    /// Deprecated-API warnings (Java `compiler.show-deprecation-warnings`).
-    #[flex(compat = "compiler.show-deprecation-warnings", value_name = "bool")]
-    pub compiler_show_deprecation_warnings: Option<bool>,
-
-    /// Prefix-less alias for the flag above.
+    /// Deprecated-API warnings (Java
+    /// `-compiler.show-deprecation-warnings`, alias
+    /// `-show-deprecation-warnings`; single-set).
     #[flex(
-        compat = "show-deprecation-warnings",
-        canonical = "compiler.show-deprecation-warnings",
+        compat = "compiler.show-deprecation-warnings",
+        gnu = "show-deprecation-warnings",
+        toml = "show-deprecation-warnings",
         value_name = "bool"
     )]
     pub show_deprecation_warnings: Option<bool>,
 
-    /// Extra AS3 metadata to keep (Java `-compiler.keep-as3-metadata+=…`).
+    /// Extra AS3 metadata to keep (Java `-compiler.keep-as3-metadata`,
+    /// leaf alias `-keep-as3-metadata`; allow-multiple).
     #[flex(
         compat = "compiler.keep-as3-metadata",
+        gnu = "keep-as3-metadata",
         value_name = "name",
         list,
         union
@@ -216,90 +219,80 @@ pub struct Compiler {
     pub compiler_keep_as3_metadata: Vec<String>,
 
     /// Omit trace statements (Java `-compiler.omit-trace-statements`,
-    /// `CompilerConfiguration.java:1444-1457`; default true).
-    #[flex(compat = "compiler.omit-trace-statements", value_name = "bool")]
-    pub compiler_omit_trace_statements: Option<bool>,
-
-    /// Prefix-less alias (Java `-omit-trace-statements`).
+    /// alias `-omit-trace-statements`; single-set, default true).
     #[flex(
-        compat = "omit-trace-statements",
-        canonical = "compiler.omit-trace-statements",
+        compat = "compiler.omit-trace-statements",
+        gnu = "omit-trace-statements",
+        toml = "omit-trace-statements",
         value_name = "bool"
     )]
     pub omit_trace_statements: Option<bool>,
 
-    /// Define (Java `-compiler.define`, `NAMESPACE::name,value`).
-    #[flex(compat = "compiler.define", value_name = "name,value")]
-    pub compiler_define: Vec<String>,
-
-    /// Short `-define` spelling (alias for `compiler.define`).
+    /// Define (Java `-compiler.define`, alias `-define`,
+    /// `NAMESPACE::name,value`; allow-multiple, argv order).
     #[flex(
-        compat = "define",
-        canonical = "compiler.define",
+        compat = "compiler.define",
+        gnu = "define",
+        toml = "define",
         value_name = "name,value"
     )]
     pub define: Vec<String>,
 }
 
 impl Compiler {
-    /// Resolved debug toggle (short spelling wins; `cli_overrides`).
+    /// Resolved debug toggle (one field; dual spellings reject at
+    /// parse, as in Java).
     #[must_use]
     pub fn debug_value(&self) -> Option<bool> {
-        self.debug.or(self.compiler_debug)
+        self.debug
     }
 
-    /// Resolved optimize toggle (short spelling wins).
+    /// Resolved optimize toggle.
     #[must_use]
     pub fn optimize_value(&self) -> Option<bool> {
-        self.optimize.or(self.compiler_optimize)
+        self.optimize
     }
 
-    /// Resolved strict toggle (short spelling wins).
+    /// Resolved strict toggle.
     #[must_use]
     pub fn strict_value(&self) -> Option<bool> {
-        self.strict.or(self.compiler_strict)
+        self.strict
     }
 
-    /// Resolved accessible toggle (short spelling wins).
+    /// Resolved accessible toggle.
     #[must_use]
     pub fn accessible_value(&self) -> Option<bool> {
-        self.accessible.or(self.compiler_accessible)
+        self.accessible
     }
 
-    /// Resolved keep-generated toggle (long, then `-keep`, then dotted).
+    /// Resolved keep-generated toggle (all three spellings, one field).
     #[must_use]
     pub fn keep_generated_value(&self) -> Option<bool> {
         self.keep_generated_actionscript
-            .or(self.keep_alias)
-            .or(self.compiler_keep_generated_actionscript)
     }
 
     /// Resolved show-actionscript-warnings toggle.
     #[must_use]
     pub fn show_actionscript_value(&self) -> Option<bool> {
         self.show_actionscript_warnings
-            .or(self.compiler_show_actionscript_warnings)
     }
 
     /// Resolved show-binding-warnings toggle.
     #[must_use]
     pub fn show_binding_value(&self) -> Option<bool> {
         self.show_binding_warnings
-            .or(self.compiler_show_binding_warnings)
     }
 
-    /// Resolved show-deprecation-warnings toggle (prefix-less wins).
+    /// Resolved show-deprecation-warnings toggle.
     #[must_use]
     pub fn show_deprecation_value(&self) -> Option<bool> {
         self.show_deprecation_warnings
-            .or(self.compiler_show_deprecation_warnings)
     }
 
-    /// Resolved omit-trace-statements toggle (prefix-less wins).
+    /// Resolved omit-trace-statements toggle.
     #[must_use]
     pub fn omit_trace_value(&self) -> Option<bool> {
         self.omit_trace_statements
-            .or(self.compiler_omit_trace_statements)
     }
 
     /// Kept AS3 metadata via `split_multi` (`None` when never given).
@@ -318,12 +311,9 @@ impl Compiler {
         crate::cli::jobs_flag::effective_jobs_value(self.jobs.as_deref())
     }
 
-    /// All `-define` values (short spelling first, as the driver's
-    /// arity check chains them).
+    /// All `-define` values in argv order (both spellings, one field).
     #[must_use]
     pub fn define_values(&self) -> Vec<String> {
-        let mut out = self.define.clone();
-        out.extend(self.compiler_define.iter().cloned());
-        out
+        self.define.clone()
     }
 }

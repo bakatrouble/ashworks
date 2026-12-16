@@ -15,19 +15,23 @@ fn deep_error(src: &str) -> String {
 }
 
 #[test]
-fn deep_parens_rejected() {
-    let src = unit(&format!(
-        "var x:int = {}1{};",
-        "(".repeat(10_000),
-        ")".repeat(10_000)
-    ));
-    assert!(deep_error(&src).contains("too deeply"), "got {src:.60}");
-}
-
-#[test]
-fn deep_blocks_rejected() {
-    let src = unit(&format!("{}{}", "{".repeat(10_000), "}".repeat(10_000)));
-    assert!(deep_error(&src).contains("too deeply"));
+fn deep_parens_and_blocks_rejected() {
+    for (label, body) in [
+        (
+            "parens",
+            format!("var x:int = {}1{};", "(".repeat(10_000), ")".repeat(10_000)),
+        ),
+        (
+            "blocks",
+            format!("{}{}", "{".repeat(10_000), "}".repeat(10_000)),
+        ),
+    ] {
+        let src = unit(&body);
+        assert!(
+            deep_error(&src).contains("too deeply"),
+            "{label} got {src:.60}"
+        );
+    }
 }
 
 #[test]

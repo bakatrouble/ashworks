@@ -86,11 +86,14 @@ fn run<'a, O: Clone + Send>(
     } else {
         &ctx[..]
     };
+    // Evaluate `-define` values once (shared with the hand parser):
+    // folded constants, reference-like splices, and the entry
+    // diagnostics for non-constant initializers.
+    let define_set = crate::parser::define_parse::eval_define_values(defines);
+    let entry_errors = define_set.entry_errors.clone();
     let mut state = tokens::SpikeState {
         ctx: Some(ctx.clone()),
-        // Later pairs override earlier ones (mirrors the hand parser's
-        // sequential `HashMap::insert`).
-        defines: defines.iter().cloned().collect(),
+        defines: define_set,
         ..tokens::SpikeState::default()
     };
     // MXML `<Script>` bodies are copied into a class by the reference, so
@@ -114,6 +117,7 @@ fn run<'a, O: Clone + Send>(
     }
     config_errors.reverse();
     errors.extend(config_errors);
+    errors.extend(entry_errors);
     // Surface the depth diagnostic when bracket nesting tripped
     // the guard: guard failures inside choice alternatives are
     // merged/rewound away during cascading insert-recovery, so

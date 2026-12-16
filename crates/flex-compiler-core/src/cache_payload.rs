@@ -36,6 +36,14 @@ pub(crate) struct UnitPayload {
     /// Generate-time recorded probes (slice 10; MXML
     /// `deps_refresh` catalog lookups), re-verified on restore.
     pub(crate) probes: Vec<StoredProbe>,
+    /// Post-`generate` class census (slice 2 of the key-stability
+    /// audit): `generate` records overwrite the parse-time census
+    /// with the generated program's census
+    /// (`asc_lower/records.rs` apply), and later units' generate
+    /// keys read earlier units' censuses through the external-
+    /// class fill — a hit must replay that overwrite or every
+    /// later key moves. Format v3.
+    pub(crate) census: Vec<abc::emitter::ClassCensus>,
 }
 
 pub(crate) fn kind_code(kind: GeneratedKind) -> u8 {
@@ -117,6 +125,7 @@ impl UnitPayload {
                 crate::cache_probe::fill_probe_hashes(&mut probes);
                 probes
             },
+            census: unit.class_census.clone(),
         })
     }
 
@@ -156,6 +165,7 @@ impl UnitPayload {
         unit.embed_classes.clone_from(&self.embed_classes);
         unit.assets.clone_from(&self.assets);
         unit.parse_probes = self.probes.iter().map(StoredProbe::to_record).collect();
+        unit.class_census.clone_from(&self.census);
     }
 }
 
