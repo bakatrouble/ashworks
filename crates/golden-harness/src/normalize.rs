@@ -65,6 +65,17 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
          compiles at bless time (cap 24 bytes, else the collector refuses the case)",
     ),
     (
+        "RDF-ALT-ORDER",
+        "`<rdf:li>` children inside each `<rdf:Alt>...</rdf:Alt>` block sorted \
+         bytewise (length-preserving) in the SWF XMP mask. Java \
+         `MetadataConfiguration.toString()` iterates `HashMap<String,String>` \
+         entry sets for `localizedTitles`/`localizedDescriptions` \
+         (`MetadataConfiguration.java:72-77`, `:88-94`), so `rdf:li` emission \
+         order is nondeterministic across JVM runs/machines; XMP/RDF `Alt` is a \
+         language alternative selected by `xml:lang`, not by position. \
+         Comparison only; stored/fingerprinted bytes are not rewritten",
+    ),
+    (
         "LINE-ENDINGS",
         "CRLF normalized to LF; trailing whitespace per line stripped",
     ),

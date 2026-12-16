@@ -355,8 +355,43 @@ def payload(run):
     assert d[:3] == b"CWS", f"{name}: not a CWS swf"
     return zlib.decompress(d[8:])
 
+def mask_rdf_alt_li_order(z):
+    alt_open, alt_close = b"<rdf:Alt>", b"</rdf:Alt>"
+    li_open, li_close = b"<rdf:li ", b"</rdf:li>"
+    out = z
+    search = 0
+    while search < len(out):
+        a0 = out.find(alt_open, search)
+        if a0 < 0:
+            break
+        start = a0 + len(alt_open)
+        a1 = out.find(alt_close, start)
+        if a1 < 0:
+            break
+        block = out[start:a1]
+        items = []
+        j = 0
+        malformed = False
+        while j < len(block):
+            if not block[j:].startswith(li_open):
+                malformed = True
+                break
+            k = block.find(li_close, j)
+            if k < 0:
+                malformed = True
+                break
+            k += len(li_close)
+            items.append(block[j:k])
+            j = k
+        if not malformed and j == len(block) and len(items) > 1:
+            out = out[:start] + b"".join(sorted(items)) + out[a1:]
+        search = a1 + len(alt_close)
+    return out
+
 def mask_date(z):
-    return re.sub(rb"<dc:date>.*?</dc:date>", b"<dc:date/>", z, count=1)
+    # <dc:date> masked and rdf:Alt li order canonicalized (RDF-ALT-ORDER,
+    # mirrors Rust swf::mask_swf / tests/fabricated/link-swc/gen/common.py).
+    return mask_rdf_alt_li_order(re.sub(rb"<dc:date>.*?</dc:date>", b"<dc:date/>", z, count=1))
 
 try:
     raws = [open(f"{work}/output.{r}.swf", "rb").read() for r in RUNS]

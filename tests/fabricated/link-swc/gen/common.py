@@ -349,9 +349,51 @@ def canon_catalog(text: str, sort_scripts: bool = False) -> str:
     return s
 
 
+def _mask_rdf_alt_li_order(payload: bytes) -> bytes:
+    """Sort `<rdf:li ...>...</rdf:li>` children inside each
+    `<rdf:Alt>...</rdf:Alt>` block (length-preserving). Java
+    `MetadataConfiguration.toString()` iterates HashMap entries
+    (`MetadataConfiguration.java:72-77,:88-94`), so rdf:li order is
+    nondeterministic; XMP/RDF Alt is selected by xml:lang, not
+    position. Mirrors Rust `mask_rdf_alt_li_order` (RDF-ALT-ORDER)."""
+    alt_open, alt_close = b"<rdf:Alt>", b"</rdf:Alt>"
+    li_open, li_close = b"<rdf:li ", b"</rdf:li>"
+    out = payload
+    search = 0
+    while search < len(out):
+        a0 = out.find(alt_open, search)
+        if a0 < 0:
+            break
+        start = a0 + len(alt_open)
+        a1 = out.find(alt_close, start)
+        if a1 < 0:
+            break
+        block = out[start:a1]
+        items = []
+        j = 0
+        malformed = False
+        while j < len(block):
+            if not block[j:].startswith(li_open):
+                malformed = True
+                break
+            k = block.find(li_close, j)
+            if k < 0:
+                malformed = True
+                break
+            k += len(li_close)
+            items.append(block[j:k])
+            j = k
+        if not malformed and j == len(block) and len(items) > 1:
+            items_sorted = sorted(items)
+            out = out[:start] + b"".join(items_sorted) + out[a1:]
+        search = a1 + len(alt_close)
+    return out
+
+
 def _mask_dc_date(payload: bytes) -> bytes:
-    """`<dc:date>...</dc:date>` -> `<dc:date/>` in one payload (mirrors
-    Rust `mask_swf` applied per tag payload)."""
+    """`<dc:date>...</dc:date>` -> `<dc:date/>` in one payload, then
+    canonicalize `rdf:Alt` li order (mirrors Rust `mask_swf` applied
+    per tag payload; RDF-ALT-ORDER)."""
     open_, close = b"<dc:date>", b"</dc:date>"
     out = bytearray()
     i = 0
@@ -364,15 +406,16 @@ def _mask_dc_date(payload: bytes) -> bytes:
                 continue
         out.append(payload[i])
         i += 1
-    return bytes(out)
+    return _mask_rdf_alt_li_order(bytes(out))
 
 
 def masked_swf_digest(data: bytes) -> str | None:
     """Masked decompressed-content digest of one SWF (SWC-MASKED-BODY).
 
     Byte-for-byte mirror of Rust `golden_harness::swf::masked_swf_digest`:
-    tags split on the raw decompressed body, `<dc:date>` masked per
-    payload, then per tag `u16le code || u32le len || normalized` fed to
+    tags split on the raw decompressed body, `<dc:date>` masked and
+    `rdf:Alt` li order canonicalized per payload, then per tag
+    `u16le code || u32le len || normalized` fed to
     SHA-256 where normalized is: DoABC (82) -> canonical ABC hash bytes,
     ProductInfo (41) -> compilation-date last 8 bytes zeroed,
     EnableDebugger2 (64) -> reserved first 2 bytes zeroed
