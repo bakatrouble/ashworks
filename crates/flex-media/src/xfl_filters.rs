@@ -193,6 +193,159 @@ fn gradient_filter(data: &flex_xfl::GradientFilterData, glow: bool) -> Option<sw
     })
 }
 
+/// FFDec `ColorMatrixConvertor` contrast table (index =
+/// authored contrast percent 0..=100).
+const CONTRAST_MAP: [f64; 101] = [
+    0.0, 0.01, 0.02, 0.04, 0.05, 0.06, 0.07, 0.08, 0.1, 0.11, 0.12, 0.14, 0.15, 0.16, 0.17, 0.18,
+    0.20, 0.21, 0.22, 0.24, 0.25, 0.27, 0.28, 0.30, 0.32, 0.34, 0.36, 0.38, 0.40, 0.42, 0.44, 0.46,
+    0.48, 0.5, 0.53, 0.56, 0.59, 0.62, 0.65, 0.68, 0.71, 0.74, 0.77, 0.80, 0.83, 0.86, 0.89, 0.92,
+    0.95, 0.98, 1.0, 1.06, 1.12, 1.18, 1.24, 1.30, 1.36, 1.42, 1.48, 1.54, 1.60, 1.66, 1.72, 1.78,
+    1.84, 1.90, 1.96, 2.0, 2.12, 2.25, 2.37, 2.50, 2.62, 2.75, 2.87, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0,
+    4.3, 4.7, 4.9, 5.0, 5.5, 6.0, 6.5, 6.8, 7.0, 7.3, 7.5, 7.8, 8.0, 8.4, 8.7, 9.0, 9.4, 9.6, 9.8,
+    10.0,
+];
+
+fn multiply5(a: [[f64; 5]; 5], b: [[f64; 5]; 5]) -> [[f64; 5]; 5] {
+    let mut result = [[0.0; 5]; 5];
+    for (i, row) in result.iter_mut().enumerate() {
+        for (j, cell) in row.iter_mut().enumerate() {
+            for (k, &v) in a[i].iter().enumerate() {
+                *cell += v * b[k][j];
+            }
+        }
+    }
+    result
+}
+
+/// Composed Hue*Saturation*Contrast*Brightness matrix
+/// (FFDec `convertToMatrix` 5x5 composition).
+fn adjust_matrix(
+    brightness: f64,
+    contrast_factor: f64,
+    saturation_factor: f64,
+    hue_rad: f64,
+) -> [[f64; 5]; 5] {
+    let m_brightness = [
+        [1.0, 0.0, 0.0, 0.0, brightness],
+        [0.0, 1.0, 0.0, 0.0, brightness],
+        [0.0, 0.0, 1.0, 0.0, brightness],
+        [0.0, 0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 1.0],
+    ];
+    let contrast_offset = 0.5 * (1.0 - contrast_factor) * 127.0;
+    let m_contrast = [
+        [contrast_factor, 0.0, 0.0, 0.0, contrast_offset],
+        [0.0, contrast_factor, 0.0, 0.0, contrast_offset],
+        [0.0, 0.0, contrast_factor, 0.0, contrast_offset],
+        [0.0, 0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 1.0],
+    ];
+    let (lr, lg, lb) = (0.3086, 0.6094, 0.0820);
+    let m_saturation = [
+        [
+            saturation_factor + (1.0 - saturation_factor) * lr,
+            (1.0 - saturation_factor) * lg,
+            (1.0 - saturation_factor) * lb,
+            0.0,
+            0.0,
+        ],
+        [
+            (1.0 - saturation_factor) * lr,
+            saturation_factor + (1.0 - saturation_factor) * lg,
+            (1.0 - saturation_factor) * lb,
+            0.0,
+            0.0,
+        ],
+        [
+            (1.0 - saturation_factor) * lr,
+            (1.0 - saturation_factor) * lg,
+            saturation_factor + (1.0 - saturation_factor) * lb,
+            0.0,
+            0.0,
+        ],
+        [0.0, 0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 1.0],
+    ];
+    let (hr, hg, hb) = (0.213, 0.715, 0.072);
+    let (cos_h, sin_h) = (hue_rad.cos(), hue_rad.sin());
+    let m_hue = [
+        [
+            hr + cos_h * (1.0 - hr) + sin_h * (-hr),
+            hg + cos_h * (-hg) + sin_h * (-hg),
+            hb + cos_h * (-hb) + sin_h * (1.0 - hb),
+            0.0,
+            0.0,
+        ],
+        [
+            hr + cos_h * (-hr) + sin_h * 0.143,
+            hg + cos_h * (1.0 - hg) + sin_h * 0.140,
+            hb + cos_h * (-hb) + sin_h * (-0.283),
+            0.0,
+            0.0,
+        ],
+        [
+            hr + cos_h * (-hr) + sin_h * (-(1.0 - hr)),
+            hg + cos_h * (-hg) + sin_h * hg,
+            hb + cos_h * (1.0 - hb) + sin_h * hb,
+            0.0,
+            0.0,
+        ],
+        [0.0, 0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 1.0],
+    ];
+    multiply5(
+        m_hue,
+        multiply5(m_saturation, multiply5(m_contrast, m_brightness)),
+    )
+}
+
+/// AdjustColor parameters -> color matrix, FFDec
+/// `ColorMatrixConvertor.convertToMatrix` (order
+/// Hue*Saturation*Contrast*Brightness); integer params
+/// clamped per FFDec setters (brightness/contrast/
+/// saturation ±100, hue ±180), absent = neutral 0.
+fn adjust_color(data: &flex_xfl::AdjustColorData) -> swf::Filter {
+    let param = |v: Option<f64>, lo: f64, hi: f64| v.unwrap_or(0.0).round().clamp(lo, hi);
+    let brightness = param(data.brightness, -100.0, 100.0);
+    let ci = param(data.contrast, -100.0, 100.0);
+    let contrast_factor = if ci == 0.0 {
+        1.0
+    } else if ci > 0.0 {
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "ci clamped to 0..=100 above"
+        )]
+        let idx = ci as usize;
+        CONTRAST_MAP[idx] + 1.0
+    } else {
+        ci / 100.0 + 1.0
+    };
+    let si = param(data.saturation, -100.0, 100.0);
+    let saturation_factor = if si == 0.0 {
+        1.0
+    } else if si > 0.0 {
+        1.0 + (3.0 * si / 100.0)
+    } else {
+        si / 100.0 + 1.0
+    };
+    let hue_rad = param(data.hue, -180.0, 180.0).to_radians();
+    let result = adjust_matrix(brightness, contrast_factor, saturation_factor, hue_rad);
+    let mut matrix = [0.0f32; 20];
+    for (i, row) in result.iter().take(4).enumerate() {
+        for (j, v) in row.iter().enumerate() {
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "matrix values are canvas-bounded color factors"
+            )]
+            {
+                matrix[i * 5 + j] = *v as f32;
+            }
+        }
+    }
+    swf::Filter::ColorMatrixFilter(Box::new(swf::ColorMatrixFilter { matrix }))
+}
+
 /// Convert an element's parsed `<filters>` to SWF filters.
 /// `None` gates (unknown filter kind); an empty vec means the
 /// element carries no filters. Drop-shadow defaults are the
@@ -211,6 +364,7 @@ pub(crate) fn element_filters(element: &flex_xfl::TimelineElement) -> Option<Vec
             flex_xfl::FilterKind::Bevel(data) => bevel(data),
             flex_xfl::FilterKind::GradientBevel(data) => gradient_filter(data, false),
             flex_xfl::FilterKind::GradientGlow(data) => gradient_filter(data, true),
+            flex_xfl::FilterKind::AdjustColor(data) => Some(adjust_color(data)),
             flex_xfl::FilterKind::Unknown(_) => return None,
         }?;
         out.push(filter);

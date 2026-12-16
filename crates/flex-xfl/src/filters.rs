@@ -104,9 +104,20 @@ pub struct GradientFilterData {
     pub entries: Vec<GradientEntryData>,
 }
 
+/// Typed `AdjustColorFilter` fields as authored (integer
+/// percent/degree values in Animate files); absent
+/// attributes stay `None` (lowering defaults neutral 0).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AdjustColorData {
+    pub brightness: Option<f64>,
+    pub contrast: Option<f64>,
+    pub saturation: Option<f64>,
+    pub hue: Option<f64>,
+}
+
 /// One `<filters>` entry: typed drop shadow/glow/blur/bevel/
-/// gradient bevel/glow, or the authored kind name preserved
-/// raw for kinds lowering does not support.
+/// gradient bevel/glow/adjust color, or the authored kind
+/// name preserved raw for kinds lowering does not support.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FilterKind {
     DropShadow(DropShadowData),
@@ -115,6 +126,7 @@ pub enum FilterKind {
     Bevel(BevelData),
     GradientBevel(GradientFilterData),
     GradientGlow(GradientFilterData),
+    AdjustColor(AdjustColorData),
     Unknown(String),
 }
 
@@ -202,6 +214,12 @@ pub(crate) fn parse_filters(node: Node) -> Vec<FilterEntry> {
                         FilterKind::GradientGlow(data)
                     }
                 }
+                "AdjustColorFilter" => FilterKind::AdjustColor(AdjustColorData {
+                    brightness: parse_f64(attr(filter, "brightness")),
+                    contrast: parse_f64(attr(filter, "contrast")),
+                    saturation: parse_f64(attr(filter, "saturation")),
+                    hue: parse_f64(attr(filter, "hue")),
+                }),
                 other => FilterKind::Unknown(other.to_string()),
             };
             FilterEntry {
