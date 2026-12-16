@@ -38,7 +38,7 @@ pub(crate) fn script_bodies(text: &str) -> (Vec<String>, Vec<String>) {
             .into_iter()
             .filter_map(|tag| text[i..].find(tag).map(|at| (at, tag)))
             .min_by_key(|(at, _)| *at);
-        let Some((rel, _)) = next else {
+        let Some((rel, matched)) = next else {
             break;
         };
         let open = i + rel;
@@ -53,16 +53,25 @@ pub(crate) fn script_bodies(text: &str) -> (Vec<String>, Vec<String>) {
             i = tag_end;
             continue;
         }
+        // The body ends at the matching close tag, not the first
+        // `</`: script text legitimately carries end tags inside
+        // comments/strings (`/* <code>…</code> */` doc prose), and
+        // truncating there mis-scrapes the remainder as markup.
+        let close_prefix = if matched == "<mx:Script" {
+            "</mx:Script"
+        } else {
+            "</fx:Script"
+        };
         if script_source(tag).is_some() {
             let inner_start = tag_end;
-            let Some(close_rel) = text[inner_start..].find("</") else {
+            let Some(close_rel) = find_close_tag(&text[inner_start..], close_prefix) else {
                 break;
             };
             i = inner_start + close_rel;
             continue;
         }
         let inner_start = tag_end;
-        let Some(close_rel) = text[inner_start..].find("</") else {
+        let Some(close_rel) = find_close_tag(&text[inner_start..], close_prefix) else {
             break;
         };
         let mut body = text[inner_start..inner_start + close_rel].to_string();
@@ -76,6 +85,28 @@ pub(crate) fn script_bodies(text: &str) -> (Vec<String>, Vec<String>) {
         i = inner_start + close_rel;
     }
     (inline, external)
+}
+
+/// Offset of the matching end tag `close_prefix` (`</fx:Script` etc.)
+/// in `text`, requiring a tag-name boundary (`>`, whitespace, or end
+/// of text) after the prefix so `</fx:Scripture>` never matches.
+fn find_close_tag(text: &str, close_prefix: &str) -> Option<usize> {
+    let mut search = text;
+    let mut base = 0usize;
+    while let Some(rel) = search.find(close_prefix) {
+        let after = &search[rel + close_prefix.len()..];
+        let boundary = after
+            .chars()
+            .next()
+            .is_none_or(|c| c == '>' || c.is_whitespace());
+        if boundary {
+            return Some(base + rel);
+        }
+        let next = rel + close_prefix.len();
+        base += next;
+        search = &search[next..];
+    }
+    None
 }
 
 /// The `source="path"` of a `<Script>` tag, if any (single/double quotes,
@@ -159,12 +190,12 @@ pub(crate) fn blanked_for_bindings(text: &str) -> String {
         }
     };
     for (open_tag, close_tag) in [
-        ("<fx:Script", "</"),
-        ("<mx:Script", "</"),
-        ("<fx:Style", "</"),
-        ("<mx:Style", "</"),
-        ("<fx:Metadata", "</"),
-        ("<mx:Metadata", "</"),
+        ("<fx:Script", "</fx:Script"),
+        ("<mx:Script", "</mx:Script"),
+        ("<fx:Style", "</fx:Style"),
+        ("<mx:Style", "</mx:Style"),
+        ("<fx:Metadata", "</fx:Metadata"),
+        ("<mx:Metadata", "</mx:Metadata"),
     ] {
         let mut i = 0;
         while i < buf.len() {
@@ -183,7 +214,10 @@ pub(crate) fn blanked_for_bindings(text: &str) -> String {
                 continue;
             }
             let after = std::str::from_utf8(&buf[end..]).unwrap_or("");
-            let Some(close_rel) = after.find(close_tag) else {
+            // Matching close tag only (see `script_bodies`): a stray
+            // `</…>` inside Script text must not end the blanked
+            // region early and leak script braces into the scan.
+            let Some(close_rel) = find_close_tag(after, close_tag) else {
                 let len = buf.len();
                 blank(&mut buf, open, len);
                 break;

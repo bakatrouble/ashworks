@@ -104,3 +104,72 @@ fn inline_component_bindings_do_not_see_host_members() {
          </fx:Component></s:itemRenderer></s:List></s:Application>"
     ));
 }
+
+fn compile_doc(source: &str) -> Result<(), CompileError> {
+    use flex_compiler_core::{AscAdapter, CssAdapter, SwcAdapter};
+    let (asc, mxml, css, swc) = (
+        AscAdapter::new(),
+        MxmlAdapter::new(),
+        CssAdapter::new(),
+        SwcAdapter::new(),
+    );
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let roots = vec![Source::inline("T.mxml", mime::MXML, source.to_string())];
+    driver.compile(roots, &mut symbols, &mut pre).map(|_| ())
+}
+
+const SKIN_HEAD: &str = "<s:Skin xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+    xmlns:s=\"library://ns.adobe.com/flex/spark\">";
+
+#[test]
+fn script_close_tag_in_comment_does_not_truncate_script_region() {
+    // FLEX-35 PanelBorderSkin: doc prose inside a Script comment
+    // carries `</code>`; the bindings text scrapes must end the
+    // Script region at the matching `</fx:Script>`, not the first
+    // `</` — truncating there leaked the remaining script braces
+    // into the binding scan as a bogus `{…}` binding and cascaded
+    // ASC syntax errors over the following members.
+    let source = format!(
+        "{SKIN_HEAD}<fx:Script><![CDATA[\n\
+         /* the parent's size and <code>viewMetrics</code> property */\n\
+         public function get backgroundImageBounds():Rectangle\n\
+         {{\n    return null;\n}}\n\
+         ]]></fx:Script><s:Rect id=\"r\" width=\"10\" height=\"10\"/></s:Skin>"
+    );
+    compile_doc(&source).expect("script with </code> in comment must compile");
+}
+
+#[test]
+fn mask_binding_script_scope_gap() {
+    // Known gap (FLEX-35 PanelBorderSkin layer 2, pre-existing):
+    // with a `{…}` binding present, script-member loads in the
+    // generated-Script resolver report undefined (own var +
+    // inherited `width`/`parent`) instead of resolving. Minimized
+    // from cobalt PanelBorderSkin (`mask="{contentMask}"`); the
+    // same document without the binding compiles. Update this
+    // test when the bindings-validation scope defect is fixed.
+    let source = format!(
+        "{SKIN_HEAD}<fx:Script><![CDATA[\n\
+         override protected function updateDisplayList(uW:Number, uH:Number):void\n\
+         {{\n    if (cornerRadius != width) {{ cornerRadius = width; }}\n}}\n\
+         private var cornerRadius:Number;\n\
+         ]]></fx:Script>\
+         <s:Group id=\"contentMask\"/><s:Group id=\"contents\" mask=\"{{contentMask}}\"/>\
+         </s:Skin>"
+    );
+    let err = compile_doc(&source).expect_err("known gap: mask binding loses script scope");
+    let CompileError::ReportedDiagnostics { body, .. } = err else {
+        panic!("expected pre-rendered diagnostics, got {err:?}");
+    };
+    assert!(
+        body.contains("Access of undefined property cornerRadius."),
+        "{body}"
+    );
+}
