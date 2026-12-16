@@ -1,7 +1,7 @@
 //! CLI override layer (`CommandLineConfigurator` second pass): the
 //! covered-subset [`CliOverrides`] plus [`FlexConfig::apply_cli`].
 
-use super::{FlexConfig, Source, Tracked};
+use super::{FlexConfig, LocaleOccurrence, Source, Tracked, fold_locale_layer};
 
 /// CLI overrides for the covered subset. `None` = flag absent = keep lower
 /// layer, mirroring the CLI-on-top re-parse in `Mxmlc.processConfiguration`.
@@ -17,7 +17,10 @@ pub struct CliOverrides {
     pub as3: Option<bool>,
     pub es: Option<bool>,
     pub accessible: Option<bool>,
-    pub locale: Option<Vec<String>>,
+    /// `compiler.locale` occurrences for this layer (Java append
+    /// flags and per-occurrence grouping preserved); folded over the
+    /// file layers by [`fold_locale_layer`] when applied.
+    pub locale: Option<Vec<LocaleOccurrence>>,
     pub library_path: Option<Vec<String>>,
     pub keep_generated_actionscript: Option<bool>,
     pub keep_as3_metadata: Option<Vec<String>>,
@@ -83,8 +86,9 @@ impl FlexConfig {
             cli.show_deprecation_warnings,
         );
         apply_cli_bool(&mut c.omit_trace_statements, cli.omit_trace_statements);
-        if let Some(v) = &cli.locale {
-            c.locale = Tracked::new(v.clone(), Source::Cli);
+        if let Some(occurrences) = &cli.locale {
+            let merged = fold_locale_layer(&c.locale.value, occurrences);
+            c.locale = Tracked::new(merged, Source::Cli);
         }
         if let Some(v) = &cli.library_path {
             c.library_path = Tracked::new(v.clone(), Source::Cli);

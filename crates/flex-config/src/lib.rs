@@ -28,10 +28,12 @@ mod cli_layer;
 mod dump_template;
 mod error;
 mod file;
+mod locale_layer;
 pub mod strict;
 
 pub use cli_layer::CliOverrides;
 pub use error::ConfigError;
+pub use locale_layer::{LocaleOccurrence, fold_locale_layer, locale_occurrences_from_raw};
 
 pub mod compat;
 pub mod convert;
@@ -289,8 +291,15 @@ impl FlexConfig {
                 compiler.keep_generated_actionscript.as_deref(),
                 "compiler.keep-generated-actionscript",
             )?;
-            if let Some(locale) = compiler.locale {
-                c.locale = Tracked::new(locale.file_elements(), Source::File);
+            // `<locale>` occurrences (repeated elements and
+            // `append="true"` included) fold with the Java rule in
+            // `locale_layer` (FLEX-163); hand-scanned like
+            // `keep-as3-metadata` because the serde model collapses
+            // repeated elements (and rejected them as duplicates).
+            let locale_occurrences = locale_layer::scan_locale_occurrences(xml);
+            if !locale_occurrences.is_empty() {
+                let merged = fold_locale_layer(&c.locale.value, &locale_occurrences);
+                c.locale = Tracked::new(merged, Source::File);
             }
             if let Some(library_path) = compiler.library_path {
                 c.library_path = Tracked::new(

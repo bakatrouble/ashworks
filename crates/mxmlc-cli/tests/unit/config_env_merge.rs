@@ -1,6 +1,7 @@
 //! Env layer and layered merge: precedence
 //! defaults < flex-config.xml < TOML < env < CLI, with lists
-//! concatenating and scalars replacing (keep-as3-metadata unions).
+//! concatenating and scalars replacing (keep-as3-metadata unions;
+//! `locale` replaces, the Java plain-layer rule — FLEX-163).
 
 use mxmlc_cli::cli::config_args::merge::{apply_env, merge_over, resolved_flexlib};
 use mxmlc_cli::cli::config_args::mxmlc_args::MxmlcArgs;
@@ -56,10 +57,10 @@ fn merge_lists_concat_scalars_replace() {
     ]))
     .expect("upper parse");
     merge_over(&mut base, &upper);
-    assert_eq!(
-        base.paths.locale,
-        vec!["en_US".to_string(), "ja_JP".to_string()]
-    );
+    // Locale is the Java plain-layer exception: the upper layer
+    // replaces (no `+=` in the parsed fields; appends fold in
+    // `flex-config`, FLEX-163).
+    assert_eq!(base.paths.locale, vec!["ja_JP".to_string()]);
     assert_eq!(
         base.paths.source_path,
         vec!["a".to_string(), "b".to_string()]
@@ -90,6 +91,25 @@ fn merge_keep_as3_metadata_unions() {
     assert_eq!(
         base.compiler.compiler_keep_as3_metadata,
         vec!["A".to_string(), "B".to_string(), "C".to_string()]
+    );
+}
+
+#[test]
+fn locale_field_occurrences_dotted_first_short_leads() {
+    // Fallback occurrence order (no raw scan): dotted field first,
+    // short field second, so the short spelling leads the fold.
+    let parsed = MxmlcArgs::parse_compat(&argv(&[
+        "--compiler.locale=ja_JP",
+        "--locale=en_US,fr_FR",
+        "Main.mxml",
+    ]))
+    .expect("parse");
+    assert_eq!(
+        parsed.paths.locale_occurrences(),
+        Some(vec![
+            flex_config::LocaleOccurrence::plain(vec!["ja_JP".to_string()]),
+            flex_config::LocaleOccurrence::plain(vec!["en_US".to_string(), "fr_FR".to_string()]),
+        ])
     );
 }
 

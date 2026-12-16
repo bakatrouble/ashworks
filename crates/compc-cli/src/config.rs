@@ -102,12 +102,11 @@ pub fn resolve(
     for path in &loaded {
         let _ = writeln!(stdout, "Loading configuration file {}", absolutize(path));
     }
-    let cli_locales = args.cli_locales();
     let overrides = flex_config::CliOverrides {
         debug: args.debug,
         omit_trace_statements: args.omit_trace_statements,
         target_player: args.target_player.clone(),
-        locale: (!cli_locales.is_empty()).then_some(cli_locales),
+        locale: args.locale_occurrences(),
         library_path: (!args.library_path.is_empty()).then(|| args.library_path.clone()),
         keep_as3_metadata: (!args.keep_as3_metadata.is_empty())
             .then(|| args.keep_as3_metadata.clone()),

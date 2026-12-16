@@ -10,7 +10,10 @@ use crate::cache_probe::content_fingerprint;
 use crate::cache_store::{
     AnalyzePending, CacheStats, PendingUnit, PersistentCache, source_identity, write_atomic,
 };
-use crate::{CompilationUnit, CompileConfig, CompilerSlot, Driver, Source, Stage, SymbolTable};
+use crate::resolve_state::UnitResolveState;
+use crate::{
+    CompilationUnit, CompileConfig, CompilerSlot, Driver, MultiName, Source, Stage, SymbolTable,
+};
 
 /// Open the configured cache, if any (I/O failure disables it).
 pub(super) fn open_cache(config: &CompileConfig) -> Option<PersistentCache> {
@@ -205,6 +208,29 @@ pub(super) fn store_after(
 }
 
 impl Driver<'_> {
+    /// Re-register one category's recorded promotions into the
+    /// shared MultiName cache (FLEX-4 key-stability fix); see
+    /// `docs/workflow/incremental.md`. No-op when cache is off.
+    pub(super) fn replay_promotions(
+        &self,
+        units: &[CompilationUnit],
+        symbols: &mut SymbolTable,
+        pick: fn(&UnitResolveState) -> &Vec<(MultiName, String)>,
+        committed: &dyn Fn(&CompilationUnit) -> bool,
+    ) {
+        if self.cache.is_none() {
+            return;
+        }
+        for unit in units {
+            if !committed(unit) {
+                continue;
+            }
+            for (name, qname) in pick(&unit.resolve_state) {
+                symbols.register_multi_name(name, qname);
+            }
+        }
+    }
+
     /// Persistent-cache counters for this driver, when the cache is
     /// enabled.
     #[must_use]

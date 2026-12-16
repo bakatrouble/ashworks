@@ -115,12 +115,7 @@ pub(crate) fn compile_target(
 /// (`-define` / `-compiler.define`), keyed `NS::name`.
 pub(crate) fn config_defines(args: &MxmlcArgs) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    for value in args
-        .compiler
-        .define
-        .iter()
-        .chain(&args.compiler.compiler_define)
-    {
+    for value in &args.compiler.define_values() {
         if let Some((ns, rest)) = value.split_once("::")
             && let Some((name, val)) = rest.split_once(',')
         {
