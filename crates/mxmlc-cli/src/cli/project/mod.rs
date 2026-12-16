@@ -15,6 +15,7 @@
 
 pub mod argv;
 pub mod compc;
+mod helpers;
 pub mod resolve;
 pub mod schema;
 pub mod types;
@@ -33,12 +34,13 @@ use std::process::ExitCode;
 use clap::Parser as _;
 
 use super::config_args::mxmlc_args::MxmlcArgs;
-use super::help::{HELP_SUFFIX, start_message};
 use argv::{argv_for_target, explicit_scalars};
 use compc::compc_argv_for_target;
 use flex_config::normalize::normalize_java_flags;
+use helpers::{
+    defaults_target, discover, open_error, project_error, reconstruct_tokens, strip_project_flag,
+};
 use resolve::apply_selection;
-use resolve::resolve_path;
 
 /// Lexically absolutize `path` against `base` and normalize `.`/`..`
 /// components without touching the filesystem.
@@ -67,97 +69,6 @@ pub(crate) fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
 /// and `--flag=value` forms) occurring before `--`. In project mode
 /// `--target` names selected targets, never legacy multi-target
 /// sources, so per-target runs must not see it.
-fn strip_project_flag(normalized: &[String]) -> Vec<String> {
-    let mut out = Vec::with_capacity(normalized.len());
-    let mut iter = normalized.iter().peekable();
-    let mut after_dashdash = false;
-    while let Some(token) = iter.next() {
-        if after_dashdash {
-            out.push(token.clone());
-            continue;
-        }
-        if token == "--" {
-            after_dashdash = true;
-            out.push(token.clone());
-            continue;
-        }
-        if token == "--project" || token == "--target" {
-            iter.next();
-            continue;
-        }
-        if token.starts_with("--project=") || token.starts_with("--target=") {
-            continue;
-        }
-        out.push(token.clone());
-    }
-    out
-}
-
-/// Nearest `flex.toml` at or above `cwd`, if any.
-fn discover(cwd: &Path) -> Option<PathBuf> {
-    cwd.ancestors()
-        .map(|dir| dir.join("flex.toml"))
-        .find(|candidate| candidate.is_file())
-}
-
-fn open_error(
-    shown: &str,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let _ = write!(stdout, "{}", start_message());
-    let _ = write!(
-        stderr,
-        "command line: Error: unable to open '{shown}'\n{HELP_SUFFIX}"
-    );
-    ExitCode::from(1)
-}
-
-fn project_error(
-    shown: &str,
-    message: &str,
-    line: Option<usize>,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let _ = write!(stdout, "{}", start_message());
-    match line {
-        Some(line) => {
-            let _ = writeln!(stderr, "{shown}({line}): Error: {message}");
-        }
-        None => {
-            let _ = writeln!(stderr, "{shown}: Error: {message}");
-        }
-    }
-    ExitCode::from(1)
-}
-
-/// Re-emit `+name=value` token definitions stripped by the outer
-/// pre-scan, so recursive per-target runs see the same token context.
-fn reconstruct_tokens(custom_tokens: &[(String, String)]) -> Vec<String> {
-    custom_tokens
-        .iter()
-        .map(|(name, value)| format!("+{name}={value}"))
-        .collect()
-}
-
-/// A target carrying only the shared `[compiler]` defaults (used when a
-/// CLI file-spec supplies the main source and matches no `[[target]]`).
-fn defaults_target(project: &ProjectFile, project_dir: &Path, main: String) -> TargetConfig {
-    TargetConfig {
-        name: None,
-        kind: TargetKind::Application,
-        main,
-        output: None,
-        flexlib: project
-            .project
-            .flexlib
-            .as_deref()
-            .map(|v| resolve_path(project_dir, v)),
-        compiler: project.resolved_defaults(project_dir),
-    }
-}
-
 /// Project-mode entry point, called from `cli::run` after the `+token`
 /// pre-scan. Returns `Some(code)` when project mode handled the
 /// invocation, `None` to fall through to the ordinary driver (help /
@@ -303,7 +214,7 @@ fn run_project_body(
     let selection = parsed.output_extras.target.clone();
     if !selection.is_empty() && !parsed.file_specs.is_empty() {
         return project_error(
-            &shown,
+            shown,
             "--target may not be combined with file-spec arguments",
             None,
             stdout,
