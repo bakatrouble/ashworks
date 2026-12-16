@@ -62,3 +62,31 @@ fn cache_and_loop_attrs_preserved_raw() {
         Some("3")
     );
 }
+
+#[test]
+fn reverse_and_last_frame_attrs_preserved_raw() {
+    // Parser truth for the unevidenced graphic-loop forms:
+    // loop/loopType values and lastFrame reach lowering
+    // verbatim (no normalization or dropping in flex-xfl);
+    // flex-media gates them there.
+    let instance = blended_instance(
+        "reverse-lastframe-authored",
+        r#" loop="reverse loop" loopType="ping-pong" lastFrame="2" firstFrame="1""#,
+    );
+    assert_eq!(
+        instance.raw_attrs.get("loop").map(String::as_str),
+        Some("reverse loop")
+    );
+    assert_eq!(
+        instance.raw_attrs.get("loopType").map(String::as_str),
+        Some("ping-pong")
+    );
+    assert_eq!(
+        instance.raw_attrs.get("lastFrame").map(String::as_str),
+        Some("2")
+    );
+    assert_eq!(
+        instance.raw_attrs.get("firstFrame").map(String::as_str),
+        Some("1")
+    );
+}

@@ -184,13 +184,40 @@ fn graphic_loop_default_plain_placement_unchanged() {
 
 #[test]
 fn graphic_loop_unevidenced_forms_gate() {
-    // Reverse modes and lastFrame range attrs are outside
-    // the pinned schema semantics; firstFrame beyond the
-    // symbol gates; loop attrs on movie-clip symbols gate.
+    // Reverse/ping-pong modes and lastFrame range attrs
+    // have no in-tree authored evidence (follow-up 54
+    // inventory): the pinned XSD loop enumeration is
+    // exactly loop/play once/single frame with firstFrame
+    // only (no lastFrame attribute), FFDec export emits
+    // only loop/single frame + firstFrame, and FFDec has
+    // no XFL import to pin reverse direction, ping-pong
+    // endpoints, or lastFrame range semantics. Every such
+    // spelling/form gates in authored_graphic_loop;
+    // firstFrame beyond the symbol gates; loop attrs on
+    // movie-clip symbols gate.
     let cases: Vec<(&[(&str, &str)], bool)> = vec![
+        (&[("loop", "reverse")], true),
         (&[("loop", "reverse loop")], true),
         (&[("loop", "reverse play once")], true),
+        (&[("loop", "ping-pong")], true),
+        (&[("loopType", "reverse loop")], true),
+        (&[("loopMode", "reverse play once")], true),
+        (&[("loop", "reverse loop"), ("firstFrame", "1")], true),
         (&[("loop", "play once"), ("lastFrame", "1")], true),
+        (
+            &[("loop", "loop"), ("firstFrame", "1"), ("lastFrame", "2")],
+            true,
+        ),
+        (&[("loop", "single frame"), ("lastFrame", "1")], true),
+        (
+            &[
+                ("loop", "play once"),
+                ("firstFrame", "2"),
+                ("lastFrame", "1"),
+            ],
+            true,
+        ),
+        (&[("loop", "loop"), ("lastFrame", "bogus")], true),
         (&[("loop", "loop"), ("firstFrame", "9")], true),
         (&[("loop", "bogus")], true),
     ];
