@@ -31,6 +31,7 @@ fn happy_path_exits_zero_after_shutdown() {
         init["capabilities"]["completionProvider"],
         json!({"triggerCharacters": ["."], "resolveProvider": false})
     );
+    assert_eq!(init["capabilities"]["documentFormattingProvider"], true);
 
     assert!(result_for(&output, 2).expect("shutdown result").is_null());
 }

@@ -1013,6 +1013,7 @@ name = "flex-lsp"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
+ "asformat-cli",
  "flex-compiler-core",
  "flex-mxml",
  "serde_json",

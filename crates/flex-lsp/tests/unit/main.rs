@@ -12,6 +12,7 @@
 mod completion;
 mod diagnostics_sync;
 mod document_symbol;
+mod formatting;
 mod framing;
 mod harness;
 mod hover_definition;

@@ -1,7 +1,7 @@
 //! `flex-lsp`: a stdio Language Server for ActionScript 3 and
 //! MXML (lifecycle, document sync, diagnostics, and — for
 //! ActionScript — hover, definition, references, document and
-//! workspace symbols, and member completion).
+//! workspace symbols, member completion, and formatting).
 //!
 //! The binary speaks the LSP base protocol over stdio
 //! ([`framing`]). ActionScript diagnostics come from the
@@ -24,6 +24,7 @@ pub mod positions;
 pub mod server;
 
 mod diagnostics;
+mod formatting;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-lsp";

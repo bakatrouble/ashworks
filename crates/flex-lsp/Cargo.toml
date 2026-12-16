@@ -19,6 +19,7 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 asc-frontend = { workspace = true }
+asformat-cli = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-mxml = { workspace = true }
 serde_json = { workspace = true }

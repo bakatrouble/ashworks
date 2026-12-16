@@ -31,10 +31,8 @@ const ERR_INVALID_REQUEST: i64 = -32600;
 /// JSON-RPC error code for unparsable message payloads.
 const ERR_PARSE_ERROR: i64 = -32700;
 
-/// Run the server loop until `exit` or end-of-stream and return
-/// the process exit code (`0` after `shutdown`, else `1`). A
-/// framing failure ends the loop the same way EOF does; a write
-/// failure to the client exits `1` immediately.
+/// Run the server loop until `exit`/end-of-stream; return `0`
+/// after `shutdown`, else `1` (a write failure exits `1` at once).
 #[must_use]
 pub fn run<R: BufRead + ?Sized, W: Write>(reader: &mut R, writer: &mut W) -> u8 {
     let mut server = Server::default();
@@ -171,8 +169,12 @@ impl Server {
                 let result = crate::nav::completion(&self.documents, params).unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
-            // Every other request (completion/…) still
-            // gets a null result in this slice.
+            "textDocument/formatting" => {
+                let result =
+                    crate::formatting::formatting(&self.documents, params).unwrap_or(Value::Null);
+                send_result(writer, id, &result)
+            }
+            // Every other request still gets a null result.
             _ => send_result(writer, id, &Value::Null),
         }
     }
@@ -195,11 +197,8 @@ impl Server {
         found.unwrap_or(Value::Null)
     }
 
-    /// Resolve a `textDocument/references` request; `null` when
-    /// the params do not name an open document position or
-    /// nothing resolves there. `context.includeDeclaration`
-    /// defaults to `true` when absent (the LSP default shape
-    /// always sends it; absent means "do not opt out").
+    /// Resolve a `textDocument/references` request (`null` when
+    /// unresolvable); `includeDeclaration` defaults to `true`.
     fn references(&self, params: &Value) -> Value {
         let Some((uri, position)) = crate::documents::text_position(params) else {
             return Value::Null;
@@ -217,8 +216,7 @@ impl Server {
     }
 
     /// Resolve a `textDocument/documentSymbol` request in the
-    /// negotiated shape; `null` when the params do not name an
-    /// open ActionScript document or it does not parse.
+    /// negotiated shape (`null` when not an open `.as` doc).
     fn document_symbols(&self, params: &Value) -> Value {
         let Some(uri) = crate::documents::text_document_uri(params) else {
             return Value::Null;
@@ -357,6 +355,7 @@ fn initialize_result() -> Value {
             "documentSymbolProvider": true,
             "workspaceSymbolProvider": {"resolveProvider": false},
             "completionProvider": {"triggerCharacters": ["."], "resolveProvider": false},
+            "documentFormattingProvider": true,
         },
         "serverInfo": {
             "name": SERVER_NAME,
