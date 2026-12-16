@@ -136,6 +136,7 @@ pub(crate) fn build_source_path(
     extra: &staging::ExtraConfig,
     tokens: &TokenContext,
     locales: &[String],
+    allow_overlap: bool,
 ) -> SourcePath {
     let parent = Path::new(target)
         .parent()
@@ -156,7 +157,7 @@ pub(crate) fn build_source_path(
         locales,
     );
     let parent_entry = dirs.remove(0);
-    SourcePath::from_directories_and_parent(parent_entry, dirs, false)
+    SourcePath::from_directories_and_parent(parent_entry, dirs, allow_overlap)
 }
 
 /// Sort staged theme files: `.css` files compile as extra roots, `.swc`

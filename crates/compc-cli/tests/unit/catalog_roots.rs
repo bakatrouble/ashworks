@@ -54,6 +54,7 @@ fn build_catalog(tag: &str, files: &[(&str, &str, &str, &str)]) -> String {
         omit_trace_statements: true,
         optimize: true,
         strict: true,
+        allow_source_path_overlap: false,
         texts: Vec::new(),
     };
     let roots = Roots {

@@ -66,6 +66,8 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "compiler.omit-trace-statements",
     "benchmark",
     "strict",
+    "allow-source-path-overlap",
+    "compiler.allow-source-path-overlap",
     "verbose-stacktraces",
     // Port-only (same spelling as `mxmlc-cli`; not in the Java table,
     // listed so the single-dash spelling normalizes explicitly).
@@ -124,6 +126,9 @@ pub struct CompcArgs {
     /// `-compiler.omit-trace-statements` (reference default on);
     /// `None` leaves the config layers to decide.
     pub omit_trace_statements: Option<bool>,
+    /// `-compiler.allow-source-path-overlap`; `None` leaves the
+    /// config layers to decide (Java field default false).
+    pub allow_source_path_overlap: Option<bool>,
     /// Port-only `-jobs[=<n>]` worker count (raw; `None` = serial).
     /// See `crate::jobs_flag` for the semantics.
     pub jobs: Option<String>,

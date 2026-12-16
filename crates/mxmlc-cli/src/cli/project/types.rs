@@ -102,6 +102,9 @@ pub struct CompilerOptions {
     pub optimize: Option<bool>,
     /// Strict checking (`compiler.strict`).
     pub strict: Option<bool>,
+    /// Allow overlapping source-path entries
+    /// (`compiler.allow-source-path-overlap`).
+    pub allow_source_path_overlap: Option<bool>,
     /// Accessible SWFs (`compiler.accessible`).
     pub accessible: Option<bool>,
     /// Network sandbox bit (`use-network`).

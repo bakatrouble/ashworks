@@ -128,6 +128,9 @@ fn merge_compiler(defaults: &CompilerOptions, own: &CompilerOptions) -> Compiler
     merged.debug = own.debug.or(merged.debug);
     merged.optimize = own.optimize.or(merged.optimize);
     merged.strict = own.strict.or(merged.strict);
+    merged.allow_source_path_overlap = own
+        .allow_source_path_overlap
+        .or(merged.allow_source_path_overlap);
     merged.accessible = own.accessible.or(merged.accessible);
     merged.use_network = own.use_network.or(merged.use_network);
     merged.warnings = own.warnings.or(merged.warnings);

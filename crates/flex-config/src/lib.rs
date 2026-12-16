@@ -96,6 +96,10 @@ pub struct CompilerSection {
     /// `ConsoleLogger` warning level: false hides every warning block.
     pub warnings: Tracked<bool>,
     pub keep_generated_actionscript: Tracked<bool>,
+    /// `compiler.allow-source-path-overlap` (field default false,
+    /// `CompilerConfiguration.java:436`): true skips ClasspathOverlap
+    /// collection in `SourcePath.addPathElements` (`:300`).
+    pub allow_source_path_overlap: Tracked<bool>,
     /// `-compiler.keep-as3-metadata` names (Java `as3metadata`; empty
     /// when unset). Layers union rather than replace.
     pub keep_as3_metadata: Tracked<Vec<String>>,
@@ -225,6 +229,7 @@ impl FlexConfig {
                 // `flex-config.xml` pins it false (the effective
                 // reference behavior); hermetic default follows suit.
                 keep_generated_actionscript: tracked(false),
+                allow_source_path_overlap: tracked(false),
                 keep_as3_metadata: tracked(Vec::new()),
                 locale: tracked(vec!["en_US".to_string()]),
                 library_path: tracked(Vec::new()),
@@ -253,6 +258,11 @@ impl FlexConfig {
                 "compiler.accessible",
             )?;
             apply_file_bool(&mut c.strict, compiler.strict.as_deref(), "compiler.strict")?;
+            apply_file_bool(
+                &mut c.allow_source_path_overlap,
+                compiler.allow_source_path_overlap.as_deref(),
+                "compiler.allow-source-path-overlap",
+            )?;
             apply_file_bool(&mut c.as3, compiler.as3.as_deref(), "compiler.as3")?;
             apply_file_bool(&mut c.es, compiler.es.as_deref(), "compiler.es")?;
             apply_file_bool(

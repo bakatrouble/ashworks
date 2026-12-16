@@ -99,6 +99,8 @@ pub(crate) struct CompilerXml {
     pub(crate) accessible: Option<String>,
     #[serde(default)]
     pub(crate) strict: Option<String>,
+    #[serde(rename = "allow-source-path-overlap", default)]
+    pub(crate) allow_source_path_overlap: Option<String>,
     #[serde(default)]
     pub(crate) as3: Option<String>,
     #[serde(default)]
@@ -201,6 +203,7 @@ pub(crate) fn dump_xml(config: &FlexConfig) -> String {
         ("show-actionscript-warnings", &c.show_actionscript_warnings),
         ("show-binding-warnings", &c.show_binding_warnings),
         ("strict", &c.strict),
+        ("allow-source-path-overlap", &c.allow_source_path_overlap),
     ] {
         replace_value(&mut out, name, &tracked.value.to_string());
     }

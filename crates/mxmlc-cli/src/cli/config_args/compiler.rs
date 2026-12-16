@@ -43,6 +43,11 @@ pub struct Compiler {
     )]
     pub strict: Option<bool>,
 
+    /// Allow overlapping source-path entries (Java
+    /// `-compiler.allow-source-path-overlap`; single-set).
+    #[flex(compat = "compiler.allow-source-path-overlap", value_name = "bool")]
+    pub allow_source_path_overlap: Option<bool>,
+
     /// Accessible SWFs (Java `-compiler.accessible`, alias
     /// `-accessible`; single-set).
     #[flex(
@@ -257,6 +262,12 @@ impl Compiler {
     #[must_use]
     pub fn strict_value(&self) -> Option<bool> {
         self.strict
+    }
+
+    /// Resolved allow-source-path-overlap toggle.
+    #[must_use]
+    pub fn allow_source_path_overlap_value(&self) -> Option<bool> {
+        self.allow_source_path_overlap
     }
 
     /// Resolved accessible toggle.

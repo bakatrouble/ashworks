@@ -195,8 +195,14 @@ fn watched_dirs(
         .collect();
     let extra = crate::staging::config::parse_extra_config_files(&pairs);
     let locales = config.compiler.locale.value.clone();
-    let source_path =
-        super::stage_roots::build_source_path(target, parsed, &extra, tokens, &locales);
+    let source_path = super::stage_roots::build_source_path(
+        target,
+        parsed,
+        &extra,
+        tokens,
+        &locales,
+        config.compiler.allow_source_path_overlap.value,
+    );
     let flexlib_abs = absolutize_lexical(cwd, Path::new(&tokens.flexlib));
     let parent = Path::new(target).parent().unwrap_or_else(|| Path::new("."));
     let parent_abs = absolutize_lexical(cwd, parent);

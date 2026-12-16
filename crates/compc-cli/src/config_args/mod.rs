@@ -115,6 +115,7 @@ impl ClapArgs {
             compute_digest: self.toggles.compute_digest,
             debug: self.toggles.debug,
             omit_trace_statements: self.toggles.omit_trace_statements,
+            allow_source_path_overlap: self.toggles.allow_source_path_overlap,
             jobs: self.toggles.jobs,
             flexlib: self.tokens.flexlib,
             configname: self.tokens.configname,

@@ -182,13 +182,17 @@ pub(crate) fn stage_inputs(
         }
     }
 
-    let source_path = build_source_path(target, args, &extra, tokens, &locales);
+    let source_path = build_source_path(
+        target,
+        args,
+        &extra,
+        tokens,
+        &locales,
+        config.compiler.allow_source_path_overlap.value,
+    );
 
-    // Overlap warnings collect on the SourcePath and surface via
-    // the driver at compile start (`CompilerAPI.java:1449-1452`).
-
-    // Namespace manifests via `flex-config` accumulation; unreadable
-    // manifests are `CannotOpen` errors.
+    // Overlap warnings surface via the driver (`CompilerAPI.java:1449-1452`).
+    // Namespace manifests via `flex-config` accumulation (`CannotOpen` errors).
     let (manifests, ns_errors) = match &request.shared {
         Some(shared) => super::shared_loads::lock_shared(shared).manifests(|| {
             staging::paths::load_manifests_strict(&text_refs, &paths.namespace, &tokens.flexlib)
