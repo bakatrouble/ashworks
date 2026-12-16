@@ -155,7 +155,7 @@ fn run_is_quiet_without_source_path_hits() {
         implements_interfaces: Vec::new(),
         implements_entry_ordinal: 0,
         class_census: Vec::new(),
-        external_classes: abc::emitter::ExternalClasses::default(),
+        external_classes: std::sync::Arc::default(),
         dependencies: vec!["flash.display.Sprite".into()],
         dependency_kinds: Vec::new(),
         generated_text: None,
@@ -169,6 +169,7 @@ fn run_is_quiet_without_source_path_hits() {
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         file_private_ticket: None,
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }];
@@ -208,7 +209,7 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
         implements_interfaces: Vec::new(),
         implements_entry_ordinal: 0,
         class_census: Vec::new(),
-        external_classes: abc::emitter::ExternalClasses::default(),
+        external_classes: std::sync::Arc::default(),
         dependencies: vec![],
         dependency_kinds: Vec::new(),
         generated_text: None,
@@ -222,6 +223,7 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         file_private_ticket: None,
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }

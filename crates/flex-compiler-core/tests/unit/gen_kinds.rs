@@ -25,7 +25,7 @@ fn blank_unit(name: &str) -> CompilationUnit {
         implements_interfaces: Vec::new(),
         implements_entry_ordinal: 0,
         class_census: Vec::new(),
-        external_classes: abc::emitter::ExternalClasses::default(),
+        external_classes: std::sync::Arc::default(),
         dependencies: Vec::new(),
         dependency_kinds: Vec::new(),
         generated_text: None,
@@ -39,6 +39,7 @@ fn blank_unit(name: &str) -> CompilationUnit {
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         generated_kind: GeneratedKind::None,
         file_private_ticket: None,
     };

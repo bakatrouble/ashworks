@@ -26,7 +26,7 @@ fn empty_unit(name: &str) -> CompilationUnit {
         implements_interfaces: Vec::new(),
         implements_entry_ordinal: 0,
         class_census: Vec::new(),
-        external_classes: abc::emitter::ExternalClasses::default(),
+        external_classes: std::sync::Arc::default(),
         dependencies: Vec::new(),
         dependency_kinds: Vec::new(),
         generated_text: None,
@@ -40,6 +40,7 @@ fn empty_unit(name: &str) -> CompilationUnit {
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         file_private_ticket: None,
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }

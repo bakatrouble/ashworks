@@ -15,9 +15,11 @@
 
 pub mod argv;
 pub mod compc;
+mod helpers;
 pub mod resolve;
 pub mod schema;
 pub mod types;
+pub mod watch_proj;
 
 pub use argv::compile_one_argv;
 pub use compc::compc_argv;
@@ -32,16 +34,17 @@ use std::process::ExitCode;
 use clap::Parser as _;
 
 use super::config_args::mxmlc_args::MxmlcArgs;
-use super::help::{HELP_SUFFIX, start_message};
 use argv::{argv_for_target, explicit_scalars};
 use compc::compc_argv_for_target;
 use flex_config::normalize::normalize_java_flags;
+use helpers::{
+    defaults_target, discover, open_error, project_error, reconstruct_tokens, strip_project_flag,
+};
 use resolve::apply_selection;
-use resolve::resolve_path;
 
 /// Lexically absolutize `path` against `base` and normalize `.`/`..`
 /// components without touching the filesystem.
-fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
+pub(crate) fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
     let joined = if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -66,97 +69,6 @@ fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
 /// and `--flag=value` forms) occurring before `--`. In project mode
 /// `--target` names selected targets, never legacy multi-target
 /// sources, so per-target runs must not see it.
-fn strip_project_flag(normalized: &[String]) -> Vec<String> {
-    let mut out = Vec::with_capacity(normalized.len());
-    let mut iter = normalized.iter().peekable();
-    let mut after_dashdash = false;
-    while let Some(token) = iter.next() {
-        if after_dashdash {
-            out.push(token.clone());
-            continue;
-        }
-        if token == "--" {
-            after_dashdash = true;
-            out.push(token.clone());
-            continue;
-        }
-        if token == "--project" || token == "--target" {
-            iter.next();
-            continue;
-        }
-        if token.starts_with("--project=") || token.starts_with("--target=") {
-            continue;
-        }
-        out.push(token.clone());
-    }
-    out
-}
-
-/// Nearest `flex.toml` at or above `cwd`, if any.
-fn discover(cwd: &Path) -> Option<PathBuf> {
-    cwd.ancestors()
-        .map(|dir| dir.join("flex.toml"))
-        .find(|candidate| candidate.is_file())
-}
-
-fn open_error(
-    shown: &str,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let _ = write!(stdout, "{}", start_message());
-    let _ = write!(
-        stderr,
-        "command line: Error: unable to open '{shown}'\n{HELP_SUFFIX}"
-    );
-    ExitCode::from(1)
-}
-
-fn project_error(
-    shown: &str,
-    message: &str,
-    line: Option<usize>,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> ExitCode {
-    let _ = write!(stdout, "{}", start_message());
-    match line {
-        Some(line) => {
-            let _ = writeln!(stderr, "{shown}({line}): Error: {message}");
-        }
-        None => {
-            let _ = writeln!(stderr, "{shown}: Error: {message}");
-        }
-    }
-    ExitCode::from(1)
-}
-
-/// Re-emit `+name=value` token definitions stripped by the outer
-/// pre-scan, so recursive per-target runs see the same token context.
-fn reconstruct_tokens(custom_tokens: &[(String, String)]) -> Vec<String> {
-    custom_tokens
-        .iter()
-        .map(|(name, value)| format!("+{name}={value}"))
-        .collect()
-}
-
-/// A target carrying only the shared `[compiler]` defaults (used when a
-/// CLI file-spec supplies the main source and matches no `[[target]]`).
-fn defaults_target(project: &ProjectFile, project_dir: &Path, main: String) -> TargetConfig {
-    TargetConfig {
-        name: None,
-        kind: TargetKind::Application,
-        main,
-        output: None,
-        flexlib: project
-            .project
-            .flexlib
-            .as_deref()
-            .map(|v| resolve_path(project_dir, v)),
-        compiler: project.resolved_defaults(project_dir),
-    }
-}
-
 /// Project-mode entry point, called from `cli::run` after the `+token`
 /// pre-scan. Returns `Some(code)` when project mode handled the
 /// invocation, `None` to fall through to the ordinary driver (help /
@@ -201,66 +113,138 @@ pub fn maybe_run_project(
         .parent()
         .map_or_else(|| cwd.clone(), Path::to_path_buf);
     let shown = project_path.to_string_lossy().into_owned();
-    let Ok(text) = std::fs::read_to_string(&project_path) else {
+    let explicit = explicit_scalars(&normalized);
+    let base = strip_project_flag(&normalized);
+    let tokens = reconstruct_tokens(custom_tokens);
+    // Watch mode (slice 3): loop the whole project body over the
+    // shared polling engine. Each iteration re-reads the project
+    // file and re-runs every selected target through the ordinary
+    // runner (with `--watch` stripped from the recursive argv, so
+    // per-target compiles stay one-shot); the exit code is the
+    // last iteration's aggregate, by the runner's own semantics.
+    // Project open/parse failures are iteration failures here:
+    // they print like non-watch, keep the process watching the
+    // project path, and succeed on the fixing edit.
+    if parsed.is_watch_mode() {
+        if let Err(code) = super::watch::validate_project_watch_composition(&parsed, stdout, stderr)
+        {
+            return Some(code);
+        }
+        let iter_base = watch_proj::strip_watch_flag(&base);
+        // Spec closure (watch slice 4): refreshed per baseline.
+        return Some(flex_compiler_core::watch::run_watch(
+            || {
+                watch_proj::project_watch_spec(
+                    &parsed,
+                    custom_tokens,
+                    &project_path,
+                    &project_dir,
+                    &cwd,
+                )
+            },
+            || {
+                run_project_body(
+                    &project_path,
+                    &project_dir,
+                    &shown,
+                    &cwd,
+                    &parsed,
+                    &explicit,
+                    iter_base.clone(),
+                    tokens.clone(),
+                    stdout,
+                    stderr,
+                )
+            },
+        ));
+    }
+    Some(run_project_body(
+        &project_path,
+        &project_dir,
+        &shown,
+        &cwd,
+        &parsed,
+        &explicit,
+        base,
+        tokens,
+        stdout,
+        stderr,
+    ))
+}
+
+/// One project iteration: read + parse the project file, then run
+/// the file-spec or all-targets path. Shared by the one-shot
+/// entry and every watch iteration (re-entrant: argv- and
+/// file-derived only, no process-global state).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one context bundle, few call sites"
+)]
+fn run_project_body(
+    project_path: &Path,
+    project_dir: &Path,
+    shown: &str,
+    cwd: &Path,
+    parsed: &MxmlcArgs,
+    explicit: &HashSet<String>,
+    base: Vec<String>,
+    tokens: Vec<String>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let Ok(text) = std::fs::read_to_string(project_path) else {
         let given = parsed
             .invocation
             .project
             .as_deref()
-            .unwrap_or(shown.as_str())
+            .unwrap_or(shown)
             .to_string();
-        return Some(open_error(&given, stdout, stderr));
+        return open_error(&given, stdout, stderr);
     };
     let project = match parse_project_str(&text) {
         Ok(project) => project,
         Err(error) => {
-            return Some(project_error(
-                &shown,
-                &error.message,
-                error.line,
-                stdout,
-                stderr,
-            ));
+            return project_error(shown, &error.message, error.line, stdout, stderr);
         }
     };
-    let explicit = explicit_scalars(&normalized);
-    let base = strip_project_flag(&normalized);
-    let tokens = reconstruct_tokens(custom_tokens);
     // `--target` selections already parsed by `MxmlcArgs` (the legacy
     // multi-target field): in project mode they name targets.
+    // (`explicit`/`base`/`tokens` arrive as parameters, computed by
+    // the entry from the normalized argv.)
     let selection = parsed.output_extras.target.clone();
     if !selection.is_empty() && !parsed.file_specs.is_empty() {
-        return Some(project_error(
-            &shown,
+        return project_error(
+            shown,
             "--target may not be combined with file-spec arguments",
             None,
             stdout,
             stderr,
-        ));
+        );
     }
     if !parsed.file_specs.is_empty() {
-        return Some(run_filespec(
+        return run_filespec(
             &project,
-            &project_dir,
-            &cwd,
-            &parsed,
-            &explicit,
+            project_dir,
+            cwd,
+            parsed,
+            explicit,
             base,
             tokens,
             stdout,
             stderr,
-        ));
+        );
     }
-    Some(run_targets(
+    run_targets(
         &project,
-        &project_dir,
-        &shown,
-        &explicit,
+        project_dir,
+        shown,
+        explicit,
         &base,
         &tokens,
         &selection,
         stdout,
         stderr,
-    ))
+    )
 }
 
 /// CLI file-specs win as the target source: one driver run with the

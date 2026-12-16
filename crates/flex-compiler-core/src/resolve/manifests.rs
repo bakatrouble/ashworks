@@ -40,6 +40,29 @@ impl NamespaceManifests {
         count
     }
 
+    /// Stable fingerprint of the whole mapping table (sorted,
+    /// FNV-1a via `cache_hash::Hash64`), for caller-built cache-key
+    /// material: CSS qualified-type resolution reads this table at
+    /// `generate` (`CssAdapter`), so a manifest edit that remaps a
+    /// component must miss the cache (slice 3).
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        let mut rows: Vec<(&String, &String, &String)> = self
+            .map
+            .iter()
+            .map(|((uri, id), class)| (uri, id, class))
+            .collect();
+        rows.sort();
+        let mut hash = crate::cache_hash::Hash64::new("flex-namespace-manifests-v1");
+        hash.count(u64::try_from(rows.len()).unwrap_or(u64::MAX));
+        for (uri, id, class) in rows {
+            hash.text(uri);
+            hash.text(id);
+            hash.text(class);
+        }
+        format!("{:016x}", hash.finish())
+    }
+
     /// Look up `local` under an explicit namespace URI.
     pub fn lookup(&self, uri: &str, local: &str) -> Option<&str> {
         self.map

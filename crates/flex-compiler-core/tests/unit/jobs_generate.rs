@@ -1,18 +1,17 @@
-//! Slice-5 parallel generate (FLEX-1): batch1 `Generate` under
-//! `jobs=1` vs `jobs=4` must be identical — full projections
-//! (incl. placeholders, first-interface mark, tickets, ABC
-//! bytes), symbol table, benchmark marks, error surfaces. The
-//! admitted parallel path is proven taken via a counting
-//! wrapper; embed/ticket compiles prove the serial fallback.
+//! Slice-5/6 parallel generate (FLEX-1): batch1 `Generate` under
+//! `jobs=1` vs `jobs=4` must be identical — full projections, marks,
+//! error surfaces. The parallel path is proven via a counting wrapper.
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 
 use flex_compiler_core::{
-    AscAdapter, CompilationUnit, CompileConfig, CompilerSlot, CssAdapter, Driver, MxmlAdapter,
-    NoPreLink, PreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
+    PreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
 };
+
+use super::jobs_counting::{Counters, Counting};
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
     let mut referenced: Vec<&String> = unit.referenced_names.iter().collect();
@@ -188,96 +187,26 @@ fn batch1_generate_first_interface_replay_identical() {
     assert_same_outcome(&serial, &parallel);
 }
 
-/// Counting wrapper: delegates to a real AscAdapter but records
-/// `generate_batch` calls, proving the driver admission +
-/// parallel path actually fires at jobs=4 (and never at jobs=1).
-struct CountingAsc {
-    inner: AscAdapter,
-    calls: Arc<AtomicUsize>,
-}
-
-impl SubCompiler for CountingAsc {
-    fn name(&self) -> &str {
-        self.inner.name()
-    }
-    fn slot(&self) -> CompilerSlot {
-        self.inner.slot()
-    }
-    fn is_supported(&self, mime: &str) -> bool {
-        self.inner.is_supported(mime)
-    }
-    fn preprocess(&self, source: &Source) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.preprocess(source)
-    }
-    fn parse1(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-        symbols: &mut SymbolTable,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.parse1(source, unit, symbols)
-    }
-    fn parse2(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.parse2(source, unit)
-    }
-    fn analyze(
-        &self,
-        source: &Source,
-        pass: u8,
-        unit: &mut CompilationUnit,
-        symbols: &mut SymbolTable,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.analyze(source, pass, unit, symbols)
-    }
-    fn supports_generate_batch(&self) -> bool {
-        self.inner.supports_generate_batch()
-    }
-    fn generate_batch(
-        &self,
-        items: &mut [(&Source, &mut CompilationUnit)],
-        symbols: &SymbolTable,
-        jobs: usize,
-    ) -> Option<Vec<Result<(), flex_compiler_core::CompileError>>> {
-        self.calls.fetch_add(1, Ordering::SeqCst);
-        self.inner.generate_batch(items, symbols, jobs)
-    }
-    fn generate(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-        symbols: &mut SymbolTable,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.generate(source, unit, symbols)
-    }
-    fn postprocess(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.postprocess(source, unit)
-    }
-}
-
 #[test]
 fn batch1_generate_parallel_path_taken_and_identical() {
     let specs = iface_specs();
-    let calls = Arc::new(AtomicUsize::new(0));
-    let counting = CountingAsc {
-        inner: AscAdapter::new().with_strict(false),
-        calls: Arc::clone(&calls),
+    let counts = Arc::new(Counters::default());
+    let counting = Counting {
+        inner: Box::new(AscAdapter::new().with_strict(false)),
+        counts: Arc::clone(&counts),
     };
     let mut pre = NoPreLink;
     let serial = compile_with(1, true, &specs, &counting, &mut pre);
     assert_eq!(serial.result, "Ok", "{}", serial.errors.join("; "));
-    assert_eq!(calls.load(Ordering::SeqCst), 0, "jobs=1 must stay serial");
+    assert_eq!(
+        counts.prepare.load(Ordering::SeqCst),
+        0,
+        "jobs=1 must stay serial"
+    );
     let parallel = compile_with(4, true, &specs, &counting, &mut pre);
     assert_same_outcome(&serial, &parallel);
     assert!(
-        calls.load(Ordering::SeqCst) >= 1,
+        counts.prepare.load(Ordering::SeqCst) >= 1,
         "jobs=4 must take the admitted generate_batch path"
     );
 }
@@ -318,10 +247,10 @@ fn batch1_generate_error_first_in_source_order() {
     assert_same_outcome(&serial, &parallel);
 }
 
-/// Embeds break admission (recorded rows are generate-time
-/// sibling state): jobs=4 must fall back to exact serial.
+/// Embed-bearing units (slice 6: record deltas replayed in
+/// source order): jobs=1 vs 4 identical on the parallel path.
 #[test]
-fn batch1_generate_embed_fallback_identical() {
+fn batch1_generate_embed_bearing_identical() {
     let specs: Vec<(&str, String)> = vec![
         ("pkg/Alpha.as", "package pkg { public class Alpha { public var x:int; } }".to_string()),
         (
@@ -344,8 +273,8 @@ fn batch1_generate_embed_fallback_identical() {
     assert_same_outcome(&serial, &parallel);
 }
 
-/// A ticket-assigning pre-link (default `assigns…() == true`)
-/// breaks admission: jobs=4 stays serial, tickets intact.
+/// A ticket-assigning pre-link (slice 6): assignment runs in
+/// the serial replay at the exact serial point, tickets intact.
 struct TicketPreLink;
 
 impl PreLink for TicketPreLink {
@@ -364,7 +293,7 @@ impl PreLink for TicketPreLink {
 }
 
 #[test]
-fn batch1_generate_ticket_prelink_fallback_identical() {
+fn batch1_generate_ticket_prelink_replay_identical() {
     let specs = multi_unit_specs();
     let asc = AscAdapter::new().with_strict(false);
     let mut pre = TicketPreLink;

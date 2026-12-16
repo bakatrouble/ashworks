@@ -1,6 +1,6 @@
 //! Diagnostics extras (`mxmlc`-only remainder, defined once via
-//! `#[derive(FlexConfig)]`): the port-only `--check` flag and
-//! `--diagnostics-output` as `Option<PathBuf>`. The shared
+//! `#[derive(FlexConfig)]`): the port-only `--check`/`--watch` flags
+//! and `--diagnostics-output` as `Option<PathBuf>`. The shared
 //! `--diagnostics-format` field lives in
 //! `flex_config::defs::Diagnostics` (slice 3a); `compc` rejects
 //! `--check` as an unknown variable and defines
@@ -20,6 +20,12 @@ pub struct DiagnosticsExtras {
     #[flex(compat = "check", value_name = "bool")]
     pub check: Option<bool>,
 
+    /// Watch mode (port-only `--watch`): compile once, then poll the
+    /// watched inputs and recompile on change until interrupted
+    /// (see `docs/workflow/incremental.md`, "Watch mode").
+    #[flex(compat = "watch", value_name = "bool")]
+    pub watch: Option<bool>,
+
     /// Structured diagnostics file (default stdout; json/sarif only).
     #[flex(compat = "diagnostics-output", value_name = "filename")]
     pub diagnostics_output: Option<PathBuf>,
@@ -30,5 +36,11 @@ impl DiagnosticsExtras {
     #[must_use]
     pub fn is_check_mode(&self) -> bool {
         self.check.unwrap_or(false)
+    }
+
+    /// Effective `--watch` mode (`--watch=false` is a normal compile).
+    #[must_use]
+    pub fn is_watch_mode(&self) -> bool {
+        self.watch.unwrap_or(false)
     }
 }

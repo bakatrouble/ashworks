@@ -389,7 +389,7 @@ pub struct Emitter<'a> {
     /// Same-compilation classes from other units (driver-supplied via
     /// [`Emitter::set_external_classes`]): dynamic flags, member names
     /// and bases for dynamic-receiver resolution across files.
-    ext_classes: ExternalClasses,
+    ext_classes: std::sync::Arc<ExternalClasses>,
     /// AST-built MXML document generation (driver-set from the
     /// `mxml_document` emission knob): the shared-NodeFactory
     /// `arguments` stickiness applies (see `sticky_arguments`).

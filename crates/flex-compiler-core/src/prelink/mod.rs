@@ -377,7 +377,7 @@ impl PreLink for DependencyPreLink {
             implements_interfaces: Vec::new(),
             implements_entry_ordinal: 0,
             class_census: Vec::new(),
-            external_classes: abc::emitter::ExternalClasses::default(),
+            external_classes: std::sync::Arc::default(),
             dependencies: Vec::new(),
             dependency_kinds: Vec::new(),
             generated_text: Some("public class _FrameworkVersion {}".to_string()),
@@ -391,6 +391,7 @@ impl PreLink for DependencyPreLink {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            parse_probes: Vec::new(),
             generated_kind: GeneratedKind::FrameworkVersion,
             file_private_ticket: None,
         });

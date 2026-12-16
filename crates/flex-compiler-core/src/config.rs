@@ -29,6 +29,12 @@ pub struct CompileConfig {
     /// source-path, ...). Hashed into every cache key; empty means
     /// "no adapter options beyond the driver knobs above".
     pub incremental_options: String,
+    /// Source-path directories `generate` probes by existence or
+    /// reads through (MXML package-form classes, named renderer
+    /// documents; slice 3). Empty = no probes are capturable and
+    /// those candidates frame as absent. Cache-key material only;
+    /// the adapters keep their own source paths for compilation.
+    pub incremental_source_path: Vec<PathBuf>,
     /// Worker count for the parallelizable pipeline stages
     /// (compile-pipeline parallelization slice 1, FLEX-1; port-only
     /// knob, no Java counterpart). `1` (the default) is the exact
@@ -49,6 +55,7 @@ impl Default for CompileConfig {
             factor: 1000,
             incremental_cache_dir: None,
             incremental_options: String::new(),
+            incremental_source_path: Vec::new(),
             jobs: 1,
         }
     }

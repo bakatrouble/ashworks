@@ -104,7 +104,7 @@ pub fn to_colon(name: &str) -> String {
 }
 
 /// Source-path directories (`-source-path`, CLI wins) in search order.
-fn source_dirs(args: &CompcArgs) -> Vec<PathBuf> {
+pub(crate) fn source_dirs(args: &CompcArgs) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     let raw = if args.source_path.is_empty() {
         vec![".".to_string()]

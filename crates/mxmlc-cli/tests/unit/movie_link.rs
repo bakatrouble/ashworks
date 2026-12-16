@@ -198,6 +198,7 @@ pub(crate) fn link_inputs<'a>(
         debug: false,
         optimize: true,
         optimizer: None,
+        jobs: 1,
         reachable,
         rsl_links: EMPTY_RSLS,
         keep_metadata: Vec::new(),

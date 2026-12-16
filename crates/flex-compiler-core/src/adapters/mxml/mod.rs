@@ -47,23 +47,25 @@ pub struct MxmlAdapter {
     show_binding_warnings: bool,
     /// `-compiler.warnings` master switch (binding warnings too).
     warnings: bool,
+    /// In-compile MXML parse memo (slice 6): shared by
+    /// parse1/parse2/generate.
+    parse_memo: super::ParseMemo<flex_mxml::dom::Document>,
 }
 
 pub(super) mod component_tags;
 mod constructors;
 mod deps_refresh;
 mod frame_factory;
+mod generate;
 mod kept;
 mod parse;
+mod parse1;
 mod renderer_units;
 use renderer_units::record_generated_context;
 
 use super::asc_lower::finish_generate_with;
-use super::embed;
-use super::mxml_model;
-use super::{dotted, fail};
+use super::fail;
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use parse::parse_all_mxml;
 
 impl SubCompiler for MxmlAdapter {
     fn name(&self) -> &'static str {
@@ -76,6 +78,15 @@ impl SubCompiler for MxmlAdapter {
 
     fn is_supported(&self, mime: &str) -> bool {
         mime == crate::mime::MXML
+    }
+
+    // Slice 8: key framing covers harvest/seeding/scrape inputs.
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
+    fn parse1_seeds_symbols(&self) -> bool {
+        true
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
@@ -92,77 +103,64 @@ impl SubCompiler for MxmlAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Parse1, message))?;
-        super::mxml_styles::check_mxml_styles(source, &text)?;
-        let doc = parse_all_mxml(source, &text)?;
-        // `MxmlScanner.processingInstruction` warnings ride the unit
-        // diagnostics (file-level shape, printed in driver order).
-        for data in &doc.pi_warnings {
-            let path = embed::display_path(source);
-            unit.diagnostics.push(format!(
-                "{path}: Warning: Unexpected processing instruction encountered and will be ignored. Found: {data}"
-            ));
+        // Slice 12 composition (see parse1.rs), wrapped in the
+        // slice-9 probe session (serial path; batch2 two-phase
+        // runs only with the cache off — driver/batch2.rs).
+        let session = crate::resolve::ProbeSession::start();
+        let result = (|| {
+            let doc = self.parse1_prepare_with(source, unit)?;
+            self.parse1_tail_with(source, unit, symbols, &doc)
+        })();
+        let probes = session.finish();
+        if result.is_ok() {
+            unit.parse_probes = probes;
         }
-        super::mxml_script_src::validate_script_sources(source, &doc)?;
-        // External `<fx:XML source="…">` files resolve at analysis time
-        // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.
-        let xml_errors = super::external_xml::validate_external_xml(source, &doc);
-        if !xml_errors.is_empty() {
-            return Err(mxml_model::render_validation_errors(
+        result
+    }
+
+    // Slice 12 rung (a): MXML parse1 splits catalog-free
+    // prepare (payload = parsed document) from the catalog
+    // tail (seeding, component model, validations).
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| {
+            self.parse1_prepare_with(item.0, item.1)
+                .map(|doc| Some(Box::new(doc) as Box<dyn std::any::Any + Send>))
+        })
+    }
+
+    fn parse1_tail(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &mut crate::SymbolTable,
+        payload: Option<Box<dyn std::any::Any + Send>>,
+    ) -> Result<(), CompileError> {
+        let Some(payload) = payload else {
+            return Err(fail(
                 source,
-                &text,
-                &xml_errors,
+                Stage::Parse1,
+                "missing prepared document".to_string(),
             ));
-        }
-        // Component-model collection (including builder attribute rules)
-        // runs before transcoding/binding validation: the reference
-        // builder rejects those initializers itself, so binding
-        // analysis never sees them.
-        let (package, class) = self.derive(&source.name);
-        unit.add_definition(dotted(&package, &class));
-        for import in mxml_model::script_imports(&doc) {
-            // Wildcard specs never become deps (link-side package expansion
-            // over-links); precise names are recomputed in `generate` over
-            // the generated AS3. Explicit imports stay as the pre-generate
-            // hint for source-path discovery.
-            if !crate::resolve::is_wildcard_spec(&import) {
-                unit.add_dependency(import);
-            }
-        }
-        parse::seed_source_path_imports(&doc, &text, symbols, self.source_path.as_ref());
-        unit.context.set("mxml.class", format!("{package}.{class}"));
-        parse::harvest_root_attrs(unit, &doc, parse::absolute_source_path(source).as_deref());
-        let unresolved = mxml_model::collect_component_model(
-            unit,
-            source,
-            &text,
-            &doc,
-            symbols,
-            self.source_path.as_ref(),
-        );
-        if !unresolved.is_empty() {
-            return Err(mxml_model::render_validation_errors(
-                source,
-                &text,
-                &unresolved,
-            ));
-        }
-        self.record_frame_factory(&doc, unit, symbols);
-        // Transcoding and binding validation run on the parsed document
-        // (parse errors keep their existing shape and position in the
-        // pipeline; these passes only fire on well-formed documents).
-        embed::validate_mxml_embeds(source, &text, symbols)?;
-        super::bindings::validate_mxml_bindings(
-            source,
-            &text,
-            symbols,
-            self.source_path.as_ref(),
-            unit,
-            self.show_binding_warnings && self.warnings,
-        )?;
-        Ok(())
+        };
+        let doc = payload
+            .downcast::<flex_mxml::dom::Document>()
+            .map_err(|_| {
+                fail(
+                    source,
+                    Stage::Parse1,
+                    "invalid prepared document".to_string(),
+                )
+            })?;
+        self.parse1_tail_with(source, unit, symbols, &doc)
     }
 
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -170,7 +168,7 @@ impl SubCompiler for MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse2, message))?;
-        parse_all_mxml(source, &text).map(|_| {
+        self.parse_memoized(source, &text).map(|_| {
             unit.context.set("mxml.parse2", "ok");
         })
     }
@@ -196,189 +194,125 @@ impl SubCompiler for MxmlAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Generate, message))?;
-        let (package, class) = self.derive(&source.name);
-        let mut opts = flex_mxml::r#gen::GenOptions::new(&package, &class);
-        if let Some(base) = parse::absolute_source_path(source) {
-            opts = opts.with_embed_base(&base);
-        }
-        // Component type table for attribute validation, built in
-        // `parse1` (absent keeps the unchecked lowering).
-        if let Some(model) = mxml_model::shared_model(unit) {
-            opts.component_model = Some(model);
-        }
-        // Package-form child classes the source path provides (`<f:x0/>` →
-        // `fxg.views.x0`) are dependencies of this unit: the reference links
-        // them through the generated code's references, so the reach walk
-        // and the movie asset block must see them.
-        let resolved: std::sync::Arc<std::sync::Mutex<Vec<String>>> = std::sync::Arc::default();
-        if let Some(source_path) = self.source_path.clone() {
-            let sink = std::sync::Arc::clone(&resolved);
-            opts = opts.with_package_classes(flex_mxml::r#gen::PackageClassCheck::new(
-                move |qname: &str| {
-                    // Probe site: duplicate components read as "not
-                    // found" (the `hasDefinition` catch, `SourcePath.java:207-209`).
-                    let found = matches!(source_path.find_file(qname), Ok(Some(_)));
-                    if found && let Ok(mut classes) = sink.lock() {
-                        classes.push(qname.to_string());
-                    }
-                    found
-                },
-            ));
-        }
-        opts.renderer_source = renderer_units::renderer_source(self.source_path.clone());
-        if self
-            .main_source
-            .as_deref()
-            .is_some_and(|m| m != source.name)
-        {
-            opts = opts.with_secondary_document();
-        }
-        // Parse once so external `<fx:Model source="…">` payloads
-        // can substitute their roots before codegen (the reference
-        // loads them at analysis time, `SyntaxAnalyzer.analyze
-        // (ModelNode)`); generation then runs over the same DOM.
-        // Element-level recovery (`parse_all_mxml`, the parse1/parse2
-        // shape): a direct `generate` call on a malformed document
-        // reports every sibling error instead of bailing on the first.
-        let mut doc = parse_all_mxml(source, &text)?;
-        super::external_xml::substitute_model_sources(source, &mut doc);
-        let generated = match flex_mxml::r#gen::generate(&doc, &opts) {
-            Ok(generated) => generated,
-            Err(err) => return Err(parse::generate_error(source, &text, err)),
-        };
-        self.write_kept(&package, &class, &text, &opts, &generated.code);
-        if let Ok(classes) = resolved.lock() {
-            for class in classes.iter() {
-                unit.add_dependency(class.clone());
-            }
-        }
-        // The generated AS3 feeds the same ASC → ABC path: parse it and emit
-        // real ABC (like `MxmlCompiler` delegating to `As3Compiler`).
-        let program = super::gen_errors::parse_generated(source, &text, &generated)?;
-        // ASC analysis over the generated class (`ImplementationCompiler
-        // .analyze*`, `ImplementationCompiler.java:296-348`): script
-        // diagnostics surface remapped to MXML lines; generated-only
-        // diagnostics stay silent (the generator is correct by
-        // construction and the port resolver is incomplete there).
-        super::gen_scripts::check_generated_scripts(
-            super::gen_scripts::GeneratedScriptInput {
+        // Slice 10 union: recorded generate probes
+        // (deps_refresh catalog lookups) ride the delta.
+        let session = crate::resolve::ProbeSession::start();
+        let result = (|| {
+            let (program, code, debug_line_map) = self.generate_prologue(source, unit, symbols)?;
+            finish_generate_with(
                 source,
-                text: &text,
-                generated: &generated,
-                program: &program,
-                source_path: self.source_path.as_ref(),
-            },
-            symbols,
-            &self.abc,
-            self.strict,
-            !self.debug,
-            unit,
-        )?;
-        // Binding warnings stashed by `validate_mxml_bindings`
-        // (`DataBindingFirstPassEvaluator`) print after the ASC
-        // lint warnings above, matching the reference pass order.
-        if let Some(joined) = unit.context.attributes.remove("mxml.binding_warnings") {
-            unit.diagnostics
-                .extend(joined.split('\0').map(ToString::to_string));
+                unit,
+                &program,
+                &code,
+                self.emit_options(debug_line_map),
+            )
+        })();
+        let probes = session.finish();
+        if result.is_ok() {
+            unit.parse_probes = probes;
         }
-        // Binding signal for the PreLink watcher-setup unit: the
-        // generation event itself (`DataBindingExtension.java:153-160`
-        // generates the util when the binding-info list is non-empty),
-        // carried on `Generated::has_bindings` — never re-derived from
-        // the emitted text.
-        if generated.has_bindings {
-            unit.context.set("mxml.has_bindings", "true");
-            // The util is only string-referenced from the generated
-            // code (`getDefinitionByName`); link it like the `[Frame]`
-            // extra classes below so reachability keeps the unit.
-            unit.add_dependency(crate::codegen::watcher_setup_class(&package, &class));
+        result
+    }
+
+    fn parse2_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        record_generated_context(unit, &generated);
-        unit.generated_text = Some(generated.code.clone());
-        // `@Resource` directives lower to `[ResourceBundle("B")]` metadata on
-        // the generated document class (`ImplementationGenerator.generateAtResources`,
-        // `ImplementationGenerator.java:558-566`; `ClassDef.vm:50-53`). The
-        // ASC analyzer records each such name in `unit.resourceBundleHistory`
-        // (`SyntaxTreeEvaluator.processResourceBundle`,
-        // `SyntaxTreeEvaluator.java:367-379`), which PreLink unions into the
-        // loader's `compiledResourceBundleNames`
-        // (`PreLink.processResourceBundleNames`, `PreLink.java:848-857`).
-        // The MXML generate phase feeds ASC directly for ABC emission, so
-        // scrape the generated source here as the ASC adapter does for plain
-        // sources (`adapters/asc/mod.rs:150-161`).
-        for name in crate::codegen::scrape_resource_bundles(&generated.code) {
-            unit.add_resource_bundle(name);
+        let threads = jobs.min(items.len());
+        let pool = crate::adapters::pool::cached_pool(threads)?;
+        Some(pool.install(|| {
+            use rayon::prelude::*;
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.parse2(source, unit))
+                .collect()
+        }))
+    }
+
+    fn supports_generate_batch(&self) -> bool {
+        true
+    }
+
+    fn generate_prepare_batch(
+        &self,
+        items: &[(&Source, &CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        unit.record_frame_metadata(&generated.code);
-        // Application roots (their generated `[Frame(extraClass=_X_FlexInit)]`
-        // marks them) reference their `_X_Styles` class from the document,
-        // and the frame edge to their `_X_FlexInit` class (reference
-        // `Main.mxml` dep edge). The styles class is also a frame seed
-        // (`StylesContainer` adds it to the unit's `extraClasses`, next to
-        // the `[Frame]` FlexInit entry `record_frame_metadata` recorded),
-        // so the frame traverse visits it right after the main def
-        // instead of behind the main unit's whole dependency queue.
-        let (_, root_class) = self.derive(&source.name);
-        if generated
-            .code
-            .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))
-        {
-            unit.add_dependency(crate::codegen::styles_class(&root_class));
-            unit.add_extra_class(crate::codegen::styles_class(&root_class));
-            unit.add_dependency(crate::codegen::flex_init_class(&root_class));
+        let threads = jobs.min(items.len());
+        let pool = crate::adapters::pool::cached_pool(threads)?;
+        Some(pool.install(|| {
+            use rayon::prelude::*;
+            items
+                .par_iter()
+                .map(|(source, unit)| self.prepare_generate(source, unit, symbols))
+                .collect()
+        }))
+    }
+
+    fn generate_emit_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        _symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        // Per-use refresh over the generated AS3 (see deps_refresh).
-        deps_refresh::refresh_mxml_dependencies(
-            unit,
-            &program,
-            &source.name,
-            symbols,
-            self.source_path.as_ref(),
-            &|qname| self.abc.is_package_function(symbols, qname),
-            &resolved,
-            &generated.code,
-            generated.has_bindings,
-            &package,
-            &class,
-            &root_class,
-        );
-        // `AbstractBuilder.java:265` / `TextParser.java:447-451`: class-ref
-        // style values import their class; keep the dep after the refresh.
-        for class in &generated.class_refs {
-            unit.add_dependency(class.clone());
+        let threads = jobs.min(items.len());
+        let pool = crate::adapters::pool::cached_pool(threads)?;
+        Some(pool.install(|| {
+            use rayon::prelude::*;
+            items
+                .par_iter_mut()
+                .zip(prepared.par_iter_mut())
+                .map(|((source, unit), prepared)| match prepared.as_ref() {
+                    Some(prepared) => self.emit_prepared_unit(source, unit, prepared),
+                    None => Err(fail(
+                        source,
+                        Stage::Generate,
+                        "missing prepared generate".to_string(),
+                    )),
+                })
+                .collect()
+        }))
+    }
+
+    fn generate_emit(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, &prepared)
+    }
+
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        renderer_units::record(unit, &generated, self.source_path.as_ref());
-        finish_generate_with(
-            source,
-            unit,
-            &program,
-            &generated.code,
-            crate::abc_emit::EmitOptions {
-                strict: self.strict,
-                debug: self.debug,
-                // `MetaDataEvaluator(debug, !optimize)`
-                // (`As3Compiler.java:678-679`).
-                go_to_file: !self.optimize,
-                debug_line_map: self
-                    .debug
-                    .then(|| super::gen_errors::debug_line_map(&text, &generated)),
-                // AST-built document units only: `-keep-generated-
-                // actionscript` forces AST generation off
-                // (`CompilerConfiguration.java:1067-1071`), and the
-                // document then compiles from its generated text
-                // (`ImplementationCompiler.java:200-225`), taking the
-                // plain-.as namespace-variable kind.
-                mxml_document: !self
-                    .keep_generated
-                    .as_ref()
-                    .is_some_and(|config| config.keep_generated),
-                keep_embed_metadata: self.keep_embed_metadata,
-                ..Default::default()
-            },
-        )
+        let threads = jobs.min(items.len());
+        let pool = crate::adapters::pool::cached_pool(threads)?;
+        Some(pool.install(|| {
+            use rayon::prelude::*;
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.postprocess(source, unit))
+                .collect()
+        }))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

@@ -56,7 +56,7 @@ impl MultiName {
 /// strict-mode import statements (`CompilationUnit.java:176-195`,
 /// `:189-190`). Bundled so test literals for [`crate::CompilationUnit`]
 /// grow by one field.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct UnitResolveState {
     /// Unresolved `extends`/`implements` names (`unit.inheritance`).
     pub inheritance: Vec<MultiName>,
@@ -153,6 +153,14 @@ impl SymbolTable {
     /// Register a top-level definition; `false` on duplicate (redefinition).
     pub fn define(&mut self, qname: &str, source: &str) -> bool {
         use std::collections::hash_map::Entry;
+        // Slice 13: the driver re-registers every committed
+        // unit's definitions at each resolveInheritance call;
+        // the lookup guard keeps the common duplicate path
+        // allocation-free (entry() would clone the key first).
+        // Semantics unchanged: first registration wins.
+        if self.definitions.contains_key(qname) {
+            return false;
+        }
         match self.definitions.entry(qname.to_string()) {
             Entry::Vacant(e) => {
                 e.insert(source.to_string());

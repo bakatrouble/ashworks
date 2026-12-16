@@ -84,6 +84,7 @@ fn merge_refs(
     abc_refs: &[&[u8]],
     debug: bool,
     optimize: bool,
+    jobs: usize,
     keep_metadata: &HashSet<String>,
 ) -> Vec<u8> {
     if abc_refs.is_empty() {
@@ -93,6 +94,7 @@ fn merge_refs(
         debug,
         keep_metadata: keep_metadata.clone(),
         peephole: optimize,
+        jobs,
     };
     abc::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
 }
@@ -125,6 +127,7 @@ pub(crate) fn frame_abcs(
     refs: Vec<(String, &[u8])>,
     debug: bool,
     optimize: bool,
+    jobs: usize,
     frame_name: &str,
     keep_metadata: &HashSet<String>,
 ) -> FrameAbcs {
@@ -145,7 +148,7 @@ pub(crate) fn frame_abcs(
     let bytes: Vec<&[u8]> = refs.iter().map(|(_, b)| *b).collect();
     FrameAbcs {
         name: frame_name.to_string(),
-        data: merge_refs(&bytes, debug, optimize, keep_metadata),
+        data: merge_refs(&bytes, debug, optimize, jobs, keep_metadata),
         extra: Vec::new(),
     }
 }
@@ -172,6 +175,7 @@ pub(crate) fn merge_extra_frames(
     claimed: &[Vec<usize>],
     debug: bool,
     optimize: bool,
+    jobs: usize,
     frame_base: usize,
     keep_metadata: &HashSet<String>,
 ) -> Vec<Option<FrameAbcs>> {
@@ -193,6 +197,7 @@ pub(crate) fn merge_extra_frames(
                 refs,
                 debug,
                 optimize,
+                jobs,
                 &flex_linker::frame_abc_name(frame_base + index - 1),
                 keep_metadata,
             )));

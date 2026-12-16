@@ -12,7 +12,7 @@ use crate::{GeneratedKind, Source, Workflow};
 /// Per-unit compiler state. Mirrors `flex2.compiler.CompilationUnit`:
 /// one `Source` + syntax tree placeholder + [`CompilerContext`] +
 /// workflow bits + codegen bytes placeholder.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct CompilationUnit {
     pub source_name: String,
     pub workflow: Workflow,
@@ -29,11 +29,7 @@ pub struct CompilationUnit {
     /// Identifier-like names this unit references (forward-reference
     /// census; metadata strings are not included).
     pub referenced_names: std::collections::HashSet<String>,
-    /// Classes the reference joint compile leaves as placeholder
-    /// package slots (script slot `0`, runtime self-lookup): filled
-    /// by the driver before `generate` (forward references), and by
-    /// the MXML adapter during `generate` for a document host with
-    /// inline-component companions.
+    /// Placeholder package slots (filled by the driver before `generate`).
     pub placeholders: Vec<String>,
     /// First interface-defining unit with an `i`/`s` edge from an earlier
     /// unit, whose script-init takes the `getscopeobject` publish shape.
@@ -44,11 +40,8 @@ pub struct CompilationUnit {
     /// printed base, member names) for the driver's cross-unit class
     /// table (see [`Self::external_classes`]).
     pub class_census: Vec<abc::emitter::ClassCensus>,
-    /// Same-compilation classes from other units (dynamic flags, member
-    /// names, bases), filled by the driver before `generate` and handed
-    /// to the emitter so dynamic-receiver resolution matches the
-    /// reference joint compile.
-    pub external_classes: abc::emitter::ExternalClasses,
+    /// Same-compilation classes from other units, filled pre-`generate`.
+    pub external_classes: std::sync::Arc<abc::emitter::ExternalClasses>,
     /// QName dependencies discovered by resolve steps.
     pub dependencies: Vec<String>,
     /// Unresolved MultiName sets + histories the driver's resolve phases
@@ -99,23 +92,18 @@ pub struct CompilationUnit {
     /// units, each with its creation-site [`GeneratedKind`].
     pub embed_classes: Vec<UnitEmbedClass>,
     /// MXML component table for attribute validation: `(class qname,
-    /// merged component view)` for every component tag in this document,
-    /// built in `parse1` when SWC definitions are seeded. Empty keeps the
-    /// unchecked lowering.
+    /// merged component view)` per tag, built in `parse1`.
     pub mxml_components: Vec<(String, flex_mxml::r#gen::ComponentInfo)>,
-    /// Definition names known at `parse1` (SWC seeds), for the component
-    /// existence half of validation.
+    /// Definition names known at `parse1` (SWC seeds).
     pub mxml_known_defs: Vec<String>,
+    /// Source-path probes `parse1` touched (slice 9 recording).
+    pub parse_probes: Vec<crate::resolve::ProbeRecord>,
     /// Creation-site role copied from the unit's `Source`
     /// ([`GeneratedKind`]): post-compile consumers (version check,
     /// styles dep wiring) branch on this, never on `source_name`.
     pub generated_kind: GeneratedKind,
-    /// Exact file-private namespace ticket for this unit (the
-    /// reference `Context.statics.ticket_count` value at the unit's
-    /// `analyze1` execution), assigned by the PreLink ticket
-    /// simulation before `generate` and handed to the emitter
-    /// verbatim. `None` when no simulation ran (hermetic/no-SWC
-    /// compiles keep the emitter's counter-initial naming).
+    /// Exact file-private namespace ticket, assigned by the PreLink
+    /// ticket simulation before `generate`.
     pub file_private_ticket: Option<u32>,
 }
 
@@ -176,7 +164,7 @@ impl CompilationUnit {
             implements_interfaces: Vec::new(),
             implements_entry_ordinal: 0,
             class_census: Vec::new(),
-            external_classes: abc::emitter::ExternalClasses::default(),
+            external_classes: std::sync::Arc::default(),
             dependencies: Vec::new(),
             dependency_kinds: Vec::new(),
             generated_text: None,
@@ -190,6 +178,7 @@ impl CompilationUnit {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            parse_probes: Vec::new(),
             generated_kind: source.generated_kind,
             file_private_ticket: None,
         }
@@ -260,29 +249,15 @@ impl CompilationUnit {
         }
     }
 
-    /// Record the frame classes of every `[Frame(extraClass="…")]` and
-    /// `[Frame(factoryClass="…")]` attribute in `text` (ActionScript or the
-    /// generated code of an MXML document).
+    /// Record the frame classes of every `[Frame(...)]` attribute in
+    /// `text` (see [`frame_metadata_deltas`]).
     pub fn record_frame_metadata(&mut self, text: &str) {
-        let mut rest = text;
-        while let Some(at) = rest.find("[Frame(") {
-            let tail = &rest[at..];
-            let end = tail.find(']').unwrap_or(tail.len());
-            let body = &tail[..end];
-            // `SyntaxTreeEvaluator.processFrameMetaData`
-            // (`SyntaxTreeEvaluator.java:571-582`): `extraClass` joins
-            // `unit.extraClasses`, while `factoryClass` sets `unit.loaderClass`
-            // (`:574-577`) — a separate field that must not be seeded as an
-            // extra frame class. The port carries `loaderClass` in the
-            // `frame.loader_class` context (distinct from the `mxml.frame_factory`
-            // base recorded by `adapters/mxml/frame_factory.rs:35`).
-            if let Some(class) = frame_metadata_value(body, "extraClass") {
-                self.add_extra_class(class);
-            }
-            if let Some(class) = frame_metadata_value(body, "factoryClass") {
-                self.context.set("frame.loader_class", class);
-            }
-            rest = &tail[end.min(tail.len())..];
+        let (extras, loader) = frame_metadata_deltas(text);
+        for class in extras {
+            self.add_extra_class(class);
+        }
+        if let Some(class) = loader {
+            self.context.set("frame.loader_class", class);
         }
     }
 
@@ -292,6 +267,29 @@ impl CompilationUnit {
             self.resource_bundle_history.push(name);
         }
     }
+}
+
+/// `[Frame(...)]` deltas in `text`: extra classes in encounter
+/// order plus the last `factoryClass` (`SyntaxTreeEvaluator.java:
+/// 571-582`; the port's `loaderClass` rides the `frame.loader_class`
+/// context). Slice-6 record phase collects these without a unit.
+pub(crate) fn frame_metadata_deltas(text: &str) -> (Vec<String>, Option<String>) {
+    let mut extras = Vec::new();
+    let mut loader = None;
+    let mut rest = text;
+    while let Some(at) = rest.find("[Frame(") {
+        let tail = &rest[at..];
+        let end = tail.find(']').unwrap_or(tail.len());
+        let body = &tail[..end];
+        if let Some(class) = frame_metadata_value(body, "extraClass") {
+            extras.push(class);
+        }
+        if let Some(class) = frame_metadata_value(body, "factoryClass") {
+            loader = Some(class);
+        }
+        rest = &tail[end.min(tail.len())..];
+    }
+    (extras, loader)
 }
 
 /// One `[Frame(…)]` attribute value, e.g. `extraClass` or `factoryClass`.
@@ -305,7 +303,7 @@ fn frame_metadata_value(body: &str, key: &str) -> Option<String> {
 
 /// Attribute bag passed between phases. Mirrors
 /// `flex2.compiler.CompilerContext` (string attributes + ASC context slot).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct CompilerContext {
     pub attributes: HashMap<String, String>,
     /// Placeholder for ASC's `Context` object reuse across phases.

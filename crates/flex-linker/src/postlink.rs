@@ -155,6 +155,7 @@ fn try_merge(swf_bytes: &[u8], cfg: &AbcMergePostLink) -> Option<Vec<u8>> {
         keep_metadata: cfg.keep_metadata.clone(),
         // `PostLink.merge` runs the peephole only when `optimize` is on.
         peephole: cfg.optimize,
+        jobs: 1,
     };
     let frames = frame_ranges(&movie.tags);
     // Per frame: collect the `DoABC2` positions and merge their payloads.

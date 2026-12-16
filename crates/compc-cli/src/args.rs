@@ -68,6 +68,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     // Port-only (same spelling as `mxmlc-cli`; not in the Java table,
     // listed so the single-dash spelling normalizes explicitly).
     "incremental-cache-dir",
+    "watch",
     // Port-only (FLEX-1), like the shared `diagnostics-*` extensions
     // above; mirrors `mxmlc`'s `-jobs` (whose spelling the
     // multi-char rule in `normalize_with_flags` would reach
@@ -126,6 +127,9 @@ pub struct CompcArgs {
     /// Port-only `--incremental-cache-dir` (same spelling/semantics
     /// as `mxmlc-cli`); `None` disables the per-unit cache.
     pub incremental_cache_dir: Option<String>,
+    /// Port-only `--watch` (same spelling/semantics as `mxmlc-cli`):
+    /// rebuild the library on input change until interrupted.
+    pub watch: Option<bool>,
     pub version: bool,
     pub help: bool,
 }
@@ -166,6 +170,12 @@ impl CompcArgs {
         crate::config_args::ClapArgs::try_parse_from(argv)
             .map(crate::config_args::ClapArgs::into_compc)
             .map_err(|error| parse_error(&error))
+    }
+
+    /// Effective `--watch` mode (`--watch=false` is a normal compile).
+    #[must_use]
+    pub fn is_watch_mode(&self) -> bool {
+        self.watch.unwrap_or(false)
     }
 
     /// Expanded `-locale` values (CLI wins over the config default).

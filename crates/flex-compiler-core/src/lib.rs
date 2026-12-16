@@ -19,7 +19,11 @@ mod api;
 mod cache;
 mod cache_codec;
 mod cache_hash;
+mod cache_mxml_codec;
+mod cache_parse;
+mod cache_parse_codec;
 mod cache_payload;
+mod cache_probe;
 mod cache_refs;
 mod cache_store;
 pub mod codegen;
@@ -33,6 +37,7 @@ mod resolve_state;
 mod source;
 pub mod structdiag;
 mod unit;
+pub mod watch;
 mod workflow;
 
 pub use adapters::{

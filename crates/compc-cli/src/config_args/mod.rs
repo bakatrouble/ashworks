@@ -116,6 +116,7 @@ impl ClapArgs {
             diagnostics_format: self.diagnostics.diagnostics_format,
             diagnostics_output: self.diagnostics_remainder.diagnostics_output,
             incremental_cache_dir: self.toggles.incremental_cache_dir,
+            watch: self.toggles.watch,
             version: self.invocation.version.unwrap_or(false),
             help: self.invocation.help.unwrap_or(false),
         }

@@ -16,6 +16,7 @@ impl Default for MxmlAdapter {
             main_source: None,
             show_binding_warnings: true,
             warnings: true,
+            parse_memo: super::super::ParseMemo::new(),
         }
     }
 }
@@ -40,6 +41,7 @@ impl MxmlAdapter {
             main_source: None,
             show_binding_warnings: true,
             warnings: true,
+            parse_memo: super::super::ParseMemo::new(),
         }
     }
     /// Set the compile target name for `getIsMain()` gating.
@@ -90,5 +92,31 @@ impl MxmlAdapter {
     pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
         self
+    }
+}
+
+impl MxmlAdapter {
+    /// Memoized `parse_all_mxml` (slice 6): parse1/parse2/generate
+    /// parse the identical text; generate clones the shared tree
+    /// before its model-source substitution mutates it.
+    pub(super) fn parse_memoized(
+        &self,
+        source: &crate::Source,
+        text: &str,
+    ) -> Result<std::sync::Arc<flex_mxml::dom::Document>, crate::CompileError> {
+        let key = super::super::memo_text_key(text, &[]);
+        if let Some(hit) = self.parse_memo.get(key) {
+            return Ok(hit);
+        }
+        let doc = super::parse::parse_all_mxml(source, text)?;
+        let rc = std::sync::Arc::new(doc);
+        self.parse_memo.insert(key, std::sync::Arc::clone(&rc));
+        Ok(rc)
+    }
+
+    /// `(hits, misses)` of the in-compile parse memo (slice 6).
+    #[must_use]
+    pub fn parse_memo_stats(&self) -> (u64, u64) {
+        self.parse_memo.stats()
     }
 }

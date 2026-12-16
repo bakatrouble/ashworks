@@ -55,6 +55,20 @@ roxmltree = "0.21"
 serde = "1.0.230"
 serde_json = "1"
 sha2 = "0.11"
+# Watch-mode signal flags only (mxmlc-cli `--watch`): std has no signal
+# API and the workspace forbids unsafe_code, so hand-rolled FFI handlers
+# are unavailable; this is the minimal safe registration surface.
+signal-hook = "0.4"
+# Watch-mode native filesystem notifications (unix only, used by
+# flex-compiler-core's watch engine). Measured justification: the
+# std polling engine hashes the whole watched tree every 200ms —
+# on a 20k-file source tree that costs 55.8% of one core while idle
+# and ~1.7s edit-to-rebuild latency (slice-5 bench, see
+# docs/workflow/incremental.md). std has no watch API; notify's
+# inotify backend is the maintained minimal surface. Polling
+# remains the fallback (init failure, FLEX_WATCH_NATIVE=0, non-unix);
+# every native wakeup is still verified by a content-hash snapshot.
+notify = "8"
 swf = "0.5"
 toml = "1.2.3"
 thiserror = "2.0.21"

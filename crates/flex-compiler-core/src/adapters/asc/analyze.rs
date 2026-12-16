@@ -43,16 +43,23 @@ impl AscAdapter {
         };
         // `[Embed]` transcoding validation first (`EmbedEvaluator` runs in
         // parse2, ahead of analysis): reference-fidelity errors abort here.
-        let mut program = parse_asc_with(source, stage, &self.defines)?;
-        strip_trace::strip_trace_if_omitted(&mut program, self.omit_trace_statements, self.debug);
+        let rc = parse_asc_with(source, stage, &self.defines, self.memo())?;
+        let mut stripped;
+        let program: &asc_frontend::ast::Program = if self.omit_trace_statements && !self.debug {
+            stripped = (*rc).clone();
+            strip_trace::strip_trace_statements(&mut stripped);
+            &stripped
+        } else {
+            &rc
+        };
         if pass == 1 {
             let text = source
                 .load_text()
                 .map_err(|message| fail(source, stage, message))?;
-            super::super::embed::validate_embeds(source, &program, &text, symbols)?;
+            super::super::embed::validate_embeds(source, program, &text, symbols)?;
         }
         // Real name resolution (`FlowAnalyzer` fa_part1 + `resolveInheritance`).
-        let mut lowered = lower_asc_program(&program);
+        let mut lowered = lower_asc_program(program);
         // Declarative per-use deps over the lowered skeleton (superclass /
         // interfaces / member types, `i`/`s` kinds) — the resolver's
         // expression-level names join the same list below.
@@ -61,7 +68,7 @@ impl AscAdapter {
         }
         let mut resolver = asc_frontend::semantics::Resolver::new();
         resolver.set_strict(self.strict);
-        resolver.add_source(&source.name, &program);
+        resolver.add_source(&source.name, program);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve
         // here even though analysis stays per-unit.

@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use flex_compiler_core::SourcePath;
+use flex_compiler_core::{NamespaceManifests, SourcePath};
 
 use super::compile::CompileRequest;
 
@@ -19,6 +19,7 @@ pub(crate) fn cache_settings(
     keep_generated: bool,
     locales: &[String],
     source_path: &SourcePath,
+    manifests: &NamespaceManifests,
 ) -> (Option<PathBuf>, String) {
     let dir = if request.args.is_check_mode() || keep_generated {
         // Kept generated sources are a `generate` side effect
@@ -45,7 +46,7 @@ pub(crate) fn cache_settings(
         "strict={strict};debug={};optimize={};keep_embed={keep_embed};\
          binding_warnings={};warnings={};defines={defines:?};\
          compat={:?};resource_hack={};locales={locales:?};\
-         source_path={:?};flexlib={};target={}",
+         source_path={:?};flexlib={};target={};omit_trace={};manifests={}",
         config.compiler.debug.value,
         config.compiler.optimize.value,
         config.compiler.show_binding_warnings.value,
@@ -59,6 +60,8 @@ pub(crate) fn cache_settings(
         source_path.directories,
         request.tokens.flexlib,
         request.target,
+        config.compiler.omit_trace_statements.value,
+        manifests.fingerprint(),
     );
     (dir, options)
 }

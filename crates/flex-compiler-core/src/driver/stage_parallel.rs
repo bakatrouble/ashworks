@@ -22,16 +22,11 @@
 //!   first-insert-wins (slice-2 policy) — and writes only its own
 //!   unit. See `adapters/asc/analyze.rs` for the per-read audit.
 //!
-//! `Generate` (slice 5) routes here too, but only into the
-//! admitted subset of `driver/generate_parallel.rs`: the serial
-//! fills are replayed in source order first (they read
-//! generate-time sibling state — embeds recorded only at
-//! generate, `Generate` workflow bits, the ticket simulation's
-//! dependency snapshot), and parallel emission runs only when
-//! the replay is provably exact (no cache, ticket-inert
-//! pre-link, single `supports_generate_batch` compiler, no
-//! embed/include text, no `trace`-named or `IEventDispatcher`
-//! interface definitions). Everything else takes the exact
+//! `Generate` (slices 5-6) routes here too, but only into the
+//! admitted subset of `driver/generate_parallel.rs`: record
+//! deltas are prepared in parallel, fills/tickets/cache gate /
+//! record application replay serially in source order, then
+//! emission runs in parallel. Everything else takes the exact
 //! serial `run_stage` path. `batch2` likewise stays serial.
 //!
 //! Mechanics mirror `parse1_parallel`: group pending sources by
