@@ -1,0 +1,209 @@
+//! Slice-10 generate-key probe regressions: deps_refresh
+//! (MXML generate) and analyze catalog lookups (ASC) must not
+//! replay stale dependency edges when the consulted sibling
+//! appears, disappears, or changes. Demonstrated stale
+//! pre-fix (generate/analyze hits replayed); now recorded
+//! probes verify at the gate.
+
+use std::path::{Path, PathBuf};
+
+use flex_compiler_core::{
+    AscAdapter, CompilationUnit, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink,
+    NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
+};
+
+#[derive(Debug, PartialEq)]
+struct Projection {
+    bytes: Vec<u8>,
+    definitions: Vec<String>,
+    dependencies: Vec<String>,
+    dependency_kinds: Vec<String>,
+    diagnostics: Vec<String>,
+}
+
+fn project(unit: &CompilationUnit) -> Projection {
+    Projection {
+        bytes: unit.bytes.clone().expect("bytes"),
+        definitions: unit.definitions.clone(),
+        dependencies: unit.dependencies.clone(),
+        dependency_kinds: unit.dependency_kinds.clone(),
+        diagnostics: unit.diagnostics.clone(),
+    }
+}
+
+#[derive(Debug)]
+struct Outcome {
+    units: Vec<Projection>,
+    parse_hits: u64,
+    parse_stores: u64,
+    analyze_hits: u64,
+    gen_hits: u64,
+}
+
+fn run(cache: Option<&Path>, dirs: &[PathBuf], roots: Vec<Source>) -> Result<Outcome, String> {
+    let dir_strings: Vec<String> = dirs
+        .iter()
+        .map(|d| d.to_string_lossy().into_owned())
+        .collect();
+    let asc = AscAdapter::new()
+        .with_source_path(SourcePath::from_directories(dir_strings.clone(), false));
+    let mxml = MxmlAdapter::with_source_path(SourcePath::from_directories(dir_strings, false));
+    let (swc, css) = (SwcAdapter::new(), CssAdapter::new());
+    let config = CompileConfig {
+        incremental_cache_dir: cache.map(Path::to_path_buf),
+        incremental_source_path: dirs.to_vec(),
+        ..CompileConfig::default()
+    };
+    let mut bench = NullBenchmark;
+    let compilers: Vec<&dyn SubCompiler> = vec![&asc, &mxml, &swc, &css];
+    let mut driver = Driver::new(config, compilers, &mut bench);
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    match driver.compile(roots, &mut symbols, &mut pre) {
+        Ok(link) => {
+            let stats = driver.cache_stats();
+            Ok(Outcome {
+                units: link.units.iter().map(project).collect(),
+                parse_hits: stats.map_or(0, |s| s.parse_hits),
+                parse_stores: stats.map_or(0, |s| s.parse_stores),
+                analyze_hits: stats.map_or(0, |s| s.analyze_hits),
+                gen_hits: stats.map_or(0, |s| s.hits),
+            })
+        }
+        Err(err) => Err(format!("{err}")),
+    }
+}
+
+fn scratch(tag: &str) -> PathBuf {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let dir =
+        std::env::temp_dir().join(format!("flex-gen-probes-{tag}-{}-{n}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("scratch");
+    dir
+}
+
+fn write(path: &Path, text: &str) {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("fixture dir");
+    }
+    std::fs::write(path, text).expect("write fixture");
+}
+
+#[test]
+fn metadata_type_sibling_appears_after_cached_build() {
+    // deps_refresh scrapes `[Event(type="Helper")]` from the
+    // generated code and keeps the edge only when the catalog
+    // (census or source path) knows `Helper`.
+    let dir = scratch("meta");
+    let src = dir.join("src");
+    let app = src.join("App.mxml");
+    write(
+        &app,
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Metadata><![CDATA[ [Event(name=\"picked\", type=\"Helper\")] ]]></fx:Metadata>\
+         </s:Application>",
+    );
+    let helper = src.join("Helper.as");
+    let cache = dir.join("cache");
+    let roots = || vec![Source::file(app.clone(), mime::MXML)];
+    let dirs = std::slice::from_ref(&src);
+
+    let cold = run(Some(&cache), dirs, roots()).expect("cold compiles");
+    assert_eq!(cold.parse_stores, 1);
+    assert!(
+        !cold.units[0].dependencies.iter().any(|d| d == "Helper"),
+        "no Helper edge yet"
+    );
+    let warm = run(Some(&cache), dirs, roots()).expect("warm compiles");
+    assert_eq!(warm.parse_hits, 1);
+    assert_eq!(warm.gen_hits, 1, "warm generate hit established");
+
+    write(&helper, "package {\npublic class Helper {\n}\n}\n");
+    let clean = run(None, dirs, roots()).expect("clean compiles");
+    assert!(
+        clean.units[0].dependencies.iter().any(|d| d == "Helper"),
+        "clean gains the Helper edge"
+    );
+    let cached = run(Some(&cache), dirs, roots()).expect("cached compiles");
+    assert_eq!(cached.parse_hits, 0, "recorded probe drift misses parse");
+    assert_eq!(
+        cached.gen_hits, 0,
+        "recorded generate probe drift misses generate"
+    );
+    assert_eq!(
+        cached.units, clean.units,
+        "cached == clean after sibling appears"
+    );
+
+    let warm2 = run(Some(&cache), dirs, roots()).expect("warm2 compiles");
+    assert_eq!(warm2.parse_hits, 1);
+    assert_eq!(warm2.gen_hits, 1);
+    assert_eq!(warm2.units, clean.units);
+
+    std::fs::remove_file(&helper).expect("remove Helper");
+    let clean_gone = run(None, dirs, roots()).expect("clean without Helper compiles");
+    let cached_gone = run(Some(&cache), dirs, roots()).expect("cached without Helper compiles");
+    assert_eq!(cached_gone.gen_hits, 0, "removal misses generate");
+    assert_eq!(cached_gone.units, clean_gone.units);
+    assert_eq!(
+        cached_gone.units, cold.units,
+        "back to the original recordings"
+    );
+}
+
+#[test]
+fn asc_sibling_removal_must_not_hit_analyze() {
+    // ASC analyze derives the bare-sibling dep edge through
+    // the source-path catalog; removing the sibling after a
+    // cached build must miss analyze and error like clean.
+    let dir = scratch("asc");
+    let src = dir.join("src");
+    let main = src.join("Main.as");
+    write(
+        &main,
+        "package {\npublic class Main {\n\
+         public function make():Object { var h:Helper = new Helper(); h.extra(); return h; }\n}\n}\n",
+    );
+    let helper = src.join("Helper.as");
+    let helper_v1 = "package {\npublic class Helper {\npublic function extra():void {}\n}\n}\n";
+    write(&helper, helper_v1);
+    let cache = dir.join("cache");
+    let roots = || vec![Source::file(main.clone(), mime::AS)];
+    let dirs = std::slice::from_ref(&src);
+
+    let cold = run(Some(&cache), dirs, roots()).expect("cold compiles");
+    assert_eq!(cold.units[0].dependencies, ["Helper"]);
+    let warm = run(Some(&cache), dirs, roots()).expect("warm compiles");
+    assert_eq!(warm.parse_hits, 1);
+    assert_eq!(warm.analyze_hits, 1, "warm analyze hit established");
+    assert_eq!(warm.gen_hits, 1);
+
+    std::fs::remove_file(&helper).expect("remove sibling");
+    let clean_err = run(None, dirs, roots()).expect_err("clean errors after removal");
+    let cached_err =
+        run(Some(&cache), dirs, roots()).expect_err("cached must not stale-hit analyze");
+    assert_eq!(cached_err, clean_err, "cached error == clean error");
+    assert!(
+        cached_err.contains("possibly undefined method Helper"),
+        "{cached_err}"
+    );
+
+    write(&helper, helper_v1);
+    let restored = run(Some(&cache), dirs, roots()).expect("restored compiles");
+    assert_eq!(restored.units, cold.units, "restored sibling == cold");
+
+    // Content edit of the consulted sibling: the recorded
+    // content hash drifts, so analyze misses (conservatively,
+    // even where the output happens to stay identical) and
+    // the result equals the clean edited compile.
+    write(&helper, "package {\npublic class Helper {\n}\n}\n");
+    let clean_edited = run(None, dirs, roots()).expect("clean edited compiles");
+    let cached_edited = run(Some(&cache), dirs, roots()).expect("cached edited compiles");
+    assert_eq!(
+        cached_edited.analyze_hits, 0,
+        "consulted content drift misses analyze"
+    );
+    assert_eq!(cached_edited.units, clean_edited.units);
+}

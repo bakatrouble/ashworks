@@ -34,7 +34,7 @@ mod component_info;
 mod hints;
 mod manifests;
 mod mxml_class;
-mod probe;
+pub(crate) mod probe;
 mod resource_bundle;
 mod source_class;
 mod sourcepath;

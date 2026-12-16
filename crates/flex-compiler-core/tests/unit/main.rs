@@ -22,6 +22,7 @@ mod builder_checks;
 mod builder_syntax_analyzer;
 mod builder_textparser;
 mod cache_analyze;
+mod cache_gen_probes;
 mod cache_inputs;
 mod cache_memo;
 mod cache_mxml_parse;

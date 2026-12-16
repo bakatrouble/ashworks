@@ -312,7 +312,7 @@ impl Reader<'_> {
         for _ in 0..count {
             let qname = self.text()?;
             let code = self.u8()?;
-            if code > 2 {
+            if code > 8 {
                 return None;
             }
             let path = self.opt_text()?;

@@ -202,7 +202,11 @@ fn is_plain_class_name(value: &str) -> bool {
 pub(super) fn absolute_source_path(source: &Source) -> Option<String> {
     let path = source.file_path.clone().or_else(|| {
         let candidate = std::path::PathBuf::from(&source.name);
-        candidate.exists().then_some(candidate)
+        let exists = candidate.exists();
+        // Slice 10: inline-source cwd corner — record the
+        // existence probe so warm restores re-verify it.
+        crate::resolve::probe::record_path_exists(&candidate, exists);
+        exists.then_some(candidate)
     })?;
     let absolute = std::path::absolute(&path).ok()?;
     Some(absolute.to_string_lossy().into_owned())

@@ -10,12 +10,20 @@ use std::path::PathBuf;
 
 use super::sourcepath::MoreThanOneComponent;
 
-/// Net outcome of one `find_file(qname)` probe.
+/// Net outcome of one source-path probe: a `find_file(qname)`
+/// result, or a `has_definition`/`has_package` boolean (the
+/// catalog channels `generate`/`analyze` consult, slice 10).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProbeOutcome {
     Miss,
     Duplicate,
     Hit(PathBuf),
+    HasDef(bool),
+    HasPkg(bool),
+    /// Existence probe of a literal path (inline-source cwd
+    /// corner, slice 10): the recorded path and whether it
+    /// existed when consulted.
+    PathExists(PathBuf, bool),
 }
 
 /// One recorded source-path probe.
@@ -32,6 +40,7 @@ thread_local! {
 /// Active recording session on this thread: `finish` pops and
 /// returns the records; dropping without `finish` pops and
 /// discards. Nested sessions stack.
+#[derive(Debug)]
 pub struct ProbeSession {
     active: bool,
 }
@@ -60,6 +69,44 @@ impl Drop for ProbeSession {
     }
 }
 
+/// Whether a recording session is active on this thread.
+pub(crate) fn is_recording() -> bool {
+    RECORDING.with(|stack| !stack.borrow().is_empty())
+}
+
+fn push_record(record: ProbeRecord) {
+    RECORDING.with(|stack| {
+        if let Some(top) = stack.borrow_mut().last_mut() {
+            top.push(record);
+        }
+    });
+}
+
+/// Append one `has_definition` outcome to the innermost session.
+pub(crate) fn record_has_definition(qname: &str, found: bool) {
+    push_record(ProbeRecord {
+        qname: qname.to_string(),
+        outcome: ProbeOutcome::HasDef(found),
+    });
+}
+
+/// Append one `has_package` outcome to the innermost session.
+pub(crate) fn record_has_package(package: &str, found: bool) {
+    push_record(ProbeRecord {
+        qname: package.to_string(),
+        outcome: ProbeOutcome::HasPkg(found),
+    });
+}
+
+/// Append one literal-path existence outcome (inline-source
+/// absolute-path fallback) to the innermost session.
+pub(crate) fn record_path_exists(path: &std::path::Path, exists: bool) {
+    push_record(ProbeRecord {
+        qname: path.to_string_lossy().into_owned(),
+        outcome: ProbeOutcome::PathExists(path.to_path_buf(), exists),
+    });
+}
+
 /// Append one `find_file` outcome to the innermost session, if
 /// any is active on this thread.
 pub(crate) fn record_probe(qname: &str, result: &Result<Option<PathBuf>, MoreThanOneComponent>) {
@@ -68,12 +115,8 @@ pub(crate) fn record_probe(qname: &str, result: &Result<Option<PathBuf>, MoreTha
         Ok(None) => ProbeOutcome::Miss,
         Err(_) => ProbeOutcome::Duplicate,
     };
-    RECORDING.with(|stack| {
-        if let Some(top) = stack.borrow_mut().last_mut() {
-            top.push(ProbeRecord {
-                qname: qname.to_string(),
-                outcome,
-            });
-        }
+    push_record(ProbeRecord {
+        qname: qname.to_string(),
+        outcome,
     });
 }

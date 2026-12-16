@@ -70,14 +70,28 @@ impl PersistentCache {
         source_identity(&mut hash, source, slot, compiler_name);
         hash.count(content_hash);
         hash.count(symbols_hash(symbols));
+        // Slice 10: SWC archive contents behind census definitions
+        // (member-table reads during analyze) — `.swc`-only, like
+        // the generate key, so source-sibling hits keep.
+        hash.count(crate::cache_probe::census_origins_hash(
+            symbols,
+            &self.origin_hashes,
+            true,
+        ));
         let key = hash.finish();
         let stored = std::fs::read(self.analyzed_entry_path(key))
             .ok()
             .and_then(|bytes| ParsedPayload::decode_analyze(&bytes));
-        if let Some((stored_key, stored_content, payload)) = stored
-            && stored_key == key
-            && stored_content == content_hash
-        {
+        // Slice 10: recorded analyze probes must re-verify too
+        // (source-path catalog lookups during the passes).
+        let verified = stored
+            .as_ref()
+            .is_some_and(|(stored_key, stored_content, payload)| {
+                *stored_key == key
+                    && *stored_content == content_hash
+                    && crate::cache_probe::verify_probes(&self.probe_path, &payload.probes)
+            });
+        if let Some((_, _, payload)) = stored.filter(|_| verified) {
             payload.restore_parse1(unit);
             self.stats.analyze_hits += 1;
             self.analyze_pending.insert(
@@ -111,7 +125,10 @@ impl PersistentCache {
         if pending.restored {
             return;
         }
-        let payload = ParsedPayload::capture(unit);
+        let mut payload = ParsedPayload::capture(unit);
+        // Slice 10: dedup + hash the analyze-pass probe records
+        // (accumulated on the unit by the ASC adapter).
+        crate::cache_probe::fill_probe_hashes(&mut payload.probes);
         let bytes = payload.encode_analyze(pending.key, pending.content_hash);
         if write_atomic(&self.analyzed_entry_path(pending.key), &bytes) {
             self.stats.analyze_stores += 1;

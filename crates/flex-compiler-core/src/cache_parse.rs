@@ -1,9 +1,6 @@
 //! Parsed-unit cache entries + parse gates (slice 4, split
 //! from `cache_codec`/`cache_store` for the layout cap).
 
-use std::collections::HashSet;
-use std::path::Path;
-
 use crate::cache_codec::Reader;
 use crate::cache_codec::{put_assets, put_embeds, put_pairs, put_texts};
 use crate::cache_hash::{Hash64, symbols_hash};
@@ -250,19 +247,10 @@ impl PersistentCache {
             return;
         }
         pending.payload = Some(ParsedPayload::capture(unit));
-        // Slice 9: dedup recorded probes by qname (first wins;
-        // outcomes are snapshot-consistent) and fill hit content
+        // Slice 9: dedup recorded probes and fill hit content
         // hashes for warm re-verification.
         if let Some(payload) = pending.payload.as_mut() {
-            let mut seen: HashSet<String> = HashSet::new();
-            payload
-                .probes
-                .retain(|probe| seen.insert(probe.qname.clone()));
-            for probe in &mut payload.probes {
-                if let Some(path) = &probe.path {
-                    probe.content_hash = crate::cache_probe::file_content_hash(Path::new(path));
-                }
-            }
+            crate::cache_probe::fill_probe_hashes(&mut payload.probes);
         }
         let Some(pre) = pending.pre_definitions.take() else {
             return;
@@ -345,6 +333,7 @@ impl PersistentCache {
             hash.count(crate::cache_probe::census_origins_hash(
                 symbols,
                 &self.origin_hashes,
+                false,
             ));
         }
         Some((hash.finish(), content_hash))

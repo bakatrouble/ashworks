@@ -15,8 +15,7 @@ use std::sync::Mutex;
 use super::sources::{mime_for_path, qname_to_relpath};
 use crate::{Source, SourcePath};
 
-/// `SourcePathBase.MoreThanOneComponentOfTheSameName` (`:625-637`):
-/// two mime-typed files for one class name in one directory.
+/// `MoreThanOneComponentOfTheSameName`: two mime files, one class.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MoreThanOneComponent {
     pub file1: String,
@@ -36,11 +35,7 @@ impl std::fmt::Display for MoreThanOneComponent {
 
 impl std::error::Error for MoreThanOneComponent {}
 
-/// First file extension registered for `mime_type`
-/// (`MimeMappings.findExtension` `:237-253`: the `[0]` entry for
-/// multi-extension types). `None` mirrors the Java `null` return,
-/// which string concatenation renders as `"null"` at the call site
-/// (`findFile` `:480`).
+/// First extension for `mime_type` (`MimeMappings.findExtension`).
 #[must_use]
 pub fn mime_extension(mime_type: &str) -> Option<&'static str> {
     // Default table, `MimeMappings` ctor `:53-77`.
@@ -122,9 +117,7 @@ pub(crate) fn find_file_single_mime(
     None
 }
 
-/// `SourcePathBase.findFile(File, String, String[])` (`:444-464`):
-/// first hit wins; a second hit in the same directory is
-/// [`MoreThanOneComponent`] with absolute paths (`:459`).
+/// `SourcePathBase.findFile(File, String, String[])` (`:444-464`).
 pub(crate) fn find_file_in_directory(
     directory: &str,
     relative_path: &str,
@@ -159,8 +152,7 @@ fn absolutize(path: &Path) -> String {
         .into_owned()
 }
 
-/// Cache key in Java class-name form `a.b:C`
-/// (`CompilerAPI.constructClassName`, used at `:181,368`).
+/// Cache key in Java class-name form `a.b:C`.
 fn class_name_key(qname: &str) -> String {
     if qname.contains(':') {
         return qname.to_string();
@@ -172,9 +164,7 @@ fn class_name_key(qname: &str) -> String {
 }
 
 impl SourcePath {
-    /// `SourcePathBase.findFile(File, String, String[])` over this
-    /// path's mime types (`:444-464`), exposed for the bundle path and
-    /// tests.
+    /// `findFile` over this path's mime types (bundle path/tests).
     pub fn find_file_in_directory(
         &self,
         directory: &str,
@@ -214,6 +204,18 @@ impl SourcePath {
     /// (`:207-209`) and the scan continues.
     #[must_use]
     pub fn has_definition(&self, qname: &str) -> bool {
+        let found = self.has_definition_inner(qname);
+        super::probe::record_has_definition(qname, found);
+        if found && super::probe::is_recording() {
+            // Record the resolved file too (slice 10): the bool
+            // alone would miss content drift of a consulted
+            // sibling whose members the consumer actually reads.
+            let _ = self.find_file(qname);
+        }
+        found
+    }
+
+    fn has_definition_inner(&self, qname: &str) -> bool {
         let key = class_name_key(qname);
         if self.misses.lock().is_ok_and(|m| m.contains(&key)) {
             return false;
@@ -240,12 +242,16 @@ impl SourcePath {
         false
     }
 
-    /// `SourcePath.hasPackage` (`:165-177`) over `hasDirectory`
-    /// (`:216-235`): the empty package counts; otherwise the package
-    /// directory must exist under some source-path directory, with the
-    /// NO_DIR cache consulted first (`:226-232`).
+    /// `SourcePath.hasPackage` (`:165-177`): empty counts; else the
+    /// package directory must exist under some source-path dir.
     #[must_use]
     pub fn has_package(&self, package: &str) -> bool {
+        let found = self.has_package_inner(package);
+        super::probe::record_has_package(package, found);
+        found
+    }
+
+    fn has_package_inner(&self, package: &str) -> bool {
         if package.is_empty() {
             return true;
         }
@@ -279,10 +285,7 @@ impl SourcePath {
         false
     }
 
-    /// `SourcePath.resolve(String)` (`:246-264`, the
-    /// `SinglePathResolver` face): a leading-slash path is searched
-    /// under each source-path directory (slash stripped); anything
-    /// else is not this resolver's business.
+    /// `SourcePath.resolve(String)`: leading-slash search.
     #[must_use]
     pub fn resolve_path(&self, path: &str) -> Option<PathBuf> {
         let relative = path.strip_prefix('/')?;

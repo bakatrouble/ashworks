@@ -185,12 +185,22 @@ fn framed_ext(path: &std::path::Path) -> bool {
 pub(crate) fn census_origins_hash(
     symbols: &SymbolTable,
     memo: &std::sync::Mutex<std::collections::HashMap<String, Option<u64>>>,
+    swc_only: bool,
 ) -> u64 {
     let mut origins: Vec<&str> = symbols
         .definitions
         .values()
         .map(String::as_str)
-        .filter(|origin| framed_ext(Path::new(origin)))
+        .filter(|origin| {
+            let path = Path::new(origin);
+            if swc_only {
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"))
+            } else {
+                framed_ext(path)
+            }
+        })
         .collect();
     origins.sort_unstable();
     origins.dedup();
@@ -216,23 +226,52 @@ pub(crate) fn file_content_hash(path: &std::path::Path) -> Option<u64> {
     })
 }
 
-/// Re-probe a stored delta's recorded probes (slice 9): every
-/// outcome must reproduce exactly — miss stays miss, duplicate
-/// stays duplicate, hit resolves to the same path with the same
-/// content hash. Any drift misses the entry live.
+/// Dedup recorded probes by (qname, channel group: find_file /
+/// has-definition / has-package — slice 10; first wins, outcomes
+/// are snapshot-consistent) and fill hit content hashes (slice
+/// 9/10 capture shared by parse, analyze, and generate payloads).
+pub(crate) fn fill_probe_hashes(probes: &mut Vec<crate::cache_payload::StoredProbe>) {
+    let mut seen: std::collections::HashSet<(String, u8)> = std::collections::HashSet::new();
+    probes.retain(|probe| seen.insert((probe.qname.clone(), probe.code / 3)));
+    for probe in probes.iter_mut() {
+        if let Some(path) = &probe.path {
+            probe.content_hash = file_content_hash(Path::new(path));
+        }
+    }
+}
+
+/// Re-probe a stored delta's recorded probes (slice 9/10):
+/// every outcome must reproduce exactly — miss stays miss,
+/// duplicate stays duplicate, hit resolves to the same path
+/// with the same content hash, has-definition/package booleans
+/// match. Any drift misses the entry live.
 pub(crate) fn verify_probes(
     probe: &SourcePath,
     stored: &[crate::cache_payload::StoredProbe],
 ) -> bool {
-    stored.iter().all(
-        |record| match (record.code, &record.path, probe.find_file(&record.qname)) {
-            (0, _, Ok(None)) | (1, _, Err(_)) => true,
-            (2, Some(path), Ok(Some(found))) => {
-                found.to_string_lossy() == *path && file_content_hash(&found) == record.content_hash
+    stored.iter().all(|record| match record.code {
+        0 => matches!(probe.find_file(&record.qname), Ok(None)),
+        1 => probe.find_file(&record.qname).is_err(),
+        2 => match (record.path.as_deref(), probe.find_file(&record.qname)) {
+            (Some(path), Ok(Some(found))) => {
+                found.to_string_lossy() == path && file_content_hash(&found) == record.content_hash
             }
             _ => false,
         },
-    )
+        3 => probe.has_definition(&record.qname),
+        4 => !probe.has_definition(&record.qname),
+        5 => probe.has_package(&record.qname),
+        6 => !probe.has_package(&record.qname),
+        7 => record
+            .path
+            .as_deref()
+            .is_some_and(|p| Path::new(p).exists()),
+        8 => record
+            .path
+            .as_deref()
+            .is_some_and(|p| !Path::new(p).exists()),
+        _ => false,
+    })
 }
 
 fn origin_content_hash(

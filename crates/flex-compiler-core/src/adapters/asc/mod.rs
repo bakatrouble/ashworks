@@ -218,7 +218,16 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        self.analyze_with(source, pass, unit, symbols)
+        // Slice 10: record source-path probes per pass (the
+        // catalog resolves bare/wildcard references through
+        // `find_file`); records accumulate for the analyze delta.
+        let session = crate::resolve::ProbeSession::start();
+        let result = self.analyze_with(source, pass, unit, symbols);
+        let probes = session.finish();
+        if result.is_ok() {
+            unit.parse_probes.extend(probes);
+        }
+        result
     }
 
     fn parse2_batch(

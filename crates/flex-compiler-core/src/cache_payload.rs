@@ -33,6 +33,9 @@ pub(crate) struct UnitPayload {
     pub(crate) embeds: Vec<UnitEmbed>,
     pub(crate) embed_classes: Vec<UnitEmbedClass>,
     pub(crate) assets: Vec<UnitAsset>,
+    /// Generate-time recorded probes (slice 10; MXML
+    /// `deps_refresh` catalog lookups), re-verified on restore.
+    pub(crate) probes: Vec<StoredProbe>,
 }
 
 pub(crate) fn kind_code(kind: GeneratedKind) -> u8 {
@@ -105,6 +108,15 @@ impl UnitPayload {
             embeds: unit.embeds.clone(),
             embed_classes: unit.embed_classes.clone(),
             assets: unit.assets.clone(),
+            probes: {
+                let mut probes: Vec<StoredProbe> = unit
+                    .parse_probes
+                    .iter()
+                    .map(StoredProbe::from_record)
+                    .collect();
+                crate::cache_probe::fill_probe_hashes(&mut probes);
+                probes
+            },
         })
     }
 
@@ -143,6 +155,7 @@ impl UnitPayload {
         unit.embeds.clone_from(&self.embeds);
         unit.embed_classes.clone_from(&self.embed_classes);
         unit.assets.clone_from(&self.assets);
+        unit.parse_probes = self.probes.iter().map(StoredProbe::to_record).collect();
     }
 }
 
@@ -197,8 +210,9 @@ pub(crate) struct ParsedPayload {
 }
 
 /// One recorded probe as stored in the delta (slice 9):
-/// outcome code (0 miss, 1 duplicate, 2 hit) + resolved path +
-/// content hash (filled at `finish_parse1` for hits).
+/// outcome code (0 miss, 1 duplicate, 2 hit, 3/4 has-definition
+/// true/false, 5/6 has-package true/false — slice 10) + resolved
+/// path + content hash (filled at capture for hits).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StoredProbe {
     pub(crate) qname: String,
@@ -208,12 +222,22 @@ pub(crate) struct StoredProbe {
 }
 
 impl StoredProbe {
-    fn from_record(record: &crate::resolve::ProbeRecord) -> Self {
+    pub(crate) fn from_record(record: &crate::resolve::ProbeRecord) -> Self {
         let (code, path) = match &record.outcome {
             crate::resolve::ProbeOutcome::Miss => (0, None),
             crate::resolve::ProbeOutcome::Duplicate => (1, None),
             crate::resolve::ProbeOutcome::Hit(found) => {
                 (2, Some(found.to_string_lossy().into_owned()))
+            }
+            crate::resolve::ProbeOutcome::HasDef(true) => (3, None),
+            crate::resolve::ProbeOutcome::HasDef(false) => (4, None),
+            crate::resolve::ProbeOutcome::HasPkg(true) => (5, None),
+            crate::resolve::ProbeOutcome::HasPkg(false) => (6, None),
+            crate::resolve::ProbeOutcome::PathExists(found, true) => {
+                (7, Some(found.to_string_lossy().into_owned()))
+            }
+            crate::resolve::ProbeOutcome::PathExists(found, false) => {
+                (8, Some(found.to_string_lossy().into_owned()))
             }
         };
         Self {
@@ -228,6 +252,16 @@ impl StoredProbe {
         let outcome = match (self.code, &self.path) {
             (2, Some(path)) => crate::resolve::ProbeOutcome::Hit(std::path::PathBuf::from(path)),
             (1, _) => crate::resolve::ProbeOutcome::Duplicate,
+            (3, _) => crate::resolve::ProbeOutcome::HasDef(true),
+            (4, _) => crate::resolve::ProbeOutcome::HasDef(false),
+            (5, _) => crate::resolve::ProbeOutcome::HasPkg(true),
+            (6, _) => crate::resolve::ProbeOutcome::HasPkg(false),
+            (7, Some(path)) => {
+                crate::resolve::ProbeOutcome::PathExists(std::path::PathBuf::from(path), true)
+            }
+            (8, Some(path)) => {
+                crate::resolve::ProbeOutcome::PathExists(std::path::PathBuf::from(path), false)
+            }
             _ => crate::resolve::ProbeOutcome::Miss,
         };
         crate::resolve::ProbeRecord {

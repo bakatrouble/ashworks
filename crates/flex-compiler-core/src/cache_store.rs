@@ -246,6 +246,14 @@ impl PersistentCache {
         hash.count(signature);
         hash.count(unit_state_hash(unit));
         hash.count(symbols_hash(symbols));
+        // Slice 10: SWC archive contents behind census definitions
+        // (generate-time member-table/package-function reads) —
+        // `.swc`-only so source-sibling stable-signature hits keep.
+        hash.count(crate::cache_probe::census_origins_hash(
+            symbols,
+            &self.origin_hashes,
+            true,
+        ));
         let key = hash.finish();
         let verdict = self.verdict_for(&source.name, content_hash, signature);
         Some(PendingUnit {
@@ -282,11 +290,17 @@ impl PersistentCache {
         let stored = std::fs::read(self.entry_path(pending.key))
             .ok()
             .and_then(|bytes| UnitPayload::decode(&bytes));
-        if let Some((key, content_hash, signature, payload)) = stored
-            && key == pending.key
-            && content_hash == pending.content_hash
-            && signature == pending.signature_hash
-        {
+        // Slice 10: recorded generate probes must also re-verify
+        // (deps_refresh catalog lookups); drift misses live.
+        let verified = stored
+            .as_ref()
+            .is_some_and(|(key, content_hash, signature, payload)| {
+                *key == pending.key
+                    && *content_hash == pending.content_hash
+                    && *signature == pending.signature_hash
+                    && crate::cache_probe::verify_probes(&self.probe_path, &payload.probes)
+            });
+        if let Some((_, _, _, payload)) = stored.filter(|_| verified) {
             payload.restore(unit);
             self.stats.hits += 1;
             self.index.insert(
