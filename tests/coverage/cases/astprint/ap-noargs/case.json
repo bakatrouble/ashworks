@@ -1,0 +1,7 @@
+{
+  "id": "ap-noargs",
+  "tool": "abcdump",
+  "main": null,
+  "extra_args": [],
+  "note": "zero args: usage branch of Printer.main"
+}

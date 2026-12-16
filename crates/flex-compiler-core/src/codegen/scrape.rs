@@ -1,0 +1,294 @@
+//! Text scrapers feeding the generated units (metadata + MXML/CSS roots).
+
+use super::sanitize;
+
+/// Scan ActionScript text for `[ResourceBundle("name")]` metadata values
+/// (mirrors `SyntaxTreeEvaluator.processResourceBundle`, which feeds
+/// `unit.resourceBundleHistory`). Handles both quote styles; duplicates
+/// are dropped, order of first appearance is kept.
+#[must_use]
+pub fn scrape_resource_bundles(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("ResourceBundle") {
+        let after = &rest[at + "ResourceBundle".len()..];
+        let open = after.find('(');
+        let Some(open) = open else {
+            rest = after;
+            continue;
+        };
+        let inside = &after[open + 1..];
+        let inside = inside.trim_start();
+        let quote = inside.chars().next();
+        let Some(q) = quote else {
+            rest = inside;
+            continue;
+        };
+        if q != '"' && q != '\'' {
+            rest = inside;
+            continue;
+        }
+        let body = &inside[1..];
+        if let Some(end) = body.find(q) {
+            let name = &body[..end];
+            if !name.is_empty() && !out.iter().any(|n| n == name) {
+                out.push(name.to_string());
+            }
+            rest = &body[end + 1..];
+        } else {
+            rest = body;
+        }
+    }
+    out
+}
+
+/// Scan ActionScript text for type-name metadata dependencies:
+/// class-level `[Event(... type="...")]` (`processEventMetaData`,
+/// `SyntaxTreeEvaluator.java:488-495`), class-level
+/// `[Style(... type="...")]` (`StyleEvaluator.processStyle` adds
+/// the `type` value to `unit.expressions`,
+/// `StyleEvaluator.java:63-81`), and member-level
+/// `[ArrayElementType("...")]` / `[InstanceType("...")]`
+/// (`SyntaxTreeEvaluator.java:356-366,462-472`), each of which
+/// adds the named type to `unit.expressions`. A `[Event]`/`[Style]`
+/// without a `type` item records nothing. Duplicates are dropped,
+/// order of first appearance is kept.
+#[must_use]
+pub fn scrape_metadata_type_deps(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('[') {
+        let after = rest[open + 1..].trim_start();
+        let id_len = after
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(after.len());
+        let id = &after[..id_len];
+        let kind = match id {
+            "Event" | "Style" => 0,
+            "ArrayElementType" | "InstanceType" => 1,
+            _ => {
+                rest = &rest[open + 1..];
+                continue;
+            }
+        };
+        let Some(args) = after[id_len..].trim_start().strip_prefix('(') else {
+            rest = &rest[open + 1..];
+            continue;
+        };
+        let Some((inside, tail)) = take_paren_args(args) else {
+            break;
+        };
+        let ty = if kind == 0 {
+            metadata_type_value(inside)
+        } else {
+            first_quoted(inside)
+        };
+        if let Some(ty) = ty
+            && !ty.is_empty()
+            && !out.iter().any(|seen| seen == &ty)
+        {
+            out.push(ty);
+        }
+        rest = tail;
+    }
+    out
+}
+
+/// `(args, tail)` of a parenthesized list, honoring quoted strings.
+fn take_paren_args(args: &str) -> Option<(&str, &str)> {
+    let mut quote: Option<char> = None;
+    let mut depth = 0usize;
+    for (i, c) in args.char_indices() {
+        match quote {
+            Some(q) => {
+                if c == q {
+                    quote = None;
+                }
+            }
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == '(' => depth += 1,
+            None if c == ')' => {
+                if depth == 0 {
+                    return Some((&args[..i], &args[i + 1..]));
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// First quoted string literal in `s`.
+fn first_quoted(s: &str) -> Option<String> {
+    let start = s.find(['"', '\''])?;
+    let q = s[start..].chars().next()?;
+    let body = &s[start + 1..];
+    body.find(q).map(|end| body[..end].to_string())
+}
+
+/// The `type = "..."` item value of an `[Event(...)]` argument list.
+fn metadata_type_value(args: &str) -> Option<String> {
+    let mut rest = args;
+    while let Some(at) = rest.find("type") {
+        let after = rest[at + "type".len()..].trim_start();
+        let Some(eq) = after.strip_prefix('=') else {
+            rest = &rest[at + "type".len()..];
+            continue;
+        };
+        return first_quoted(eq.trim_start());
+    }
+    None
+}
+
+/// Scan generated ActionScript for `import qname;` statements. A generated
+/// compilation unit's imports are the dependency roots Java records for it
+/// (`modules/compiler/src/java/flex2/compiler/as3/SyntaxTreeEvaluator.java:365-378`):
+/// seeding SWC metadata harvest with them lets a class pulled in transitively
+/// contribute its `[ResourceBundle]` name to the loader's
+/// `compiledResourceBundleNames` union
+/// (`modules/compiler/src/java/flex2/tools/PreLink.java:848-857`). Wildcard
+/// and namespace imports name no single definition and are skipped.
+#[must_use]
+pub fn scrape_as3_imports(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let Some(rest) = line.trim().strip_prefix("import ") else {
+            continue;
+        };
+        let Some(name) = rest.strip_suffix(';') else {
+            continue;
+        };
+        let name = name.trim();
+        if name.is_empty() || name.ends_with(".*") || name.chars().any(char::is_whitespace) {
+            continue;
+        }
+        if !out.iter().any(|seen| seen == name) {
+            out.push(name.to_string());
+        }
+    }
+    out
+}
+
+/// Import roots of staged generated embed-class sources (FXG text wrappers
+/// among them). Those sources compile in a later batch, so their imports are
+/// absent from `root_deps(units)` when the loader's first-batch snapshot is
+/// taken; seeding the SWC `[ResourceBundle]` metadata harvest with them lets
+/// a transitively pulled class contribute its bundle name to
+/// `compiledResourceBundleNames` (`PreLink.java:848-857`,
+/// `SyntaxTreeEvaluator.java:365-378`).
+#[must_use]
+pub fn embed_class_import_roots(units: &[crate::CompilationUnit]) -> Vec<String> {
+    let mut out = Vec::new();
+    for unit in units {
+        for embed_class in &unit.embed_classes {
+            for name in scrape_as3_imports(&embed_class.code) {
+                if !out.contains(&name) {
+                    out.push(name);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Scan ActionScript text for bare `[Mixin]` annotations and return the
+/// annotated class names (mirrors `SyntaxTreeEvaluator`, which records the
+/// enclosing class in `unit.mixins`).
+#[must_use]
+pub fn scrape_mixins(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("[Mixin]") {
+        let after = &rest[at + "[Mixin]".len()..];
+        // The annotated declaration follows: `… class Name …`.
+        if let Some(ci) = after.find("class") {
+            let tail = after[ci + "class".len()..].trim_start().to_string();
+            let end = tail
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(tail.len());
+            let name = &tail[..end];
+            if !name.is_empty() && !out.iter().any(|n| n == name) {
+                out.push(name.to_string());
+            }
+            rest = &after[ci + "class".len() + end..];
+        } else {
+            break;
+        }
+    }
+    out
+}
+
+/// First element local name of an MXML document (`Application` for
+/// `<s:Application …>`, `VBox` for `<mx:VBox …>`). Skips the XML prolog,
+/// comments, DOCTYPE and processing instructions. Returns `None` when no
+/// element is found.
+#[must_use]
+pub fn mxml_root_local(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'<' {
+            i += 1;
+            continue;
+        }
+        i += 1;
+        if i >= bytes.len() {
+            break;
+        }
+        match bytes[i] {
+            b'?' => {
+                // Processing instruction (incl. the prolog): skip to `?>`.
+                while i + 1 < bytes.len() && !(bytes[i] == b'?' && bytes[i + 1] == b'>') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            b'!' => {
+                // Comment or DOCTYPE: comments end at `-->`.
+                if text[i..].starts_with("!--") {
+                    if let Some(end) = text[i..].find("-->") {
+                        i += end + 3;
+                    } else {
+                        break;
+                    }
+                } else {
+                    while i < bytes.len() && bytes[i] != b'>' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+            }
+            b'/' => {
+                i += 1;
+            }
+            _ => {
+                // Element open tag: read `prefix:Local` up to whitespace/`/`/`>`.
+                let start = i;
+                while i < bytes.len()
+                    && !bytes[i].is_ascii_whitespace()
+                    && bytes[i] != b'/'
+                    && bytes[i] != b'>'
+                {
+                    i += 1;
+                }
+                let qualified = &text[start..i];
+                let local = qualified.rsplit(':').next().unwrap_or(qualified);
+                if !local.is_empty() {
+                    return Some(local.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+/// File stem sanitized like the adapters do, for CSS-root factory/style
+/// names.
+#[must_use]
+pub fn css_stem(source_name: &str) -> String {
+    let normalized = source_name.replace('\\', "/");
+    let file = normalized.rsplit('/').next().unwrap_or(&normalized);
+    let stem = file.split('.').next().unwrap_or(file);
+    sanitize(stem)
+}

@@ -1,21 +1,45 @@
 //! Ternary conditionals in value position with common-type branch
-//! conversions (never fused, unlike `if` tests).
+//! conversions.
 
-use super::super::frame::Frame;
 use super::super::Result;
+use super::super::cond::{Polarity, classify_ternary};
+use super::super::frame::Frame;
 use crate::op::OP_IFFALSE;
 use asc_frontend::ast as A;
 use asc_frontend::lexer::Span;
 
 impl super::super::Emitter<'_> {
-    /// Ternary conditional in value position. Unlike `if` statements the
-    /// condition never fuses (the reference evaluates it as a value and
-    /// branches `iffalse`): `a > b ? "g" : "s"` emits `greaterthan` +
-    /// `iffalse`, never `ifngt`. Each branch converts to the common result
-    /// type (`c ? 1 : 2` → per-branch `convert_i`); the enclosing context
-    /// (assignment, call) adds its own conversion, so there is no join
-    /// convert — a nested ternary as a branch needs no extra coercion when
-    /// its type already matches.
+    /// Generate a value under a carried expected type (consumed by a
+    /// top-level ternary for its branch conversions); the caller's
+    /// previous expectation is restored afterwards.
+    pub(in crate::emitter) fn gen_value_expected(
+        &mut self,
+        fr: &mut Frame,
+        e: &A::Expr,
+        ty: Option<A::TypeExpression>,
+    ) -> Result<()> {
+        let saved = std::mem::replace(&mut fr.expected_ty, ty);
+        let r = self.gen_value(fr, e);
+        fr.expected_ty = saved;
+        r
+    }
+
+    /// The `*` (any) type expression used as the expected type in
+    /// contexts the reference types as untyped (compound assignment
+    /// right-hand sides, binary operands).
+    pub(in crate::emitter) fn star_ty(e: &A::Expr) -> A::TypeExpression {
+        A::TypeExpression::simple("*".to_string(), e.span)
+    }
+
+    /// Ternary conditional in value position. Parenthesized comparison
+    /// conditions fuse into one negated branch (reference `If`); other
+    /// conditions evaluate as a value and branch `iffalse`. Each branch
+    /// converts to the result type: the carried expected type when the
+    /// caller supplied one (plain assignment/var targets, `*` for
+    /// compound-assignment and operand contexts), else the common
+    /// branch type. The enclosing context adds its own store conversion,
+    /// so there is no join convert — a nested ternary as a branch needs
+    /// no extra coercion when its type already matches.
     pub(super) fn gen_conditional_value(
         &mut self,
         fr: &mut Frame,
@@ -23,11 +47,18 @@ impl super::super::Emitter<'_> {
         then_branch: &A::Expr,
         else_branch: &A::Expr,
     ) -> Result<()> {
-        let common = Self::conditional_result_type(fr, then_branch, else_branch, cond.span);
+        let common = match fr.expected_ty.take() {
+            Some(ty) => ty,
+            None => Self::conditional_result_type(fr, then_branch, else_branch, cond.span),
+        };
         let l_else = fr.asm.label();
         let l_end = fr.asm.label();
-        self.gen_test_value(fr, cond)?;
-        fr.br(OP_IFFALSE, l_else);
+        if let Some(cmp) = classify_ternary(cond, Polarity::Negated) {
+            self.gen_fused_branch(fr, &cmp, l_else)?;
+        } else {
+            self.gen_test_value(fr, cond)?;
+            fr.br(OP_IFFALSE, l_else);
+        }
         // Both fork paths start with the condition consumed: restore the
         // tracker at the else label (the linear depth would otherwise
         // stack the else value atop the then value, leaking +1 per
@@ -50,6 +81,12 @@ impl super::super::Emitter<'_> {
     /// Plain locals and literals always convert (`c ? x : 1` with `x:int`
     /// still emits `getlocal; convert_i`).
     fn convert_branch(&mut self, fr: &mut Frame, branch: &A::Expr, common: &A::TypeExpression) {
+        // Unwrap a single-element parenthesization so that a parenthesized
+        // ternary is treated like the ternary itself.
+        let branch = match &branch.kind {
+            A::ExprKind::Paren(items) if items.len() == 1 => &items[0],
+            _ => branch,
+        };
         if let A::ExprKind::Conditional {
             cond,
             then_branch,
@@ -90,7 +127,7 @@ impl super::super::Emitter<'_> {
     /// Syntactic value type of one ternary branch: literals by shape
     /// (integral numbers are `int`, floats `Number`), declared locals by
     /// their `local_types` entry, anything else unknown (`None` → `*`).
-    fn branch_type_name(fr: &Frame, e: &A::Expr) -> Option<String> {
+    pub(in crate::emitter) fn branch_type_name(fr: &Frame, e: &A::Expr) -> Option<String> {
         match &e.kind {
             A::ExprKind::Null => Some("Null".to_string()),
             A::ExprKind::Bool(_) => Some("Boolean".to_string()),
@@ -108,6 +145,30 @@ impl super::super::Emitter<'_> {
                     Some("Number".to_string())
                 }
             }
+            A::ExprKind::Call { callee, .. } => match &callee.kind {
+                // Conversion calls (`String(x)`, `Number(x)`, …) type
+                // the branch as the converted type.
+                A::ExprKind::Ident(name)
+                    if matches!(
+                        name.as_str(),
+                        "String"
+                            | "Number"
+                            | "Boolean"
+                            | "int"
+                            | "uint"
+                            | "Object"
+                            | "Array"
+                            | "Class"
+                            | "Function"
+                            | "Date"
+                            | "RegExp"
+                            | "Error"
+                    ) =>
+                {
+                    Some(name.clone())
+                }
+                _ => None,
+            },
             A::ExprKind::Ident(name) => fr.local_types.get(name).map(|t| t.base.clone()),
             A::ExprKind::Conditional {
                 cond: _,

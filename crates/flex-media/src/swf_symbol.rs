@@ -11,16 +11,14 @@
 //! 1. Parse the source SWF (`Assets.swf` in practice) and resolve `symbol`
 //!    through its `ExportAssets` table (the dictionary key Java uses).
 //! 2. Walk the reference closure: `DefineSprite` → placed character ids,
-//!    `DefineShape` → bitmap-fill character ids (cursor art and the
-//!    `__brokenImage` bitmap skin are the corpus cases).
+//!    `DefineShape` → bitmap-fill character ids.
 //! 3. Emit the closure sorted by **source character id ascending**,
-//!    renumbered from `id_base`. This matches the reference define walk
-//!    byte-for-byte: the blessed cursor blocks are verbatim `Assets.swf`
-//!    art (same shape bounds/fills/records, same `PlaceObject` matrices,
-//!    only ids remapped; verified in `link.rs::blessed_asset_block_parity`).
+//!    renumbered from `id_base`. Tags are copied verbatim from the source
+//!    SWF (same shape bounds/fills/records and `PlaceObject` matrices);
+//!    only ids are remapped.
 //!
 //! Unsupported closure members (`DefineButton`, morph shapes, fonts inside
-//! a symbol) are an explicit error — none occur in the SDK fixtures.
+//! a symbol) are an explicit error.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -138,14 +136,19 @@ fn walk_closure(source_id: u16, index: &DefineIndex<'_, '_>) -> Result<BTreeSet<
         }
         if let Some(sprite) = index.sprites.get(&id) {
             for inner in &sprite.tags {
-                if let swf::Tag::PlaceObject(place) = inner {
-                    match place.action {
+                match inner {
+                    swf::Tag::PlaceObject(place) => match place.action {
                         swf::PlaceObjectAction::Place(cid)
                         | swf::PlaceObjectAction::Replace(cid) => stack.push(cid),
                         swf::PlaceObjectAction::Modify | swf::PlaceObjectAction::None => {}
+                    },
+                    // Structural sprite tags carry no references and ride
+                    // through extraction verbatim (Java `getReferences`
+                    // only follows placements).
+                    swf::Tag::ShowFrame | swf::Tag::End => {}
+                    _ => {
+                        return Err(format!("unsupported tag inside sprite {id}"));
                     }
-                } else {
-                    return Err(format!("unsupported tag inside sprite {id}"));
                 }
             }
         } else if let Some(shape) = index.shapes.get(&id) {
@@ -257,6 +260,14 @@ fn remap_sprite<'a>(
                     amf_data: place.amf_data,
                 })));
             }
+            // Structural tags copy through verbatim, like Java's
+            // `extractDefineTag` sprite rebuild.
+            swf::Tag::ShowFrame | swf::Tag::End => {
+                inner.push(match tag {
+                    swf::Tag::ShowFrame => swf::Tag::ShowFrame,
+                    _ => swf::Tag::End,
+                });
+            }
             _ => return Err(format!("unsupported tag inside sprite {}", sprite.id)),
         }
     }
@@ -287,11 +298,11 @@ fn shape_fill_ids(shape: &swf::Shape) -> Vec<u16> {
         push(style);
     }
     for record in &shape.shape {
-        if let swf::ShapeRecord::StyleChange(change) = record {
-            if let Some(styles) = &change.new_styles {
-                for style in &styles.fill_styles {
-                    push(style);
-                }
+        if let swf::ShapeRecord::StyleChange(change) = record
+            && let Some(styles) = &change.new_styles
+        {
+            for style in &styles.fill_styles {
+                push(style);
             }
         }
     }
@@ -309,11 +320,11 @@ fn remap_shape_fills(shape: &mut swf::Shape, remap: &HashMap<u16, u16>) -> Resul
         fix(style)?;
     }
     for record in &mut shape.shape {
-        if let swf::ShapeRecord::StyleChange(change) = record {
-            if let Some(styles) = &mut change.new_styles {
-                for style in &mut styles.fill_styles {
-                    fix(style)?;
-                }
+        if let swf::ShapeRecord::StyleChange(change) = record
+            && let Some(styles) = &mut change.new_styles
+        {
+            for style in &mut styles.fill_styles {
+                fix(style)?;
             }
         }
     }

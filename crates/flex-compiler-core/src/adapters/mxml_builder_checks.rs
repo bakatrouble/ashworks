@@ -1,32 +1,78 @@
 //! Builder-phase attribute/context rules (`AbstractBuilder` /
-//! `TextParser` parity): compile-time `@` directives, two-way bindings
-//! on effects, bindings on state filters, and `Vector` fixed bindings.
-//! Runs in `parse1` alongside the component-model collection, before
-//! embedding/binding validation — the reference builder rejects these
-//! initializers itself, so binding analysis never sees them.
+//! `TextParser` parity): `@` directives, two-way effect bindings,
+//! state-filter bindings, `Vector` fixed bindings, plus the
+//! empty-handler and deprecated-type warnings. Runs in `parse1`
+//! before embedding/binding validation (the builder rejects these).
 
 use std::collections::HashMap;
 
 use flex_mxml::dom::{Attribute, Document, Node, Tag};
-use flex_mxml::gen::{ComponentInfo, PackageClassCheck, ValidationError};
+use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
 
 use super::mxml_model::{children_of, class_info};
-use super::states_checks::{attr_value, Gathered};
+use super::states_checks::Gathered;
 use crate::resolve::{AbcCache, AbcMemberTables};
 
-/// All builder attribute errors in the document, in walk order.
+/// All builder errors in walk order, plus warnings (`(line, message)`).
 pub fn builder_errors(
     doc: &Document,
     tables: &AbcMemberTables,
     cache: &AbcCache,
     check: Option<&PackageClassCheck>,
     views: &HashMap<String, ComponentInfo>,
-) -> Vec<ValidationError> {
+) -> (Vec<ValidationError>, Vec<(u32, String)>) {
     let mut out = Vec::new();
+    let mut warnings = Vec::new();
+    super::mxml_syntax_checks::check_root_positions(doc, &mut out);
     let mut gathered = super::states_checks::Gathered::default();
-    let root_info = super::mxml_model::root_tag(doc)
-        .and_then(|tag| class_info(tag, tables, cache, check, views))
-        .map(|(_, info)| info);
+    let root_class_info = super::mxml_model::root_tag(doc)
+        .and_then(|tag| class_info(tag, tables, cache, check, views));
+    let root_info = root_class_info.as_ref().map(|(_, info)| info.clone());
+    // Misplaced declarations under a default-property-less root
+    // (`DocumentChildNodeHandler.nestedDeclaration`,
+    // `DocumentBuilder.java:666-711`): the builder logs these in
+    // parse1, ahead of the ASC passes that type-check binding
+    // chains, so the placement diagnostic wins over downstream
+    // typing errors. Shared rule with the generator's root walk
+    // (`flex_mxml::gen::no_default_root_errors`).
+    if let Some((root_class, info)) = &root_class_info
+        && info.default_property.is_none()
+    {
+        out.extend(flex_mxml::r#gen::no_default_root_errors(
+            super::mxml_model::children_of(&doc.root),
+            root_class,
+            info,
+            doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml"),
+            check,
+            &|q| {
+                views
+                    .get(q)
+                    .cloned()
+                    .or_else(|| crate::resolve::component_info(tables, cache, q))
+            },
+        ));
+    }
+    // Language prefix for `<fx|mx:Kind>` error images: the prefix
+    // bound to the document language namespace (`MxmlScanner`
+    // startPrefixMapping order); `fx`/`mx` defaults by version.
+    let lang_prefix = doc
+        .language_namespace
+        .as_deref()
+        .and_then(|uri| {
+            doc.prefix_ns
+                .iter()
+                .find(|(_, u)| u == uri)
+                .map(|(p, _)| p.clone())
+        })
+        .unwrap_or_else(|| {
+            if doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml") {
+                "mx".to_string()
+            } else {
+                "fx".to_string()
+            }
+        });
+    let mut declared_states = Vec::new();
+    super::mxml_object_checks::declared_state_names(&doc.root, &mut declared_states);
     walk(
         &doc.root,
         &WalkCtx {
@@ -35,32 +81,65 @@ pub fn builder_errors(
             check,
             views,
             root_info,
+            lang_prefix,
+            declared_states,
         },
+        WalkParent::default(),
         &mut out,
+        &mut warnings,
         &mut gathered,
     );
     super::states_checks::check_state_filters(&gathered, &mut out);
     super::states_checks::check_reparents(&gathered, &mut out);
-    out
+    (out, warnings)
 }
 
-struct WalkCtx<'a> {
-    tables: &'a AbcMemberTables<'a>,
-    cache: &'a AbcCache,
-    check: Option<&'a PackageClassCheck>,
-    views: &'a HashMap<String, ComponentInfo>,
+pub(super) struct WalkCtx<'a> {
+    pub(super) tables: &'a AbcMemberTables<'a>,
+    pub(super) cache: &'a AbcCache,
+    pub(super) check: Option<&'a PackageClassCheck>,
+    pub(super) views: &'a HashMap<String, ComponentInfo>,
     /// Merged view of the document root class (inherited-property
     /// initialization checks).
-    root_info: Option<ComponentInfo>,
+    pub(super) root_info: Option<ComponentInfo>,
+    /// Document language prefix (`fx` 2009 / `mx` 2006) for error
+    /// tag images.
+    pub(super) lang_prefix: String,
+    /// Document state names (pre-scan for `fx:Object` scoped children).
+    pub(super) declared_states: Vec<String>,
 }
 
 impl WalkCtx<'_> {
-    fn info(&self, tag: &Tag) -> Option<(String, ComponentInfo)> {
+    pub(super) fn info(&self, tag: &Tag) -> Option<(String, ComponentInfo)> {
         class_info(tag, self.tables, self.cache, self.check, self.views)
     }
 }
 
-fn walk(node: &Node, ctx: &WalkCtx<'_>, out: &mut Vec<ValidationError>, gathered: &mut Gathered) {
+/// Visual-parent context threaded down the walk: the parent
+/// component view (non-property elements only), whether the
+/// parent is an `fx:Object` literal, and the enclosing repeater
+/// count (`Model.getRepeaterParents`, `rep/Model.java:289-305`).
+#[derive(Clone, Copy, Default)]
+struct WalkParent<'a> {
+    pair: Option<&'a (String, ComponentInfo)>,
+    is_object: bool,
+    repeater_level: usize,
+}
+
+fn walk(
+    node: &Node,
+    ctx: &WalkCtx<'_>,
+    parent: WalkParent<'_>,
+    out: &mut Vec<ValidationError>,
+    warnings: &mut Vec<(u32, String)>,
+    gathered: &mut Gathered,
+) {
+    // Visual-parent context for the repeater rule below: only a
+    // non-property element component parents visual children
+    // (`processVisualChild`, `ComponentBuilder.java:558-575`);
+    // declarations/state subtrees reset it.
+    let mut child_parent: Option<(String, ComponentInfo)> = None;
+    let mut child_repeater_level = parent.repeater_level;
     match node {
         Node::Application {
             tag, attributes, ..
@@ -71,57 +150,94 @@ fn walk(node: &Node, ctx: &WalkCtx<'_>, out: &mut Vec<ValidationError>, gathered
         | Node::Anonymous {
             tag, attributes, ..
         } => {
-            check_attributes(tag, attributes, ctx, out);
-            super::states_checks::gather_element(tag, attributes, gathered);
+            check_attributes(tag, attributes, ctx, out, warnings);
+            let info_pair = ctx.info(tag);
+            // Class-level `[Deprecated]` on the element type.
+            if let Some((class, info)) = &info_pair
+                && let Some(deprecated) = &info.deprecated
+            {
+                let name = class.rsplit('.').next().unwrap_or(class);
+                warnings.push((tag.line, deprecated.warning_text(name)));
+            }
+            super::states_checks::check_repeater_halo_parent(
+                tag.line,
+                parent.pair,
+                info_pair.as_ref(),
+                out,
+            );
+            if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) {
+                child_parent.clone_from(&info_pair);
+            }
+            child_repeater_level = super::states_checks::repeater_context(
+                attributes,
+                &ctx.declared_states,
+                parent.repeater_level,
+                tag.line,
+                info_pair.as_ref(),
+                out,
+            );
+            // State filters on `fx:Object` property elements are never
+            // processed by the builder (the element routes unknown or
+            // dynamic first, `ComponentBuilder.java:665-708`), so they
+            // do not enter the state-filter census.
+            if !parent.is_object {
+                super::states_checks::gather_element(tag, attributes, gathered);
+            }
+            super::mxml_object_checks::check_object_node(node, ctx, out);
         }
         Node::State { attributes, .. } => {
-            if let Some(name) = attr_value(attributes, "name") {
-                let based_on = attr_value(attributes, "basedOn").map(str::to_string);
-                gathered.declared.push((name.to_string(), based_on));
-            }
+            super::states_checks::gather_state_node(attributes, gathered);
         }
-        Node::Reparent {
-            attributes, line, ..
-        } => {
-            super::states_checks::gather_filters(attributes, *line, gathered);
-            if let Some(target) = super::states_checks::attr_value(attributes, "target") {
-                let include = super::states_checks::parse_string_list(
-                    super::states_checks::attr_value(attributes, "includeIn"),
-                );
-                let exclude = super::states_checks::parse_string_list(
-                    super::states_checks::attr_value(attributes, "excludeFrom"),
-                );
-                gathered
-                    .reparents
-                    .push((target.to_string(), (include, exclude, *line)));
-            }
-        }
+        node if super::mxml_syntax_checks::check_syntax_node(
+            node,
+            &ctx.lang_prefix,
+            out,
+            gathered,
+        ) => {}
         Node::Vector {
             attributes,
             children,
             line,
         } => {
-            if let Some(fixed) = attributes.iter().find(|a| a.name == "fixed") {
-                if is_binding_expression(&fixed.value) {
-                    out.push(ValidationError {
-                        line: *line,
-                        message: "Data binding expression not allowed here.".to_string(),
-                    });
-                }
+            if let Some(fixed) = attributes.iter().find(|a| a.name == "fixed")
+                && is_binding_expression(&fixed.value)
+            {
+                out.push(ValidationError {
+                    line: *line,
+                    message: "Data binding expression not allowed here.".to_string(),
+                });
             }
-            check_vector(attributes, children, *line, ctx, out);
+            super::mxml_vector_checks::check_vector(attributes, children, *line, ctx, out);
         }
         Node::Xml {
             attributes,
             children,
             line,
         } => {
-            check_xml(attributes, children, *line, ctx, out);
+            super::mxml_vector_checks::check_xml(attributes, children, *line, ctx, out);
+        }
+        node @ (Node::Model { .. }
+        | Node::HttpService { .. }
+        | Node::Operation { .. }
+        | Node::Method { .. }) => {
+            super::mxml_model_checks::check_service_node(node, out);
         }
         _ => {}
     }
+    let self_is_object = matches!(node, Node::Component { tag, .. } if super::mxml_object_checks::is_object_literal(tag));
     for child in children_of(node) {
-        walk(child, ctx, out, gathered);
+        walk(
+            child,
+            ctx,
+            WalkParent {
+                pair: child_parent.as_ref(),
+                is_object: self_is_object,
+                repeater_level: child_repeater_level,
+            },
+            out,
+            warnings,
+            gathered,
+        );
     }
 }
 
@@ -131,6 +247,7 @@ fn check_attributes(
     attributes: &[Attribute],
     ctx: &WalkCtx<'_>,
     out: &mut Vec<ValidationError>,
+    warnings: &mut Vec<(u32, String)>,
 ) {
     let info = ctx.info(tag).map(|(_, info)| info);
     for attr in attributes {
@@ -146,6 +263,11 @@ fn check_attributes(
                     ),
                 });
             }
+            continue;
+        }
+        // `processEventText`: empty handler body warns (raw-length check).
+        if attr.value.is_empty() && info.as_ref().is_some_and(|info| info.events.contains(base)) {
+            warnings.push((tag.line, "Event handler is empty.".to_string()));
             continue;
         }
         // Compile-time `@` directives (`TextParser.parseAtFunction`).
@@ -238,133 +360,16 @@ fn at_function_params(value: &str) -> &str {
     rest.split(')').next().unwrap_or(rest)
 }
 
-/// `TextParser.isBindingExpression`: an unescaped `{` with a matching `}`.
+/// `TextParser.isBindingExpression` (`TextParser.java:931-946`, the
+/// port in `flex-mxml::gen`): the first unescaped `{` with its
+/// matching unescaped `}` (`StringUtils.findClosingToken` nesting).
 fn is_binding_expression(value: &str) -> bool {
-    let Some(open) = value.find('{') else {
-        return false;
-    };
-    value[open..].contains('}')
+    flex_mxml::r#gen::is_binding_expression(value)
 }
 
-/// Whole-value two-way binding (`@{expr}`).
+/// `TextParser.isTwoWayBindingExpression` (`TextParser.java:955-976`):
+/// the first unescaped `{` immediately after the first unescaped
+/// `@`, with its matching `}`.
 fn is_two_way_binding(value: &str) -> bool {
-    let trimmed = value.trim();
-    trimmed.starts_with("@{") && trimmed.contains('}')
-}
-
-/// `VectorBuilder.ElementNodeHandler`: every element child must be
-/// assignable to the declared element type; one error per bad child
-/// at the child (component children carry their tag line; primitive
-/// children share the Vector's line, as in the reference output for
-/// single-line vectors).
-fn check_vector(
-    attributes: &[Attribute],
-    children: &[Node],
-    line: u32,
-    ctx: &WalkCtx<'_>,
-    out: &mut Vec<ValidationError>,
-) {
-    let Some(elem) = attr_value(attributes, "type") else {
-        return;
-    };
-    let elem = elem.trim();
-    for child in children {
-        let bad = match child {
-            Node::Primitive { kind, .. } => !primitive_assignable(kind.as_str(), elem),
-            Node::Application { tag, .. }
-            | Node::Component { tag, .. }
-            | Node::Anonymous { tag, .. } => match ctx.info(tag) {
-                Some((class, info)) => {
-                    let ok = class == elem || info.ancestors.contains(elem);
-                    if ok {
-                        false
-                    } else {
-                        out.push(wrong_element(elem, tag.line));
-                        continue;
-                    }
-                }
-                None => continue,
-            },
-            Node::Array { .. } => !matches!(elem, "*" | "Object" | "Array"),
-            Node::Vector {
-                attributes: inner, ..
-            } => {
-                let inner_type = attr_value(inner, "type").unwrap_or("").trim();
-                !(elem == "*" || elem == "Object" || elem == format!("Vector.<{inner_type}>"))
-            }
-            Node::InlineComponent { children, .. } => {
-                let inner = children.iter().find_map(|c| match c {
-                    Node::Application { tag, .. }
-                    | Node::Component { tag, .. }
-                    | Node::Anonymous { tag, .. } => Some(tag),
-                    _ => None,
-                });
-                match inner.and_then(|tag| ctx.info(tag)) {
-                    Some((class, info)) => !(class == elem || info.ancestors.contains(elem)),
-                    None => continue,
-                }
-            }
-            _ => continue,
-        };
-        if bad {
-            out.push(wrong_element(elem, line));
-        }
-    }
-}
-
-fn wrong_element(elem: &str, line: u32) -> ValidationError {
-    ValidationError {
-        line,
-        message: format!("Elements of this Vector must be assignable to '{elem}'."),
-    }
-}
-
-/// Primitive assignability (`Type.isAssignableTo` over the built-ins):
-/// identity, numeric widening to `Number`, and the top types.
-fn primitive_assignable(child: &str, elem: &str) -> bool {
-    elem == "*"
-        || elem == "Object"
-        || child == elem
-        || (elem == "Number" && (child == "int" || child == "uint"))
-}
-
-/// `XMLBuilder` + inherited-property initialization: inline XML with
-/// more than one root errors, and an `id` naming an inherited property
-/// of the root class with an incompatible type rejects the XML value
-/// (`TypeIncompatibleInheritedPropertyInit`). External-source XML is
-/// resolved by the analyzer instead and skips both checks.
-fn check_xml(
-    attributes: &[Attribute],
-    children: &[Node],
-    line: u32,
-    ctx: &WalkCtx<'_>,
-    out: &mut Vec<ValidationError>,
-) {
-    if attributes.iter().any(|a| a.name == "source") {
-        return;
-    }
-    if children.len() > 1 {
-        out.push(ValidationError {
-            line,
-            message: "Only one root tag is allowed.".to_string(),
-        });
-    }
-    if let Some(id) = attr_value(attributes, "id") {
-        if let Some(prop) = ctx
-            .root_info
-            .as_ref()
-            .and_then(|info| info.properties.get(id))
-        {
-            if let Some(property_type) = &prop.type_name {
-                if !matches!(property_type.as_str(), "XML" | "Object" | "*") {
-                    out.push(ValidationError {
-                        line,
-                        message: format!(
-                            "Attempting to initialize inherited property '{id}' of type '{property_type}' with value of incompatible type 'XML'."
-                        ),
-                    });
-                }
-            }
-        }
-    }
+    flex_mxml::r#gen::is_two_way_binding_expression(value)
 }

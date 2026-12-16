@@ -1,0 +1,7 @@
+{
+  "id": "mb-model-rich",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Model: repeated children (arrays), attr+child collision, nested models, bindings, CDATA warn"
+}

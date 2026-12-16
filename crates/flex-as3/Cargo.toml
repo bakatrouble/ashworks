@@ -2,6 +2,7 @@
 name = "flex-as3"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,7 +10,9 @@ name = "flex_as3"
 path = "src/lib.rs"
 
 [dependencies]
-asc-frontend = { path = "../asc-frontend" }
+asc-frontend = { workspace = true }
+flex-css = { workspace = true }
+flex-mxml = { workspace = true }
 
 [lints]
 workspace = true

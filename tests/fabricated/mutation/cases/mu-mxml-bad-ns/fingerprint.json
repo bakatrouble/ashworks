@@ -14,5 +14,6 @@
  "coverage_new_lines": 10,
  "coverage_new_branches": 0,
  "aim": "bad MXML namespace URI: ns error",
- "seed": "inline-M1"
+ "seed": "inline-M1",
+ "swf_abc_sha256": []
 }

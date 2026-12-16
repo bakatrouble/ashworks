@@ -1,7 +1,9 @@
 //! Semantics: Small helpers shared by the semantic passes.
 
-use super::symbols::{ItemInfo, PackageSymbols};
-use crate::ast::{FunctionDef, Stmt};
+use super::core::UseKind;
+use super::symbols::{ItemInfo, PackageSymbols, Severity};
+use crate::ast::{FunctionDef, Stmt, TypeExpression};
+use crate::diag::AscCode;
 use crate::lexer::Span;
 
 pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
@@ -53,6 +55,19 @@ pub(crate) fn starts_uppercase(name: &str) -> bool {
     name.chars().next().is_some_and(char::is_uppercase)
 }
 
+/// Off-strict silence for unresolved uses (`useStaticSemantics()`,
+/// `SymbolTable.java:224`): with `-strict=false`, lowercase loads and
+/// plain undefined calls stay silent (dynamic lookup, probed against
+/// the reference); uppercase names keep their open-world warnings.
+pub(crate) fn off_strict_silent(kind: UseKind, name: &str, binds: bool) -> bool {
+    let head = name.split('.').next().unwrap_or(name);
+    match kind {
+        UseKind::Load | UseKind::CallBase => !starts_uppercase(head),
+        UseKind::BareCall | UseKind::NewCall => !starts_uppercase(name) || binds,
+        _ => false,
+    }
+}
+
 pub(crate) fn qualify(package: Option<&str>, name: &str) -> String {
     match package {
         Some(pkg) if !pkg.is_empty() => format!("{pkg}.{name}"),
@@ -69,5 +84,121 @@ pub(crate) fn stmt_span(stmt: &Stmt) -> Span {
     match stmt {
         Stmt::NamespaceDef { span, .. } => *span,
         _ => Span::default(),
+    }
+}
+
+/// Span of the token after `span`'s first character (the `.`-prefixed
+/// selector span → the member name the reference points at).
+pub(crate) fn after_dot(span: Span) -> Span {
+    Span {
+        offset: span.offset + 1,
+        len: span.len.saturating_sub(1),
+        line: span.line,
+        column: span.column + 1,
+    }
+}
+
+/// Printed form of a type (`Vector.<T>`, nullable `?`).
+pub(crate) fn print_ty(ty: &TypeExpression) -> String {
+    let mut out = ty.base.clone();
+    if !ty.args.is_empty() {
+        use std::fmt::Write as _;
+        let args: Vec<String> = ty.args.iter().map(print_ty).collect();
+        let _ = write!(out, ".<{}>", args.join(","));
+    }
+    if ty.nullable {
+        out.push('?');
+    }
+    out
+}
+
+/// Playerglobal / top-level builtins bound in the global scope.
+pub(crate) const BUILTINS: &[&str] = &[
+    "trace",
+    // avmplus acceptance-shell globals (the shell, not the player).
+    "print",
+    "TEST",
+    "undefined",
+    "NaN",
+    "Infinity",
+    "parseInt",
+    "parseFloat",
+    "isNaN",
+    "isFinite",
+    "decodeURI",
+    "encodeURI",
+    "decodeURIComponent",
+    "encodeURIComponent",
+    "escape",
+    "unescape",
+    "arguments",
+    "AS3",
+    "Array",
+    "Boolean",
+    "Class",
+    "Date",
+    "Error",
+    "ArgumentError",
+    "DefinitionError",
+    "EvalError",
+    "RangeError",
+    "ReferenceError",
+    "SecurityError",
+    "SyntaxError",
+    "TypeError",
+    "URIError",
+    "VerifyError",
+    "Function",
+    "int",
+    "uint",
+    "Number",
+    "Object",
+    "RegExp",
+    "String",
+    "Vector",
+    "XML",
+    "XMLList",
+    "Namespace",
+    "QName",
+    "Math",
+];
+
+/// Printed form of a type annotation for accessor comparison (`*` when
+/// absent, matching the untyped default).
+pub(crate) fn printed_ty(ty: Option<&TypeExpression>) -> String {
+    ty.map_or_else(|| "*".to_string(), print_ty)
+}
+
+/// Diagnostic code for one unresolved use, from the use kind and
+/// severity (`kError_UnfoundProperty` 1120 for lowercase loads).
+pub(crate) fn unresolved_code(kind: UseKind, unfound: bool, severity: Severity) -> AscCode {
+    if unfound {
+        return AscCode::UnfoundProperty;
+    }
+    if severity != Severity::Error {
+        return AscCode::Uncoded;
+    }
+    match kind {
+        UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall => AscCode::UndefinedMethod,
+        UseKind::MemberAccess => AscCode::StrictUndefinedProperty,
+        UseKind::Type => AscCode::UnknownType,
+        _ => AscCode::Uncoded,
+    }
+}
+
+/// Short segment + span of a dotted type name (`helpers.Util` errors
+/// as `Util` at the short segment's own column), probed.
+pub(crate) fn type_short_span<'a>(name: &'a str, span: &Span) -> (&'a str, Span) {
+    match name.rsplit_once('.') {
+        Some((_, last)) => {
+            let skip = name.len() - last.len();
+            let span = Span {
+                offset: span.offset + skip,
+                column: span.column + u32::try_from(skip).unwrap_or(u32::MAX),
+                ..*span
+            };
+            (last, span)
+        }
+        None => (name, *span),
     }
 }

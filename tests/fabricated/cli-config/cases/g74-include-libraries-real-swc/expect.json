@@ -1,0 +1,59 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-compiler.include-libraries=libs/libA.swc",
+  "Hello.as"
+ ],
+ "exit": 0,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr": "",
+ "swf_tags": [
+  [
+   "FileAttributes69",
+   4
+  ],
+  [
+   "Metadata",
+   488
+  ],
+  [
+   "ScriptLimits",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "ProductInfo",
+   26
+  ],
+  [
+   "FrameLabel",
+   6
+  ],
+  [
+   "DoABC",
+   1049
+  ],
+  [
+   "SymbolClass",
+   10
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_abc_sha256": [
+  "0b69678bf0a9bb01bf5a1e3b2e24c58dd7fd33d9e5c6b099e142ca72fbe91c81"
+ ],
+ "link_report_sha256": "89067de69b76737a52698930cd80c8b715b9ef53bf8f766a4aa3758ad050dde0",
+ "dump_sha256": "NONE"
+}

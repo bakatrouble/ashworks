@@ -1,0 +1,6 @@
+{
+ "id": "e98-invalid-xml-char-text",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: invalid XML character in element content"
+}

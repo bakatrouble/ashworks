@@ -60,6 +60,39 @@ fn attach_stops_at_statement_boundaries() {
 }
 
 #[test]
+fn attach_skips_doc_comments_between_annotation_and_member() {
+    // flex-mxml generated shape: `[Bindable]` then a doc comment
+    // then the var — the annotation still attaches.
+    let src = "[Bindable]\n/**\n * @private\n **/\npublic var ok:int;";
+    let scraped = scrape(src);
+    let var_at = src.find("public var ok").unwrap();
+    let metas = attach_with_source(&scraped, src, var_at);
+    assert_eq!(metas.len(), 1);
+    assert_eq!(metas[0].id, "Bindable");
+    // A statement boundary before the comment still blocks attach.
+    let src = "[Bindable]\nvar a:int;\n/** note */\npublic var b:int;";
+    let scraped = scrape(src);
+    let b = src.find("public var b").unwrap();
+    assert!(attach_with_source(&scraped, src, b).is_empty());
+}
+
+#[test]
+fn scrape_skips_metadata_brackets_in_comments_and_strings() {
+    // ADVStyleTestClass.as shape: a comment names `[Style]` before the
+    // real `[Style(name=…)]` annotations; the lexer-invisible text must
+    // not produce a nameless Style entry.
+    let src = "//The possible values: [Style] metadata tag.\n\
+               /* [Embed(source=\"x.png\")] */\n\
+               [Style(name=\"color\", type=\"uint\")]\n\
+               public class C {}\n\
+               var s:String = \"[Style]\";";
+    let found = scrape(src);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].meta.id, "Style");
+    assert_eq!(found[0].meta.value("name"), Some("color"));
+}
+
+#[test]
 fn metadata_renders_round_trip() {
     let meta = Metadata {
         id: "Bindable".into(),

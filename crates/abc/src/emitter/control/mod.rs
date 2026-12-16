@@ -8,8 +8,8 @@ mod switch_try;
 mod try_stmt;
 
 use super::frame::Frame;
-use super::{err, Result};
-use crate::emitter::cond::{classify, Polarity};
+use super::{Result, err};
+use crate::emitter::cond::{Polarity, classify};
 use crate::op::{OP_CONVERT_B, OP_IFFALSE};
 use asc_frontend::ast as A;
 
@@ -52,9 +52,10 @@ impl super::Emitter<'_> {
     /// never emits the dead `jump 0`).
     fn stmt_diverges(s: &A::Stmt) -> bool {
         match s {
-            A::Stmt::Return(_) | A::Stmt::Throw(_) | A::Stmt::Break(_) | A::Stmt::Continue(_) => {
-                true
-            }
+            A::Stmt::Return { .. }
+            | A::Stmt::Throw(_)
+            | A::Stmt::Break { .. }
+            | A::Stmt::Continue { .. } => true,
             A::Stmt::Block(ss) => ss.last().is_some_and(Self::stmt_diverges),
             A::Stmt::If {
                 then_branch,
@@ -73,14 +74,24 @@ impl super::Emitter<'_> {
     /// evaluates the value and branches `iffalse`.
     /// A non-fused test value: the reference coerces it with `convertb`
     /// before the branch, except where the expression already yields a
-    /// Boolean (`!`, logical and comparison results).
+    /// Boolean (`!`, logical and comparison results, `in`/`is`
+    /// results, and statically `Boolean`-typed operands).
     pub(in crate::emitter) fn gen_test_value(
         &mut self,
         fr: &mut Frame,
         cond: &A::Expr,
     ) -> Result<()> {
-        self.gen_value(fr, cond)?;
-        if !yields_boolean(cond) {
+        // Branch-test context: nested logical operands convert to
+        // their unified type (see `gen_binary`).
+        let saved_test = fr.nested_logical.replace(super::frame::LogicalTy::Root);
+        let r = self.gen_value(fr, cond);
+        fr.nested_logical = saved_test;
+        r?;
+        let statically_bool = matches!(
+            self.expr_static_type(fr, cond),
+            Some(ref t) if t.base == "Boolean" && t.args.is_empty()
+        );
+        if !yields_boolean(cond) && !statically_bool {
             fr.op0(OP_CONVERT_B, 0);
         }
         Ok(())

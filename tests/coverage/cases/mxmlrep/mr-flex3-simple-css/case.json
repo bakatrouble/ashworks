@@ -1,0 +1,9 @@
+{
+  "id": "mr-flex3-simple-css",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compatibility-version=3.0"
+  ],
+  "note": "Flex 3 compatibility: simple type/class/global CSS selectors (non-advanced StyleDef)"
+}

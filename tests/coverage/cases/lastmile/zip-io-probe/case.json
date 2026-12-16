@@ -1,0 +1,7 @@
+{
+  "id": "zip-io-probe",
+  "tool": "javac-probe",
+  "note": "ZipFile getInputStream null/STORED/DEFLATED/unsupported-method arms over a staged zip, BoundedInputStream both read shapes via reflection (success/exhaustion/dummy-byte/len-0), getString UTF-8/bogus-encoding/default arms, ZipFileHolder lazy-open success+failure and close() IOException arm (trace.error set first), Resource ctors/compareTo/clone, TextFile surface",
+  "helper": "ZipIoProbe.java",
+  "tool_args": []
+}

@@ -1,0 +1,10 @@
+{
+  "id": "np-expr",
+  "tool": "asc",
+  "main": "Expr.as",
+  "extra_args": [
+    "-p",
+    "-AS3"
+  ],
+  "note": "binary/unary/assign/ternary/array/object/closure/new/member nodes in NodePrinter"
+}

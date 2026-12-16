@@ -189,18 +189,17 @@ pub(crate) fn build_font_face(
                 .any(|name| declaration.name.eq_ignore_ascii_case(name))
         })
     };
+    // Java reads family/weight/style via `Descriptor.getIdentAsString`
+    // (`FontFaceRule.java:151-169,248-292`); the port's normalized
+    // counterpart is `value::ident_as_string`.
     if let Some(declaration) = find(&["font-family", "fontFamily"]) {
-        rule.family = Some(unquote(&declaration.value.to_flex_string()).to_string());
+        rule.family = Some(crate::value::ident_as_string(&declaration.value));
     }
     if let Some(declaration) = find(&["font-weight", "fontWeight"]) {
-        let first = first_item(&declaration.value);
-        let weight = unquote(&first).trim().to_ascii_lowercase();
-        rule.bold = weight.starts_with("bold") || weight.parse::<i32>().is_ok_and(|w| w >= 700);
+        rule.bold = font_face_rule_is_bold(&crate::value::ident_as_string(&declaration.value));
     }
     if let Some(declaration) = find(&["font-style", "fontStyle"]) {
-        let first = first_item(&declaration.value);
-        let style = unquote(&first).trim().to_ascii_lowercase();
-        rule.italic = style == "italic" || style == "oblique";
+        rule.italic = font_face_rule_is_italic(&crate::value::ident_as_string(&declaration.value));
     }
     if let Some(declaration) = find(&["src"]) {
         rule.sources = font_sources(&declaration.value, warnings, line);
@@ -225,11 +224,36 @@ pub(crate) fn build_font_face(
     rule
 }
 
-fn first_item(value: &CssValue) -> String {
-    match value {
-        CssValue::List(items) => items.first().map_or_default(CssValue::to_flex_string),
-        single => single.to_flex_string(),
+/// Java `FontFaceRule.isBold(String)` static (`FontFaceRule.java:344-377`)
+/// on the first comma token (`FontFaceRule.java:281-284`): one leading
+/// `"` stripped, then a trailing `"` when present (`:350-356`); bold is
+/// a `bold` prefix or an integer weight >= 700.
+pub(crate) fn font_face_rule_is_bold(value: &str) -> bool {
+    let normalized = font_face_normalized(first_token(value));
+    normalized.starts_with("bold") || normalized.parse::<i32>().is_ok_and(|w| w >= 700)
+}
+
+/// Java `FontFaceRule.isItalic(String)` static (`FontFaceRule.java:317-335`)
+/// on the first comma token (`FontFaceRule.java:270-273`): equals
+/// `italic` or `oblique` after the same quote stripping (`:323-329`).
+pub(crate) fn font_face_rule_is_italic(value: &str) -> bool {
+    let normalized = font_face_normalized(first_token(value));
+    normalized == "italic" || normalized == "oblique"
+}
+
+fn first_token(value: &str) -> &str {
+    value.split(',').next().unwrap_or(value)
+}
+
+fn font_face_normalized(value: &str) -> String {
+    let mut text = value.trim().to_ascii_lowercase();
+    if text.starts_with('"') {
+        text = text[1..].to_string();
+        if text.ends_with('"') {
+            text.pop();
+        }
     }
+    text
 }
 
 /// `src:` entries: `local("…")` → [`FontSource::Local`], `url(…)` →

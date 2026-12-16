@@ -1,0 +1,23 @@
+{
+ "id": "i18n-v-missinglocale-00",
+ "command": [
+  "mxmlc",
+  "-locale=en_US,ja_JP",
+  "-source-path=locale/{locale}",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nApache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
+ "stderr_norm": "command line: Error: unable to open 'locale/ja_JP'\n\nUse 'mxmlc -help' for information about using the command line.\n",
+ "stdout_norm_sha256": "deaea72f8749ac53c6a7b8befeeb8db998955abe29292befdd51a526230d3832",
+ "stderr_norm_sha256": "d5802f71ab35de14cb73bcd93cdb4a9e1aec4f0773b9919f8eaab91156b0057b",
+ "swf_tags": [],
+ "swf_abc_sha256": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 2,
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

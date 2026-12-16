@@ -1,0 +1,21 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@font-face {
+  src: url("/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf");
+  fontFamily: "CaseFace";
+  fontWeight: bold;
+  fontStyle: italic;
+  advancedAntiAliasing: true;
+  embedAsCFF: false;
+}
+@font-face {
+  src: local("Arial");
+  fontFamily: "LocalArial";
+}
+@font-face {
+  src: url("/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/projects/mobiletheme/src/spark/skins/android4/assets/fonts/Roboto-Regular.ttf");
+  fontFamily: "MultiFace";
+  fontWeight: bold;
+  fontStyle: italic;
+}
+s|Label { fontFamily: "CaseFace"; color: red; }
+global { color: black; }

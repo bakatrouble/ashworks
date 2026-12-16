@@ -1,0 +1,7 @@
+{
+  "id": "fx-invalid-element",
+  "tool": "mxmlc",
+  "note": "Invalid FXG element name -> FXGParser/FXGException parse-failure path (package-form host view). Coverage only.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

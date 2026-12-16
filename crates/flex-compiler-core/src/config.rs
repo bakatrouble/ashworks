@@ -1,5 +1,7 @@
 //! Driver knobs and failure modes (`CompilerConfiguration` slice + `CompilerAPI` errors).
 
+use std::path::PathBuf;
+
 use crate::Stage;
 
 /// Driver knobs relevant to scheduling. Mirrors the subset of
@@ -14,6 +16,33 @@ pub struct CompileConfig {
     /// >0 enables phase `mark`s; >4 enables per-source marks (as in Java).
     pub benchmark_details: u8,
     pub max_errors: usize,
+    /// `CompilerConfiguration.factor()` (`:1312-1317`, hidden
+    /// `compiler.memory-usage-factor`, default 1000): divides source sizes
+    /// in `CompilerAPI.calculateBudget` (`:1050-1062`).
+    pub factor: u32,
+    /// Opt-in persistent per-unit cache directory (slice 1, see
+    /// `docs/workflow/incremental.md`). `None` (the default) disables
+    /// the cache entirely: compiles behave exactly as before.
+    pub incremental_cache_dir: Option<PathBuf>,
+    /// Caller-supplied fingerprint of the adapter-affecting options
+    /// the driver cannot see (defines, debug/optimize, locales,
+    /// source-path, ...). Hashed into every cache key; empty means
+    /// "no adapter options beyond the driver knobs above".
+    pub incremental_options: String,
+    /// Source-path directories `generate` probes by existence or
+    /// reads through (MXML package-form classes, named renderer
+    /// documents; slice 3). Empty = no probes are capturable and
+    /// those candidates frame as absent. Cache-key material only;
+    /// the adapters keep their own source paths for compilation.
+    pub incremental_source_path: Vec<PathBuf>,
+    /// Worker count for the parallelizable pipeline stages
+    /// (compile-pipeline parallelization slice 1, FLEX-1; port-only
+    /// knob, no Java counterpart). `1` (the default) is the exact
+    /// serial baseline: every stage must produce byte-identical
+    /// outputs and diagnostics for any `jobs` value, collected in
+    /// input order. Slice 1 wires it into SWC catalog loading
+    /// (`SwcLibpath` jobs); slice 2 adds the batch1 Parse1 barrier.
+    pub jobs: usize,
 }
 
 impl Default for CompileConfig {
@@ -23,8 +52,25 @@ impl Default for CompileConfig {
             strict: false,
             benchmark_details: 0,
             max_errors: 100,
+            factor: 1000,
+            incremental_cache_dir: None,
+            incremental_options: String::new(),
+            incremental_source_path: Vec::new(),
+            jobs: 1,
         }
     }
+}
+
+/// Structured reason a sub-compiler failed. The CLI picks a recovery path
+/// from this, never from a substring of the rendered message.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SubCompilerFailureKind {
+    #[default]
+    Other,
+    /// Xerces fatal error `ContentIllegalInProlog`
+    /// (`XMLDocumentScannerMMImpl.java:879`), surfaced to the Flex scanner
+    /// at `MxmlScanner.java:852-859`.
+    PrologRejected,
 }
 
 /// Driver failure modes.
@@ -38,6 +84,7 @@ pub enum CompileError {
         stage: Stage,
         source: String,
         message: String,
+        kind: SubCompilerFailureKind,
     },
     TooManyErrors {
         count: usize,
@@ -55,6 +102,9 @@ pub enum CompileError {
     },
 }
 
+// Manual impls (not thiserror): some variants carry a field named `source`
+// (the originating file path, a `String`), which thiserror always treats as
+// the implied `#[source]` error field — it cannot compile as-is.
 impl std::fmt::Display for CompileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -65,6 +115,7 @@ impl std::fmt::Display for CompileError {
                 stage,
                 source,
                 message,
+                ..
             } => {
                 write!(f, "{stage:?} failed for {source}: {message}")
             }

@@ -17,6 +17,9 @@ pub(super) struct FxgCx {
     pub(super) order: Vec<FxgPiece>,
     pub(super) gates: Vec<FxgGate>,
     pub(super) images: Vec<(String, Vec<u8>)>,
+    /// Graphics `version="1.0"` document (Java `FXGVersion.v1_0`
+    /// branches in bitmap fill handling).
+    pub(super) file_version_v1: bool,
 }
 
 impl FxgCx {
@@ -29,6 +32,7 @@ impl FxgCx {
             order: Vec::new(),
             gates: Vec::new(),
             images: images.to_vec(),
+            file_version_v1: false,
         }
     }
 
@@ -72,7 +76,7 @@ impl FxgCx {
         self.bitmaps.push(FxgBitmap {
             width: asset.width,
             height: asset.height,
-            argb: asset.argb,
+            data: crate::zlib::zlib_compress_best(&asset.argb),
         });
         self.order.push(FxgPiece::Bitmap(index));
         u16::try_from(index).map_err(|_| ())
@@ -80,7 +84,7 @@ impl FxgCx {
 }
 
 /// `@Embed('a.png')` (or `@Embed(source='a.png')`) → `a.png`.
-pub(super) fn embed_key(source: &str) -> Option<String> {
+pub(crate) fn embed_key(source: &str) -> Option<String> {
     let inner = source.trim().strip_prefix("@Embed(")?.strip_suffix(')')?;
     let inner = inner.rsplit_once('=').map_or(inner, |(_, value)| value);
     let key = inner.trim().trim_matches(['\'', '"']);
@@ -96,6 +100,19 @@ pub(super) struct Stage {
 
 impl Stage {
     pub(super) fn push(&mut self, target: FxgTarget, t: &Transform, alpha: f32) {
+        self.push_cx(target, t, alpha, None);
+    }
+
+    /// Push with an explicit placement color transform (leaf
+    /// `<colorTransform>` / `alpha`); the alpha field stays unset so
+    /// the linker does not double-apply the tint.
+    pub(super) fn push_cx(
+        &mut self,
+        target: FxgTarget,
+        t: &Transform,
+        alpha: f32,
+        color_transform: Option<swf::ColorTransform>,
+    ) {
         self.depth += 1;
         self.placements.push(FxgPlacement {
             depth: self.depth,
@@ -104,7 +121,47 @@ impl Stage {
             } else {
                 t.matrix()
             },
-            alpha: (alpha < 1.0).then_some(alpha),
+            alpha: match color_transform {
+                Some(_) => None,
+                None => (alpha < 1.0).then_some(alpha),
+            },
+            color_transform,
+            // Shape/group placements resolve AUTO to NORMAL
+            // (`FXG2SWFTranscoder.java:358-359,428-431`). Stock `swf`
+            // writes `Normal` as byte 0; bytes 0 and 1 both decode as
+            // normal (`BlendMode.java:26-45`), so the spelling carries
+            // no behavioral difference.
+            blend_mode: Some(swf::BlendMode::Normal),
+            target,
+        });
+    }
+
+    /// Push a text-element placement (`TextGraphic`/`RichText`):
+    /// the Flex graphic context drops the node's own transform,
+    /// blend mode and alpha (`FlexTextGraphicNode.java:100-136`,
+    /// `FlexRichTextNode.java:78-94`), so the placement carries the
+    /// parent transform only, no blend mode, and only an explicit
+    /// `<colorTransform>` child as its tint. `blend_mode: None`
+    /// encodes no blend byte (`FXG2SWFTranscoder.placeObject`
+    /// emits one only when `context.blendMode != null`,
+    /// `FXG2SWFTranscoder.java:650-661`).
+    pub(super) fn push_text(
+        &mut self,
+        target: FxgTarget,
+        parent: &Transform,
+        color_transform: Option<swf::ColorTransform>,
+    ) {
+        self.depth += 1;
+        self.placements.push(FxgPlacement {
+            depth: self.depth,
+            matrix: if parent.is_identity() {
+                swf::Matrix::default()
+            } else {
+                parent.matrix()
+            },
+            alpha: None,
+            color_transform,
+            blend_mode: None,
             target,
         });
     }

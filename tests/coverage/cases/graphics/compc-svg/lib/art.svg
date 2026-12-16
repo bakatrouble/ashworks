@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="240" height="200" viewBox="0 0 240 200">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="0" spreadMethod="reflect">
+      <stop offset="0" stop-color="#FF0000"/>
+      <stop offset="0.5" stop-color="#00FF00"/>
+      <stop offset="1" stop-color="#0000FF"/>
+    </linearGradient>
+    <radialGradient id="rg" cx="0.5" cy="0.5" r="0.5" fx="0.3" fy="0.3" spreadMethod="repeat">
+      <stop offset="0" stop-color="#FFFF00"/>
+      <stop offset="1" stop-color="#0000FF"/>
+    </radialGradient>
+    <pattern id="pat" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="4" height="4" fill="#336699"/>
+    </pattern>
+    <clipPath id="clip"><circle cx="12" cy="12" r="10"/></clipPath>
+    <symbol id="sym" viewBox="0 0 20 20">
+      <rect width="20" height="20" fill="url(#rg)"/>
+    </symbol>
+  </defs>
+  <rect x="0" y="0" width="40" height="30" fill="#FF0000"/>
+  <circle cx="60" cy="20" r="14" fill="url(#lg)" stroke="#000" stroke-width="2"/>
+  <ellipse cx="100" cy="20" rx="18" ry="10" fill="url(#pat)" stroke="#333"
+           stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="6"/>
+  <line x1="0" y1="50" x2="60" y2="70" stroke="#00F" stroke-width="3"
+        stroke-linecap="square" stroke-dasharray="4 2"/>
+  <polyline points="0,90 20,80 40,95 60,80" fill="none" stroke="#0A0" stroke-width="2"/>
+  <polygon points="80,80 100,75 110,95 85,100" fill="#A0A" fill-rule="evenOdd"/>
+  <path d="M0 120 C 10 110 20 130 30 120 Q 40 110 50 120 A 10 10 0 0 1 70 120 H 90 V 140 L 70 150 Z"
+        fill="url(#lg)" stroke="#000" stroke-width="1.5"/>
+  <g opacity="0.6" transform="translate(120,40) rotate(20) scale(1.2,0.9)">
+    <rect width="30" height="20" fill="#123456"/>
+    <g transform="matrix(1 0 0.3 1 0 0) skewX(10)">
+      <circle cx="15" cy="10" r="8" fill="url(#rg)"/>
+    </g>
+  </g>
+  <g clip-path="url(#clip)" transform="translate(170,20)">
+    <rect width="30" height="30" fill="#FF6633"/>
+  </g>
+  <use xlink:href="#sym" x="190" y="40" width="24" height="24"/>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "id": "props-probe",
+  "tool": "javac-probe",
+  "helper": "PropsProbe.java",
+  "note": "OrderedProperties escape/store2 via store() over keys/values needing escapes (space, =, :, #, !, backslash, tab, newline, unicode, empty), load round-trip, getProperties exact/prefix*/\uff0asuffix/*/mid* patterns, removeProperties patterns, copy constructor."
+}

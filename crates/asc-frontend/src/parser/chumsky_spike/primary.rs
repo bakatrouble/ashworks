@@ -10,8 +10,8 @@ use super::tokens::{
     token_if, Ctx, SpikeExtra, Tok, BP,
 };
 use super::types::type_args;
-use crate::ast::{Expr, ExprKind, FunctionDef, Qualified, TypeExpression, XmlPart};
-use crate::lexer::{Token, TokenKind, XmlSeg};
+use crate::ast::{Expr, ExprKind, FunctionDef, ObjectKey, Qualified, TypeExpression};
+use crate::lexer::{Span, Token, TokenKind, XmlMark, XmlSeg};
 use crate::parser::ParseError;
 use crate::parser::Parser as ProductionParser;
 use chumsky::prelude::*;
@@ -73,26 +73,25 @@ pub(crate) fn at_qualified_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a
     choice_bp![ns_form.boxed(), qualified_tail(ctx, self_expr, true),]
 }
 
-/// Convert a lexed `Xml` token payload to `ExprKind::Xml`, reusing
-/// the hand parser's snippet expression parser for `{…}` embeddings
-/// (their spans stay snippet-relative, as in production).
+/// Convert a lexed `Xml` token payload to `ExprKind::Xml`, reusing the
+/// handwritten parser's E4X snippet conversion for `{…}` embeddings
+/// (their spans stay snippet-relative, as in production). This keeps the
+/// snippet/missing-close diagnostics behaviour identical to the hand
+/// parser without duplicating its recovery rules here.
 fn xml_kind(
     segs: Vec<XmlSeg>,
     is_list: bool,
-    ts: crate::lexer::Span,
+    no_match: Option<XmlMark>,
+    ts: Span,
 ) -> Result<ExprKind, ParseError> {
-    let mut parts = Vec::with_capacity(segs.len());
-    for seg in segs {
-        match seg {
-            XmlSeg::Text(t) | XmlSeg::Raw(t) => parts.push(XmlPart::Text(t)),
-            XmlSeg::Code(code) => {
-                let mut e = ProductionParser::parse_snippet_expr(&code)?;
-                e.span = ts;
-                parts.push(XmlPart::Expr(Box::new(e)));
-            }
-        }
-    }
-    Ok(ExprKind::Xml { parts, is_list })
+    let eof = Token {
+        kind: TokenKind::Eof,
+        span: ts,
+        newline_before: false,
+    };
+    let mut p = ProductionParser::new(vec![eof]);
+    let xml = p.finish_xml_literal(ts, segs, is_list, no_match)?;
+    Ok(xml.kind)
 }
 
 /// Leaf kind for one token (mirrors `parse_primary`'s match arms).
@@ -107,9 +106,12 @@ fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeErro
             pattern: pattern.clone(),
             flags: flags.clone(),
         }),
-        TokenKind::Xml { segs, is_list } => {
-            xml_kind(segs.clone(), *is_list, tok.span).map_err(|e| SpikeError::at(span, e.message))
-        }
+        TokenKind::Xml {
+            segs,
+            is_list,
+            no_match,
+        } => xml_kind(segs.clone(), *is_list, *no_match, tok.span)
+            .map_err(|e| SpikeError::at(span, e.message)),
         TokenKind::Ident(s) => Ok(ExprKind::Ident(s.clone())),
         TokenKind::KwPublic | TokenKind::KwPrivate | TokenKind::KwProtected => {
             Ok(ExprKind::Ident(member_text(tok)))
@@ -148,7 +150,9 @@ fn leaf_primary<'a>(_ctx: &Ctx) -> BP<'a, Expr> {
 
 fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
     let key = super::tokens::any_tok().try_map(|tok, span| match &tok.kind {
-        TokenKind::Ident(s) | TokenKind::Str(s) | TokenKind::Number(s) => Ok(s.clone()),
+        TokenKind::Ident(s) => Ok(ObjectKey::Ident(s.clone())),
+        TokenKind::Str(s) => Ok(ObjectKey::Str(s.clone())),
+        TokenKind::Number(s) => Ok(ObjectKey::Num(s.clone())),
         other => Err(SpikeError::at(
             SimpleSpan::from(span.end..span.end),
             format!("expected object key, found {other}"),
@@ -173,7 +177,7 @@ fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
         .then(fields)
         .then_ignore(trailing_comma)
         .then_ignore(expect_insert(ctx, TokenKind::RBrace))
-        .map_with(|(tok, fields): (Tok<'_>, Vec<(String, Expr)>), extra| {
+        .map_with(|(tok, fields): (Tok<'_>, Vec<(ObjectKey, Expr)>), extra| {
             Expr::new(
                 ExprKind::Object(fields),
                 super::tokens::thru_extra(extra, tok.span),
@@ -203,6 +207,7 @@ fn function_expr_parser<'a>(
                 Expr::new(
                     ExprKind::Function(Box::new(FunctionDef {
                         attrs: Vec::new(),
+                        metadata: Vec::new(),
                         name: head.name,
                         name_span: head.name_span,
                         sig: head.sig,

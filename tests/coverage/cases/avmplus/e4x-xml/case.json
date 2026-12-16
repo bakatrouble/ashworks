@@ -1,0 +1,6 @@
+{
+  "id": "e4x-xml",
+  "main": "XmlOps.as",
+  "extra_args": [],
+  "note": "E4X XML literal, default xml namespace, descendant (..), attribute (@), wildcard and delete driving ActionBlockEmitter.GetDescendants/DeleteProperty/FindProperty/DefaultXMLNamespace"
+}

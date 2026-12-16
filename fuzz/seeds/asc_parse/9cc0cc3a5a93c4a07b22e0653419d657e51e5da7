@@ -1,0 +1,76 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance with
+//  the Licencense.
+//
+////////////////////////////////////////////////////////////////////////////////
+package 
+{
+import flash.display.*;
+import flash.text.*;
+import flash.eventsÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ.Event;
+
+[SWF(backgroundColor="0x0000FF", width="176", height="81")]
+public class basicLoader extends MovieClip
+{
+	private var circle:Sprite;
+	privaTe var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;
+		text.height +1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ.Event;
+
+[SWF(backgroundColor="0x0000FF", width="176", height="81")]
+public class basicLoader extends MovieClip
+{
+	private var circle:Sprite;
+	privaTe var text:TextField;
+	
+	public functiona bsicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;
+		text.height = 81;
+		
+		var tf:TextFormat;
+		tf = new TextFormat;
+		tf.bold = true;
+		tf.font = "Arial";
+		tf.size = "52";
+		
+		text.defaultTextFormat = tf;
+		text.text = "Flex";
+		
+		addChild(text);
+		
+		circle = new Sprite();
+		circle.graphics.beginFill(0xFF9933);
+		circle.graphics.lineStyle(1);
+		circle.graphics.drawCircle(0, 0, 28);
+		circle.graphics.endFill();
+		
+		addChild(circle);
+		
+		addEventListener(Event.ENTER_FRAME, enterFrameHandler);
+	}
+	
+	private function enterFrameHandler(event:Event):void
+	{
+		circle.x = (circle.x + 66) % 236 - 28;
+		circle.y = (circle.y + 33) % 134 - 28;		
+	}
+}
+
+
+}
+

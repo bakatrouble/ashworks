@@ -1,0 +1,24 @@
+{
+  "id": "inc-obsolete-swc",
+  "note": "SWC deleted after first pass: reportObsoletedSwcSources and dependency-invalidation paths",
+  "bare": false,
+  "passes": [
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-library-path=libs"
+      ]
+    },
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-library-path=libs"
+      ],
+      "delete": [
+        "libs/libRsl.swc"
+      ]
+    }
+  ]
+}

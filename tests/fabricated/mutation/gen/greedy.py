@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from common import diag_sig, run_compile, sibling_stderrs  # noqa: E402
 
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+ROOT = Path(__file__).resolve().parents[4]
 BASELINE_XML = Path("/tmp/opencode/cov/jacoco.xml")
 
 MXML_FILES = {"Parser.java", "TokenMgrError.java", "ParseException.java",
@@ -203,7 +203,8 @@ def main() -> int:
             "stdout_norm": fp["stdout"], "stderr_norm": fp["stderr"],
             "stdout_norm_sha256": hashlib.sha256(fp["stdout"].encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(fp["stderr"].encode()).hexdigest(),
-            "swf_tags": fp["swf_tags"], "link_report_sha256": fp["link_report_sha256"],
+            "swf_tags": fp["swf_tags"], "swf_abc_sha256": fp["swf_abc_sha256"],
+            "link_report_sha256": fp["link_report_sha256"],
             "coverage_new_lines": new_lines, "coverage_new_branches": new_branches,
             "aim": meta.get("aim", ""), "seed": meta.get("seed", ""),
         }

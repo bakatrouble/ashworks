@@ -1,0 +1,9 @@
+{
+ "id": "css-benchmark-charset",
+ "tool": "mxmlc",
+ "note": "Benchmark phases over CSS units and @charset handling of external stylesheets incl. invalid charset (CssCompiler benchmarkHelper, SyntaxAnalyzer.parseExternalFile).",
+ "main": "CssBench.mxml",
+ "extra_args": [
+  "-benchmark=true"
+ ]
+}

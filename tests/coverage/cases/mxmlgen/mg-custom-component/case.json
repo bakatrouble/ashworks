@@ -1,0 +1,7 @@
+{
+  "id": "mg-custom-component",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "custom component in a package namespace resolved from a sibling AS class"
+}

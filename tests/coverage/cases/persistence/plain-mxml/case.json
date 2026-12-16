@@ -1,0 +1,13 @@
+{
+  "id": "plain-mxml",
+  "note": "MXML app without cache: generated-source path, port supports MXML",
+  "bare": false,
+  "passes": [
+    {
+      "main": "App.mxml",
+      "args": [
+        "-source-path=src"
+      ]
+    }
+  ]
+}

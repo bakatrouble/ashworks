@@ -1,0 +1,8 @@
+{
+ "id": "cli-version",
+ "tool": "mxmlc",
+ "note": "-version prints build message and exits (Mxmlc.processConfiguration version branch).",
+ "extra_args": [
+  "-version"
+ ]
+}

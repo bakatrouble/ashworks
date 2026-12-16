@@ -10,6 +10,10 @@
 //!   resolve with no errors and no warnings, except one documented
 //!   upstream-broken import (`17`: `rs.ruffle.CustomClass` exists only in
 //!   the unpublished `.fla` library, so the lone `.as` cannot resolve it).
+//!
+//! Skipped (green) when the samples dir is absent, mirroring `abc`'s
+//! `corpus_emit_ruffle` (the corpus is scratch, not a repo fixture;
+//! recollect per `docs/workflow/collect-as3.md` to re-enable).
 
 #![allow(
     clippy::unwrap_used,
@@ -44,8 +48,16 @@ fn assert_no_unexpected_errors(resolution: &Resolution, is_compile_only: &dyn Fn
     assert!(errors.is_empty(), "resolve errors:\n{}", errors.join("\n"));
 }
 
+/// Lint-family warnings the resolver emits unconditionally but the CLI
+/// only prints behind `-warnings`/`show-actionscript-warnings`
+/// (`variable 'x' has no type declaration.` — the samples are full of
+/// untyped vars, which the reference compiles silently by default).
+fn is_gated_lint(message: &str) -> bool {
+    message.contains("has no type declaration")
+}
+
 /// Fails on warnings inside compile-only files (JSON-sibling warnings are
-/// allowlisted when the siblings are absent).
+/// allowlisted when the siblings are absent, as are gated lint warnings).
 fn assert_no_compile_only_warnings(
     resolution: &Resolution,
     is_compile_only: &dyn Fn(&str) -> bool,
@@ -53,7 +65,7 @@ fn assert_no_compile_only_warnings(
 ) {
     let mut warnings: Vec<String> = Vec::new();
     for d in resolution.warnings() {
-        if !is_compile_only(&d.path) {
+        if !is_compile_only(&d.path) || is_gated_lint(&d.message) {
             continue;
         }
         let json_sibling = d.message.contains("JSONEncoder")
@@ -175,6 +187,9 @@ fn sibling_sources() -> Vec<(String, String)> {
 #[test]
 fn all_as_samples_parse() {
     let dir = samples_dir();
+    if !dir.is_dir() {
+        return;
+    }
     let sources = as_sources(&dir);
     assert_eq!(sources.len(), 38, "expected 38 .as samples");
     for (name, src) in &sources {
@@ -185,6 +200,9 @@ fn all_as_samples_parse() {
 #[test]
 fn mxml_script_bodies_parse() {
     let dir = samples_dir();
+    if !dir.is_dir() {
+        return;
+    }
     let scripts = mxml_scripts(&dir);
     assert!(!scripts.is_empty(), "expected Script bodies");
     for (name, body) in &scripts {
@@ -199,6 +217,9 @@ fn mxml_script_bodies_parse() {
 #[test]
 fn compile_only_samples_resolve() {
     let dir = samples_dir();
+    if !dir.is_dir() {
+        return;
+    }
     let sources = as_sources(&dir);
     let siblings = sibling_sources();
     let siblings_loaded = !siblings.is_empty();
@@ -233,11 +254,14 @@ fn compile_only_samples_resolve() {
         assert!(json.classes.contains_key("JSONEncoder"));
         assert!(json.classes.contains_key("JSONTokenizer"));
     }
-    // No diagnostic may complain about a warning-free compile-only sample.
+    // No diagnostic may complain about a warning-free compile-only sample
+    // (gated lint warnings ride along unprinted, as above).
     if siblings_loaded {
         for d in &resolution.diagnostics {
             assert!(
-                !(d.severity == Severity::Warning && is_compile_only(&d.path)),
+                !(d.severity == Severity::Warning
+                    && is_compile_only(&d.path)
+                    && !is_gated_lint(&d.message)),
                 "unexpected warning in {}: {}",
                 d.path,
                 d.message

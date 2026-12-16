@@ -1,0 +1,9 @@
+{
+ "id": "cfg-loadexterns-missing",
+ "tool": "mxmlc",
+ "note": "load-externs with a missing file -> ConfigurationIOError (Configuration.cfgLoadExterns catch).",
+ "main": "CfgMain.as",
+ "extra_args": [
+  "-load-externs=nosuch-externs.xml"
+ ]
+}

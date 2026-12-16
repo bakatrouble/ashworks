@@ -2,6 +2,7 @@
 name = "mxmlc-cli"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
@@ -20,19 +21,26 @@ path = "tests/unit/main.rs"
 chumsky-parser = ["asc-frontend/chumsky-spike"]
 
 [dependencies]
-abc = { path = "../abc" }
-asc-frontend = { version = "0.1.0", path = "../asc-frontend" }
-clap = { version = "4.6.10", features = ["derive"] }
-flex-as3 = { version = "0.1.0", path = "../flex-as3" }
-flex-config = { version = "0.1.0", path = "../flex-config" }
-flex-compiler-core = { version = "0.1.0", path = "../flex-compiler-core" }
-flex-linker = { version = "0.1.0", path = "../flex-linker" }
-flex-swc = { version = "0.1.0", path = "../flex-swc" }
-swf = "0.5"
+abc = { workspace = true }
+asc-frontend = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+compc-cli = { workspace = true }
+flex-as3 = { workspace = true }
+flex-config = { workspace = true }
+flex-compiler-core = { workspace = true }
+flex-config-derive = { workspace = true }
+flex-linker = { workspace = true }
+flex-media = { workspace = true }
+flex-swc = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+swf = { workspace = true }
+toml = { workspace = true }
 
 [dev-dependencies]
-swf = "0.5"
-zip = "2"
+golden-harness = { path = "../golden-harness" }
+swf = { workspace = true }
+zip = { workspace = true }
 
 [lints]
 workspace = true

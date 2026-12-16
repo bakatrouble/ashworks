@@ -1,0 +1,10 @@
+{
+ "id": "cfg-child-errors",
+ "tool": "mxmlc",
+ "note": "Invalid append attribute value and illegal default-size config values (FileConfigurator BadAppendValue, Configuration cfgDefaultSize).",
+ "main": "CfgChildErr.as",
+ "extra_args": [
+  "-load-config+=badappend.xml",
+  "-load-config+=badsize.xml"
+ ]
+}

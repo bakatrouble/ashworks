@@ -1,0 +1,6 @@
+{
+ "id": "e112-inline-component-empty",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer InlineComponentMustHaveOneChild"
+}

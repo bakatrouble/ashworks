@@ -7,6 +7,16 @@ use asc_frontend::typed::SharedTables;
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
+    resolver.add_source("test.as", &program);
+    resolver.finish()
+}
+
+/// Non-strict resolution (`-strict=false`): undefined-method errors
+/// stay silent (dynamic lookup).
+fn resolve_one_open(src: &str) -> Resolution {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
     resolver.finish()
 }
@@ -31,10 +41,15 @@ fn with_body_calls_stay_silent() {
 }
 
 #[test]
-fn var_receiver_with_known_type_checks_members() {
-    // Flow typing: `w:Widget` gives `w.paint()` a static receiver.
-    let resolution = resolve_one(
-        r"
+fn known_type_receiver_checks_members() {
+    // Flow typing makes `w.paint()` a static call whether the typed
+    // receiver comes from a field declaration or a parameter. Both
+    // forms pin the same "undefined method through static receiver"
+    // diagnostic, so they share one parameterized test.
+    for (receiver, src) in [
+        (
+            "var field",
+            r"
             package {
                 public class Widget {
                     public function paint():void {}
@@ -48,22 +63,10 @@ fn var_receiver_with_known_type_checks_members() {
                 }
             }
         ",
-    );
-    let errors: Vec<_> = resolution.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert!(
-        errors[0].message.starts_with(
-            "Call to a possibly undefined method missing through a reference with static type Widget."
         ),
-        "{}",
-        errors[0].message
-    );
-}
-
-#[test]
-fn param_receiver_with_known_type_checks_members() {
-    let resolution = resolve_one(
-        r"
+        (
+            "parameter",
+            r"
             package {
                 public class Widget {
                     public function paint():void {}
@@ -76,14 +79,19 @@ fn param_receiver_with_known_type_checks_members() {
                 }
             }
         ",
-    );
-    let errors: Vec<_> = resolution.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert!(
-        errors[0].message.contains("static type Widget"),
-        "{}",
-        errors[0].message
-    );
+        ),
+    ] {
+        let resolution = resolve_one(src);
+        let errors: Vec<_> = resolution.errors().collect();
+        assert_eq!(errors.len(), 1, "{receiver} errors: {errors:?}");
+        assert!(
+            errors[0].message.starts_with(
+                "Call to a possibly undefined method missing through a reference with static type Widget."
+            ),
+            "{receiver}: {}",
+            errors[0].message
+        );
+    }
 }
 
 #[test]
@@ -318,7 +326,7 @@ fn new_call_checks_callee_like_bare_call() {
             .any(|m| m.contains("possibly undefined method missing.")),
         "errors: {error_texts:?}"
     );
-    let silent = resolve_one(
+    let silent = resolve_one_open(
         r"
             package {
                 public class Widget {}

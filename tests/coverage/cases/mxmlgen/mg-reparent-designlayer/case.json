@@ -1,0 +1,7 @@
+{
+  "id": "mg-reparent-designlayer",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "nested fx:DesignLayer designLayer initializers and state-based includeIn"
+}

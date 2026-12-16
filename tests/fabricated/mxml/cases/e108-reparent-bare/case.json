@@ -1,0 +1,6 @@
+{
+ "id": "e108-reparent-bare",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer ReparentMustHaveTarget + ReparentMustHaveStates"
+}

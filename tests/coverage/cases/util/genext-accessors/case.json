@@ -1,0 +1,7 @@
+{
+  "id": "genext-accessors",
+  "tool": "mxmlc",
+  "main": "GenextAccessors.as",
+  "extra_args": ["-source-path=."],
+  "note": "[Managed] class implementing an interface with getters/setters and mixed property modes -> GenerativeSecondPassEvaluator generateSupportCode/prepFunctionDefinitionNode/applyGeneratedInterfaces/checkForExistingMethods"
+}

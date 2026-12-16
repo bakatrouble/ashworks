@@ -1,0 +1,12 @@
+{
+  "id": "mod-optimizer-rsl",
+  "tool": "mxmlc",
+  "main": "WidgetModule.mxml",
+  "extra_args": [
+    "-runtime-shared-library-path=libRsl.swc,http://example.invalid/libRsl.swf,http://example.invalid/policy.xml",
+    "-remove-unused-rsls=true",
+    "-optimize=true",
+    "-debug=false"
+  ],
+  "note": "Optimizer-on variant of the module+RSL workflow: PreLink RSL codegen plus the linker optimizer and module-factory codegen in one stock mxmlc build."
+}

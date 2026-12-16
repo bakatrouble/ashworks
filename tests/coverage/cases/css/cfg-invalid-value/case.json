@@ -1,0 +1,10 @@
+{
+  "id": "cfg-invalid-value",
+  "tool": "mxmlc",
+  "note": "Invalid -target-player and -debug values; drives config value parsing/coercion error paths.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-target-player=csscov-bad",
+    "-debug=maybe"
+  ]
+}

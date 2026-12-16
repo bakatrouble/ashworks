@@ -5,8 +5,8 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, terminator_peek, tok_at,
-    token_if, Ctx, BP,
+    choice_bp, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_span, terminator_peek,
+    tok_at, token_if, Ctx, SpikeExtra, BP,
 };
 
 use super::types::committed_type;
@@ -189,6 +189,13 @@ pub(crate) fn param_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Param> {
         .boxed()
 }
 
+/// Span of the next token without consuming it. Used to record the
+/// `no_return_span` lint position after a function's `)` exactly as the
+/// handwritten parser does (`close_span`, token after `)`).
+fn current_span<'a>() -> BP<'a, Span> {
+    custom::<_, &[Token], Span, SpikeExtra>(|inp| Ok(peek_span(inp))).boxed()
+}
+
 /// Match a closing parenthesis, skipping malformed tokens just as
 /// the handwritten parser's `skip_to_match` does.
 pub(crate) fn close_paren<'a>() -> BP<'a, ()> {
@@ -250,7 +257,9 @@ pub(crate) fn function_head<'a>(ctx: &Ctx, expr: BP<'a, Expr>, decl: bool) -> BP
         .collect::<Vec<_>>();
     let paren_params = expect_insert(ctx, TokenKind::LParen)
         .ignore_then(params)
-        .then_ignore(close_paren());
+        .then(current_span()) // the `)` token (lint `no_return_span` anchor)
+        .then_ignore(close_paren())
+        .then(current_span()); // token after `)` (the reference's mark)
     let return_type = kind_is(&TokenKind::Colon)
         .ignore_then(committed_type(ctx))
         .or_not();
@@ -259,13 +268,29 @@ pub(crate) fn function_head<'a>(ctx: &Ctx, expr: BP<'a, Expr>, decl: bool) -> BP
         .then(paren_params)
         .then(return_type)
         .map(|parts| {
-            let ((((getter, setter), (name, name_span)), params), return_type) = parts;
+            let ((((getter, setter), (name, name_span)), ((params, close_span), after)), return_type) =
+                parts;
+            let no_return_span = if return_type.is_none() {
+                if after.line == close_span.line && after.column >= 2 {
+                    Some(Span {
+                        offset: after.offset.saturating_sub(2),
+                        len: 0,
+                        line: after.line,
+                        column: after.column - 2,
+                    })
+                } else {
+                    Some(close_span)
+                }
+            } else {
+                None
+            };
             FunctionHead {
                 name,
                 name_span,
                 sig: FunctionSig {
                     params,
                     return_type,
+                    no_return_span,
                 },
                 getter,
                 setter,

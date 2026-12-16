@@ -1,0 +1,7 @@
+{
+  "id": "opt-swfmeta",
+  "tool": "mxmlc",
+  "main": "Main2.as",
+  "extra_args": [],
+  "note": "[SWF] with percent size, script limits, pageTitle, useDirectBlit/useGPU: PreLink.swfmetadata and SimpleMovie constructor branches."
+}

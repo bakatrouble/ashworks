@@ -1,0 +1,8 @@
+{
+ "id": "rsl-policy-pairs",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc,http://a/m.swf,http://a/policy.xml,http://b/m.swf,http://b/policy.xml"
+ ],
+ "note": "cross-domain URL/policy pairs"
+}

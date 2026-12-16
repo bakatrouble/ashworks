@@ -2,7 +2,7 @@
 //!
 //! Covers `getColorAsString` (16 named colors + `halo*` extras),
 //! `getLengthAsString` (absolute units + size keywords), `getTimeAsString`
-//! (kept for parity, unused by the fixtures), `getListAsString`, and
+//! (kept for parity), `getListAsString`, and
 //! `getLexicalUnitAsString` (ident quoting, `Embed`/`ClassReference`/
 //! `PropertyReference` functions, `url()`).
 
@@ -223,4 +223,71 @@ pub fn function_value(_prop: &str, name: &str, args: Vec<String>) -> Result<CssV
 #[must_use]
 pub fn quote_string(s: &str) -> String {
     format!("\"{}\"", s.replace('"', "'"))
+}
+
+/// One surrounding pair of double quotes, when present (the stored
+/// [`CssValue::Quoted`]/[`CssValue::IdentQuoted`] shape carries them).
+fn strip_outer_quotes(s: &str) -> &str {
+    let bytes = s.as_bytes();
+    if bytes.len() >= 2 && bytes[0] == b'"' && bytes[bytes.len() - 1] == b'"' {
+        &s[1..s.len() - 1]
+    } else {
+        s
+    }
+}
+
+/// `Descriptor.getIdentAsString` (`Descriptor.java:212-249`) over a
+/// normalized [`CssValue`]: idents/strings/uris append their raw
+/// content, list separators append a bare comma, integers append,
+/// booleans append their ident text, and every other unit (reals,
+/// lengths, compiled colors, functions) appends nothing — Java's
+/// `getStringValue` throws `IllegalStateException` there and the
+/// catch logs `UnparsableCSS` (`Descriptor.java:237-243`).
+#[must_use]
+pub fn ident_as_string(value: &CssValue) -> String {
+    match value {
+        CssValue::List(items) => items
+            .iter()
+            .map(ident_as_string)
+            .collect::<Vec<_>>()
+            .join(","),
+        CssValue::Quoted(s) | CssValue::IdentQuoted(s) | CssValue::Url(s) => {
+            strip_outer_quotes(s).to_string()
+        }
+        CssValue::Number(s) if !s.contains(['.', 'e', 'E']) => s.clone(),
+        CssValue::Bool(b) => b.to_string(),
+        CssValue::Number(_)
+        | CssValue::Length(_)
+        | CssValue::Color(_)
+        | CssValue::Function { .. } => String::new(),
+    }
+}
+
+/// `Descriptor.getIdentAsString` (`Descriptor.java:212-249`) over the
+/// raw token stream `decls` collects for one declaration value:
+/// `SAC_IDENT`/`SAC_STRING_VALUE`/`SAC_URI` append their string,
+/// `SAC_INTEGER` appends, `SAC_OPERATOR_COMMA` appends a bare comma,
+/// and every other unit (reals, dimensions, percentages, hashes,
+/// non-`url` functions, operators) appends nothing, mirroring the
+/// `IllegalStateException` catch at `Descriptor.java:237-243`.
+pub(crate) fn ident_chain(tokens: &[crate::decls::Raw]) -> String {
+    use crate::decls::Raw;
+    let mut text = String::new();
+    for token in tokens {
+        match token {
+            Raw::Ident(name) | Raw::Str(name) => text.push_str(name),
+            Raw::Num(number) if !number.contains(['.', 'e', 'E']) => text.push_str(number),
+            Raw::Comma => text.push(','),
+            Raw::Url(url) => text.push_str(url),
+            // `url("…")` arrives as a function; Batik hands Java one
+            // `SAC_URI` unit whose string value is the address.
+            Raw::Func(name, args) if name.eq_ignore_ascii_case("url") => {
+                if let Some(Raw::Str(content) | Raw::Ident(content)) = args.first() {
+                    text.push_str(content);
+                }
+            }
+            _ => {}
+        }
+    }
+    text
 }

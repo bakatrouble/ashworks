@@ -1,0 +1,15 @@
+<?xml version="1.0b encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fx:Library>
+        <fx:Definition>
+    ÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ§§§§§§§§§§§§§§§§§§§§§ÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ        <s:Button label='nameless'/>
+        </fx:Definition>
+@    </fx:Library>
+    <s:xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fx:Library>
+        <fx:Definition>
+    ÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ§§§§§§§§§§§§§§§§§§§§§ÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ        <s:Button label='nameless'/>
+        </fx:Definition>
+@    </fx:Library>
+    <Button id='b1' label='x'/>
+</s:Application>

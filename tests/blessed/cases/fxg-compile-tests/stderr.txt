@@ -1,1 +1,0 @@
-<WORKDIR>/FXGCompileTests.mxml: Error: Could not resolve <local:bg01> to a component implementation.

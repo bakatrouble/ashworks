@@ -1,0 +1,7 @@
+{
+  "id": "swfdecoder-probe",
+  "tool": "javac-probe",
+  "helper": "SwfDecoderProbe.java",
+  "tool_args": [],
+  "note": "both SwfDecoder constructors (byte[] and InputStream, with/without offset) and the full primitive/string read API: UI8/UI16/UI32/SI32/SI16/read64/fixed8/float, bit reads, readFully/read/skip, mark/reset, version-dependent readString/readLengthString/readUTF and truncated/invalid-UTF error arms"
+}

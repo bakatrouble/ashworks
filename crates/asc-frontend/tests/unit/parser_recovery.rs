@@ -255,6 +255,37 @@ fn unterminated_comment_swallows_to_end_of_input() {
 }
 
 #[test]
+fn unterminated_cdata_consumes_to_eof_then_brace_cascades() {
+    // `xmlcdata_state` (`Scanner.java:1221-1240`): an unterminated
+    // `<![CDATA[` consumes the rest of the unit, so recovery sees
+    // the bare lexical error plus the class/package rightbrace
+    // cascades at EOF — never the CDATA body lexed as code
+    // (reference-probed: 3 errors for this shape).
+    let src = "package {\npublic class Bad {\n<![CDATA[\npublic var title:String = \"hi\";\n}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (3, 1, "Syntax error."),
+            (
+                7,
+                1,
+                "Syntax error: expecting rightbrace before end of program."
+            ),
+            (
+                7,
+                1,
+                "Syntax error: expecting rightbrace before end of program."
+            ),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
 fn nameless_function_reports_head_trio() {
     // `function ( {}`: the missing name, then the missing `(`, name and
     // `)` at the `{` (the `mu-burst-toplevel` line-6 shape).

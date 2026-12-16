@@ -10,6 +10,7 @@
  "stdout": "",
  "stderr": "Error: <WORKDIR>/somedir (Is a directory)\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE",
  "dump_sha256": "NONE"
 }

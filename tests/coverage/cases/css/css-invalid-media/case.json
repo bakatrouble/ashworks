@@ -1,0 +1,7 @@
+{
+  "id": "css-invalid-media",
+  "tool": "mxmlc",
+  "note": "Invalid/unsupported @media conditions and an at-rule typo; drives MediaList/StyleModule advanced-selector and parse-error paths.",
+  "main": "Main.css",
+  "extra_args": []
+}

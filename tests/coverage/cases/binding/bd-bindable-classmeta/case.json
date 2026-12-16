@@ -1,0 +1,7 @@
+{
+  "id": "bd-bindable-classmeta",
+  "tool": "mxmlc",
+  "note": "class-level [Bindable] generated accessors + [Managed] class property warnings",
+  "main": "Main.mxml",
+  "extra_args": []
+}

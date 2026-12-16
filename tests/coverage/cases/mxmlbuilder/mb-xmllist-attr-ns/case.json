@@ -1,0 +1,7 @@
+{
+  "id": "mb-xmllist-attr-ns",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:XMLList namespaced attribute binding and nested namespaced child"
+}

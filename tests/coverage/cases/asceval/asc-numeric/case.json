@@ -1,0 +1,10 @@
+{
+  "id": "asc-numeric",
+  "main": "Numeric.as",
+  "extra_args": [
+    "-m",
+    "-AS3"
+  ],
+  "note": "asc-shell -m enables es4_numerics: use decimal/int/uint/double/Number/rounding/precision directives driving FlowAnalyzer UseNumericNode/UseRoundingNode/UsePrecisionNode; no mxmlc equivalent",
+  "tool": "asc"
+}

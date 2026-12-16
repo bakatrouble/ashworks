@@ -1,0 +1,7 @@
+{
+  "id": "mb-vector-errors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Vector wrong element type and unsupported text (parse/init errors)"
+}

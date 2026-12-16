@@ -1,0 +1,7 @@
+{
+  "id": "util-probe",
+  "tool": "javac-probe",
+  "helper": "AscresUtilProbe.java",
+  "tool_args": [],
+  "note": "Names entrySet/size/exist/get, ByteList equals/at/get/set, number constants, Multinames delegate, ContextStatics AVM1/removeNamespace, Decimal128Context no-arg"
+}

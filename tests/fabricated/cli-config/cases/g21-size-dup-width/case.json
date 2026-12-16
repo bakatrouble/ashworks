@@ -1,0 +1,10 @@
+{
+ "id": "g21-size-dup-width",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=mini.xml"
+ ],
+ "note": "duplicate named arg -> positional UnexpectedArgument",
+ "bare": false
+}

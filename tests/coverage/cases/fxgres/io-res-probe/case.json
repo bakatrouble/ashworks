@@ -1,0 +1,7 @@
+{
+  "id": "io-res-probe",
+  "tool": "javac-probe",
+  "note": "LocalFile getURL ok + MalformedURLException catch (File subclass overriding toURL), resolve directory/file/missing arms with trace.pathResolver set before Trace loads, equals/hashCode surface; DeletedFile full surface incl. lazy mime + equals arms; NetworkFile over file: URL full surface; InMemoryFile all three ctors + equals/hashCode/toString arms; VirtualZipFile over staged zip (toByteArray/readBytes success, size, getLastModified, resolve slash/no-slash/missing, equals/hashCode/getURL arms, invalid-handle retry via closed archive RAF); FileUtil readFile/readLine/readBytes/writeFile/writeBinaryFile/createTempFile/canonical ok+throwing-File catch arms/openFile/openStream/BOMInputStream single+bulk+delegate arms+skip/mark/reset throws/isSubdirectoryOf/getExceptionMessage/ctor; LocalFilePathResolver singleton resolve traced+relative arms",
+  "helper": "IoResProbe.java",
+  "tool_args": []
+}

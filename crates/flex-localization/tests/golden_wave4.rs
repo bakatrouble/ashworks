@@ -5,8 +5,8 @@
 //! `docs/workflow/spike-l10n.md` §CLI parity).
 
 use flex_localization::{
-    format_locale, DA_BUNDLE_COUNT, DA_ENTRY_COUNT, FI_BUNDLE_COUNT, FI_ENTRY_COUNT,
-    NB_BUNDLE_COUNT, NB_ENTRY_COUNT, SV_BUNDLE_COUNT, SV_ENTRY_COUNT,
+    DA_BUNDLE_COUNT, DA_ENTRY_COUNT, FI_BUNDLE_COUNT, FI_ENTRY_COUNT, NB_BUNDLE_COUNT,
+    NB_ENTRY_COUNT, SV_BUNDLE_COUNT, SV_ENTRY_COUNT, format_locale,
 };
 
 #[test]

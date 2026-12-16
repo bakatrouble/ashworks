@@ -9,12 +9,12 @@ use std::collections::HashMap;
 
 use crate::reader::Writer;
 
+use super::MergeError;
 use super::intern::Merger;
 use super::lookup::lookup_pool;
-use super::operands::{operand_shape, u30_len_of, write_s24, Operand};
-use super::parse::{parse_code, CpKind, Instr, OperandValue};
+use super::operands::{Operand, operand_shape, u30_len_of, write_s24};
+use super::parse::{CpKind, Instr, OperandValue, parse_code};
 use super::peephole;
-use super::MergeError;
 
 /// Resolve one instruction's remappable operands to merged indices
 /// (pool interning already ran in the visit pass; look the merged
@@ -30,13 +30,7 @@ fn resolve_operands(
     for op in &instr.operands {
         match *op {
             OperandValue::PoolIndex(v, kind) => {
-                let new = lookup_pool(
-                    &merger.pool,
-                    &merger.files[file].pool,
-                    v,
-                    kind,
-                    merger.debug,
-                )?;
+                let new = lookup_pool(merger, file, v, kind)?;
                 ops.push((*op, new));
             }
             OperandValue::Method(v) => ops.push((*op, method_base + v)),
@@ -50,7 +44,7 @@ fn resolve_operands(
 /// Remap one body's code: pool/method/class operands rewritten, branch
 /// and exception offsets re-based on the new layout.
 pub(crate) fn remap_code(
-    merger: &mut Merger<'_>,
+    merger: &Merger<'_>,
     file: usize,
     code: &[u8],
     method_base: u32,
@@ -97,21 +91,9 @@ pub(crate) fn remap_code(
     let at = |old: u32| peep.maps.get(&(old as usize)).copied().unwrap_or(0) as u32;
     let mut new_exceptions = Vec::with_capacity(exceptions.len());
     for ex in exceptions {
-        let type_name = lookup_pool(
-            &merger.pool,
-            &merger.files[file].pool,
-            ex.type_name,
-            CpKind::Mn,
-            debug,
-        )?;
+        let type_name = lookup_pool(merger, file, ex.type_name, CpKind::Mn)?;
         let name = if ex.name != 0 {
-            lookup_pool(
-                &merger.pool,
-                &merger.files[file].pool,
-                ex.name,
-                CpKind::Mn,
-                debug,
-            )?
+            lookup_pool(merger, file, ex.name, CpKind::Mn)?
         } else {
             0
         };

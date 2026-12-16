@@ -1,0 +1,7 @@
+{
+  "id": "embed-class",
+  "tool": "mxmlc",
+  "main": "EmbedClass.as",
+  "extra_args": ["-source-path=."],
+  "note": "class-level [Embed] metadata with a real asset -> EmbedEvaluator classdef branch and transcoder invocation"
+}

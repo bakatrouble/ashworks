@@ -30,26 +30,42 @@
 //! re-parsing through `flex-swf` (`roundtrip_bytes`).
 
 mod collect;
+mod console;
 mod emit;
+mod emit_par;
 mod finalize;
 mod flex_movie;
 mod inner;
+mod java_hash;
 mod prepare;
+mod prepare_par;
+mod prepare_partition;
 mod rsl;
 mod sprites;
 mod topo;
+mod traverse;
 mod types;
 
-pub use collect::{collect_embed_assets, CollectError, EmbedSpec};
+pub use collect::{CollectError, EmbedSpec, collect_embed_assets, fxg_text_wrapper_names};
+pub use console::link_console;
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
+pub use emit_par::emit_asset_tags_with_jobs;
 pub use finalize::{
-    cursor_embed_class_name, finalize_asset_tags, swc_binary_asset_map, symbol_class_order,
+    css_embed_asset_order, cursor_embed_class_name, finalize_asset_tags,
+    finalize_asset_tags_partitioned, fxg_top_ids, swc_binary_asset_map, swc_contains_entry,
+    symbol_class_emit_order, symbol_class_emit_walk, symbol_class_order,
 };
-pub use flex_movie::{link_flex_movie, FlexBootstrap};
-pub use prepare::{asset_tag_hint, prepare_assets, PreparedAsset};
-pub use rsl::{render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report, RslLink};
-pub use topo::{link, link_console, unresolved_symbols, unresolved_symbols_with_framework};
+pub use flex_movie::{FlexBootstrap, link_flex_movie};
+pub use java_hash::JavaHashSet;
+pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets, prepare_assets_with_jobs};
+pub use rsl::{
+    RslLink, append_pool_strings, render_rsls_xml, rsl_abc_bytes, rsl_links_for,
+    splice_rsls_into_report,
+};
+pub use topo::{link, unresolved_symbols, unresolved_symbols_with_framework};
+pub use traverse::{EmitNode, emission_order, java_bucket_emission_order};
 pub use types::{
-    format_symbol_class_name, minimal_abc_bytes, AssetError, AssetKind, EmbedAsset, LinkConfig,
-    LinkError, LinkUnit, NoopPostLink, PostLink,
+    AssetError, AssetKind, DEFAULT_BACKGROUND, DEFAULT_FRAME_RATE, DEFAULT_STAGE_HEIGHT,
+    DEFAULT_STAGE_WIDTH, EmbedAsset, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink,
+    format_symbol_class_name, minimal_abc_bytes,
 };

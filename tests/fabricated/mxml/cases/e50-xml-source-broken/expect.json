@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml(4): Error: Problem parsing external XML: <WORKDIR>/broken.xml - (line 4) The element type \"b\" must be terminated by the matching end-tag \"</b>\".\n\n        <fx:XML id='x' source='broken.xml'/>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

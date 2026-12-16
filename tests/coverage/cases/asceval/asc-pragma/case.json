@@ -1,0 +1,10 @@
+{
+  "id": "asc-pragma",
+  "main": "Pragma.as",
+  "extra_args": [
+    "-m",
+    "-AS3"
+  ],
+  "note": "asc-shell -m enables es4_numerics: 'use' pragma items with identifier/true/false/number/string arguments driving Parser.parsePragmaItem/parsePragmaItemList and FlowAnalyzer PragmaNode; no mxmlc equivalent",
+  "tool": "asc"
+}

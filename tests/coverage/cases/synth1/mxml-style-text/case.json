@@ -1,0 +1,6 @@
+{
+ "id": "mxml-style-text",
+ "tool": "mxmlc",
+ "note": "Style @Clear and two-way style binding on style attributes, duplicate style element initializer and wrong-type style element (AbstractBuilder processStyleText/processStyleNodes).",
+ "main": "MxmlStyleText.mxml"
+}

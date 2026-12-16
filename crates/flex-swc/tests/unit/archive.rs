@@ -2,9 +2,9 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{ArchiveError, LibraryError, SwcArchive, CATALOG_XML, LIBRARY_SWF};
+use flex_swc::{ArchiveError, CATALOG_XML, LIBRARY_SWF, LibraryError, SwcArchive};
 
-use super::support::{fixture_swc, SAMPLE};
+use super::support::{SAMPLE, fixture_swc};
 
 #[test]
 fn opens_zip_and_lists_entries() {

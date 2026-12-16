@@ -14,8 +14,19 @@ use super::tokens::{
 
 use super::types::dotted_name;
 use crate::ast::{Expr, ExprKind, Import, Stmt};
-use crate::lexer::{Token, TokenKind};
+use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
+
+/// Span just past a statement keyword (the reference's debug position for
+/// jumps, mirrors `parse_stmt::keyword_end`).
+fn keyword_end(start: Span, keyword: &str) -> Span {
+    Span {
+        offset: start.offset + keyword.len(),
+        len: 0,
+        line: start.line,
+        column: start.column + u32::try_from(keyword.len()).unwrap_or(0),
+    }
+}
 
 pub(crate) fn return_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     let value = peek_if("value", |t| {
@@ -24,9 +35,12 @@ pub(crate) fn return_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     .ignore_then(expr)
     .or_not();
     kind_is(&TokenKind::KwReturn)
-        .ignore_then(value)
+        .then(value)
         .then_ignore(terminator(ctx))
-        .map(Stmt::Return)
+        .map(|(tok, expr)| Stmt::Return {
+            expr,
+            span: keyword_end(tok.span, "return"),
+        })
         .boxed()
 }
 
@@ -42,13 +56,19 @@ pub(crate) fn jump_stmt<'a>(ctx: &Ctx, is_break: bool) -> BP<'a, Stmt> {
     .ignore_then(ident_tok())
     .or_not()
     .map(|o| o.map(|tok| ident_text(&tok)));
-    kw.ignore_then(label)
+    kw.then(label)
         .then_ignore(terminator(ctx))
-        .map(move |label| {
+        .map(move |(tok, label)| {
             if is_break {
-                Stmt::Break(label)
+                Stmt::Break {
+                    label,
+                    span: keyword_end(tok.span, "break"),
+                }
             } else {
-                Stmt::Continue(label)
+                Stmt::Continue {
+                    label,
+                    span: keyword_end(tok.span, "continue"),
+                }
             }
         })
         .boxed()
@@ -92,12 +112,15 @@ pub(crate) fn use_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
 
 pub(crate) fn super_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
     kind_is(&TokenKind::KwSuper)
-        .then_ignore(peek_kind(&TokenKind::LParen))
-        .ignore_then(kind_is(&TokenKind::LParen))
-        .ignore_then(args_parser(ctx, expr))
+        .then(peek_kind(&TokenKind::LParen))
+        .then_ignore(kind_is(&TokenKind::LParen))
+        .then(args_parser(ctx, expr))
         .then_ignore(expect_insert(ctx, TokenKind::RParen))
         .then_ignore(terminator(ctx))
-        .map(Stmt::SuperCall)
+        .map(|((tok, _), args)| Stmt::SuperCall {
+            args,
+            span: tok.span,
+        })
         .boxed()
 }
 
@@ -146,7 +169,9 @@ pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool)
         .then_ignore(terminator(ctx))
         .map(move |(name_tok, value)| Stmt::NamespaceDef {
             attrs: Vec::new(),
+            metadata: Vec::new(),
             name: ident_text(&name_tok),
+            name_span: Some(name_tok.span),
             value,
             is_config,
             span: name_tok.span,

@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-radiobuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/RadioButtonSkin.mxml",
+  "src_sha256": "687f340808efe67856968e0e2502ee981a3b2448271d573b5d2eacb384498e85",
+  "src_bytes": 5442,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "a2924bd0eb0c9836376340e3c554e19b9f6d856fafa638dad6925a1bbe2c887a",
+  "swf_bytes": 213794,
+  "swf_uncompressed_bytes": 454757,
+  "swf_stable": true,
+  "swf_masked_sha256": "addb626fc2e2f5f410d099c1d9864d06cc7eea3b116432437565f315bc3450ab",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

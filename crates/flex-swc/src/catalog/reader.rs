@@ -2,12 +2,12 @@
 //! methods handle one XML event each, so the start/empty/end dispatches
 //! stay flat instead of nesting inside a single 200-line function.
 
-use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
+use quick_xml::events::{BytesStart, Event};
 
 use super::{
-    apply_version_backfills, attrs, ensure_library, local_name, parse_i64, push_digest, push_ext,
-    push_metadata, required, CatalogError,
+    CatalogError, apply_version_backfills, attrs, ensure_library, local_name, parse_i64,
+    push_digest, push_ext, push_metadata, required,
 };
 use crate::types::{Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFileEntry, SwcScript};
 
@@ -23,6 +23,10 @@ struct Parser {
     /// 1.1-position digests: `<digests>` outside any `<library>` (the
     /// `TODODJL` legacy branch attaches them to `library.swf` on endElement).
     top_level_digests: Vec<Digest>,
+    /// `CatalogReader.isNewerLibVersion` cache (CatalogReader.java:72):
+    /// the first non-null lib version's `compareMajor=false` verdict,
+    /// reused for every later unknown record in this parse.
+    newer_lib_version_cache: Option<bool>,
 }
 
 /// Parse one `catalog.xml` document.
@@ -80,7 +84,7 @@ impl Parser {
         // Unknown records inside the libraries/library/script subtree are
         // hard errors (like `CatalogReader.handleUnknownRecord`), tolerated
         // only for SWCs newer than the compiler's library version. Other
-        // sections stay lenient (unproven by the corpus).
+        // sections stay lenient.
         if !is_known_record(name) && !name.starts_with("feature-") {
             self.reject_unknown(name)?;
         }
@@ -227,12 +231,12 @@ impl Parser {
     fn on_end(&mut self, name: &str) {
         match name {
             "script" => {
-                if let Some(script) = self.current_script.take() {
-                    if let Some(path) = self.current_library.clone() {
-                        ensure_library(&mut self.catalog, &path);
-                        if let Some(lib) = self.catalog.libraries.get_mut(&path) {
-                            lib.scripts.push(script);
-                        }
+                if let Some(script) = self.current_script.take()
+                    && let Some(path) = self.current_library.clone()
+                {
+                    ensure_library(&mut self.catalog, &path);
+                    if let Some(lib) = self.catalog.libraries.get_mut(&path) {
+                        lib.scripts.push(script);
                     }
                 }
             }
@@ -256,12 +260,32 @@ impl Parser {
         Ok(())
     }
 
+    /// `CatalogReader.IsNewerLibVersion` (CatalogReader.java:612-620):
+    /// compute `VersionInfo.IsNewerLibVersion(libVersion, false)` —
+    /// both major and minor compared — once per reader and cache it;
+    /// later calls return the cache even if the version text changed.
+    /// The null guard of `handleUnknownRecord` (CatalogReader.java:144)
+    /// means a missing version is never newer and never populates
+    /// the cache.
+    fn is_newer_lib_version_cached(&mut self) -> bool {
+        if let Some(cached) = self.newer_lib_version_cache {
+            return cached;
+        }
+        let Some(lib_version) = self.catalog.versions.lib_version.clone() else {
+            return false;
+        };
+        let computed = super::is_newer_lib_version_with_compare_major(Some(&lib_version), false);
+        self.newer_lib_version_cache = Some(computed);
+        computed
+    }
+
     /// Reject an unknown record inside the libraries/library/script subtree
     /// (`CatalogReader.handleUnknownRecord`): the container is `libraries`
     /// for direct `<libraries>` children and `script` for anything inside
     /// `<library>`/`<script>`. Tolerated (ignored) only when the catalog's
-    /// library version is already known to be newer than the compiler's.
-    fn reject_unknown(&self, name: &str) -> Result<(), CatalogError> {
+    /// library version is already known to be newer than the compiler's
+    /// under the cached `compareMajor=false` check.
+    fn reject_unknown(&mut self, name: &str) -> Result<(), CatalogError> {
         let container = if self.stack.iter().any(|s| s == "script")
             || self.current_library.is_some()
             || self.stack.iter().any(|s| s == "library")
@@ -272,7 +296,7 @@ impl Parser {
         } else {
             return Ok(());
         };
-        if super::is_newer_lib_version(self.catalog.versions.lib_version.as_deref()) {
+        if self.is_newer_lib_version_cached() {
             return Ok(());
         }
         Err(CatalogError::UnknownElement {

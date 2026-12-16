@@ -1,0 +1,6 @@
+{
+  "id": "compound-assign",
+  "main": "CompoundAssign.as",
+  "extra_args": [],
+  "note": "All compound assignment operators on locals, properties and indexed members driving CodeGenerator.SetExpressionNode and ActionBlockEmitter compound opcode arms"
+}

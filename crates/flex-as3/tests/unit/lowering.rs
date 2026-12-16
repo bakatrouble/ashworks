@@ -2,7 +2,7 @@
 
 use asc_frontend::typed::ClassCatalog;
 use flex_as3::ast::{Member, Program};
-use flex_as3::lowering::{build_class_infos, lower_typed, part_type_ok, MiniCatalog};
+use flex_as3::lowering::{MiniCatalog, build_class_infos, lower_typed, part_type_ok};
 
 const SRC: &str = r#"package com.example {
   import flash.display.Sprite;
@@ -58,7 +58,7 @@ fn lowers_member_types_modifiers_and_metadata() {
         })
         .expect("title");
     assert_eq!(title.ty, "String");
-    assert!(title.is_public && !title.is_static);
+    assert!(title.is_public() && !title.is_static);
     assert_eq!(title.initializer.as_deref(), Some("\"hi\""));
     assert!(title.metadata.iter().any(|m| m.id == "Bindable"));
     let secret = class
@@ -69,7 +69,7 @@ fn lowers_member_types_modifiers_and_metadata() {
             _ => None,
         })
         .expect("secret");
-    assert!(!secret.is_public);
+    assert!(!secret.is_public());
     let icon = class
         .members
         .iter()
@@ -112,4 +112,16 @@ fn mini_catalog_serves_views_and_assignability() {
         &catalog
     ));
     assert!(part_type_ok("Card", "SomeOffPath", &catalog));
+}
+
+#[test]
+fn skin_part_host_check_is_subclass_not_notype() {
+    // Java `HostComponentExtension` tests skin parts with
+    // `isSubclassOf` (`HostComponentExtension.java:337`), whose NOTYPE
+    // arm is false (`As3Class.java:410-420`): a `*` host type never
+    // satisfies the check, unlike plain assignability to NOTYPE.
+    let program = lowered();
+    let catalog = MiniCatalog::new(&program);
+    assert!(!part_type_ok("Card", "*", &catalog));
+    assert!(part_type_ok("Card", "Object", &catalog));
 }

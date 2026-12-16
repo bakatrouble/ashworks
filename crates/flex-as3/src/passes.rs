@@ -136,6 +136,23 @@ impl Diag {
 pub struct ClassInfo {
     pub interfaces: Vec<String>,
     pub methods: Vec<String>,
+    /// Getter names (`Info.getters`, Java `Info.java:179-198`), kept
+    /// distinct from functions/vars: `SkinTranscoder.generateSource`
+    /// asks `definesGetter(name, true)` for `borderMetrics` /
+    /// `measuredWidth` / `measuredHeight`
+    /// (`SkinTranscoder.java:93-97`), and a var or plain function of
+    /// the same name does not satisfy it.
+    pub getters: Vec<String>,
+    /// Function names (`Info.functions`, `Info.java:158-177`):
+    /// `move` / `setActualSize` are judged by
+    /// `definesFunction(name, true)` (`SkinTranscoder.java:98-99`).
+    pub functions: Vec<String>,
+    /// Setter names (`Info.setters`, `Info.java:200-219`).
+    pub setters: Vec<String>,
+    /// `[SkinPart]` members of this class including inherited ones
+    /// (driver-augmented with compiled-library parts; see
+    /// `skin_part::SkinPartExtension`).
+    pub skin_parts: Vec<crate::skin_part::SkinPart>,
 }
 
 impl ClassInfo {
@@ -146,6 +163,23 @@ impl ClassInfo {
     #[must_use]
     pub fn defines_method(&self, name: &str) -> bool {
         self.methods.iter().any(|m| m == name)
+    }
+    /// Java `Info.definesGetter` (`Info.java:179-198`): getters only.
+    /// Inheritance is flattened by `build_class_infos`, mirroring
+    /// `ClassInfo.definesGetter(name, true)` (`ClassInfo.java:99-109`).
+    #[must_use]
+    pub fn defines_getter(&self, name: &str) -> bool {
+        self.getters.iter().any(|m| m == name)
+    }
+    /// Java `Info.definesFunction` (`Info.java:158-177`): functions only.
+    #[must_use]
+    pub fn defines_function(&self, name: &str) -> bool {
+        self.functions.iter().any(|m| m == name)
+    }
+    /// Java `Info.definesSetter` (`Info.java:200-219`): setters only.
+    #[must_use]
+    pub fn defines_setter(&self, name: &str) -> bool {
+        self.setters.iter().any(|m| m == name)
     }
 }
 

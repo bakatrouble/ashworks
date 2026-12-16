@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml: Error: Unable to resolve MXML language version. Please specify the language namespace on the root document tag.\n\n<WORKDIR>/Main.mxml(2): Error: Could not resolve <s:Application> to a component implementation.\n\n<s:Application xmlns:s='http://wrong/ns'>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

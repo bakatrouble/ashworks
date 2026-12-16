@@ -1,0 +1,7 @@
+{
+  "id": "mb-style-nodes",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AbstractBuilder.processStyleNodes/processStyleText: typed style values and state-qualified styles"
+}

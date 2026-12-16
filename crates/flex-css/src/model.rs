@@ -57,15 +57,18 @@ pub struct StyleRule {
 }
 
 /// A single selector with both its raw text and its parsed AST.
-/// The AST converts on demand to a `parcel_selectors` selector for matching.
+/// The AST converts on demand to a servo `selectors` selector for matching.
 #[derive(Clone, Debug)]
 pub struct StyledSelector {
     pub raw: String,
     pub ast: SelectorAst,
     /// Compiled form, filled once `@namespace` prefixes are all known
     /// (second pass in [`crate::parse_stylesheet`]). `None` when the
-    /// selector was rejected as unsupported.
-    pub parcel: Option<parcel_selectors::parser::Selector<'static, crate::selector::FlexSelector>>,
+    /// selector was rejected as unsupported. The name is legacy
+    /// (pre-FLEX-52 `parcel_selectors` era): `flex-compiler-core`
+    /// constructs `StyledSelector` literals with it, so the rename to
+    /// match the `selectors` type waits for a lane owning that crate.
+    pub parcel: Option<selectors::parser::Selector<crate::selector::FlexSelector>>,
 }
 
 /// `@media query-list { rules }`. Java: `flash.css.MediaRule`.
@@ -89,6 +92,11 @@ pub struct FontFaceRule {
     /// All other descriptors (unicode-range, embedAsCFF, ...) as raw values.
     pub extra: Vec<Declaration>,
     pub line: u32,
+    /// Java `_line` embed-param value: the line after the rule's
+    /// opening brace (1-based brace line + 1), captured by the
+    /// driver at block entry. `0` when built programmatically
+    /// (hash falls back to [`FontFaceRule::line`]).
+    pub hash_line: u32,
 }
 
 /// One `src:` entry. Java: `LocalSource` / `URLSource`.
@@ -173,24 +181,15 @@ impl ParseWarning {
 }
 
 /// Fatal parse failure for one declaration value or selector.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FlexError {
     /// `Descriptor.ValueNotSupported` / `InvalidFormat`.
+    #[error("value not supported: {0}")]
     ValueNotSupported(String),
     /// `Descriptor.FunctionNotSupported`.
+    #[error("function not supported: {0}")]
     FunctionNotSupported(String),
     /// `SelectorTypeNotSupported` / `ConditionTypeNotSupported`.
+    #[error("selector not supported: {0}")]
     SelectorNotSupported(String),
 }
-
-impl std::fmt::Display for FlexError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            FlexError::ValueNotSupported(s) => write!(f, "value not supported: {s}"),
-            FlexError::FunctionNotSupported(s) => write!(f, "function not supported: {s}"),
-            FlexError::SelectorNotSupported(s) => write!(f, "selector not supported: {s}"),
-        }
-    }
-}
-
-impl std::error::Error for FlexError {}

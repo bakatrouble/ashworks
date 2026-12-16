@@ -5,8 +5,8 @@
 use std::process::ExitCode;
 
 use flex_compiler_core::{
-    AscAdapter, CompileConfig, CompileError, CssAdapter, DependencyPreLink, Driver, FxgAdapter,
-    I18nAdapter, LinkInput, MxmlAdapter, NullBenchmark, SubCompiler, SwcAdapter, SymbolTable,
+    CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, NullBenchmark, Source,
+    SubCompiler, SubCompilerFailureKind, SwcAdapter, SymbolTable,
 };
 
 use super::diagnostics;
@@ -20,7 +20,7 @@ pub(crate) struct Driven {
     pub(crate) extra: crate::staging::ExtraConfig,
     pub(crate) locales: Vec<String>,
     pub(crate) theme_files: Vec<std::path::PathBuf>,
-    pub(crate) framework_inputs: Option<framework::FrameworkInputs>,
+    pub(crate) framework_inputs: Option<std::rc::Rc<framework::FrameworkInputs>>,
     /// Strict `-frames.frame` entries (config + CLI merged).
     pub(crate) frames: Vec<crate::staging::FrameEntry>,
     /// Dynamic RSL link entries (empty when statically linked).
@@ -30,18 +30,33 @@ pub(crate) struct Driven {
     pub(crate) rsl_configured: bool,
     /// Bare `-runtime-shared-libraries` URLs (loader runtime list).
     pub(crate) runtime_urls: Vec<String>,
+    /// Staged root count (benchmark `Files:` composition).
+    pub(crate) root_count: usize,
 }
 
 /// Run the driver over the staged roots and the post-driver check.
 /// Reference exit on diagnostics mirrors the rule: exit == number of
 /// `Error:` lines.
+#[allow(
+    clippy::too_many_lines,
+    reason = "driver phase sequence (stage → adapters → compile → post-checks) is one linear pipeline"
+)]
 pub(crate) fn run_driver(
     staged: Staged,
-    strict: bool,
-    target: &str,
+    request: &super::compile::CompileRequest<'_>,
     text: &str,
+    stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Driven, ExitCode> {
+    let target = request.target;
+    let strict = request.config.compiler.strict.value;
+    let defines = super::compile::config_defines(request.args);
+    // `--check` suppresses kept-source emission (the flag also selects
+    // no-emit codegen shapes in the adapters, so this is the single
+    // switch for both); normal compiles are untouched.
+    let keep_generated =
+        request.config.compiler.keep_generated_actionscript.value && !request.args.is_check_mode();
+    let generated_dir = super::compile::generated_dir(request);
     let Staged {
         extra,
         locales,
@@ -56,25 +71,69 @@ pub(crate) fn run_driver(
         rsl_links,
         rsl_configured,
         runtime_urls,
+        swc_version_offenders,
+        compat_version,
+        manifests,
+        pending_warnings,
     } = staged;
 
-    let asc = AscAdapter::new();
-    let mxml = MxmlAdapter::with_source_path(source_path.clone());
-    let css = CssAdapter::new();
-    let fxg = FxgAdapter::with_source_path(source_path.clone());
+    pre_driver_checks(target, text, &symbols, stderr)?;
+
+    let keep_config = super::drive_keep_config::keep_config_for(
+        request,
+        keep_generated,
+        generated_dir.clone(),
+        &rsl_links,
+        &runtime_urls,
+        &frames,
+        &theme_files,
+    );
+    let (asc, mxml, css, fxg, i18n) = super::adapters::configured_adapters(
+        request,
+        strict,
+        &defines,
+        &source_path,
+        &keep_config,
+        &locales,
+        &manifests,
+    );
     let swc_adapter = SwcAdapter::new();
-    let i18n = I18nAdapter::with_locales(locales.clone());
     let mut benchmark = NullBenchmark;
     let mut symbols = symbols;
+    // Persistent per-unit cache (slice 1): opt-in via
+    // `--incremental-cache-dir`; `None` keeps the clean pipeline.
+    let (cache_dir, cache_options) = super::cache_wire::cache_settings(
+        request,
+        strict,
+        &defines,
+        keep_generated,
+        &locales,
+        &source_path,
+        &manifests,
+    );
+    // Slice 3: the directories `generate` probes (package-form
+    // classes, named renderers) join the cache key material.
+    let cache_source_path: Vec<std::path::PathBuf> = source_path
+        .directories
+        .iter()
+        .map(std::path::PathBuf::from)
+        .collect();
 
     let mut pre_link = match libpath {
         Some(libpath) => DependencyPreLink::new(source_path).with_swc(libpath),
         None => DependencyPreLink::new(source_path),
-    };
+    }
+    .with_jobs(request.args.effective_jobs())
+    .with_config(keep_config);
+    let root_count = count_roots(&roots);
 
     let driver_config = CompileConfig {
         conservative: false,
         strict,
+        incremental_cache_dir: cache_dir,
+        incremental_options: cache_options,
+        incremental_source_path: cache_source_path,
+        jobs: request.args.effective_jobs(),
         ..CompileConfig::default()
     };
     let mut driver = Driver::new(
@@ -91,9 +150,41 @@ pub(crate) fn run_driver(
     );
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
-        Err(error) => return Err(map_driver_error(&error, target, text, pre_probe, stderr)),
+        Err(error) => {
+            let mapped = map_driver_error(&error, target, text, pre_probe, stdout, stderr);
+            // Lint pass is per-unit in the reference: warnings for
+            // clean sibling units still print (after the error), the
+            // errored target unit's warnings stay suppressed
+            // (`As3Compiler.java:792-811` per-unit analyze4).
+            let target_abs = super::all_warnings::absolutize(target);
+            let siblings: Vec<&String> = pending_warnings
+                .iter()
+                .filter(|warning| !warning.starts_with(&target_abs))
+                .collect();
+            if !siblings.is_empty() {
+                let _ = writeln!(stderr);
+            }
+            for warning in siblings {
+                let _ = writeln!(stderr, "{warning}");
+            }
+            return Err(mapped);
+        }
     };
-    check_post_diagnostics(pre_probe, &link_input, target, &symbols, stderr)?;
+    // Buffered stage lint warnings print only on a clean driver
+    // compile (the reference Lint pass is skipped on errored units).
+    for warning in &pending_warnings {
+        let _ = writeln!(stderr, "{warning}");
+    }
+    print_unit_diagnostics(&link_input, stderr);
+    super::drive_post::check_post_diagnostics(
+        pre_probe,
+        &link_input,
+        target,
+        &symbols,
+        &swc_version_offenders,
+        &compat_version,
+        stderr,
+    )?;
 
     Ok(Driven {
         link_input,
@@ -106,7 +197,31 @@ pub(crate) fn run_driver(
         rsl_links,
         rsl_configured,
         runtime_urls,
+        root_count,
     })
+}
+
+/// Non-fatal unit diagnostics (CSS warnings) in driver order,
+/// printed before post-driver errors (mirroring the reference,
+/// which reports warnings regardless of later errors). Printing
+/// here — not at assemble time — keeps them visible when
+/// `check_post_diagnostics` short-circuits the compile.
+fn print_unit_diagnostics(link_input: &LinkInput, stderr: &mut dyn std::fmt::Write) {
+    for unit in &link_input.units {
+        for diag in &unit.diagnostics {
+            let _ = writeln!(stderr, "{diag}");
+        }
+    }
+}
+
+/// AS/MXML roots among the staged sources (benchmark `Files:` count).
+fn count_roots(roots: &[Source]) -> usize {
+    roots
+        .iter()
+        .filter(|r| {
+            r.mime == flex_compiler_core::mime::AS || r.mime == flex_compiler_core::mime::MXML
+        })
+        .count()
 }
 
 /// Map a driver failure to reference-shaped stderr (component-type split,
@@ -117,12 +232,18 @@ fn map_driver_error(
     target: &str,
     text: &str,
     pre_probe: Vec<String>,
+    stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    // Pre-rendered reference-shaped diagnostics (CSS / `[Embed]` / ASC
-    // syntax): the body is already exact, so it prints verbatim with the
-    // reference exit rule (exit == `Error:` count mod 256).
+    // Pre-rendered diagnostics (CSS / `[Embed]` / ASC syntax) print
+    // verbatim with the reference exit rule (`Error:` count mod 256).
     if let CompileError::ReportedDiagnostics { body, errors, .. } = error {
+        // `CompilerAPI.tooManyErrors` (errorCount > 100,
+        // `flex2/compiler/CompilerAPI.java:4851`): info line on
+        // stdout after the diagnostics.
+        if *errors > 100 {
+            let _ = writeln!(stdout, "Encountered too many errors!");
+        }
         let _ = write!(stderr, "{body}");
         return ExitCode::from(u8::try_from(errors % 256).unwrap_or(u8::MAX));
     }
@@ -151,12 +272,16 @@ fn map_driver_error(
         let _ = writeln!(stderr, "{}", site_errors.join("\n\n"));
         return ExitCode::from(u8::try_from(site_errors.len() % 256).unwrap_or(u8::MAX));
     }
-    // `quick-xml` prolog rejection, reference-shaped (with the
-    // offending first line and caret, as the reference prints).
-    if message
-        .to_lowercase()
-        .contains("content is not allowed in prolog")
-    {
+    // Xerces `ContentIllegalInProlog` (`XMLDocumentScannerMMImpl.java:879`),
+    // carried as a structured sub-compiler failure kind. The offending first
+    // line and caret are rendered exactly as the reference prints them.
+    if matches!(
+        error,
+        CompileError::SubCompilerFailed {
+            kind: SubCompilerFailureKind::PrologRejected,
+            ..
+        }
+    ) {
         let first = text.lines().next().unwrap_or("");
         let _ = writeln!(
             stderr,
@@ -196,8 +321,14 @@ fn map_driver_error(
     if let Some((body, count)) =
         super::asc_blocks::render_asc_diagnostics(target, &message, text, &file_text)
     {
+        // Same cumulative cap as the pre-rendered branch above:
+        // `CompilerAPI.tooManyErrors` (`errorCount > 100`,
+        // `CompilerAPI.java:4851`) logs the info line on stdout.
+        if count > 100 {
+            let _ = writeln!(stdout, "Encountered too many errors!");
+        }
         let _ = write!(stderr, "{body}");
-        return ExitCode::from(count);
+        return ExitCode::from(u8::try_from(count % 256).unwrap_or(u8::MAX));
     }
     // Import-only messages are handled by `render_asc_diagnostics`
     // above (same bytes as the old per-import loop).
@@ -205,42 +336,28 @@ fn map_driver_error(
     ExitCode::from(1)
 }
 
-/// Post-driver diagnostics (reference exit == `Error:` line count):
-/// the pre-probe lines plus one error per unsatisfied unit dependency.
-fn check_post_diagnostics(
-    pre_probe: Vec<String>,
-    link_input: &LinkInput,
+/// Pre-driver rejections: root-level character data in MXML documents
+/// and `[Managed]` classes missing their injected definitions.
+fn pre_driver_checks(
     target: &str,
+    text: &str,
     symbols: &SymbolTable,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
-    let mut errors: Vec<String> = Vec::new();
-    errors.extend(pre_probe);
-    for unit in &link_input.units {
-        // Import-like deps of this unit, for bare base-class resolution
-        // (`import flash.display.*` + `extends MovieClip`, the basicLoader
-        // shape: the reference qualifies through the wildcard import).
-        let imports: Vec<&str> = unit
-            .dependencies
-            .iter()
-            .map(String::as_str)
-            .filter(|dep| dep.contains('.') || dep.contains(':'))
-            .collect();
-        for dep in &unit.dependencies {
-            if !framework::dep_satisfied(dep, &imports, symbols, &link_input.units) {
-                errors.push(format!(
-                    "{target}: Error: Definition {dep} could not be found."
-                ));
+    if target.to_ascii_lowercase().ends_with(".mxml") {
+        let errs = super::root_text::root_text_errors(target, text);
+        if !errs.is_empty() {
+            for err in &errs {
+                let _ = writeln!(stderr, "{err}");
             }
+            return Err(ExitCode::from(u8::try_from(errs.len()).unwrap_or(u8::MAX)));
         }
     }
-    if !errors.is_empty() {
-        for error in &errors {
-            let _ = writeln!(stderr, "{error}");
-        }
-        return Err(ExitCode::from(
-            u8::try_from(errors.len() % 256).unwrap_or(u8::MAX),
-        ));
+    if let Some((body, count)) =
+        super::validate_stage::managed_definition_errors(target, text, symbols)
+    {
+        let _ = write!(stderr, "{body}");
+        return Err(ExitCode::from(count));
     }
     Ok(())
 }

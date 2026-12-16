@@ -6,8 +6,8 @@
 mod decls;
 mod jumps;
 
-use super::frame::Frame;
 use super::Result;
+use super::frame::Frame;
 use crate::op::{
     OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_B, OP_CONVERT_D, OP_CONVERT_I, OP_CONVERT_U,
     OP_POP,
@@ -23,18 +23,44 @@ impl super::Emitter<'_> {
         if self.omit_trace && is_bare_trace_call(e) {
             return Ok(());
         }
+        // Qualified-namespace calls pop their result before the
+        // receiver temp is killed (the reference temp-scope exit).
+        if let A::ExprKind::Call { callee, args } = &e.kind
+            && self.is_qualified_ns_call(fr, callee)
+        {
+            return self.gen_qualified_call_stmt(fr, callee, args);
+        }
+        // Computed member calls are closure calls with a spilled
+        // receiver: the result must be popped before the temp is killed
+        // (`CodeGenerator.java:1100-1102,1106-1107`,
+        // `ActionBlockEmitter.java:8443`).
+        if let A::ExprKind::Call { callee, args } = &e.kind
+            && Self::is_computed_member_call(fr, callee)
+            && let A::ExprKind::Member { base, selector } = &callee.kind
+        {
+            return self.gen_computed_call_stmt(fr, base, selector, args);
+        }
         // Void `++`/`--` (pre or post): no old-value juggling, no temps —
         // the incremented value stores straight back (the reference only
         // dups/temps when the value is used).
-        if let A::ExprKind::Unary { op, operand } = &e.kind {
-            if matches!(
+        if let A::ExprKind::Unary { op, operand } = &e.kind
+            && matches!(
                 op,
                 A::UnOp::PreInc | A::UnOp::PreDec | A::UnOp::PostInc | A::UnOp::PostDec
-            ) {
-                return self.gen_void_incr(fr, *op, operand);
-            }
+            )
+        {
+            return self.gen_void_incr(fr, *op, operand);
         }
-        if let A::ExprKind::Assign { op, target, value } = &e.kind {
+        if let A::ExprKind::Member {
+            base,
+            selector: sel,
+        } = &e.kind
+            && let A::SelectorKind::Filter(conds) = &sel.kind
+        {
+            // Statement-position filter: the loop runs, the result is
+            // killed (no load/coerce/pop in the reference).
+            self.gen_filter(fr, base, conds, false)
+        } else if let A::ExprKind::Assign { op, target, value } = &e.kind {
             self.gen_assign_stmt(fr, *op, target, value)
         } else {
             self.gen_value(fr, e)?;
@@ -44,6 +70,7 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn gen_stmts(&mut self, fr: &mut Frame, stmts: &[A::Stmt]) -> Result<()> {
+        self.dbg_list_slots(fr, stmts);
         for s in stmts {
             self.gen_stmt(fr, s)?;
         }
@@ -83,6 +110,27 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn gen_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
+        // Debug position for this statement: a var statement's slots land
+        // before its line flush (single-statement contexts missed by the
+        // list passes). The line flush itself defers to the first
+        // flushing op (`Frame::dbg_before_op`): the reference flushes
+        // inside its op emitters, so a statement starting with a
+        // non-flushing op (`pushstring`) carries its `DebugLine` to the
+        // next flushing op — except while the file is still dirty, where
+        // the entry flush owns the `DebugFile`+`DebugLine` pair.
+        if self.debug {
+            if let A::Stmt::Var(v) = stmt {
+                for b in &v.bindings {
+                    self.dbg_binding_slot(fr, b);
+                }
+            }
+            if let Some(line) = super::debug_info::stmt_line(stmt) {
+                self.dbg_set_line(fr, line);
+                if fr.dbg.file_dirty {
+                    self.dbg_flush(fr);
+                }
+            }
+        }
         match stmt {
             A::Stmt::Block(ss) => self.gen_stmts(fr, ss),
             A::Stmt::Expr(e) => self.gen_expr_stmt(fr, e),
@@ -98,12 +146,12 @@ impl super::Emitter<'_> {
             | A::Stmt::ForIn { .. }
             | A::Stmt::Switch { .. }
             | A::Stmt::Try { .. } => self.gen_control_stmt(fr, stmt),
-            A::Stmt::Return(_)
-            | A::Stmt::Break(_)
-            | A::Stmt::Continue(_)
+            A::Stmt::Return { .. }
+            | A::Stmt::Break { .. }
+            | A::Stmt::Continue { .. }
             | A::Stmt::Throw(_)
             | A::Stmt::Labeled { .. }
-            | A::Stmt::SuperCall(_)
+            | A::Stmt::SuperCall { .. }
             | A::Stmt::With { .. }
             | A::Stmt::DefaultXmlNamespace(_) => self.gen_jump_stmt(fr, stmt),
             A::Stmt::Import(_)

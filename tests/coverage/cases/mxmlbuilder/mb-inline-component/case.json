@@ -1,0 +1,7 @@
+{
+  "id": "mb-inline-component",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Component inline components: itemRenderer, states, nested declarations"
+}

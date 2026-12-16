@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008" viewWidth="200" viewHeight="100">
+  <Group blendMode="auto" alpha="0.5" scaleGridLeft="10" scaleGridTop="10" scaleGridRight="90" scaleGridBottom="90" maskType="clip">
+    <mask><Group><Rect x="0" y="0" width="50" height="50"/></Group></mask>
+    <Rect x="0" y="0" width="50" height="50">
+      <fill><SolidColor color="#ff0000"/></fill>
+      <filters><DropShadowFilter/></filters>
+    </Rect>
+  </Group>
+  <Rect x="60" y="0" width="50" height="50" maskType="alpha">
+    <mask><Group><Rect x="60" y="0" width="25" height="50"/></Group></mask>
+    <fill><SolidColor color="#00ff00"/></fill>
+    <filters><GlowFilter/></filters>
+  </Rect>
+</Graphic>

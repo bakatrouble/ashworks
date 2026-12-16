@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml(4): Error: Multiple initializers for style 'color'.\n\n        <s:color>#222222</s:color>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

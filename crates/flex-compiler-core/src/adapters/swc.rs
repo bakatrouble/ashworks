@@ -40,6 +40,11 @@ impl SubCompiler for SwcAdapter {
         "swc"
     }
 
+    // `parse1` is a pure bytes passthrough (content-framed).
+    fn parse_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::Abc
     }
@@ -66,6 +71,21 @@ impl SubCompiler for SwcAdapter {
         Ok(())
     }
 
+    // Slice 11 rung (b): SWC parse1 is `load_bytes` + own
+    // definition only — catalog-free, two-phase eligible.
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+        self.two_phase_parse1_prepare(items, symbols, jobs)
+    }
+
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {
         Ok(())
     }
@@ -80,7 +100,12 @@ impl SubCompiler for SwcAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
         // Passthrough: bytes were captured in `parse1` (mirrors `AbcCompiler`
         // emitting the loaded ABC unchanged).
         if unit.bytes.is_none() {
@@ -89,6 +114,96 @@ impl SubCompiler for SwcAdapter {
             unit.bytes = Some(bytes);
         }
         Ok(())
+    }
+
+    // Slice 9: passthrough split. `generate` is a no-op when
+    // parse1 already captured bytes (the driver-normal path);
+    // the split exists so SWC units don't poison mixed-sweep
+    // admission, not for speedup. Prepare loads bytes only on
+    // the bytes-absent edge path; emit assigns them.
+    fn supports_generate_batch(&self) -> bool {
+        true
+    }
+
+    fn generate_prepare_one(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+        let payload = match &unit.bytes {
+            Some(_) => None,
+            None => Some(std::sync::Arc::new(
+                load_bytes(source).map_err(|message| fail(source, Stage::Generate, message))?,
+            )),
+        };
+        Ok(crate::adapters::asc_lower::PreparedGenerate::payload_only(
+            payload,
+        ))
+    }
+
+    fn generate_prepare_batch(
+        &self,
+        items: &[(&Source, &CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        crate::api::rayon_batch(items, jobs, |item| {
+            self.generate_prepare_one(item.0, item.1, symbols)
+        })
+    }
+
+    fn generate_emit_one(
+        &self,
+        _source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        if let Some(bytes) = prepared.payload() {
+            unit.bytes = Some((**bytes).clone());
+        }
+        Ok(())
+    }
+
+    fn generate_emit_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_zip_mut(items, prepared, jobs, |item, prepared| {
+            match prepared.as_ref() {
+                Some(prepared) => self.generate_emit_one(item.0, item.1, prepared, symbols),
+                None => Err(fail(
+                    item.0,
+                    Stage::Generate,
+                    "missing prepared generate".to_string(),
+                )),
+            }
+        })
+    }
+
+    fn generate_emit(
+        &self,
+        _source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        if let Some(bytes) = prepared.payload() {
+            unit.bytes = Some((**bytes).clone());
+        }
+        Ok(())
+    }
+
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| self.postprocess(item.0, item.1))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

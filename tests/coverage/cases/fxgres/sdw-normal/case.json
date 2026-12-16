@@ -1,0 +1,10 @@
+{
+  "id": "sdw-normal",
+  "tool": "javac-probe",
+  "note": "ServicesDependenciesWrapper with a runtime-compiled normal stub ServicesDependencies (3-arg ctor + reflective methods): constructor success path and getLazyAssociations/addLazyAssociation/getServerConfigXmlInit/getImports/getReferences/getChannelClasses/addChannelClass/addConfigPath/getConfigPaths invocations",
+  "helper": "SdwProbe.java",
+  "tool_args": [],
+  "assets": [
+    "ServicesDependencies.java"
+  ]
+}

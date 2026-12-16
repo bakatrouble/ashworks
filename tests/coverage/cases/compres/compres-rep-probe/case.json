@@ -1,0 +1,6 @@
+{
+  "id": "compres-rep-probe",
+  "tool": "javac-probe",
+  "helper": "CompresRepProbe.java",
+  "note": "EventHandler.buildNameChain nested-id branch, XMLList.setHasBindings and InitializedPropertyDeclaration assign-expression fallbacks"
+}

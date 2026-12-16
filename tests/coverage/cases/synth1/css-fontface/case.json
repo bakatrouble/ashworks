@@ -1,0 +1,6 @@
+{
+ "id": "css-fontface",
+ "tool": "mxmlc",
+ "note": "@font-face via external CSS source, local() source, and inline url() font; drives StylesContainer font-face rule generation (processDependencies).",
+ "main": "CssFontFace.mxml"
+}

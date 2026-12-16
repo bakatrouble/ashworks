@@ -1,0 +1,7 @@
+{
+  "id": "svg-text-filters",
+  "tool": "mxmlc",
+  "note": "SVG text/glyph outlines (text, tspan, text-anchor, font attrs), Gaussian-blur filter (AWT BufferedImageOp path), markers, nested defs/use and multiple gradient fills. Coverage only.",
+  "main": "Main.as",
+  "extra_args": []
+}

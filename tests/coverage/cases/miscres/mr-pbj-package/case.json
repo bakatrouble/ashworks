@@ -1,0 +1,7 @@
+{
+  "id": "mr-pbj-package",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "Packaged AS class embedding a .pbj shader: PBJTranscoder.generateSource emits the ByteArray import (packageName non-empty); embed attribute screening calls isSupportedAttribute"
+}

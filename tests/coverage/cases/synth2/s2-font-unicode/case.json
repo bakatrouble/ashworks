@@ -1,0 +1,7 @@
+{
+ "id": "s2-font-unicode",
+ "tool": "mxmlc",
+ "note": "TTF embeds with unicodeRange forms (single codepoint, two ranges + embedAsCFF=true, wildcard U+00??): FontManager.parseRanges branches",
+ "main": "Main.as",
+ "extra_args": []
+}

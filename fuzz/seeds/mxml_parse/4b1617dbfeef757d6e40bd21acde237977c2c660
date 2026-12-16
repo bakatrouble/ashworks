@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utfspark' xmlns:mx='library://ns.ÿÿÿÿÿÿ m/flex/mx'>
+    <fx:Declarations>
+        <fx:XML id='x'></fx:XML>
+    </fx:Declarations>
+    <s:But/ton id='b1' labeL>
+    </fx:Declarations>
+    <s:But/ton id='b1' label=/s:Application>

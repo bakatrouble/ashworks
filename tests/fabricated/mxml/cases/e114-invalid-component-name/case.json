@@ -1,0 +1,6 @@
+{
+ "id": "e114-invalid-component-name",
+ "main": "9bad.mxml",
+ "extra_args": [],
+ "note": "InterfaceCompiler InvalidComponentName: file stem is not a legal AS class name"
+}

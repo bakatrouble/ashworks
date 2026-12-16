@@ -1,25 +1,9 @@
 //! Unary operators and `++`/`--` in value mode: folding (`typeof`
 //! on literals), conversions and the increment shapes (locals,
 //! single-resolution member targets, legacy fallback).
-
-/// Which value an increment leaves on the stack.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum IncrResultKind {
-    /// Statement position: nothing.
-    Void,
-    /// `++x`: the new value.
-    Prefix,
-    /// `x++`: the old value.
-    Postfix,
-}
-
 use super::super::frame::Frame;
-use super::super::Result;
-use crate::op::{
-    OP_BITNOT, OP_CONVERT_D, OP_CONVERT_I, OP_DECREMENT, OP_DECREMENT_I, OP_DUP, OP_FINDPROPSTRICT,
-    OP_GETPROPERTY, OP_INCREMENT, OP_INCREMENT_I, OP_KILL, OP_NEGATE, OP_NOT, OP_PUSHSTRING,
-    OP_SETPROPERTY, OP_TYPEOF,
-};
+use super::super::{Result, TRAIT_GETTER, TRAIT_SETTER};
+use crate::op::{OP_BITNOT, OP_CONVERT_D, OP_NEGATE, OP_NOT, OP_PUSHSTRING, OP_TYPEOF};
 use asc_frontend::ast as A;
 
 impl super::super::Emitter<'_> {
@@ -34,18 +18,25 @@ impl super::super::Emitter<'_> {
                 // Unary minus on a numeric literal folds into the literal
                 // (`ConstantEvaluator`): `-5` pushes the wrapped byte,
                 // `-0.0` interns the negative zero (never `negate`).
-                if let A::ExprKind::Number(raw) = &operand.kind {
-                    if self.gen_negated_number(fr, raw) {
-                        return Ok(());
-                    }
+                if let A::ExprKind::Number(raw) = &operand.kind
+                    && self.gen_negated_number(fr, raw)
+                {
+                    return Ok(());
                 }
                 self.gen_value(fr, operand)?;
                 fr.op0(OP_NEGATE, 0);
             }
             A::UnOp::Plus => {
-                // Unary plus emits nothing of its own: the reference pushes
-                // the operand as is (`+w` is `getlocal`, `+3` the literal).
+                // Unary plus resolves the `UnaryPlusOp` overloads: an
+                // `int`-typed operand (or a numeric literal, which folds)
+                // emits nothing (`+w` is `getlocal`, `+3` the literal);
+                // anything else converts through `Number` first
+                // (`Convert_d`, verified against the reference for `*`,
+                // `Number` and `uint` locals and member reads).
                 self.gen_value(fr, operand)?;
+                if !self.unary_plus_is_int(fr, operand) {
+                    fr.op0(OP_CONVERT_D, 0);
+                }
             }
             A::UnOp::Not => {
                 self.gen_value(fr, operand)?;
@@ -56,12 +47,13 @@ impl super::super::Emitter<'_> {
                 fr.op0(OP_BITNOT, 0);
             }
             A::UnOp::Typeof => {
-                // `typeof` on a side-effect-free literal folds to its
-                // type-name string (`ConstantEvaluator`): `typeof 1` →
-                // `pushstring "number"`, nested `typeof typeof 1` →
-                // `"string"`. Members and calls still evaluate at runtime
-                // (a getter runs).
-                if let Some(name) = Self::typeof_literal_name(operand) {
+                // `typeof` folds to its type-name string when the
+                // operand's static type is a value type with a fixed
+                // `typeof` result (`ConstantEvaluator`): literals, and
+                // `String`/`int`/`Number`/`Boolean`-typed locals (the
+                // operand is then not evaluated at all). `uint`, class
+                // types, `*` and `null` keep the runtime `typeof`.
+                if let Some(name) = self.typeof_fold_name(fr, operand) {
                     let i = self.pool.string(name);
                     fr.op1(OP_PUSHSTRING, i, 1);
                     return Ok(());
@@ -79,269 +71,124 @@ impl super::super::Emitter<'_> {
         Ok(())
     }
 
-    /// Type name that `typeof` folds to for a side-effect-free operand:
-    /// numbers → `"number"`, strings → `"string"`, booleans →
-    /// `"boolean"`, `null` → `"object"`, and a `typeof` chain whose core
-    /// folds → `"string"`. Anything else (`None`) evaluates at runtime.
-    fn typeof_literal_name(e: &A::Expr) -> Option<&'static str> {
+    /// Type name that `typeof` folds to for an operand whose static
+    /// type fixes the result: number/string/boolean literals,
+    /// `String`/`int`/`Number`/`Boolean`-typed locals, and a `typeof`
+    /// chain whose core folds (`"string"`). Anything else (`None`)
+    /// evaluates at runtime.
+    fn typeof_fold_name(&self, fr: &Frame, e: &A::Expr) -> Option<&'static str> {
         match &e.kind {
             A::ExprKind::Number(_) => Some("number"),
             A::ExprKind::Str(_) => Some("string"),
             A::ExprKind::Bool(_) => Some("boolean"),
-            A::ExprKind::Null => Some("object"),
+            A::ExprKind::Paren(items) if items.len() == 1 => self.typeof_fold_name(fr, &items[0]),
             A::ExprKind::Unary {
                 op: A::UnOp::Typeof,
                 operand,
-            } if Self::typeof_literal_name(operand).is_some() => Some("string"),
+            } if self.typeof_fold_name(fr, operand).is_some() => Some("string"),
+            A::ExprKind::Unary {
+                op: A::UnOp::Neg,
+                operand,
+            } if matches!(operand.kind, A::ExprKind::Number(_)) => Some("number"),
+            A::ExprKind::Ident(name) => {
+                let ty = fr
+                    .local_types
+                    .get(name)
+                    .cloned()
+                    .or_else(|| {
+                        fr.act_slot_list
+                            .iter()
+                            .find(|s| &s.name == name)
+                            .and_then(|s| s.ty.clone())
+                    })
+                    .or_else(|| match self.captured_var(name) {
+                        Some((Some(t), _)) => Some(t),
+                        _ => None,
+                    })?;
+                if !ty.args.is_empty() || ty.is_star() {
+                    return None;
+                }
+                match ty.base.as_str() {
+                    "String" => Some("string"),
+                    "int" | "Number" => Some("number"),
+                    "Boolean" => Some("boolean"),
+                    _ => None,
+                }
+            }
             _ => None,
         }
     }
 
-    /// Whether `name` is an `int` local (register): typed increments use
-    /// `increment_i`/`decrement_i`, everything else the generic opcode.
-    fn is_int_local(fr: &Frame, name: &str) -> bool {
-        fr.locals.contains_key(name)
-            && fr
-                .local_types
-                .get(name)
-                .is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
-    }
-
-    /// Increment opcode for `op` (+`_i` when `is_int`).
-    fn incr_op(op: A::UnOp, is_int: bool) -> u8 {
-        let inc = matches!(op, A::UnOp::PreInc | A::UnOp::PostInc);
-        match (inc, is_int) {
-            (true, true) => OP_INCREMENT_I,
-            (true, false) => OP_INCREMENT,
-            (false, true) => OP_DECREMENT_I,
-            (false, false) => OP_DECREMENT,
-        }
-    }
-
-    /// Prefix `++`/`--` in value mode: locals use the register `dup`
-    /// shape; scope/this members and member targets the single-resolution
-    /// shape with a trailing `dup` of the new value.
-    fn gen_prefix_incr(&mut self, fr: &mut Frame, op: A::UnOp, operand: &A::Expr) -> Result<()> {
-        if let A::ExprKind::Ident(name) = &operand.kind {
-            if let Some(&r) = fr.locals.get(name) {
-                fr.getlocal(r);
-                fr.op0(Self::incr_op(op, Self::is_int_local(fr, name)), 0);
-                fr.op0(OP_DUP, 1);
-                fr.setlocal(r);
-                return Ok(());
-            }
-        }
-        self.gen_resolved_incr(fr, op, operand, IncrResultKind::Prefix)
-    }
-
-    /// Postfix `++`/`--` in value mode: the old value stays on the stack.
-    /// Non-`int` operands convert to `Number` first (ES3 11.3.2 step 6).
-    fn gen_postfix_incr(&mut self, fr: &mut Frame, op: A::UnOp, operand: &A::Expr) -> Result<()> {
-        if let A::ExprKind::Ident(name) = &operand.kind {
-            if let Some(&r) = fr.locals.get(name) {
-                let is_int = Self::is_int_local(fr, name);
-                fr.getlocal(r);
-                if !is_int {
-                    fr.op0(OP_CONVERT_D, 0);
-                }
-                fr.op0(OP_DUP, 1);
-                fr.op0(Self::incr_op(op, is_int), 0);
-                fr.setlocal(r);
-                return Ok(());
-            }
-        }
-        self.gen_resolved_incr(fr, op, operand, IncrResultKind::Postfix)
-    }
-
-    /// Void `++`/`--` (statement position): locals store straight back
-    /// (verified `UNARY_IncrementLocalOp_I` shape); scope/this members and
-    /// member targets use the single-resolution shape with `kill`s.
-    pub(in crate::emitter) fn gen_void_incr(
-        &mut self,
-        fr: &mut Frame,
-        op: A::UnOp,
-        operand: &A::Expr,
-    ) -> Result<()> {
-        if let A::ExprKind::Ident(name) = &operand.kind {
-            if let Some(&r) = fr.locals.get(name) {
-                let is_int = Self::is_int_local(fr, name);
-                fr.getlocal(r);
-                fr.op0(Self::incr_op(op, is_int), 0);
-                if is_int {
-                    fr.op0(OP_CONVERT_I, 0);
-                } else {
-                    self.convert_local(fr, name);
-                }
-                fr.setlocal(r);
-                return Ok(());
-            }
-        }
-        self.gen_resolved_incr(fr, op, operand, IncrResultKind::Void)
-    }
-
-    /// Increment over a resolved target (scope/this/member): the object
-    /// resolves once, dup'd to a temp; the value temp stores back via
-    /// `setproperty`; both temps die with `kill`. Int-typed slots take
-    /// `increment_i`/`decrement_i` with no conversion; anything else the
-    /// generic opcode (postfix values convert to `Number` first).
-    fn gen_resolved_incr(
-        &mut self,
-        fr: &mut Frame,
-        op: A::UnOp,
-        target: &A::Expr,
-        result: IncrResultKind,
-    ) -> Result<()> {
-        // Resolve the object and the property multiname. Scope names
-        // (`findpropstrict`) and `this` members (`getlocal_0`) intern the
-        // multiname first (like the load path); member bases evaluate
-        // first so their pool entries precede it.
-        enum Obj {
-            Scope(u32),
-            This(u32),
-            Base(u32),
-        }
-        let obj = match &target.kind {
+    /// Whether a unary-plus operand resolves to the `int` overload (no
+    /// conversion): numeric literals (constant-folded), `int` locals /
+    /// slots / params, `int` members (`this.f`, bare `f`, or a same-file
+    /// typed receiver field), and parenthesized/negated forms of those.
+    /// Binary results are `Number` in the reference, so they convert.
+    fn unary_plus_is_int(&self, fr: &Frame, operand: &A::Expr) -> bool {
+        match &operand.kind {
+            A::ExprKind::Number(_) => true,
+            A::ExprKind::Paren(items) if items.len() == 1 => self.unary_plus_is_int(fr, &items[0]),
+            A::ExprKind::Unary {
+                op: A::UnOp::Neg,
+                operand: inner,
+            } => self.unary_plus_is_int(fr, inner),
             A::ExprKind::Ident(name) => {
-                if let Some(m) = self.own_member(name) {
-                    let mn = self.own_mn(&m);
-                    if m.is_static || self.cur_static {
-                        Obj::Scope(mn)
-                    } else {
-                        Obj::This(mn)
-                    }
-                } else if let Some((dotted, m)) = self.chain_member(name) {
-                    let mn = self.inherited_mn(&dotted, &m);
-                    Obj::Scope(mn)
-                } else {
-                    Obj::Scope(self.qname_public(name))
-                }
+                Self::is_int_local(fr, name)
+                    || Self::act_slot_is_int(fr, name)
+                    || self.member_is_int(name, operand.span)
+                    || matches!(self.captured_var(name), Some((Some(t), _)) if t.base == "int" && t.args.is_empty() && !t.is_star())
             }
             A::ExprKind::Member { base, selector } => {
-                let A::SelectorKind::Name(name) = &selector.kind else {
-                    return self.gen_legacy_incr(fr, op, target, result);
-                };
-                if matches!(base.kind, A::ExprKind::This) {
-                    let mn = match self.own_member(name) {
-                        Some(m) => self.own_mn(&m),
-                        None => match self.chain_member(name) {
-                            Some((dotted, m)) => self.inherited_mn(&dotted, &m),
-                            None => self.prop_mn(name, false),
-                        },
-                    };
-                    Obj::This(mn)
-                } else if matches!(base.kind, A::ExprKind::Super) {
-                    return self.gen_legacy_incr(fr, op, target, result);
-                } else {
-                    self.gen_value(fr, base)?;
-                    Obj::Base(self.prop_mn(name, false))
-                }
-            }
-            _ => return self.gen_legacy_incr(fr, op, target, result),
-        };
-        let is_int = self.incr_target_is_int(target);
-        match obj {
-            Obj::Scope(mn) => {
-                fr.op1(OP_FINDPROPSTRICT, mn, 1);
-            }
-            Obj::This(_) => {
-                fr.getlocal(0);
-            }
-            Obj::Base(_) => {}
-        }
-        let mn = match obj {
-            Obj::Scope(mn) | Obj::This(mn) | Obj::Base(mn) => mn,
-        };
-        fr.op0(OP_DUP, 1);
-        let tb = fr.tmp();
-        fr.setlocal(tb);
-        fr.op1(OP_GETPROPERTY, mn, 0);
-        if result == IncrResultKind::Postfix && !is_int {
-            fr.op0(OP_CONVERT_D, 0);
-        }
-        if result == IncrResultKind::Postfix {
-            fr.op0(OP_DUP, 1);
-        }
-        fr.op0(Self::incr_op(op, is_int), 0);
-        if result == IncrResultKind::Prefix {
-            fr.op0(OP_DUP, 1);
-        }
-        let tv = fr.tmp();
-        fr.setlocal(tv);
-        fr.getlocal(tb);
-        fr.getlocal(tv);
-        fr.op1(OP_SETPROPERTY, mn, -2);
-        fr.asm.u8(OP_KILL);
-        fr.asm.u30(tv);
-        fr.asm.u8(OP_KILL);
-        fr.asm.u30(tb);
-        // The reference frees both temps (`freeTemp`): a following member
-        // increment reuses the same registers (`kill 12; kill 11` then the
-        // next shape reuses 11, 12). Push value-temp first so the base pops
-        // first, matching the allocation order.
-        fr.free_tmp(tv);
-        fr.free_tmp(tb);
-        Ok(())
-    }
-
-    /// Whether an increment target uses the `increment_i`/`decrement_i`
-    /// opcode: a `this`-scoped member or ident the class declares `int`.
-    fn incr_target_is_int(&self, target: &A::Expr) -> bool {
-        match &target.kind {
-            A::ExprKind::Ident(name) => self.member_is_int(name),
-            A::ExprKind::Member { base, selector } => {
-                if !matches!(base.kind, A::ExprKind::This) {
+                let A::SelectorKind::Name(field) = &selector.kind else {
                     return false;
+                };
+                if matches!(base.kind, A::ExprKind::This | A::ExprKind::Super) {
+                    return self.member_is_int(field, operand.span);
                 }
-                if let A::SelectorKind::Name(name) = &selector.kind {
-                    self.member_is_int(name)
-                } else {
-                    false
+                // Same-file typed receiver (`var d:D`, `d.n` with `D.n:int`).
+                if let A::ExprKind::Ident(recv) = &base.kind
+                    && let Some(ty) = fr.local_types.get(recv)
+                {
+                    return self.same_file_member_is_int(&ty.base.clone(), field);
                 }
+                false
+            }
+            A::ExprKind::Conditional { .. } => {
+                Self::branch_type_name(fr, operand).as_deref() == Some("int")
             }
             _ => false,
         }
     }
 
-    /// Fallback increment for exotic targets (qualified/computed/super):
-    /// the previous resolve-twice shape with the generic opcode.
-    fn gen_legacy_incr(
-        &mut self,
-        fr: &mut Frame,
-        op: A::UnOp,
-        target: &A::Expr,
-        result: IncrResultKind,
-    ) -> Result<()> {
-        let inc = matches!(op, A::UnOp::PreInc | A::UnOp::PostInc);
-        let code = if inc { OP_INCREMENT } else { OP_DECREMENT };
-        match result {
-            IncrResultKind::Void => {
-                self.gen_target_value(fr, target)?;
-                fr.op0(code, 0);
-                self.gen_store_top(fr, target)?;
+    /// Whether a same-file class (or its same-file bases) declares
+    /// `field` with `int` value type: an `int` slot/const, or an
+    /// `int`-returning getter (the `[Bindable]` accessor-pair shape).
+    pub(super) fn same_file_member_is_int(&self, ty_base: &str, field: &str) -> bool {
+        let (pkg, short) = self.resolve_type_name(ty_base);
+        let mut cur = if pkg.is_empty() {
+            short.clone()
+        } else {
+            format!("{pkg}.{short}")
+        };
+        loop {
+            let Some(members) = self.same_file_members.get(&cur) else {
+                return false;
+            };
+            if let Some(m) = members
+                .iter()
+                .find(|m| m.name == field && m.kind != TRAIT_SETTER)
+            {
+                let ty = if m.kind == TRAIT_GETTER {
+                    m.ret.as_ref()
+                } else {
+                    m.ty.as_ref()
+                };
+                return ty.is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star());
             }
-            IncrResultKind::Prefix => {
-                self.gen_target_value(fr, target)?;
-                fr.op0(code, 0);
-                let t = fr.tmp();
-                fr.setlocal(t);
-                fr.getlocal(t);
-                self.gen_store_top(fr, target)?;
-                fr.getlocal(t);
-            }
-            IncrResultKind::Postfix => {
-                self.gen_target_value(fr, target)?;
-                fr.op0(OP_DUP, 1);
-                let old = fr.tmp();
-                fr.setlocal(old);
-                fr.getlocal(old);
-                fr.op0(code, 0);
-                let newv = fr.tmp();
-                fr.setlocal(newv);
-                fr.getlocal(newv);
-                self.gen_store_top(fr, target)?;
-                fr.getlocal(old);
+            match self.same_file_bases.get(&cur) {
+                Some(Some(base)) => cur = base.clone(),
+                _ => return false,
             }
         }
-        Ok(())
     }
 }

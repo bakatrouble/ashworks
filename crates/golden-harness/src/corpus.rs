@@ -1,4 +1,4 @@
-//! Golden corpus manifest: the curated ~50-file compile-only corpus.
+//! Corpus manifest: the curated compile-only source set.
 //!
 //! Corpus manifest: `tests/corpus.tsv` (single source of truth;
 //! `tests/collect_blessed.sh` reads it too). Tiers/kinds follow
@@ -6,10 +6,10 @@
 
 use std::path::PathBuf;
 
-/// One golden case: a single SDK-tree source compiled with blessed `mxmlc`.
+/// One case: a single SDK-tree source compiled with the reference `mxmlc`.
 #[derive(Debug, Clone)]
 pub struct Case {
-    /// Filesystem-safe short id; also the blessed dir name.
+    /// Filesystem-safe short id; also the artifact dir name.
     pub name: &'static str,
     /// Inventory tier 0..=3.
     pub tier: u8,
@@ -17,8 +17,24 @@ pub struct Case {
     pub kind: &'static str,
     /// Path relative to the SDK source checkout.
     pub src: &'static str,
-    /// Optional comma-separated flags (currently: `swf-order-unstable`).
+    /// Optional comma-separated flags (`swf-order-unstable`, `pkg:<dir>`,
+    /// `root:<sdk-rel-prefix>`, `sib:<glob>[=<dest-dir>]`).
     pub flags: &'static str,
+}
+
+pub use crate::corpus_stage::{SiblingSpec, glob_match, normalize_rel, rel_diff, segment_match};
+
+impl Case {
+    /// Package-form staging dirs from `pkg:<dir>` flags (see
+    /// `tests/corpus.tsv`): every `.fxg` sibling of the case source is
+    /// staged into each dir under the compile workdir.
+    #[must_use]
+    pub fn pkg_sibling_dirs(&self) -> Vec<&'static str> {
+        self.flags
+            .split(',')
+            .filter_map(|flag| flag.strip_prefix("pkg:"))
+            .collect()
+    }
 }
 
 /// Raw manifest text; `tests/corpus.tsv` is authoritative.
@@ -83,19 +99,19 @@ pub fn sdk_src_dir() -> PathBuf {
     }
 }
 
-/// Blessed corpus root: `tests/blessed`.
+/// Root of the reference artifacts.
 #[must_use]
 pub fn blessed_dir() -> PathBuf {
     workspace_root().join("tests").join("blessed")
 }
 
-/// Blessed per-case dir: `tests/blessed/cases/<name>`.
+/// Reference artifacts for one case.
 #[must_use]
 pub fn case_dir(name: &str) -> PathBuf {
     blessed_dir().join("cases").join(name)
 }
 
-/// Read a blessed file; `None` when the corpus has no such artifact yet.
+/// Read a reference artifact; `None` when it does not exist.
 #[must_use]
 pub fn read_blessed(relative: &str) -> Option<Vec<u8>> {
     let path = blessed_dir().join(relative);

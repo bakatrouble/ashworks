@@ -1,0 +1,12 @@
+{
+  "id": "lang-torture",
+  "tool": "mxmlc",
+  "main": "util/LangTorture.as",
+  "args": [
+    "-source-path=.",
+    "-debug",
+    "-define=CONFIG::DEBUG,true",
+    "-define=CONFIG::RELEASE,false"
+  ],
+  "note": "AS3 showcase: dense/sparse/string switch, try/catch/finally, E4X XML/XMLList/QName/Namespace, RegExp, with, Vector/Dictionary, custom namespace, static init, conditional compilation, closures/rest/default args, labeled loops, bitwise/compound ops"
+}

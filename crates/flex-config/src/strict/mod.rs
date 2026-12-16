@@ -1,69 +1,71 @@
 //! Strict `flex-config.xml` walker (`FileConfigurator` parity).
 //!
-//! Java: `FileConfigurator.Handler` (SAX) + `ConfigurationBuffer`
-//! (`isValidVar`, `getVarArgCount`, `setVar` → `TypeMismatch`,
-//! `IncorrectArgumentCount`, `UnexpectedCDATA`, `UnexpectedElement`,
-//! `UnknownVariable`, `IncorrectElement`) and `ConfigurationPathResolver`
-//! (`CannotOpen` for `compiler.source-path`). The covered-subset serde
-//! model (`file.rs`) tolerates unknown elements by design; this walker runs
-//! first and rejects like the reference, with `{path}({line}): Error:
-//! {body}` + excerpt lines (or the path-only shape for empty files).
+//! Reference rules, applied to **every** element of the shipped config schema:
 //!
-//! Only the shapes the fabricated corpus pins are strict; everything else
-//! falls through to the lenient model. Table entries mirror the shipped
-//! `flex-config.xml` leaf paths plus the fabricated extras (`compiler.debug`,
-//! `compiler.source-path`, `default-*`, `load-config`,
-//! `compiler.minimum-supported-version`).
+//! * `FileConfigurator.startElement` (`FileConfigurator.java:196-316`):
+//!   root element check (`:199-206`, `IncorrectElement`), stray text before a
+//!   child (`:220-225`, `UnexpectedCDATA`), element under a single-arg var
+//!   (`:239-246`, `UnexpectedElement`), var vs. child-config vs. unknown
+//!   (`:249-315`, `UnknownVariable`), with `getVarArgCount` at `:252`.
+//! * `FileConfigurator.endElement` (`FileConfigurator.java:318-406`):
+//!   empty named-arg list (`:360-366`, `IncorrectArgumentCount`), text under
+//!   named/open args (`:378-385`, `UnexpectedCDATA`).
+//! * `FileConfigurator.setVar` (`FileConfigurator.java:408-466`):
+//!   by-name argument map (`:414-432`), missing/duplicate names
+//!   (`:435-448`, `MissingArgument`), positional argument names
+//!   (`:450-464`, `UnexpectedArgument`).
+//! * `ConfigurationBuffer.setVar` (`ConfigurationBuffer.java:135-159`):
+//!   unknown var (`:138-139`) and fixed argument count (`:144-151`).
+//! * `ConfigurationInfo` (`ConfigurationInfo.java:84-137`):
+//!   arg count/names/types, resolved from `getXxxInfo()` or the setter.
+//! * `ConfigurationBuffer.buildArgList` (`ConfigurationBuffer.java:974-1027`):
+//!   `Integer.decode` / `Long.decode` / boolean type checks (`TypeMismatch`).
+//! * `ConfigurationPathResolver` via `CompilerConfiguration.cfgSourcePath`
+//!   (`CompilerConfiguration.java:1982-2024`): path existence for source-path.
+//!
+//! The schema table (`schema.generated.rs`) is derived from the same Java
+//! config classes: every `cfgXxx` setter reachable from
+//! `CommandLineConfiguration` (mxmlc) and every `getXxxConfiguration()` child.
+//! The serde model (`file.rs`) tolerates unknown elements by design; this
+//! walker runs first and rejects like the reference, with `{path}({line}):
+//! Error: {body}` + excerpt lines (or the path-only shape for empty files).
 
 use std::path::Path;
 
-/// One strict rejection: reference `{path}({line}): Error: {body}` shape.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StrictError {
-    /// Source line (1-based). `None` for whole-file errors (empty input).
-    pub line: Option<u32>,
-    /// Reference message body (no `Error:` prefix, no source).
-    pub body: String,
-    /// Offending source line (reference excerpt).
-    pub excerpt: Option<String>,
-}
+#[path = "schema.generated.rs"]
+mod schema;
 
-impl StrictError {
-    fn at(text: &str, line: u32, body: String) -> Self {
-        let excerpt = text
-            .lines()
-            .nth(line.saturating_sub(1) as usize)
-            .map(str::to_string);
-        Self {
-            line: Some(line),
-            body,
-            excerpt,
-        }
-    }
+mod support;
 
-    /// Render against a display path (`<WORKDIR>/bad.xml`).
-    #[must_use]
-    pub fn to_reference_line(&self, path: &str) -> String {
-        match (self.line, &self.excerpt) {
-            (Some(line), Some(excerpt)) => {
-                format!("{path}({line}): Error: {}\n\n{excerpt}\n", self.body)
-            }
-            _ => format!("{path}: Error: {}\n", self.body),
-        }
-    }
-}
+pub use support::StrictError;
+use support::{Kind, is_child_config, lookup};
 
-/// Value kind for single-arg vars.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Bool,
-    Int,
-    Str,
+use crate::TokenContext;
+
+/// Walker context: the config file's own directory (relative
+/// source-path entries resolve beside it, `FileConfigurator.getFilePath`
+/// `FileConfigurator.java:168-179`) and the buffer token table
+/// (`ConfigurationBuffer.processValues` `${…}` expansion).
+struct Ctx<'a> {
+    dir: Option<&'a Path>,
+    tokens: &'a TokenContext,
 }
 
 /// Validate one config file's text. `Ok` means the reference accepts the
 /// structure (values still flow through the lenient model).
 pub fn validate_text(text: &str) -> Result<(), StrictError> {
+    validate_file(text, None, &TokenContext::new("", ""))
+}
+
+/// [`validate_text`] with the file's directory (for config-relative
+/// `source-path` resolution) and the live token table (custom
+/// `+name=value` tokens included) for `${…}` substitution checks.
+pub fn validate_file(
+    text: &str,
+    dir: Option<&Path>,
+    tokens: &TokenContext,
+) -> Result<(), StrictError> {
+    let ctx = Ctx { dir, tokens };
     if text.trim().is_empty() {
         return Err(StrictError {
             line: None,
@@ -76,6 +78,8 @@ pub fn validate_text(text: &str) -> Result<(), StrictError> {
         body: "exception 'org.xml.sax.SAXParseException; Premature end of file.' while setting variable ''".to_string(),
         excerpt: None,
     })?;
+    // `FileConfigurator.startElement:199-206` checks the root element on the
+    // first start event, before any children are visited.
     if root.name != "flex-config" {
         return Err(StrictError::at(
             text,
@@ -83,16 +87,31 @@ pub fn validate_text(text: &str) -> Result<(), StrictError> {
             format!("unexpected element '{}', expected 'flex-config'", root.name),
         ));
     }
-    for child in &root.children {
+    check_children(text, &root, "", &ctx)
+}
+
+/// Walk a container's children in document order, mirroring the SAX stack's
+/// `text` buffer: character data pending when the next element starts is
+/// `UnexpectedCDATA` at *that element's* line
+/// (`FileConfigurator.java:220-225`). Unprefixed whitespace is trimmed away by
+/// `Handler.characters:467-470`, so only non-blank text is pending.
+fn check_children(text: &str, node: &Node, base: &str, ctx: &Ctx) -> Result<(), StrictError> {
+    let mut pending_text = false;
+    for child in &node.children {
         match child {
-            Child::Elem(elem) => check_element(text, elem, "")?,
-            Child::Text(t) => {
-                if !t.trim().is_empty() {
+            Child::Elem(elem) => {
+                if pending_text {
                     return Err(StrictError::at(
                         text,
-                        root.line,
+                        elem.line,
                         "unexpected CDATA".to_string(),
                     ));
+                }
+                check_element(text, elem, base, ctx)?;
+            }
+            Child::Text(t) => {
+                if !t.trim().is_empty() {
+                    pending_text = true;
                 }
             }
         }
@@ -100,133 +119,68 @@ pub fn validate_text(text: &str) -> Result<(), StrictError> {
     Ok(())
 }
 
-/// Pure containers (elements whose children are vars or deeper containers).
-fn is_container(dotted: &str) -> bool {
-    matches!(
-        dotted,
-        "compiler"
-            | "compiler.fonts"
-            | "compiler.fonts.managers"
-            | "compiler.namespaces"
-            | "compiler.namespaces.namespace"
-            | "metadata"
-            | "namespaces"
-            | "namespaces.namespace"
-            | "namespace"
-            | "frames"
-    )
+/// A child config (`FileConfigurator.java:274-298`): recurse with the dotted
+/// base. `isChildConfig` does **not** unalias (`ConfigurationBuffer.java:620`),
+/// unlike `isValidVar`, so the raw dotted name is kept here.
+fn check_container(text: &str, node: &Node, base: &str, ctx: &Ctx) -> Result<(), StrictError> {
+    check_children(text, node, base, ctx)
 }
 
-/// `(arg_count, kind)` for a dotted var. `arg_count`: 1 single, N fixed
-/// named args, -1 open list. `None` means unknown.
-fn spec(dotted: &str) -> Option<(i32, Kind)> {
-    let (count, kind) = match dotted {
-        "target-player"
-        | "swf-version"
-        | "default-background-color"
-        | "load-config"
-        | "compiler.minimum-supported-version"
-        | "compiler.mxml.compatibility-version"
-        | "compiler.mxml.minimum-supported-version"
-        | "compiler.namespaces.namespace.uri"
-        | "compiler.namespaces.namespace.manifest"
-        | "namespaces.namespace.uri"
-        | "namespaces.namespace.manifest"
-        | "namespace.uri"
-        | "namespace.manifest"
-        | "compiler.fonts.managers.manager-class"
-        | "metadata.title"
-        | "metadata.description"
-        | "metadata.publisher"
-        | "metadata.creator"
-        | "metadata.language" => (1, Kind::Str),
-        "remove-unused-rsls"
-        | "static-link-runtime-shared-libraries"
-        | "use-network"
-        | "compiler.accessible"
-        | "compiler.strict"
-        | "compiler.as3"
-        | "compiler.es"
-        | "compiler.optimize"
-        | "compiler.omit-trace-statements"
-        | "compiler.show-actionscript-warnings"
-        | "compiler.show-binding-warnings"
-        | "compiler.show-unused-type-selector-warnings"
-        | "compiler.verbose-stacktraces"
-        | "compiler.allow-source-path-overlap"
-        | "compiler.keep-generated-actionscript"
-        | "compiler.debug"
-        | "compiler.fonts.advanced-anti-aliasing"
-        | "compiler.fonts.flash-type" => (1, Kind::Bool),
-        "default-frame-rate"
-        | "compiler.fonts.max-cached-fonts"
-        | "compiler.fonts.max-glyphs-per-face" => (1, Kind::Int),
-        "default-size" | "default-script-limits" => (2, Kind::Str),
-        "compiler.source-path"
-        | "compiler.theme"
-        | "compiler.locale"
-        | "compiler.library-path"
-        | "compiler.external-library-path"
-        | "runtime-shared-library-path"
-        | "frames.frame" => (-1, Kind::Str),
-        _ => {
-            if let Some(rest) = dotted.strip_prefix("compiler.warn-") {
-                if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-                    return Some((1, Kind::Bool));
-                }
-                return None;
-            }
-            return None;
-        }
-    };
-    Some((count, kind))
-}
-
-fn check_element(text: &str, node: &Node, base: &str) -> Result<(), StrictError> {
+fn check_element(text: &str, node: &Node, base: &str, ctx: &Ctx) -> Result<(), StrictError> {
     let fullname = if base.is_empty() {
         node.name.clone()
     } else {
         format!("{base}.{}", node.name)
     };
-    if is_container(&fullname) {
-        for child in &node.children {
-            match child {
-                Child::Elem(elem) => check_element(text, elem, &fullname)?,
-                Child::Text(t) => {
-                    if !t.trim().is_empty() {
-                        return Err(StrictError::at(
-                            text,
-                            node.line,
-                            "unexpected CDATA".to_string(),
-                        ));
-                    }
-                }
-            }
-        }
-        return Ok(());
+    if is_child_config(&fullname) {
+        return check_container(text, node, &fullname, ctx);
     }
-    let Some((count, kind)) = spec(&fullname) else {
+    // `lookup` models `isValidVar`/`getInfo`: it unaliases before the schema
+    // lookup (Java `ConfigurationBuffer.java:1064,613,594`). On a miss the
+    // handler reports the raw element name (`Handler.startElement:313-315`,
+    // `UnknownVariable(fullname, …)`), not the canonical one.
+    let Some((canonical, count, names, types)) = lookup(&fullname) else {
         return Err(StrictError::at(
             text,
             node.line,
             format!("unknown configuration variable '{fullname}'"),
         ));
     };
-    validate_var(text, node, &fullname, count, kind)
+    validate_var(text, node, canonical, count, names, types, ctx)
 }
 
 fn validate_var(
     text: &str,
     node: &Node,
+    // Canonical (unaliased) var: what Java's `setVar` passes into
+    // `ConfigurationValue` and its exception messages
+    // (`ConfigurationBuffer.java:136,148,1064`).
     fullname: &str,
     count: i32,
-    kind: Kind,
+    names: &[&str],
+    types: &[&str],
+    ctx: &Ctx,
 ) -> Result<(), StrictError> {
+    // `FileConfigurator.startElement:256-272`: the `append` attribute is
+    // read (namespace "") and validated when the var is first seen, before
+    // its children. `BadAppendValue` has no `${var}` placeholder.
+    if let Some((_, a)) = node.attrs.iter().find(|(key, _)| key == "append")
+        && !a.eq_ignore_ascii_case("true")
+        && !a.eq_ignore_ascii_case("false")
+    {
+        return Err(StrictError::at(
+            text,
+            node.line,
+            "'append' value must be 'true' or 'false'".to_string(),
+        ));
+    }
     let mut items: Vec<(&str, String, u32)> = Vec::new();
     let mut text_buf = String::new();
     for child in &node.children {
         match child {
             Child::Elem(elem) => {
+                // `Handler.startElement:239-246`: an element under a
+                // single-arg var is UnexpectedElement, at that element's line.
                 if count == 1 {
                     return Err(StrictError::at(
                         text,
@@ -234,6 +188,9 @@ fn validate_var(
                         format!("unexpected element '{}'", elem.name),
                     ));
                 }
+                // `Handler.startElement:229-236`: a nested element under an
+                // item is UnexpectedElement; `name(element, ctx.base)` uses
+                // the new element's name.
                 if elem.children.iter().any(|c| matches!(c, Child::Elem(_))) {
                     let nested = elem
                         .children
@@ -255,6 +212,8 @@ fn validate_var(
         }
     }
     let trimmed = text_buf.trim();
+    // `FileConfigurator.endElement:360-366`: an empty named-arg list fails
+    // before `setVar` is called at all.
     if count > 1 && items.is_empty() {
         return Err(StrictError::at(
             text,
@@ -262,6 +221,7 @@ fn validate_var(
             format!("configuration variable '{fullname}' expected {count} argument(s), got 0"),
         ));
     }
+    // `FileConfigurator.endElement:378-385` (also startElement :220-225).
     if count != 1 && !trimmed.is_empty() {
         return Err(StrictError::at(
             text,
@@ -270,82 +230,52 @@ fn validate_var(
         ));
     }
     if count == 1 {
-        validate_single(text, node.line, fullname, kind, trimmed)?;
+        // `ConfigurationBuffer.buildArgList:913-1035` calls
+        // `processValues:200-266` first: `${…}` substitution happens
+        // before the decoded type check, so `${rate}` with `+rate=30`
+        // is a valid integer and `${rate}` with a bad value reports
+        // the decoded value, not the token spelling.
+        let expanded = check_tokens(text, node.line, fullname, trimmed, ctx)?;
+        let kind = Kind::from_schema(types.first().copied().unwrap_or("Str"));
+        validate_single(text, node.line, fullname, kind, &expanded)?;
         return Ok(());
     }
-    validate_items(text, fullname, &items)
-}
-
-fn validate_single(
-    text: &str,
-    line: u32,
-    fullname: &str,
-    kind: Kind,
-    value: &str,
-) -> Result<(), StrictError> {
-    match kind {
-        Kind::Bool => {
-            if value != "true" && value != "false" {
-                return Err(StrictError::at(
-                    text,
-                    line,
-                    format!(
-                        "configuration variable '{fullname}' requires 'true' or 'false', got '{value}'"
-                    ),
-                ));
-            }
-        }
-        Kind::Int => {
-            if value.parse::<i32>().is_err() {
-                return Err(StrictError::at(
-                    text,
-                    line,
-                    format!(
-                        "configuration variable '{fullname}' requires an integer, got '{value}'"
-                    ),
-                ));
-            }
-        }
-        Kind::Str => {}
+    // `FileConfigurator.setVar:408-466` assembles args (by name or by
+    // position) BEFORE calling `ConfigurationBuffer.setVar:135-159`, which
+    // then checks the fixed argument count at :144-151. Keep that order:
+    // a wrong item name is MissingArgument/UnexpectedArgument, not an
+    // argument-count error.
+    validate_items(text, fullname, count, &items, names)?;
+    if count > 1 && items.len() != usize::try_from(count).unwrap_or(usize::MAX) {
+        return Err(StrictError::at(
+            text,
+            node.line,
+            format!(
+                "configuration variable '{fullname}' expected {count} argument(s), got {}",
+                items.len()
+            ),
+        ));
     }
-    Ok(())
-}
-
-fn validate_items(
-    text: &str,
-    fullname: &str,
-    items: &[(&str, String, u32)],
-) -> Result<(), StrictError> {
+    // Commit-time `processValues` expands each argument before the
+    // setter runs; relative source-path entries are then resolved
+    // against the config file's directory (`getFilePath:168-179`).
+    let mut expanded_items: Vec<(&str, String, u32)> = Vec::with_capacity(items.len());
+    for (name, value, line) in &items {
+        expanded_items.push((
+            name,
+            check_tokens(text, *line, fullname, value, ctx)?,
+            *line,
+        ));
+    }
     if fullname == "compiler.source-path" {
-        for (name, value, line) in items {
-            let _ = name;
-            if value.contains('$') || value.contains('{') || value.contains('}') {
-                continue;
-            }
-            if !Path::new(value).exists() {
-                return Err(StrictError::at(
-                    text,
-                    *line,
-                    format!("unable to open '{value}'"),
-                ));
-            }
-        }
+        check_source_paths(text, &expanded_items, ctx)?;
     }
     Ok(())
 }
 
-fn item_text(elem: &Node) -> String {
-    let mut out = String::new();
-    for child in &elem.children {
-        if let Child::Text(t) = child {
-            out.push_str(t);
-        }
-    }
-    out.trim().to_string()
-}
-
-// ---------------------------------------------------------------------------
+mod values;
+use values::{check_source_paths, check_tokens, item_text, validate_items, validate_single};
 
 mod scan;
 
-use scan::{parse_tree, Child, Node};
+use scan::{Child, Node, parse_tree};

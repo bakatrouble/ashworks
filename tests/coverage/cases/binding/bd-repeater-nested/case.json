@@ -1,0 +1,7 @@
+{
+  "id": "bd-repeater-nested",
+  "tool": "mxmlc",
+  "note": "nested repeaters: RepeaterComponentWatcher/RepeaterItemWatcher + repeaterIndices",
+  "main": "Main.mxml",
+  "extra_args": []
+}

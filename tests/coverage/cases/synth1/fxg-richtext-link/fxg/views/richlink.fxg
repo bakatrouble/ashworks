@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <RichText x="0" y="0" width="220" height="60"
+      firstBaselineOffset="auto" baselineShift="superscript" textAlpha="0.5" backgroundAlpha="inherit" backgroundColor="transparent" paddingLeft="inherit" columnCount="auto" columnWidth="inherit">
+    <content>
+      <div>
+        <linkActiveFormat><TextLayoutFormat color="#ff0000"/></linkActiveFormat>
+        <linkHoverFormat><TextLayoutFormat color="#00ff00"/></linkHoverFormat>
+        <linkNormalFormat><TextLayoutFormat color="#0000ff"/></linkNormalFormat>
+        <p><span baselineShift="subscript" textAlpha="0.5">hello</span></p>
+      </div>
+    </content>
+  </RichText>
+  <RichText x="0" y="70" width="220" height="60"
+      firstBaselineOffset="ascent" backgroundColor="inherit" backgroundAlpha="0.25">
+    <content>
+      <div>
+        <p><span baselineShift="5">world</span></p>
+      </div>
+    </content>
+  </RichText>
+  <RichText x="0" y="140" width="220" height="60"
+      firstBaselineOffset="lineHeight">
+    <content>
+      <div><p>again</p></div>
+    </content>
+  </RichText>
+</Graphic>

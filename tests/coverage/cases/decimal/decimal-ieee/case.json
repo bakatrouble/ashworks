@@ -1,0 +1,7 @@
+{
+  "id": "decimal-ieee",
+  "tool": "javac-probe",
+  "helper": "DecimalIEEEProbe.java",
+  "tool_args": [],
+  "note": "direct Decimal128 IEEE-128 round trips: toIEEE/toByteList, byte[]/ByteList constructors, IEEERep combo/DPD/addUnit/getUnit branches"
+}

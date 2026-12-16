@@ -4,9 +4,9 @@
     reason = "SWF frame counts are u16 by encoding; movies never approach the bound"
 )]
 use super::{
-    current_metadata_date, current_product_date, metadata_xml, FlexFrame, FlexMovieConfig,
-    FlexMovieSpec, FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION, FLEX_PRODUCT_ID,
-    NO_PASSWORD,
+    FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION, FLEX_PRODUCT_ID, FlexFrame,
+    FlexMovieConfig, FlexMovieSpec, NO_PASSWORD, current_metadata_date, current_product_date,
+    debug_id, metadata_xml,
 };
 
 /// Owned per-frame buffers hoisted above the tag vec so borrows live
@@ -17,6 +17,7 @@ struct OwnedFrame {
     symbol_names: Vec<String>,
     abc_name: String,
     abc_data: Vec<u8>,
+    extra_abcs: Vec<(String, Vec<u8>)>,
     top: Option<String>,
 }
 
@@ -50,9 +51,11 @@ fn push_movie_prefix<'t>(
         tags.push(swf::Tag::Metadata(xml));
     }
     if config.debug {
-        tags.push(swf::Tag::EnableDebugger(swf::SwfStr::from_utf8_str(
+        // Java `TagEncoder`: `EnableDebugger2` + a random `DebugId` uuid.
+        tags.push(swf::Tag::EnableDebugger2(swf::SwfStr::from_utf8_str(
             NO_PASSWORD,
         )));
+        tags.push(swf::Tag::DebugId(debug_id()));
     }
     if let Some((recursion, timeout)) = config.script_limits {
         tags.push(swf::Tag::ScriptLimits {
@@ -77,8 +80,13 @@ fn push_movie_prefix<'t>(
     }));
 }
 
-/// One frame's tags: label, defines, exports, fonts, the `DoABC2`,
+/// One frame's tags: label, defines, fonts, exports, the `DoABC2`,
 /// `SymbolClass` (assets then `topLevelClass` on frame 1), controls.
+///
+/// Fonts precede `ExportAssets`: Java defines every symbol-bound font
+/// in the references phase (`Frame.getReferences` walks
+/// `symbolClass.class2tag` values before `MovieEncoder` writes the
+/// exports tag), and the later fonts walk skips tags already done.
 fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: &'t OwnedFrame) {
     if let Some(label) = &own.label {
         tags.push(swf::Tag::FrameLabel(swf::FrameLabel {
@@ -87,6 +95,9 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
         }));
     }
     for tag in frame.defines {
+        tags.push(tag);
+    }
+    for tag in frame.fonts {
         tags.push(tag);
     }
     if !frame.exports.is_empty() {
@@ -101,9 +112,6 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
             .collect();
         tags.push(swf::Tag::ExportAssets(assets));
     }
-    for tag in frame.fonts {
-        tags.push(tag);
-    }
     // Frames with no new exports carry no `DoABC` (the reference's empty
     // `-frames.frame` shells); every other frame merges exactly one.
     if !own.abc_data.is_empty() {
@@ -117,19 +125,29 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
             name: swf::SwfStr::from_utf8_str(&own.abc_name),
             data: own.abc_data.as_slice(),
         }));
+        // Debug compiles export every script unmerged, each under its
+        // own name, right after the frame's first `DoABC2`.
+        for (name, data) in &own.extra_abcs {
+            tags.push(swf::Tag::DoAbc2(swf::DoAbc2 {
+                flags,
+                name: swf::SwfStr::from_utf8_str(name),
+                data: data.as_slice(),
+            }));
+        }
     }
     if !frame.symbols.is_empty() || own.top.is_some() {
-        let mut links: Vec<swf::SymbolClassLink<'_>> = frame
-            .symbols
+        // Emission follows the order the callers staged
+        // (`symbol_class_order`, input order).
+        let emit_order = crate::link::symbol_class_emit_walk(&own.symbol_names);
+        let mut links: Vec<swf::SymbolClassLink<'_>> = emit_order
             .iter()
-            .zip(own.symbol_names.iter())
-            .map(|(s, name)| swf::SymbolClassLink {
-                id: s.id,
-                class_name: swf::SwfStr::from_utf8_str(name),
+            .map(|&slot| swf::SymbolClassLink {
+                id: frame.symbols[slot].id,
+                class_name: swf::SwfStr::from_utf8_str(&own.symbol_names[slot]),
             })
             .collect();
         // `MovieEncoder`: `topLevelClass` lands on frame 1, after the
-        // frame's own bindings (blessed 1-frame order: assets, then `0`).
+        // frame's own bindings.
         if let Some(top) = &own.top {
             links.push(swf::SymbolClassLink {
                 id: 0,
@@ -181,6 +199,7 @@ pub fn emit_movie(spec: FlexMovieSpec<'_>) -> Result<Vec<u8>, swf::error::Error>
             symbol_names: f.symbols.iter().map(|s| s.class_name.clone()).collect(),
             abc_name: std::mem::take(&mut f.abc_name),
             abc_data: std::mem::take(&mut f.abc_data),
+            extra_abcs: std::mem::take(&mut f.extra_abcs),
             top: if i == 0 {
                 top_level_class.clone()
             } else {
@@ -214,6 +233,6 @@ pub fn emit_movie(spec: FlexMovieSpec<'_>) -> Result<Vec<u8>, swf::error::Error>
     }
 
     let mut buf = Vec::new();
-    swf::write_swf(&header, &tags, &mut buf)?;
+    flex_swf::write::write_swf_java(&header, &tags, &mut buf)?;
     Ok(buf)
 }

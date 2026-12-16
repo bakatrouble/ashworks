@@ -41,9 +41,9 @@ pub(crate) enum ReturnKind {
 /// so property ops pop one extra operand (the reference verifier's
 /// rule; e.g. `getproperty` is 2→1 for `RTQName` operands, 1→1 for
 /// static `QName`/`Multiname` operands).
-fn late_extra(pool: &ConstantPool, ins: &Instr) -> u32 {
+fn late_extra(pool: &ConstantPool, ins_op: u8, index: u32) -> u32 {
     let late_op = matches!(
-        ins.op,
+        ins_op,
         0x04 | 0x05
             | 0x45
             | 0x46
@@ -65,7 +65,7 @@ fn late_extra(pool: &ConstantPool, ins: &Instr) -> u32 {
         return 0;
     }
     let late = matches!(
-        pool.multinames.get(ins.a as usize),
+        pool.multinames.get(index as usize),
         Some(
             Multiname::RTQName { .. }
                 | Multiname::RTQNameA { .. }
@@ -78,11 +78,11 @@ fn late_extra(pool: &ConstantPool, ins: &Instr) -> u32 {
     u32::from(late)
 }
 
-/// `(pops, pushes)` for one instruction.
-fn effect(pool: &ConstantPool, ins: &Instr) -> (u32, u32) {
-    let a = ins.a;
-    let b = ins.b;
-    let (pops, pushes) = match ins.op {
+/// `(pops, pushes)` for one instruction. Shared with
+/// `crate::optimizer::ir` frame analysis (same opcode, first/second
+/// `u30` operands; the optimizer IR passes its decoded operands).
+pub(crate) fn effect(pool: &ConstantPool, op: u8, a: u32, b: u32) -> (u32, u32) {
+    let (pops, pushes) = match op {
         // Push-one forms.
         0x20
         | 0x21
@@ -169,13 +169,13 @@ fn effect(pool: &ConstantPool, ins: &Instr) -> (u32, u32) {
         // returnvoid, …) leaves the operand stack untouched.
         _ => (0, 0),
     };
-    (pops.saturating_add(late_extra(pool, ins)), pushes)
+    (pops.saturating_add(late_extra(pool, op, a)), pushes)
 }
 
 /// Scope-stack delta: `pushscope`/`pushwith`/`newcatch` push one
 /// scope (the catch scope object `dup; pushscope` in handler code
 /// stores into a copy of it), `popscope` pops one.
-fn scope_delta(op: u8) -> i32 {
+pub(crate) fn scope_delta(op: u8) -> i32 {
     match op {
         0x30 | 0x1c | 0x5a => 1,
         0x1d => -1,
@@ -214,7 +214,7 @@ fn step(
             peak: s,
         });
     }
-    let (pops, pushes) = effect(pool, ins);
+    let (pops, pushes) = effect(pool, ins.op, ins.a, ins.b);
     if d < pops {
         return Err(VerifyError::StackUnderflow {
             pc: ins.pc,

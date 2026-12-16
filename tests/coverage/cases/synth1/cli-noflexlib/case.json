@@ -1,0 +1,7 @@
+{
+ "id": "cli-noflexlib",
+ "tool": "mxmlc-noflexlib",
+ "note": "Direct mxmlc.jar launch without +flexlib; flexlib derived from application.home (Mxmlc.processConfiguration flexlib-null branch).",
+ "main": "Main.mxml",
+ "app_home": true
+}

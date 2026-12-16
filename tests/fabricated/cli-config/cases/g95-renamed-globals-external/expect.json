@@ -1,0 +1,55 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-load-config=mini.xml",
+  "Hello.as"
+ ],
+ "exit": 0,
+ "stdout": "Loading configuration file <WORKDIR>/mini.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr": "",
+ "swf_tags": [
+  [
+   "FileAttributes69",
+   4
+  ],
+  [
+   "ScriptLimits",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "ProductInfo",
+   26
+  ],
+  [
+   "FrameLabel",
+   6
+  ],
+  [
+   "DoABC",
+   188
+  ],
+  [
+   "SymbolClass",
+   10
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_abc_sha256": [
+  "0ed497f464714374e700712d1765e42f3740a6241571c1d9c8a7ec4b226c4efd"
+ ],
+ "link_report_sha256": "9a7fb0525cbdfc8bcc26ccccefaecb469028327a2c63e03bab13bbdacec08e55",
+ "dump_sha256": "NONE"
+}

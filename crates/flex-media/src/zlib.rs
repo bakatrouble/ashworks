@@ -9,9 +9,10 @@ pub fn zlib_compress(raw: &[u8]) -> Vec<u8> {
 }
 
 /// Zlib-wrap `DefineBitsLossless` pixel data at level 9 (`78 DA` header).
-/// Measured against the reference SWF: its payloads are the level-9 zlib
-/// stream byte for byte (`cm-v-img-00`); the default level differs only in
-/// the header byte.
+/// The Java encoder selects best compression for non-debug SWFs
+/// (`flash/swf/TagEncoder.java:175,382,387` and
+/// `flash/swf/SwfEncoder.java:128`), so its payloads are the level-9 zlib
+/// stream byte for byte; the default level differs only in the header byte.
 #[must_use]
 pub fn zlib_compress_best(raw: &[u8]) -> Vec<u8> {
     zlib_compress_with(raw, flate2::Compression::best())

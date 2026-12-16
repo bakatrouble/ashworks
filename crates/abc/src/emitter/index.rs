@@ -1,7 +1,8 @@
 //! Program indexing: same-file tables, base chains, script assembly and package emission.
 
-use super::decls::{class_member_decls, interface_member_decls};
-use super::namespaces::{dotted_qname, explicit_imports, qualify_pkg, split_import};
+use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
+use super::imports_scan::{bare_imports, explicit_imports, split_import, wildcard_imports};
+use super::namespaces::{dotted_qname, qualify_pkg};
 use super::{EmitStats, Result};
 use asc_frontend::ast as A;
 use std::collections::{HashMap, HashSet};
@@ -12,57 +13,111 @@ impl super::Emitter<'_> {
     /// [`Emitter::emit_indexed`] each file separately so every file gets
     /// its own tag with cross-file inheritance resolved).
     pub fn index_program(&mut self, prog: &A::Program) {
+        // Definitions outside any `package` block (`prog.statements`)
+        // are file-internal definitions of this unit: they emit into
+        // the statements script under the empty package, so index
+        // them under `""` exactly like packaged definitions — bare
+        // references from packaged classes in the same file then
+        // resolve here instead of falling through to a same-named
+        // library type. (The reference names them in the file-private
+        // namespace; the statements script keeps the empty-package
+        // shape, so resolution only has to agree with it.)
+        for stmt in &prog.statements {
+            self.index_definition(stmt, "");
+        }
         for pkg in &prog.packages {
             let uri = pkg.name.clone().unwrap_or_default();
             for item in &pkg.items {
                 if let A::PackageItem::Stmt(s) = item {
-                    match &**s {
-                        A::Stmt::NamespaceDef {
-                            name, value: None, ..
-                        } => {
-                            self.user_namespaces.insert(name.clone());
-                        }
-                        A::Stmt::Class(c) => {
-                            self.same_file
-                                .entry(c.name.clone())
-                                .or_default()
-                                .push(uri.clone());
-                            let qname = qualify_pkg(&uri, &c.name);
-                            self.same_file_bases
-                                .entry(qname.clone())
-                                .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
-                            self.same_file_members
-                                .entry(qname)
-                                .or_insert_with(|| class_member_decls(&c.members));
-                        }
-                        A::Stmt::Interface(i) => {
-                            self.same_file
-                                .entry(i.name.clone())
-                                .or_default()
-                                .push(uri.clone());
-                            let qname = qualify_pkg(&uri, &i.name);
-                            self.same_file_bases.entry(qname.clone()).or_insert(None);
-                            self.same_file_members
-                                .entry(qname)
-                                .or_insert_with(|| interface_member_decls(&i.members));
-                        }
-                        _ => {}
-                    }
+                    self.index_definition(s, &uri);
                 }
             }
+        }
+    }
+
+    /// Index one class/interface/namespace definition under `pkg_uri`
+    /// (the empty package for outside-`package` definitions).
+    fn index_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
+        match stmt {
+            A::Stmt::NamespaceDef { name, value, .. } => {
+                self.user_namespaces.insert(name.clone());
+                if let Some(A::ExprKind::Str(uri)) = value.as_ref().map(|e| &e.kind) {
+                    self.namespace_values
+                        .entry(name.clone())
+                        .or_insert_with(|| uri.clone());
+                }
+            }
+            A::Stmt::Class(c) => {
+                self.same_file
+                    .entry(c.name.clone())
+                    .or_default()
+                    .push(pkg_uri.to_string());
+                let qname = qualify_pkg(pkg_uri, &c.name);
+                if c.attrs.iter().any(|a| a == "dynamic") {
+                    self.dynamic_classes.insert(qname.clone());
+                }
+                self.same_file_bases
+                    .entry(qname.clone())
+                    .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
+                self.same_file_members
+                    .entry(qname.clone())
+                    .or_insert_with(|| class_member_decls(&c.members));
+                index_class_ns_defs(
+                    &mut self.class_ns_defs,
+                    &qname,
+                    pkg_uri,
+                    &c.name,
+                    &c.members,
+                );
+            }
+            A::Stmt::Interface(i) => {
+                self.same_file
+                    .entry(i.name.clone())
+                    .or_default()
+                    .push(pkg_uri.to_string());
+                let qname = qualify_pkg(pkg_uri, &i.name);
+                self.same_file_interfaces.insert(qname.clone());
+                self.same_file_iface_bases
+                    .entry(qname.clone())
+                    .or_insert_with(|| i.bases.iter().map(|b| b.base.clone()).collect());
+                self.same_file_bases.entry(qname.clone()).or_insert(None);
+                self.same_file_members
+                    .entry(qname)
+                    .or_insert_with(|| interface_member_decls(&i.members));
+            }
+            _ => {}
         }
     }
 
     /// Emit a program against the current same-file index (no clear or
     /// re-index; see [`Emitter::index_program`]).
     pub fn emit_indexed(&mut self, prog: &A::Program) -> Result<EmitStats> {
+        // One script per compilation unit: the reference evaluates
+        // every class definition of the program into the single
+        // `$init` in source order (`CodeGenerator.java:3996-4000`
+        // iterates `node.clsdefs`; file-internal definitions outside
+        // any `package` block are part of the same program), so
+        // their `cinit`s run at class creation before any
+        // constructor body. A single-package program therefore
+        // absorbs the outside-`package` statements (items and
+        // imports) into that package's script; statements-only
+        // programs keep their own script. Multi-package programs
+        // keep the historical per-package scripts (the driver
+        // rejects those files before emission).
+        let absorb = prog.packages.len() == 1 && !prog.statements.is_empty();
         for pkg in &prog.packages {
-            self.emit_package(pkg)?;
+            if absorb {
+                emit_package_with_statements(self, pkg, &prog.statements)?;
+            } else {
+                self.emit_package(pkg)?;
+            }
         }
-        if !prog.statements.is_empty() {
+        if !prog.statements.is_empty() && !absorb {
             let stmts = prog.statements.clone();
             let explicit = explicit_imports(&stmts);
-            self.emit_script("", &stmts, explicit)?;
+            let bare = bare_imports(&stmts);
+            let wildcards = wildcard_imports(&stmts);
+            self.emit_script("", &stmts, explicit, bare, wildcards, None, None, None)?;
         }
         self.chain_src = None;
         self.regions.clear();
@@ -71,6 +126,7 @@ impl super::Emitter<'_> {
         self.cur_static = false;
         Ok(EmitStats {
             methods: self.methods.len(),
+            metadata: self.metadata_count(),
             classes: self.classes.len(),
             scripts: self.scripts.len(),
             bodies: self.bodies.iter().filter(|b| b.is_some()).count(),
@@ -86,6 +142,11 @@ impl super::Emitter<'_> {
         self.same_file.clear();
         self.same_file_bases.clear();
         self.same_file_members.clear();
+        self.same_file_interfaces.clear();
+        self.same_file_iface_bases.clear();
+        self.dynamic_classes.clear();
+        self.namespace_values.clear();
+        self.class_ns_defs.clear();
         self.index_program(prog);
     }
 
@@ -98,12 +159,11 @@ impl super::Emitter<'_> {
     /// literal `Object` link and never consult the driver source.
     pub(super) fn class_chain(&self, pkg_uri: &str, class: &str) -> Vec<String> {
         let dotted = qualify_pkg(pkg_uri, class);
-        if let Some(src) = self.chain_src {
-            if let Some(chain) = src.chain_for(pkg_uri, class) {
-                if !chain.is_empty() {
-                    return chain;
-                }
-            }
+        if let Some(src) = self.chain_src
+            && let Some(chain) = src.chain_for(pkg_uri, class)
+            && !chain.is_empty()
+        {
+            return chain;
         }
         let mut tail = vec![dotted.clone()];
         let mut seen = HashSet::new();
@@ -150,38 +210,140 @@ impl super::Emitter<'_> {
         // Splice compiled-library ancestors ahead of the same-file tail
         // (the tail starts with the external base, like the ancestors end).
         if let (Some(external), Some(src)) = (terminal_external, self.chain_src) {
-            if let Some(mut ancestors) = src.chain_from_base(&external) {
-                // The tail starts with the external base, like the
-                // ancestors end; splice once (a mismatched answer keeps
-                // the same-file fallback instead of doubling the base).
-                if ancestors.last().is_some_and(|last| *last == external) {
-                    ancestors.pop();
-                    ancestors.extend(tail);
-                    return ancestors;
+            // A same-compilation class compiled in another unit (e.g. a
+            // generated skin subclass extending a user skin) is in the
+            // driver's census, not this unit's same-file index. Follow its
+            // printed base(s) until the chain reaches a compiled-library
+            // class, then expand — mirroring the reference joint compile's
+            // full `pushStaticScopesHelper` scope chain.
+            let mut ext = external.clone();
+            let mut seen_ext: HashSet<String> = HashSet::new();
+            seen_ext.insert(ext.clone());
+            while let Some(Some(base)) = self.ext_classes.bases.get(&ext.replace(':', ".")) {
+                if !seen_ext.insert(base.clone()) {
+                    break;
                 }
+                ext.clone_from(base);
+            }
+            if !ext.contains(['.', ':'])
+                && let Some(candidate) = src.library_type_candidates(&ext).into_iter().next()
+            {
+                ext = candidate;
+            }
+            if let Some(mut ancestors) = src.chain_from_base(&ext) {
+                // Only drop the last ancestor when the tail begins with
+                // the same base (the direct-external case); a cross-unit
+                // chain's tail starts at the subclass, so keep it.
+                if ext == external && ancestors.last().is_some_and(|last| *last == ext) {
+                    ancestors.pop();
+                }
+                ancestors.extend(tail);
+                return ancestors;
             }
         }
         tail
     }
 
     pub(super) fn emit_package(&mut self, pkg: &A::Package) -> Result<()> {
-        let uri = pkg.name.clone().unwrap_or_default();
-        let mut items: Vec<A::Stmt> = Vec::new();
-        let mut explicit = HashMap::new();
-        for item in &pkg.items {
-            match item {
-                A::PackageItem::Import(import) => {
-                    if !import.path.ends_with(".*") {
-                        if let Some((_, last)) = split_import(&import.path) {
-                            explicit
-                                .entry(last.to_string())
-                                .or_insert_with(|| import.path.clone());
-                        }
-                    }
-                }
-                A::PackageItem::Stmt(s) => items.push((**s).clone()),
+        emit_package_inner(self, pkg, &[])
+    }
+}
+
+/// One package's script, optionally absorbing the program's
+/// outside-`package` statements (items appended in source order,
+/// imports merged innermost-first ahead of the package's own —
+/// they textually follow the package block).
+fn emit_package_with_statements(
+    em: &mut super::Emitter<'_>,
+    pkg: &A::Package,
+    stmts: &[A::Stmt],
+) -> Result<()> {
+    emit_package_inner(em, pkg, stmts)
+}
+
+fn emit_package_inner(
+    em: &mut super::Emitter<'_>,
+    pkg: &A::Package,
+    extra_stmts: &[A::Stmt],
+) -> Result<()> {
+    let uri = pkg.name.clone().unwrap_or_default();
+    let mut items: Vec<A::Stmt> = Vec::new();
+    let mut explicit = HashMap::new();
+    let mut bare: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut wildcards: Vec<String> = Vec::new();
+    let mut last_import_line: Option<u32> = None;
+    // Outside-`package` imports textually follow the block: scan
+    // them innermost-first so they win name collisions.
+    for stmt in extra_stmts {
+        let A::Stmt::Import(import) = stmt else {
+            continue;
+        };
+        if let Some(wpkg) = import.path.strip_suffix(".*") {
+            if !wildcards.iter().any(|p| p == wpkg) {
+                wildcards.push(wpkg.to_string());
             }
+        } else if let Some((_, last)) = split_import(&import.path) {
+            explicit
+                .entry(last.to_string())
+                .or_insert_with(|| import.path.clone());
+        } else {
+            bare.insert(import.path.clone());
         }
-        self.emit_script(&uri, &items, explicit)
+    }
+    for item in &pkg.items {
+        match item {
+            A::PackageItem::Import(import) => {
+                last_import_line = Some(import.span.line);
+                if let Some(wpkg) = import.path.strip_suffix(".*") {
+                    if !wildcards.iter().any(|p| p == wpkg) {
+                        wildcards.push(wpkg.to_string());
+                    }
+                } else if let Some((_, last)) = split_import(&import.path) {
+                    explicit
+                        .entry(last.to_string())
+                        .or_insert_with(|| import.path.clone());
+                } else {
+                    bare.insert(import.path.clone());
+                }
+            }
+            A::PackageItem::Stmt(s) => items.push((**s).clone()),
+        }
+    }
+    // Outside-`package` items follow the package block in source.
+    items.extend(extra_stmts.iter().cloned());
+    em.emit_script(
+        &uri,
+        &items,
+        explicit,
+        bare,
+        wildcards,
+        last_import_line,
+        em.source_name.clone(),
+        Some(pkg.span.line),
+    )
+}
+
+/// Index one class/interface body's namespace definitions by short
+/// name (const-shaped defaults only; non-literal initializers keep
+/// the slot fallback and never resolve statically).
+fn index_class_ns_defs(
+    table: &mut HashMap<String, HashMap<String, (u8, String)>>,
+    dotted: &str,
+    pkg_uri: &str,
+    class: &str,
+    members: &[A::Stmt],
+) {
+    let mut defs: HashMap<String, (u8, String)> = HashMap::new();
+    for m in members {
+        if let A::Stmt::NamespaceDef {
+            attrs, name, value, ..
+        } = m
+            && let Some(kv) = ns_def_default(attrs, pkg_uri, class, name, value.as_ref())
+        {
+            defs.entry(name.clone()).or_insert(kv);
+        }
+    }
+    if !defs.is_empty() {
+        table.entry(dotted.to_string()).or_insert(defs);
     }
 }

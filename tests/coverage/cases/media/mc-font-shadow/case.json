@@ -1,0 +1,7 @@
+{
+  "id": "mc-font-shadow",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "Embedded font alias equal to systemFont -> FontTranscoder.EmbeddedFontShadowsDeviceFont warning branch."
+}

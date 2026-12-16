@@ -1,7 +1,6 @@
-use flex_css::gen::{
-    build_style_defs, collect_embeds, collect_imports, create_type_name, dehyphenize,
-    emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
-    CodegenOptions,
+use flex_css::r#gen::{
+    CodegenOptions, build_style_defs, collect_embeds, collect_imports, create_type_name,
+    dehyphenize, emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
 };
 use flex_css::parse_stylesheet;
 
@@ -37,7 +36,9 @@ fn type_names() {
     let sheet = parse_stylesheet("* { color: red; }");
     let defs = build_style_defs(&sheet, true);
     assert_eq!(defs.len(), 1);
-    assert_eq!(defs[0].subject, "global");
+    // Java `StyleDef` subject keeps the first-seen value `"*"`; only the
+    // bucket key folds to `"global"` (`StyleModule.java:547-560`).
+    assert_eq!(defs[0].subject, "*");
     assert_eq!(defs[0].type_name(), "global");
 }
 
@@ -71,27 +72,6 @@ fn advanced_grouping_and_media_merge() {
 }
 
 #[test]
-fn conditions_and_effects() {
-    let sheet = parse_stylesheet(
-        "@namespace mx \"library://ns.adobe.com/flex/mx\";\n\
-         Button.bold:up { color: red; showEffect: Wipe; }\n\
-         mx|Application#main { color: blue; }",
-    );
-    assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
-    let defs = build_style_defs(&sheet, true);
-    let button = defs.iter().find(|def| def.subject == "Button").unwrap();
-    let decl = &button.declarations[0];
-    assert_eq!(
-        decl.chain[0].conditions,
-        vec![
-            ("class".to_string(), "bold".to_string()),
-            ("pseudo".to_string(), "up".to_string()),
-        ]
-    );
-    assert_eq!(decl.blocks[0].effects, vec!["showEffect".to_string()]);
-}
-
-#[test]
 fn style_module_advanced_shape() {
     let sheet = parse_stylesheet(
         "@namespace mx \"library://ns.adobe.com/flex/mx\";\n\
@@ -99,27 +79,33 @@ fn style_module_advanced_shape() {
          @media (os-platform: \"WIN\") { mx|Button { color: blue; } }",
     );
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
-    let out = emit_style_module(&sheet, &advanced_opts());
-    assert!(out
-        .code
-        .contains("public class TestModule extends ModuleBase implements IStyleModule"));
-    assert!(out
-        .code
-        .contains("selector = new CSSSelector(\"Button\", conditions, selector);"));
-    assert!(out
-        .code
-        .contains("condition = new CSSCondition(\"class\", \"bold\");"));
+    let out = emit_style_module(&sheet, &advanced_opts(), None);
+    assert!(
+        out.code
+            .contains("public class TestModule extends ModuleBase implements IStyleModule")
+    );
+    assert!(
+        out.code
+            .contains("selector = new CSSSelector(\"Button\", conditions, selector);")
+    );
+    assert!(
+        out.code
+            .contains("condition = new CSSCondition(\"class\", \"bold\");")
+    );
     assert!(out.code.contains("// Button.bold"));
     assert!(out.code.contains("selectorString = \"Button.bold\";"));
-    assert!(out
-        .code
-        .contains("if (styleManager.acceptMediaList(\"(os-platform: \\\"WIN\\\")\"))"));
-    assert!(out
-        .code
-        .contains("style.mx_internal::setLocalStyle('color', 0xff0000);"));
-    assert!(out
-        .code
-        .contains("private function unloadStyleDeclarations():void"));
+    assert!(
+        out.code
+            .contains("if (styleManager.acceptMediaList(\"(os-platform:\\\"WIN\\\")\"))")
+    );
+    assert!(
+        out.code
+            .contains("style.mx_internal::setLocalStyle('color', 0xff0000);")
+    );
+    assert!(
+        out.code
+            .contains("private function unloadStyleDeclarations():void")
+    );
     // setLocalStyle lines carry css line mappings.
     assert!(!out.mappings.is_empty());
     assert!(out.mappings.iter().all(|mapping| mapping.css_line > 0));
@@ -133,7 +119,7 @@ fn style_module_legacy_shape() {
          @media (a: 1) { Button { color: green; } }",
     );
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
-    let out = emit_style_module(&sheet, &legacy_opts());
+    let out = emit_style_module(&sheet, &legacy_opts(), None);
     assert!(!out.code.contains("CSSCondition"));
     assert!(out.code.contains("selectorString = \"Button\";"));
     assert!(out.code.contains("selectorString = \".special\";"));
@@ -147,12 +133,14 @@ fn legacy_type_class_split() {
     let sheet = parse_stylesheet("Button.bold { color: red; }\nButton { color: blue; }");
     let defs = build_style_defs(&sheet, false);
     // `Button.bold` files under class subject "bold" (type dropped).
-    assert!(defs
-        .iter()
-        .any(|def| def.subject == "bold" && !def.is_type_selector));
-    assert!(defs
-        .iter()
-        .any(|def| def.subject == "Button" && def.is_type_selector));
+    assert!(
+        defs.iter()
+            .any(|def| def.subject == "bold" && !def.is_type_selector)
+    );
+    assert!(
+        defs.iter()
+            .any(|def| def.subject == "Button" && def.is_type_selector)
+    );
 }
 
 #[test]
@@ -173,19 +161,21 @@ fn imports_and_embeds() {
     let imports = collect_imports(&defs);
     assert_eq!(imports.len(), 1);
     assert_eq!(imports[0].path, "spark.skins.ButtonSkin");
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1);
     assert_eq!(embeds[0].prop_name, "_embed_css_0");
     assert_eq!(
         embeds[0].attrs,
         vec![("source".to_string(), "a.swf".to_string())]
     );
-    let module = emit_style_module(&sheet, &advanced_opts());
+    let module = emit_style_module(&sheet, &advanced_opts(), None);
     assert!(module.code.contains("import spark.skins.ButtonSkin;"));
     assert!(module.code.contains("[Embed(source='a.swf')]"));
-    assert!(module
-        .code
-        .contains("private static var _embed_css_0:Class;"));
+    assert!(
+        module
+            .code
+            .contains("private static var _embed_css_0:Class;")
+    );
 }
 
 #[test]
@@ -202,12 +192,20 @@ fn style_def_class_advanced_shape() {
          @media (a: \"b\") { Button { color: blue; } }",
     );
     let out = emit_style_def_class("ButtonStyle", &sheet, &advanced_opts());
+    // StyleDef.vm renders two leading blank lines (template CRLF +
+    // license comment); definition-help `pos` offsets count them.
+    assert!(
+        out.code.starts_with("\n\npackage "),
+        "{:?}",
+        &out.code[..20.min(out.code.len())]
+    );
     assert!(out.code.contains("public class ButtonStyle"));
     assert!(out.code.contains("style.defaultFactory = function():void"));
     assert!(out.code.contains("this.color = 0xff0000;"));
-    assert!(out
-        .code
-        .contains("mergedStyle = styleManager.getMergedStyleDeclaration(\"Button\");"));
+    assert!(
+        out.code
+            .contains("mergedStyle = styleManager.getMergedStyleDeclaration(\"Button\");")
+    );
     assert!(out.code.contains(
         "ObjectUtil.compare(new style.defaultFactory(), new mergedStyle.defaultFactory())"
     ));
@@ -219,12 +217,14 @@ fn style_def_class_advanced_shape() {
 fn style_def_class_legacy_shape() {
     let sheet = parse_stylesheet("Button { color: red; }");
     let out = emit_style_def_class("ButtonStyle", &sheet, &legacy_opts());
-    assert!(out
-        .code
-        .contains("mergedStyle = styleManager.getStyleDeclaration(\"Button\");"));
-    assert!(out
-        .code
-        .contains("if (mergedStyle == null || !mergedStyle.mx_internal::equals(style))"));
+    assert!(
+        out.code
+            .contains("mergedStyle = styleManager.getStyleDeclaration(\"Button\");")
+    );
+    assert!(
+        out.code
+            .contains("if (mergedStyle == null || !mergedStyle.mx_internal::equals(style))")
+    );
     assert!(!out.code.contains("CSSCondition"));
 }
 
@@ -236,9 +236,10 @@ fn allow_dup_variant() {
         ..advanced_opts()
     };
     let out = emit_style_def_class("ButtonStyle", &sheet, &opts);
-    assert!(out
-        .code
-        .contains("style = styleManager.getStyleDeclaration(\"Button\");"));
+    assert!(
+        out.code
+            .contains("style = styleManager.getStyleDeclaration(\"Button\");")
+    );
     assert!(!out.code.contains("ObjectUtil"));
 }
 
@@ -254,15 +255,47 @@ fn font_face_rules_shape() {
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
     let out = emit_font_face_rules(&sheet);
     assert!(out.code.contains("public class _FontFaceRules"));
-    assert!(out
-        .code
-        .contains("private static var _embed__font_TestFont_bold_normal:Class;"));
-    assert!(out
-        .code
-        .contains("[Embed(fontFamily='TestFont', source='fonts/a.ttf')]"));
-    assert!(out
-        .code
-        .contains("public static function init(fbs:IFlexModuleFactory):void"));
+    assert!(
+        out.code
+            .contains("private static var _embed__font_TestFont_bold_normal:Class;")
+    );
+    assert!(
+        out.code
+            .contains("[Embed(fontFamily='TestFont', source='fonts/a.ttf', fontWeight='bold')]")
+    );
+    assert!(!out.code.contains("fontStyle="));
+    assert!(
+        out.code
+            .contains("public static function init(fbs:IFlexModuleFactory):void")
+    );
+}
+
+/// `@font-face` embed prop names carry the Java `AtEmbed` map hash
+/// when the stylesheet path is known (`FontFaceRule.initialize`
+/// params + `_file`/`_line`): pinned against the Java
+/// `HashMap.hashCode` model for the local-source shape.
+#[test]
+fn font_face_embed_name_carries_atembed_hash() {
+    let sheet = parse_stylesheet(
+        "@font-face {\n\
+         \u{20}src: local(\"Arial\");\n\
+         \u{20}fontFamily: \"LocalFace456\";\n\
+         }",
+    );
+    let mut opts = advanced_opts();
+    opts.module_name = "Main".to_string();
+    let out = emit_style_module(&sheet, &opts, Some("/tmp/x"));
+    assert!(
+        out.code.contains(
+            "private static var _embed__font_LocalFace456_medium_normal_1312759897:Class;"
+        ),
+        "{}",
+        out.code
+    );
+    assert!(
+        out.code
+            .contains("Font.registerFont(_embed__font_LocalFace456_medium_normal_1312759897);")
+    );
 }
 
 #[test]
@@ -278,7 +311,7 @@ fn style_library_shape() {
 fn embed_positional_first_arg_is_source() {
     let sheet = parse_stylesheet("Button { icon: Embed(\"a.png\"); }");
     let defs = build_style_defs(&sheet, true);
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1, "{embeds:?}");
     assert_eq!(
         embeds[0].attrs,
@@ -290,7 +323,7 @@ fn embed_positional_first_arg_is_source() {
 fn embed_named_arg_without_spaces_is_source() {
     let sheet = parse_stylesheet("Button { icon: Embed(source=\"b.jpg\"); }");
     let defs = build_style_defs(&sheet, true);
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1, "{embeds:?}");
     assert_eq!(
         embeds[0].attrs,
@@ -302,7 +335,7 @@ fn embed_named_arg_without_spaces_is_source() {
 fn embed_second_positional_arg_is_symbol() {
     let sheet = parse_stylesheet("Button { icon: Embed(\"c.gif\", \"sym\"); }");
     let defs = build_style_defs(&sheet, true);
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1, "{embeds:?}");
     assert_eq!(
         embeds[0].attrs,

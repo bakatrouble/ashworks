@@ -1,0 +1,11 @@
+{
+  "id": "ap-class",
+  "tool": "abcdump",
+  "main": "Types.as",
+  "extra_args": [
+    "-b",
+    "-c",
+    "Types"
+  ],
+  "note": "-c class filter: currentClass set on beginClass/endClass"
+}

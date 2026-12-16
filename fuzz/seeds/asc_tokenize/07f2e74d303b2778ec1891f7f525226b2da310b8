@@ -1,0 +1,45 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+//  The ASF licenses this file to You unde0FF", width="176", height="81")]
+public class basicLoader extends MovieClip
+{
+	private var cpackage { public class C { public function f():void { vars:Stri { = "package mx.utils {
+    public class Edge {
+        public function f(v:Vector.<Vector.<int>>):* {
+            /* untermiircle:Sprite;
+	private var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;	t	
+ext.height = 81;
+		
+		var tf:TextFormat;
+		tf = new TextFormat;
+	nated block comme	tf.bold = true;
+		tf.font = "Arial";
+		tf.size = "52";
+		
+		text.defaultTextFobmat = tf;
+		text.text = "F////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+r s:String = "= (circle.y + 33) % 134 - 28;		
+	}
+unterminated string;
+            return /}
+
+
+}
+regex
+[/abc .source;
+       } } } }
+    }
+}

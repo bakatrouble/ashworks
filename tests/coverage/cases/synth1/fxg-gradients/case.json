@@ -1,0 +1,6 @@
+{
+ "id": "fxg-gradients",
+ "tool": "mxmlc",
+ "note": "Gradient entries with omitted first/middle/last ratios (createGradRecords auto-ratio branches) and RadialGradientStroke transform/spread/interpolation/focal attributes.",
+ "main": "Host.mxml"
+}

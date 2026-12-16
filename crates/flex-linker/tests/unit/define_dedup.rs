@@ -1,5 +1,5 @@
 //! Content-dedup walk tests.
-use flex_linker::dedup_defines;
+use flex_linker::{dedup_defines, dedup_defines_by_frame};
 
 fn red_shape(id: u16) -> swf::Tag<'static> {
     swf::Tag::DefineShape(Box::new(swf::Shape {
@@ -61,7 +61,7 @@ fn wrap(id: u16, target: u16) -> swf::Tag<'static> {
 
 #[test]
 fn identical_shapes_share_one_id() {
-    let (tags, map) = dedup_defines(&[red_shape(1), red_shape(2)], &[1, 2]).expect("dedup");
+    let (tags, map) = dedup_defines(&[red_shape(1), red_shape(2)], &[1, 2], &[]).expect("dedup");
     assert_eq!(tags.len(), 1, "content-equal shapes share one id");
     assert_eq!(map[&1u16], 1);
     assert_eq!(map[&2u16], 1);
@@ -73,6 +73,7 @@ fn sprite_references_rewrite_to_shared_ids() {
     let (tags, map) = dedup_defines(
         &[red_shape(1), wrap(2, 1), red_shape(3), wrap(4, 3)],
         &[2, 4],
+        &[],
     )
     .expect("dedup");
     // Shapes share id 1; both sprites share id 2 (identical content
@@ -103,8 +104,53 @@ fn distinct_shapes_keep_distinct_ids() {
         s.shape_bounds.x_max = swf::Twips::new(40);
         s.edge_bounds.x_max = swf::Twips::new(40);
     }
-    let (tags, map) = dedup_defines(&[red_shape(1), other], &[1, 2]).expect("dedup");
+    let (tags, map) = dedup_defines(&[red_shape(1), other], &[1, 2], &[]).expect("dedup");
     assert_eq!(tags.len(), 2);
     assert_eq!(map[&1u16], 1);
     assert_eq!(map[&2u16], 2);
+}
+
+#[test]
+fn partitioned_dedup_defines_shared_content_on_first_frame() {
+    // Java `MovieEncoder.define`: the `done` set spans the movie, so
+    // content first reached from frame 1's tops emits there even when
+    // frame 2 tops reference an identical copy (frame 2 binds the
+    // shared final id). Distinct frame-2 content keeps its own id.
+    let mut other = red_shape(3);
+    if let swf::Tag::DefineShape(s) = &mut other {
+        s.shape_bounds.x_max = swf::Twips::new(40);
+        s.edge_bounds.x_max = swf::Twips::new(40);
+    }
+    let (frames, map) = dedup_defines_by_frame(
+        &[red_shape(1), red_shape(2), other],
+        &[vec![1], vec![2, 3]],
+        &[],
+    )
+    .expect("partitioned dedup");
+    assert_eq!(frames.len(), 2);
+    assert_eq!(frames[0].len(), 1, "shared shape defines on frame 1 only");
+    assert_eq!(
+        frames[1].len(),
+        1,
+        "only the distinct shape defines on frame 2"
+    );
+    assert_eq!(map[&1u16], 1);
+    assert_eq!(map[&2u16], 1, "frame-2 copy binds the frame-1 id");
+    assert_eq!(map[&3u16], 2);
+}
+
+#[test]
+fn exempt_tops_keep_duplicate_shapes_distinct() {
+    // FXG-origin subtrees bypass the content map: identical shapes under
+    // an exempt top keep separate final ids (reference FXG emission),
+    // while the same shapes non-exempt share one id (covered above).
+    let (tags, map) = dedup_defines(
+        &[red_shape(1), wrap(2, 1), red_shape(3), wrap(4, 3)],
+        &[2, 4],
+        &[2, 4],
+    )
+    .expect("dedup");
+    assert_eq!(tags.len(), 4, "exempt duplicates stay distinct");
+    assert_ne!(map[&1u16], map[&3u16]);
+    assert_ne!(map[&2u16], map[&4u16]);
 }

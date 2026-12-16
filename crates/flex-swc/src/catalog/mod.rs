@@ -28,13 +28,18 @@ use std::collections::HashMap;
 use crate::types::{Digest, SwcCatalog, SwcLibrary};
 
 /// Catalog parse failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Reference-shaped messages (`SwcException_en.properties`):
+/// `NoElementValue= no value was found for required element ${name}.`,
+/// `UnknownElementInCatalog= unknown element ${element} found in
+/// ${section} section in catalog.xml.` SAX faults pass through raw.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CatalogError {
+    #[error("{0}")]
     Xml(String),
-    MissingAttr {
-        element: String,
-        attr: String,
-    },
+    #[error("no value was found for required element {attr}.")]
+    MissingAttr { element: String, attr: String },
+    #[error("catalog <{element}> @{attr} not an int: {value}")]
     BadInt {
         element: String,
         attr: String,
@@ -43,45 +48,15 @@ pub enum CatalogError {
     /// Unknown `<feature-*>` carrying `required="true"`.
     /// Mirrors `SwcException.UnsupportedFeature`, thrown by Java's
     /// `FeatureReader` for exactly this case.
+    #[error("catalog requires unsupported feature <{0}>")]
     UnsupportedFeature(String),
     /// Unknown element inside the `<libraries>` section.
     /// Mirrors `SwcException.UnknownElementInCatalog(element, "libraries")`,
     /// thrown by `CatalogReader.handleUnknownRecord` (tolerated only for
     /// SWCs newer than the compiler's library version).
-    UnknownElement {
-        element: String,
-        section: String,
-    },
+    #[error("unknown element {element} found in {section} section in catalog.xml.")]
+    UnknownElement { element: String, section: String },
 }
-
-impl std::fmt::Display for CatalogError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Reference-shaped messages (`SwcException_en.properties`):
-        // `NoElementValue= no value was found for required element ${name}.`,
-        // `UnknownElementInCatalog= unknown element ${element} found in
-        // ${section} section in catalog.xml.` SAX faults pass through raw.
-        match self {
-            CatalogError::Xml(e) => write!(f, "{e}"),
-            CatalogError::MissingAttr { attr, .. } => {
-                write!(f, "no value was found for required element {attr}.")
-            }
-            CatalogError::BadInt {
-                element,
-                attr,
-                value,
-            } => write!(f, "catalog <{element}> @{attr} not an int: {value}"),
-            CatalogError::UnsupportedFeature(name) => {
-                write!(f, "catalog requires unsupported feature <{name}>")
-            }
-            CatalogError::UnknownElement { element, section } => write!(
-                f,
-                "unknown element {element} found in {section} section in catalog.xml."
-            ),
-        }
-    }
-}
-
-impl std::error::Error for CatalogError {}
 
 fn local_name(raw: &str) -> String {
     raw.rsplit(':').next().unwrap_or("").to_string()
@@ -140,33 +115,114 @@ fn parse_i64(
     }
 }
 
-/// Compare `major.minor` version strings numerically (`"1.10" > "1.2"`).
-/// Missing parts count as zero; non-numeric parts compare as zero.
-/// Mirrors `VersionInfo.compareVersions`.
+/// Parse like Java `Double.parseDouble` (`VersionInfo.compareVersions`,
+/// VersionInfo.java:215,227): surrounding whitespace (chars `<= ' '`)
+/// is trimmed, the exact-case specials `NaN`/`Infinity` (optionally
+/// signed) and a trailing `f`/`F`/`d`/`D` float suffix are accepted,
+/// as are hex floats (`0x1.8p1`). Anything else — including the
+/// `inf`/`infinity`/`nan` spellings Rust accepts but Java rejects,
+/// empty text, and multi-dot versions such as `"1.2.3"` (VersionInfo.java:208-209:
+/// `a.b.c` is not a number) — is a `NumberFormatException` in Java
+/// and maps to the initial `0.0` here.
+fn parse_java_double(text: &str) -> f64 {
+    let trimmed = text.trim_matches(|c: char| c <= ' ');
+    match trimmed {
+        "NaN" | "+NaN" | "-NaN" => return f64::NAN,
+        "Infinity" | "+Infinity" => return f64::INFINITY,
+        "-Infinity" => return f64::NEG_INFINITY,
+        _ => {}
+    }
+    let lowered = trimmed.trim_start_matches(['+', '-']).to_ascii_lowercase();
+    if matches!(lowered.as_str(), "inf" | "infinity" | "nan") {
+        return 0.0;
+    }
+    let stripped = trimmed
+        .strip_suffix(['f', 'F', 'd', 'D'])
+        .unwrap_or(trimmed);
+    if let Some(hex) = parse_java_hex_float(stripped) {
+        return hex;
+    }
+    stripped.parse::<f64>().unwrap_or(0.0)
+}
+
+/// Java hex floating-point (`0x1.8p1` = 3.0): optional sign, hex
+/// significand with optional fraction, and a mandatory binary
+/// exponent `p`. Returns `None` for non-hex input (the caller then
+/// falls back to decimal parsing, which rejects it).
+fn parse_java_hex_float(text: &str) -> Option<f64> {
+    let (sign, rest) = match text.strip_prefix('-') {
+        Some(rest) => (-1.0, rest),
+        None => (1.0, text.strip_prefix('+').unwrap_or(text)),
+    };
+    let rest = rest
+        .strip_prefix("0x")
+        .or_else(|| rest.strip_prefix("0X"))?;
+    let (mantissa, exponent) = rest.split_once(['p', 'P'])?;
+    let exponent: i32 = exponent.parse().ok()?;
+    let (int_part, frac_part) = match mantissa.split_once('.') {
+        Some((int_part, frac_part)) => (int_part, frac_part),
+        None => (mantissa, ""),
+    };
+    if (int_part.is_empty() && frac_part.is_empty())
+        || !int_part.chars().all(|c| c.is_ascii_hexdigit())
+        || !frac_part.chars().all(|c| c.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    let mut value = 0.0f64;
+    for digit in int_part.chars() {
+        value = value * 16.0 + f64::from(digit.to_digit(16)?);
+    }
+    let mut scale = 1.0 / 16.0;
+    for digit in frac_part.chars() {
+        value += f64::from(digit.to_digit(16)?) * scale;
+        scale /= 16.0;
+    }
+    Some(sign * value * (2.0f64).powi(exponent))
+}
+
+/// Compare two `"major.minor"` version strings exactly as Java
+/// `VersionInfo.compareVersions` (VersionInfo.java:206-253): both are
+/// parsed as `double` (unparseable compares as `0.0`), optionally
+/// floored to the major version when `compare_major_version` holds,
+/// then compared numerically. Because the parse is a `double`,
+/// `"1.10"` is `1.1` and compares *less* than `"1.2"`. NaN (from a
+/// literal `"NaN"` version) falls through Java's `==`/`<` checks to
+/// "greater", and so does it here.
+#[must_use]
+#[allow(
+    clippy::float_cmp,
+    reason = "Java compares the parsed doubles exactly (VersionInfo.java:243)"
+)]
+pub fn compare_versions(
+    left: &str,
+    right: &str,
+    compare_major_version: bool,
+) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let mut v1 = parse_java_double(left);
+    let mut v2 = parse_java_double(right);
+    if compare_major_version {
+        v1 = v1.floor();
+        v2 = v2.floor();
+    }
+    if v1 == v2 {
+        Ordering::Equal
+    } else if v1 < v2 {
+        Ordering::Less
+    } else {
+        Ordering::Greater
+    }
+}
+
+/// Compare `major.minor` version strings as Java doubles — the
+/// `compareMajor=false` mode of [`compare_versions`], so `"1.10"`
+/// (parsed as 1.1) is less than `"1.2"`. This replaces the former
+/// dotted-numeric comparison, which disagreed with
+/// `VersionInfo.compareVersions` on multi-digit minors.
 #[must_use]
 pub fn compare_lib_versions(left: &str, right: &str) -> std::cmp::Ordering {
-    use std::cmp::Ordering;
-    let mut left_parts = left.split('.');
-    let mut right_parts = right.split('.');
-    loop {
-        match (left_parts.next(), right_parts.next()) {
-            (None, None) => return Ordering::Equal,
-            (left_part, right_part) => {
-                let left_num: i64 = match left_part {
-                    Some(text) => text.parse().unwrap_or(0),
-                    None => 0,
-                };
-                let right_num: i64 = match right_part {
-                    Some(text) => text.parse().unwrap_or(0),
-                    None => 0,
-                };
-                let order = left_num.cmp(&right_num);
-                if order != Ordering::Equal {
-                    return order;
-                }
-            }
-        }
-    }
+    compare_versions(left, right, false)
 }
 
 /// `true` when the catalog's `<swc version>` predates `wanted`
@@ -183,16 +239,36 @@ pub fn lib_version_older_than(catalog: &SwcCatalog, wanted: &str) -> bool {
 /// `LIB_MAJOR_VERSION.LIB_MINOR_VERSION`, currently 1.2).
 pub const COMPILER_LIB_VERSION: &str = "1.2";
 
-/// `true` when `swc_version` is newer than the compiler's library version,
-/// comparing major versions only (mirrors
-/// `VersionInfo.IsNewerLibVersion(v, true)`: `floor(parse(v)) >
-/// floor(parse("1.2"))`, unparseable versions compare as 0.0).
+/// Mirrors `VersionInfo.IsNewerLibVersion(swcLibVersion,
+/// compareMajorVersion)` (VersionInfo.java:187-190): `true` when
+/// `compareVersions(swc_version, COMPILER_LIB_VERSION,
+/// compare_major_version) > 0`. With `compare_major_version` only the
+/// floored majors are compared; without it major and minor are
+/// compared as doubles (e.g. `"1.3" > "1.2"`, `"1.10"` = 1.1 is not).
+/// Java's callers guard the null case (`Swc.java:507`,
+/// `CatalogReader.java:144`); `None` is simply not newer here rather
+/// than the `NullPointerException` `Double.parseDouble(null)` gives.
+#[must_use]
+pub fn is_newer_lib_version_with_compare_major(
+    swc_version: Option<&str>,
+    compare_major_version: bool,
+) -> bool {
+    let Some(version) = swc_version else {
+        return false;
+    };
+    compare_versions(version, COMPILER_LIB_VERSION, compare_major_version)
+        == std::cmp::Ordering::Greater
+}
+
+/// `true` when `swc_version`'s major version is newer than the
+/// compiler's — the `VersionInfo.IsNewerLibVersion(v, true)` path
+/// used for the `Swc.OldVersion` warning (Swc.java:507). For the
+/// `CatalogReader` unknown-record tolerance, which passes
+/// `compareMajor=false`, use
+/// [`is_newer_lib_version_with_compare_major`] with `false`.
 #[must_use]
 pub fn is_newer_lib_version(swc_version: Option<&str>) -> bool {
-    fn floor_major(text: &str) -> f64 {
-        text.parse::<f64>().unwrap_or(0.0).floor()
-    }
-    floor_major(swc_version.unwrap_or("")) > floor_major(COMPILER_LIB_VERSION)
+    is_newer_lib_version_with_compare_major(swc_version, true)
 }
 
 /// Post-parse fixups mirroring `CatalogReader` end-element handling:
@@ -227,26 +303,26 @@ pub fn apply_version_backfills(catalog: &mut SwcCatalog) {
 }
 
 fn push_digest(catalog: &mut SwcCatalog, current_library: Option<&str>, digest: Digest) {
-    if let Some(path) = current_library {
-        if let Some(lib) = catalog.libraries.get_mut(path) {
-            lib.digests.push(digest);
-        }
+    if let Some(path) = current_library
+        && let Some(lib) = catalog.libraries.get_mut(path)
+    {
+        lib.digests.push(digest);
     }
 }
 
 fn push_metadata(catalog: &mut SwcCatalog, current_library: Option<&str>, name: String) {
-    if let Some(path) = current_library {
-        if let Some(lib) = catalog.libraries.get_mut(path) {
-            lib.metadata.push(name);
-        }
+    if let Some(path) = current_library
+        && let Some(lib) = catalog.libraries.get_mut(path)
+    {
+        lib.metadata.push(name);
     }
 }
 
 fn push_ext(catalog: &mut SwcCatalog, current_library: Option<&str>, text: &str) {
-    if let Some(path) = current_library {
-        if let Some(lib) = catalog.libraries.get_mut(path) {
-            lib.externs.push(text.to_string());
-        }
+    if let Some(path) = current_library
+        && let Some(lib) = catalog.libraries.get_mut(path)
+    {
+        lib.externs.push(text.to_string());
     }
 }
 

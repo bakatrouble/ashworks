@@ -1,0 +1,37 @@
+<s:Group xmlns:s="library://ns.adobe.com/flex/spark">
+  <s:Group id="g0">
+    <s:Group id="g1">
+      <s:Grouf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <s:Button id=p id="g2">
+        <s:Group id="g3">
+          <s:Group id="g4">
+            <s:Group id="g5">
+              <s:Group id="g6">
+                <s:Group id="g7">
+                  <s:Group id="g8">
+                    <s:Group id="g9">
+                      <s:Group id="g10">
+                        <s:Group id="g11">
+                          <s:Group id="g12">
+     <?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://nsM.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.lement; GraphicElement;
+  ibrary://ns.adobe.com/flex/mx'>
+    <s:states><s:State name='a'/><s:State name='b' basedOn='a'/></s:states>
+    <s:Group id='g1'><s:Button id='moving' label='m' includeIn='a'/></s:Group>
+    <s:Group id='g2' includeIn='b'><fx:Reparent target='moving' includeIn='b'/></s:Group>
+    <s:Group id='g3' inc                       <s:Group id="g13">
+                              <s:Group/ns.adobe.com/mxml/2009' xmlns:sû='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <s:List id='l1'>
+     Þ    id="g14">
+                                <s:Group id="g15">
+            <?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='li                      <s:Group id="g16">
+                                    <s:Group id="g17">
+                                 ludeIn='b'><fx:Reparent target='moving' includeIn='b'/></s:Group     <s:Group id="g18">
+                                        <s:Group id="g19">
+                                                                   <s:Group/ns.adobe.com/mxm>
+</s:Applicl/2009' ation>
+xmlns:sû='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.c </s:Group>
+  </s:Group>
+</s:Group>

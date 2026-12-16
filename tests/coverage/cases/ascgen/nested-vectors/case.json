@@ -1,0 +1,6 @@
+{
+  "id": "nested-vectors",
+  "main": "NestedVectors.as",
+  "extra_args": [],
+  "note": "Deeply nested Vector type applications, literal vectors and typed indexing driving CodeGenerator.ApplyTypeExprNode/LiteralVectorNode and FlowAnalyzer type handling"
+}

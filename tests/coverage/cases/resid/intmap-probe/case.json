@@ -1,0 +1,7 @@
+{
+  "id": "intmap-probe",
+  "tool": "javac-probe",
+  "helper": "IntMapProbe.java",
+  "tool_args": [],
+  "note": "direct flash.util: IntMap find/remove/put/grow/get/contains/adjacent/iterator/values/keySet branches and IntMapLRUCache get/put/remove/setSize/firstKey/purge/LRU/toString branches"
+}

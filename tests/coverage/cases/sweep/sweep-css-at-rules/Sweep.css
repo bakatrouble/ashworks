@@ -1,0 +1,7 @@
+@namespace mx "library://ns.adobe.com/flex/mx";
+@page :first { margin: 10px; }
+@media screen {
+    .sweepMediaClass { color: blue; fontSize: 11; }
+}
+.sweepPlain { color: #336699; fontSize: 12; }
+mx|Button { color: green; }

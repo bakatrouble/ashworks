@@ -1,0 +1,10 @@
+{
+  "id": "css-compat3-legacy-selectors",
+  "tool": "mxmlc",
+  "note": "-compiler.mxml.compatibility-version=3.0 with Halo theme and legacy type/class/id selectors; drives the non-advanced StyleModule/StylesContainer selector path (setAdvanced(false), addSelectorToStyleDef) and CssCompiler compat branch.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compiler.mxml.compatibility-version=3.0",
+    "-theme=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/themes/Halo/halo.swc"
+  ]
+}

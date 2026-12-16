@@ -30,7 +30,6 @@ import mx.styles.*;
 import spark.components.SkinnableContainer;
 import spark.components.SkinnableContainer;
 import spark.components.CheckBox;
-import spark.components.SkinnableContainer;
 
 public class CheckBoxTests extends spark.components.SkinnableContainer
 {

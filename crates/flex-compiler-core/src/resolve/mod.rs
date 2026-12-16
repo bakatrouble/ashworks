@@ -13,11 +13,12 @@
 //! * `SwcCache` exposes no entry iteration — `SwcLibpath` keeps its own
 //!   `locations` list returned by the load calls.
 //! * No `SourcePath` overlap warnings / app-cache yet (noted gaps).
-//! * `ResourceBundlePath` (`.properties` bundles per locale) has no driver
-//!   seam yet: [`expand_locale_token`] models the directory side
-//!   (`{locale}` expansion shared by source-path and library-path), but
-//!   `.properties` files are never staged as roots — the `I18n` compiler
-//!   slot is sibling-owned and unimplemented (see gaps).
+//! * `ResourceBundlePath` (`.properties` bundles per locale) is ported
+//!   ([`ResourceBundlePath`]) over caller-built per-locale directory
+//!   lists, but `CompilerConfiguration.getResourceBundlePathForLocale`
+//!   has no Rust config seam yet, and `.properties` files are never
+//!   staged as roots — the `I18n` compiler slot is sibling-owned and
+//!   unimplemented (see gaps).
 //! * `{playerglobalHome}` / `{targetPlayerMajorVersion}` / `{airHome}`
 //!   tokens are library-path-only concerns and stay unexpanded here;
 //!   [`expand_path_element`] covers `${flexlib}` + `{locale}`, the two
@@ -25,18 +26,34 @@
 
 use crate::SymbolTable;
 
+mod abc_meta;
 mod abc_parse;
+mod abc_sig;
 mod abc_tables;
 mod component_info;
 mod hints;
 mod manifests;
+mod mxml_class;
+pub(crate) mod probe;
+mod resource_bundle;
+mod source_class;
+mod source_class_meta;
+mod sourcepath;
 mod sources;
 
+pub(crate) use abc_parse::package_functions_into;
 pub use abc_tables::{AbcCache, AbcMemberTables};
-pub use component_info::component_info;
-pub use hints::{as_source_hints, SourceHints};
-pub use manifests::{component_qname, NamespaceManifests};
-pub use sources::{discover_missing_sources, mime_for_path, qname_to_relpath, SwcLibpath};
+pub use component_info::{
+    component_info, component_info_with_sources, source_class_extent, source_class_info,
+};
+pub use hints::{SourceHints, as_source_hints};
+pub use manifests::{NamespaceManifests, component_qname};
+pub use probe::{ProbeOutcome, ProbeRecord, ProbeSession};
+pub use resource_bundle::{ResourceBundleHit, ResourceBundlePath};
+pub use sourcepath::{
+    MoreThanOneComponent, is_subdirectory_of_index, is_subdirectory_of_str_index, mime_extension,
+};
+pub use sources::{SwcLibpath, discover_missing_sources, mime_for_path, qname_to_relpath};
 /// Import prefixes that never resolve through the source path (playerglobal,
 /// framework, AIR). Mirrors `is_external` in `asc-frontend`'s resolver plus
 /// the framework packages `CompilerAPI` fills from the SWC context.
@@ -52,6 +69,34 @@ pub fn is_external_qname(qname: &str) -> bool {
     EXTERNAL_PREFIXES
         .iter()
         .any(|prefix| qname.starts_with(prefix))
+}
+
+/// The `TypeTable` primitive type names (`TypeTable.java:87-103`:
+/// `Object`, `String`, `Boolean`, `Class`, `Function`, `Number`,
+/// `int`, `uint`, `Array`, `XML`, `XMLList`, `RegExp`, `Vector`).
+/// Metadata type expressions naming one resolve in Java through the
+/// type table (e.g. `[Style(type="uint")]`,
+/// `StyleEvaluator.java:75-78` → `CompilerAPI.resolveExpression`,
+/// `CompilerAPI.java:3740-3756`) even though `int`/`uint` have no
+/// catalog definition, so scraped metadata deps keep them.
+#[must_use]
+pub fn is_primitive_type_name(qname: &str) -> bool {
+    matches!(
+        qname,
+        "Object"
+            | "String"
+            | "Boolean"
+            | "Class"
+            | "Function"
+            | "Number"
+            | "int"
+            | "uint"
+            | "Array"
+            | "XML"
+            | "XMLList"
+            | "RegExp"
+            | "Vector"
+    )
 }
 
 /// `true` for wildcard import specs (`a.b.*`, `a.b:*`, bare `*`). These are
@@ -73,12 +118,30 @@ pub fn is_wildcard_spec(qname: &str) -> bool {
 /// sees the same world as `CompilerAPI` without depending on `flex-swc`.
 pub struct SymbolCatalog<'a> {
     symbols: &'a SymbolTable,
+    source_path: Option<&'a crate::SourcePath>,
 }
 
 impl<'a> SymbolCatalog<'a> {
     #[must_use]
     pub fn new(symbols: &'a SymbolTable) -> Self {
-        Self { symbols }
+        Self {
+            symbols,
+            source_path: None,
+        }
+    }
+
+    /// Fuse the filesystem half: `CompilerAPI.hasPackage`/`hasDefinition`
+    /// (`CompilerAPI.java:3387-3410`) OR the `SourcePath` answer with the
+    /// SWC-context answer this catalog models.
+    #[must_use]
+    pub fn with_source_path(
+        symbols: &'a SymbolTable,
+        source_path: Option<&'a crate::SourcePath>,
+    ) -> Self {
+        Self {
+            symbols,
+            source_path,
+        }
     }
 }
 
@@ -98,7 +161,9 @@ impl asc_frontend::semantics::DefinitionCatalog for SymbolCatalog<'_> {
                 return true;
             }
         }
-        false
+        // `SourcePath.hasDefinition` half (`CompilerAPI.java:3401-3410`).
+        self.source_path
+            .is_some_and(|path| path.has_definition(qname))
     }
 
     /// `true` when any seeded definition lives directly under `package`
@@ -109,6 +174,15 @@ impl asc_frontend::semantics::DefinitionCatalog for SymbolCatalog<'_> {
     /// bare package head (`helpers` in `helpers.Util.run(…)`) counts as
     /// known for the same reason. The empty package never counts.
     fn has_package(&self, package: &str) -> bool {
+        // `SourcePath.hasPackage` half (`CompilerAPI.java:3387-3398`):
+        // the filesystem answer (empty package counts there) ORs with
+        // the definition-prefix answer below.
+        if self
+            .source_path
+            .is_some_and(|path| path.has_package(package))
+        {
+            return true;
+        }
         if package.is_empty() {
             return false;
         }

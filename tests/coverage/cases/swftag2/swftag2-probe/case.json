@@ -1,0 +1,17 @@
+{
+ "id": "swftag2-decode-probe",
+ "tool": "javac-probe",
+ "helper": "SwfDecodeProbe.java",
+ "tool_args": [
+  "swftag2-shapes.swf",
+  "swftag2-fonts.swf",
+  "swftag2-text.swf",
+  "swftag2-audio.swf",
+  "swftag2-buttons.swf",
+  "swftag2-media.swf",
+  "swftag2-place.swf",
+  "swftag2-misc.swf",
+  "swftag2-actions.swf"
+ ],
+ "note": "TagDecoder/MovieMetaData/ActionDecoder decode* coverage via generated SWF fixtures"
+}

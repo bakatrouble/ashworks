@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+
+  <Path x="0" y="0" data="M 10 10 H 60 V 50 H 10 V 10 Z M 20 20 h 30 v 20 h -30 z">
+    <fill><SolidColor color="#123456"/></fill>
+    <stroke><SolidColorStroke color="#000000" weight="2" caps="round" joints="miter" miterLimit="5"/></stroke>
+  </Path>
+  <Path x="100" y="0" data="M 0 0 c 10 20 20 20 30 0 s 20 -20 30 0 C 80 20 90 20 100 0">
+    <fill><SolidColor color="#ABCDEF"/></fill>
+    <stroke><SolidColorStroke color="#111111" weight="3" caps="square" joints="bevel"/></stroke>
+  </Path>
+  <Path x="250" y="0" data="m 5 5 l 20 0 l 0 20 q 10 10 20 0 t 20 0 z">
+    <fill><SolidColor color="#FFCC00"/></fill>
+  </Path>
+  <Path x="350" y="0" data="M 0 0 L 40 40 Z M 5 0 L 45 40 Z" winding="nonZero">
+    <fill><SolidColor color="#00AA00"/></fill>
+    <stroke><SolidColorStroke color="#000000" weight="1"/></stroke>
+  </Path>
+</Graphic>

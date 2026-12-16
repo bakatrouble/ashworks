@@ -1,7 +1,7 @@
 //! Core link unit tests.
 use flex_linker::link::{
-    format_symbol_class_name, link, link_console, link_with_framework, minimal_abc_bytes,
-    LinkConfig, LinkError, LinkUnit, NoopPostLink,
+    LinkConfig, LinkError, LinkUnit, NoopPostLink, format_symbol_class_name, link, link_console,
+    link_with_framework, minimal_abc_bytes,
 };
 use std::collections::HashSet;
 fn fixture_units() -> Vec<LinkUnit> {
@@ -20,7 +20,8 @@ fn stub_link_produces_loadable_swf() {
         &flex_swf::roundtrip::RoundTripOptions::default(),
     )
     .expect("linked SWF must re-parse");
-    assert_eq!(mem.version, 10);
+    // `frameworks/flex-config.xml:28` is the SDK's default `-swf-version`.
+    assert_eq!(mem.version, flex_linker::DEFAULT_SWF_VERSION);
     let names = mem.tag_names.join(",");
     for want in [
         "FileAttributes",
@@ -32,6 +33,26 @@ fn stub_link_produces_loadable_swf() {
     ] {
         assert!(names.contains(want), "missing {want} in {names}");
     }
+}
+
+#[test]
+fn default_config_uses_sdk_defaults() {
+    // Rule-derived literals (not the port's own constants): the shipped
+    // mxmlc defaults are `flex-config.xml:28` (`<swf-version>38`, overriding
+    // the `DefaultsConfigurator.java:125` / `Configuration.java:1829`
+    // fallback `14`), `DefaultsConfigurator.java:169-170` + field defaults
+    // `Configuration.java:657-658` (500x375), `:165` + `Configuration.java:565`
+    // (24 fps), `:166` white background (overriding `Configuration.java:539`
+    // `0x50727E`), and the `:144,155-156` "true" list (`lazy-init`,
+    // `use-network`; also `flex-config.xml:436`).
+    let config = LinkConfig::default();
+    assert_eq!(config.swf_version, 38);
+    assert_eq!(config.width, 500);
+    assert_eq!(config.height, 375);
+    assert_eq!(config.frame_rate, 24.0);
+    assert_eq!(config.background, (0xFF, 0xFF, 0xFF));
+    assert!(config.use_network);
+    assert!(config.lazy_init);
 }
 
 #[test]
@@ -109,14 +130,22 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
             swc_location: "fw.swc".to_string(),
             linkage: flex_swc::Linkage::Library,
             defs: vec!["lib.Base".to_string()],
+            deps: Vec::new(),
             abc: vec![7, 8, 9],
+            pres: Vec::new(),
+            deps_insertion: Vec::new(),
+            library_metadata: Vec::new(),
         },
         FrameworkScript {
             script_name: "lib/App".to_string(),
             swc_location: "fw.swc".to_string(),
             linkage: flex_swc::Linkage::Library,
             defs: vec!["lib.App".to_string()],
+            deps: Vec::new(),
             abc: vec![1, 2, 3],
+            pres: Vec::new(),
+            deps_insertion: Vec::new(),
+            library_metadata: Vec::new(),
         },
     ];
     // The version stamp rides along as a unit but must never become a
@@ -128,9 +157,13 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
         definitions: vec![VERSION_STAMP_DEF.to_string()],
         inherits: Vec::new(),
         references: Vec::new(),
+        dep_kinds: Vec::new(),
         abc: b"framework_version=4.16.1".to_vec(),
         is_root: false,
         embeds: Vec::new(),
+        extra_classes: Vec::new(),
+        loader_class: None,
+        resource_bundles: Vec::new(),
     });
     let config = LinkConfig {
         metadata_xml: Some("<rdf/>".to_string()),
@@ -186,7 +219,11 @@ fn framework_duplicate_def_is_an_error() {
         swc_location: "fw.swc".to_string(),
         linkage: flex_swc::Linkage::Library,
         defs: vec!["lib.App".to_string()],
+        deps: Vec::new(),
         abc: vec![1, 2, 3],
+        pres: Vec::new(),
+        deps_insertion: Vec::new(),
+        library_metadata: Vec::new(),
     }];
     // Unit redefining a linked framework def (dot-fold) must fail like
     // Java's `MultipleDefinitionsException`.

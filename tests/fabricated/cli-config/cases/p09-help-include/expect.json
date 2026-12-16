@@ -8,6 +8,7 @@
  "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-compiler.include-libraries [library] [...]\n    alias -include-libraries\n    a list of libraries (SWCs) to completely include in the SWF\n    (repeatable)\n-compiler.use-resource-bundle-metadata\n    alias -use-resource-bundle-metadata\n    determines whether resources bundles are included in the application.\n-include-resource-bundles [bundle] [...]\n    a list of resource bundles to include in the output SWC (repeatable)\n",
  "stderr": "",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE",
  "dump_sha256": "NONE"
 }

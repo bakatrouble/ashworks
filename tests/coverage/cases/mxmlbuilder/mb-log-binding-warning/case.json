@@ -1,0 +1,7 @@
+{
+  "id": "mb-log-binding-warning",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "MxmlLogAdapter: data-binding warning on non-bindable property via generated AS diagnostics"
+}

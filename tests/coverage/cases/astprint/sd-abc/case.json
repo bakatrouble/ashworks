@@ -1,0 +1,10 @@
+{
+  "id": "sd-abc",
+  "tool": "swfdump",
+  "main": "Expr.as",
+  "extra_args": [
+    "-abc",
+    "-showbytecode"
+  ],
+  "note": "swfdump -abc on a compiled SWF exercises SwfxPrinter + AbcPrinter listing paths"
+}

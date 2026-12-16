@@ -4,7 +4,7 @@
 //! `collect_component_model` runs in `parse1` (SWC definitions are seeded
 //! by then): every component tag resolves through the same lookup the
 //! generator uses, framework classes gain their merged
-//! [`ComponentInfo`](flex_mxml::gen::ComponentInfo) view, and the known
+//! [`ComponentInfo`](flex_mxml::r#gen::ComponentInfo) view, and the known
 //! definition set is snapshotted for the existence check. `generate`
 //! hands the map to the lowering, which stays silent without it.
 
@@ -12,10 +12,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use flex_mxml::dom::Node;
-use flex_mxml::gen::{resolve_tag_class, ComponentInfo, ComponentModel};
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
-use super::sanitize_ident;
-use crate::resolve::{component_info, AbcCache, AbcMemberTables};
+use super::mxml::component_tags::component_tags;
+pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
+use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
+use crate::resolve::{AbcCache, AbcMemberTables, component_info, component_info_with_sources};
 use crate::{Source, SourcePath, SymbolTable};
 
 /// Driver-side [`ComponentModel`]: parse1-built class views plus the
@@ -52,46 +54,77 @@ impl ComponentModel for UnitModel {
 }
 
 /// Build the per-document component table into the unit: resolve every
-/// component tag (root included) through the generator's own lookup,
-/// harvest merged views for framework classes, and snapshot known
-/// definitions for the existence check.
-///
-/// Returns positioned `Could not resolve … to a component implementation.`
-/// errors for unresolvable non-root components (the root keeps the
-/// base-class rejection). Empty means every component resolved.
+/// component tag (root included), harvest merged views, snapshot known
+/// definitions. Returns `Could not resolve …` errors for unresolvable
+/// non-root components (empty means every component resolved).
+#[allow(
+    clippy::too_many_lines,
+    reason = "tags, RPC services, checks and warnings"
+)]
 pub fn collect_component_model(
     unit: &mut crate::CompilationUnit,
+    source: &Source,
+    text: &str,
     doc: &flex_mxml::dom::Document,
     symbols: &SymbolTable,
-    source_path: Option<SourcePath>,
-) -> Vec<flex_mxml::gen::ValidationError> {
+    source_path: Option<&SourcePath>,
+) -> Vec<flex_mxml::r#gen::ValidationError> {
     let check = source_path.map(|path| {
-        flex_mxml::gen::PackageClassCheck::new(move |qname: &str| path.find_file(qname).is_some())
+        let path = path.clone();
+        let probe = move |qname: &str| matches!(path.find_file(qname), Ok(Some(_))); // duplicates are misses (`hasDefinition` catch, `SourcePath.java:207-209`)
+        flex_mxml::r#gen::PackageClassCheck::new(probe)
     });
     let cache = AbcCache::new();
     let tables = AbcMemberTables::new(symbols, &cache);
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
-    // `DocumentInfo.UnableToResolveLanguageVersion`: with no language
-    // namespace anywhere, the reference logs the file-level error and
-    // the root then fails resolution per-use-site like any component.
-    if doc.language_namespace.is_none() {
-        if let Some(root_tag) = root_tag(doc) {
-            if resolve_tag_class(root_tag, check.as_ref()).is_none() {
-                unresolved.push(flex_mxml::gen::ValidationError {
-                    line: 0,
-                    message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
-                });
-                unresolved.push(flex_mxml::gen::ValidationError {
-                    line: root_tag.line,
-                    message: format!(
-                        "Could not resolve <{}> to a component implementation.",
-                        root_tag.qualified()
-                    ),
-                });
-            }
+    // `DocumentInfo.UnableToResolveLanguageVersion`
+    // (`flex2/compiler/mxml/rep/DocumentInfo.java:93-94,514`): when no root
+    // prefix mapping names a known MXML language URI (2009/2006/FXG 2008),
+    // the reference logs this file-level error in `setRootNode`. The builder
+    // then also fails the root when it cannot resolve, but per-use-site
+    // child errors never follow: a bogus prefix next to a resolvable root
+    // yields the language error only.
+    // `InterfaceCompiler.checkMxmlNamespace` (`InterfaceCompiler.java:667-678`,
+    // `WrongMXMLNamespace`): a root in the MXML 1/2 macromedia namespaces
+    // is rejected outright in `parseMXML`, before the language-version
+    // check below ever runs.
+    if let Some(root) = root_tag(doc)
+        && matches!(
+            root.namespace.as_str(),
+            "http://www.macromedia.com/2003/mxml" | "http://www.macromedia.com/2005/mxml"
+        )
+    {
+        return vec![flex_mxml::r#gen::ValidationError {
+            line: 0,
+            message: format!(
+                "unsupported MXML namespace found ('{}'). Please use the MXML namespace 'http://ns.adobe.com/mxml/2009' for MXML 2 source code.",
+                root.namespace
+            ),
+        }];
+    }
+    let language_missing = doc.language_namespace.is_none();
+    if language_missing {
+        unresolved.push(flex_mxml::r#gen::ValidationError {
+            line: 0,
+            message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
+        });
+        if let Some(root) = root_tag(doc)
+            && resolve_tag_class(root, check.as_ref()).is_none()
+        {
+            unresolved.push(flex_mxml::r#gen::ValidationError {
+                line: root.line,
+                message: format!(
+                    "Could not resolve <{}> to a component implementation.",
+                    root.qualified()
+                ),
+            });
         }
     }
+    // Unresolved root: per-use-site child errors suppressed entirely.
+    let root_unresolved =
+        root_tag(doc).is_some_and(|tag| resolve_tag_class(tag, check.as_ref()).is_none());
+    let suppress_children = root_unresolved || language_missing;
     for (tag, is_root) in component_tags(doc) {
         // Manifest first; package-form siblings (source-path files) count
         // as known without a table view.
@@ -101,8 +134,8 @@ pub fn collect_component_model(
             // Unresolvable non-root components fail here with the
             // reference's per-use-site error (the root keeps the
             // base-class rejection downstream).
-            if !is_root {
-                unresolved.push(flex_mxml::gen::ValidationError {
+            if !is_root && !suppress_children {
+                unresolved.push(flex_mxml::r#gen::ValidationError {
                     line: tag.line,
                     message: format!(
                         "Could not resolve <{}> to a component implementation.",
@@ -118,7 +151,10 @@ pub fn collect_component_model(
         if views.contains_key(&class) {
             continue;
         }
-        if let Some(info) = component_info(&tables, &cache, &class) {
+        // Census first, source-path sibling levels chained behind it
+        // (a sibling root superclass folds its whole chain even
+        // though its unit seeds the census after this parse1).
+        if let Some(info) = component_info_with_sources(&tables, &cache, source_path, &class) {
             views.insert(class, info);
             continue;
         }
@@ -128,6 +164,7 @@ pub fn collect_component_model(
         // there is no type information, so the lowering stays silent.
         if !symbols.definitions.is_empty()
             && !known_package
+            && !root_unresolved
             && !symbols.definitions.keys().any(|def| {
                 def == &class
                     || def.ends_with(&format!(".{class}"))
@@ -135,7 +172,7 @@ pub fn collect_component_model(
             })
             && !is_root
         {
-            unresolved.push(flex_mxml::gen::ValidationError {
+            unresolved.push(flex_mxml::r#gen::ValidationError {
                 line: tag.line,
                 message: format!(
                     "Could not resolve <{}> to a component implementation.",
@@ -144,6 +181,20 @@ pub fn collect_component_model(
             });
         }
     }
+    // Script-imported and builtin receiver classes (see
+    // `collect_import_views`).
+    collect_import_views(doc, text, symbols, source_path, &tables, &cache, &mut views);
+    // RPC service/operation nodes are dedicated DOM variants (`ValueInitializer.java:602-607`).
+    collect_views(doc, &tables, &cache, &mut views);
+    // Renderer companion roots (`collect_renderer_views`).
+    collect_renderer_views(
+        doc,
+        &tables,
+        &cache,
+        check.as_ref(),
+        source_path,
+        &mut views,
+    );
     unresolved.extend(super::mxml_halo::halo_primitive_errors(
         doc,
         &tables,
@@ -151,13 +202,24 @@ pub fn collect_component_model(
         check.as_ref(),
         &views,
     ));
-    unresolved.extend(super::mxml_builder_checks::builder_errors(
-        doc,
-        &tables,
-        &cache,
-        check.as_ref(),
-        &views,
-    ));
+    let (builder_errors, builder_warnings) =
+        super::mxml_builder_checks::builder_errors(doc, &tables, &cache, check.as_ref(), &views);
+    unresolved.extend(builder_errors);
+    let class_of =
+        |tag: &flex_mxml::dom::Tag| class_info(tag, &tables, &cache, check.as_ref(), &views);
+    unresolved.extend(flex_mxml::r#gen::document_contiguity(doc, &class_of));
+    // Builder warnings ride `unit.diagnostics` (never affect exit).
+    let path = super::embed::display_path(source);
+    let lines: Vec<&str> = text.lines().collect();
+    for (line, message) in builder_warnings {
+        unit.diagnostics.push(super::report::generic(
+            &path,
+            i32::try_from(line).unwrap_or(i32::MAX),
+            true,
+            &message,
+            &lines,
+        ));
+    }
     unit.mxml_components = views.into_iter().collect();
     unit.mxml_known_defs = symbols.definitions.keys().cloned().collect();
     unresolved
@@ -174,7 +236,7 @@ pub fn unit_model(unit: &crate::CompilationUnit) -> UnitModel {
     }
 }
 
-/// Shareable model handle for [`flex_mxml::gen::GenOptions`].
+/// Shareable model handle for [`flex_mxml::r#gen::GenOptions`].
 pub fn shared_model(unit: &crate::CompilationUnit) -> Option<Arc<dyn ComponentModel>> {
     let model = unit_model(unit);
     if !model.has_views() {
@@ -190,7 +252,7 @@ pub(crate) fn class_info(
     tag: &flex_mxml::dom::Tag,
     tables: &AbcMemberTables,
     cache: &AbcCache,
-    check: Option<&flex_mxml::gen::PackageClassCheck>,
+    check: Option<&flex_mxml::r#gen::PackageClassCheck>,
     views: &HashMap<String, ComponentInfo>,
 ) -> Option<(String, ComponentInfo)> {
     let class = resolve_tag_class(tag, check)?;
@@ -223,13 +285,13 @@ pub(crate) fn children_of(node: &Node) -> &[Node] {
         | Node::Xml { children, .. }
         | Node::XmlList { children, .. }
         | Node::Vector { children, .. }
-        | Node::Library { children }
+        | Node::Library { children, .. }
         | Node::Definition { children, .. }
-        | Node::Private { children }
+        | Node::Private { children, .. }
         | Node::DesignLayer { children, .. }
         | Node::Reparent { children, .. }
         | Node::InlineComponent { children, .. }
-        | Node::Request { children } => children,
+        | Node::Request { children, .. } => children,
         _ => &[],
     }
 }
@@ -245,42 +307,13 @@ pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom
     }
 }
 
-/// Every component element tag in the document (root included), with a
-/// flag for the document root (which keeps the base-class rejection).
-/// Lowercase elements (`<s:label>`, `<fx:prop1>`) are initializers or
-/// object keys, never components; anonymous object-literal nodes are not
-/// components either.
-fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::dom::Tag, bool)> {
-    fn walk(node: &Node, root: bool, out: &mut Vec<(flex_mxml::dom::Tag, bool)>) {
-        match node {
-            Node::Application { tag, children, .. } | Node::Component { tag, children, .. } => {
-                if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) {
-                    out.push((tag.clone(), root));
-                }
-                for child in children {
-                    walk(child, false, out);
-                }
-            }
-            Node::Declarations { children } => {
-                for child in children {
-                    walk(child, false, out);
-                }
-            }
-            _ => {}
-        }
-    }
-    let mut out = Vec::new();
-    walk(&doc.root, true, &mut out);
-    out
-}
-
 /// Render positioned validation diagnostics as the reference does:
 /// `{path}(line): Error: {message}` plus the source-line excerpt, blank
 /// separated, exit == error count.
 pub fn render_validation_errors(
     source: &Source,
     text: &str,
-    errors: &[flex_mxml::gen::ValidationError],
+    errors: &[flex_mxml::r#gen::ValidationError],
 ) -> crate::CompileError {
     let path = super::embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
@@ -306,22 +339,6 @@ pub fn render_validation_errors(
         body: super::report::join_blocks(&blocks),
         errors: blocks.len(),
     }
-}
-
-/// Derive `(package, ClassName)` from a source path, mirroring `DocumentInfo`
-/// (package from relative path, class from short name).
-pub fn derive_mxml_class(source_name: &str) -> (String, String) {
-    let normalized = source_name.replace('\\', "/");
-    let mut parts: Vec<&str> = normalized.split('/').collect();
-    let file = parts.pop().unwrap_or(source_name);
-    let stem = file.split('.').next().unwrap_or(file);
-    let package = parts
-        .into_iter()
-        .map(sanitize_ident)
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(".");
-    (package, sanitize_ident(stem))
 }
 
 /// Root tag local name of an MXML document (`Application` for
@@ -368,7 +385,7 @@ fn walk_scripts(node: &flex_mxml::dom::Node, out: &mut Vec<String>) {
         | Node::Declarations { children }
         | Node::State { children, .. }
         | Node::Array { children, .. }
-        | Node::Request { children }
+        | Node::Request { children, .. }
         | Node::HttpService { children, .. } => {
             for child in children {
                 walk_scripts(child, out);

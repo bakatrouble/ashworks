@@ -1,16 +1,22 @@
-//! Selector matching on `parcel_selectors::matching`.
+//! Selector matching on servo `selectors::matching`.
 //!
 //! [`FlexElement`] is a minimal component node (tag, namespace URI, id,
-//! style-names, view states, parent chain) implementing
-//! `parcel_selectors::Element`. [`selector_matches`] runs the real matching
-//! engine; [`rule_matches`] answers "does this style rule apply here", which
-//! is what `StyleModule` needs when grouping declarations by subject.
+//! style-names, view states, parent chain). `selectors` 0.43 requires
+//! `Element: Copy`, which an owned node full of `String`s cannot be, so
+//! matching runs on [`FlexElementRef`], a `Copy` handle borrowing the node;
+//! the handle's `Element` impl is the old one, method for method.
+//! [`selector_matches`] runs the real matching engine; [`rule_matches`]
+//! answers "does this style rule apply here", which is what `StyleModule`
+//! needs when grouping declarations by subject.
 
-use parcel_selectors::context::{MatchingMode, QuirksMode};
-use parcel_selectors::matching::{matches_selector_list, MatchingContext};
-use parcel_selectors::parser::{Selector, SelectorList};
-use parcel_selectors::{attr::AttrSelectorOperation, attr::NamespaceConstraint};
-use parcel_selectors::{Element, OpaqueElement};
+use selectors::attr::{AttrSelectorOperation, CaseSensitivity, NamespaceConstraint};
+use selectors::bloom::BloomFilter;
+use selectors::context::{
+    MatchingForInvalidation, MatchingMode, NeedsSelectorFlags, QuirksMode, SelectorCaches,
+};
+use selectors::matching::{ElementSelectorFlags, MatchingContext, matches_selector_list};
+use selectors::parser::{Selector, SelectorList};
+use selectors::{Element, OpaqueElement};
 
 use crate::model::StyleRule;
 use crate::selector::{FlexAtom, FlexPseudoClass, FlexPseudoElement, FlexSelector};
@@ -72,15 +78,20 @@ impl FlexElement {
     }
 }
 
-impl<'i> Element<'i> for FlexElement {
+/// `Copy` borrowing handle to a [`FlexElement`]; the `Element` impl below
+/// is the direct port of the old owned-node impl.
+#[derive(Clone, Copy, Debug)]
+struct FlexElementRef<'a>(&'a FlexElement);
+
+impl Element for FlexElementRef<'_> {
     type Impl = FlexSelector;
 
     fn opaque(&self) -> OpaqueElement {
-        OpaqueElement::new(self)
+        OpaqueElement::new(self.0)
     }
 
     fn parent_element(&self) -> Option<Self> {
-        self.parent.as_deref().cloned()
+        self.0.parent.as_deref().map(Self)
     }
 
     fn parent_node_is_shadow_root(&self) -> bool {
@@ -103,21 +114,25 @@ impl<'i> Element<'i> for FlexElement {
         None
     }
 
+    fn first_element_child(&self) -> Option<Self> {
+        None // FlexElement models no children.
+    }
+
     fn is_html_element_in_html_document(&self) -> bool {
         false
     }
 
     fn has_local_name(&self, local_name: &str) -> bool {
-        self.tag == *local_name
+        self.0.tag == *local_name
     }
 
     /// Empty string = no namespace (matches Java's unresolved handling).
     fn has_namespace(&self, ns: &str) -> bool {
-        self.namespace_uri == *ns
+        self.0.namespace_uri == *ns
     }
 
     fn is_same_type(&self, other: &Self) -> bool {
-        self.tag == other.tag && self.namespace_uri == other.namespace_uri
+        self.0.tag == other.0.tag && self.0.namespace_uri == other.0.namespace_uri
     }
 
     fn attr_matches(
@@ -129,24 +144,24 @@ impl<'i> Element<'i> for FlexElement {
         false // `[attr]` selectors are rejected at parse time.
     }
 
-    fn match_non_ts_pseudo_class<F>(
+    fn match_non_ts_pseudo_class(
         &self,
         pc: &FlexPseudoClass,
-        _context: &mut MatchingContext<'_, 'i, FlexSelector>,
-        _flags_setter: &mut F,
-    ) -> bool
-    where
-        F: FnMut(&Self, parcel_selectors::matching::ElementSelectorFlags),
-    {
-        self.states.iter().any(|s| s == &pc.0)
+        _context: &mut MatchingContext<FlexSelector>,
+    ) -> bool {
+        self.0.states.iter().any(|s| s == &pc.0)
     }
 
     fn match_pseudo_element(
         &self,
         _pe: &FlexPseudoElement,
-        _context: &mut MatchingContext<'_, 'i, FlexSelector>,
+        _context: &mut MatchingContext<FlexSelector>,
     ) -> bool {
         false
+    }
+
+    fn apply_selector_flags(&self, _flags: ElementSelectorFlags) {
+        // Invalidation tracking only; Flex nodes are immutable snapshots.
     }
 
     fn is_link(&self) -> bool {
@@ -157,20 +172,16 @@ impl<'i> Element<'i> for FlexElement {
         false
     }
 
-    fn has_id(
-        &self,
-        id: &FlexAtom,
-        _case_sensitivity: parcel_selectors::attr::CaseSensitivity,
-    ) -> bool {
-        self.id.as_deref() == Some(id.0.as_str())
+    fn has_id(&self, id: &FlexAtom, _case_sensitivity: CaseSensitivity) -> bool {
+        self.0.id.as_deref() == Some(id.0.as_str())
     }
 
-    fn has_class(
-        &self,
-        name: &FlexAtom,
-        _case_sensitivity: parcel_selectors::attr::CaseSensitivity,
-    ) -> bool {
-        self.classes.iter().any(|c| c == &name.0)
+    fn has_class(&self, name: &FlexAtom, _case_sensitivity: CaseSensitivity) -> bool {
+        self.0.classes.iter().any(|c| c == &name.0)
+    }
+
+    fn has_custom_state(&self, _name: &FlexAtom) -> bool {
+        false // `:state()` is a functional pseudo; never parsed.
     }
 
     fn imported_part(&self, _name: &FlexAtom) -> Option<FlexAtom> {
@@ -186,16 +197,31 @@ impl<'i> Element<'i> for FlexElement {
     }
 
     fn is_root(&self) -> bool {
-        self.parent.is_none()
+        self.0.parent.is_none()
+    }
+
+    fn add_element_unique_hashes(&self, _filter: &mut BloomFilter) -> bool {
+        // Nothing to add: `false` tells relative-selector filtering that no
+        // filter was built, so it must not fast-reject (we never parse
+        // `:has()` either).
+        false
     }
 }
 
-/// Run `parcel_selectors::matching` for one compiled selector.
+/// Run `selectors::matching` for one compiled selector.
 #[must_use]
-pub fn selector_matches(element: &FlexElement, selector: &Selector<'static, FlexSelector>) -> bool {
-    let list = SelectorList::from(selector.clone());
-    let mut context = MatchingContext::new(MatchingMode::Normal, None, None, QuirksMode::NoQuirks);
-    matches_selector_list(&list, element, &mut context)
+pub fn selector_matches(element: &FlexElement, selector: &Selector<FlexSelector>) -> bool {
+    let list = SelectorList::from_one(selector.clone());
+    let mut caches = SelectorCaches::default();
+    let mut context = MatchingContext::new(
+        MatchingMode::Normal,
+        None,
+        &mut caches,
+        QuirksMode::NoQuirks,
+        NeedsSelectorFlags::No,
+        MatchingForInvalidation::No,
+    );
+    matches_selector_list(&list, FlexElementRef(element), &mut context)
 }
 
 /// True if any selector of the rule matches the element.

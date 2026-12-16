@@ -1,0 +1,7 @@
+{
+  "id": "sweep-as3-probe",
+  "tool": "javac-probe",
+  "helper": "SweepAs3Probe.java",
+  "tool_args": [],
+  "note": "as3.reflect.MetaData getKey/getValue bounds and KeylessValue/KeyValuePair/other branches, getValue(String) match/miss, and as3.binding.ClassInfo getters/skin parts/variable lookup"
+}

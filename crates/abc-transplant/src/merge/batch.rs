@@ -6,7 +6,7 @@
 //! against the growing pool), one script reorder, one class reorganize and
 //! one verify. Atomic: any valve aborts before the caller commits.
 use super::poolkeys::check_fresh_class_names;
-use super::{merge_bodies, merge_pool, merge_tables, reorganize_classes, MergeMaps, MergeReport};
+use super::{MergeMaps, MergeReport, merge_bodies, merge_pool, merge_tables, reorganize_classes};
 use crate::axis::Remap;
 use crate::cast;
 use crate::delete::Valve;

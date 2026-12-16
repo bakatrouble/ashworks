@@ -1,0 +1,3 @@
+@charset "bogus-xyz";
+@namespace s "library://ns.adobe.com/flex/spark";
+s|Label { color: blue; }

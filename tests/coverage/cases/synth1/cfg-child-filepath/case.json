@@ -1,0 +1,9 @@
+{
+ "id": "cfg-child-filepath",
+ "tool": "mxmlc",
+ "note": "Child config element with file-path attribute: reference fails with unknown 'fonts-file-path' variable before mergeChild (recorded CLI behavior; mergeChild unreachable via this path).",
+ "main": "CfgChildFp.as",
+ "extra_args": [
+  "-load-config+=child.xml"
+ ]
+}

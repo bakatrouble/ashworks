@@ -4,15 +4,17 @@
   "mxmlc",
   "MuAsUtf16le.as"
  ],
- "exit": 2,
+ "exit": 1,
  "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
- "stderr_norm": "<WORKDIR>/MuAsUtf16le.as(2): col: 1 Error: The public attribute can only be used inside a package.\n\npublic class CLASS {\n^\n\n<WORKDIR>/MuAsUtf16le.as(14): col: 1 Error: Syntax error.\n\n\ufffd\n^\n",
+ "stderr_norm": "<WORKDIR>/MuAsUtf16le.as: Error: A file found in a source-path 'MuAsUtf16le' must have the same name as the class definition inside the file 'CLASS'.\n",
  "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
- "stderr_norm_sha256": "b3884d8d48f370705a5f6494a72514284a69475a032b0024123ae28df0232ce8",
+ "stderr_norm_sha256": "95626e9e276c170e879fbd9e371315044c493db422910ba72af22fbb391e10e3",
  "swf_tags": [],
  "link_report_sha256": "NONE",
  "coverage_new_lines": 3,
  "coverage_new_branches": 0,
  "aim": "UTF-16 file with BOM: charset-detection error path",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": [],
+ "intentional_divergence": "UTF-16LE decode fix: Java reference garbles UTF-16LE (exit 2, two errors); port decodes correctly (exit 1, one error). Deliberate live-bless, docs/workflow/phaseout-rebless.md"
 }

@@ -1,0 +1,24 @@
+{
+ "id": "i18n-i-toolslocale-xx-00",
+ "command": [
+  "mxmlc",
+  "-locale=en_US",
+  "-source-path=locale/{locale}",
+  "-tools-locale=xx",
+  "Main.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nApache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
+ "stderr_norm": "command line: Error: the tools locale, 'tools-locale', is not available.\n\nUse 'mxmlc -help' for information about using the command line.\n",
+ "stdout_norm_sha256": "deaea72f8749ac53c6a7b8befeeb8db998955abe29292befdd51a526230d3832",
+ "stderr_norm_sha256": "9de903197d23ba89f68ab249edf04d8bc1a6f6200322eb6bf65caae33432871a",
+ "swf_tags": [],
+ "swf_abc_sha256": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 2,
+ "coverage_new_lines": 3,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

@@ -194,7 +194,12 @@ pub(crate) fn swc_abcs(swc: &std::path::Path) -> Result<Vec<Vec<u8>>, String> {
     let mut out = Vec::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i).map_err(|e| format!("entry {i}: {e}"))?;
-        if !entry.name().to_ascii_lowercase().ends_with(".swf") {
+        if !entry
+            .name()
+            .map_err(|e| format!("entry {i} name: {e}"))?
+            .to_ascii_lowercase()
+            .ends_with(".swf")
+        {
             continue;
         }
         let mut bytes = Vec::new();

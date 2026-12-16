@@ -20,7 +20,7 @@ pub fn skinnable() -> Program {
                     name: "labelDisplay".into(),
                     ty: "String".into(),
                     is_static: false,
-                    is_public: true,
+                    vis: Visibility::Public,
                     is_const: false,
                     metadata: vec![Metadata {
                         id: "SkinPart".into(),
@@ -34,7 +34,7 @@ pub fn skinnable() -> Program {
                     name: "iconDisplay".into(),
                     ty: "String".into(),
                     is_static: false,
-                    is_public: true,
+                    vis: Visibility::Public,
                     metadata: vec![Metadata {
                         id: "SkinPart".into(),
                         args: vec![("required".into(), "false".into())],

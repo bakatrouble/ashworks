@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark"
+               xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Style source="styles.css"/>
+  <fx:Script><![CDATA[
+    private function styleFunc(comp:Object):Object { return {color: 0x123456}; }
+  ]]></fx:Script>
+  <s:VGroup>
+    <s:Label id="titleLabel" text="Title" styleName="primary"/>
+    <s:Button label="One" styleName="accent"/>
+    <mx:Label text="legacy"/>
+    <s:Label text="inline" color="0xabcdef" fontSize="12"/>
+  </s:VGroup>
+</s:Application>

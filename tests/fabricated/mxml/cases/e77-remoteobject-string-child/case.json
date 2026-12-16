@@ -1,0 +1,6 @@
+{
+ "id": "e77-remoteobject-string-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseRemoteObject: primitive child (InvalidToken)"
+}

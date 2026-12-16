@@ -86,6 +86,17 @@ pub fn build_argv(case: &CaseInput, work: &Path) -> Vec<String> {
     argv
 }
 
+/// Build a compc argv: rewrite `-output`/`-link-report` values into the
+/// workdir, never inject flags the reference command did not have.
+#[must_use]
+pub fn build_compc_argv(case: &CaseInput, work: &Path) -> Vec<String> {
+    case.cmd
+        .iter()
+        .skip(1)
+        .map(|arg| rewrite_output_arg(arg, work).0)
+        .collect()
+}
+
 fn rewrite_output_arg(arg: &str, work: &Path) -> (String, bool, bool) {
     for (flag, is_lr, is_out) in [
         ("-link-report=", true, false),
@@ -114,7 +125,12 @@ fn rewrite_output_arg(arg: &str, work: &Path) -> (String, bool, bool) {
 /// a missing target means "no output" — falling back to a workdir scan
 /// would trip over shipped `.swc` inputs on failed compiles.
 #[must_use]
-pub fn find_output(work: &Path, argv: &[String]) -> Option<PathBuf> {
+/// Locate the emitted output. `fallback` mirrors the cli-config
+/// fingerprint generator, which — unlike the other areas — scans staged
+/// `.swf`/`.swc` candidates when `-output` was never written (`rebless`
+/// `swf_tags`): an aborted config-error compile compares against the same
+/// leftover fixture the reference recorded.
+pub fn find_output(work: &Path, argv: &[String], fallback: bool) -> Option<PathBuf> {
     let mut has_output_flag = false;
     for arg in argv {
         for flag in ["-output=", "--output="] {
@@ -127,8 +143,26 @@ pub fn find_output(work: &Path, argv: &[String]) -> Option<PathBuf> {
             }
         }
     }
-    if has_output_flag {
+    if has_output_flag && !fallback {
         return None;
+    }
+    if has_output_flag {
+        let mut swfs: Vec<PathBuf> = Vec::new();
+        collect_swfs(work, &mut swfs);
+        swfs.sort();
+        if let Some(first) = swfs.into_iter().next() {
+            return Some(first);
+        }
+        let Ok(entries) = std::fs::read_dir(work) else {
+            return None;
+        };
+        let mut swc_paths: Vec<PathBuf> = entries
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|e| e == "swc"))
+            .collect();
+        swc_paths.sort();
+        return swc_paths.into_iter().next();
     }
     let mut cands: Vec<PathBuf> = Vec::new();
     collect_swfs(work, &mut cands);
@@ -164,26 +198,68 @@ pub fn dump_path(argv: &[String], work: &Path) -> Option<PathBuf> {
     cand.is_file().then_some(cand)
 }
 
-/// Locate the written link report: the `-link-report=` target, else the
-/// conventional workdir file, else any non-dump `*.xml`.
+/// Locate the written link report: the `-link-report=` target
+/// (resolved against the workdir when relative), else the
+/// conventional workdir `link-report.xml`. Staged case sources with
+/// other `.xml` names (e.g. an external-XML fixture) are never
+/// mistaken for the report.
 #[must_use]
 pub fn link_path(argv: &[String], work: &Path) -> Option<PathBuf> {
     for arg in argv {
         for flag in ["-link-report=", "--link-report="] {
             if let Some(value) = arg.strip_prefix(flag) {
                 let path = PathBuf::from(value);
+                let path = if path.is_absolute() {
+                    path
+                } else {
+                    work.join(path)
+                };
                 if path.is_file() {
                     return Some(path);
                 }
             }
         }
     }
-    let mut cands: Vec<PathBuf> = vec![work.join("link-report.xml")];
-    if let Ok(entries) = work.read_dir() {
-        cands.extend(entries.flatten().map(|e| e.path()).filter(|p| {
-            p.extension().is_some_and(|e| e == "xml")
-                && p.file_name().is_some_and(|n| n != "dump.xml")
-        }));
+    let conventional = work.join("link-report.xml");
+    conventional.is_file().then_some(conventional)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::link_path;
+    use std::path::PathBuf;
+
+    /// Regression (e50-xml-source-broken): a staged non-report `.xml`
+    /// fixture must never be mistaken for the link report; only the
+    /// configured `-link-report=` target or the conventional
+    /// workdir `link-report.xml` counts.
+    #[test]
+    fn link_path_ignores_staged_xml_fixtures() {
+        let work = std::env::temp_dir().join(format!("linkpath-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&work);
+        std::fs::create_dir_all(&work).expect("scratch dir");
+        std::fs::write(work.join("broken.xml"), "<root><a><b></root>").expect("fixture xml");
+        std::fs::write(work.join("Main.mxml"), "<s:Application/>").expect("fixture mxml");
+
+        let argv_abs: Vec<String> = vec![
+            format!("-link-report={}", work.join("link-report.xml").display()),
+            "Main.mxml".to_string(),
+        ];
+        assert_eq!(link_path(&argv_abs, &work), None);
+
+        let argv_rel: Vec<String> = vec![
+            "-link-report=link-report.xml".to_string(),
+            "Main.mxml".to_string(),
+        ];
+        assert_eq!(link_path(&argv_rel, &work), None);
+        assert_eq!(link_path(&["Main.mxml".to_string()], &work), None);
+
+        std::fs::write(work.join("link-report.xml"), "<report/>").expect("report");
+        let report: PathBuf = work.join("link-report.xml");
+        assert_eq!(link_path(&argv_abs, &work), Some(report.clone()));
+        assert_eq!(link_path(&argv_rel, &work), Some(report.clone()));
+        assert_eq!(link_path(&["Main.mxml".to_string()], &work), Some(report));
+
+        let _ = std::fs::remove_dir_all(&work);
     }
-    cands.into_iter().find(|p| p.is_file())
 }

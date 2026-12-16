@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <RichText x="0" y="0" width="100" height="40" maskType="clip">
+    <ColorTransform redMultiplier="0.5" greenMultiplier="0.5" blueMultiplier="0.5"/>
+    <filters><GlowFilter/></filters>
+    <content><div><p>ctx</p></div></content>
+  </RichText>
+</Graphic>

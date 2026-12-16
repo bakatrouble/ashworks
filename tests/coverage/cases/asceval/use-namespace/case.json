@@ -1,0 +1,6 @@
+{
+  "id": "use-namespace",
+  "main": "UseNs.as",
+  "extra_args": [],
+  "note": "Custom namespace declarations, aliases and scoped 'use namespace' directives driving Parser.parseNamespaceDefinition and FlowAnalyzer NamespaceDefinitionNode/AttributeListNode/computeNamespaces"
+}

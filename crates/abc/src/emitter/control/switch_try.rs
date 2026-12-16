@@ -1,15 +1,80 @@
 //! `for-in`/`for-each`, `switch` (chained `strictequals`) and
 //! `try`/`catch`/`finally` codegen.
 
-use super::super::frame::{Frame, Label};
 use super::super::Result;
+use super::super::frame::{Frame, Label};
 use crate::op::{
-    OP_COERCE_A, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL, OP_NEXTNAME,
-    OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT, OP_PUSHUNDEFINED,
+    OP_COERCE_A, OP_GETSCOPEOBJECT, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL,
+    OP_LOOKUPSWITCH, OP_NEXTNAME, OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT,
+    OP_PUSHUNDEFINED, OP_SETSLOT,
 };
 use asc_frontend::ast as A;
 
 impl super::super::Emitter<'_> {
+    /// Iteration store (`nextvalue`/`nextname` result already on the
+    /// stack, activation object pushed under it for slot bindings).
+    fn gen_for_in_store(&mut self, fr: &mut Frame, binding: &A::ForInBinding) -> Result<()> {
+        match binding {
+            A::ForInBinding::Var(v) => {
+                let mut first = true;
+                for b in &v.bindings {
+                    if first {
+                        // Untyped iteration vars coerce `*` (the
+                        // reference stores `coerce_a` after
+                        // `nextvalue`/`nextname`), typed ones coerce
+                        // to their type.
+                        match &b.ty {
+                            Some(ty) => self.convert_to_type(fr, ty),
+                            None => fr.op0(OP_COERCE_A, 0),
+                        }
+                        if let Some(slot) = fr.act_slot_map.get(&b.name).copied() {
+                            fr.op1(OP_SETSLOT, slot, -2);
+                        } else {
+                            let r = fr.declare(&b.name);
+                            fr.setlocal(r);
+                        }
+                        first = false;
+                    } else {
+                        // Extra bindings (`var a, b in o`) stay undefined.
+                        fr.op0(OP_POP, -1);
+                        if let Some(&slot) = fr.act_slot_map.get(&b.name) {
+                            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+                            fr.op0(OP_PUSHUNDEFINED, 1);
+                            fr.op1(OP_SETSLOT, slot, -2);
+                        } else {
+                            let r = fr.declare(&b.name);
+                            fr.op0(OP_PUSHUNDEFINED, 1);
+                            fr.setlocal(r);
+                        }
+                    }
+                }
+                if first {
+                    fr.op0(OP_POP, -1);
+                }
+            }
+            A::ForInBinding::Expr(e) => {
+                // `for each (domains in …)` into an already-declared
+                // local coerces the iterated value: to its type, or
+                // `*` when untyped/`*` (star types are not recorded
+                // in `local_types`). Activation-slot targets store
+                // straight to the slot (scope pushed by the caller).
+                if let A::ExprKind::Ident(name) = &e.kind {
+                    if let Some(ty) = fr.local_types.get(name).cloned() {
+                        self.convert_to_type(fr, &ty);
+                    } else if fr.locals.contains_key(name) || fr.act_slot_map.contains_key(name) {
+                        fr.op0(OP_COERCE_A, 0);
+                    }
+                    if let Some(&slot) = fr.act_slot_map.get(name) {
+                        fr.op1(OP_SETSLOT, slot, -2);
+                        return Ok(());
+                    }
+                }
+                self.gen_store_void(fr, e)?;
+            }
+        }
+        Ok(())
+    }
+
     /// `for-in` / `for-each` loop, mirroring the reference `forInStatement`
     /// lowering: the `var` binding is a hoisted function slot (its default
     /// already ran at method entry, it is only assigned here); temps are
@@ -27,20 +92,24 @@ impl super::super::Emitter<'_> {
         body: &A::Stmt,
     ) -> Result<()> {
         // Binding slots (hoisted defaults already emitted): declare here
-        // reuses the hoisted registers in source order.
+        // reuses the hoisted registers in source order (activation-slot
+        // bindings were pre-assigned and take no register).
         if let A::ForInBinding::Var(v) = binding {
             for b in &v.bindings {
-                let _ = fr.declare(&b.name);
-                if let Some(ty) = &b.ty {
-                    if !ty.is_star() {
-                        fr.local_types.insert(b.name.clone(), ty.clone());
-                    }
+                if !fr.act_slot_map.contains_key(&b.name) {
+                    let _ = fr.declare(&b.name);
+                }
+                if let Some(ty) = &b.ty
+                    && !ty.is_star()
+                {
+                    fr.local_types.insert(b.name.clone(), ty.clone());
                 }
             }
         }
         // Temps: index first, object second (reference slot order).
         let idx = fr.tmp();
         let obj = fr.tmp();
+        fr.dbg_before_op(OP_PUSHBYTE);
         fr.asm.u8(OP_PUSHBYTE);
         fr.asm.u8(0);
         fr.sd(1);
@@ -54,40 +123,39 @@ impl super::super::Emitter<'_> {
         let l_end = fr.asm.label();
         fr.jump(l_test);
         fr.asm.bind_emit(l_body);
-        // Iteration store first (`incr` in the reference desugar).
+        // Iteration store first (`incr` in the reference desugar). Slot
+        // bindings push the activation object under the iteration value.
+        let first_slot = match binding {
+            A::ForInBinding::Var(v) => v
+                .bindings
+                .first()
+                .and_then(|b| fr.act_slot_map.get(&b.name).copied()),
+            A::ForInBinding::Expr(e) => match &e.kind {
+                A::ExprKind::Ident(name) => fr.act_slot_map.get(name).copied(),
+                _ => None,
+            },
+        };
+        if first_slot.is_some() {
+            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+        }
         fr.getlocal(obj);
         fr.getlocal(idx);
         fr.op0(if each { OP_NEXTVALUE } else { OP_NEXTNAME }, -1);
-        match binding {
-            A::ForInBinding::Var(v) => {
-                let mut first = true;
-                for b in &v.bindings {
-                    let r = fr.declare(&b.name);
-                    if first {
-                        if let Some(ty) = &b.ty {
-                            self.convert_to_type(fr, ty);
-                        }
-                        fr.setlocal(r);
-                        first = false;
-                    } else {
-                        // Extra bindings (`var a, b in o`) stay undefined.
-                        fr.op0(OP_POP, -1);
-                        fr.op0(OP_PUSHUNDEFINED, 1);
-                        fr.setlocal(r);
-                    }
-                }
-                if first {
-                    fr.op0(OP_POP, -1);
-                }
-            }
-            A::ForInBinding::Expr(e) => self.gen_store_void(fr, e)?,
-        }
-        fr.break_stack.push(l_end);
-        fr.continue_stack.push(l_test);
+        self.gen_for_in_store(fr, binding)?;
+        fr.break_stack.push((l_end, fr.finally_stack.len()));
+        fr.continue_stack.push((l_test, fr.finally_stack.len()));
         self.gen_stmt(fr, body)?;
         fr.break_stack.pop();
         fr.continue_stack.pop();
         fr.asm.bind(l_test);
+        // Back-edge position: the desugared `HasNextNode` carries the
+        // for statement's position (`CodeGenerator.evaluate(HasNextNode)`
+        // :4185, `HasNext` flushes at `ActionBlockEmitter.java:6106`).
+        let for_line = match binding {
+            A::ForInBinding::Var(v) => v.bindings.first().map_or(v.span.line, |b| b.span.line),
+            A::ForInBinding::Expr(e) => e.span.line,
+        };
+        self.dbg_set_line(fr, for_line);
         fr.op2(OP_HASNEXT2, obj, idx, 1);
         fr.br(OP_IFTRUE, l_body);
         fr.asm.bind(l_end);
@@ -96,6 +164,8 @@ impl super::super::Emitter<'_> {
         fr.asm.u30(obj);
         fr.asm.u8(OP_KILL);
         fr.asm.u30(idx);
+        fr.free_tmp(obj);
+        fr.free_tmp(idx);
         Ok(())
     }
 
@@ -131,7 +201,7 @@ impl super::super::Emitter<'_> {
         // Case bodies in source order. Consecutive labels (`case a: case b:`)
         // share one `label` op.
         let mut case_labels: Vec<Label> = Vec::with_capacity(total);
-        fr.break_stack.push(l_end);
+        fr.break_stack.push((l_end, fr.finally_stack.len()));
         for case in cases {
             let l = fr.asm.label();
             case_labels.push(l);
@@ -161,6 +231,7 @@ impl super::super::Emitter<'_> {
             if let Some(v) = cases.get(i).and_then(|c| c.value.as_ref()) {
                 self.gen_value(fr, v)?;
                 fr.getlocal(tmp);
+                fr.dbg_before_op(OP_IFSTRICTNE);
                 fr.asm.branch(OP_IFSTRICTNE, next);
                 fr.sd(-2);
             } else {
@@ -179,6 +250,7 @@ impl super::super::Emitter<'_> {
         fr.free_tmp(tmp);
 
         // SwitchTable: the index selects a case body; no match goes to default.
+        fr.dbg_before_op(OP_LOOKUPSWITCH);
         fr.asm.lookupswitch(case_labels[default_at], &case_labels);
         fr.sd(-1);
         fr.asm.bind(l_end);

@@ -1,0 +1,7 @@
+{
+  "id": "mr-text-init-variants",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: text initializers on Array/Vector/String (parseArray, parseInt, parseStringList)"
+}

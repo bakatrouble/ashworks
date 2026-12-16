@@ -1,14 +1,16 @@
-//! Feasibility spike: the `asc-frontend` expression/statement
-//! grammar rebuilt with [chumsky](https://crates.io/crates/chumsky)
-//! 0.14 combinators over the hand-rolled lexer's token stream.
+//! Production ASC parser: the `asc-frontend` grammar rebuilt with
+//! [chumsky](https://crates.io/crates/chumsky) combinators over the
+//! hand-rolled lexer's token stream (Kaneo #38).
 //!
-//! Round 1 scope (Kaneo #38): production stays the hand-written
-//! recursive-descent parser in `parser::parse`/`parse_all`; this
-//! module is feature-gated (`chumsky-spike`), produces the same
-//! [`Expr`]/[`Stmt`] AST nodes, and exists only to measure how much
-//! of the hand parser's error-recovery and diagnostic behaviour a
-//! combinator grammar reproduces. See
-//! `docs/workflow/chumsky-migration.md` for the assessment.
+//! This is now the default behind `parser::parse`/`parse_all` and the
+//! compiler-driver entry points in `parser::define_parse`. It produces
+//! the same [`Expr`]/[`Stmt`] AST nodes as the hand parser and mirrors
+//! `parse_all` recovery (lex errors collected, parser diagnostics
+//! converted from token indices to lexer spans, merged by position).
+//! The handwritten recursive-descent parser remains reachable through
+//! `parser::parse_handwritten`/`parse_all_handwritten` and the
+//! `ASC_PARSER=handwritten` runtime switch as a comparison oracle.
+//! See `docs/workflow/chumsky-migration.md` for the assessment.
 //!
 //! Entry points mirror the production recovery mode
 //! (`parse_all`): lexical errors are collected with
@@ -39,6 +41,7 @@ pub(crate) mod unary;
 pub use error::SpikeError;
 
 use crate::ast::{Expr, Program, Stmt};
+use crate::diag::AscCode;
 use crate::lexer::{tokenize_all, Token, TokenKind};
 use crate::parser::ParseError;
 use chumsky::cache::{Cache, Cached};
@@ -148,6 +151,7 @@ fn run<'a, O: Clone + Send>(
                 line: tok.span.line,
                 column: tok.span.column,
                 message: "Syntax error: input nested too deeply.".to_string(),
+                code: AscCode::Uncoded,
             });
         }
     }
@@ -159,6 +163,7 @@ fn run<'a, O: Clone + Send>(
             line: front.span.line,
             column: front.span.column,
             message: tokens::expecting_message("end of program", &front.kind),
+            code: AscCode::Uncoded,
         });
     }
     errors.sort_by_key(|e| (e.line, e.column));
@@ -225,6 +230,7 @@ fn setup(src: &str) -> (Ctx, Vec<ParseError>) {
             line: e.line,
             column: e.column,
             message: e.message,
+            code: e.code,
         })
         .collect();
     (ctx, errors)
@@ -368,17 +374,15 @@ pub fn parse_program(src: &str) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
     on_worker(move || parse_program_inner(ctx, lex))
 }
 
-/// Runtime dual-run switch: `ASC_PARSER=chumsky` in the environment
-/// makes `parser::parse`/`parse_all` dispatch here instead of the
-/// hand parser. Production stays the default (unset or any other
-/// value, and always when the feature is off — this module does not
-/// exist then). Read once per process.
+/// Runtime escape hatch: this parser is the default, so dispatch is skipped
+/// only when `ASC_PARSER=handwritten` is set (debug/oracle use). Read once
+/// per process; unset or any other value means Chumsky is used.
 fn use_chumsky() -> bool {
     static FORCE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *FORCE.get_or_init(|| std::env::var("ASC_PARSER").as_deref() == Ok("chumsky"))
+    *FORCE.get_or_init(|| std::env::var("ASC_PARSER").as_deref() != Ok("handwritten"))
 }
 
-/// Defensive diagnostic for a spike parse that produced neither
+/// Defensive diagnostic for a Chumsky parse that produced neither
 /// output nor errors (should not happen; loud rather than silent).
 fn no_output_error() -> ParseError {
     ParseError {
@@ -386,12 +390,13 @@ fn no_output_error() -> ParseError {
         line: 1,
         column: 1,
         message: "Syntax error: expecting identifier before end of program.".to_string(),
+        code: AscCode::Uncoded,
     }
 }
 
-/// `parser::parse` dispatch target when the dual-run switch is on:
-/// the spike's first (position-sorted) diagnostic stands in for the
-/// hand parser's fail-fast error. Returns `None` to use production.
+/// `parser::parse` dispatch target: the first (position-sorted) diagnostic
+/// stands in for the hand parser's fail-fast error. `None` means the
+/// `ASC_PARSER=handwritten` escape hatch was selected.
 pub(crate) fn dispatch_parse(src: &str) -> Option<Result<Program, ParseError>> {
     if !use_chumsky() {
         return None;
@@ -407,6 +412,7 @@ pub(crate) fn dispatch_parse(src: &str) -> Option<Result<Program, ParseError>> {
                 line: error.line,
                 column: error.column,
                 message: error.message,
+                code: error.code,
             }));
         }
     };
@@ -422,8 +428,8 @@ pub(crate) fn dispatch_parse(src: &str) -> Option<Result<Program, ParseError>> {
     })
 }
 
-/// `parser::parse_all` dispatch target when the dual-run switch is
-/// on. Returns `None` to use production.
+/// `parser::parse_all` dispatch target. `None` means the
+/// `ASC_PARSER=handwritten` escape hatch was selected.
 pub(crate) fn dispatch_parse_all(src: &str) -> Option<Result<Program, Vec<ParseError>>> {
     if !use_chumsky() {
         return None;

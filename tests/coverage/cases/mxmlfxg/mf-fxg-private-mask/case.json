@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-private-mask",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG Private and mask elements: Private as a direct child of Graphic, a mask element after Private and its closing tag, graphic content after the mask. Exercises FXGSAXScanner.validatePrivateElement start/end branches and createNode. Coverage only."
+}

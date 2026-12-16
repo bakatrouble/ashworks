@@ -1,0 +1,12 @@
+{
+  "id": "aaa-compc-swc",
+  "tool": "compc",
+  "extra_args": [
+    "-source-path=.",
+    "-output=produced.swc",
+    "-include-classes",
+    "lib.Foo"
+  ],
+  "no_default_output": true,
+  "note": "produce a small real SWC shared by compres-swc-probe via ../aaa-compc-swc/produced.swc (compc sorted first)"
+}

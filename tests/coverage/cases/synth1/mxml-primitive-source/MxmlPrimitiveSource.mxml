@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:local="*">
+  <fx:String id="extStr" source="data.txt"/>
+  <fx:String id="bothStr" source="data.txt">embedded text</fx:String>
+  <fx:int id="missingInt" source="nosuch.txt"/>
+  <fx:String id="bindStr" source="{dynText}"/>
+  <fx:Array id="arr1"><fx:int/></fx:Array>
+  <fx:Array id="arr2"><fx:String/></fx:Array>
+  <fx:int id="emptyInt"/>
+  <!-- comment before primitive --><fx:int id="commentedInt">7</fx:int>
+  <fx:Script><![CDATA[
+    var dynText:String = "x";
+  ]]></fx:Script>
+</s:Application>

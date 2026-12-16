@@ -69,6 +69,58 @@ fn recovery_parses_valid_code_after_inject_lbrace() {
 }
 
 #[test]
+fn recovery_bare_identifier_before_block_is_silent() {
+    // Parser.java:4324 takes the attribute temp path; `{` is absent from
+    // the definition-keyword switch at :4350-4356, so the default branch at
+    // :4378-4389 returns the statement silently. No semicolon diagnostic
+    // and no re-injected brace, so a closed block leaves no EOF rightbrace
+    // cascade. The remaining errors are the public-attribute check and the
+    // trailing replacement-character lex error.
+    let src = "foo {\npublic class A {\n}\n}\n\u{fffd}";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (
+                2,
+                1,
+                "The public attribute can only be used inside a package."
+            ),
+            (5, 1, "Syntax error."),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn recovery_leading_star_attribute_error_anchors_after_ident() {
+    // Parser.java:2147-2148 routes MULT_TOKEN through parseAttributeExpression
+    // (`:2309-2316`), making `*` an attribute temp (IdentifierNode.java:89-92).
+    // The error at Parser.java:4370 resolves via :265 and :287-290 to
+    // positionOfMark(), which sits after the identifier consumed by
+    // parseAttributeList (`:4341`, `:5005-5058`).
+    let cases = [("*k;", 3), ("* k;", 4), ("*k'x';", 3)];
+    for (src, column) in cases {
+        let errors = parse_all(src).expect_err("must fail");
+        assert_eq!(
+            errors
+                .iter()
+                .map(|e| (e.line, e.column, e.message.as_str()))
+                .collect::<Vec<_>>(),
+            [(
+                1,
+                column,
+                "Syntax error: expected a definition keyword (such as function) after attribute *, not k."
+            )],
+            "source {src:?}, got {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn recovery_matches_shebang_regex_cascade() {
     // Reference-verified (mxmlc probes): a `#!/usr/bin/env foo` line lexes
     // as `#` error, then `/usr/` hits the invalid-flag path (error at the
@@ -223,5 +275,69 @@ fn recovery_matches_burst_toplevel_cascade() {
             (9, 1, "/* found without matching */ ."),
         ],
         "got {errors:?}"
+    );
+}
+
+#[test]
+fn recovery_matches_trynaked_cascade() {
+    // Reference-verified (`as3-z-trynaked-00`): `try { … }` without
+    // catch/finally reports the missing clause at the following
+    // statement, then the `;` after that statement raises the
+    // rightbrace cascade at the semicolon.
+    let src = "package {\nimport flash.display.Sprite;\npublic class As3ztrynaked00 extends Sprite {\npublic function As3ztrynaked00() {\ntry {\ntrace(1);\n}\ntrace(2);\n}\n}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (8, 1, "Syntax error: expecting a catch or a finally clause."),
+            (8, 9, "Syntax error: expecting rightbrace before semicolon."),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn stray_closer_after_reference_statement_expects_identifier() {
+    // Reference-probed (`mu-as-inject-rparen`): a stray `)`/`]` after a
+    // reference-like expression statement reports `expecting identifier
+    // before …`; in assignment/return position it stays semicolon.
+    let wrap = |stmt: &str| {
+        format!("package {{\npublic class T {{\npublic function f():void {{\n{stmt}\n}}\n}}\n}}\n")
+    };
+    let errors = parse_all(&wrap("co)unt;")).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [(
+            4,
+            3,
+            "Syntax error: expecting identifier before rightparen."
+        )],
+        "got {errors:?}"
+    );
+    let errors = parse_all(&wrap("x = co)unt;")).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [(4, 7, "Syntax error: expecting semicolon before rightparen.")],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn non_recovery_try_without_catch_stays_single_error() {
+    // The non-recovery `parse` path keeps only the first error.
+    let src = "package {\npublic class T {\npublic function f():void {\ntry {\n}\n}\n}\n}\n";
+    let err = asc_frontend::parser::parse(src).expect_err("must fail");
+    assert_eq!(
+        err.message,
+        "Syntax error: expecting a catch or a finally clause."
     );
 }

@@ -1,0 +1,7 @@
+{
+  "id": "diag-unknown-mode-option",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": ["-module=off"],
+  "note": "Unknown application build-mode option: CommandLineConfigurator / ConfigurationException diagnostic path for an unrecognised mode switch."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mb-type-table",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "TypeTable: typed properties, enumerations, class references, style metadata"
+}

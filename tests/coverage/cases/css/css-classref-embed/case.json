@@ -1,0 +1,7 @@
+{
+  "id": "css-classref-embed",
+  "tool": "mxmlc",
+  "note": "ClassReference/PropertyReference/Embed expressions in style values, including a bad class name; drives flash.css.Reference/Descriptor and StylesContainer property validation.",
+  "main": "Main.css",
+  "extra_args": []
+}

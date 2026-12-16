@@ -1,11 +1,10 @@
 //! Single-pass scanner state (mirrors `Scanner` instance fields).
 
-use super::regex::{classify, scan_regex, PrevClass};
+use super::regex::{PrevClass, classify, scan_regex};
 use super::token::{
-    is_ident_part, is_ident_start, keyword, lex_error, push_token, sat_u32, LexError, Span, Token,
-    TokenKind,
+    LexError, Span, Token, TokenKind, is_ident_part, is_ident_start, keyword, lex_error,
+    push_token, sat_u32,
 };
-use super::xml::{scan_xml_with_recovery, XmlProbe};
 
 /// Byte cursor plus line/column state threaded through the scan helpers.
 pub(crate) struct Cursor<'a> {
@@ -176,6 +175,14 @@ impl<'a> Cursor<'a> {
             self.i += 1;
             return Ok(true);
         }
+        // Java's ASC scanner silently skips C0 controls other than the
+        // whitespace controls above: they never produce a lexical
+        // diagnostic. Discard them as trivia with only a column bump.
+        if c.is_ascii_control() && c != '\0' {
+            self.col += 1;
+            self.i += 1;
+            return Ok(true);
+        }
         // Comments.
         if c == '/' && self.bytes.get(self.i + 1) == Some(&b'/') {
             self.i += 2;
@@ -321,110 +328,5 @@ impl<'a> Cursor<'a> {
         ));
         self.newline_before = false;
         Ok(())
-    }
-
-    /// Probes `<` for an XML literal; true when consumed.
-    pub(crate) fn scan_lt(&mut self) -> Result<bool, LexError> {
-        let (start, start_line, start_col) = (self.i, self.line, self.col);
-        let c = self.bytes[self.i] as char;
-        // `<` in primary position opens an XML literal (mirrors the parser
-        // dispatching `LESSTHAN_TOKEN` to `parseXMLLiteral`). It must lex
-        // here — not in the parser — so `/` inside markup (e.g. `</a>`,
-        // `<b/>`) never lexes as division/regex. After a complete primary
-        // the `<` is relational instead. Two positions never open XML:
-        // `.<` (an apply-type `Vector.<T>`, `DOTLESSTHAN_TOKEN` in Java)
-        // and `new <` (a `LiteralVector`), checked via the previous token.
-        // A failed scan falls back to plain `<` (covers `new <int>[…]` and
-        // generics-ish shapes).
-        if c == '<'
-            && !matches!(self.prev, PrevClass::Div | PrevClass::Primary)
-            && !matches!(
-                self.out.last().map(|t: &Token| &t.kind),
-                Some(TokenKind::Dot | TokenKind::KwNew)
-            )
-        {
-            let mut recovery_end = None;
-            match scan_xml_with_recovery(self.src, start, &mut recovery_end) {
-                Ok(XmlProbe::Xml(segs, is_list, end)) => {
-                    let len = end - start;
-                    self.i = end;
-                    self.prev = PrevClass::Primary;
-                    let tok = push_token(
-                        TokenKind::Xml { segs, is_list },
-                        len,
-                        start,
-                        start_line,
-                        start_col,
-                        self.newline_before,
-                    );
-                    self.out.push(tok);
-                    // Multiline XML literals: advance the line count so later
-                    // tokens keep real positions (entity text is already decoded
-                    // in `scan_xml`).
-                    let slice = &self.src[start..end];
-                    let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
-                    if let Some(nl) = slice.rfind('\n') {
-                        self.line += newlines;
-                        self.col = sat_u32(len - nl);
-                    } else {
-                        self.col += sat_u32(len);
-                    }
-                    self.newline_before = false;
-                    return Ok(true);
-                }
-                Ok(XmlProbe::NotXml) => {
-                    // Fall through to `<` as an operator.
-                }
-                Err(message) => {
-                    if self.recover {
-                        if let Some(end) = recovery_end {
-                            self.deferred
-                                .push(lex_error(start, start_line, start_col, &message));
-                            let slice = &self.src[start..end];
-                            let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
-                            self.line += newlines;
-                            self.col = if let Some(nl) = slice.rfind('\n') {
-                                sat_u32(slice.len() - nl)
-                            } else {
-                                self.col + sat_u32(slice.len())
-                            };
-                            self.i = end;
-                            self.prev = PrevClass::Primary;
-                            self.out.push(push_token(
-                                TokenKind::Xml {
-                                    segs: Vec::new(),
-                                    is_list: false,
-                                },
-                                end - start,
-                                start,
-                                start_line,
-                                start_col,
-                                self.newline_before,
-                            ));
-                            self.newline_before = false;
-                            return Ok(true);
-                        }
-                    }
-                    // An unterminated `<!--` swallows to end of input (mirrors
-                    // Java `skiperror(XML)` after the lexical error): later
-                    // closes are reported missing instead of lexing comment
-                    // text as code.
-                    if message == "Syntax error." && self.src.get(start..start + 4) == Some("<!--")
-                    {
-                        let slice = &self.src[start..];
-                        let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
-                        self.line += newlines;
-                        self.col = if let Some(nl) = slice.rfind('\n') {
-                            sat_u32(slice.len() - nl)
-                        } else {
-                            self.col + sat_u32(slice.len())
-                        };
-                        self.i = self.src.len();
-                    }
-                    return Err(lex_error(start, start_line, start_col, &message));
-                }
-            }
-        }
-        Ok(false)
     }
 }

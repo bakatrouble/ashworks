@@ -1,0 +1,7 @@
+{
+  "id": "mxml-comment-probe",
+  "tool": "javac-probe",
+  "helper": "MxmlCommentProbe.java",
+  "tool_args": [],
+  "note": "commentToXmlComment: empty/plain/asterisk-stripped comments, @see/@param/@return/@copy/@inheritDoc tags, empty and whitespace-only tags, CDATA-special characters"
+}

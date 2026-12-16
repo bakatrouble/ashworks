@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Private><Rect width="10" height="10"/></Private>
+  <Rect width="60" height="40"><fill><SolidColor color="#FF0000"/></fill></Rect>
+</Graphic>

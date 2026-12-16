@@ -1,0 +1,10 @@
+{
+  "id": "css-compat3-standalone",
+  "tool": "mxmlc",
+  "note": "Standalone .css main compiled with -compiler.mxml.compatibility-version=3.0; drives CssCompiler.parse1 legacy selector branch (setAdvanced(false)/setQualifiedTypeSelectors(false)) and StyleModule legacy path.",
+  "main": "Main.css",
+  "extra_args": [
+    "-compiler.mxml.compatibility-version=3.0",
+    "-theme=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/themes/Halo/halo.swc"
+  ]
+}

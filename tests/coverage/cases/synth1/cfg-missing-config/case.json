@@ -1,0 +1,9 @@
+{
+ "id": "cfg-missing-config",
+ "tool": "mxmlc",
+ "note": "Missing -load-config file -> ConfigurationIOError (Mxmlc.processConfiguration).",
+ "main": "CfgMain2.as",
+ "extra_args": [
+  "-load-config+=nosuch-config.xml"
+ ]
+}

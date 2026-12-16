@@ -65,12 +65,26 @@ pub enum Stmt {
         catches: Vec<Catch>,
         finally: Option<Box<Stmt>>,
     },
-    /// `return [v];`. Mirrors `ReturnStatementNode`.
-    Return(Option<Expr>),
+    /// `return [v];`. Mirrors `ReturnStatementNode`. `span` is the
+    /// `return` keyword position: the reference debug position for a
+    /// bare return (`checkFeature(ReturnStatementNode)` sets it before
+    /// the flushing `Return` op).
+    Return {
+        expr: Option<Expr>,
+        span: Span,
+    },
     /// `break [label];` / `continue [label];`.
-    /// Mirrors `BreakStatementNode` / `ContinueStatementNode`.
-    Break(Option<String>),
-    Continue(Option<String>),
+    /// Mirrors `BreakStatementNode` / `ContinueStatementNode`. `span` is
+    /// the keyword-end position the reference caret points at
+    /// (`Target of break statement was not found.`).
+    Break {
+        label: Option<String>,
+        span: Span,
+    },
+    Continue {
+        label: Option<String>,
+        span: Span,
+    },
     /// `throw v;`. Mirrors `ThrowStatementNode`.
     Throw(Expr),
     /// `label: stmt`. Mirrors `LabeledStatementNode`.
@@ -90,8 +104,12 @@ pub enum Stmt {
         name: String,
         span: Span,
     },
-    /// `super(args);` as a statement. Mirrors `SuperStatementNode`.
-    SuperCall(Vec<Expr>),
+    /// `super(args);` as a statement. Mirrors `SuperStatementNode`
+    /// (`span` is the `super` keyword, for debug-line placement).
+    SuperCall {
+        args: Vec<Expr>,
+        span: Span,
+    },
     /// `with (obj) body` — parsed, scope handling deferred.
     /// Mirrors `WithStatementNode`.
     With {
@@ -106,7 +124,13 @@ pub enum Stmt {
     /// production in `Parser.parseNamespaceDefinition`).
     NamespaceDef {
         attrs: Attrs,
+        /// `[...]` annotations in source order (mirrors `metaData`);
+        /// the reference evaluator attaches none of them to the
+        /// namespace trait/slot.
+        metadata: Vec<crate::ast::MetaData>,
         name: String,
+        /// Source span of the name token (mirrors `ClassDef::name_span`).
+        name_span: Option<Span>,
         value: Option<Expr>,
         is_config: bool,
         span: Span,

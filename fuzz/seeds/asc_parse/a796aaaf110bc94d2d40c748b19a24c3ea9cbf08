@@ -1,0 +1,6 @@
+package spark.c/g;
+        public function f(xml:XML):XMLList {
+     ^=     return xml..*.(attribute("id") == "g1");
+        }
+    }
+}

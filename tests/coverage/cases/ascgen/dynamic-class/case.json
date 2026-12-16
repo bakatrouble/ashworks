@@ -1,0 +1,6 @@
+{
+  "id": "dynamic-class",
+  "main": "DynamicClass.as",
+  "extra_args": [],
+  "note": "Dynamic class property creation, for-in enumeration and hasOwnProperty driving dynamic reference get/set branches in CodeGenerator"
+}

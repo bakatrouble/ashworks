@@ -1,0 +1,7 @@
+{
+  "id": "mg-inline-state-defs",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "inline component with states/overrides: StatesModel.getSubDefinitionIterators, ValueInitializer.getDefinitionBody, VisualChildInitializer.generateAssignExpr"
+}

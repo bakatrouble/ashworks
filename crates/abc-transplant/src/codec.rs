@@ -5,51 +5,10 @@
 //! Used by both the delete compactor (per-operand `setOperand` parity) and
 //! the merge engine (per-instruction `setOperands` parity).
 use crate::cast;
-use crate::opcodes::{self, Pool, Width};
-use bitter::{BitReader as _, LittleEndianReader};
+use abc::operands::{self, PoolDomain, Width, is_branch};
 use swf::avm2::types::Exception;
 
-/// u30 as canonical LEB128, bytes emitted through bitter.
-pub fn enc_u30(w: &mut crate::bits::BitWriter<&mut Vec<u8>>, mut v: u32) {
-    loop {
-        let mut b = cast::trunc_u8(v & 0x7f);
-        v >>= 7;
-        if v != 0 {
-            b |= 0x80;
-        }
-        emit(w, b);
-        if v == 0 {
-            break;
-        }
-    }
-}
-
-/// S24 as low 24 bits (FFDec writeS24: no range check), little-endian
-/// byte order (see read_s24_at).
-pub fn enc_s24(w: &mut crate::bits::BitWriter<&mut Vec<u8>>, v: i32) {
-    let u = cast::bits_u32(v) & 0xff_ffff;
-    emit(w, cast::trunc_u8(u & 0xff));
-    emit(w, cast::trunc_u8((u >> 8) & 0xff));
-    emit(w, cast::trunc_u8((u >> 16) & 0xff));
-}
-
-/// One byte through bitter. Vec-backed writes cannot fail; the io::Result
-/// exists for general writers and is intentionally ignored here.
-fn emit(w: &mut crate::bits::BitWriter<&mut Vec<u8>>, b: u8) {
-    let _ = w.write_u8(b);
-}
-
 #[must_use]
-pub fn width_of_u30(v: u32) -> usize {
-    let mut n = 1;
-    let mut x = v;
-    while x >= 0x80 {
-        x >>= 7;
-        n += 1;
-    }
-    n
-}
-
 /// A decoded instruction: opcode, current address, operands.
 pub struct CodeIns {
     pub op: u8,
@@ -59,7 +18,7 @@ pub struct CodeIns {
 
 pub struct CodeOp {
     pub width: Width,
-    pub pool: Pool,
+    pub pool: PoolDomain,
     pub value: u32,
 }
 
@@ -72,49 +31,29 @@ pub struct CodeModel {
     pub tail: Vec<u8>,
 }
 
-fn is_branch(op: u8) -> bool {
-    // Exactly FFDec's IfTypeIns implementors (JumpIns implements IfTypeIns).
-    (abc::op::OP_IFNLT..=abc::op::OP_IFSTRICTNE).contains(&op)
-}
-
-/// U30 LEB128 operand from a little-endian cursor. `None` on truncation
-/// (the walker stops, FFDec parity). LEB128 groups are byte-ordered,
-/// so whole-byte reads preserve the encoding exactly.
-pub(crate) fn read_u30(le: &mut LittleEndianReader) -> Option<u32> {
-    let mut v = 0u32;
-    for i in 0..5 {
-        let b = le.read_u8()?;
-        v |= u32::from(b & 0x7f) << (7 * i);
-        if b & 0x80 == 0 {
-            return Some(v);
-        }
-    }
-    None
-}
-
 /// Decode the full instruction stream on a little-endian cursor;
 /// only a truncated final instruction leaves a tail.
 #[must_use]
 pub fn decode(code: &[u8], minor: u16) -> CodeModel {
-    let mut le = LittleEndianReader::new(code);
+    let mut le = abc::Reader::new(code);
     let mut insns = Vec::new();
-    while le.bytes_remaining() > 0 {
-        let start = code.len() - le.bytes_remaining();
-        let saved = le;
-        let Some(op) = le.read_u8() else { break };
-        let defs = opcodes::operands_for(minor, op);
+    while le.remaining() > 0 {
+        let start = le.pos();
+        let saved = le.mark();
+        let Ok(op) = le.read_u8() else { break };
+        let defs = operands::operands_for(minor, op);
         let mut ops = Vec::new();
         let mut stop = false;
         for d in defs {
             match d.width {
                 Width::U8 | Width::S8 => {
-                    let Some(b) = le.read_u8() else {
+                    let Ok(b) = le.read_u8() else {
                         stop = true;
                         break;
                     };
                     ops.push(CodeOp {
                         width: d.width,
-                        pool: Pool::Raw,
+                        pool: PoolDomain::Raw,
                         value: u32::from(b),
                     });
                 }
@@ -123,29 +62,29 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                 // executed value is 16-bit. A fixed 2-byte read desyncs
                 // the walk on small pushshorts (the common case).
                 Width::S16 => {
-                    let Some(v) = read_u30(&mut le) else {
+                    let Some(v) = le.read_u30().ok() else {
                         stop = true;
                         break;
                     };
                     ops.push(CodeOp {
                         width: d.width,
-                        pool: Pool::Raw,
+                        pool: PoolDomain::Raw,
                         value: v,
                     });
                 }
                 Width::S24 => {
-                    let Some(v) = le.read_signed_bits(24) else {
+                    let Some(v) = le.read_s24().ok() else {
                         stop = true;
                         break;
                     };
                     ops.push(CodeOp {
                         width: d.width,
                         pool: d.domain,
-                        value: cast::trunc_u32(v),
+                        value: v.cast_unsigned(),
                     });
                 }
                 Width::U30 => {
-                    let Some(v) = read_u30(&mut le) else {
+                    let Some(v) = le.read_u30().ok() else {
                         stop = true;
                         break;
                     };
@@ -159,35 +98,35 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                     // lookupswitch: u30 count, then case_count+1 s24
                     // offsets (one per case plus the default target).
                     // The base offset was consumed as the S24 above.
-                    let Some(count) = read_u30(&mut le) else {
+                    let Some(count) = le.read_u30().ok() else {
                         stop = true;
                         break;
                     };
                     ops.push(CodeOp {
                         width: Width::U30,
-                        pool: Pool::Raw,
+                        pool: PoolDomain::Raw,
                         value: count,
                     });
-                    if le.bytes_remaining() < (count as usize + 1) * 3 {
+                    if le.remaining() < (count as usize + 1) * 3 {
                         // Rewind: the count wasn't really a count.
-                        le = saved;
+                        let _ = le.seek(saved);
                         stop = true;
                         break;
                     }
                     for _ in 0..=count {
                         // Bounds verified above, so this cannot fail.
-                        let v = le.read_signed_bits(24).unwrap_or(0);
+                        let v = le.read_s24().ok().unwrap_or(0);
                         ops.push(CodeOp {
                             width: Width::S24,
-                            pool: Pool::Raw,
-                            value: cast::trunc_u32(v),
+                            pool: PoolDomain::Raw,
+                            value: v.cast_unsigned(),
                         });
                     }
                 }
             }
         }
         if stop {
-            le = saved;
+            let _ = le.seek(saved);
             break;
         }
         insns.push(CodeIns {
@@ -198,7 +137,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
     }
     CodeModel {
         insns,
-        tail: code[code.len() - le.bytes_remaining()..].to_vec(),
+        tail: code[le.pos()..].to_vec(),
     }
 }
 
@@ -211,7 +150,7 @@ pub fn insn_width(ins: &CodeIns) -> usize {
             Width::U8 | Width::S8 => 1,
             // S16 is U30 on the wire (FFDec OPT_S16 parity).
             Width::S24 => 3,
-            Width::U30 | Width::S16 | Width::Cases => width_of_u30(o.value),
+            Width::U30 | Width::S16 | Width::Cases => abc::Reader::u30_len(o.value),
         })
         .sum::<usize>()
 }
@@ -290,7 +229,7 @@ pub fn apply_delta(model: &mut CodeModel, exc: &mut [Exception], a: i64, delta: 
 pub fn remap_ops(
     model: &mut CodeModel,
     exc: &mut [Exception],
-    mut map: impl FnMut(u8, Pool, u32) -> Option<u32>,
+    mut map: impl FnMut(u8, PoolDomain, u32) -> Option<u32>,
 ) -> bool {
     let mut dirty = false;
     for i in 0..model.insns.len() {
@@ -301,11 +240,11 @@ pub fn remap_ops(
                 let o = &model.insns[i].ops[k];
                 (o.pool, o.value)
             };
-            if let Some(new) = map(op, pool, value) {
-                if new != value {
-                    model.insns[i].ops[k].value = new;
-                    dirty = true;
-                }
+            if let Some(new) = map(op, pool, value)
+                && new != value
+            {
+                model.insns[i].ops[k].value = new;
+                dirty = true;
             }
         }
         let new_w = insn_width(&model.insns[i]);
@@ -320,21 +259,21 @@ pub fn remap_ops(
 
 #[must_use]
 pub fn encode_model(model: &CodeModel) -> Vec<u8> {
-    let mut out = Vec::new();
+    let mut w = abc::Writer::new();
     {
-        let mut w = crate::bits::BitWriter::new(&mut out);
         for ins in &model.insns {
-            emit(&mut w, ins.op);
+            w.write_u8(ins.op);
             for o in &ins.ops {
                 match o.width {
-                    Width::U8 | Width::S8 => emit(&mut w, cast::trunc_u8(o.value)),
+                    Width::U8 | Width::S8 => w.write_u8(cast::trunc_u8(o.value)),
                     // S16 is U30 on the wire (FFDec OPT_S16 parity).
-                    Width::U30 | Width::S16 | Width::Cases => enc_u30(&mut w, o.value),
-                    Width::S24 => enc_s24(&mut w, cast::wrap_i32(o.value)),
+                    Width::U30 | Width::S16 | Width::Cases => w.write_u30(o.value),
+                    Width::S24 => w.write_s24(cast::wrap_i32(o.value)),
                 }
             }
         }
     }
+    let mut out = w.into_inner();
     out.extend_from_slice(&model.tail);
     out
 }

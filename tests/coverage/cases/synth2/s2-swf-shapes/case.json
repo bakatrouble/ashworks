@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-shapes",
+ "tool": "mxmlc",
+ "note": "SWF shapes zoo (DefineShape/2/3/4, DefineMorphShape/2, JPEGTables+JPEG2 bitmap fills) decoded by TagDecoder via MovieTranscoder symbol embed",
+ "main": "Main.as",
+ "extra_args": []
+}

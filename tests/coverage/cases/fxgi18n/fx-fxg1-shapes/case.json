@@ -1,0 +1,7 @@
+{
+  "id": "fx-fxg1-shapes",
+  "tool": "mxmlc",
+  "note": "FXG 1.0: rect with corner radius, ellipse, path with winding, line, linear/radial gradients and solid/gradient strokes. Coverage only.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

@@ -1,0 +1,17 @@
+//! Unit tests for `flex-lsp` (public API only).
+//!
+//! Protocol tests drive the server through in-memory
+//! read/write pairs: framed JSON-RPC in, framed JSON-RPC out.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod diagnostics_sync;
+mod framing;
+mod harness;
+mod hover_definition;
+mod lifecycle;
+mod positions;

@@ -1,9 +1,12 @@
 //! Member-declaration tables, trait encoding and numeric-constant interning.
 
+use super::frame::Frame;
+use super::scan::scan_body_flags;
 use super::{
-    Emitter, MemberDecl, TraitRec, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER,
-    TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT,
+    Emitter, MemberDecl, Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER,
+    TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT, TraitRec,
 };
+use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
 use crate::reader::Writer;
 use asc_frontend::ast as A;
 
@@ -30,6 +33,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                         is_static: f.attrs.iter().any(|a| a == "static"),
                         kind,
                         ty: None,
+                        ret: f.sig.return_type.clone(),
                     });
                 }
             }
@@ -42,6 +46,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                         is_static,
                         kind: if v.is_const { TRAIT_CONST } else { TRAIT_SLOT },
                         ty: b.ty.clone(),
+                        ret: None,
                     });
                 }
             }
@@ -51,6 +56,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 is_static: k.attrs.iter().any(|a| a == "static"),
                 kind: TRAIT_CLASS,
                 ty: None,
+                ret: None,
             }),
             A::Stmt::Interface(k) => out.push(MemberDecl {
                 name: k.name.clone(),
@@ -58,6 +64,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 is_static: k.attrs.iter().any(|a| a == "static"),
                 kind: TRAIT_CLASS,
                 ty: None,
+                ret: None,
             }),
             _ => {}
         }
@@ -69,33 +76,43 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
 pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<MemberDecl> {
     let mut out = Vec::new();
     for m in members {
-        if let A::InterfaceMember::Method { attrs, name, .. } = m {
-            if let Some(name) = name.clone() {
-                let kind = if attrs.iter().any(|a| a == "get") {
-                    TRAIT_GETTER
-                } else if attrs.iter().any(|a| a == "set") {
-                    TRAIT_SETTER
-                } else {
-                    TRAIT_METHOD
-                };
-                out.push(MemberDecl {
-                    name,
-                    attrs: attrs.clone(),
-                    is_static: false,
-                    kind,
-                    ty: None,
-                });
-            }
+        if let A::InterfaceMember::Method {
+            attrs, name, sig, ..
+        } = m
+            && let Some(name) = name.clone()
+        {
+            let kind = if attrs.iter().any(|a| a == "get") {
+                TRAIT_GETTER
+            } else if attrs.iter().any(|a| a == "set") {
+                TRAIT_SETTER
+            } else {
+                TRAIT_METHOD
+            };
+            out.push(MemberDecl {
+                name,
+                attrs: attrs.clone(),
+                is_static: false,
+                kind,
+                ty: None,
+                ret: sig.return_type.clone(),
+            });
         }
     }
     out
 }
 
+/// `ATTR_Metadata` high-nibble bit (`TraitInfo` tag flags).
+const TRAIT_ATTR_METADATA: u8 = 0x04;
+
 pub(super) fn encode_traits(w: &mut Writer, traits: &[TraitRec]) {
     w.write_u30(traits.len() as u32);
     for t in traits {
         w.write_u30(t.name_idx);
-        w.write_u8((t.kind & 0x0f) | (t.method_flags << 4));
+        let mut tag = (t.kind & 0x0f) | (t.method_flags << 4);
+        if t.metadata.is_some() {
+            tag |= TRAIT_ATTR_METADATA << 4;
+        }
+        w.write_u8(tag);
         match t.kind {
             TRAIT_SLOT | TRAIT_CONST => {
                 w.write_u30(t.data1);
@@ -110,6 +127,12 @@ pub(super) fn encode_traits(w: &mut Writer, traits: &[TraitRec]) {
                 w.write_u30(t.data2);
             }
             _ => {}
+        }
+        if let Some(list) = &t.metadata {
+            w.write_u30(list.len() as u32);
+            for idx in list {
+                w.write_u30(*idx);
+            }
         }
     }
 }
@@ -150,4 +173,183 @@ pub(super) fn number_const(em: &mut Emitter<'_>, raw: &str) -> Option<(u32, u8)>
     r.parse::<f64>()
         .ok()
         .map(|v| (em.pool.double_bits(v.to_bits()), 0x06))
+}
+
+/// Namespace-default for a class-body namespace definition, mirroring
+/// the reference const trait: no initializer → a `PackageInternal`
+/// namespace named after the class (`<class>/<name>`, private →
+/// `<class>/private:<name>`, internal → `<class>/<pkg>:<name>` with
+/// the pkg segment dropped at root); a string-literal initializer →
+/// a plain `Namespace` with that URI. `None` for non-literal
+/// initializers (those keep the slot + ctor-init shape).
+pub(super) fn ns_def_default(
+    attrs: &[String],
+    pkg_uri: &str,
+    class: &str,
+    name: &str,
+    value: Option<&A::Expr>,
+) -> Option<(u8, String)> {
+    if let Some(e) = value {
+        return match &e.kind {
+            A::ExprKind::Str(uri) => Some((C_NAMESPACE, uri.clone())),
+            _ => None,
+        };
+    }
+    let base = if pkg_uri.is_empty() {
+        class.to_string()
+    } else {
+        format!("{pkg_uri}:{class}")
+    };
+    let suffix = if attrs.iter().any(|a| a == "private") {
+        format!("private:{name}")
+    } else if attrs.iter().any(|a| a == "public") || pkg_uri.is_empty() {
+        name.to_string()
+    } else {
+        format!("{pkg_uri}:{name}")
+    };
+    Some((C_PACKAGE_INTERNAL_NS, format!("{base}/{suffix}")))
+}
+
+impl Emitter<'_> {
+    /// Const trait for a class-body namespace definition (reference
+    /// shape: static const, type `*`, namespace default value). `None`
+    /// for non-literal initializers (slot + ctor-init fallback).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "namespace const trait threads visibility, package, class and slot context"
+    )]
+    pub(super) fn ns_def_ctrait(
+        &mut self,
+        attrs: &[String],
+        n: &str,
+        value: Option<&A::Expr>,
+        pkg_uri: &str,
+        class: &str,
+        private_ns: u32,
+        slot: u32,
+    ) -> Option<TraitRec> {
+        let (kind, uri) = ns_def_default(attrs, pkg_uri, class, n, value)?;
+        let mns = self.member_ns_of(attrs, pkg_uri, class, private_ns);
+        let nm = self.pool.qname(mns, n);
+        let s = self.pool.string(&uri);
+        let vindex = self.pool.namespace(kind, s);
+        Some(TraitRec {
+            name_idx: nm,
+            kind: TRAIT_CONST,
+            method_flags: 0,
+            data1: slot,
+            data2: 0,
+            vindex,
+            vkind: C_NAMESPACE,
+            metadata: None,
+        })
+    }
+
+    /// `(kind, URI)` of the enclosing class's namespace definition
+    /// `short`, when `short` is a bare qualifier not shadowed by a
+    /// local/captured binding (the reference resolves `NS::name`
+    /// against the definition's namespace value statically).
+    pub(super) fn class_ns_def_for(&self, fr: &Frame, short: &str) -> Option<(u8, String)> {
+        if fr.locals.contains_key(short)
+            || fr.act_slot_map.contains_key(short)
+            || self.captured_var(short).is_some()
+        {
+            return None;
+        }
+        let cur = self.cur_class.as_ref()?;
+        self.class_ns_def_value(&cur.pkg_uri, &cur.short, short)
+    }
+
+    /// Whether `q` is a bare `NS::name` access whose qualifier is a
+    /// class-body namespace definition of the enclosing class.
+    pub(super) fn is_class_def_qualifier(&self, fr: &Frame, q: &A::Qualified) -> bool {
+        if q.computed.is_some() {
+            return false;
+        }
+        let Some(x) = &q.qualifier else {
+            return false;
+        };
+        let A::ExprKind::Ident(n) = &x.kind else {
+            return false;
+        };
+        self.class_ns_def_for(fr, n).is_some()
+    }
+
+    /// Pool namespace index for a class-def qualifier in `q`, when it
+    /// resolves to one.
+    pub(super) fn class_def_ns_idx(&mut self, fr: &Frame, q: &A::Qualified) -> Option<u32> {
+        if !self.is_class_def_qualifier(fr, q) {
+            return None;
+        }
+        let x = q.qualifier.as_ref()?;
+        let A::ExprKind::Ident(n) = &x.kind else {
+            return None;
+        };
+        let (kind, uri) = self.class_ns_def_for(fr, n)?;
+        let s = self.pool.string(&uri);
+        Some(self.pool.namespace(kind, s))
+    }
+
+    /// Originating-method register maps for a propagated dxns
+    /// sequence: the reference re-emits the directive expression in
+    /// the ctor with the defining method's allocation (a param reads
+    /// as its origin register), so rebuild that map with the same
+    /// steps `emit_function` uses.
+    fn dxns_origin_maps(
+        &self,
+        f: &A::FunctionDef,
+    ) -> (
+        std::collections::HashMap<String, u32>,
+        std::collections::HashMap<String, u32>,
+        std::collections::HashMap<String, A::TypeExpression>,
+    ) {
+        let body = f.body.clone().unwrap_or_default();
+        let has_rest = f.sig.params.iter().any(|p| p.rest);
+        let (_nested, scan_arguments, needs_act, _dxns) = scan_body_flags(&body);
+        let uses_arguments = scan_arguments || self.sticky_flag(f);
+        // Scratch register-map frame only (no ops escape): plain frame.
+        let mut fr = Frame::new(f.sig.params.len() as u32, false);
+        for (i, p) in f.sig.params.iter().enumerate() {
+            fr.bind_param(i as u32, &p.name);
+            if let Some(ty) = &p.ty
+                && !ty.is_star()
+            {
+                fr.local_types.insert(p.name.clone(), ty.clone());
+            }
+        }
+        let has_arguments = uses_arguments && !has_rest;
+        if has_arguments {
+            fr.next_local += 1;
+            if !needs_act {
+                fr.locals
+                    .insert("arguments".to_string(), f.sig.params.len() as u32 + 1);
+            }
+        }
+        if needs_act {
+            Self::setup_act_slots(&mut fr, &f.sig.params, &body, has_arguments);
+        } else {
+            let hoisted = super::scan::collect_hoisted_vars(&body);
+            Self::declare_hoisted(&mut fr, &hoisted);
+        }
+        (fr.locals, fr.act_slot_map, fr.local_types)
+    }
+
+    /// Emit a propagated dxns sequence under the origin method's
+    /// register maps, then restore the ctor frame's maps.
+    pub(super) fn gen_dxns_seq(
+        &mut self,
+        fr: &mut Frame,
+        e: &A::Expr,
+        origin: &A::FunctionDef,
+    ) -> Result<()> {
+        let (locals, act_map, local_types) = self.dxns_origin_maps(origin);
+        let saved_locals = std::mem::replace(&mut fr.locals, locals);
+        let saved_act = std::mem::replace(&mut fr.act_slot_map, act_map);
+        let saved_types = std::mem::replace(&mut fr.local_types, local_types);
+        let r = self.gen_default_xml_ns(fr, e);
+        fr.locals = saved_locals;
+        fr.act_slot_map = saved_act;
+        fr.local_types = saved_types;
+        r
+    }
 }

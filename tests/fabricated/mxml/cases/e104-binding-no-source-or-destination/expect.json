@@ -1,0 +1,14 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "Main.mxml"
+ ],
+ "exit": 2,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr": "<WORKDIR>/Main.mxml(1): Error: Binding must have a valid source.\n\n<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:mx=\"library://ns.adobe.com/flex/mx\" ><fx:Binding/></s:Application>\n\n<WORKDIR>/Main.mxml(1): Error: Binding must have a valid destination.\n\n<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:mx=\"library://ns.adobe.com/flex/mx\" ><fx:Binding/></s:Application>\n",
+ "swf_tags": [],
+ "swf_abc_sha256": [],
+ "link_report_sha256": "NONE"
+}

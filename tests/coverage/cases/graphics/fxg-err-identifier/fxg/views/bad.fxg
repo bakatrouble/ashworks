@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Library>
+    <Definition name="1bad">
+      <Rect width="10" height="10"><fill><SolidColor color="#000000"/></fill></Rect>
+    </Definition>
+  </Library>
+  <Rect width="8" height="8"><fill><SolidColor color="#123456"/></fill></Rect>
+</Graphic>

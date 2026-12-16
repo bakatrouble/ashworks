@@ -1,0 +1,6 @@
+{
+  "id": "compres-metadata-cli",
+  "tool": "mxmlc",
+  "main": "MetadataApp.mxml",
+  "note": "non-metadata content inside fx:Metadata triggers AbstractGenerator.generateMetaData diagnostic arm; interfaces drive InterfaceGenerator names"
+}

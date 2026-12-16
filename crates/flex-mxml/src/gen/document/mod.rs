@@ -1,15 +1,18 @@
 //! Document walk: root wiring, Halo/Spark dispatch, declarations.
 
-use crate::dom::{Attribute, Document, Node};
+use crate::dom::{Document, Node};
 
-use super::exprs::attr_value;
-use super::manifest::component_class;
-use super::names::{color_value, event_type, is_color_prop};
-use super::values::{extract_binding_sources, is_binding_value};
-use super::{Codegen, GenError, PendingBinding};
+use super::{Codegen, GenError};
 
 mod collect;
 mod declarations;
+mod halo;
+mod model_decl;
+mod prepare;
+mod root_placement;
+mod spark_root;
+
+pub use root_placement::no_default_root_errors;
 
 pub(crate) use collect::{is_flex_module_root, is_visual_root};
 
@@ -28,30 +31,33 @@ impl Codegen<'_> {
                 production: "parseApplication",
             });
         };
-        let super_class = component_class(tag).ok_or_else(|| GenError::BaseClassNotFound {
-            class_name: self.opts.class_name.clone(),
-            // The reference prints the bare local name (`'UnitTester'`,
-            // never the `prefix:Name` or namespace form).
-            base_class_name: tag.local.clone(),
-        })?;
-        self.is_2006 = tag.namespace == super::names::MXML_2006;
-        self.import(&super_class);
-        self.super_class = Some(super_class.clone());
-        self.root_class.clone_from(&super_class);
-        self.halo = super_class.starts_with("mx.");
-        let visual = is_visual_root(&super_class);
-        self.root_short.clone_from(&tag.local);
-        self.root_tag_n = self.next_num(&tag.local);
+        let (_super_class, root_info, visual) =
+            self.prepare_root(doc, tag, attributes, children)?;
 
-        // Compiler-generated class metadata: `[Frame]` companions for
-        // applications, `[SWF]` for a root `backgroundColor`.
-        if super_class == "mx.core.Application" || super_class == "spark.components.Application" {
-            let class = self.opts.class_name.clone();
-            self.metadata
-                .push(format!("[Frame(extraClass=\"_{class}_FlexInit\")]"));
-            self.metadata.push(format!(
-                "[Frame(factoryClass=\"_{class}_mx_managers_SystemManager\")]"
+        // `DocumentBuilder.checkInvalidRootAttributes` (DocumentBuilder.java:1354-1376, called first in `analyze`).
+        self.validation_errors
+            .extend(super::builder_state::root_invalid_attr_errors(
+                attributes, tag.line,
             ));
+
+        // `rootPostProcess`/`generateLoaderInfo` (:1242-1273): user
+        // `[Frame]` metadata suppresses generation (`FlexInit` fallback);
+        // emitted ahead of collected metadata (`02_script_style`).
+        // The whole post-process runs only for the root unit
+        // (`unit.isRoot()` gate, `:201-204`, `MxmlDocument.getIsMain`
+        // `MxmlDocument.java:170`): secondary documents (a sibling
+        // `.mxml` superclass) carry no `[Frame]` lines and reference
+        // no FlexInit/Styles companions.
+        if self.opts.main_document {
+            let frame_factory = root_info
+                .as_ref()
+                .and_then(|info| info.frame_factory_class.as_deref());
+            self.metadata
+                .extend(super::builder_state::frame_metadata_lines(
+                    super::builder_dispatch::subtree_has_frame_metadata(&doc.root),
+                    frame_factory,
+                    &self.opts.class_name,
+                ));
         }
 
         // `implements="A, B"` on the root (createDocumentInfo reads it).
@@ -70,294 +76,83 @@ impl Codegen<'_> {
         }
 
         // Prefix map for `prefix|Type` CSS selectors: `@namespace`
-        // declarations are authoritative; element prefixes fill the gaps.
+        // declarations are authoritative; the root `xmlns` map seeds
+        // attribute-only prefixes, element prefixes fill the gaps.
+        self.seed_root_prefixes(&doc.prefix_ns);
         self.collect_prefixes(&doc.root);
         // State names are pre-scanned (not collected mid-walk) so
         // `includeIn`/`excludeFrom` on earlier siblings resolve even when
         // `<s:states>` comes later in document order.
-        self.state_names = super::exprs::declared_state_names(children);
+        let declared = super::exprs::declared_states(children);
+        for decl in &declared {
+            if !decl.props.is_empty() {
+                self.state_props
+                    .insert(decl.name.clone(), decl.props.clone());
+            }
+            // `DocumentInfo.addStateGroup` (DocumentInfo.java:310-322).
+            for group in &decl.groups {
+                let idx = if let Some(idx) = self.state_groups.iter().position(|(g, _)| g == group)
+                {
+                    idx
+                } else {
+                    self.state_groups.push((group.clone(), Vec::new()));
+                    self.state_groups.len() - 1
+                };
+                if !self.state_groups[idx].1.contains(&decl.name) {
+                    self.state_groups[idx].1.push(decl.name.clone());
+                }
+            }
+        }
+        self.state_names = declared.into_iter().map(|d| d.name).collect();
         self.states_declared = !self.state_names.is_empty();
+        // `StatesModel.setInitialState` (StatesModel.java:139-150)
+        // defaults `currentState` to the first state only when the
+        // root does not already carry the property (attribute or
+        // property element).
+        self.root_has_current_state = attributes.iter().any(|a| a.name == "currentState")
+            || children.iter().any(|child| {
+                matches!(child, Node::Component { tag, .. } if tag.local == "currentState" && Self::is_named_property(child))
+            });
         // Class-level first (scripts/metadata hoisted from anywhere,
         // styles recorded for `_StylesInit`).
         self.collect_specials(children);
+        self.check_states_elements(&doc.root);
         // Nested `State` content is a reference rejection (legacy
         // overrides syntax); fail loudly instead of commenting.
         Self::reject_nested_states(children)?;
+        // MXML 2006 `<mx:State>` overrides are component declarations:
+        // build them before the root walk so their factories precede the
+        // transitions in the support stream.
+        self.collect_explicit_states(children)?;
         // Services at the document root belong in `<Declarations>`
         // (`DocumentBuilder.DocumentChildNodeHandler.languageNode` logs
         // `NestedDeclaration` for MXML 2009+ service nodes).
         Self::reject_root_services(children, self.is_2006)?;
+        // Non-visual component children at the root are declarations
+        // (`DocumentBuilder.defaultPropertyElement` /
+        // `nestedDeclaration`): when the child type is not assignable
+        // to the root default property (or its `Array` element type),
+        // the reference logs `SingleRValueNestedDeclaration` /
+        // `MultiRValueNestedDeclaration` (`DocumentBuilder.java:432,449`;
+        // `compiler_en.properties:205-206`). Visual children
+        // (`mx.core.IVisualElement`-assignable) are accepted as content.
+        self.reject_root_nonvisual(children)?;
         if self.halo {
-            self.emit_halo_root(attributes, children)?;
+            self.emit_halo_root(attributes, children, tag.line)?;
         } else {
-            self.emit_spark_root(attributes, children)?;
+            self.emit_spark_root(attributes, children, tag.line)?;
         }
+        // Deferred reparents resolve against the finished document
+        // (`MxmlDocument.postProcessStates`, MxmlDocument.java:956-964)
+        // before the states array renders their AddItems overrides.
+        self.process_reparents();
+        // Orphan layers materialize last (`postProcessDesignLayers`,
+        // DocumentBuilder.java:196-199,571-585).
+        self.process_orphan_layers(&doc.root)?;
         // State factories + the `states` array come last: they reference
         // every state-specific child, which may appear anywhere above.
         self.finish_states();
         let _ = visual;
         Ok(())
-    }
-
-    /// Spark root: declarations first (numbered in document order, emitted
-    /// sorted by id), then root attributes and content.
-    #[allow(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        clippy::match_same_arms,
-        reason = "mirrors the reference root emitter (declarations, named props, content walk); the guard arm cannot merge without changing semantics, and splitting would obscure the port"
-    )]
-    fn emit_spark_root(
-        &mut self,
-        attributes: &[Attribute],
-        children: &[Node],
-    ) -> Result<(), GenError> {
-        for child in children {
-            if let Node::Declarations { children } = child {
-                for decl in children {
-                    self.build_declaration(decl)?;
-                }
-            }
-        }
-        for attr in attributes {
-            self.root_attr("this", attr);
-        }
-        // Named property values first (the builder buffers default
-        // content last), then default content: both numbering and
-        // definition order follow this split.
-        let mut named: Vec<String> = Vec::new();
-        for child in children {
-            match child {
-                Node::Component { .. } if Self::is_named_property(child) => {
-                    if let Node::Component { tag, .. } = child {
-                        if tag.local == "states" {
-                            continue;
-                        }
-                    }
-                    let mut lines = Vec::new();
-                    self.emit_named_into(&mut lines, "this", child)?;
-                    named.extend(lines);
-                }
-                _ => {}
-            }
-        }
-        for line in named {
-            self.root_props_push(line);
-        }
-        let class = self.root_class.clone();
-        let factory = super::names::uses_content_factory(&class);
-        // Pre-order: the array definition precedes the element
-        // definitions, so the number is reserved up front and the
-        // definition is inserted before the items built below.
-        let array_mark = if factory {
-            let n = self.next_num("Array");
-            let class_name = self.opts.class_name.clone();
-            Some((format!("_{class_name}_Array{n}_c"), self.support.len()))
-        } else {
-            None
-        };
-        let mut content: Vec<String> = Vec::new();
-        for child in children {
-            match child {
-                Node::Declarations { .. }
-                | Node::Script { .. }
-                | Node::Metadata { .. }
-                | Node::Style { .. } => {}
-                Node::Component { .. } if Self::is_named_property(child) => {}
-                Node::State { .. } => {}
-                Node::Library { .. }
-                | Node::Definition { .. }
-                | Node::Private { .. }
-                | Node::DesignLayer { .. }
-                | Node::Model { .. }
-                | Node::Xml { .. }
-                | Node::XmlList { .. }
-                | Node::Vector { .. }
-                | Node::RemoteObject { .. }
-                | Node::WebService { .. }
-                | Node::Operation { .. }
-                | Node::Method { .. }
-                | Node::Arguments { .. }
-                | Node::Reparent { .. }
-                | Node::InlineComponent { .. } => {}
-                Node::Binding { attributes } => {
-                    let source = super::values::strip_braces(
-                        &attr_value(attributes, "source").unwrap_or_default(),
-                    );
-                    let dest = attr_value(attributes, "destination").unwrap_or_default();
-                    if !source.is_empty() && !dest.is_empty() {
-                        self.has_binding_tags = true;
-                        self.bindings.push(super::PendingBinding {
-                            source,
-                            dest,
-                            explicit_setter: true,
-                        });
-                    }
-                }
-                Node::Component {
-                    tag,
-                    attributes,
-                    children,
-                } => {
-                    if self.is_state_filtered(tag, attributes, children) {
-                        self.emit_filtered(tag, attributes, children)?;
-                    } else {
-                        content.push(self.inline_value(child)?);
-                    }
-                }
-                _ => {
-                    if !matches!(child, Node::Text(_)) {
-                        content.push(self.inline_value(child)?);
-                    }
-                }
-            }
-        }
-        for method in std::mem::take(&mut self.pending_methods) {
-            self.support.push(super::SupportEntry::Method(method));
-        }
-        if let Some((fname, mark)) = array_mark {
-            let call = content.join(", ");
-            if !call.is_empty() {
-                self.support.insert(
-                    mark,
-                    super::SupportEntry::Def(super::SupportDef {
-                        name: fname.clone(),
-                        ret: "Array".to_string(),
-                        body: vec![
-                            format!("var temp : Array = [{call}];"),
-                            "return temp;".to_string(),
-                        ],
-                    }),
-                );
-                self.root_props_push(format!(
-                    "this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction({fname});"
-                ));
-            }
-            // An empty content array materializes nothing (the reserved
-            // number stays unused); state-filtered children built during
-            // the walk keep their own definitions.
-        } else if !content.is_empty() {
-            self.root_props_push(format!("this.mxmlContent = [{}];", content.join(", ")));
-        }
-        Ok(())
-    }
-
-    /// Root property lines collected here so declarations (sorted by id)
-    /// and content land in the constructor's `// properties` section in
-    /// reference order: named props, content line, declaration calls.
-    fn root_props_push(&mut self, line: String) {
-        self.body.push(line);
-    }
-
-    /// Reject MXML 2009+ service nodes (`HTTPService`, `RemoteObject`,
-    /// `WebService`) as direct document-root children: the reference
-    /// (`DocumentBuilder`) requires them inside `<Declarations>` since
-    /// they do not implement `mx.core.IUIComponent`. Services nested in
-    /// `<Declarations>` are declarations, not root content.
-    fn reject_root_services(children: &[Node], is_2006: bool) -> Result<(), GenError> {
-        if is_2006 {
-            return Ok(());
-        }
-        for child in children {
-            let declaration = match child {
-                Node::HttpService { .. } => "HTTPService",
-                Node::RemoteObject { .. } => "RemoteObject",
-                Node::WebService { .. } => "WebService",
-                _ => continue,
-            };
-            return Err(GenError::NestedDeclaration {
-                declaration: declaration.to_string(),
-            });
-        }
-        Ok(())
-    }
-
-    /// Halo root: scalar properties to the constructor, visual children
-    /// to the descriptor, declarations to supporting functions.
-    fn emit_halo_root(
-        &mut self,
-        attributes: &[Attribute],
-        children: &[Node],
-    ) -> Result<(), GenError> {
-        for attr in attributes {
-            self.root_attr("this", attr);
-        }
-        // Declarations become supporting functions (sorted by id).
-        for child in children {
-            if let Node::Declarations { children } = child {
-                for decl in children {
-                    self.build_declaration(decl)?;
-                }
-            }
-        }
-        let class = self.root_class.clone();
-        let attrs = attributes.to_vec();
-        let owned: Vec<Node> = children.to_vec();
-        self.descriptor_lines = self.descriptor_declaration(&class, &attrs, &owned)?;
-        Ok(())
-    }
-
-    /// One root attribute onto `target` (shared by both paths): state
-    /// filters, `backgroundColor` (SWF metadata), bindings, events,
-    /// styles, and plain properties.
-    pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute) {
-        if attr.name == "id" || attr.name == "implements" {
-            return;
-        }
-        if super::manifest::is_state_filter(&attr.name) {
-            self.comment(&format!(
-                "state filter {}=\"{}\" deferred (StatesGenerator phase)",
-                attr.name, attr.value
-            ));
-            return;
-        }
-        if attr.name == "backgroundColor" {
-            if let Some(n) = color_value(&attr.value) {
-                self.metadata.push(format!("[SWF( backgroundColor='{n}')]"));
-            }
-        }
-        if is_binding_value(&attr.value) {
-            for source in extract_binding_sources(&attr.value) {
-                self.bindings.push(PendingBinding {
-                    source,
-                    dest: format!("{target}.{}", attr.name),
-                    explicit_setter: false,
-                });
-            }
-            return;
-        }
-        if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
-            let class_name = self.opts.class_name.clone();
-            let method = format!(
-                "___{class_name}_{}{}_{}",
-                self.root_short, self.root_tag_n, attr.name
-            );
-            let ty = event_type(&attr.name);
-            self.import(super::names::event_import(&attr.name));
-            self.pending_methods.push(super::EventMethod {
-                name: method.clone(),
-                event_ty: ty.to_string(),
-                body: attr.value.trim().to_string(),
-            });
-            self.root_events.push(format!(
-                "{target}.addEventListener(\"{}\", {method});",
-                attr.name
-            ));
-            return;
-        }
-        if super::names::is_style_attr(&attr.name) || attr.name == "backgroundColor" {
-            let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value);
-            self.root_style_inits
-                .push(format!("{target}.{prop} = {expr};"));
-            return;
-        }
-        if is_color_prop(&attr.name) {
-            if let Some(n) = color_value(&attr.value) {
-                self.root_props_push(format!("{target}.{} = {n};", attr.name));
-                return;
-            }
-        }
-        let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value);
-        self.root_props_push(format!("{target}.{prop} = {expr};"));
     }
 }

@@ -2,8 +2,8 @@
 //! `max_scope`, `newcatch` exception-index domain, type-operand
 //! multiname kinds, nonzero scope-search multinames.
 
-use abc::constant_pool::{ConstantPool, Multiname, C_PACKAGE_NS};
-use abc::verify::{verify_body, ExceptionEntry, MethodBody, MethodInfo, VerifyError};
+use abc::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use abc::verify::{ExceptionEntry, MethodBody, MethodInfo, VerifyError, verify_body};
 
 /// strings: 1="void", 2="x", 3="y"; namespaces: 1=public;
 /// multinames: 1=QName(public,"void"), 2=QName(public,"x"),

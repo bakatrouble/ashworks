@@ -125,3 +125,24 @@ fn primitive_signature_types_are_not_edges() {
     assert!(!xml.contains("<dep id=\"String\""), "{xml}");
     assert!(!xml.contains("<ext id=\"String\""), "{xml}");
 }
+
+#[test]
+fn xml_literal_is_no_edge_but_explicit_xml_is() {
+    // Java records explicit `XML` references as unresolved-set edges
+    // (`As3Compiler.java:606-609`) but XML literals are constants
+    // that construct the class without any source reference.
+    let Some(literal) = sdk_link_report(
+        "XmlLit",
+        "package {\npublic class XmlLit {\npublic function XmlLit() { var x:* = <a>hit</a>; }\n}\n}\n",
+    ) else {
+        return;
+    };
+    assert!(!literal.contains("<dep id=\"XML\""), "{literal}");
+    let Some(explicit) = sdk_link_report(
+        "XmlNew",
+        "package {\npublic class XmlNew {\npublic function XmlNew() { var x:XML = new XML('<a/>'); }\n}\n}\n",
+    ) else {
+        return;
+    };
+    assert!(explicit.contains("<dep id=\"XML\""), "{explicit}");
+}

@@ -1,0 +1,6 @@
+{
+ "id": "e91-comment-double-hyphen",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: '--' not permitted within comments"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "validate-bad-import",
+  "note": "unresolvable import: validation error path and logReasonAndRemoveCompilationUnit",
+  "bare": false,
+  "passes": [
+    {
+      "main": "BadImport.as",
+      "args": []
+    }
+  ]
+}

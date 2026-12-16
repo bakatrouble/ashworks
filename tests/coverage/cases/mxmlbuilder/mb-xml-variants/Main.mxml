@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" >
+  <fx:Script><![CDATA[
+    import mx.collections.ArrayCollection;
+    [Bindable] public var labelText:String = "hello";
+    [Bindable] public var attrText:String = "A";
+    [Bindable] public var count:int = 2;
+    [Bindable] public var flag:Boolean = true;
+    [Bindable] public var amount:Number = 3.5;
+    [Bindable] public var arr:Array = ["x", "y"];
+  ]]></fx:Script>
+  <fx:Declarations>
+    <fx:XML id="e4xExplicit" format="E4X"><r><v>v1</v></r></fx:XML>
+    <fx:XML id="emptyXml"/>
+    <fx:XML id="boundXml">{labelText}</fx:XML>
+  </fx:Declarations>
+  <s:Label text="variants"/>
+</s:Application>

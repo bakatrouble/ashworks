@@ -1,32 +1,126 @@
 //! `CssCompiler` adapter: real `flex-css` parse plus `StyleModule` emit.
 
-use super::asc_lower::finish_generate;
-use super::embed;
+use super::asc_lower::finish_generate_with;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use flex_css::{CheckLevel, CssDiag};
+
+/// `CssCompiler.preprocess` standard externs: classes the generated
+/// `StyleModule`/`FlexModuleFactory` source references only because they
+pub const STANDARD_EXTERNS: [&str; 23] = [
+    "mx.styles:CSSStyleDeclaration",
+    "mx.preloaders:DownloadProgressBar",
+    "mx.events:FlexEvent",
+    "mx.core:FlexSprite",
+    "mx.messaging.config:LoaderConfig",
+    "mx.modules:ModuleEvent",
+    "mx.modules:ModuleManager",
+    "mx.preloaders:Preloader",
+    "mx.events:StyleEvent",
+    "mx.managers:SystemChildrenList",
+    "mx.managers:SystemManager",
+    "mx.managers:SystemRawChildrenList",
+    "mx.core:IChildList",
+    "mx.core:IFlexDisplayObject",
+    "mx.managers:IFocusManagerContainer",
+    "mx.core:IInvalidating",
+    "mx.managers:ILayoutManagerClient",
+    "mx.modules:IModuleInfo",
+    "mx.core:IRawChildrenContainer",
+    "mx.styles:ISimpleStyleClient",
+    "mx.styles:IStyleClient",
+    "mx.managers:ISystemManager",
+    "mx.core:IUIComponent",
+];
 
 /// `CssCompiler` codegen path (slot [`CompilerSlot::Css`]).
 ///
-/// `parse1` runs the real `flex-css` parser and records `ClassReference`
-/// imports as dependencies. Reference-fidelity CSS diagnostics (Batik SAC
-/// errors, unknown at-rules, bad values, `@font-face` source failures)
-/// abort the compile here with pre-rendered blocks; warnings ride
-/// `unit.diagnostics` to stderr. `generate` runs the real hand-rolled
-/// `StyleModule.vm` emitter.
-#[derive(Debug, Default)]
-pub struct CssAdapter;
+#[derive(Debug)]
+pub struct CssAdapter {
+    /// `-keep-generated-actionscript` config; `None` writes nothing.
+    pub(super) keep_generated: Option<crate::codegen::PreLinkConfig>,
+    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
+    /// `keepEmbed` gate) for generated units.
+    pub(super) keep_embed_metadata: bool,
+    /// Namespace manifests for qualified type-selector resolution
+    pub(super) manifests: Option<crate::NamespaceManifests>,
+    /// `StyleModule.advanced` (`CssCompiler.parse1`,
+    /// `CssCompiler.java:287-295`): off at or below compatibility 3.0.
+    pub(super) advanced: bool,
+}
+
+impl Default for CssAdapter {
+    fn default() -> Self {
+        CssAdapter {
+            keep_generated: None,
+            keep_embed_metadata: false,
+            manifests: None,
+            advanced: true,
+        }
+    }
+}
 
 impl CssAdapter {
     #[must_use]
     pub fn new() -> Self {
-        CssAdapter
+        CssAdapter::default()
     }
+
+    /// Adapter that also writes the kept style-module source under
+    /// `-keep-generated-actionscript` (`CssCompiler` write site).
+    #[must_use]
+    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
+        self.keep_generated = Some(config);
+        self
+    }
+
+    /// Set the `Embed` keep gate for generated-unit emission.
+    #[must_use]
+    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
+        self.keep_embed_metadata = keep;
+        self
+    }
+
+    /// Set the namespace manifests qualified type selectors resolve
+    /// through (`StyleModule.setNameMappings`).
+    #[must_use]
+    pub fn with_manifests(mut self, manifests: crate::NamespaceManifests) -> Self {
+        self.manifests = Some(manifests);
+        self
+    }
+
+    /// Set the advanced/legacy gate from the effective
+    /// `-compiler.mxml.compatibility-version` string: `CssCompiler.parse1`
+    #[must_use]
+    pub fn with_compatibility_version(mut self, version: Option<&str>) -> Self {
+        self.advanced = advanced_for_compatibility(version);
+        self
+    }
+}
+
+/// Packed-version compare against `VERSION_3_0` (`0x03000000`):
+fn advanced_for_compatibility(version: Option<&str>) -> bool {
+    let Some(version) = version else {
+        return true;
+    };
+    let mut triple = [0u32; 3];
+    for (slot, part) in triple.iter_mut().zip(version.split('.')) {
+        match part.trim().parse() {
+            Ok(value) => *slot = value,
+            Err(_) => return true,
+        }
+    }
+    triple > [3, 0, 0]
 }
 
 impl SubCompiler for CssAdapter {
     fn name(&self) -> &'static str {
         "css"
+    }
+
+    // `parse1` reads symbols (qualified-type checks) but writes
+    // only the unit; the entry symbols are in the parse key.
+    fn parse_caching_eligible(&self) -> bool {
+        true
     }
 
     fn slot(&self) -> CompilerSlot {
@@ -50,57 +144,48 @@ impl SubCompiler for CssAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Parse1, message))?;
-        let path = embed::display_path(source);
-        // `@charset` encoding check first (aborts before any other parse,
-        // with no `Error parsing stylesheet` follow-up).
-        if let Some(message) = charset_error(&text, &path) {
-            return Err(embed::css_diagnostics_error(
+        // Slice 12: prepare+tail composition (see css_parse1.rs).
+        let sheet = self.parse1_prepare_with(source, unit)?;
+        self.parse1_tail_with(source, unit, symbols, &sheet)
+    }
+
+    // Slice 12 rung (a): CSS parse1 splits catalog-free
+    // prepare (payload = parsed sheet) from the qualified-
+    // type catalog tail; grouped batch2 Parse1 admits CSS.
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| {
+            self.parse1_prepare_with(item.0, item.1)
+                .map(|sheet| Some(Box::new(sheet) as Box<dyn std::any::Any + Send>))
+        })
+    }
+
+    fn parse1_tail(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &mut crate::SymbolTable,
+        payload: Option<Box<dyn std::any::Any + Send>>,
+    ) -> Result<(), CompileError> {
+        let Some(payload) = payload else {
+            return Err(fail(
                 source,
-                &[super::report::pathless_error(&message)],
-                1,
+                Stage::Parse1,
+                "missing prepared sheet".to_string(),
             ));
-        }
-        let check = flex_css::check_stylesheet(&text, false, 0);
-        let lines: Vec<&str> = text.lines().collect();
-        // File-order blocks; the abort path prints warnings too (reference
-        // interleaves them with errors), the success path keeps warnings
-        // as unit diagnostics.
-        let mut ordered: Vec<String> = Vec::new();
-        let mut errors = 0usize;
-        for diag in &check.diags {
-            if diag.level == CheckLevel::Error {
-                errors += 1;
-            }
-            ordered.push(if diag.sac {
-                embed::css_error_block(&path, &lines, diag)
-            } else {
-                embed::generic_block(&path, &lines, diag)
-            });
-        }
-        if check.parse_error {
-            errors += 1;
-            ordered.push(super::report::stylesheet_parse_error(&path, None));
-        }
-        if errors > 0 {
-            return Err(embed::css_diagnostics_error(source, &ordered, errors));
-        }
-        unit.diagnostics.extend(ordered);
-        let sheet = flex_css::parse_stylesheet(&text);
-        let defs = flex_css::gen::build_style_defs(&sheet, true);
-        for import in flex_css::gen::collect_imports(&defs) {
-            unit.add_dependency(import.path);
-        }
-        let stem = file_stem(&source.name);
-        unit.add_definition(format!("{stem}_StyleModule"));
-        for warning in &sheet.warnings {
-            unit.diagnostics
-                .push(format!("{}: {}", warning.line, warning.message));
-        }
-        check_qualified_types(&sheet, source, &text, symbols, unit);
-        Ok(())
+        };
+        let sheet = payload
+            .downcast::<flex_css::StyleSheet>()
+            .map_err(|_| fail(source, Stage::Parse1, "invalid prepared sheet".to_string()))?;
+        self.parse1_tail_with(source, unit, symbols, &sheet)
     }
 
     fn parse2(&self, _source: &Source, _unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -117,43 +202,95 @@ impl SubCompiler for CssAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Generate, message))?;
-        let sheet = flex_css::parse_stylesheet(&text);
-        let opts = flex_css::gen::CodegenOptions {
-            module_name: format!("{}_StyleModule", file_stem(&source.name)),
-            ..flex_css::gen::CodegenOptions::default()
-        };
-        let output = flex_css::gen::emit_style_module(&sheet, &opts);
-        // The generated `StyleModule` extends `ModuleBase` and drives the
-        // style manager: record its framework references so the closure
-        // walk links the factory movie (cursor block, shader binaries)
-        // exactly like the reference's style-module link. Player-namespace
-        // imports need no edge (extern); `mx_internal` is a namespace, but
-        // the reference records the edge (it resolves through the SWC
-        // catalog's `mx.core:mx_internal` def), so it is added here.
-        for dep in [
-            "mx.modules.ModuleBase",
-            "mx.styles.IStyleModule",
-            "mx.styles.CSSStyleDeclaration",
-            "mx.styles.StyleManager",
-            "mx.styles.IStyleManager2",
-            "mx.core.mx_internal",
-        ] {
-            unit.add_dependency(dep.to_string());
-        }
-        if opts.advanced {
-            unit.add_dependency("mx.styles.CSSCondition".to_string());
-            unit.add_dependency("mx.styles.CSSSelector".to_string());
-        }
-        // Same ASC → ABC path as the other adapters: parse the emitted
-        // `StyleModule` AS3 and emit real ABC.
-        let program = asc_frontend::parser::parse(&output.code)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
-        unit.generated_text = Some(output.code.clone());
-        finish_generate(source, unit, &program, &output.code)
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        let (program, code) = self.generate_prologue(source, unit)?;
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &code,
+            crate::abc_emit::EmitOptions {
+                keep_embed_metadata: self.keep_embed_metadata,
+                emit_source_name: Some(format!("{}-generated.as", file_stem(&source.name))),
+                ..Default::default()
+            },
+        )
+    }
+
+    fn supports_generate_batch(&self) -> bool {
+        true
+    }
+
+    fn generate_prepare_one(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+        self.prepare_generate(source, unit)
+    }
+
+    fn generate_emit_one(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, prepared)
+    }
+
+    fn generate_emit(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, &prepared)
+    }
+
+    fn generate_prepare_batch(
+        &self,
+        items: &[(&Source, &CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        crate::api::rayon_batch(items, jobs, |item| {
+            self.generate_prepare_one(item.0, item.1, symbols)
+        })
+    }
+
+    fn generate_emit_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_zip_mut(items, prepared, jobs, |item, prepared| {
+            match prepared.as_ref() {
+                Some(prepared) => self.generate_emit_one(item.0, item.1, prepared, symbols),
+                None => Err(fail(
+                    item.0,
+                    Stage::Generate,
+                    "missing prepared generate".to_string(),
+                )),
+            }
+        })
+    }
+
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| self.postprocess(item.0, item.1))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -170,7 +307,7 @@ impl SubCompiler for CssAdapter {
 
 /// `@charset "name";` must lead the file with a supported encoding
 /// (`StyleParser.readCSSCharset`); anything else is a pathless error.
-fn charset_error(text: &str, path: &str) -> Option<String> {
+pub(super) fn charset_error(text: &str, path: &str) -> Option<String> {
     let bytes = text.as_bytes();
     let mut start = 0;
     if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
@@ -231,76 +368,4 @@ fn is_supported_charset(name: &str) -> bool {
             | "gbk"
             | "big5"
     )
-}
-
-/// Warn for namespace-qualified type selectors the framework does not
-/// define (`StyleModule.convertTypeSelector`): `Cannot resolve namespace
-/// qualified type`. The check is name-based over the seeded symbol table
-/// (an approximation of the manifest lookup, documented in the css-media
-/// parity notes).
-fn check_qualified_types(
-    sheet: &flex_css::StyleSheet,
-    source: &Source,
-    text: &str,
-    symbols: &crate::SymbolTable,
-    unit: &mut CompilationUnit,
-) {
-    let path = embed::display_path(source);
-    let default_ns = sheet.namespaces.iter().find(|n| n.prefix.is_none());
-    let mut rules: Vec<&flex_css::StyleRule> = Vec::new();
-    for rule in &sheet.rules {
-        match rule {
-            flex_css::Rule::Style(style) => rules.push(style),
-            flex_css::Rule::Media(media) => rules.extend(media.rules.iter()),
-            flex_css::Rule::FontFace(_)
-            | flex_css::Rule::Import(_)
-            | flex_css::Rule::IgnoredAtRule { .. } => {}
-        }
-    }
-    for rule in rules {
-        for selector in &rule.selectors {
-            for part in &selector.ast.parts {
-                let Some(name) = part.type_name.as_deref() else {
-                    continue;
-                };
-                if name == "global" || name == "*" {
-                    continue;
-                }
-                let qualified = part.ns_prefix.is_some() || default_ns.is_some();
-                if !qualified {
-                    continue;
-                }
-                if !class_defined(symbols, name) {
-                    let raw = selector.raw.trim();
-                    let display = raw
-                        .split('|')
-                        .next_back()
-                        .unwrap_or(raw)
-                        .split_whitespace()
-                        .collect::<Vec<_>>()
-                        .join(" ");
-                    let diag = CssDiag {
-                        line: i32::try_from(rule.line).unwrap_or(i32::MAX),
-                        level: CheckLevel::Warning,
-                        sac: false,
-                        message: format!(
-                            "Cannot resolve namespace qualified type '{name}' in CSS selector '{display}'"
-                        ),
-                    };
-                    let lines: Vec<&str> = text.lines().collect();
-                    unit.diagnostics
-                        .push(embed::generic_block(&path, &lines, &diag));
-                }
-            }
-        }
-    }
-}
-
-/// Whether any defined class has this simple name.
-fn class_defined(symbols: &crate::SymbolTable, name: &str) -> bool {
-    symbols.definitions.keys().any(|def| {
-        def.rsplit(['.', ':'])
-            .next()
-            .is_some_and(|last| last == name)
-    })
 }

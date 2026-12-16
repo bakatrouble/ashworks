@@ -26,11 +26,15 @@
 //! which is the pre-merge fidelity); no `DefineTag.getReferences()` walk
 //! (the ABC bytes already bundle what the script needs).
 
+mod loader_claim;
 mod traverse;
 mod types;
 
+pub use loader_claim::{
+    loader_closure_scripts, loader_frame_claims, referenced_qnames, unit_defines,
+};
 pub use traverse::resolve_framework_closure;
 pub use types::{
-    is_version_stamp, FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF,
-    VERSION_STAMP_SOURCE,
+    FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,
+    is_version_stamp, movie_keep_metadata,
 };

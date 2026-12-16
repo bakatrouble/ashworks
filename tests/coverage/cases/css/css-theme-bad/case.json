@@ -1,0 +1,9 @@
+{
+  "id": "css-theme-bad",
+  "tool": "mxmlc",
+  "note": "Unresolvable -theme path; drives StylesContainer.resolveDefaultsCssFile / InvalidStyleTheme diagnostic and theme error logging.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-theme=missing-theme-csscov.swc"
+  ]
+}

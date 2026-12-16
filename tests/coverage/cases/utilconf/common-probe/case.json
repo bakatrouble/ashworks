@@ -1,0 +1,7 @@
+{
+  "id": "common-probe",
+  "tool": "javac-probe",
+  "helper": "CommonProbe.java",
+  "tool_args": [],
+  "note": "FontsConfiguration/NamespacesConfiguration/FramesConfiguration getters+cfg setters, ConfigurationPathResolver/PathResolver/LocalFilePathResolver resolve and remove, ServicesDependenciesWrapper getters"
+}

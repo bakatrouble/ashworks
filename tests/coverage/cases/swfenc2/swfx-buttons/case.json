@@ -1,0 +1,6 @@
+{
+  "id": "swfx-buttons",
+  "tool": "swfx-encode",
+  "swf": "swftag2-audio.swf",
+  "note": "Stock flash.swf.tools.SwfxPrinter -encode re-encode path on a DefineButton2/ButtonSound fixture"
+}

@@ -1,0 +1,11 @@
+package mx.utils {
+    public class Edg
+
+        public function get headquarter():_HeadquarterVO
+        {
+            return _headquart..
+            var s:String = "unterminated string;
+            return /regex[/.source;
+        }
+    }
+}

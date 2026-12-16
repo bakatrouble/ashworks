@@ -13,7 +13,18 @@
 //!
 //! Needs the reference SDK (`FLEX_HOME`) and the SDK source checkout
 //! (in-tree `apache-flex-sdk-4.16.1-src`, overridable with `FLEX_SDK_SRC`);
-//! skips otherwise. Single-file staging mirrors `tests/collect_blessed.sh`.
+//! skips otherwise. Staging mirrors `tests/collect_blessed.sh` via the
+//! corpus staging plan (`golden_harness::corpus_stage`: main source at
+//! its `root:`-relative path plus `pkg:`/`sib:` siblings; relative
+//! compile arg from the staged workdir, like the blessing runs).
+//!
+//! Cases run in parallel (dynamic work queue over `std::thread::scope`,
+//! mirroring the golden-harness fabricated runner): indexed results are
+//! printed in case order after all workers join, so observable output
+//! matches the serial loop. Workers = `FLEXSDK_PARITY_JOBS` (parsed
+//! `>= 1`, invalid/0 ignored), else `min(available_parallelism, case
+//! count)`. Each case keeps its own scratch dir (case name + pid keys
+//! stay distinct within a process) and its own subprocess.
 
 #![allow(
     clippy::unwrap_used,
@@ -24,25 +35,48 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-// Parity pins, measured 2026-12-11 (see docs/workflow/spike-linker.md
-// §12): byte-identical 0/28, tag-stream 21/28, allow-listed 21/28,
-// divergent 7/28 (the 6 CSS style-closure cases + hello-world's
-// generated-`_Styles` `__brokenImage` path — both documented gaps, both
-// outside this task's files).
+// Parity pins, measured 2026-12-16 on the 94-case compiling corpus
+// (see docs/workflow/spike-linker.md §12,
+// docs/workflow/integration-multifile3.md and
+// docs/workflow/swf-divergent.md): byte-identical 0/94,
+// tag-stream 94/94, allow-listed 91/94, divergent exactly
+// {fxg-compile-tests, spark-fxg2runtime, spark-layoutdirection}.
+// Most cases differ from the blessed SWFs
+// only in SymbolClass entry order (allow entry A4 — the reference
+// order is a HashMap walk) plus the A1–A3 fields.
+// spark-designlayer compiles allow-listed [A2,A3,A4]: layered
+// children collect type views through the DesignLayer splice
+// (`SyntaxAnalyzer.java:490-518`) and the root default-property
+// check stays silent without a view (`DocumentBuilder.java:646-656`,
+// `AbstractBuilder.java:1210-1215`). halo-mxitemrenderer is
+// allow-listed since the FLEX-32 lane (inherited-id suppression,
+// `MxmlDocument.java:343-359`; swf-divergent.md §5) — this lane's
+// pre-FLEX-32 base matrix reads tag-stream 92/94, allow-listed
+// 89/94 with halo NO-OUTPUT, so these pins are the merged-tree
+// values (designlayer row measured here, halo row from FLEX-32).
+// fxg-compile-tests diverges first at `ExportAssets` (per-run
+// random `Graphic-<int>` names, `FXG2SWFTranscoder.java:811-819`);
+// spark-hello-world is allow-listed since the hellorder lane:
+// staged assets define/export in owning-unit `DependencyWalker`
+// visit order with Java `HashSet` bucket edges
+// (`CULinkable.java:42-47,122-124`, `FlexMovie.java:219-229`,
+// `SimpleMovie.java:258-284`), so its tag stream matches blessed
+// exactly. spark-fxg2runtime and
+// spark-layoutdirection diverge only in the `_embed_mxml_` trailing
+// path-hash digits (`AtEmbed.java:362-370`): the blessed SWFs were
+// built in a different workdir, and this comparator does not mask
+// embed hashes (the golden-harness corpus compare does,
+// `parity_mask.rs` EMBED-MANGLED-HASH).
 // Update deliberately only, with the doc updated to match — any new
 // difference (a fix landing, a regression, a new volatile field) trips
 // these on purpose.
 const BYTE_PIN: usize = 0;
-const TAG_PIN: usize = 21;
-const ALLOW_PIN: usize = 21;
+const TAG_PIN: usize = 94;
+const ALLOW_PIN: usize = 91;
 const DIVERGENT_PIN: &[&str] = &[
-    "basictests-css",
-    "spark-cobalt-css",
-    "spark-desert-css",
-    "spark-graphite-css",
-    "spark-hello-world",
-    "spark-sage-css",
-    "spark-sky-css",
+    "fxg-compile-tests",
+    "spark-fxg2runtime",
+    "spark-layoutdirection",
 ];
 
 fn exe() -> PathBuf {
@@ -96,6 +130,31 @@ struct CaseTally {
     row: String,
 }
 
+/// Stage one case into `dir` per its corpus plan (or single-file when
+/// the blessed dir has no matching corpus row); returns the staged
+/// main-source rel path.
+fn stage_case_files(
+    dir: &Path,
+    case: Option<&golden_harness::corpus::Case>,
+    src: &Path,
+    sdk_src: &Path,
+) -> Result<String, String> {
+    if let Some(case) = case {
+        for (from, dest) in &case.staged_files(sdk_src)? {
+            let to = dir.join(dest);
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent).expect("stage parent dir");
+            }
+            std::fs::copy(from, &to).expect("stage target");
+        }
+        Ok(case.staged_rel_src())
+    } else {
+        let base = src.file_name().unwrap().to_string_lossy().into_owned();
+        std::fs::copy(src, dir.join(&base)).expect("stage target");
+        Ok(base)
+    }
+}
+
 /// Compile one blessed case and compare its output SWF tag-by-tag.
 fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) -> CaseTally {
     let case_dir = cases_root.join(case);
@@ -114,20 +173,27 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
         return missing(format!("{case}: MISSING-SRC {src_rel}"));
     }
     let dir = scratch(case);
-    // Matrix-style staging (mirrors /tmp/opencode/run_matrix.sh AND
-    // tests/collect_blessed.sh): the target's basename is copied into
-    // the scratch dir and passed as a bare name. Absolute-path staging
-    // would derive `tmp.…` staged packages (different frame labels,
-    // and the known SkinnableContainer driver failure on 3 MXML rows)
-    // — the blessed SWFs were built from bare-name targets.
-    let base = src.file_name().unwrap().to_string_lossy().into_owned();
-    std::fs::copy(&src, dir.join(&base)).expect("stage target");
+    // Corpus staging plan (root:/sib:/pkg: flags), the same layout
+    // tests/collect_blessed.sh blessed with: the staged rel path is
+    // passed relative to the scratch workdir (absolute-path staging
+    // would derive `tmp.…` staged packages — different frame labels —
+    // while the blessed SWFs were built from relative staged targets).
+    let corpus_case = golden_harness::corpus::corpus()
+        .into_iter()
+        .find(|c| c.name == case);
+    let staged_rel = match stage_case_files(&dir, corpus_case.as_ref(), &src, sdk_src) {
+        Ok(rel) => rel,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&dir);
+            return missing(format!("{case}: STAGING-ERROR {e}"));
+        }
+    };
     let out = Command::new(exe())
         .current_dir(&dir)
         .env("FLEX_HOME", flex_home)
         .args([
             format!("-output={}", dir.join("output.swf").display()),
-            base.clone(),
+            staged_rel,
         ])
         .output()
         .expect("run mxmlc-cli");
@@ -174,6 +240,52 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
     }
 }
 
+/// Worker count: `FLEXSDK_PARITY_JOBS` override (invalid/0 ignored),
+/// else machine parallelism, capped at the case count, at least 1.
+fn parity_jobs(case_count: usize) -> usize {
+    let machine = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let wanted = std::env::var("FLEXSDK_PARITY_JOBS")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|&n| n >= 1)
+        .unwrap_or(machine);
+    wanted.min(case_count).max(1)
+}
+
+/// Run `check_case` over all cases on a dynamic work queue (see module
+/// doc); tallies come back in case order, exactly as the serial loop
+/// produced them.
+fn run_cases(
+    cases: &[String],
+    cases_root: &Path,
+    sdk_src: &Path,
+    flex_home: &str,
+) -> Vec<CaseTally> {
+    let jobs = parity_jobs(cases.len());
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut indexed: Vec<(usize, CaseTally)> = Vec::new();
+    std::thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(jobs);
+        for _ in 0..jobs {
+            let next = &next;
+            handles.push(scope.spawn(move || {
+                let mut local = Vec::new();
+                loop {
+                    let idx = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(case) = cases.get(idx) else { break };
+                    local.push((idx, check_case(case, cases_root, sdk_src, flex_home)));
+                }
+                local
+            }));
+        }
+        for handle in handles {
+            indexed.extend(handle.join().expect("parity worker panicked"));
+        }
+    });
+    indexed.sort_by_key(|entry| entry.0);
+    indexed.into_iter().map(|(_, tally)| tally).collect()
+}
+
 #[test]
 fn swf_parity_matrix() {
     let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
@@ -202,13 +314,13 @@ fn swf_parity_matrix() {
     cases.sort();
     assert!(!cases.is_empty(), "no compiling blessed cases found");
 
+    let tallies = run_cases(&cases, &cases_root, &sdk_src, &flex_home);
     let mut byte_identical = 0usize;
     let mut tag_stream = 0usize;
     let mut allow_listed = 0usize;
     let mut divergent_cases: Vec<String> = Vec::new();
-    let mut rows: Vec<String> = Vec::new();
-    for case in &cases {
-        let tally = check_case(case, &cases_root, &sdk_src, &flex_home);
+    let mut rows: Vec<String> = Vec::with_capacity(tallies.len());
+    for (case, tally) in cases.iter().zip(tallies) {
         byte_identical += usize::from(tally.byte_identical);
         tag_stream += usize::from(tally.tag_stream);
         allow_listed += usize::from(tally.allow_listed);

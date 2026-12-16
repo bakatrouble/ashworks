@@ -1,0 +1,7 @@
+{
+  "id": "extension-manager-probe",
+  "tool": "javac-probe",
+  "helper": "ExtensionManagerProbe.java",
+  "tool_args": [],
+  "note": "ExtensionManager all six public getters: null maps, missing files, generated jars with no attribute/non-jar/valid configurable extension/unknown class/wrong class kind/uninstantiable class, plus error constructors"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mxml-states-repeater",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "StatesModel/ValueInitializer state+repeater generation via stock mxmlc Spark MXML: includeIn/excludeFrom with itemCreationPolicy immediate/deferred + itemDestructionPolicy auto/never (AbstractBuilder.processStateAttributes sets transient models -> AddItemsOverride.getDefinitionBody destructionPolicy arm, StatesModel.java:1404-1433), state-specific property values text.hover/label.hover (SetPropertyOverride), state-specific event handler click.hover (SetEventOverride), mx:Repeater in a Halo VBox (descriptor path) and a second mx:Repeater inside fx:Declarations (procedural generateDefinitionBody repeater branch + generateRepeaterChildDescriptorLoop, ValueInitializer.java:1001/1319)."
+}

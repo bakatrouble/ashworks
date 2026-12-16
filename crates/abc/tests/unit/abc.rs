@@ -2,9 +2,9 @@
 //! decode through the public `abc` API and assert counts, pools and
 //! byte-exact round-trips.
 
-use abc::constant_pool::{Multiname, C_PACKAGE_NS};
-use abc::reader::Writer;
 use abc::AbcFile;
+use abc::constant_pool::{C_PACKAGE_NS, Multiname};
+use abc::reader::Writer;
 
 /// Minimal hand-built ABC: minor 16 / major 46, one string, one
 /// QName + namespace, one method, one script, one empty body.
@@ -16,7 +16,7 @@ fn tiny_abc() -> Vec<u8> {
     w.write_u30(0); // ints
     w.write_u30(0); // uints
     w.write_u30(0); // doubles
-                    // strings: ["", "Foo"]
+    // strings: ["", "Foo"]
     w.write_u30(2);
     w.write_u30(3);
     w.write_bytes(b"Foo");
@@ -37,7 +37,7 @@ fn tiny_abc() -> Vec<u8> {
     w.write_u30(0); // return type (0 = Object/Any)
     w.write_u30(0); // name
     w.write_u8(0); // flags
-                   // metadata: none
+    // metadata: none
     w.write_u30(0);
     // classes: none
     w.write_u30(0);

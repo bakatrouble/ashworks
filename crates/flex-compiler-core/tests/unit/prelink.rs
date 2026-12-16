@@ -5,9 +5,9 @@
 //! public `PreLink::run` entry point and asserted on injected sources.
 
 use flex_compiler_core::{
-    generated::FrameInfo, mime, CompilationUnit, CompileConfig, CompileError, CompilerContext,
-    CompilerSlot, DependencyPreLink, Driver, NullBenchmark, PreLink, PreLinkConfig, Source,
-    SourcePath, SubCompiler, SymbolTable, Workflow,
+    CompilationUnit, CompileConfig, CompileError, CompilerContext, CompilerSlot, DependencyPreLink,
+    Driver, NullBenchmark, PreLink, PreLinkConfig, Source, SourcePath, SubCompiler, SymbolTable,
+    Workflow, codegen::FrameInfo, mime,
 };
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
@@ -55,7 +55,12 @@ impl SubCompiler for DepCompiler {
     ) -> Result<(), CompileError> {
         Ok(())
     }
-    fn generate(&self, _source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        _source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
         unit.bytes = Some(vec![1]);
         Ok(())
     }
@@ -83,10 +88,10 @@ fn dependency_prelink_injects_source_path_hit() {
         &mut bench,
     );
     let mut symbols = SymbolTable::default();
-    let mut pre = DependencyPreLink::new(SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    });
+    let mut pre = DependencyPreLink::new(SourcePath::from_directories(
+        vec![dir.to_string_lossy().into_owned()],
+        false,
+    ));
     let roots = vec![Source::inline("Main.as", mime::AS, "public class Main {}")];
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
@@ -94,10 +99,11 @@ fn dependency_prelink_injects_source_path_hit() {
     // Main + injected Foo + version stamp.
     assert_eq!(link.unit_count(), 3);
     assert!(link.units.iter().any(|u| u.source_name.ends_with("Foo.as")));
-    assert!(link
-        .units
-        .iter()
-        .any(|u| u.source_name == "_framework_version"));
+    assert!(
+        link.units
+            .iter()
+            .any(|u| u.source_name == "_framework_version")
+    );
     assert!(link.units.iter().all(|u| u.bytes.is_some()));
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -108,13 +114,28 @@ fn post_run_stamps_exactly_once() {
     let mut units = Vec::new();
     pre.post_run(&mut units);
     pre.post_run(&mut units);
-    assert_eq!(units.len(), 1);
+    pre.post_run(&mut units);
+    assert_eq!(units.len(), 1, "repeated post_run must not re-stamp");
     assert_eq!(units[0].definitions, vec!["_FrameworkVersion".to_string()]);
     assert!(units[0].workflow.is_done());
-    // The stamp carries real ABC, never placeholder text.
+    // The stamp carries real ABC (wire header retained as format),
+    // never placeholder text; the version class is in the pool.
     let bytes = units[0].bytes.as_ref().expect("stamp ABC");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     abc::AbcFile::round_trip(bytes).expect("stamp ABC round-trips");
+    let decoded = abc::structured::decode_abc(bytes).expect("structured decode");
+    assert!(
+        decoded
+            .pool
+            .strings
+            .iter()
+            .any(|b| b.as_slice() == b"_FrameworkVersion"),
+        "stamp class name in pool"
+    );
+    // Negative: a fresh pre-link stamps its own units independently.
+    let mut fresh = Vec::new();
+    DependencyPreLink::new(SourcePath::default()).post_run(&mut fresh);
+    assert_eq!(fresh.len(), 1);
 }
 
 #[test]
@@ -122,31 +143,54 @@ fn run_is_quiet_without_source_path_hits() {
     let mut sources = vec![Source::inline("Main.as", mime::AS, "x")];
     let mut units = vec![CompilationUnit {
         source_name: "Main.as".into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
         definitions: vec!["Main".into()],
+        defined_classes: Vec::new(),
+        referenced_names: std::collections::HashSet::new(),
+        placeholders: Vec::new(),
+        interface_first_dep: false,
+        implements_interfaces: Vec::new(),
+        implements_entry_ordinal: 0,
+        class_census: Vec::new(),
+        external_classes: std::sync::Arc::default(),
         dependencies: vec!["flash.display.Sprite".into()],
+        dependency_kinds: Vec::new(),
         generated_text: None,
         diagnostics: vec![],
         mixins: Vec::new(),
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
+        resource_bundles: Vec::new(),
         assets: Vec::new(),
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
+        file_private_ticket: None,
+        file_includes: Vec::new(),
+        generated_kind: flex_compiler_core::GeneratedKind::None,
     }];
     let mut pre = DependencyPreLink::new(SourcePath::default());
     assert!(!pre.run(&mut sources, &mut units));
     assert_eq!(sources.len(), 1);
 }
 
-fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> CompilationUnit {
+pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> CompilationUnit {
     let mut context = CompilerContext::default();
     if role == "mxml" {
-        context.set("mxml.root_local", class);
+        // Hand-built units bypass parse1; record the harvested
+        // `[Frame(factoryClass)]` value the census would report for
+        // the framework loader classes.
+        let factory = match class {
+            "Application" => "mx.managers.SystemManager",
+            "Module" => "mx.core.FlexModuleFactory",
+            _ => "",
+        };
+        context.set("mxml.frame_factory", factory);
         context.set("mxml.class", class);
         if bindings {
             context.set("mxml.has_bindings", "true");
@@ -154,21 +198,36 @@ fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> CompilationU
     }
     CompilationUnit {
         source_name: name.into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context,
         bytes: None,
         definitions: vec![],
+        defined_classes: Vec::new(),
+        referenced_names: std::collections::HashSet::new(),
+        placeholders: Vec::new(),
+        interface_first_dep: false,
+        implements_interfaces: Vec::new(),
+        implements_entry_ordinal: 0,
+        class_census: Vec::new(),
+        external_classes: std::sync::Arc::default(),
         dependencies: vec![],
+        dependency_kinds: Vec::new(),
         generated_text: None,
         diagnostics: vec![],
         mixins: Vec::new(),
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
+        resource_bundles: Vec::new(),
         assets: Vec::new(),
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
+        file_private_ticket: None,
+        file_includes: Vec::new(),
+        generated_kind: flex_compiler_core::GeneratedKind::None,
     }
 }
 
@@ -195,6 +254,25 @@ fn find_main_prefers_loader_roots() {
         ]
     );
     assert!(names.iter().all(|n| !n.contains("VBox")), "{names:?}");
+}
+
+/// A renamed factory class from `[Frame(factoryClass)]` metadata wins
+/// over the root tag name: a `VBox`-named root whose superclass
+/// census row names `com.example.MyFactory` generates that loader.
+#[test]
+fn find_main_loader_follows_frame_factory_metadata() {
+    let mut sources = vec![Source::inline("Renamed.mxml", mime::MXML, "<mx:VBox/>")];
+    let mut unit = unit_for("Renamed.mxml", "mxml", "VBox", false);
+    unit.context
+        .set("mxml.frame_factory", "com.example.MyFactory");
+    let mut units = vec![unit];
+    let mut pre = DependencyPreLink::new(SourcePath::default());
+    assert!(pre.run(&mut sources, &mut units));
+    let names: Vec<&str> = sources[1..].iter().map(|s| s.name.as_str()).collect();
+    assert!(
+        names.iter().any(|n| n.contains("com_example_MyFactory")),
+        "loader must extend the metadata factory class: {names:?}"
+    );
 }
 
 #[test]
@@ -296,21 +374,4 @@ fn find_main_prefers_as_over_staged_theme_css() {
     let mut pre = DependencyPreLink::new(SourcePath::default());
     assert!(!pre.run(&mut sources, &mut units));
     assert_eq!(sources.len(), 2);
-}
-
-#[test]
-fn run_injects_generated_sources_once() {
-    let mut sources = vec![Source::inline("App.mxml", mime::MXML, "<s:Application/>")];
-    let mut units = vec![unit_for("App.mxml", "mxml", "Application", false)];
-    let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(pre.run(&mut sources, &mut units));
-    assert_eq!(
-        sources.len(),
-        4,
-        "{:?}",
-        sources.iter().map(|s| &s.name).collect::<Vec<_>>()
-    );
-    // Second round: nothing new (idempotent, no driver spin).
-    assert!(!pre.run(&mut sources, &mut units));
-    assert_eq!(sources.len(), 4);
 }

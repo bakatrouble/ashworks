@@ -1,0 +1,6 @@
+{
+ "id": "config-fold-errors",
+ "tool": "mxmlc",
+ "note": "Config-var definition errors: non-const, missing initializer, non-constant initializer, conflicting redefinition, unfound config ref in initializer (ConfigurationEvaluator VariableBindingNode/foldRefValue).",
+ "main": "CfgFoldErr.as"
+}

@@ -1,0 +1,32 @@
+[package]
+name = "asdoc-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "asdoc"
+path = "src/main.rs"
+
+[lib]
+name = "asdoc_cli"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+asc-frontend = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+flex-config = { workspace = true }
+flex-mxml = { workspace = true }
+flex-swc = { workspace = true }
+quick-xml = { workspace = true }
+
+[dev-dependencies]
+zip = { workspace = true, features = ["unreserved"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,7 @@
+{
+  "id": "mb-array-rich",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Array element nodes: primitives, components, nested array/vector, states"
+}

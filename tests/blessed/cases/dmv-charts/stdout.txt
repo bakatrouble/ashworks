@@ -1,0 +1,2 @@
+Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml
+<WORKDIR>/output.swf (SIZE bytes)

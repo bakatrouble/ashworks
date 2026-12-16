@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from common import run_compile  # noqa: E402
 
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def main() -> int:
@@ -55,8 +55,9 @@ def main() -> int:
             if src.name in ("case.json", "fingerprint.json"):
                 continue
             shutil.copy2(src, work / src.name)
-        fp = run_compile(work, meta, flex_home, 180, None)
         saved = json.loads((cdir / "fingerprint.json").read_text())
+        fp = run_compile(work, meta, flex_home, 180, None,
+                         bool(saved.get("link_sizes_masked")))
         fresh = dict(saved)
         fresh.update({
             "command": ["mxmlc"] + list(meta.get("extra_args", [])) + [meta["main"]],
@@ -64,7 +65,7 @@ def main() -> int:
             "stderr_norm": fp["stderr"],
             "stdout_norm_sha256": hashlib.sha256(fp["stdout"].encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(fp["stderr"].encode()).hexdigest(),
-            "swf_tags": fp["swf_tags"],
+            "swf_tags": fp["swf_tags"], "swf_abc_sha256": fp["swf_abc_sha256"],
             "link_report_sha256": fp["link_report_sha256"],
         })
         if fresh == saved:

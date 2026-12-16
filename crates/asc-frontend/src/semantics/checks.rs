@@ -1,30 +1,18 @@
-//! Semantics: Reference-shaped diagnostics for declarations, assignments,
-//! and accessors (mirrors `FlowAnalyzer` / `ConstantEvaluator` checks that
-//! the resolver now covers).
+//! Semantics: reference-shaped declaration/assignment/accessor diagnostics
+//! (mirrors `FlowAnalyzer` / `ConstantEvaluator` checks).
 //!
-//! Covered, with the exact reference text and position:
-//!
-//! * `var` redeclared in one scope → `Warning: Duplicate variable
-//!   definition.` at the repeated name.
-//! * parameter redeclared in one signature → `Warning: More than one
-//!   argument named 'x' specified.  References to that argument will always
-//!   resolve to the last one.` at the repeated name.
-//! * function redeclared with the same accessor kind → `Error: Duplicate
-//!   function definition.` at the repeated name (getter/setter pairs are
-//!   one property, not duplicates).
-//! * assignment to a `const` binding → `Error: Illegal assignment to a
-//!   variable specified as constant.` at the target.
-//! * top-level `=` in an `if`/`while`/`do-while`/`for` condition →
-//!   `Warning: Assignment within conditional.  Did you mean == instead of
-//!   =?` at the assignment.
-//! * getter return type vs setter value type mismatch → `Error: Accessor
-//!   types must match.` at each mismatching type annotation.
+//! Covered: `Duplicate variable definition.`, `More than one argument named
+//! 'x' specified.…`, duplicate function, const/conditional assignment, etc.
 
 use super::core::Resolver;
 use super::core::{Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
-use super::util::{position_trailer, starts_uppercase};
-use crate::ast::{Expr, ExprKind, FunctionDef, Stmt, TypeExpression};
+use super::util::{
+    off_strict_silent, position_trailer, printed_ty, starts_uppercase, type_short_span,
+    unresolved_code,
+};
+use crate::ast::{Expr, ExprKind, FunctionDef, Stmt};
+use crate::diag::AscCode;
 use crate::lexer::Span;
 
 impl Resolver {
@@ -35,6 +23,7 @@ impl Resolver {
             message: "Duplicate variable definition.".to_string(),
             span,
             severity: Severity::Warning,
+            code: AscCode::DuplicateVariableDef,
         });
     }
 
@@ -73,6 +62,7 @@ impl Resolver {
                 ),
                 span,
                 severity: Severity::Warning,
+                code: AscCode::DuplicateArgumentNames,
             });
         }
     }
@@ -102,6 +92,7 @@ impl Resolver {
                     message: "Duplicate function definition.".to_string(),
                     span: name_span,
                     severity: Severity::Error,
+                    code: AscCode::DuplicateFunctionDefinition,
                 });
             }
         } else {
@@ -127,6 +118,7 @@ impl Resolver {
                 message: "Illegal assignment to a variable specified as constant.".to_string(),
                 span,
                 severity: Severity::Error,
+                code: AscCode::AssignmentToConstVar,
             });
         }
     }
@@ -145,6 +137,7 @@ impl Resolver {
                             .to_string(),
                         span: probe.span,
                         severity: Severity::Warning,
+                        code: AscCode::AssignmentWithinConditional,
                     });
                     let _ = scope;
                     return;
@@ -161,13 +154,13 @@ impl Resolver {
         let mut getters: HashMap<&str, &FunctionDef> = HashMap::new();
         let mut setters: HashMap<&str, &FunctionDef> = HashMap::new();
         for member in members {
-            if let Stmt::Function(f) = member {
-                if let Some(name) = &f.name {
-                    if f.is_getter {
-                        getters.insert(name.as_str(), f);
-                    } else if f.is_setter {
-                        setters.insert(name.as_str(), f);
-                    }
+            if let Stmt::Function(f) = member
+                && let Some(name) = &f.name
+            {
+                if f.is_getter {
+                    getters.insert(name.as_str(), f);
+                } else if f.is_setter {
+                    setters.insert(name.as_str(), f);
                 }
             }
         }
@@ -192,6 +185,7 @@ impl Resolver {
                     message: "Accessor types must match.".to_string(),
                     span: get_span,
                     severity: Severity::Error,
+                    code: AscCode::Uncoded,
                 });
                 let set_span = setter
                     .sig
@@ -204,6 +198,7 @@ impl Resolver {
                     message: "Accessor types must match.".to_string(),
                     span: set_span,
                     severity: Severity::Error,
+                    code: AscCode::Uncoded,
                 });
             }
         }
@@ -235,79 +230,72 @@ fn member_namespace(attrs: &[String]) -> &str {
         .map_or("", String::as_str)
 }
 
-/// Printed form of a type annotation for accessor comparison (`*` when
-/// absent, matching the untyped default).
-fn printed_ty(ty: Option<&TypeExpression>) -> String {
-    ty.map_or_else(|| "*".to_string(), print_ty)
-}
-
-fn print_ty(ty: &TypeExpression) -> String {
-    let mut out = ty.base.clone();
-    if !ty.args.is_empty() {
-        use std::fmt::Write as _;
-        let args: Vec<String> = ty.args.iter().map(print_ty).collect();
-        let _ = write!(out, ".<{}>", args.join(","));
-    }
-    if ty.nullable {
-        out.push('?');
-    }
-    out
-}
-
 impl Resolver {
     /// Phrase one unresolved use as a diagnostic, mirroring the
     /// reference's strict-method / undefined-property / unknown-type /
     /// unknown-namespace texts (see the per-kind comments).
     pub(crate) fn unresolved(&mut self, use_: &Use, name: &str) {
+        // Static-semantics gate (`SymbolTable.java:224`): off-strict,
+        // lowercase loads and plain undefined calls stay silent
+        // (dynamic lookup); uppercase warnings below still apply.
+        if !self.strict && off_strict_silent(use_.kind, name, self.binds_name(use_.scope, name)) {
+            return;
+        }
         let (message, severity) = match use_.kind {
             // Qualified value paths never diagnose (dependencies only).
-            UseKind::QualifiedLoad => return,
+            // Member assignment targets are decided by
+            // `check_assign_member_use` before this path.
+            UseKind::QualifiedLoad | UseKind::AssignMember => return,
+            // Assignment targets are decided by
+            // `check_assign_target_use` before this path; phrasing
+            // kept identical if ever routed here.
+            UseKind::AssignTarget | UseKind::AssignTargetCompound => (
+                format!("Access of undefined property {name}."),
+                Severity::Error,
+            ),
             UseKind::Base => (
                 format!("unresolved base/interface `{name}`"),
                 Severity::Error,
             ),
             // A lowercase bare load that resolves nowhere is a strict
-            // error (`kError_UndefinedProperty`: "Access of undefined
-            // property %s.", id 1120). UpperCamel names may be off-path
-            // sibling types (the open-world rule); only calls are strict
-            // for them.
-            UseKind::Load | UseKind::CallBase => {
-                if starts_uppercase(name) {
-                    (format!("unresolved name `{name}`"), Severity::Warning)
-                } else {
-                    (
-                        format!("Access of undefined property {name}."),
-                        Severity::Error,
-                    )
-                }
+            // error (`kError_UndefinedProperty` 1120); UpperCamel names
+            // may be off-path sibling types (open world).
+            UseKind::Load | UseKind::CallBase => load_unresolved_phrase(name),
+            // Type names go through the compiled type table: with a
+            // driver catalog (closed world) a rejected name is the
+            // reference `kError_UnknownType` 1046, an error even with
+            // `-strict=false`; without one the open-world warning stands.
+            UseKind::Type if self.closed_world => {
+                let (shown, span) = type_short_span(name, &use_.span);
+                (
+                    format!(
+                        "Type was not found or was not a compile-time constant: {shown}.{}",
+                        position_trailer(&span),
+                    ),
+                    Severity::Error,
+                )
             }
-            // A type name that resolves nowhere stays a warning: the
-            // open-world rule (an off-path sibling file may define it —
-            // `22_construct_interface_verifyerror.as` relies on this for
-            // `ITest`, which the reference only rejects at runtime with a
-            // `VerifyError`). The fabricated `undef-class` case proves the
-            // reference errors here for single-file compiles, but the
-            // resolver cannot tell those apart without driver-provided
-            // type tables, so the warning stands (driver scope).
             UseKind::Type => (format!("unresolved type `{name}`"), Severity::Warning),
-            UseKind::Qualifier => (
-                format!("unresolved qualifier `{name}`"),
-                Severity::Warning,
-            ),
+            UseKind::Qualifier => (format!("unresolved qualifier `{name}`"), Severity::Warning),
+            // Analysis-side `ns::name` resolution: the reference
+            // `kError_UndefinedNamespace` (id 1043, "Undefined namespace.")
+            // raised by `FlowAnalyzer.evaluate(QualifiedIdentifierNode)`
+            // (`FlowAnalyzer.java:335-341`) when a user-namespace
+            // qualifier resolves to no namespace value.
+            UseKind::NamespaceQualifier => ("Undefined namespace.".to_string(), Severity::Error),
             UseKind::UseDirective => (
                 "Namespace was not found or is not a compile-time constant.".to_string(),
                 Severity::Error,
             ),
             UseKind::BareCall => {
-                if starts_uppercase(name) && !self.scope_has_binding(use_.scope, name) {
+                if starts_uppercase(name) && !self.binds_name(use_.scope, name) {
                     // Possible off-path sibling type used as a cast
-                    // (`ListCollectionView_Sort_VO(…)`): nothing binds the
+                    // (an uppercase, unbound name): nothing binds the
                     // name, so it may be a type in a file off the source
                     // path — keep the open-world warning instead of
-                    // erroring (the blessed `listcollectionview-sort` output
-                    // proves the reference stays silent here too). A binding
-                    // that is definitely not a type (a broken import) errors
-                    // like any other call.
+                    // erroring (the reference stays silent here too). A
+                    // binding that is definitely not a type (a broken
+                    // import) errors like any other call.
                     (format!("unresolved name `{name}`"), Severity::Warning)
                 } else {
                     (
@@ -319,16 +307,27 @@ impl Resolver {
                     )
                 }
             }
-            // `new X(…)`: like a bare call for genuinely unknown names
-            // (the `22_construct_interface_verifyerror.as` sample relies on
-            // the open-world warning for undefined `ITest`). Instantiating
-            // a name that resolves to a known interface is a strict error
-            // (`kError_InterfacesCannotBeInstantiated`: "Interfaces cannot
-            // be instantiated with the new operator.", id 1049), checked
-            // in `check_use` where the binding is visible.
+            // `new X(…)`: an unbound UpperCamel `new` target is the
+            // reference `kError_Strict_PlainUndefinedMethod` 1119 under
+            // `-strict` ("Call to a possibly undefined method X."), and
+            // stays silent off-strict (the open-world warning; the
+            // `22_construct_interface_verifyerror.as` sample relies on the
+            // non-strict silence for an undefined `ITest`). Instantiating
+            // a name that resolves to a known interface is handled in
+            // `check_use`, where the binding is visible.
             UseKind::NewCall => {
-                if starts_uppercase(name) && !self.scope_has_binding(use_.scope, name) {
-                    (format!("unresolved name `{name}`"), Severity::Warning)
+                if starts_uppercase(name) && !self.binds_name(use_.scope, name) {
+                    if self.strict {
+                        (
+                            format!(
+                                "Call to a possibly undefined method {name}.{}",
+                                position_trailer(&use_.span),
+                            ),
+                            Severity::Error,
+                        )
+                    } else {
+                        (format!("unresolved name `{name}`"), Severity::Warning)
+                    }
                 } else {
                     (
                         format!(
@@ -347,12 +346,44 @@ impl Resolver {
                 ),
                 Severity::Error,
             ),
+            // Explicit-`this` member read/write (`kError_Strict_UndefinedProperty`):
+            // same receiver rules as the method-call phrasing above.
+            UseKind::MemberAccess => (
+                format!(
+                    "Access of possibly undefined property {name} through a reference with static type {}.{}",
+                    self.receiver_type_name(use_),
+                    position_trailer(&use_.span),
+                ),
+                Severity::Error,
+            ),
         };
+        // `kError_UnfoundProperty` (1120, `ErrorConstants.java:113`) from the
+        // use kind, never from the message rendered above.
+        let unfound =
+            matches!(use_.kind, UseKind::Load | UseKind::CallBase) && !starts_uppercase(name);
+        let code = unresolved_code(use_.kind, unfound, severity);
         self.diagnostics.push(Diagnostic {
             path: self.files[use_.file].clone(),
             message,
             span: use_.span,
             severity,
+            code,
         });
+    }
+}
+
+/// Phrase a bare-load (`Load`/`CallBase`) unresolved use: dotted
+/// chains diagnose on the head segment only (`helpers` in
+/// `helpers.Util.run(…)`); uppercase heads warn (open-world
+/// sibling types), lowercase heads error.
+fn load_unresolved_phrase(name: &str) -> (String, Severity) {
+    let head = name.split('.').next().unwrap_or(name);
+    if starts_uppercase(head) {
+        (format!("unresolved name `{name}`"), Severity::Warning)
+    } else {
+        (
+            format!("Access of undefined property {head}."),
+            Severity::Error,
+        )
     }
 }

@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import canon_lines, canon_link, swf_tags  # noqa: E402
+from common import canon_lines, canon_link, swf_abc_sha256, swf_tags  # noqa: E402
 
 FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
 REPO = pathlib.Path(__file__).resolve().parents[4]
@@ -52,7 +52,8 @@ def one(cid: str, cand_dir: pathlib.Path, work_root: pathlib.Path,
         se = (ex.stderr.decode() if isinstance(ex.stderr, bytes) else (ex.stderr or "")) + "\n[TIMEOUT]"
     so_n = canon_lines(so, str(work), FLEX_HOME, ws)
     se_n = canon_lines(se, str(work), FLEX_HOME, ws)
-    tags, nbytes = swf_tags(work / "output.swf")
+    tags, nbytes = swf_tags(work / "output.swf", cid)
+    hashes = swf_abc_sha256(work / "output.swf")
     link = work / "link-report.xml"
     if link.exists():
         lsha = hashlib.sha256(canon_link(link.read_text(errors="replace"),
@@ -61,7 +62,8 @@ def one(cid: str, cand_dir: pathlib.Path, work_root: pathlib.Path,
         lsha = None
     return {"id": cid, "command": ["mxmlc", *argv, main], "exit": rc,
             "stdout_norm": so_n, "stderr_norm": se_n,
-            "swf_tags": tags, "swf_bytes": nbytes, "link_report_sha256": lsha,
+            "swf_tags": tags, "swf_abc_sha256": hashes, "swf_bytes": nbytes,
+            "link_report_sha256": lsha,
             "stdout_norm_sha256": hashlib.sha256(so_n.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se_n.encode()).hexdigest()}
 
@@ -92,6 +94,7 @@ def main() -> int:
             except Exception as ex:  # keep going; record failure
                 fps.append({"id": cid, "command": [], "exit": 125, "stdout_norm": "",
                             "stderr_norm": f"harness error: {ex}\n", "swf_tags": [],
+                            "swf_abc_sha256": [],
                             "swf_bytes": None, "link_report_sha256": None,
                             "stdout_norm_sha256": "", "stderr_norm_sha256": ""})
             print(f"compiled {len(fps)}/{len(manifest)}", flush=True)

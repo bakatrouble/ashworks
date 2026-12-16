@@ -1,0 +1,7 @@
+{
+  "id": "bd-err-eventname",
+  "tool": "mxmlc",
+  "note": "invalid [Bindable(event)] name -> EventNameNotValid diagnostic",
+  "main": "Main.mxml",
+  "extra_args": []
+}

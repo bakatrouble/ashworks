@@ -1,0 +1,8 @@
+{
+  "id": "i18n-xlr",
+  "tool": "javac-probe",
+  "note": "XLR localization: parse <messages>/<message>/<target>/<text>/<variable>/<match>/<select>, CDATA handling, locale fallback chain (country + variant, country-only, root), inline references and prefix stripping. javac probe against reference swfutils jar.",
+  "tool_args": [
+    "L10nXlrProbe"
+  ]
+}

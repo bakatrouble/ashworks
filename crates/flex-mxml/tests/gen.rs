@@ -22,7 +22,12 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::{parse_and_generate, GenOptions};
+use flex_mxml::r#gen::PackageClassCheck;
+use flex_mxml::{GenOptions, parse_and_generate};
+
+mod gen_support;
+
+use self::gen_support::GoldenModel;
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -68,8 +73,8 @@ fn sdk_src_dir() -> PathBuf {
     }
 }
 
-/// One `tests/corpus.tsv` row: (name, kind, sdk-relative src).
-fn corpus_rows() -> Vec<(String, String, String)> {
+/// One `tests/corpus.tsv` row: (name, kind, sdk-relative src, flags).
+fn corpus_rows() -> Vec<(String, String, String, String)> {
     let tsv = fs::read_to_string(workspace_root().join("tests").join("corpus.tsv")).unwrap();
     let mut rows = Vec::new();
     for line in tsv.lines() {
@@ -83,9 +88,47 @@ fn corpus_rows() -> Vec<(String, String, String)> {
             cols[0].to_string(),
             cols[2].to_string(),
             cols[3].to_string(),
+            cols.get(4).copied().unwrap_or("").to_string(),
         ));
     }
     rows
+}
+
+/// Package-class resolvability for `pkg:<dir>` / `sib:<glob>=<dest>`
+/// corpus flags (`None` without one): class `<pkg>.<Simple>` is provided
+/// iff the staged sibling file sits beside the case source in the SDK
+/// tree — the same siblings `tests/collect_blessed.sh` stages.
+fn package_check(src: &str, flags: &str) -> Option<PackageClassCheck> {
+    let mut pkgs: Vec<(String, PathBuf, &'static str)> = Vec::new();
+    let src_dir = sdk_src_dir().join(src).parent()?.to_path_buf();
+    for flag in flags.split(',') {
+        if let Some(dir) = flag.strip_prefix("pkg:") {
+            pkgs.push((dir.replace('/', "."), src_dir.clone(), ".fxg"));
+        }
+        if let Some((glob, dest)) = flag.strip_prefix("sib:").and_then(|s| s.split_once('=')) {
+            let (glob_dir, ext) = match glob.rsplit_once('/') {
+                Some((dir, pat)) => (
+                    dir.to_string(),
+                    pat.strip_prefix('*').unwrap_or(pat).to_string(),
+                ),
+                None => (String::new(), glob.trim_start_matches('*').to_string()),
+            };
+            let ext: &'static str = if ext == ".as" { ".as" } else { ".fxg" };
+            pkgs.push((dest.replace('/', "."), src_dir.join(glob_dir), ext));
+        }
+    }
+    if pkgs.is_empty() {
+        return None;
+    }
+    Some(PackageClassCheck::new(move |class: &str| {
+        pkgs.iter().any(|(pkg, dir, ext)| {
+            class
+                .strip_prefix(&format!("{pkg}."))
+                .is_some_and(|simple| {
+                    !simple.contains('.') && dir.join(format!("{simple}{ext}")).is_file()
+                })
+        })
+    }))
 }
 
 /// `blessed_exit` from `tests/blessed/cases/<name>/spec.json` (scan for
@@ -116,12 +159,12 @@ fn class_name_for(src: &str) -> String {
     stem.strip_suffix(".mxml").unwrap_or(stem).to_string()
 }
 
-/// Deterministic `Time:` header line for snapshots (`Source:` stays empty;
-/// the keep-generated diff masks both volatile lines).
-const TEST_TIMESTAMP: &str = "1970.01.01 00:00:00 UTC";
-
 fn test_opts(package: &str, class: &str) -> GenOptions {
-    GenOptions::new(package, class).with_timestamp(TEST_TIMESTAMP)
+    // The generated header is deterministic (no timestamp), so
+    // snapshots need no volatile-line pinning.
+    let mut opts = GenOptions::new(package, class);
+    opts.component_model = Some(std::sync::Arc::new(GoldenModel));
+    opts
 }
 
 fn check_snapshot(source: &str, opts: &GenOptions, snap: &PathBuf, label: &str) {
@@ -167,13 +210,16 @@ fn blessed_corpus_goldens() {
     let bless = env::var("BLESS").is_ok();
     let mut ok = Vec::new();
     let mut err = Vec::new();
-    for (name, kind, src) in corpus_rows() {
+    for (name, kind, src, flags) in corpus_rows() {
         if kind != "mxml" {
             continue;
         }
         let path = sdk_src_dir().join(&src);
         let source = fs::read_to_string(&path).unwrap_or_else(|_| panic!("missing {src}"));
-        let opts = test_opts("", &class_name_for(&src));
+        let mut opts = test_opts("", &class_name_for(&src));
+        if let Some(check) = package_check(&src, &flags) {
+            opts = opts.with_package_classes(check);
+        }
         match parse_and_generate(&source, &opts) {
             Ok(g) => {
                 ok.push(name.clone());
@@ -224,7 +270,7 @@ fn blessed_corpus_goldens() {
 #[test]
 fn blessed_rejections_are_negative() {
     let mut failures = Vec::new();
-    for (name, _kind, src) in corpus_rows() {
+    for (name, _kind, src, flags) in corpus_rows() {
         if blessed_exit(&name) == 0 {
             continue;
         }
@@ -234,7 +280,10 @@ fn blessed_rejections_are_negative() {
         let Ok(source) = fs::read_to_string(&path) else {
             continue;
         };
-        let opts = test_opts("", &class_name_for(&src));
+        let mut opts = test_opts("", &class_name_for(&src));
+        if let Some(check) = package_check(&src, &flags) {
+            opts = opts.with_package_classes(check);
+        }
         if parse_and_generate(&source, &opts).is_ok() {
             failures.push(name);
         }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark">
+  <fx:Script><![CDATA[
+    [Bindable] public var a:int = 1;
+    [Bindable] public var b:int = 2;
+    public function first():int { return a; }
+    public function second(x:int):int { return x + b; }
+    public function combine(x:int, y:int):int { return x * y; }
+  ]]></fx:Script>
+  <s:VGroup>
+    <s:Label text="{first()}"/>
+    <s:Label text="{second(a)}"/>
+    <s:Label text="{combine(first(), second(a))}"/>
+    <s:Label text="{String(a) + String(b)}"/>
+    <s:Label text="{a.toString() + b.toString()}"/>
+  </s:VGroup>
+</s:Application>

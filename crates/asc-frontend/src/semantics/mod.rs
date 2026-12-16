@@ -7,8 +7,8 @@
 //! namespace symbol tables, binds imports (exact + `.*`), and resolves every
 //! bare-identifier load, qualifier, type name, and base/interface name.
 //!
-//! Separate-compilation rules (the corpus is single files excerpted from
-//! multi-file fixtures, and player globals live off-path):
+//! Separate-compilation rules (sources are compiled one file at a time,
+//! and player globals live off-path):
 //!
 //! - Explicit and wildcard imports must resolve to a known package, a class
 //!   in one, or a known-external prefix (`flash.`, `__AS3__.`, `mx.`, …).
@@ -27,23 +27,58 @@
 //! `with` bodies get a scope in which every load resolves (members are
 //! unknowable statically).
 
+pub mod assign_const;
+pub mod assign_lookup;
+pub mod assign_readonly;
 pub mod calls;
 pub mod checks;
+pub mod class_hierarchy;
+pub mod coerce_arg_diag;
+pub mod coerce_args;
+pub mod coerce_compare;
+pub mod coerce_ctrl;
+pub mod coerce_infer;
+pub mod coerce_stmt;
+pub mod coerce_walk;
+pub mod collect_assign;
 pub mod collect_ctrl;
 pub mod collect_decl;
 pub mod collect_expr;
+pub mod collect_interface;
+pub mod collect_member;
 pub mod collect_stmt;
 pub mod core;
 pub mod deps;
+pub mod deps_call_base;
 pub mod driver;
+pub mod driver_assign;
+pub mod driver_imports;
+pub mod driver_resolve;
+pub mod dup_init;
 pub mod flow_checks;
+pub mod infer;
+pub mod inherit_conflict;
+pub mod inherit_match;
+pub mod inherit_provider;
+pub mod inherit_views;
+pub mod lint_warn;
+pub mod literal_coercion;
+pub mod lookup;
+pub mod lookup_item;
+pub mod lookup_search;
+pub mod multi_names;
+pub mod namespaces;
+pub mod receiver;
 pub mod scope;
 pub mod symbols;
 pub mod util;
 pub mod validate;
+pub mod vector_coerce;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};
+pub use lookup::SymbolHit;
+pub use multi_names::MultiNameUse;
 pub use symbols::{
     Binding, BindingKind, Diagnostic, ItemInfo, PackageSymbols, Resolution, ScopeId, ScopeKind,
     Severity,

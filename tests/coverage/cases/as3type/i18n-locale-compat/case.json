@@ -1,0 +1,11 @@
+{
+  "id": "i18n-locale-compat",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [
+    "-locale=en_US",
+    "-source-path=./locale/{locale}",
+    "-include-resource-bundles=probeBundle"
+  ],
+  "note": "I18nCompiler locale/translation loop: PropertyText ClassReference()/Embed() directives, resource-bundle generation, transform and archive branches. Coverage only."
+}

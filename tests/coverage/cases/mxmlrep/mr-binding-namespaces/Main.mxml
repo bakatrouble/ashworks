@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:myns="http://example.com/mxmlrep">
+  <fx:Script><![CDATA[
+    [Bindable] public var node:XML = <r><v>1</v></r>;
+    [Bindable] public var list:XMLList = node.v;
+  ]]></fx:Script>
+  <s:Label id="a" text="{node.v}"/>
+  <s:Label id="b" text="{list[0]}"/>
+  <s:Label id="c" text="{String(node.v)}"/>
+</s:Application>

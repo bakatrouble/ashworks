@@ -1,9 +1,7 @@
 //! Borrowed raw-tag passthrough: header forms, round-trip identity
-//! on synthetic and blessed SWFs, malformed truncation.
+//! on synthetic SWFs, malformed truncation.
 
-use std::path::PathBuf;
-
-use flex_swf::raw::{assemble, header_of, HeaderForm, RawSwf, TagOut, TagReader};
+use flex_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble, header_of};
 use flex_swf::roundtrip::test_header;
 use swf::Compression;
 
@@ -93,18 +91,14 @@ fn truncated_streams_are_errors_not_panics() {
 }
 
 #[test]
-fn blessed_swf_borrowed_round_trip_identity() {
-    let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/blessed/cases/spark-hello-world/output.swf");
-    if !path.exists() {
-        return; // corpus not checked out next to the crate
-    }
-    let bytes = std::fs::read(&path).expect("read blessed SWF");
-    let header = header_of(&bytes).expect("header");
-    assert_eq!(header.version, 38);
-
-    let sw = RawSwf::parse(&bytes).expect("parse blessed");
-    assert!(sw.len() > 50, "blessed tag count");
+fn compressed_swf_borrowed_round_trip_preserves_payloads() {
+    // Java `TagValues` fixes the tag codes written into the stream
+    // (TagValues.java:130, 142) and `flash.swf.MovieEncoder` writes them
+    // in order. Build a synthetic compressed stream and assert its
+    // borrowed tags survive parse → reassemble unchanged.
+    let header = test_header(Compression::Zlib);
+    let bytes = assemble(&header, &synthetic_tags()).expect("assemble compressed");
+    let sw = RawSwf::parse(&bytes).expect("parse compressed");
     let reassembled = sw.to_bytes().expect("reassemble borrowed");
     let back = RawSwf::parse(&reassembled).expect("re-parse reassembled");
     assert_eq!(back.len(), sw.len(), "tag count");
@@ -123,4 +117,40 @@ fn assemble_rejects_oversized_tag_code() {
     let header = test_header(Compression::None);
     let tags = vec![TagOut::borrowed(0x0400, HeaderForm::Short, &[])];
     assert!(assemble(&header, &tags).is_err());
+}
+
+/// Java `TagEncoder.isLongHeader` (`flash/swf/TagEncoder.java:280-315`)
+/// forces the long tag header for the DefineBits family and
+/// `stagSoundStreamBlock`, whatever the payload size: the image codes are
+/// `stagDefineBits` 6, `stagDefineBitsLossless` 20, `stagDefineBitsJPEG2`
+/// 21, `stagDefineBitsJPEG3` 35, `stagDefineBitsLossless2` 36
+/// (`TagValues.java:34,54,55,76,77`) and sound-stream-block is 19
+/// (`TagValues.java:51`). `raw::assemble` is this port's tag writer, so it
+/// must apply the rule even when the caller asked for a short header;
+/// every other tag keeps its requested short form.
+#[test]
+fn assemble_forces_java_long_header_for_image_and_sound_tags() {
+    let header = test_header(Compression::None);
+    for code in [6u16, 20, 21, 35, 36, 19] {
+        let tags = vec![TagOut::borrowed(code, HeaderForm::Short, &[0x7f])];
+        let bytes = assemble(&header, &tags).unwrap();
+        let sw = RawSwf::parse(&bytes).unwrap();
+        assert_eq!(sw.len(), 1, "code {code} tag count");
+        assert_eq!(sw.tags[0].form, HeaderForm::Long, "code {code} header form");
+        assert_eq!(sw.tag(0).payload, [0x7f], "code {code} payload");
+        // Long header on the wire: code<<6 | 0x3f, then a u32 length.
+        let word = u16::from_le_bytes([sw.data[0], sw.data[1]]);
+        assert_eq!(word, (code << 6) | 0x3f, "code {code} header word");
+        let len = u32::from_le_bytes([sw.data[2], sw.data[3], sw.data[4], sw.data[5]]);
+        assert_eq!(len, 1, "code {code} long length");
+    }
+    // A normal tag asked short stays short (the Java `default` branch).
+    let tags = vec![TagOut::borrowed(1, HeaderForm::Short, &[0x7f])];
+    let bytes = assemble(&header, &tags).unwrap();
+    let sw = RawSwf::parse(&bytes).unwrap();
+    assert_eq!(
+        sw.tags[0].form,
+        HeaderForm::Short,
+        "non-image tag stays short"
+    );
 }

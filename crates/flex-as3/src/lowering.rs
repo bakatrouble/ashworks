@@ -14,14 +14,13 @@
 //! implements [`ClassCatalog`](asc_frontend::typed::ClassCatalog) over
 //! the lowered program, giving SkinPart (inherited parts),
 //! HostComponent (`WrongSkinPartType` via
-//! [`is_assignable`](asc_frontend::type_lattice::is_assignable)) and
+//! [`is_subclass_of`](asc_frontend::type_lattice::is_subclass_of)) and
 //! Embed (asset-base compat) a real hierarchy without touching SWC or
 //! driver tables.
 
 use std::collections::HashMap;
 
 use asc_frontend::ast as A;
-use asc_frontend::type_lattice::is_assignable;
 use asc_frontend::typed::{ClassCatalog, ClassView};
 
 use crate::ast::{ClassDef, GetterDef, Member, MethodDef, Program, SetterDef, VarDef};
@@ -118,8 +117,8 @@ fn lower_stmt(
     }
 }
 
-fn is_public(attrs: &[String]) -> bool {
-    attrs.iter().any(|a| a == "public")
+fn visibility(attrs: &[String]) -> crate::ast::Visibility {
+    crate::ast::Visibility::from_attrs(attrs)
 }
 
 fn is_static(attrs: &[String]) -> bool {
@@ -144,7 +143,7 @@ fn lower_member(
                         .as_ref()
                         .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified),
                     is_static: is_static(&var.attrs),
-                    is_public: is_public(&var.attrs),
+                    vis: visibility(&var.attrs),
                     is_const: var.is_const,
                     metadata: metadata.clone(),
                     initializer: binding
@@ -165,23 +164,31 @@ fn lower_member(
                 .return_type
                 .as_ref()
                 .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified);
-            let public = is_public(&func.attrs);
+            let vis = visibility(&func.attrs);
             let statik = is_static(&func.attrs);
             if func.is_getter {
                 def.members.push(Member::Getter(GetterDef {
                     name,
                     ty,
                     is_static: statik,
-                    is_public: public,
+                    vis,
                     metadata,
                     decl: String::new(),
                 }));
             } else if func.is_setter {
+                // Setter `ty` is the parameter type (the return type
+                // is always void) — uid-type checks key off it.
+                let ty = func
+                    .sig
+                    .params
+                    .first()
+                    .and_then(|p| p.ty.as_ref())
+                    .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified);
                 def.members.push(Member::Setter(SetterDef {
                     name,
                     ty,
                     is_static: statik,
-                    is_public: public,
+                    vis,
                     metadata,
                     decl: String::new(),
                 }));
@@ -204,10 +211,26 @@ fn lower_member(
     }
 }
 
-/// Reflection info with intra-unit inheritance: own members plus members
-/// inherited through `super_class` chains within the same lowered
-/// program (mirrors `TypeAnalyzer`/`ClassInfo` for the single-unit
-/// case; cross-unit hosts still need the driver type table).
+/// Record one member into the kind lists (`Info.java:158-219`).
+fn record_member(info: &mut ClassInfo, member: &Member) {
+    let (name, list): (String, Option<&mut Vec<String>>) = match member {
+        Member::Var(v) => (v.name.clone(), None),
+        Member::Getter(g) => (g.name.clone(), Some(&mut info.getters)),
+        Member::Setter(s) => (s.name.clone(), Some(&mut info.setters)),
+        Member::Method(m) => (m.name.clone(), Some(&mut info.functions)),
+    };
+    if !info.methods.contains(&name) {
+        info.methods.push(name.clone());
+    }
+    if let Some(list) = list
+        && !list.contains(&name)
+    {
+        list.push(name);
+    }
+}
+
+/// Reflection info with intra-unit inheritance: own members plus
+/// inherited ones (mirrors `TypeAnalyzer`/`ClassInfo`, single-unit).
 #[must_use]
 pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
     let by_name: HashMap<&str, &ClassDef> = program
@@ -219,20 +242,12 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
     for class in &program.classes {
         let mut info = ClassInfo {
             interfaces: class.interfaces.clone(),
+            skin_parts: crate::skin_part::collect_inherited(class, program),
             ..Default::default()
         };
-        // Own members first (insertion order), then inherited ones the
-        // class does not override.
+        // Own members first, then inherited (`record_member` splits kinds).
         for member in &class.members {
-            let name = match member {
-                Member::Var(v) => v.name.clone(),
-                Member::Getter(g) => g.name.clone(),
-                Member::Setter(s) => s.name.clone(),
-                Member::Method(m) => m.name.clone(),
-            };
-            if !info.methods.contains(&name) {
-                info.methods.push(name);
-            }
+            record_member(&mut info, member);
         }
         let mut cursor = class.super_class.as_deref();
         let mut seen = 0;
@@ -245,18 +260,24 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
                 // `pkg.Base` may be referenced short.
                 by_name.get(base.rsplit('.').next().unwrap_or(base))
             }) else {
+                // External playerglobal bases: `EventDispatcher` (and
+                // its display subclasses) implement `IEventDispatcher`
+                // — the Bindable second pass must not re-implement it.
+                let short = base.rsplit('.').next().unwrap_or(base);
+                if matches!(
+                    short,
+                    "EventDispatcher" | "DisplayObject" | "InteractiveObject" | "Sprite"
+                ) && !info
+                    .interfaces
+                    .iter()
+                    .any(|i| i == "flash.events.IEventDispatcher")
+                {
+                    info.interfaces.push("flash.events.IEventDispatcher".into());
+                }
                 break;
             };
             for member in &parent.members {
-                let name = match member {
-                    Member::Var(v) => v.name.clone(),
-                    Member::Getter(g) => g.name.clone(),
-                    Member::Setter(s) => s.name.clone(),
-                    Member::Method(m) => m.name.clone(),
-                };
-                if !info.methods.contains(&name) {
-                    info.methods.push(name);
-                }
+                record_member(&mut info, member);
             }
             for iface in &parent.interfaces {
                 if !info.interfaces.contains(iface) {
@@ -265,6 +286,7 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
             }
             cursor = parent.super_class.as_deref();
         }
+        crate::lowering_iface::expand_interface_bases(&mut info.interfaces, &by_name);
         out.insert(class.name.clone(), info);
     }
     out
@@ -318,12 +340,18 @@ impl ClassCatalog for MiniCatalog<'_> {
                     Member::Method(m) => m.name.clone(),
                 })
                 .collect(),
+            member_details: Vec::new(),
+            is_interface: false,
+            is_final: false,
         })
     }
 }
 
 /// Assignability check for skin-part types through any catalog
-/// (conservative: unknown sides are dynamic, like the reference).
+/// (conservative: unknown sides are dynamic, like the reference). Java
+/// `HostComponentExtension` uses `isSubclassOf` here
+/// (`HostComponentExtension.java:337`), so NOTYPE (`*`) never satisfies
+/// the check (`As3Class.java:410-420`).
 pub fn part_type_ok(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) -> bool {
     struct Adapter<'b> {
         catalog: &'b dyn ClassCatalog,
@@ -332,10 +360,16 @@ pub fn part_type_ok(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) ->
         fn base_of(&self, qname: &str) -> Option<String> {
             self.catalog.class_view(qname).and_then(|v| v.base)
         }
+        fn interfaces_of(&self, qname: &str) -> Vec<String> {
+            // Java recurses through `getInterfaceNames()` (`As3Class.java:450-481`).
+            self.catalog
+                .class_view(qname)
+                .map_or_else(Vec::new, |v| v.interfaces)
+        }
         fn is_known(&self, qname: &str) -> bool {
             self.catalog.class_view(qname).is_some()
         }
     }
     let adapter = Adapter { catalog };
-    is_assignable(part_ty, host_ty, &adapter)
+    asc_frontend::type_lattice::is_subclass_of(part_ty, host_ty, &adapter)
 }

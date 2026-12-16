@@ -1,0 +1,7 @@
+{
+  "id": "fontbuilder-probe",
+  "tool": "javac-probe",
+  "helper": "FontBuilderProbe.java",
+  "tool_args": [],
+  "note": "direct flash.swf.builder.tags.FontBuilder: init/build/addCharset/addChar/getGlyph/getCopyright/getName/getFSType/setLangcode/size with a stub FontFace and both DefineFont2/DefineFont3 tag codes"
+}

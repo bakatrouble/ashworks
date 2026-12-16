@@ -1,0 +1,8 @@
+{
+  "id": "debugid-probe",
+  "tool": "javac-probe",
+  "helper": "DebugIdProbe.java",
+  "class_name": "DebugIdProbe",
+  "tool_args": [],
+  "note": "TagDecoder.decodeDebugID two-stream + URL SWD branches (TagDecoder.java:518-597; ctors at 85/91) unreachable from stock mxmlc/compc single-stream ctor: matching/mismatching uuid, version mismatch, .swf->.swd rewrite, non-.swf suffix append, query-string arm, SWD-not-found catch. Plus DebugDecoder SWD parsing (DebugDecoder.java:75-423): kDebugScript/Offset-before-module/Breakpoint/Registers/ID, duplicate-module purgeLineRecords, dangling-record end processing + missing-module error, unknown-tag and bad-header throws, adjustModuleName arms, DebugDecoder.main handler. SWF/SWD are tiny synthetic streams built in the probe."
+}

@@ -1,7 +1,10 @@
 //! Parser: program productions.
 
-use super::{PResult, Parser};
-use crate::ast::{Attrs, Import, Package, PackageItem, Program, Stmt};
+use super::{PResult, ParseError, Parser};
+use crate::ast::{
+    Attrs, Import, MetaData, Package, PackageItem, PragmaArg, PragmaItem, Program, Stmt,
+};
+use crate::diag::AscCode;
 use crate::lexer::{Span, TokenKind};
 
 /// Enclosing-block kind for attribute validation (mirrors Java's
@@ -40,10 +43,11 @@ impl Parser {
                 self.bump();
                 continue;
             }
-            // A stray `package` later in the file is also accepted.
+            // A `package` after any non-package top-level item is the
+            // reference's `package is unexpected` syntax error (only
+            // consecutive leading package blocks are accepted).
             if matches!(self.peek_kind(), TokenKind::KwPackage) {
-                packages.push(self.parse_package()?);
-                continue;
+                return Err(self.err("Syntax error: package is unexpected."));
             }
             let parsed = self.parse_stmt_or_decl();
             if let Some(stmt) = self.recover(parsed)? {
@@ -144,6 +148,7 @@ impl Parser {
                 line: span.line,
                 column: span.column,
                 message: message.to_string(),
+                code: AscCode::Uncoded,
             };
             if !self.recover {
                 return Err(error);
@@ -154,10 +159,13 @@ impl Parser {
     }
 
     /// Attribute keywords + `[...]` metadata. Metadata is an array literal
-    /// (mirrors `parseMetaData` → `parseArrayLiteral`, recovery included)
-    /// whose value is dropped; `MetaDataEvaluator` re-collects it later.
-    pub(crate) fn parse_attrs(&mut self) -> PResult<Attrs> {
+    /// (mirrors `parseMetaData` → `parseArrayLiteral`, recovery included);
+    /// evaluable shapes are kept in source order on the definition the
+    /// attributes precede (mirrors `MetaDataNode` on `DefinitionNode`),
+    /// invalid shapes are dropped (the diagnostics passes report them).
+    pub(crate) fn parse_attrs(&mut self) -> PResult<(Attrs, Vec<MetaData>)> {
         let mut attrs = Vec::new();
+        let mut metadata = Vec::new();
         loop {
             match self.peek_kind() {
                 TokenKind::KwPublic
@@ -174,23 +182,46 @@ impl Parser {
                     self.check_attr(&text, t.span)?;
                     attrs.push(text);
                 }
+                // `Parser.java:2147-2148` routes MULT_TOKEN through
+                // `parseAttributeExpression` (`:2309-2316`), so `*` is an
+                // identifier temp with `isAttribute() == true`
+                // (`IdentifierNode.java:89-92`). `parseAnnotatedDirectiveOrStatement`
+                // then takes the attribute branch (`Parser.java:4324`).
+                TokenKind::Star => {
+                    self.bump();
+                    attrs.push("*".to_string());
+                }
                 TokenKind::LBracket => {
                     let start = self.span();
-                    let _ = self.parse_array(start)?;
+                    let expr = self.parse_array(start)?;
+                    if let Some(meta) = MetaData::from_array(&expr) {
+                        metadata.push(meta);
+                    }
                 }
                 _ => break,
             }
         }
-        Ok(attrs)
+        Ok((attrs, metadata))
     }
 
-    /// User-namespace qualifiers (`ruffle function f()`, `ns var x`): an
-    /// identifier directly before a definition keyword is an attribute,
-    /// mirroring `Parser.parseAttributes` accepting namespace names.
+    /// User-namespace qualifiers: an identifier before a definition keyword
+    /// (`ns var x`) or before another identifier (`ns.name x`) is an
+    /// attribute. Mirrors `Parser.parseAnnotatedDirectiveOrStatement`
+    /// (`Parser.java:4269-4375`): a lone identifier is `isAttribute()`, and
+    /// `parseAttributeList()` (`:5005-5058`) swallows following identifiers.
+    /// A line break before the next token is ASI (`lookaheadSemicolon(mode)`,
+    /// `:4304`): the identifier is then a standalone expression statement.
     pub(crate) fn parse_qualifier_attrs(&mut self, attrs: &mut Attrs) {
         loop {
+            let next_is_ident = matches!(self.peek2_kind(), TokenKind::Ident(_));
+            // ASI: a newline before the following identifier ends this
+            // statement instead of making it a user-namespace qualifier.
+            let no_line_break = self
+                .toks
+                .get(self.pos + 1)
+                .is_none_or(|t| !t.newline_before);
             let is_qual = matches!(self.peek_kind(), TokenKind::Ident(_))
-                && matches!(
+                && (matches!(
                     self.peek2_kind(),
                     TokenKind::KwClass
                         | TokenKind::KwFunction
@@ -198,9 +229,15 @@ impl Parser {
                         | TokenKind::KwConst
                         | TokenKind::KwNamespace
                         | TokenKind::KwInterface
-                );
+                ) || (next_is_ident && no_line_break));
             if !is_qual {
                 break;
+            }
+            // Java captures `directiveString` (the token right after the
+            // first attribute) *before* `parseAttributeList()` consumes it;
+            // that is the second identifier for a user-namespace qualifier.
+            if attrs.is_empty() && next_is_ident && self.user_ns_directive.is_none() {
+                self.user_ns_directive = Some(self.peek2_kind().reference_found());
             }
             let t = self.bump();
             if let TokenKind::Ident(s) = t.kind {
@@ -210,7 +247,15 @@ impl Parser {
     }
 
     pub(crate) fn parse_stmt_or_decl(&mut self) -> PResult<Stmt> {
-        let mut attrs = self.parse_attrs()?;
+        self.user_ns_directive = None;
+        let (mut attrs, metadata) = self.parse_attrs()?;
+        // Java captures `directiveString` as the token right after the
+        // first attribute (`Parser.java:4293`). When parse_attrs() already
+        // consumed one (a keyword attribute), that token is the current
+        // lookahead before qualifier parsing.
+        if !attrs.is_empty() {
+            self.user_ns_directive = Some(self.peek_kind().reference_found());
+        }
         // `config namespace NAME` — `config` is a contextual attribute on the
         // same production (mirrors `parseNamespaceDefinition`'s
         // `first.hasAttribute("config")` check).
@@ -219,32 +264,36 @@ impl Parser {
         {
             self.bump();
             self.bump();
-            return self.parse_namespace_def(attrs, true);
+            return self.parse_namespace_def(attrs, metadata, true);
         }
         self.parse_qualifier_attrs(&mut attrs);
-        self.parse_stmt_or_decl_with_attrs(attrs)
+        self.parse_stmt_or_decl_with_attrs(attrs, metadata)
     }
 
-    pub(crate) fn parse_stmt_or_decl_with_attrs(&mut self, attrs: Attrs) -> PResult<Stmt> {
+    pub(crate) fn parse_stmt_or_decl_with_attrs(
+        &mut self,
+        attrs: Attrs,
+        metadata: Vec<MetaData>,
+    ) -> PResult<Stmt> {
         match self.peek_kind() {
-            TokenKind::KwClass => self.parse_class(attrs),
-            TokenKind::KwInterface => self.parse_interface(attrs),
-            TokenKind::KwFunction => self.parse_function_decl(attrs),
-            TokenKind::KwVar | TokenKind::KwConst => self.parse_var(attrs),
+            TokenKind::KwClass => self.parse_class(attrs, metadata),
+            TokenKind::KwInterface => self.parse_interface(attrs, metadata),
+            TokenKind::KwFunction => self.parse_function_decl(attrs, metadata),
+            TokenKind::KwVar | TokenKind::KwConst => {
+                let stmt = self.parse_var(attrs, metadata)?;
+                // Java VAR-case `matchSemicolon` (unconditional, never gated).
+                self.expect_terminator()?;
+                Ok(stmt)
+            }
             TokenKind::KwNamespace => {
                 self.bump();
-                self.parse_namespace_def(attrs, false)
+                self.parse_namespace_def(attrs, metadata, false)
             }
             TokenKind::KwDefault => self.parse_default_xml_namespace(),
             TokenKind::KwImport => Ok(Stmt::Import(self.parse_import()?)),
             TokenKind::KwInclude => {
                 self.bump();
-                let path = match self.bump().kind {
-                    TokenKind::Str(s) => s,
-                    other => {
-                        return Err(self.err(format!("expected string, found {other}")));
-                    }
-                };
+                let path = self.include_path()?;
                 self.expect_terminator()?;
                 Ok(Stmt::Include(path))
             }
@@ -252,15 +301,98 @@ impl Parser {
                 if !attrs.is_empty() {
                     // Mirrors `kError_Parser_ExpectingAnnotatableDirectiveAfterAttributes`:
                     // "expected a definition keyword (such as function) after
-                    // attribute %s, not %s".
-                    let attr = attrs.last().map_or("?", String::as_str);
-                    return Err(self.err(format!(
-                        "Syntax error: expected a definition keyword (such as function) after attribute {attr}, not {}.",
-                        self.peek_kind().reference_found()
-                    )));
+                    // attribute %s, not %s". For a user-namespace attribute
+                    // list (`x y = ...`), Java reports the *first* attribute
+                    // and the `directiveString` captured before the list was
+                    // consumed (`Parser.java:4342`, `:4370`).
+                    let (attr, not) = match self.user_ns_directive.take() {
+                        Some(directive) => (attrs.first().map_or("?", String::as_str), directive),
+                        None => (
+                            attrs.last().map_or("?", String::as_str),
+                            self.peek_kind().reference_found(),
+                        ),
+                    };
+                    let message = format!(
+                        "Syntax error: expected a definition keyword (such as function) after attribute {attr}, not {not}."
+                    );
+                    if attr == "*" && matches!(self.peek_kind(), TokenKind::Ident(_)) {
+                        // `Parser.java:4370` calls the attribute error with
+                        // no explicit position; `:265` forwards pos = -1 and
+                        // `:287-290` resolves it to `scanner.input.positionOfMark()`.
+                        // `:4341` + `:5005-5058` consume the following
+                        // identifier into the attribute list before the
+                        // error, so the mark sits after that identifier.
+                        let span = self
+                            .toks
+                            .get(self.pos + 1)
+                            .map_or_else(|| self.span(), |t| t.span);
+                        return Err(ParseError {
+                            offset: span.offset,
+                            line: span.line,
+                            column: span.column,
+                            message,
+                            code: AscCode::ExpectDefinitionKeywordAfterAttributes,
+                        });
+                    }
+                    return Err(
+                        self.err_coded(message, AscCode::ExpectDefinitionKeywordAfterAttributes)
+                    );
                 }
                 self.parse_stmt()
             }
         }
+    }
+    /// `default xml namespace = e;` (mirrors `parseDirective`'s
+    /// `DEFAULT_TOKEN` arm; the spike accepts a full expression where Java
+    /// takes a non-assignment one).
+    pub(crate) fn parse_default_xml_namespace(&mut self) -> PResult<Stmt> {
+        self.expect(&TokenKind::KwDefault)?;
+        // Java (`Parser.java:4229-4238`): `match(IDENTIFIER)` inside
+        // the branch test; the xml error fires only when the word is
+        // not `xml` AND the next token is `namespace`. The namespace
+        // and assign matches (and the value) cascade from there.
+        let word = self.expect_ident()?;
+        if word != "xml" && matches!(self.peek_kind(), TokenKind::KwNamespace) {
+            let error = self.err("Syntax error: expecting xml before namespace.");
+            if !self.recover {
+                return Err(error);
+            }
+            self.errors.push(error);
+        }
+        self.expect(&TokenKind::KwNamespace)?;
+        self.expect(&TokenKind::Assign)?;
+        let ns = self.parse_expr()?;
+        self.expect_terminator()?;
+        Ok(Stmt::DefaultXmlNamespace(ns))
+    }
+
+    /// One pragma item: `id [bool|number|string|identifier]` (mirrors
+    /// `parsePragmaItem`; a following `,`/`;`/newline/EOF means "no argument").
+    pub(crate) fn parse_pragma_item(&mut self) -> PResult<PragmaItem> {
+        let name = self.expect_ident()?;
+        let arg = match self.peek_kind().clone() {
+            TokenKind::KwTrue => {
+                self.bump();
+                Some(PragmaArg::Bool(true))
+            }
+            TokenKind::KwFalse => {
+                self.bump();
+                Some(PragmaArg::Bool(false))
+            }
+            TokenKind::Number(_) => match self.bump().kind {
+                TokenKind::Number(s) => Some(PragmaArg::Number(s)),
+                _ => unreachable!(),
+            },
+            TokenKind::Str(_) => match self.bump().kind {
+                TokenKind::Str(s) => Some(PragmaArg::Str(s)),
+                _ => unreachable!(),
+            },
+            TokenKind::Ident(_) => match self.bump().kind {
+                TokenKind::Ident(s) => Some(PragmaArg::Ident(s)),
+                _ => unreachable!(),
+            },
+            _ => None,
+        };
+        Ok(PragmaItem { name, arg })
     }
 }

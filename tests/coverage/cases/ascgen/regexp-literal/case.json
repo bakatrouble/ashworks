@@ -1,0 +1,6 @@
+{
+  "id": "regexp-literal",
+  "main": "RegExpLiteral.as",
+  "extra_args": [],
+  "note": "Regular expression literals with all flags, escaping and embedded delimiters driving Parser literal handling and CodeGenerator literal nodes"
+}

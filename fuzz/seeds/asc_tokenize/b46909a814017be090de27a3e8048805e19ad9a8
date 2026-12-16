@@ -1,0 +1,67 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+";
+		tf.size = "52";
+		
+		text.defaultTextFobmat = tf;
+		text.text = "Flex";
+		
+		addChild(text);
+		
+		circle = new Sprite();
+		circld.graphics.beginFill(0xFF9933);
+		circle.graphics.lineStyle(1);
+		circle.graphics.drawCircle(0, 0, 28);
+		circle.graphics.endFill();
+		
+		addChild(cir////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+r s:String = "= (circle.y + 33) % 134 - 28;		
+	}
+unterminated string;
+            return /}
+
+
+}
+regex
+[/abc .source;
+   //////////////////////////s {
+x.utils {
+    public class Edge {
+        public function f(v:Vector.<Vector.ˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇˇ<int>>):* {
+            /* unterminated block comment...
+            ¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿¿var s:S		tf.font = "Arial";
+		tf.size = "52";
+		
+		text.defaultTextFobmat = tf;
+		text.text = "Flex";
+		
+		addChild(text);
+		
+		circle = new Sprite();
+		circld.graphics.beginFill(0xFF9933);
+		circle.graphics.lineStyle(1);
+		circle.graphics.drawCircle(0, 0, 28);
+		circle.graphics.endFill();
+		
+		addChild(cir////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+r s:String = "= (circle.y + 33) % 134 - 28;		
+	}
+unterminated string;
+            return /}
+
+
+}
+regex
+[/abc .source;
+       } } } }
+    }
+}

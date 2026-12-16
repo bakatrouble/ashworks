@@ -8,9 +8,10 @@
   "blessed_exit": 0,
   "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
   "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "link_report_normalized_sha256": "12289863e70320ed48df3c42d7458cfabfe99bf5b4c58d92209d46dcb755f57b",
-  "swf_bytes": 152841,
+  "link_report_normalized_sha256": "42fdcb53379a021a57dd41775dbe4ee46b36ecc0ec6157d98f23eca97416bb47",
+  "swf_bytes": 152842,
   "swf_uncompressed_bytes": 318990,
+  "swf_stable": true,
   "swf_masked_sha256": "72180947e9f641c605cc5f9a9696db900eade8909fa36e7ffb0aa9700de647f9",
   "swf_volatile_windows": [
     [
@@ -18,8 +19,10 @@
       5
     ]
   ],
-  "bless_attempts": 5,
-  "bless_flake_runs": [],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    2
+  ],
   "flex_version": "Version 4.16.1 build 20171115",
   "notes": ""
 }

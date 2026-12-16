@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+
+    import flash.events.EventDispatcher;
+    [Bindable] public static var sharedCount:int = 1;
+    [Bindable] public static var sharedName:String = "s";
+    private static var _value:int = 0;
+    [Bindable] public static function get value():int { return _value; }
+    public static function set value(v:int):void { _value = v; }
+    [Bindable(event="customStatic")] public static var flagged:Boolean = false;
+]]></fx:Script>
+
+  <s:Label text="{sharedCount} {sharedName} {value}"/>
+  <s:TextInput text="@{sharedName}"/>
+</s:Application>

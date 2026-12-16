@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+    public function onClick(e:MouseEvent):void {}
+  ]]></fx:Script>
+  <s:states>
+    <s:State name="normal"/>
+    <s:State name="edit" basedOn="normal" stateGroups="grp"/>
+    <s:State name="view" basedOn="edit"/>
+  </s:states>
+  <s:Button id="btn" label="base" label.edit="Edit" label.view="View"
+            click="onClick(event)" click.edit="onClick(event)"
+            x.edit="10" width.view="120"/>
+  <fx:DesignLayer id="layer">
+    <s:Button id="one" label="1" includeIn="normal"/>
+    <s:Button id="two" label="2" includeIn="view"/>
+    <fx:Reparent target="one" includeIn="view"/>
+  </fx:DesignLayer>
+  <s:Label id="added" text="added" includeIn="edit"/>
+</s:Application>

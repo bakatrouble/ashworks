@@ -1,0 +1,10 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@namespace mx "library://ns.adobe.com/flex/mx";
+/* type, class, id, descendant, universal, pseudo selectors */
+s|Application { backgroundColor: #ffffff; }
+.primary { fontSize: 16; color: #ff0000; }
+#header { fontWeight: bold; }
+s|Group s|Label { color: #006600; }
+* { fontFamily: Arial; }
+s|Button:over { color: #ffffff; }
+@media (os-platform: "WIN") { .primary { color: #0000ff; } }

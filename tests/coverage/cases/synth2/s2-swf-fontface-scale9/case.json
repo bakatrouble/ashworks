@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-fontface-scale9",
+ "tool": "mxmlc",
+ "note": "fontName embed + scaleGrid*: BadScalingGridTarget (defineTag is DefineFont, not a sprite) - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

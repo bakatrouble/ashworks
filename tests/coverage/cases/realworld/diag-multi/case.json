@@ -1,0 +1,9 @@
+{
+  "id": "diag-multi",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "args": [
+    "-source-path=."
+  ],
+  "note": "Multiple source files with distinct errors (undefined type, unresolved import, syntax error, type mismatch) to drive multi-file diagnostic paths"
+}

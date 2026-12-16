@@ -1,9 +1,9 @@
 use crate::ast::{Expr, ExprKind, SelectorKind};
 use crate::lexer::Span;
 
-use super::tables::{simple_name, ClassInfo, MethodSig, Tables, TopFunc, Vis};
+use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
 use super::walk::Walker;
-use super::CheckDiagnostic;
+use super::{CheckDiagnostic, DiagKind};
 
 impl Walker<'_, '_> {
     /// Arity check for bare, static, `this`, and typed-local calls.
@@ -12,13 +12,13 @@ impl Walker<'_, '_> {
         match &callee.kind {
             ExprKind::Ident(name) => {
                 if let Some(sig) = self.top_func(package, name).map(|t| t.sig.clone()) {
-                    self.check_arity(&sig, nargs, args, name);
+                    self.check_arity(&sig, nargs, args, name, callee.span);
                     return;
                 }
-                if let Some(class) = self.enclosing() {
-                    if let Some(sig) = self.class_method(&class, name).cloned() {
-                        self.check_arity(&sig, nargs, args, name);
-                    }
+                if let Some(class) = self.enclosing()
+                    && let Some(sig) = self.class_method(&class, name).cloned()
+                {
+                    self.check_arity(&sig, nargs, args, name, callee.span);
                 }
             }
             ExprKind::Member { base, selector } => {
@@ -31,7 +31,7 @@ impl Walker<'_, '_> {
                 };
                 if let Some(sig) = self.class_method(&recv, method).cloned() {
                     self.check_access_method(&recv, method, selector.span);
-                    self.check_arity(&sig, nargs, args, method);
+                    self.check_arity(&sig, nargs, args, method, callee.span);
                 }
             }
             _ => {}
@@ -103,9 +103,26 @@ impl Walker<'_, '_> {
         }
     }
 
-    pub(crate) fn check_arity(&mut self, sig: &MethodSig, nargs: u32, args: &[Expr], _name: &str) {
+    pub(crate) fn check_arity(
+        &mut self,
+        sig: &MethodSig,
+        nargs: u32,
+        args: &[Expr],
+        _name: &str,
+        call_span: Span,
+    ) {
+        if !self.checks.strict {
+            return;
+        }
+        let arity_error = nargs < sig.required || (!sig.has_rest && nargs > sig.total);
+        if arity_error {
+            self.check_literal_arg_coercions(sig, args);
+        }
         if nargs < sig.required {
-            let span = args.last().map_or(sig.span, |a| a.span);
+            // ArgumentListNode position: first argument, or the
+            // callee when the list is empty
+            // (`ConstantEvaluator.java:2196`).
+            let span = args.first().map_or(call_span, |a| a.span);
             self.checks.push(
                 span,
                 format!("Incorrect number of arguments.  Expected {}.", sig.required),
@@ -209,6 +226,7 @@ impl Walker<'_, '_> {
                     simple_name(recv)
                 ),
                 excerpt,
+                kind: DiagKind::Error,
             });
         }
     }
@@ -263,5 +281,66 @@ impl Walker<'_, '_> {
             | SelectorKind::Filter(_)
             | SelectorKind::ApplyType(_) => {}
         }
+    }
+
+    /// `break`/`continue` must target an enclosing loop (`break` also a
+    /// `switch`); a label must name an enclosing labelled statement.
+    /// Reference text: `Target of break statement was not found.` /
+    /// `Target of continue statement was not found.` at the keyword end.
+    /// `LintEvaluator` unlikely-function-value (statement position):
+    /// a bare reference to a known function where `void` was expected
+    /// (`go;`), not a call.
+    pub(crate) fn check_bare_function_stmt(&mut self, package: &str, e: &Expr) {
+        let ExprKind::Ident(name) = &e.kind else {
+            return;
+        };
+        let is_fn = self.top_func(package, name).is_some()
+            || self
+                .enclosing()
+                .is_some_and(|c| self.class_method(&c, name).is_some());
+        if is_fn {
+            self.checks.push_kind(
+                e.span,
+                "Function value used where type void was expected.  Possibly the parentheses () are missing after this function reference.".to_string(),
+                DiagKind::LintWarning,
+                self.warns,
+            );
+        }
+    }
+
+    pub(crate) fn check_jump(&mut self, label: Option<&str>, span: Span, is_break: bool) {
+        let ok = match label {
+            Some(name) => self.labels.iter().any(|l| l == name),
+            None if is_break => self.loop_depth > 0 || self.switch_depth > 0,
+            None => self.loop_depth > 0,
+        };
+        if ok {
+            return;
+        }
+        let body = if is_break {
+            "Target of break statement was not found."
+        } else {
+            "Target of continue statement was not found."
+        };
+        self.checks.push(span, body.to_string(), self.out);
+    }
+
+    pub(crate) fn declare(&mut self, name: &str, ty: String) {
+        if let Some(top) = self.locals_stack.last_mut() {
+            top.insert(name.to_string(), ty);
+        }
+    }
+
+    pub(crate) fn lookup(&self, name: &str) -> Option<String> {
+        for scope in self.locals_stack.iter().rev() {
+            if let Some(ty) = scope.get(name) {
+                return Some(ty.clone());
+            }
+        }
+        None
+    }
+
+    pub(crate) fn enclosing(&self) -> Option<String> {
+        self.class_stack.last().cloned()
     }
 }

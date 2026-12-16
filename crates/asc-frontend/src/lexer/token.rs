@@ -1,6 +1,7 @@
 //! Token shapes and keyword tables (mirrors `Tokens.java`).
 
-use super::xml::XmlSeg;
+use super::xml::{XmlMark, XmlSeg};
+use crate::diag::AscCode;
 use std::fmt;
 
 /// Byte-offset + line/column span for one token or node.
@@ -27,22 +28,21 @@ pub enum TokenKind {
     Number(String),
     Str(String),
     /// `/pattern/flags` — emitted only where a value is expected (mirrors
-    /// `Scanner.slash_state`'s regex-vs-division lookback: division wins when
-    /// the previous significant token is an identifier, number, `)`, `}`,
-    /// or `]`; anything else opens a regex). Flags are the `g/i/m/s/x` subset
-    /// from `Scanner.regexp_state` (each at most once).
+    /// `Scanner.slash_state`'s regex-vs-division lookback: division wins after
+    /// ident/number/`)`/`}`/`]`; flags are the `g/i/m/s/x` subset).
     Regex {
         pattern: String,
         flags: String,
     },
     /// `<tag …>…</tag>` / `<>…</>` — emitted as one token where a primary is
-    /// expected (mirrors the parser dispatching `LESSTHAN_TOKEN` to
-    /// `parseXMLLiteral`, except the decision happens here because a later
-    /// `/` inside markup must not lex as division/regex). `segs` splits
-    /// markup text from `{…}` embedded expression sources.
+    /// expected (the `LESSTHAN_TOKEN` → `parseXMLLiteral` decision happens here
+    /// so `/` inside markup never lexes as division). `segs` splits markup
+    /// text from `{…}` embedded sources.
     Xml {
         segs: Vec<XmlSeg>,
         is_list: bool,
+        /// `kError_Lexical_NoMatchingTag` anchor at EOS (`Parser.java:1240-1244`).
+        no_match: Option<XmlMark>,
     },
     // Punctuation / operators.
     LParen,
@@ -269,21 +269,16 @@ pub struct Token {
 }
 
 /// Lexing failure with a human-readable message and offset.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[error("{line}:{column}: {message}")]
 pub struct LexError {
     pub offset: usize,
     pub line: u32,
     pub column: u32,
     pub message: String,
+    /// ASC code stamped at the failing scanner rule.
+    pub code: AscCode,
 }
-
-impl fmt::Display for LexError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:{}: {}", self.line, self.column, self.message)
-    }
-}
-
-impl std::error::Error for LexError {}
 
 pub(crate) fn keyword(word: &str) -> Option<TokenKind> {
     let k = match word {
@@ -353,6 +348,15 @@ pub(crate) fn is_ident_part(c: char) -> bool {
     is_ident_start(c) || c.is_ascii_digit()
 }
 
+impl LexError {
+    /// Attach the ASC code stamped by the emitting scanner rule.
+    #[must_use]
+    pub(crate) fn with_code(mut self, code: AscCode) -> Self {
+        self.code = code;
+        self
+    }
+}
+
 /// Build a [`LexError`] at one position (small constructor for the scanner).
 #[must_use]
 pub(crate) fn lex_error(offset: usize, line: u32, column: u32, message: &str) -> LexError {
@@ -361,13 +365,12 @@ pub(crate) fn lex_error(offset: usize, line: u32, column: u32, message: &str) ->
         line,
         column,
         message: message.to_string(),
+        code: AscCode::Uncoded,
     }
 }
 
-/// Saturating `usize` → `u32` for source positions.
-///
-/// The lexer tracks Java-`int`-shaped offsets; inputs past 4 GiB saturate
-/// instead of wrapping so later diagnostics stay monotonic.
+/// Saturating `usize` → `u32` for source positions. Java-`int`-shaped
+/// offsets past 4 GiB saturate so later diagnostics stay monotonic.
 #[must_use]
 pub(crate) fn sat_u32(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)

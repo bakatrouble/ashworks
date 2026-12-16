@@ -1,0 +1,7 @@
+{
+  "id": "bd-array-elements",
+  "tool": "mxmlc",
+  "note": "ArrayElementWatcher paths, indexed member expressions, anon object graph",
+  "main": "Main.mxml",
+  "extra_args": []
+}

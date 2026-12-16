@@ -1,0 +1,6 @@
+{
+  "id": "transcoder-probe",
+  "tool": "javac-probe",
+  "helper": "TranscoderProbe.java",
+  "note": "Direct AbstractTranscoder/SoundTranscoder residual surface: public transcode/resolve/resolveSource/getAssociatedClass/generateSource overloads through a minimal subclass, and countFrames via reflection on SoundTranscoder. Coverage only."
+}

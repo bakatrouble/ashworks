@@ -110,10 +110,12 @@ fn type_expressions_parse() {
         panic!("expected function");
     };
     assert!(f.sig.params[0].ty.as_ref().is_some_and(|t| t.nullable));
-    assert!(f.sig.params[1]
-        .ty
-        .as_ref()
-        .is_some_and(asc_frontend::ast::TypeExpression::is_star));
+    assert!(
+        f.sig.params[1]
+            .ty
+            .as_ref()
+            .is_some_and(asc_frontend::ast::TypeExpression::is_star)
+    );
     let body = f.body.as_ref().unwrap();
     let Stmt::Var(ok) = &body[0] else {
         panic!("expected var");
@@ -239,13 +241,25 @@ fn e4x_entities_decode() {
 }
 
 #[test]
-fn e4x_mismatched_tags_error() {
-    let err = parse(r"var x:XML = <a></b>;").unwrap_err();
+fn e4x_unterminated_literal_error() {
+    // The reference `parseXMLElement` only matches token shapes and never
+    // compares the close name with the open name (`Parser.java:1214-1268`).
+    // `<a></b>` therefore parses cleanly; the NoMatchingTag diagnostic is
+    // emitted only when content scanning reaches EOS before its `</`
+    // (`Parser.java:1240-1244`).
+    let err = parse(r"var x:XML = <a>;").unwrap_err();
     assert!(
         err.message
             .contains("Syntax error: XML does not have matching begin and end tags."),
         "got: {err}"
     );
+}
+
+#[test]
+fn e4x_mismatched_close_name_is_accepted() {
+    // Mirrors `parseXMLElement`'s token-shape-only close: whatever XMLNAME
+    // follows `</` is consumed (`Parser.java:1245-1259`).
+    parse(r"var x:XML = <a></b>;").expect("mismatched close name is not an error");
 }
 
 #[test]

@@ -8,6 +8,7 @@
 //! and line-terminator tracking for ASI-adjacent decisions.
 
 pub mod cursor;
+pub(crate) mod cursor_xml;
 pub mod number;
 pub mod punct;
 pub mod regex;
@@ -20,4 +21,4 @@ pub mod xml_scan;
 
 pub use scanner::{tokenize, tokenize_all};
 pub use token::{LexError, Span, Token, TokenKind};
-pub use xml::{decode_xml_text, scan_xml, XmlProbe, XmlSeg};
+pub use xml::{XmlMark, XmlProbe, XmlSeg, decode_xml_text, scan_xml};

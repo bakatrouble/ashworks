@@ -35,7 +35,20 @@ impl<'i> DeclarationParser<'i> for DeclCollector {
     ) -> Result<RawDecl, ParseError<FlexError>> {
         let line = start.source_location().line + 1;
         let property = name.to_string();
+        // `unicodeRange` is a lexical grammar of its own (`U+0020-U+007E`),
+        // where CSS tokenization folds `+`/leading zeros into number
+        // tokens; keep the declaration value's verbatim text instead.
+        let value_start = input.position();
         let raw = collect_tokens(input);
+        if property.eq_ignore_ascii_case("unicodeRange") {
+            let text = input.slice_from(value_start).trim().to_string();
+            return Ok(RawDecl {
+                name: property,
+                value: CssValue::IdentQuoted(text),
+                important: false,
+                line,
+            });
+        }
         match raws_to_value(&property, raw) {
             Ok((value, important)) => Ok(RawDecl {
                 name: property,
@@ -73,7 +86,7 @@ impl RuleBodyItemParser<'_, RawDecl, FlexError> for DeclCollector {
 /// `Function(name)` and needs `parse_nested_block` for the arguments, which
 /// cannot cross the `DeclarationParser` boundary, so arguments are
 /// collected recursively here.
-enum Raw {
+pub(crate) enum Raw {
     Ident(String),
     Str(String),
     Hash(String),
@@ -104,9 +117,16 @@ fn collect_tokens(input: &mut Parser<'_>) -> Vec<Raw> {
             }
             Token::Number {
                 int_value, value, ..
-            } => out.push(Raw::Num(match int_value {
-                Some(int) => int.to_string(),
-                None => value.to_string(),
+            } => out.push(Raw::Num(if let Some(int) = int_value {
+                int.to_string()
+            } else {
+                // Floats print Java-style (`1.0`, not Rust's `1`).
+                let text = value.to_string();
+                if text.contains(['.', 'e', 'E']) {
+                    text
+                } else {
+                    format!("{text}.0")
+                }
             })),
             Token::Percentage {
                 unit_value,
@@ -156,12 +176,26 @@ fn collect_tokens(input: &mut Parser<'_>) -> Vec<Raw> {
 /// [`CssValue::List`], a trailing `!important` sets the flag.
 fn raws_to_value(property: &str, mut raw: Vec<Raw>) -> Result<(CssValue, bool), FlexError> {
     let mut important = false;
-    if let [.., Raw::Delim('!'), Raw::Ident(flag)] = raw.as_slice() {
-        if flag.eq_ignore_ascii_case("important") {
-            important = true;
-            raw.truncate(raw.len() - 2);
-        }
+    if let [.., Raw::Delim('!'), Raw::Ident(flag)] = raw.as_slice()
+        && flag.eq_ignore_ascii_case("important")
+    {
+        important = true;
+        raw.truncate(raw.len() - 2);
     }
+    // `fontFamily` (the dehyphenized name Java compares in
+    // `StyleDef.extractProperties`, StyleDef.java:480-483) walks the
+    // whole lexical chain: `processFontFamily` (StyleDef.java:550-559)
+    // stores `"` + `Descriptor.getIdentAsString()` + `"`
+    // (Descriptor.java:212-244: idents/strings concatenated, commas
+    // bare, other units skipped when `getStringValue` throws).
+    if property == "fontFamily" || property == "font-family" {
+        // `processFontFamily` (`StyleDef.java:554-557`) concatenates
+        // raw double quotes around the chain — no quote folding.
+        let text = value::ident_chain(&raw);
+        return Ok((CssValue::Quoted(format!("\"{text}\"")), important));
+    }
+    // `unicodeRange` is handled verbatim in `parse_value` (CSS tokenization
+    // folds its `+`/leading zeros into number tokens).
     let mut groups: Vec<&[Raw]> = Vec::new();
     let mut start = 0;
     for (index, token) in raw.iter().enumerate() {
@@ -263,10 +297,11 @@ fn function_from_raw(property: &str, name: &str, args: &[Raw]) -> Result<CssValu
             .map(CssValue::Color)
             .ok_or_else(|| FlexError::ValueNotSupported(format!("{name}(…)")));
     }
-    if name.eq_ignore_ascii_case("url") && groups.len() == 1 {
-        if let [Raw::Str(text)] = groups[0] {
-            return Ok(CssValue::Url(value::quote_string(text)));
-        }
+    if name.eq_ignore_ascii_case("url")
+        && groups.len() == 1
+        && let [Raw::Str(text)] = groups[0]
+    {
+        return Ok(CssValue::Url(value::quote_string(text)));
     }
     let mut rendered = Vec::with_capacity(groups.len());
     for group in &groups {

@@ -1,44 +1,44 @@
 //! Real `PreLink` step: dependency-driven source injection + version stamp.
 //!
-//! Java sources: `flex2.compiler.PreLink` (interface), `flex2.tools.PreLink`
-//! (`run` returning whether new sources arrived, `postRun` emitting
-//! synthetic link-in units), driven by `CompilerAPI.compile`'s
-//! `count < 1000` loop, fed by `getMessagingClasses` / `getIncludeClasses` /
-//! `getIncludeResources`.
+//! Java sources: `flex2.compiler.PreLink` (interface), `flex2.tools.PreLink` (`run` returning whether new sources arrived, `postRun` emitting synthetic link-in units), driven by `CompilerAPI.compile`'s `count < 1000` loop, fed by `getMessagingClasses` / `getIncludeClasses` / `getIncludeResources`.
 //!
-//! [`DependencyPreLink`] covers the dependency-injection core over
-//! [`crate::resolve`] discovery plus the generated units `postRun`
-//! contributes in Java (`FlexInit`, the SystemManager / FlexModuleFactory
-//! loader subclass, `_Styles`, `_CompiledResourceBundleInfo`,
-//! `…WatcherSetupUtil`, resource modules — see [`crate::generated`]).
-//! Explicit `mixins` model the include-passes (`--includes`, messaging
-//! classes) as always-injected QNames.
+//! [`DependencyPreLink`] covers the dependency-injection core over [`crate::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
 //! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
-//! snapshot embedding, style-dependency loop, license-map classes,
-//! `displayWarnings` replay. Embed asset classes (`_class_embed_css_…`)
-//! need Java-hash names from the media transcoders. The version stamp
-//! stands in for `PreLink`'s remaining synthetic units.
+//! embedding, style/deps loops, license classes, `displayWarnings`.
+//! Embed classes need transcoder hash names; the stamp stands in for
+//! `PreLink`'s remaining synthetic units.
 
 use std::collections::{HashMap, HashSet};
 
-use crate::generated::{self, PreLinkConfig};
+use crate::codegen::{self, PreLinkConfig};
 use crate::{
-    resolve::{discover_missing_sources, SwcLibpath},
-    CompilationUnit, CompilerContext, PreLink, Source, SourcePath, SymbolTable, Workflow,
+    CompilationUnit, CompilerContext, GeneratedKind, PreLink, Source, SourcePath, SymbolTable,
+    Workflow,
+    resolve::{SwcLibpath, discover_missing_sources},
 };
 
 mod batch;
+mod extra_units;
+pub mod flexinit_harvest;
+mod fonts_harvest;
+mod harvest;
+mod helpers;
+mod main_role;
 mod reach;
+mod rsl_harvest;
 mod styles;
+mod styles_unit;
+#[doc(hidden)]
+pub mod tickets;
+mod wave_graph;
+pub mod wave_order;
 
-use batch::{find_main, MainRole};
+use helpers::generated_growth_key;
+use main_role::{MainRole, find_main};
+pub use rsl_harvest::external_resource_bundles;
 /// Dependency-driven pre-link: injects missing sources, then stamps.
-///
-/// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]) and
-/// hand to [`crate::Driver::compile`] as the `PreLink`. The driver's
-/// `PreLink` loop re-batches after every injection round, so injected units
-/// compile before link handoff — exactly the Java `run` → `batch` cycle.
+/// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]).
 #[derive(Debug, Default)]
 pub struct DependencyPreLink {
     /// Where missing QName dependencies are searched.
@@ -50,13 +50,19 @@ pub struct DependencyPreLink {
     /// Generated-unit knobs (frames, keep-generated, locales…).
     pub config: PreLinkConfig,
     injected: HashSet<String>,
-    /// Last injected text per generated source: a recomputed styles body
-    /// replaces the injected one (fixed point) when it only gains blocks.
+    /// Last injected text per generated source (styles fixed point).
     injected_code: HashMap<String, String>,
     stamped: bool,
-    /// Generated embed classes the styles bodies bind; each styles unit
-    /// depends on them (bare references inside the body add no edge).
+    /// Generated embed classes the styles bodies bind (`e` deps).
     embed_classes: Vec<String>,
+    /// Rendered SWC-stylesheet warnings (compat < 4.0 conditions),
+    /// attached to the main unit's diagnostics by `inject_generated`.
+    styles_warnings: Vec<String>,
+    styles_warnings_attached: bool,
+    initial_sources: Vec<String>,
+    /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
+    pub jobs: usize,
+    ticket_cache: Option<tickets::TicketCache>,
 }
 
 impl DependencyPreLink {
@@ -71,7 +77,19 @@ impl DependencyPreLink {
             injected_code: HashMap::new(),
             stamped: false,
             embed_classes: Vec::new(),
+            styles_warnings: Vec::new(),
+            styles_warnings_attached: false,
+            initial_sources: Vec::new(),
+            jobs: 1,
+            ticket_cache: None,
         }
+    }
+
+    /// Set the worker count for SWC metadata harvests (slice 30).
+    #[must_use]
+    pub fn with_jobs(mut self, jobs: usize) -> Self {
+        self.jobs = jobs;
+        self
     }
 
     #[must_use]
@@ -80,9 +98,8 @@ impl DependencyPreLink {
         self
     }
 
-    /// Override the generated-unit knobs (frames, `-keep-generated`,
-    /// locales, main-source pin, …). The CLI wires its config here;
-    /// defaults keep hermetic (SDK-less) runs working.
+    /// Override the generated-unit knobs (frames, keep-generated, …).
+    /// Defaults keep hermetic (SDK-less) runs working.
     #[must_use]
     pub fn with_config(mut self, config: PreLinkConfig) -> Self {
         self.config = config;
@@ -94,25 +111,18 @@ impl DependencyPreLink {
         self.mixins.push(qname.into());
     }
 
-    fn already_have(sources: &[Source], symbols: &SymbolTable, qname: &str) -> bool {
-        let want = qname.replace(':', ".");
-        sources.iter().any(|source| {
-            source
-                .name
-                .replace('\\', "/")
-                .replace('/', ".")
-                .contains(want.as_str())
-        }) || symbols.lookup(qname).is_some()
-    }
-
     /// The main (target) unit's role, driving which generated units apply.
     fn main_role(&self, sources: &[Source], units: &[CompilationUnit]) -> Option<MainRole> {
-        find_main(sources, units, self.config.main_source.as_deref())
+        find_main(
+            sources,
+            units,
+            self.config.main_source.as_deref(),
+            &self.source_path.directories,
+        )
     }
 
-    /// Inject the generated units for the main role as inline ASC sources.
-    /// Idempotent via `injected`; returns `true` when sources were added
-    /// (the driver re-batches and compiles them through the adapters).
+    /// Inject generated units for the main role as inline ASC sources.
+    /// Idempotent via `injected`; `true` when sources were added.
     fn inject_generated(
         &mut self,
         sources: &mut Vec<Source>,
@@ -133,30 +143,41 @@ impl DependencyPreLink {
             return false;
         }
         let batch = self.generated_batch(&role, units);
+        self.attach_styles_warnings(&role, units);
         if batch.is_empty() {
             return false;
         }
         let mut added = false;
-        for (name, code, renamed) in batch {
+        for (name, code, renamed, kind) in batch {
             if self.injected.insert(name.clone()) {
-                if name.starts_with("_class_embed_css_") {
+                if kind == GeneratedKind::CssEmbedAsset {
                     self.embed_classes
                         .push(name.trim_end_matches(".as").to_string());
                 }
-                let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
-                sources.push(Source::generated(name.clone(), code.clone()));
+                let _ = codegen::maybe_keep_generated(&self.config, &name, renamed, &code);
+                sources.push(Source::generated_with_kind(
+                    name.clone(),
+                    code.clone(),
+                    kind,
+                ));
                 self.injected_code.insert(name, code);
                 added = true;
-            } else if name.ends_with("_Styles.as") {
-                // Recomputed styles bodies converge to a fixed point as
-                // reachability grows: replace the injected unit when the new
-                // body only gains selector blocks (monotonic, so this fires
-                // a bounded number of times), then recompile it.
+            } else if matches!(kind, GeneratedKind::Styles | GeneratedKind::FlexInit) {
+                // Recomputed styles/FlexInit bodies converge monotonically
+                // (selector blocks / accessibility impls only gain): replace
+                // the injected unit when the new body only gains, recompile.
                 let replace = match self.injected_code.get(&name) {
-                    Some(old) => old != &code && style_blocks(old).is_subset(&style_blocks(&code)),
+                    Some(old) => {
+                        old != &code
+                            && generated_growth_key(kind, old)
+                                .is_subset(&generated_growth_key(kind, &code))
+                    }
                     None => false,
                 };
                 if replace {
+                    // Keep the saved generated source in sync with the
+                    // recompiled body (first injection wrote round-1 text).
+                    let _ = codegen::maybe_keep_generated(&self.config, &name, renamed, &code);
                     if let Some(source) = sources.iter_mut().find(|source| source.name == name) {
                         source.inline_text = Some(code.clone());
                     }
@@ -170,18 +191,24 @@ impl DependencyPreLink {
     }
 }
 
-/// Selector-block headers (`// global`, `// .errorTip`, …) of a generated
-/// `_Styles` body, for the fixed-point superset check.
-fn style_blocks(code: &str) -> HashSet<String> {
-    code.lines()
-        .map(str::trim_start)
-        .filter_map(|line| line.strip_prefix("// "))
-        .filter(|header| !header.contains("://"))
-        .map(str::to_string)
-        .collect()
-}
-
 impl PreLink for DependencyPreLink {
+    fn set_initial_sources(&mut self, sources: &[String]) {
+        self.initial_sources = sources.to_vec();
+    }
+
+    fn assign_file_private_tickets(
+        &mut self,
+        units: &mut [CompilationUnit],
+        idx: usize,
+        factor: u32,
+    ) {
+        self.assign_ticket_for(units, idx, factor);
+    }
+
+    fn assigns_file_private_tickets(&self) -> bool {
+        // `assign_ticket_for` early-returns without an SWC catalog.
+        self.swc.is_some()
+    }
     /// Inject mixin roots + dependencies discovered from finished units.
     /// Returns `true` when new sources arrived (driver re-batches).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool {
@@ -189,7 +216,7 @@ impl PreLink for DependencyPreLink {
         // Mixin / include pass: resolve each mixin once.
         for mixin in self.mixins.clone() {
             if self.injected.contains(&mixin)
-                || Self::already_have(sources, &SymbolTable::default(), &mixin)
+                || helpers::already_have(sources, &SymbolTable::default(), &mixin)
             {
                 continue;
             }
@@ -201,10 +228,52 @@ impl PreLink for DependencyPreLink {
                 added = true;
             }
         }
+        // Custom preloader class (`preloader="…"` root attribute): the
+        // generated loader imports it, so its source must be staged in
+        // the same round the loader lands (SWC preloaders resolve via
+        // the seeded catalog and need nothing here).
+        let preloader = self.config.preloader.clone().or_else(|| {
+            units
+                .iter()
+                .find_map(|unit| unit.context.get("mxml.preloader"))
+                .map(str::to_string)
+        });
+        // Configured `-compiler.preloader` (PreLink.java:2116-2122)
+        // stages the same way when no root attribute wins.
+        let preloader = preloader.or_else(|| rsl_harvest::configured_preloader_class(&self.config));
+        if let Some(preloader) = preloader
+            && !self.injected.contains(&preloader)
+            && !helpers::already_have(sources, &SymbolTable::default(), &preloader)
+            && let Some(resolved) = self.source_path.resolve_source(&preloader)
+        {
+            self.injected.insert(preloader);
+            sources.push(resolved);
+            added = true;
+        }
+        // `runtimeDPIProvider="…"` root attribute: the generated loader
+        // imports it (after the base import, before the preloader), so
+        // its source must be staged the same way as the preloader's.
+        let dpi = self.config.runtime_dpi_provider.clone().or_else(|| {
+            units
+                .iter()
+                .find_map(|unit| unit.context.get("mxml.runtimeDPIProvider"))
+                .map(str::to_string)
+        });
+        if let Some(dpi) = dpi
+            && !self.injected.contains(&dpi)
+            && !helpers::already_have(sources, &SymbolTable::default(), &dpi)
+            && let Some(resolved) = self.source_path.resolve_source(&dpi)
+        {
+            self.injected.insert(dpi);
+            sources.push(resolved);
+            added = true;
+        }
         // Dependency pull: units' missing deps become new sources.
-        let symbols = SymbolTable::default();
+        // Companion renderer units already injected above provide their
+        // classes — don't re-stage the original MXML from the source path.
+        let symbols = helpers::provided_symbols(&*units);
         let fresh = discover_missing_sources(
-            units,
+            &*units,
             sources,
             &symbols,
             Some(&self.source_path),
@@ -218,10 +287,18 @@ impl PreLink for DependencyPreLink {
         }
         // `[Embed]` asset classes the units declare (generated sources).
         for unit in units.iter() {
-            for (qname, code) in &unit.embed_classes {
-                let name = format!("{qname}.as");
+            for embed_class in &unit.embed_classes {
+                // Generated-unit names are file paths in the
+                // reference (package dots as separators), e.g.
+                // `fxg/views/x14_Text<HASH>.as` for FXG text
+                // wrappers (staged link-report evidence).
+                let name = format!("{}.as", embed_class.qname.replace('.', "/"));
                 if self.injected.insert(name.clone()) {
-                    sources.push(Source::generated(name, code.clone()));
+                    sources.push(Source::generated_with_kind(
+                        name,
+                        embed_class.code.clone(),
+                        embed_class.kind,
+                    ));
                     added = true;
                 }
             }
@@ -240,19 +317,18 @@ impl PreLink for DependencyPreLink {
     /// the generated `_version` / mixin units `postRun` appends.
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>) {
         for unit in units.iter_mut() {
-            if unit.source_name.ends_with("_Styles.as") {
+            if unit.generated_kind == GeneratedKind::Styles {
                 for class in &self.embed_classes {
                     unit.add_dependency(class.clone());
                 }
             }
-            // A stylesheet main's unit depends on its own `_<Stem>_Styles`
-            // body (reference `Main.css` dep edge). Only the generated styles
-            // unit of this stem counts, so framework stylesheets stay out.
+            // A stylesheet main depends on its own `_<Stem>_Styles` body
+            // (reference `Main.css` dep edge); framework stylesheets stay out.
             let is_css = std::path::Path::new(&unit.source_name)
                 .extension()
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("css"));
             if is_css {
-                let styles = generated::styles_class(&generated::css_stem(&unit.source_name));
+                let styles = codegen::styles_class(&codegen::css_stem(&unit.source_name));
                 if self.injected.contains(&format!("{styles}.as")) {
                     unit.add_dependency(styles);
                 }
@@ -262,9 +338,7 @@ impl PreLink for DependencyPreLink {
             return;
         }
         self.stamped = true;
-        // Real (if trivial) ABC for the stamp class, so the linker never
-        // sees non-ABC bytes from this crate. The fixed source always emits;
-        // a failure here is a programming error, not input fallible.
+        // Real ABC for the stamp class (fixed source; failure is a bug).
         #[allow(
             clippy::expect_used,
             reason = "fixed stamp source always emits ABC; failure is a programming error"
@@ -273,6 +347,7 @@ impl PreLink for DependencyPreLink {
             crate::abc_emit::emit_version_stamp_abc().expect("fixed stamp source must emit ABC");
         units.push(CompilationUnit {
             source_name: "_framework_version".into(),
+            resolve_state: crate::UnitResolveState::default(),
             workflow: {
                 let mut workflow = Workflow::default();
                 workflow.mark_done();
@@ -286,17 +361,31 @@ impl PreLink for DependencyPreLink {
             },
             bytes: Some(bytes),
             definitions: vec!["_FrameworkVersion".to_string()],
+            defined_classes: vec![(String::new(), "_FrameworkVersion".to_string())],
+            referenced_names: std::collections::HashSet::new(),
+            placeholders: Vec::new(),
+            interface_first_dep: false,
+            implements_interfaces: Vec::new(),
+            implements_entry_ordinal: 0,
+            class_census: Vec::new(),
+            external_classes: std::sync::Arc::default(),
             dependencies: Vec::new(),
+            dependency_kinds: Vec::new(),
             generated_text: Some("public class _FrameworkVersion {}".to_string()),
             diagnostics: Vec::new(),
             mixins: Vec::new(),
             extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
+            resource_bundles: Vec::new(),
             assets: Vec::new(),
             embeds: Vec::new(),
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            parse_probes: Vec::new(),
+            file_includes: Vec::new(),
+            generated_kind: GeneratedKind::FrameworkVersion,
+            file_private_ticket: None,
         });
     }
 }

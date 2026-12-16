@@ -14,5 +14,6 @@
  "coverage_new_lines": 42,
  "coverage_new_branches": 14,
  "aim": "binary garbage: lexer resync storm",
- "seed": "none-random"
+ "seed": "none-random",
+ "swf_abc_sha256": []
 }

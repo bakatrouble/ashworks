@@ -9,44 +9,53 @@
 //! - Leaves lower to `DefineShape` bodies + `PlaceObject` placements
 //!   wrapped in one `DefineSprite(framecount = 1)` per graphic/definition,
 //!   mirroring `defineShape`/`placeObject` in the Java builder. Cubics
-//!   flatten (SWF has no cubic record) via the shared adaptive routine
-//!   from [`crate::font`]; quads pass through.
+//!   become four quadratic records via Java's fixed
+//!   `approximateCubicBezier` (Ellipse through `ShapeBuilder` delta
+//!   rounding, Path/Rect through `ShapeHelper` trunc-absolute deltas).
 //! - `SolidColor` / `LinearGradient` / `RadialGradient` fills and
 //!   `SolidColorStroke` (+ gradient strokes, which SWF `LineStyle` fill
-//!   supports) map onto SWF fills; gradient matrices use the gradient's own
-//!   transform ×20, the same documented approximation as the SVG port.
+//!   supports) map onto SWF fills; gradient matrices follow Java
+//!   `TypeHelper.linear/radialGradientMatrix` over the edge bounds
+//!   (fills) or stroke-expanded shape bounds (strokes).
 //! - `Definition` references (elements named after a `Library/Definition`,
 //!   e.g. `<Drag_Cursors_Elements_Cursor/>`) inline the definition's art at
 //!   the use transform (cycle → gate).
-//! - Text (`RichText`/`TextGraphic`/ATE), filters, masks/`maskType`,
-//!   `BitmapFill`, and external `BitmapImage` sources are **gated**: the
-//!   reference generates ActionScript wrapper classes for these
-//!   (`FlexFXG2SWFTranscoder.transcode` returns an `FXGSymbolClass` with
-//!   generated sources next to the sprite; masks/filters need raster
-//!   fallbacks). Gated subtrees still record a [`FxgGate`] with the Java
-//!   rationale; sibling vector content around them still emits.
+//! - Text (`RichText`/`TextGraphic`/ATE) generates AS3 wrapper
+//!   classes (`super::text`, a port of `FlexFXG2SWFTranscoder.flexText`);
+//!   the SWF keeps an empty frameless sprite for the element.
+//!   Filters, masks/`maskType`, `BitmapFill`, and external
+//!   `BitmapImage` sources are **gated** (the reference shells
+//!   those to AS3/raster fallbacks). Gated subtrees still record
+//!   a [`FxgGate`] with the Java rationale; sibling vector content
+//!   around them still emits.
 //!
-//! Validated structurally against the SDK `assets/*.fxg` fixtures (31
-//! files): every file parses, shape/fill census matches the source, and
-//! `BusyCursor.fxg` lowers to the same 4-shape art the reference compiled
-//! into `Assets.swf` (fill models + bounds, placements aside —
-//! tessellation differs, so no byte claim).
+//! Lowering is compared structurally, not byte-for-byte: shape/fill census
+//! and bounds match the source, but tessellation differs.
 mod attrs;
+mod bounds;
 mod classify;
 mod emit;
+mod gradient;
+mod joint;
+mod lower;
 mod paint;
 mod parse;
 mod path;
 mod scan;
+pub mod symbol;
+mod text;
+mod textgen;
 mod tree;
 mod validate;
 mod vocab;
 
 pub use classify::{
-    parse_fxg_color, transcode_fxg, FxgFill, FxgGate, FxgMapping, FxgShape, FxgSprite, FxgStroke,
+    FxgFill, FxgGate, FxgMapping, FxgShape, FxgSprite, FxgStroke, parse_fxg_color, transcode_fxg,
 };
 pub use emit::{
-    fxg_to_swf, fxg_to_swf_with_images, FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf,
-    FxgSwfSprite, FxgTarget,
+    FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite, FxgTarget, fxg_to_swf,
+    fxg_to_swf_with_class, fxg_to_swf_with_images,
 };
-pub use validate::{validate_fxg, FxgError, FxgValidation, FxgWarning};
+pub use symbol::{FlexResourceResolver, FxgSymbolClass, transcode_fxg_symbol_class};
+pub use text::{FxgTextWrapper, fxg_text_wrappers};
+pub use validate::{FxgError, FxgValidation, FxgWarning, validate_fxg};

@@ -25,7 +25,9 @@ pub fn undefined_method_plain(name: &str) -> String {
 /// with a known static type.
 #[must_use]
 pub fn undefined_method_through(name: &str, static_type: &str) -> String {
-    format!("Call to a possibly undefined method {name} through a reference with static type {static_type}.")
+    format!(
+        "Call to a possibly undefined method {name} through a reference with static type {static_type}."
+    )
 }
 
 /// Known member names of one static type (methods + fields — a `var f :
@@ -97,7 +99,7 @@ pub fn parse_trailer(message: &str) -> Option<(String, u32, u32)> {
 ///
 /// `excerpt` is the verbatim source line; `caret` is `col - 1` spaces plus
 /// `^` under the offending name. Blocks are joined with a blank line by
-/// the caller (no trailing blank), matching the blessed `mxmlc` output.
+/// the caller (no trailing blank), matching the `mxmlc` output.
 #[must_use]
 pub fn render_block(target: &str, line: u32, column: u32, msg: &str, excerpt: &str) -> String {
     let caret = format!("{}^", " ".repeat(column.saturating_sub(1) as usize));

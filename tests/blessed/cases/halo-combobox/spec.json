@@ -1,0 +1,26 @@
+{
+  "name": "halo-combobox",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/ComboBoxTests.mxml",
+  "src_sha256": "9d3d322a48f6ecc774504f693bbb7c9d1264a0a10947206a78e749a0e67953d9",
+  "src_bytes": 1361,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f99373e08f24e8c3d3bb64abd4a6e95722df2fc9c3f9950f6131775e254687f1",
+  "swf_bytes": 270429,
+  "swf_uncompressed_bytes": 569267,
+  "swf_stable": true,
+  "swf_masked_sha256": "e55948dcaebf82aa44f52042d817e3692068b07b29ae4da7c92b40e6dffd6190",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

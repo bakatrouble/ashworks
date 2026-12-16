@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Declarations>
+    <mx:RemoteObject id="ro" destination="svc">
+      <mx:method name="ping">
+        <mx:arguments><x>1</x></mx:arguments>
+        <mx:arguments><y>2</y></mx:arguments>
+      </mx:method>
+    </mx:RemoteObject>
+  </fx:Declarations>
+</s:Application>

@@ -1,0 +1,6 @@
+{
+ "id": "e87-undeclared-entity-attr",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: EntityNotDeclared in attribute"
+}

@@ -1,0 +1,6 @@
+{
+ "id": "e89-eof-mid-tag",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: structures must start and end within same entity (EOF mid-tag)"
+}

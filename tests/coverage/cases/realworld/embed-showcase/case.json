@@ -1,0 +1,18 @@
+{
+  "id": "embed-showcase",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "args": [
+    "-source-path=.",
+    "-debug"
+  ],
+  "note": "Single app embedding PNG image, MP3 sound, TTF font, XML, text and binary via @Embed -> multiple transcoder families",
+  "assets": [
+    "pixel.png",
+    "tone.mp3",
+    "font.ttf",
+    "data.xml",
+    "notes.txt",
+    "blob.bin"
+  ]
+}

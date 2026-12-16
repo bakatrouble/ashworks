@@ -1,0 +1,9 @@
+{
+ "id": "g95-renamed-globals-external",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=mini.xml"
+ ],
+ "note": "renamed player globals declared as external library; Object resolves",
+ "bare": false
+}

@@ -1,0 +1,9 @@
+package spark.collections {
+    public class Edge {
+        public var table:Vector.<Vector.<int>}>;
+        public var rx:RegExp = /<s:(\w+)[^>]*>Îg;
+        public function f(xml:XML):XMLL@st {
+     i     a return xml..*.(attribute("id") == "g0");
+        }
+    }
+}

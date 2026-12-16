@@ -1,0 +1,7 @@
+{
+  "id": "mg-xml-xmllist",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:XML with format attr, CDATA and nested elements, fx:XMLList with multiple rows"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "array-vector",
+  "main": "ArrayVector.as",
+  "extra_args": [],
+  "note": "Array/Vector/object literal forms and nested initializers driving Parser.parseArray/parseVector/getInitValue, FlowAnalyzer LiteralArrayNode/LiteralVectorNode/ApplyTypeExprNode"
+}

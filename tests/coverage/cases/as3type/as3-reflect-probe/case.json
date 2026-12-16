@@ -1,0 +1,6 @@
+{
+  "id": "as3-reflect-probe",
+  "tool": "javac-probe",
+  "helper": "As3ReflectProbe.java",
+  "note": "Direct AS3 reflection/AST surface: As3Class(public), NodeMagic static helpers, AbstractSyntaxTreeUtil generators, InheritanceEvaluator, TypeAnalyzer, ManagedSecondPassEvaluator and HostComponentExtension entry points with null/default nodes. Coverage only."
+}

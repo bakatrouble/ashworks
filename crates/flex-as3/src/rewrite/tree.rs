@@ -1,4 +1,10 @@
 //! Real-tree mutation helpers (member keys, renames, drops, initializers).
+//!
+//! Synthetic (`NodeFactory`-generated in the reference) members carry
+//! position 0: their declaration/binding spans get line 0 here so the
+//! ABC emitter's `setPosition` ignores them (`pos > 0` gate) and
+//! `DebugLocal` extras take the carried line instead of wrapper-parse
+//! lines.
 
 use super::RewriteError;
 use crate::ast::MethodDef;
@@ -52,10 +58,11 @@ pub(crate) fn has_member(class: &A::ClassDef, key: &MemberKey) -> bool {
         .any(|m| member_key_of(m, &class.name).as_ref() == Some(key))
 }
 
-/// Rename a var binding (Bindable/Managed backing vars). The renamed
-/// binding is forced `private` and keeps `static`, mirroring the mini
-/// rewrite (`is_public = false`). Idempotent: when `from` is gone but
-/// `to` exists the rename already happened.
+/// Rename a var binding (Bindable/Managed backing vars). Visibility
+/// follows Java `makeAttrListPrivate` via [`hide_attrs`] (public →
+/// private; protected/internal survive) and `static` is kept.
+/// Idempotent: when `from` is gone but `to` exists the rename already
+/// happened.
 pub(crate) fn rename_binding(
     class: &mut A::ClassDef,
     from: &str,
@@ -70,20 +77,24 @@ pub(crate) fn rename_binding(
         let A::Stmt::Var(var) = member else {
             continue;
         };
+        let mut member_found = false;
         for binding in &mut var.bindings {
             if binding.name == *from {
                 binding.name = to.to_string();
+                member_found = true;
                 found = true;
             } else if binding.name == *to {
                 renamed = true;
             }
         }
-        if found {
-            var.attrs
-                .retain(|a| a != "public" && a != "protected" && a != "internal");
-            if !var.attrs.iter().any(|a| a == "private") {
-                var.attrs.push("private".to_string());
-            }
+        if member_found {
+            hide_attrs(&mut var.attrs);
+            // The pass-consumed markers stay off the backing field
+            // (the mini wraps retain neither `Bindable` nor `Managed`
+            // there); the accessor surface carries the synthesized
+            // form instead.
+            var.metadata
+                .retain(|m| m.id != "Bindable" && m.id != "Managed");
         }
     }
     if !found {
@@ -97,12 +108,162 @@ pub(crate) fn rename_binding(
     Ok(())
 }
 
-/// Drop a user setter (getter/setter pairs are re-emitted wrapped).
-pub(crate) fn drop_setter(class: &mut A::ClassDef, name: &str) {
-    class.members.retain(|m| match m {
-        A::Stmt::Function(func) => !(func.is_setter && func.name.as_deref() == Some(name)),
-        _ => true,
-    });
+/// Move a wrapped var's remaining metadata onto its generated
+/// getter (Java `GenerativeSecondPassEvaluator.patchMetaData` on
+/// the generated getter only, after `removeOriginalMetaData` took
+/// the pass marker off the backing var): e.g. `[Inspectable]` lands
+/// on the getter beside the synthesized `[Bindable]`, not on the
+/// backing slot. Idempotent: the drained var keeps nothing.
+pub(crate) fn move_var_metadata_to_getter(
+    class: &mut A::ClassDef,
+    backing_name: &str,
+    getter_name: &str,
+) -> Result<(), RewriteError> {
+    let mut moved: Vec<A::MetaData> = Vec::new();
+    for member in &mut class.members {
+        let A::Stmt::Var(var) = member else {
+            continue;
+        };
+        if var.bindings.iter().any(|b| b.name == backing_name) {
+            moved = std::mem::take(&mut var.metadata);
+            break;
+        }
+    }
+    if moved.is_empty() {
+        return Ok(());
+    }
+    for member in &mut class.members {
+        let A::Stmt::Function(func) = member else {
+            continue;
+        };
+        if func.is_getter && func.name.as_deref() == Some(getter_name) {
+            func.metadata.extend(moved);
+            return Ok(());
+        }
+    }
+    Err(RewriteError(format!(
+        "getter {getter_name} not found for metadata move"
+    )))
+}
+
+/// Java `makeAttrListPrivate`: `override` is removed (together
+/// with the visibility word sharing its attribute list node —
+/// renamed override accessors keep the default namespace in ABC),
+/// otherwise `public` becomes `private` in place; protected and
+/// internal survive untouched.
+pub(super) fn hide_attrs(attrs: &mut Vec<String>) {
+    if attrs.iter().any(|a| a == "override") {
+        attrs.retain(|a| {
+            a != "override"
+                && a != "public"
+                && a != "protected"
+                && a != "internal"
+                && a != "private"
+        });
+    } else {
+        for attr in attrs.iter_mut() {
+            if attr == "public" {
+                *attr = "private".to_string();
+            }
+        }
+    }
+}
+
+/// Rename a user getter/setter to its backing name (Java
+/// `hideFunction`: mangled name via [`hide_attrs`]), keeping its
+/// body — generated accessors invoke it through the backing name.
+/// Only the first matching function renames: the generated
+/// replacement (inserted first, sharing the name) must survive.
+pub(crate) fn rename_getter(
+    class: &mut A::ClassDef,
+    from: &str,
+    to: &str,
+) -> Result<(), RewriteError> {
+    rename_function(class, true, from, to)
+}
+
+pub(crate) fn rename_setter(
+    class: &mut A::ClassDef,
+    from: &str,
+    to: &str,
+) -> Result<(), RewriteError> {
+    rename_function(class, false, from, to)
+}
+
+fn rename_function(
+    class: &mut A::ClassDef,
+    is_getter: bool,
+    from: &str,
+    to: &str,
+) -> Result<(), RewriteError> {
+    if from == to {
+        return Ok(());
+    }
+    let matches_kind = |func: &A::FunctionDef| {
+        if is_getter {
+            func.is_getter
+        } else {
+            func.is_setter
+        }
+    };
+    // Already renamed when a same-kind function carries `to` and no
+    // earlier same-kind function still carries `from` ahead of it.
+    let mut seen_from = false;
+    for member in &class.members {
+        let A::Stmt::Function(func) = member else {
+            continue;
+        };
+        if !matches_kind(func) {
+            continue;
+        }
+        if func.name.as_deref() == Some(from) {
+            seen_from = true;
+        } else if func.name.as_deref() == Some(to) && !seen_from {
+            return Ok(());
+        }
+    }
+    for member in &mut class.members {
+        let A::Stmt::Function(func) = member else {
+            continue;
+        };
+        if matches_kind(func) && func.name.as_deref() == Some(from) {
+            func.name = Some(to.to_string());
+            hide_attrs(&mut func.attrs);
+            return Ok(());
+        }
+    }
+    let kind = if is_getter { "getter" } else { "setter" };
+    Err(RewriteError(format!(
+        "{kind} {from} not found for rename to {to}"
+    )))
+}
+
+/// Strip `[Bindable]` metadata from one member kind (`Var`/getter/
+/// setter named `name`). Mirrors `removeOriginalMetaData` plus the
+/// emitter-side fate of user-written Bindable annotations: only the
+/// synthesized `event="propertyChange"` on generated accessors
+/// reaches ABC.
+pub(crate) fn strip_bindable(class: &mut A::ClassDef, kind: &MemberKey, name: &str) {
+    for member in &mut class.members {
+        match (kind, member) {
+            (MemberKey::Var(_), A::Stmt::Var(var))
+                if var.bindings.iter().any(|b| b.name == name) =>
+            {
+                var.metadata.retain(|m| m.id != "Bindable");
+            }
+            (MemberKey::Getter(_), A::Stmt::Function(func))
+                if func.is_getter && func.name.as_deref() == Some(name) =>
+            {
+                func.metadata.retain(|m| m.id != "Bindable");
+            }
+            (MemberKey::Setter(_), A::Stmt::Function(func))
+                if func.is_setter && func.name.as_deref() == Some(name) =>
+            {
+                func.metadata.retain(|m| m.id != "Bindable");
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Set a var binding initializer from mini text (`App_icon`,
@@ -145,4 +306,26 @@ pub(crate) fn set_initializer(
     Err(RewriteError(format!(
         "binding {name} not found for initializer"
     )))
+}
+
+/// Zero the line of synthetic member declaration/binding spans
+/// (reference `NodeFactory` nodes sit at position 0).
+pub(crate) fn zero_synthetic_lines(members: &mut [A::Stmt]) {
+    for m in members {
+        match m {
+            A::Stmt::Var(v) => {
+                v.span.line = 0;
+                for b in &mut v.bindings {
+                    b.span.line = 0;
+                }
+            }
+            A::Stmt::Function(f) => {
+                f.span.line = 0;
+                if let Some(s) = &mut f.name_span {
+                    s.line = 0;
+                }
+            }
+            _ => {}
+        }
+    }
 }

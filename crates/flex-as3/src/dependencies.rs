@@ -97,31 +97,14 @@ pub fn is_wildcard_spec(qname: &str) -> bool {
     qname.ends_with(".*") || qname.ends_with(":*") || qname == "*"
 }
 
-/// Top-level player globals needing no link (subset consulted by
-/// [`program_dependencies`]; full resolution lives in `asc-frontend`).
+/// `true` when `name` needs no link: Java `Context.isBuiltin`
+/// (`Context.java:1333-1336`) consults the full `statics.builtins` map
+/// (`Context.java:1048-1327`). The one canonical definition lives in
+/// `asc-frontend` (`type_lattice::is_builtin`, the same map the lattice
+/// consults) so the two crates cannot drift into subsets again.
 #[must_use]
 pub fn is_builtin(name: &str) -> bool {
-    matches!(
-        name,
-        "*" | "void"
-            | "String"
-            | "int"
-            | "uint"
-            | "Number"
-            | "Boolean"
-            | "Array"
-            | "Object"
-            | "Function"
-            | "Class"
-            | "RegExp"
-            | "XML"
-            | "XMLList"
-            | "Namespace"
-            | "QName"
-            | "Date"
-            | "Error"
-            | "Math"
-    )
+    asc_frontend::type_lattice::is_builtin(name)
 }
 
 /// Dotted normal form (`:` → `.`).
@@ -136,7 +119,9 @@ pub fn dedup(deps: Vec<Dependency>) -> Vec<Dependency> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::with_capacity(deps.len());
     for dep in deps {
-        if seen.insert(dep.qname.clone()) {
+        // Per-category membership (`Dependency` hashes on both fields):
+        // the same name in two categories stays two entries.
+        if seen.insert(dep.clone()) {
             out.push(dep);
         }
     }
@@ -179,10 +164,10 @@ fn qualify(name: &str, imports: &[String]) -> Option<String> {
 pub fn program_dependencies(program: &Program) -> Vec<Dependency> {
     let mut out = Vec::new();
     for class in &program.classes {
-        if let Some(base) = class.super_class.as_deref() {
-            if let Some(qname) = qualify(base, &class.imports) {
-                out.push(Dependency::new(qname, DependencyKind::Inheritance));
-            }
+        if let Some(base) = class.super_class.as_deref()
+            && let Some(qname) = qualify(base, &class.imports)
+        {
+            out.push(Dependency::new(qname, DependencyKind::Inheritance));
         }
         for iface in &class.interfaces {
             if let Some(qname) = qualify(iface, &class.imports) {
@@ -196,10 +181,10 @@ pub fn program_dependencies(program: &Program) -> Vec<Dependency> {
                 super::ast::Member::Setter(s) => Some(s.ty.as_str()),
                 super::ast::Member::Method(_) => None,
             };
-            if let Some(ty) = ty {
-                if let Some(qname) = qualify(ty, &class.imports) {
-                    out.push(Dependency::new(qname, DependencyKind::Signature));
-                }
+            if let Some(ty) = ty
+                && let Some(qname) = qualify(ty, &class.imports)
+            {
+                out.push(Dependency::new(qname, DependencyKind::Signature));
             }
         }
     }

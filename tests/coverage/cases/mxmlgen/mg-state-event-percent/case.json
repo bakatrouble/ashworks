@@ -1,0 +1,7 @@
+{
+  "id": "mg-state-event-percent",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "state-qualified event handler override click.b, percent-valued style, includeIn"
+}

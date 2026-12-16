@@ -1,0 +1,7 @@
+{
+  "id": "sweep-style-errors",
+  "tool": "mxmlc",
+  "note": "malformed [Style] metadata (missing name, non-class annotation, duplicate/conflicting style names) to drive StyleEvaluator diagnostic and StyleConflictException catch branches",
+  "main": "StyleErrors.as",
+  "extra_args": ["-source-path=."]
+}

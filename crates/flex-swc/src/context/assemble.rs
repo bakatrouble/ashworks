@@ -46,7 +46,12 @@ impl SwcContext {
             let Some(swc) = cache.get(loc) else {
                 continue;
             };
-            for comp in swc.catalog.components.values() {
+            // Sorted by class name: `components` is a HashMap, and
+            // first-wins mapping order (hence conflict order) must
+            // not leak HashMap iteration order into outputs.
+            let mut comps: Vec<_> = swc.catalog.components.values().collect();
+            comps.sort_by(|a, b| a.class_name.cmp(&b.class_name));
+            for comp in comps {
                 let Some(uri) = comp.uri.clone() else {
                     continue;
                 };

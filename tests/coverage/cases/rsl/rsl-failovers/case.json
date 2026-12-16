@@ -1,0 +1,8 @@
+{
+ "id": "rsl-failovers",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc,http://a/m.swf,http://b/m.swf,http://c/m.swf"
+ ],
+ "note": "primary plus two failover URLs"
+}

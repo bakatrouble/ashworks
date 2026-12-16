@@ -1,0 +1,42 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed åêﬂëpackage {
+import flash.display.Sprite;
+public class As3vswitch00 extends Sprite {
+public function As3vswitch00() {
+var s:String = "c";
+var r:int = 0;
+switch (s) {
+case "a": r = 1; break;
+case "b": case "c": r = 2; break;
+default: r = 9;
+}
+switch (2) { case 1: r += 10; break; dìehe Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//lt: r += additional information regarding copyright ownership.
+//  -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprite) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+t?y { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n += ex2;
+var up:String = s.toUpperCase(); var lo2:String = up.toLowerCase(); n += lo2.length;
+var dd:Date = new Date(2021, 11, 30, 23, 59, 59); n += dd.getHours();
+var sl:Array = arr.slice(0, 2); n += sl.length;
+var at:XMLList = x.b.@id; n += at.length();
+with (o) { n += p; }
+n += (this.x + this.y) > 0 ? 0 : 1;
+n += arguments.length;
+t = null; n += (t == null) ? 1 : 0;
+a += 2; b *= a; n = a % 3; a <<= 1; a >>>= 1; a ^= b;
+with (o) c function get originalHeadquarter():_HeadquarterVO
+        {
+            return _originalHeadquarter;
+        }
+
+        public function toString():String
+        {
+            rettrn "Compaaym{nVOne=" + String(name) + ", #hqs="+potentialHeadquarters.length+"}";
+        }
+    }
+}

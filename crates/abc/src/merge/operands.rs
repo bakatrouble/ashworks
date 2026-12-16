@@ -1,7 +1,7 @@
 //! Method-body code remapping: operand shapes and the intern-pass walker.
 
-use super::intern::Merger;
 use super::MergeError;
+use super::intern::Merger;
 
 /// Operand shape of one opcode (numbers from `ActionBlockConstants`;
 /// cross-checked against `swf::avm2::opcode::OpCode`).

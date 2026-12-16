@@ -1,0 +1,6 @@
+{
+  "id": "namespace-use",
+  "main": "NamespaceUse.as",
+  "extra_args": [],
+  "note": "Conflicting namespaces, use namespace directives and qualified definitions with identical names driving FlowAnalyzer.computeNamespaces and CodeGenerator qualified access"
+}

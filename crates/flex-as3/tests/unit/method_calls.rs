@@ -1,8 +1,8 @@
 //! `flex_as3::method_calls` strict-method wording (public API only).
 
 use flex_as3::method_calls::{
-    parse_trailer, position_trailer, render_block, undefined_method_plain,
-    undefined_method_through, MethodTable,
+    MethodTable, parse_trailer, position_trailer, render_block, undefined_method_plain,
+    undefined_method_through,
 };
 
 #[test]

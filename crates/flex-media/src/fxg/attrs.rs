@@ -77,8 +77,8 @@ pub(crate) const GRADIENT_GLOW_ATTRS: &[&str] = &[
 
 /// `TextHelper` + `GraphicContentNode` attribute union for the rich-text
 /// nodes (`RichText`, `TextGraphic`, `p`, `div`, `span`, `a`, …): per-node
-/// precision is a documented gap, the union keeps every corpus file
-/// passing while unknown elements/attributes on graphic nodes still fail.
+/// precision is a documented gap; the union is permissive, while unknown
+/// elements/attributes on graphic nodes still fail.
 pub(crate) const TEXT_ATTRS: &[&str] = &[
     "alignmentBaseline",
     "alpha",

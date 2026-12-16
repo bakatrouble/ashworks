@@ -1,11 +1,23 @@
-//! Reference-parity test: re-run the blessed SDK and compare.
+//! Live reference-parity test: re-run the blessed SDK (Java) and compare.
+//!
+//! Opt-in. The stored artifacts under `tests/blessed/` are the golden
+//! results, generated once; default runs do not invoke Java. Set
+//! `GOLDEN_LIVE_REFERENCE=1` (with `FLEX_HOME`) to recompile every case.
 
-use golden_harness::corpus::{corpus, sdk_src_dir, workspace_root};
+use golden_harness::corpus::{corpus, workspace_root};
 use golden_harness::normalize::NormRoots;
-use golden_harness::reference::{blessed_mxmlc, compare_case, require_reference, run_reference};
+use golden_harness::reference::{
+    blessed_mxmlc, compare_case, require_reference, run_reference, virtual_workdir,
+};
 
 #[test]
 fn reference_parity_all_cases() {
+    if std::env::var("GOLDEN_LIVE_REFERENCE").as_deref() != Ok("1") {
+        println!(
+            "SKIP: live reference compare is opt-in (GOLDEN_LIVE_REFERENCE=1); stored goldens used"
+        );
+        return;
+    }
     let Some(mxmlc) = blessed_mxmlc() else {
         assert!(
             !require_reference(),
@@ -19,12 +31,25 @@ fn reference_parity_all_cases() {
     let mut failures: Vec<String> = Vec::new();
     let mut checked = 0;
     for case in corpus() {
-        let src = sdk_src_dir().join(case.src);
         let workdir = scratch.join(case.name);
-        let live = run_reference(&mxmlc, &flex_home, &src, &workdir).expect("run blessed mxmlc");
+        let live = run_reference(&mxmlc, &flex_home, &case, &workdir).expect("run blessed mxmlc");
+        // Keep the live artifacts when asked, so a refresh can be diffed
+        // against the stored goldens before anything is overwritten.
+        if let Ok(save) = std::env::var("GOLDEN_SAVE_DIR") {
+            let out = std::path::Path::new(&save).join(case.name);
+            std::fs::create_dir_all(&out).expect("create golden save dir");
+            std::fs::write(out.join("stdout.txt"), &live.stdout).expect("write stdout");
+            std::fs::write(out.join("stderr.txt"), &live.stderr).expect("write stderr");
+            if let Some(bytes) = &live.link_report {
+                std::fs::write(out.join("link-report.xml"), bytes).expect("write link-report");
+            }
+            if let Some(bytes) = &live.swf {
+                std::fs::write(out.join("output.swf"), bytes).expect("write swf");
+            }
+        }
         let roots = NormRoots {
             flex_home: flex_home.clone(),
-            workdir: workdir.to_string_lossy().into_owned(),
+            workdir: virtual_workdir().to_string_lossy().into_owned(),
             workspace: workspace_root().to_string_lossy().into_owned(),
         };
         checked += 1;
@@ -37,10 +62,10 @@ fn reference_parity_all_cases() {
         // concordance logic): one retry, pass if either run matches.
         let retry_dir = scratch.join(format!("{}-retry", case.name));
         let retry =
-            run_reference(&mxmlc, &flex_home, &src, &retry_dir).expect("retry blessed mxmlc");
+            run_reference(&mxmlc, &flex_home, &case, &retry_dir).expect("retry blessed mxmlc");
         let retry_roots = NormRoots {
             flex_home: flex_home.clone(),
-            workdir: retry_dir.to_string_lossy().into_owned(),
+            workdir: virtual_workdir().to_string_lossy().into_owned(),
             workspace: workspace_root().to_string_lossy().into_owned(),
         };
         let retry_problems = compare_case(&case, &retry, &retry_roots);

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+
+    [Bindable] public var items:Array = ["a","b","c"];
+    [Bindable] public var matrix:Array = [[1,2],[3,4]];
+    [Bindable] public var idx:int = 0;
+    [Bindable] public var anon:Object = {list:["x","y"]};
+]]></fx:Script>
+
+  <s:Label text="{items[0]} {items[idx]}"/>
+  <s:Label text="{matrix[0][1]}"/>
+  <s:Label text="{anon.list[1]}"/>
+</s:Application>

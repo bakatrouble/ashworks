@@ -1,6 +1,6 @@
 //! Shared unit-test helpers (types, bindable runner, extension set).
 
-use flex_as3::ast::{render, Program};
+use flex_as3::ast::{Program, render};
 use flex_as3::binding::BindableExtension;
 use flex_as3::databinding;
 use flex_as3::embed::EmbedExtension;

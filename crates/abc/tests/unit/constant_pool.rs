@@ -2,7 +2,7 @@
 //! `crates/abc/src/constant_pool.rs`): encode through the public pool API
 //! and decode back.
 
-use abc::constant_pool::{ConstantPool, Multiname, C_PACKAGE_NS};
+use abc::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use abc::reader::{Error, Reader, Writer};
 
 fn sample_pool() -> ConstantPool {

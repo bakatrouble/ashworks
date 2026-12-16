@@ -1,0 +1,315 @@
+//! `textDocument/hover` and `textDocument/definition` for
+//! ActionScript documents.
+//!
+//! Both requests share one lookup: the cursor's UTF-16 position is
+//! converted to a byte offset ([`crate::positions`]), every open
+//! `.as` document is parsed and fed to an `asc-frontend`
+//! [`asc_frontend::semantics::Resolver`], and
+//! [`Resolver::symbol_at`](asc_frontend::semantics::Resolver::symbol_at)
+//! resolves the name at the offset through the resolver's scope
+//! bindings, recorded uses, and package tables. Unresolvable
+//! positions (unknown names, punctuation, builtins with no source
+//! span, unparseable or non-ActionScript documents) answer `null`
+//! — nothing is fabricated.
+//!
+//! Hover renders the declaration the hit points at, formatted from
+//! the AST node in the declaring file (falling back to the hit's
+//! kind/name/declared type when the node is not found). Definition
+//! returns the declaration's name-token range in its file, which
+//! may be another open document. External (SWC/playerglobal)
+//! symbols are not resolved in this slice: an unresolved import
+//! resolves to the import statement itself (see `symbol_at`).
+
+use asc_frontend::ast::{
+    ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, PackageItem, Param, Program,
+    Stmt, VarBinding, VarDef,
+};
+use asc_frontend::semantics::{BindingKind, Resolver, SymbolHit};
+use serde_json::{Value, json};
+
+use crate::documents::{Document, DocumentKind, DocumentStore};
+use crate::positions::{self, LspPosition};
+
+mod format;
+
+use format::{
+    attrs_prefix, fallback, format_class, format_function, format_interface, format_params,
+    format_return, source_slice,
+};
+
+/// One parsed open ActionScript document.
+struct Parsed<'a> {
+    doc: &'a Document,
+    program: Program,
+}
+
+/// Parse every open `.as` document and build the resolver over
+/// them (URI order). Documents that fail to parse are skipped;
+/// a request against one therefore resolves to `null`.
+fn build(docs: &DocumentStore) -> (Resolver, Vec<Parsed<'_>>) {
+    let mut resolver = Resolver::new();
+    let mut parsed = Vec::new();
+    for doc in docs.values() {
+        if doc.kind() != DocumentKind::ActionScript {
+            continue;
+        }
+        if let Ok(program) = asc_frontend::parser::parse_all(&doc.text) {
+            resolver.add_source(&doc.path, &program);
+            parsed.push(Parsed { doc, program });
+        }
+    }
+    (resolver, parsed)
+}
+
+/// Resolve the symbol at `position` in `doc`, returning the hit
+/// plus the parsed document that declares it.
+fn lookup<'a>(
+    doc: &Document,
+    docs: &'a DocumentStore,
+    position: LspPosition,
+) -> Option<(SymbolHit, Vec<Parsed<'a>>)> {
+    if doc.kind() != DocumentKind::ActionScript {
+        return None;
+    }
+    let offset = positions::position_to_offset(&doc.text, position)?;
+    let (resolver, parsed) = build(docs);
+    let hit = resolver.symbol_at(&doc.path, offset)?;
+    if matches!(hit.kind, BindingKind::Builtin) || hit.span.len == 0 {
+        return None;
+    }
+    // The declaring file must be among the parsed open documents.
+    parsed.iter().find(|p| p.doc.path == hit.file)?;
+    Some((hit, parsed))
+}
+
+/// The declaring parsed document for `hit`.
+fn target<'a, 'b>(parsed: &'b [Parsed<'a>], hit: &SymbolHit) -> Option<&'b Parsed<'a>> {
+    parsed.iter().find(|p| p.doc.path == hit.file)
+}
+
+/// LSP range of a declaration name span in `text`.
+fn span_range(text: &str, span: asc_frontend::lexer::Span) -> Value {
+    let start = positions::offset_to_position(text, span.offset);
+    let end = positions::offset_to_position(text, span.end());
+    json!({
+        "start": {"line": start.line, "character": start.character},
+        "end": {"line": end.line, "character": end.character},
+    })
+}
+
+/// `textDocument/hover`: the declaration signature at the cursor,
+/// or `null` when nothing resolves there.
+pub(crate) fn hover(doc: &Document, docs: &DocumentStore, position: LspPosition) -> Option<Value> {
+    let (hit, parsed) = lookup(doc, docs, position)?;
+    let target = target(&parsed, &hit)?;
+    let signature =
+        declaration_text(&target.program, &target.doc.text, &hit).unwrap_or_else(|| fallback(&hit));
+    Some(json!({
+        "contents": {
+            "kind": "markdown",
+            "value": format!("```actionscript\n{signature}\n```"),
+        },
+        "range": span_range(&target.doc.text, hit.span),
+    }))
+}
+
+/// `textDocument/definition`: the declaration location of the name
+/// at the cursor, or `null` when nothing resolves there.
+pub(crate) fn definition(
+    doc: &Document,
+    docs: &DocumentStore,
+    position: LspPosition,
+) -> Option<Value> {
+    let (hit, parsed) = lookup(doc, docs, position)?;
+    let target = target(&parsed, &hit)?;
+    Some(json!({
+        "uri": target.doc.uri,
+        "range": span_range(&target.doc.text, hit.span),
+    }))
+}
+
+/// Signature text from the AST declaration whose name span equals
+/// the hit's span, formatted from its real fields (defaults and
+/// initializers are sliced from the source text). `None` when no
+/// declaration carries that name span.
+fn declaration_text(program: &Program, text: &str, hit: &SymbolHit) -> Option<String> {
+    let span = hit.span;
+    find_decl(program, span).map(|decl| match decl {
+        Decl::Function(f) => format_function(f, text),
+        Decl::Class(c) => format_class(c),
+        Decl::Interface(i) => format_interface(i),
+        Decl::Method { attrs, name, sig } => {
+            format!(
+                "{}function {}({}){}",
+                attrs_prefix(attrs),
+                name,
+                format_params(sig, text),
+                format_return(sig)
+            )
+        }
+        Decl::Var(v, b) => {
+            let head = if v.is_const { "const" } else { "var" };
+            let ty =
+                b.ty.as_ref()
+                    .map_or_else(String::new, |t| format!(": {}", t.qualified()));
+            let init = b
+                .init
+                .as_ref()
+                .and_then(|e| source_slice(text, e.span))
+                .map_or_else(String::new, |s| format!(" = {s}"));
+            format!("{}{} {}{ty}{init}", attrs_prefix(&v.attrs), head, b.name)
+        }
+        Decl::Param(p) => {
+            let rest = if p.rest { "..." } else { "" };
+            let ty =
+                p.ty.as_ref()
+                    .map_or_else(String::new, |t| format!(": {}", t.qualified()));
+            let default = p
+                .default
+                .as_ref()
+                .and_then(|e| source_slice(text, e.span))
+                .map_or_else(String::new, |s| format!(" = {s}"));
+            format!("{rest}{}{ty}{default}", p.name)
+        }
+        Decl::Namespace(attrs, name) => {
+            format!("{attrs}namespace {name}", attrs = attrs_prefix(attrs))
+        }
+    })
+}
+
+/// A declaration found by its name-token span.
+enum Decl<'a> {
+    Function(&'a FunctionDef),
+    Class(&'a ClassDef),
+    Interface(&'a InterfaceDef),
+    Method {
+        attrs: &'a [String],
+        name: &'a str,
+        sig: &'a FunctionSig,
+    },
+    Var(&'a VarDef, &'a VarBinding),
+    Param(&'a Param),
+    Namespace(&'a [String], &'a str),
+}
+
+/// Find the declaration whose name span is `span`, descending
+/// statement nesting (package items, blocks, bodies, members).
+/// Expression-nested declarations are not descended into.
+fn find_decl(program: &Program, span: asc_frontend::lexer::Span) -> Option<Decl<'_>> {
+    for package in &program.packages {
+        for item in &package.items {
+            if let PackageItem::Stmt(stmt) = item
+                && let Some(found) = find_decl_in_stmt(stmt, span)
+            {
+                return Some(found);
+            }
+        }
+    }
+    program
+        .statements
+        .iter()
+        .find_map(|stmt| find_decl_in_stmt(stmt, span))
+}
+
+fn find_decl_in_stmt(stmt: &Stmt, span: asc_frontend::lexer::Span) -> Option<Decl<'_>> {
+    match stmt {
+        Stmt::Class(c) if c.name_span == Some(span) => return Some(Decl::Class(c)),
+        Stmt::Interface(i) if i.name_span == Some(span) => return Some(Decl::Interface(i)),
+        Stmt::Function(f) => {
+            if f.name_span == Some(span) {
+                return Some(Decl::Function(f));
+            }
+            if let Some(p) = f.sig.params.iter().find(|p| p.span == span) {
+                return Some(Decl::Param(p));
+            }
+        }
+        Stmt::Var(v) => {
+            if let Some(b) = v.bindings.iter().find(|b| b.span == span) {
+                return Some(Decl::Var(v, b));
+            }
+        }
+        Stmt::NamespaceDef {
+            attrs,
+            name,
+            name_span,
+            ..
+        } if *name_span == Some(span) => {
+            return Some(Decl::Namespace(attrs, name));
+        }
+        Stmt::Interface(i) => {
+            for m in &i.members {
+                if let InterfaceMember::Method {
+                    attrs,
+                    name: Some(name),
+                    name_span: Some(name_span),
+                    sig,
+                    ..
+                } = m
+                    && *name_span == span
+                {
+                    return Some(Decl::Method { attrs, name, sig });
+                }
+                if let InterfaceMember::Method { sig, .. } = m
+                    && let Some(p) = sig.params.iter().find(|p| p.span == span)
+                {
+                    return Some(Decl::Param(p));
+                }
+            }
+        }
+        _ => {}
+    }
+    for child in child_stmts(stmt) {
+        if let Some(found) = find_decl_in_stmt(child, span) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// Statement lists nested directly inside `stmt`.
+fn child_stmts(stmt: &Stmt) -> Vec<&Stmt> {
+    match stmt {
+        Stmt::Block(stmts) => stmts.iter().collect(),
+        Stmt::Class(c) => c.members.iter().collect(),
+        Stmt::Interface(i) => i
+            .members
+            .iter()
+            .filter_map(|m| match m {
+                InterfaceMember::Init(stmts) => Some(stmts),
+                InterfaceMember::Method { .. } => None,
+            })
+            .flatten()
+            .collect(),
+        Stmt::Function(f) => f
+            .body
+            .as_ref()
+            .map_or_else(Vec::new, |body| body.iter().collect()),
+        Stmt::If {
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            let mut out = vec![then_branch.as_ref()];
+            out.extend(else_branch.iter().map(AsRef::as_ref));
+            out
+        }
+        Stmt::While { body, .. }
+        | Stmt::DoWhile { body, .. }
+        | Stmt::ForIn { body, .. }
+        | Stmt::For { body, .. }
+        | Stmt::Labeled { body, .. }
+        | Stmt::With { body, .. } => vec![body.as_ref()],
+        Stmt::Switch { cases, .. } => cases.iter().flat_map(|c| c.body.iter()).collect(),
+        Stmt::Try {
+            body,
+            catches,
+            finally,
+        } => {
+            let mut out = vec![body.as_ref()];
+            out.extend(catches.iter().map(|c| c.body.as_ref()));
+            out.extend(finally.iter().map(AsRef::as_ref));
+            out
+        }
+        _ => Vec::new(),
+    }
+}

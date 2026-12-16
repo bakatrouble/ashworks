@@ -6,8 +6,8 @@
 //! source-path discovery.
 
 use flex_compiler_core::{
-    mime, CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, FxgAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SymbolTable,
+    CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, FxgAdapter, NoPreLink,
+    NullBenchmark, Source, SubCompiler, SymbolTable, mime,
 };
 
 const BAD_ATTR: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect bogusAttr=\"1\"/></Graphic>";
@@ -17,6 +17,7 @@ const BAD_XML: &str = "<Graphic><Rect></Graphic>";
 const BAD_VER: &str =
     "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"9.9\"><Rect/></Graphic>";
 const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";
+const RICH_TEXT_X9: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText color=\"#112233\" fontSize=\"14\"><content><p><span>Rich </span></p></content></RichText></Graphic>";
 
 fn drive_fxg(name: &str, text: &str) -> Result<flex_compiler_core::LinkInput, CompileError> {
     let fxg = FxgAdapter::new();
@@ -117,6 +118,71 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
         unit.dependencies
     );
     assert!(unit.bytes.is_some(), "skeleton ABC emitted");
+    // The reference skeleton assigns the Graphic viewport in the ctor
+    // (`GraphicClassGenerator`), Java-double formatted.
+    let generated = unit.generated_text.as_deref().unwrap_or("");
+    assert!(
+        generated.contains("viewWidth = 100.0;"),
+        "viewWidth assignment missing: {generated}"
+    );
+    assert!(
+        generated.contains("viewHeight = 100.0;"),
+        "viewHeight assignment missing: {generated}"
+    );
+}
+
+#[test]
+fn fxg_adapter_emits_text_wrapper_units() {
+    let input = drive_fxg("fxg/views/x9.fxg", RICH_TEXT_X9).expect("rich text fxg compiles");
+    let unit = &input.units[0];
+    assert_eq!(unit.embed_classes.len(), 1, "{:?}", unit.embed_classes);
+    let embed_class = &unit.embed_classes[0];
+    let (qname, source) = (&embed_class.qname, &embed_class.code);
+    assert!(
+        qname.starts_with("fxg.views.x9_Text"),
+        "wrapper qname: {qname}"
+    );
+    assert!(source.contains("createText()"), "wrapper source: {source}");
+    assert!(
+        unit.dependencies.contains(qname),
+        "skeleton must depend on the wrapper: {:?}",
+        unit.dependencies
+    );
+    // The wrapper's imports seed the SWC `[ResourceBundle]` metadata
+    // harvest (PreLink.java:848-857): `spark.components.RichText` reaches
+    // `spark.utils.TextUtil`, whose metadata carries the bundle name. Only
+    // assert the derived roots here — the name itself comes from the SWC.
+    let roots = flex_compiler_core::codegen::scrape_as3_imports(source);
+    assert!(
+        roots.iter().any(|name| name == "spark.components.RichText"),
+        "wrapper imports must seed the metadata harvest: {roots:?}"
+    );
+    // No-text views emit no wrapper units and no roots.
+    let plain = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("plain fxg compiles");
+    assert!(plain.units[0].embed_classes.is_empty());
+    assert!(
+        plain.units[0]
+            .embed_classes
+            .iter()
+            .flat_map(|c| flex_compiler_core::codegen::scrape_as3_imports(&c.code))
+            .next()
+            .is_none()
+    );
+}
+
+/// Import roots are scraped verbatim; wildcards name no single SWC
+/// definition, so they cannot seed the `[ResourceBundle]` metadata harvest.
+#[test]
+fn fxg_wrapper_import_roots_skip_wildcards() {
+    let source = "import flash.events.Event;\nimport flashx.textLayout.elements.*;\nimport mx.core.mx_internal;\nimport spark.components.RichText;\n";
+    assert_eq!(
+        flex_compiler_core::codegen::scrape_as3_imports(source),
+        vec![
+            "flash.events.Event".to_string(),
+            "mx.core.mx_internal".to_string(),
+            "spark.components.RichText".to_string(),
+        ]
+    );
 }
 
 /// The CSS cursor-block regression: without the StyleModule framework
@@ -168,11 +234,11 @@ fn source_path_discovers_fxg_views() {
     ));
     std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
     std::fs::write(dir.join("fxg/views/x0.fxg"), GOOD_X0).expect("temp fxg");
-    let path = flex_compiler_core::SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let found = path.find_file("fxg.views.x0");
+    let path = flex_compiler_core::SourcePath::from_directories(
+        vec![dir.to_string_lossy().into_owned()],
+        false,
+    );
+    let found = path.find_file("fxg.views.x0").expect("no duplicate");
     assert_eq!(found, Some(dir.join("fxg/views/x0.fxg")));
     let source = path.resolve_source("fxg.views.x0").expect("resolves");
     assert_eq!(source.mime, mime::FXG);
@@ -213,15 +279,28 @@ fn fxg_warning_path_drops_dot_segments() {
 
 #[test]
 fn fxg_unit_registers_its_view_as_a_movie_asset() {
-    // `FXGCompiler` registers the transcoded sprite under the component class
-    // (`unit.getAssets().add(qname, …)`): the unit carries the FXG bytes and
-    // the qualified class name for the linker.
+    // The unit registers its view under the component class for the
+    // linker: qualified class name, FXG mime, and the FXG source
+    // bytes the linker transcodes. Byte-identical carriage of the
+    // authored source is retained — lossy carriage would change
+    // what the linker sees.
     let input = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("view compiles");
     let assets = &input.units[0].assets;
     assert_eq!(assets.len(), 1, "{assets:?}");
-    assert_eq!(assets[0].class_name, "fxg.views.x0");
-    assert_eq!(assets[0].mime, mime::FXG);
-    assert_eq!(assets[0].bytes, GOOD_X0.as_bytes());
+    let asset = assets
+        .iter()
+        .find(|a| a.class_name == "fxg.views.x0")
+        .expect("view asset registered by class name");
+    assert_eq!(asset.mime, mime::FXG);
+    assert_eq!(asset.bytes, GOOD_X0.as_bytes());
+    let text = std::str::from_utf8(&asset.bytes).expect("asset bytes are the FXG text");
+    assert!(text.contains("SolidColor"), "{text}");
+    // Negative: a different view registers different bytes under its
+    // own class name (registration is per-view, not a shared stub).
+    let other = drive_fxg("fxg/views/x9.fxg", RICH_TEXT_X9).expect("other view compiles");
+    let other_asset = &other.units[0].assets[0];
+    assert_eq!(other_asset.class_name, "fxg.views.x9");
+    assert_ne!(other_asset.bytes, asset.bytes);
 }
 
 #[test]

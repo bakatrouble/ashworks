@@ -1,4 +1,5 @@
-//! Recursive-descent parser mirroring `Parser.parseProgram` / `parseDirectives` over the ActionScript subset with E4X member forms.
+//! Recursive-descent parser mirroring `Parser.parseProgram` /
+//! `parseDirectives` over the ActionScript subset with E4X member forms.
 //!
 //! Grammar covered (see `docs/workflow/spike-asc.md` for the full table):
 //! program, package, import/include, class/interface, function, var/const,
@@ -10,15 +11,22 @@
 //! and E4X XML literals with entity decoding and tag matching.
 
 use crate::ast::{Expr, ExprKind, FunctionSig, Program};
-use crate::lexer::{tokenize, tokenize_all, Span, Token, TokenKind};
+use crate::diag::AscCode;
+use crate::lexer::{Span, Token, TokenKind};
 use program::BlockKind;
-use std::fmt;
 
-#[cfg(feature = "chumsky-spike")]
+// The Chumsky grammar is the production default. The handwritten
+// recursive-descent parser is kept as an oracle/debug route (see
+// `parse_handwritten` / `parse_all_handwritten` and the
+// `ASC_PARSER=handwritten` runtime switch).
 pub mod chumsky_spike;
 pub mod decl;
+pub mod define_parse;
 pub mod depth;
+pub mod e4x;
 pub mod expr;
+pub mod iface;
+pub mod label;
 pub mod member;
 pub mod postfix;
 pub mod primary;
@@ -27,22 +35,22 @@ pub mod recover;
 pub mod stmt;
 pub mod ty;
 
+pub use define_parse::{
+    parse_all_with_defines, parse_script_body, parse_script_body_all, parse_with_defines,
+};
+
 /// Parse failure with a source position.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[error("{line}:{column}: {message}")]
 pub struct ParseError {
     pub offset: usize,
     pub line: u32,
     pub column: u32,
     pub message: String,
+    /// ASC code stamped at the failing production, so recovery decisions
+    /// never have to parse `message`.
+    pub code: AscCode,
 }
-
-impl fmt::Display for ParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:{}: {}", self.line, self.column, self.message)
-    }
-}
-
-impl std::error::Error for ParseError {}
 
 pub(crate) type PResult<T> = Result<T, ParseError>;
 
@@ -51,92 +59,40 @@ pub(crate) type PResult<T> = Result<T, ParseError>;
 pub(crate) type FunctionHead = (Option<String>, Option<Span>, FunctionSig, (bool, bool));
 
 /// Parse a full compilation unit (mirrors `Parser.parseProgram`).
+///
+/// Uses the Chumsky grammar by default. Set `ASC_PARSER=handwritten` to
+/// fall back to the handwritten parser (debug/oracle only), or call
+/// [`parse_handwritten`] directly.
 pub fn parse(src: &str) -> PResult<Program> {
-    #[cfg(feature = "chumsky-spike")]
-    if let Some(result) = chumsky_spike::dispatch_parse(src) {
-        return result;
-    }
-    parse_handwritten(src)
+    chumsky_spike::dispatch_parse(src).unwrap_or_else(|| parse_handwritten(src))
 }
 
-/// Parse with the handwritten parser, regardless of the runtime switch.
+/// Parse with the handwritten parser, bypassing the Chumsky default.
+/// Kept as a comparison oracle for tests and debugging.
 #[doc(hidden)]
 pub fn parse_handwritten(src: &str) -> PResult<Program> {
-    let tokens = tokenize(src).map_err(|e| ParseError {
-        offset: e.offset,
-        line: e.line,
-        column: e.column,
-        message: e.message,
-    })?;
-    let mut p = Parser::new(tokens);
-    let prog = p.parse_program()?;
-    depth::check_ast_depth(&prog)?;
-    Ok(prog)
+    define_parse::parse_handwritten_with_defines(src, &[])
 }
 
 /// Parse a full compilation unit collecting *every* syntax diagnostic
-/// (failed items are recorded and skipped to the next boundary, so
-/// burst inputs yield one error per broken statement).
+/// (mirrors the reference, which reports all errors instead of bailing
+/// on the first). Statement-level recovery: a failed item is recorded
+/// and skipped to the next boundary, so burst inputs yield one error
+/// per broken statement. Returns `Ok` only when no error was recorded.
+///
+/// The compiler driver adopts this for every user-code stage
+/// (`flex-compiler-core` ASC/MXML adapters and the generated-code
+/// pass); `parse` remains the single-error form for internal
+/// callers that probe already-validated text.
 pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
-    #[cfg(feature = "chumsky-spike")]
-    if let Some(result) = chumsky_spike::dispatch_parse_all(src) {
-        return result;
-    }
-    parse_all_handwritten(src)
+    chumsky_spike::dispatch_parse_all(src).unwrap_or_else(|| parse_all_handwritten(src))
 }
 
-/// Parse with handwritten recovery, regardless of the runtime switch.
+/// Parse with handwritten recovery, bypassing the Chumsky default.
+/// Kept as a comparison oracle for tests and debugging.
 #[doc(hidden)]
 pub fn parse_all_handwritten(src: &str) -> Result<Program, Vec<ParseError>> {
-    let (tokens, lex_errors) = tokenize_all(src);
-    let lex: Vec<ParseError> = lex_errors
-        .into_iter()
-        .map(|e| ParseError {
-            offset: e.offset,
-            line: e.line,
-            column: e.column,
-            message: e.message,
-        })
-        .collect();
-    let mut p = Parser::new(tokens);
-    p.recover = true;
-    let mut parser_errors: Vec<ParseError> = Vec::new();
-    let program: Option<Program> = match p.parse_program() {
-        Ok(program) => Some(program),
-        Err(error) => {
-            parser_errors.push(error);
-            None
-        }
-    };
-    parser_errors.extend(std::mem::take(&mut p.errors));
-    // Mirror the reference's interleaved scanner/parser: an attribute
-    // diagnostic is swallowed when a line-terminator string error follows
-    // it on the same line (probed). Drop that one; keep everything else.
-    parser_errors.retain(|pe| {
-        !(pe.message.starts_with(
-            "Syntax error: expected a definition keyword (such as function) after attribute",
-        ) && lex.iter().any(|le| {
-            le.line == pe.line
-                && le.column > pe.column
-                && le
-                    .message
-                    .contains("must be terminated before the line break")
-        }))
-    });
-    let mut errors = lex;
-    errors.extend(parser_errors);
-    errors.sort_by_key(|e| (e.line, e.column));
-    if errors.is_empty() {
-        // SAFETY: no errors implies the recovered parse succeeded.
-        #[allow(
-            clippy::expect_used,
-            reason = "errors.is_empty() implies parse_program() returned Ok"
-        )]
-        let program = program.expect("clean parse has a program");
-        depth::check_ast_depth(&program).map_err(|e| vec![e])?;
-        return Ok(program);
-    }
-    Err(errors)
+    define_parse::parse_all_handwritten_with_defines(src, &[])
 }
 
 pub(crate) struct Parser {
@@ -159,6 +115,21 @@ pub(crate) struct Parser {
     pub(crate) block_kinds: Vec<BlockKind>,
     /// Live recursion depth for `enter_depth` guards (see `recover.rs`).
     depth: u32,
+    /// `directiveString` from `Parser.parseAnnotatedDirectiveOrStatement`
+    /// (`Parser.java:4293`): the token text right after a user-namespace
+    /// attribute, captured before `parseAttributeList()` consumes it and
+    /// used by `kError_Parser_ExpectingAnnotatableDirectiveAfterAttributes`
+    /// (`:4370`). Set by the user-namespace path in `parse_qualifier_attrs`.
+    pub(crate) user_ns_directive: Option<String>,
+    /// `CONFIG::name` define values (`-define`), name → value text.
+    /// `CONFIG::name { … }` blocks splice only when the value is truthy;
+    /// undefined names are `Access of undefined property {name}.`
+    pub(crate) defines: std::collections::HashMap<String, String>,
+    /// Reference `positionOfMark` (`InputBuffer.java:459-470`) after an
+    /// unterminated XML literal: `xmltext_state` never marks
+    /// (`Scanner.java:1276-1312`), so the reference anchors its later
+    /// diagnostics here instead of at Eof. Set by `finish_xml_literal`.
+    pub(crate) sticky_mark: Option<Span>,
 }
 
 impl Parser {
@@ -173,6 +144,9 @@ impl Parser {
             stall_at: None,
             block_kinds: Vec::new(),
             depth: 0,
+            user_ns_directive: None,
+            defines: std::collections::HashMap::new(),
+            sticky_mark: None,
         }
     }
 
@@ -246,6 +220,12 @@ impl Parser {
         t
     }
 
+    /// Last token taken from the stream (used by XML snippet recovery to
+    /// find where Java's `match(RIGHTBRACE)`/`skiperror` stopped).
+    pub(crate) fn last_consumed(&self) -> Option<Token> {
+        self.toks.get(self.pos.saturating_sub(1)).cloned()
+    }
+
     /// Push a synthetic token to be peeked next (for `>`-close splitting).
     pub(crate) fn inject(&mut self, kind: TokenKind) {
         let s = self.peek().span;
@@ -262,12 +242,26 @@ impl Parser {
     }
 
     pub(crate) fn err(&self, message: impl Into<String>) -> ParseError {
-        let s = self.peek().span;
+        self.err_coded(message, AscCode::Uncoded)
+    }
+
+    pub(crate) fn err_coded(&self, message: impl Into<String>, code: AscCode) -> ParseError {
+        // After an unterminated XML literal the reference scanner stays in
+        // `xmltext_state` (which never calls `mark()`), so every later error
+        // anchored by `error(int)` uses the last `start_state` mark instead
+        // of the current position. In this port the literal spans to Eof,
+        // so a sticky mark reproduces those reference positions.
+        let s = if matches!(self.peek_kind(), TokenKind::Eof) {
+            self.sticky_mark.unwrap_or(self.peek().span)
+        } else {
+            self.peek().span
+        };
         ParseError {
             offset: s.offset,
             line: s.line,
             column: s.column,
             message: message.into(),
+            code,
         }
     }
 
@@ -311,6 +305,13 @@ impl Parser {
     /// Anything else abutting the statement is Java
     /// `kError_Parser_ExpectedSemicolon` ("expecting semicolon before %s").
     pub(crate) fn expect_terminator(&mut self) -> PResult<()> {
+        self.expect_terminator_as("semicolon")
+    }
+
+    /// [`expect_terminator`](Parser::expect_terminator) with the expected
+    /// token named in the diagnostic (Java `match()` ExpectedToken shape
+    /// for stray closers after reference-like expression statements).
+    pub(crate) fn expect_terminator_as(&mut self, expected: &str) -> PResult<()> {
         if self.eat(&TokenKind::Semi) {
             return Ok(());
         }
@@ -321,7 +322,7 @@ impl Parser {
             return Ok(());
         }
         let error = self.err(format!(
-            "Syntax error: expecting semicolon before {}.",
+            "Syntax error: expecting {expected} before {}.",
             self.peek_kind().reference_found()
         ));
         if !self.recover {
@@ -400,7 +401,7 @@ impl Parser {
                 self.inject(TokenKind::ShrAssign);
                 Ok(())
             }
-            other => Err(self.err(format!("expected `>`, found {other}"))),
+            other => self.missing_gt_close(&other),
         }
     }
 }

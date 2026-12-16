@@ -52,9 +52,13 @@
    0
   ]
  ],
- "link_report_sha256": "919169cf7c235e0fe08dfc11d86a488cc03980f188fc4f2052b90aa285e383b6",
+ "link_report_sha256": "835e6f8c5800e7ff37e0b7cd05e17d38247c2c85673d0ac1abfa4df1b0938b84",
  "coverage_new_lines": 221,
  "coverage_new_branches": 80,
  "aim": "mega doc comments: emit() all tags",
- "seed": "doc-mega"
+ "seed": "doc-mega",
+ "swf_abc_sha256": [
+  "4b122a88fdf0dd9d8775bec4563493653c6dc44d706300c9b134ef2426ae8717"
+ ],
+ "link_sizes_masked": true
 }

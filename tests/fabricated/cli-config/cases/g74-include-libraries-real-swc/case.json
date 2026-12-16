@@ -1,0 +1,9 @@
+{
+ "id": "g74-include-libraries-real-swc",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.include-libraries=libs/libA.swc"
+ ],
+ "note": "include-libraries with real SWC",
+ "bare": false
+}

@@ -14,5 +14,6 @@
  "coverage_new_lines": 62,
  "coverage_new_branches": 10,
  "aim": "unbalanced E4X literal: XML-literal recovery",
- "seed": "inline-A2"
+ "seed": "inline-A2",
+ "swf_abc_sha256": []
 }

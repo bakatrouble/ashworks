@@ -1,0 +1,7 @@
+{
+  "id": "fx-fxg2-filters",
+  "tool": "mxmlc",
+  "note": "FXG 2.0: all six filter node types (bevel/blur/drop-shadow/glow/gradient-bevel/gradient-glow), rounded rect corner radius, cubic/quadratic paths, gradient fills/strokes with spread/interpolation, BitmapImage + 9-slice scaling grid. Coverage only.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

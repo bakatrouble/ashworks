@@ -1,0 +1,19 @@
+{
+  "id": "inc-basic",
+  "note": "cache write then unchanged reuse: PersistenceStore constant pool, fileSpec, sourceList, sourcePath, source and compilation-unit read/write",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ]
+    }
+  ]
+}

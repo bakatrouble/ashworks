@@ -1,0 +1,7 @@
+{
+  "id": "mb-model-variants",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Model variants: top-level binding, one root, empty"
+}

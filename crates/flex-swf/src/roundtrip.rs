@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 // Ruffle `swf` 0.4: decompress/parse/write + `Tag`/`Header` types. The names
 // below are every `swf` item this module uses (no glob: the explicit list
 // keeps `clippy::wildcard_imports` quiet without hiding new names).
-use swf::{error, parse_swf, write_swf, Compression, Fixed8, Header, Rectangle, Tag, Twips};
+use swf::{Compression, Fixed8, Header, Rectangle, Tag, Twips, error, parse_swf, write_swf};
 
 /// Options controlling re-encoding.
 ///
@@ -59,42 +59,14 @@ pub struct RoundTripOutcome {
 }
 
 /// Errors from [`roundtrip_file`].
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum RoundTripError {
     /// File-system error (open/read).
-    Io(io::Error),
+    #[error("I/O error: {0}")]
+    Io(#[from] io::Error),
     /// `swf` crate parse/write error.
-    Swf(error::Error),
-}
-
-impl std::fmt::Display for RoundTripError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(e) => write!(f, "I/O error: {e}"),
-            Self::Swf(e) => write!(f, "SWF error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for RoundTripError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Io(e) => Some(e),
-            Self::Swf(e) => Some(e),
-        }
-    }
-}
-
-impl From<io::Error> for RoundTripError {
-    fn from(e: io::Error) -> Self {
-        Self::Io(e)
-    }
-}
-
-impl From<error::Error> for RoundTripError {
-    fn from(e: error::Error) -> Self {
-        Self::Swf(e)
-    }
+    #[error("SWF error: {0}")]
+    Swf(#[from] error::Error),
 }
 
 /// Short name for a compression scheme, for reports.
@@ -209,7 +181,7 @@ impl RoundTripMemory {
 
 /// Decompress, parse and re-encode SWF bytes held in memory.
 ///
-/// This is the shared core behind [`roundtrip_file`]; synthetic fixtures
+/// This is the shared core behind [`roundtrip_file`]; in-memory callers
 /// round-trip through here without touching the file system.
 pub fn roundtrip_bytes(
     original: &[u8],
@@ -331,7 +303,9 @@ pub fn roundtrip_corpus(roots: &[&Path], options: &RoundTripOptions) -> CorpusRe
     // Clone paths to keep the borrow checker happy while pushing outcomes.
     let paths = report.files.clone();
     for path in &paths {
-        match roundtrip_file(path, options) {
+        // `let` binding keeps the 2021 temporary scope (drop order).
+        let result = roundtrip_file(path, options);
+        match result {
             Ok(outcome) => {
                 for name in &outcome.tag_names {
                     *report.tag_histogram.entry(name.clone()).or_insert(0) += 1;
@@ -356,7 +330,7 @@ fn first_difference(a: &[u8], b: &[u8]) -> Option<usize> {
         .or_else(|| (a.len() != b.len()).then(|| a.len().min(b.len())))
 }
 
-/// Minimal `Header` for synthetic fixtures (hot emit-set shaped).
+/// Minimal `Header` for in-memory emit tests.
 #[must_use]
 pub fn test_header(compression: Compression) -> Header {
     Header {

@@ -28,7 +28,7 @@ pub struct DefOwner {
 }
 
 /// Definition index over a set of loaded SWCs.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct SwcGroup {
     swcs: Vec<String>,
     def_index: HashMap<String, DefOwner>,

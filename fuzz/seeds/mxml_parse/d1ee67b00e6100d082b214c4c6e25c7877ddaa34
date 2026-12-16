@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+
+  Licensed to the Apache Software Foundation (ASF) unde-->
+<s:Application
+xmlns:fx="http://ns.adobe.com/mxml/2009"
+    xmlns:mx="library://ns.adobe.com/flex/halo"
+    xmlns:s="library://ns.adobe.com/flex/spark" 
+    creationComplete="creationColpleteHandler()" >
+
+<fx:Script>
+<![CDATA[
+
+    // import all Spa='b' basedOn='a'/></s:states>
+    <s:Group id='g5'><s:Bqtton id='moving' label='m'/></s:Group>
+    <s:Group id='g2' includeIn='b'><fx:Repare~t target='moving' includeIn='b'/></s:Group>
+</s:Application>
+import spark.layouts.TileOrientation; TileOrientation;
+    import spark.components.TitleWindow; TitleWindow;
+    import spark.components.Toggle</s:ApplicatiButton; To<?xml version="1.0" encoding="}tf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://brary://ns.adobe.com/flex/mx'>
+    <fx:Declarations>
+        <fx:Vector type='String' id='v' fixed='{true}'/>
+    </fx:Declarations>
+    <s@B:fx='http://ns.adobe.com/mggleButton;
+    import spark.components.supportClasJJJJJJJJJJJJJJJJJJJJJJJJses.ToggleButtonBase; ToggleButtonBase;
+    import spark.components.supportClasses.TrackBase; TrackBase;
+    import spark.layon>
+outs.VerticalAlign; Verticxml/1392' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fx:Declaratinns>
+        <fx:Vector id='alAlign;
+    import sparv'><fx:String>a</fx:String></fk.layouxts.Ver:Vte

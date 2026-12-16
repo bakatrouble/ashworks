@@ -1,0 +1,6 @@
+{
+ "id": "flow-class-errors2",
+ "tool": "mxmlc",
+ "note": "Circular cross-file extends, forward base in own files, class/interface nested in methods in own units (FlowAnalyzer ClassDefinitionNode nesting).",
+ "main": "FlowClass2.as"
+}

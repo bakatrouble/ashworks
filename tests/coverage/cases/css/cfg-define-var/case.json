@@ -1,0 +1,10 @@
+{
+  "id": "cfg-define-var",
+  "tool": "mxmlc",
+  "note": "-define=CONFIG::* values consumed by AS3 in a Script block; drives command-line config variable parsing and ConfigurationBuffer value coercion.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-define=CONFIG::DBG,true",
+    "-define=CONFIG::VER,\"2.0\""
+  ]
+}

@@ -158,5 +158,10 @@
    0
   ]
  ],
- "link_report_sha256": "5d3dd411ae058f4e31aaa7967163bc56f85d8bed461ebfc0bf32c8e80fedc987"
+ "swf_abc_sha256": [
+  "72f5afcf1658c95b674832ce8a66d83f419f3b8bbd4a3bb5fcd713fcb69e60fb",
+  "cd29da4164efd291790f814c68239dafc13f8a385255760baaa89a52bdd1c525"
+ ],
+ "link_report_sha256": "d038ed5a2ee08da590b07576f384db657a9a9c6c649c9a86865beb70a2b8c88e",
+ "link_sizes_masked": true
 }

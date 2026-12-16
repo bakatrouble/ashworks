@@ -14,5 +14,6 @@
  "coverage_new_lines": 9,
  "coverage_new_branches": 2,
  "aim": "20 errors at package level: top-level recovery",
- "seed": "synthetic"
+ "seed": "synthetic",
+ "swf_abc_sha256": []
 }

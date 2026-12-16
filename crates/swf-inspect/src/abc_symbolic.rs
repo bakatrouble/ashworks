@@ -103,11 +103,12 @@ fn collect_owners(abc: &AbcFile) -> (Vec<Option<String>>, Vec<u32>) {
     let mut labels: Vec<Option<String>> = vec![None; n];
     let mut order: Vec<u32> = Vec::new();
     let mut claim = |m: u32, label: String, labels: &mut Vec<Option<String>>| {
-        if let Some(i) = idx_usize(m) {
-            if i < n && labels[i].is_none() {
-                labels[i] = Some(label);
-                order.push(m);
-            }
+        if let Some(i) = idx_usize(m)
+            && i < n
+            && labels[i].is_none()
+        {
+            labels[i] = Some(label);
+            order.push(m);
         }
     };
     for (si, s) in abc.scripts.iter().enumerate() {

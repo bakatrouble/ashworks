@@ -1,0 +1,6 @@
+{
+  "id": "control-flow",
+  "main": "Flow.as",
+  "extra_args": [],
+  "note": "for/while/do/for-in/for-each, if/else, switch, labeled break/continue, ternary and try/catch/finally to drive ActionBlockEmitter.If/LoopEnd/Break/Continue and FlowAnalyzer/CodeGenerator"
+}

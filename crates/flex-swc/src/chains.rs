@@ -13,32 +13,23 @@
 //! [`chain_for`] (most-ancestral-first, direct base included) and
 //! [`dotted_super`] (single hop).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::path::Path;
 
 /// Compile error surface for chain extraction (I/O, ZIP, SWF decode).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum ChainsError {
     /// The SWC file could not be opened or read.
+    #[error("{0}")]
     Io(String),
     /// The SWC ZIP (or its `library.swf`) could not be decoded.
+    #[error("{0}")]
     Archive(String),
     /// The embedded SWF/ABC payloads could not be decoded.
+    #[error("{0}")]
     Swf(String),
 }
-
-impl std::fmt::Display for ChainsError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(message) | Self::Archive(message) | Self::Swf(message) => {
-                write!(f, "{message}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ChainsError {}
 
 /// `dotted class -> dotted super` over one `library.swf` image.
 ///
@@ -62,7 +53,7 @@ pub fn superclass_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Stri
             swf::Tag::DoAbc(bytes) => bytes,
             _ => continue,
         };
-        let Ok(abc) = swf::avm2::read::Reader::new(data).read() else {
+        let Ok(abc) = flex_swf::limits::read_abc_checked(data) else {
             continue;
         };
         let pool = &abc.constant_pool;
@@ -76,6 +67,53 @@ pub fn superclass_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Stri
         }
     }
     map
+}
+
+/// Dotted names of the dynamic (unsealed) classes in one
+/// `library.swf` image: an instance without the sealed flag
+/// accepts dynamic properties (`ActionBlockEmitter.java:738-739`
+/// sets `CLASS_FLAG_sealed` exactly when the class is not dynamic),
+/// so member accesses on such receivers resolve over the scope
+/// namespace set instead of a public QName. Interfaces are sealed
+/// and never land here. Undecodable payloads yield an empty set.
+#[must_use]
+pub fn dynamic_classes_from_library_swf(swf_bytes: &[u8]) -> HashSet<String> {
+    let mut set = HashSet::new();
+    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
+        return set;
+    };
+    let Ok(movie) = swf::parse_swf(&dec) else {
+        return set;
+    };
+    for tag in &movie.tags {
+        let data: &[u8] = match tag {
+            swf::Tag::DoAbc2(body) => body.data,
+            swf::Tag::DoAbc(bytes) => bytes,
+            _ => continue,
+        };
+        let Ok(abc) = flex_swf::limits::read_abc_checked(data) else {
+            continue;
+        };
+        let pool = &abc.constant_pool;
+        for inst in &abc.instances {
+            if inst.is_sealed {
+                continue;
+            }
+            if let Some(name) = dotted_multiname(pool, inst.name) {
+                set.insert(name);
+            }
+        }
+    }
+    set
+}
+
+/// [`dynamic_classes_from_library_swf`] over a `.swc` file path.
+pub fn dynamic_classes_from_swc(path: &Path) -> Result<HashSet<String>, ChainsError> {
+    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
+    let bytes = archive
+        .library_bytes(crate::LIBRARY_SWF)
+        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
+    Ok(dynamic_classes_from_library_swf(bytes))
 }
 
 /// [`superclass_map_from_library_swf`] over a `.swc` file path.
@@ -154,7 +192,7 @@ pub fn ancestor_chain<S: BuildHasher>(
 
 /// Resolve one Ruffle multiname index to dot-form (`None` for index 0,
 /// non-`QName` shapes and empty names).
-fn dotted_multiname(
+pub(crate) fn dotted_multiname(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
 ) -> Option<String> {

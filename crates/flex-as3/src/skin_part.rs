@@ -10,7 +10,8 @@
 //!   `ClassInfo.getSkinParts(true)` for the single-unit case) and
 //!   appends the generated AST (`genSkinPartsAST`):
 //!   a private static `_skinParts:Object` var holding the
-//!   `{name: required}` map plus a `protected override` getter
+//!   `{"name": required}` map (string-literal keys, as Java's
+//!   `literalString` does) plus a `protected override` getter
 //!   `skinParts` returning it.
 //! - Idempotent: a class that already declares `_skinParts` is left
 //!   alone (Java would regenerate, but double emission is never valid
@@ -20,7 +21,7 @@
 //! program only; parents from SWCs still need the driver type table,
 //! and HostComponent's generate-side validation shares the limit.
 
-use crate::ast::{Member, MethodDef, Program, VarDef};
+use crate::ast::{Member, MethodDef, Program, VarDef, Visibility};
 use crate::passes::{ClassInfo, Diag, Extension, Slot};
 use std::collections::HashMap;
 
@@ -106,13 +107,24 @@ impl Extension for SkinPartExtension {
     fn slot(&self) -> Slot {
         Slot::SkinPart
     }
-    fn parse2(&mut self, program: &mut Program, _types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
-        // Own + in-program inherited parts per class (collected first:
-        // the push below mutates the same vec).
+    fn parse2(&mut self, program: &mut Program, types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
+        // Own + in-program inherited parts per class, then any
+        // driver-augmented compiled-library parts from the type table
+        // (collected first: the push below mutates the same vec).
         let plans: Vec<(String, Vec<SkinPart>)> = program
             .classes
             .iter()
-            .map(|c| (c.name.clone(), collect_inherited(c, program)))
+            .map(|c| {
+                let mut parts = collect_inherited(c, program);
+                if let Some(info) = types.get(&c.name) {
+                    for part in &info.skin_parts {
+                        if !parts.iter().any(|p| p.name == part.name) {
+                            parts.push(part.clone());
+                        }
+                    }
+                }
+                (c.name.clone(), parts)
+            })
             .collect();
         for (name, parts) in plans {
             let Some(class) = program.classes.iter_mut().find(|c| c.name == name) else {
@@ -128,20 +140,26 @@ impl Extension for SkinPartExtension {
             {
                 continue;
             }
-            // `private static var _skinParts:Object = {name: required, …}`
-            // (Java builds a `LiteralObjectNode`; the map text stays
-            // order-sensitive). The declaration is real AS3 and flows
-            // into the tree through the rewrite step.
+            // `private static var _skinParts:Object = {"name": required, …}`
+            // Java `SkinPartEvaluator.genSkinPartsAST` builds each field
+            // with `nodeFactory.literalString(key)` (SkinPartEvaluator.java:140),
+            // so the key is a string literal, not an identifier. ASC's
+            // `CodeGenerator.evaluate(LiteralFieldNode)` emits `ToString`
+            // (`convert_s`) for a literal-string key but pushes the bare
+            // name for a resolved identifier key (CodeGenerator.java:347-355).
+            // Quote the name so the emitter takes the same path; the map
+            // text stays order-sensitive. The declaration is real AS3 and
+            // flows into the tree through the rewrite step.
             let map = parts
                 .iter()
-                .map(|p| format!("{}: {}", p.name, p.required))
+                .map(|p| format!("\"{}\": {}", p.name, p.required))
                 .collect::<Vec<_>>()
                 .join(", ");
             class.members.push(Member::Var(VarDef {
                 name: "_skinParts".into(),
                 ty: "Object".into(),
                 is_static: true,
-                is_public: false,
+                vis: Visibility::Private,
                 is_const: false,
                 metadata: vec![],
                 initializer: Some(format!("{{{map}}}")),

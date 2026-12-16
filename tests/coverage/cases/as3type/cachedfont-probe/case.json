@@ -1,0 +1,6 @@
+{
+  "id": "cachedfont-probe",
+  "tool": "javac-probe",
+  "helper": "CachedFontProbe.java",
+  "note": "Direct CachedFontManager surface via JREFontManager: initialize, createDefineFont, loadDefineFont, and protected loadDefineFont3/getFontCache/getFontFileCache via reflection with DefineFont/DefineFont3 instances. Coverage only."
+}

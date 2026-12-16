@@ -1,0 +1,20 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-load-config=mini.xml",
+  "Hello.as"
+ ],
+ "exit": 1,
+ "stdout": "Loading configuration file <WORKDIR>/mini.xml\n",
+ "stderr": "<WORKDIR>/Hello.as(1): col: 1 Error: The definition of base class Object was not found.\n\npackage {\n^\n",
+ "swf_tags": [
+  [
+   "NotSWF"
+  ]
+ ],
+ "swf_abc_sha256": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

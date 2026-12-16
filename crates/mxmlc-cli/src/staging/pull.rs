@@ -20,10 +20,10 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use flex_compiler_core::{
-    as_source_hints, is_external_qname, is_wildcard_spec, Source, SourcePath,
+    Source, SourcePath, as_source_hints, included_file_paths, is_external_qname, is_wildcard_spec,
 };
 
-/// Runaway guard: newly staged files per compile (the corpus pulls a handful).
+/// Runaway guard: newly staged files per compile.
 const MAX_PULLED: usize = 256;
 
 /// Stage every source-path file the roots reference but no root provides.
@@ -52,10 +52,50 @@ pub fn stage_sibling_sources(roots: &[Source], source_path: &SourcePath) -> Vec<
             continue;
         };
         if mime_is_as(&source) {
-            pull_as_text(&text, source_path, &mut known, &mut pulled, &mut queue);
+            // Files this source splices in via `include "…"` are part
+            // of its unit (the reference records them with
+            // `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`;
+            // the ASC parser inlines them, `Parser.java:4756`), so a
+            // hint naming one of their definitions must not stage the
+            // included file as a unit of its own.
+            let included: HashSet<String> =
+                included_file_paths(&source, &text).into_iter().collect();
+            pull_as_text(
+                &text,
+                source_path,
+                &included,
+                &mut known,
+                &mut pulled,
+                &mut queue,
+            );
         }
     }
     pulled
+}
+
+/// Stage `-includes` classes as compilation roots (Java
+/// `getIncludeClasses`): resolve each comma piece against the
+/// source path and append hits not already staged. Unresolvable
+/// pieces (framework classes) stage nothing.
+pub fn stage_include_sources(
+    roots: &mut Vec<Source>,
+    includes: &[String],
+    source_path: &SourcePath,
+) {
+    let mut known: HashSet<String> = roots.iter().map(canonical_key).collect();
+    for value in includes {
+        for piece in value.split(',') {
+            let piece = piece.trim();
+            if piece.is_empty() {
+                continue;
+            }
+            if let Some(source) = source_path.resolve_source(piece)
+                && known.insert(canonical_key(&source))
+            {
+                roots.push(source);
+            }
+        }
+    }
 }
 
 /// Only real on-disk sources participate (generated/inline units have no
@@ -96,6 +136,7 @@ fn canonical_key(source: &Source) -> String {
 fn pull_as_text(
     text: &str,
     source_path: &SourcePath,
+    included: &HashSet<String>,
     known: &mut HashSet<String>,
     pulled: &mut Vec<Source>,
     queue: &mut Vec<Source>,
@@ -127,6 +168,9 @@ fn pull_as_text(
             continue;
         };
         let key = canonical_key(&resolved);
+        if included.contains(&key) {
+            continue;
+        }
         if known.insert(key) {
             queue.push(resolved.clone());
             pulled.push(resolved);

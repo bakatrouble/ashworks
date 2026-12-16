@@ -1,0 +1,9 @@
+{
+  "id": "log-line-col-source",
+  "tool": "mxmlc",
+  "note": "MXML with duplicate ids, a binding warning and an unresolved reference; drives LocalLogger path/line/column/source overloads and warning recording.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-warnings=true"
+  ]
+}

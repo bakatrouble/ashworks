@@ -1,0 +1,7 @@
+{
+  "id": "node-probe",
+  "tool": "javac-probe",
+  "helper": "AscresNodeProbe.java",
+  "tool_args": [],
+  "note": "parser node evaluate() delegation via Proxy Evaluator, FunctionSignatureNode ctor overload, ParameterListNode canonical string, MemberExpressionNode, TypeExpressionNode, Use* pragmas, Value base"
+}

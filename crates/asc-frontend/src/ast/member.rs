@@ -1,6 +1,7 @@
 //! Member, name, and declaration nodes.
 
 use super::expr::Expr;
+use super::meta::MetaData;
 use super::program::{Attrs, TypeExpression};
 use super::stmt::Stmt;
 use crate::lexer::Span;
@@ -65,6 +66,8 @@ pub struct Iterator {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClassDef {
     pub attrs: Attrs,
+    /// `[...]` annotations in source order (mirrors `metaData`).
+    pub metadata: Vec<MetaData>,
     pub name: String,
     /// Source span of the name token. Diagnostics point at the name,
     /// like the reference (`Duplicate class definition` is at the name).
@@ -81,7 +84,11 @@ pub struct ClassDef {
 #[derive(Clone, Debug, PartialEq)]
 pub struct InterfaceDef {
     pub attrs: Attrs,
+    /// `[...]` annotations in source order (mirrors `metaData`).
+    pub metadata: Vec<MetaData>,
     pub name: String,
+    /// Source span of the name token (mirrors `ClassDef::name_span`).
+    pub name_span: Option<Span>,
     pub bases: Vec<TypeExpression>,
     pub members: Vec<InterfaceMember>,
     pub span: Span,
@@ -93,8 +100,15 @@ pub enum InterfaceMember {
     /// `function m(…): T;` (+ any attributes). Mirrors `FunctionSignatureNode`.
     Method {
         attrs: Attrs,
+        /// `[...]` annotations in source order (mirrors `metaData`).
+        metadata: Vec<MetaData>,
         name: Option<String>,
-        sig: FunctionSig,
+        /// Source span of the name token, when named.
+        name_span: Option<Span>,
+        /// Boxed: the signature carries the parameter list and the
+        /// return-type span; boxing keeps the variant size in line
+        /// with `Init`.
+        sig: Box<FunctionSig>,
     },
     /// Instance-initializer block (`{ … }`), accepted like any block.
     Init(Vec<Stmt>),
@@ -105,6 +119,8 @@ pub enum InterfaceMember {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FunctionDef {
     pub attrs: Attrs,
+    /// `[...]` annotations in source order (mirrors `metaData`).
+    pub metadata: Vec<MetaData>,
     pub name: Option<String>,
     /// Source span of the name token (`None` for anonymous functions).
     /// Diagnostics point at the name, like the reference.
@@ -124,6 +140,12 @@ pub struct FunctionDef {
 pub struct FunctionSig {
     pub params: Vec<Param>,
     pub return_type: Option<TypeExpression>,
+    /// Warning position for a missing return-type annotation: the
+    /// Java `FunctionSignatureNode` position minus two
+    /// (`LintEvaluator.java:2026`, `node.getPosition()-2` where the
+    /// position is the mark after `)`). `None` when a return type
+    /// is present (or the producer did not record one).
+    pub no_return_span: Option<Span>,
 }
 
 /// One formal parameter. Mirrors `ParameterNode` + `RestParameterNode`.
@@ -142,6 +164,9 @@ pub struct Param {
 #[derive(Clone, Debug, PartialEq)]
 pub struct VarDef {
     pub attrs: Attrs,
+    /// `[...]` annotations in source order (mirrors `metaData`); every
+    /// binding of the declaration carries the same list.
+    pub metadata: Vec<MetaData>,
     pub is_const: bool,
     pub bindings: Vec<VarBinding>,
     pub span: Span,

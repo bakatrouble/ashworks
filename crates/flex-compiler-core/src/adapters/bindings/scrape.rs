@@ -1,11 +1,28 @@
 //! Text scraping for MXML binding validation: Script bodies, `{expr}`
 //! bindings and `id` attributes.
 
+use super::regions::inline_component_regions;
+
 /// One `{...}` / `@{...}` binding: the raw expression plus its 1-based
 /// MXML line (excerpt is re-read from the source lines on render).
 pub(crate) struct Binding {
     pub(crate) expr: String,
     pub(crate) line: u32,
+    /// `@{expr}`: Java parses two extra destination fragments
+    /// (`ImplementationGenerator.java:806`, `:2279`), so a broken one reports twice.
+    pub(crate) two_way: bool,
+    /// Inside an inline `<fx:Component>` whose root is an
+    /// `*ItemRenderer`: the generated class extends the renderer and
+    /// inherits its `data` property.
+    pub(crate) in_item_renderer: bool,
+    /// Index into the document's inline-component regions (see
+    /// `regions::inline_component_regions`) containing this binding, when the
+    /// binding sits inside an `<fx:Component>` body. Inline bodies are
+    /// separate compilation units in the reference
+    /// (`InterfaceCompiler.createInlineComponentUnit`,
+    /// `InterfaceCompiler.java:1418-1473`), so their bindings resolve
+    /// against the inline document's own scope, never the host's.
+    pub(crate) inline_region: Option<usize>,
 }
 
 /// Inline bodies of `<fx:Script>` / `<mx:Script>` blocks (CDATA unwrapped),
@@ -106,7 +123,7 @@ fn script_source(tag: &str) -> Option<String> {
 }
 
 /// End offset (just past `>`) of the tag opening at `open`.
-fn tag_end(text: &str, open: usize) -> Option<usize> {
+pub(crate) fn tag_end(text: &str, open: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let mut quote: Option<u8> = None;
     let mut i = open;
@@ -128,10 +145,9 @@ fn tag_end(text: &str, open: usize) -> Option<usize> {
     None
 }
 
-/// Blank the `<fx:Script>`, `<fx:Style>`, `<fx:Metadata>` regions (and XML
-/// comments/PIs) with spaces, preserving offsets and line numbers, so the
-/// binding scan sees only markup and plain text.
-fn blanked_for_bindings(text: &str) -> String {
+/// Blank Script/Style/Metadata regions (and XML comments/PIs) with spaces,
+/// preserving offsets and lines, so the scan sees only markup/text.
+pub(crate) fn blanked_for_bindings(text: &str) -> String {
     let mut buf = text.as_bytes().to_vec();
     // Only ASCII bytes are overwritten (newlines kept), so UTF-8 validity
     // and char boundaries are preserved (see the `from_utf8` fallback).
@@ -199,14 +215,16 @@ fn blanked_for_bindings(text: &str) -> String {
             i += 1;
         }
     }
+    // Event values are ActionScript, not bindings (`AbstractBuilder.java:616-621`).
+    super::event_blank::blank_event_values(&mut buf);
     String::from_utf8(buf).unwrap_or_else(|_| text.to_string())
 }
 
 /// Every `{expr}` / `@{expr}` in markup and plain text, in file order
-/// (escaped `\{` is literal text, not a binding). Boundary-checked:
-/// byte offsets that land inside a multi-byte sequence skip ahead.
+/// (escaped `\{` is literal; offsets inside multi-byte sequences skip).
 pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
     let masked = blanked_for_bindings(text);
+    let regions = inline_component_regions(&masked);
     let bytes = masked.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -220,16 +238,21 @@ pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
             continue;
         }
         if let Some(close) = match_brace(&masked, i) {
-            if let Some(expr) = masked.get(i + 1..close) {
-                if !expr.trim().is_empty() {
-                    let line = u32::try_from(text[..i].bytes().filter(|&b| b == b'\n').count())
-                        .unwrap_or(u32::MAX)
-                        .saturating_add(1);
-                    out.push(Binding {
-                        expr: expr.to_string(),
-                        line,
-                    });
-                }
+            if let Some(expr) = masked.get(i + 1..close)
+                && !expr.trim().is_empty()
+            {
+                let line = u32::try_from(text[..i].bytes().filter(|&b| b == b'\n').count())
+                    .unwrap_or(u32::MAX)
+                    .saturating_add(1);
+                out.push(Binding {
+                    expr: expr.to_string(),
+                    line,
+                    two_way: i > 0 && bytes[i - 1] == b'@',
+                    in_item_renderer: regions
+                        .iter()
+                        .any(|r| r.is_item_renderer && i >= r.start && i < r.end),
+                    inline_region: regions.iter().position(|r| i >= r.start && i < r.end),
+                });
             }
             i = close + 1;
         } else {

@@ -1,0 +1,7 @@
+{
+  "id": "mod-optimized",
+  "tool": "mxmlc",
+  "main": "MainApp.mxml",
+  "extra_args": ["-source-path=.", "-optimize=true", "-debug=false"],
+  "note": "Module-reference application compiled with -optimize=true: optimizer-on variant of the module workflow via the stock mxmlc CLI."
+}

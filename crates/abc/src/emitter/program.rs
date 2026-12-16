@@ -1,11 +1,11 @@
 //! Driver entry points: [`Emitter`] construction, method-table helpers, one-shot emit + encode.
-
 use super::decls::{encode_traits, number_const};
 use super::pools::PoolBuilder;
 use super::{
-    BodyRec, ClassChainSource, EmitStats, ImportScope, MethodRec, Result, CLASS_PROTECTED,
-    METHOD_HAS_OPTIONAL, METHOD_HAS_PARAM_NAMES, METHOD_NEED_REST,
+    BodyRec, CLASS_PROTECTED, ClassChainSource, EmitStats, ImportScope, METHOD_HAS_OPTIONAL,
+    METHOD_HAS_PARAM_NAMES, METHOD_NEED_REST, MethodRec, Result,
 };
+
 use crate::reader::Writer;
 use asc_frontend::ast as A;
 use std::collections::HashMap;
@@ -21,24 +21,58 @@ impl<'a> super::Emitter<'a> {
         Self {
             pool: PoolBuilder::new(),
             methods: Vec::new(),
+            metadata: Vec::new(),
+            metadata_map: HashMap::new(),
+            strip_embed: false,
             bodies: Vec::new(),
+            body_order: Vec::new(),
             classes: Vec::new(),
             scripts: Vec::new(),
+            pending_script_metadata: Vec::new(),
             chain_src: None,
             same_file: HashMap::new(),
             same_file_bases: HashMap::new(),
             same_file_members: HashMap::new(),
+            same_file_interfaces: HashSet::new(),
+            same_file_iface_bases: HashMap::new(),
             imports: ImportScope::default(),
             cur_members: Vec::new(),
             cur_class: None,
             cur_static: false,
+            cur_fn_user_ns: Vec::new(),
             script_slots: HashMap::new(),
             debug: false,
+            debug_ops: false,
+            go_to_pos_zero: false,
+            go_to_file: false,
+            dbg_carried_line: None,
+            debug_file_verbatim: false,
+            debug_relative_path: None,
+            interface_first_dep: false,
+            implements_entry_ordinal: 0,
             omit_trace: true,
+            strict: true,
             user_namespaces: HashSet::new(),
+            namespace_values: HashMap::new(),
+            class_ns_defs: HashMap::new(),
+            ns_var_kind_namespace: false,
             regions: Vec::new(),
             fn_depth: 0,
             placeholders: HashSet::new(),
+            embed_css_asset: false,
+            script_iface_alloc: false,
+            cap_scopes: Vec::new(),
+            dynamic_classes: HashSet::new(),
+            source_name: None,
+            line_map: None,
+            debug_file: None,
+            source_eof_line: None,
+            anon_counter: 0,
+            file_private_ns: None,
+            file_private_ticket: None,
+            ext_classes: std::sync::Arc::default(),
+            programmatic_generation: false,
+            sticky_arguments: HashMap::new(),
         }
     }
 
@@ -46,9 +80,7 @@ impl<'a> super::Emitter<'a> {
         self.pool.qname_public(name)
     }
 
-    /// Whether `e` is a compile-time constant (same shapes [`const_value`]
-    /// accepts) without touching the pool. Gates trait-default-only vs
-    /// body-init emission before codegen starts interning entries.
+    /// Compile-time constant (same shapes [`const_value`] accepts), pool-free.
     pub(super) fn is_const_literal(e: &A::Expr) -> bool {
         match &e.kind {
             A::ExprKind::Str(_) | A::ExprKind::Bool(_) | A::ExprKind::Null => true,
@@ -67,9 +99,7 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Fold a constant number expression to `f64` (literals, including
-    /// hex, plus nested `+ - * / %`): mirrors the reference
-    /// `use_Number` evaluation that yields `double` defaults.
+    /// Fold a constant number to `f64` (reference `use_Number` double defaults).
     fn const_f64(e: &A::Expr) -> Option<f64> {
         match &e.kind {
             A::ExprKind::Number(raw) => {
@@ -105,19 +135,18 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Constant-pool default for slot initializers and optional params:
-    /// `(pool_index, constant_kind)`; `None` when not a simple literal.
-    /// Kinds mirror `ByteCodeFactory.ConstantValue`. Arithmetic defaults
-    /// (`1 + 2`) fold to `Double` (`ConstantEvaluator` evaluates
-    /// `+ - * / %` under `use_Number` as `double`, es4 off): the
-    /// reference stores `3.0`, not `Int 3`.
+    /// Constant-pool default `(pool_index, kind)`; kinds mirror
+    /// `ByteCodeFactory.ConstantValue`. Arithmetic folds to `Double`
+    /// (`ConstantEvaluator`, `use_Number`): reference stores `3.0`, not `Int 3`.
     pub(super) fn const_value(&mut self, e: &A::Expr) -> Option<(u32, u8)> {
         match &e.kind {
             A::ExprKind::Str(s) => Some((self.pool.string(s), 0x01)),
             A::ExprKind::Number(raw) => number_const(self, raw),
-            A::ExprKind::Bool(true) => Some((0, 0x0b)),
-            A::ExprKind::Bool(false) => Some((0, 0x0a)),
-            A::ExprKind::Null => Some((0, 0x0c)),
+            // Bool/null defaults carry the kind byte itself as the
+            // (nonzero) value index, mirroring the reference encoder.
+            A::ExprKind::Bool(true) => Some((0x0b, 0x0b)),
+            A::ExprKind::Bool(false) => Some((0x0a, 0x0a)),
+            A::ExprKind::Null => Some((0x0c, 0x0c)),
             A::ExprKind::Binary { op, left, right }
                 if matches!(
                     op,
@@ -139,10 +168,8 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Reserve a method-table slot; the record is filled by
-    /// [`Emitter::record_method`] after the body is built (pool order:
-    /// body multinames precede signature/debug strings, mirroring
-    /// `StartMethod` … `FinishMethod`).
+    /// Reserve a slot; [`Emitter::record_method`] fills it after the body
+    /// (body multinames precede signature strings; `StartMethod`…`FinishMethod`).
     pub(super) fn reserve_method(&mut self) -> u32 {
         let idx = self.methods.len() as u32;
         self.methods.push(MethodRec {
@@ -180,6 +207,10 @@ impl<'a> super::Emitter<'a> {
         // reference always carries; other names stay `0`.
         let name_idx = match debug_name {
             Some(name) if self.debug || name.is_empty() => self.pool.string(name),
+            // Anonymous functions record the `""` residue in debug mode
+            // (their `FinishMethod` debug name is empty), stripped to 0
+            // in release output like every other debug name.
+            None if self.debug => self.pool.string(""),
             _ => 0,
         };
         let ret = self.return_type_to_mn(return_type);
@@ -220,8 +251,7 @@ impl<'a> super::Emitter<'a> {
             flags |= METHOD_HAS_OPTIONAL;
         }
         let mut param_names = Vec::new();
-        // Stripped (default release) mode carries no `arg_names` (the
-        // blessed binary-SDK ABCs have the flag clear and no name strings).
+        // Stripped (default release) mode carries no `arg_names` strings.
         if has_param_names && self.debug {
             flags |= METHOD_HAS_PARAM_NAMES;
             for p in params {
@@ -244,6 +274,7 @@ impl<'a> super::Emitter<'a> {
     }
 
     pub(super) fn set_body(&mut self, method_idx: u32, body: BodyRec) {
+        self.body_order.push(method_idx);
         self.bodies[method_idx as usize] = Some(body);
     }
 
@@ -261,6 +292,7 @@ impl<'a> super::Emitter<'a> {
     ) -> Result<EmitStats> {
         self.chain_src = chains;
         self.collect_same_file(prog);
+        self.compute_sticky_arguments(prog);
         let stats = self.emit_indexed(prog)?;
         self.chain_src = None;
         Ok(stats)
@@ -298,8 +330,7 @@ impl<'a> super::Emitter<'a> {
             }
         }
 
-        // Metadata pool: always empty (parser drops annotations).
-        w.write_u30(0);
+        super::metadata::encode_metadata(&mut w, &self.metadata);
 
         w.write_u30(self.classes.len() as u32);
         for c in &self.classes {
@@ -327,7 +358,11 @@ impl<'a> super::Emitter<'a> {
             encode_traits(&mut w, &s.traits);
         }
 
-        let bodies: Vec<&BodyRec> = self.bodies.iter().flatten().collect();
+        let bodies: Vec<&BodyRec> = self
+            .body_order
+            .iter()
+            .filter_map(|&i| self.bodies[i as usize].as_ref())
+            .collect();
         w.write_u30(bodies.len() as u32);
         for b in bodies {
             w.write_u30(b.method_idx);
@@ -351,5 +386,11 @@ impl<'a> super::Emitter<'a> {
         }
 
         w.into_inner()
+    }
+}
+
+impl Default for super::Emitter<'_> {
+    fn default() -> Self {
+        Self::new()
     }
 }

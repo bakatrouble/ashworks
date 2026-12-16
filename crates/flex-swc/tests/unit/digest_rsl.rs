@@ -1,13 +1,13 @@
 //! Digest computation/verification and RSL wiring.
 
 use flex_swc::digest::{
-    check_rsl_digest, collect_rsl_links, is_dynamic_rsl, missing_rsl_url_msg, RslLinkEntry,
-    DIGESTS_NOT_WRITTEN_MSG,
+    DIGESTS_NOT_WRITTEN_MSG, RslLinkEntry, check_rsl_digest, collect_rsl_links, is_dynamic_rsl,
+    missing_rsl_url_msg,
 };
 use flex_swc::types::{Digest, SwcCatalog, SwcLibrary};
 use flex_swc::{
-    compute_sha256_hex, create_digest_hash_value, is_signed_rsl_url, verify_library_digest,
-    DigestVerdict, RslConfig, RslEntry,
+    DigestVerdict, RslConfig, RslEntry, compute_sha256_hex, create_digest_hash_value,
+    is_signed_rsl_url, verify_library_digest,
 };
 
 #[test]

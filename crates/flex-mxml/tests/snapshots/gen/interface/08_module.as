@@ -31,7 +31,6 @@ import mx.modules.Module;
 import mx.modules.Module;
 import mx.controls.Button;
 import mx.controls.Label;
-import mx.modules.Module;
 
 public class MyModule extends mx.modules.Module
 {
@@ -47,7 +46,5 @@ public class MyModule extends mx.modules.Module
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "MyModule.mxml:0,0";
 
 }}

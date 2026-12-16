@@ -1,0 +1,61 @@
+//! `-dump-config` side effect, extracted from [`super::driver`] so the
+//! driver file stays under the layout cap; behavior is unchanged.
+
+use std::process::ExitCode;
+
+use flex_config::FlexConfig;
+
+use super::config_args::mxmlc_args::MxmlcArgs;
+
+/// `-dump-config` side effect (dumps the config, then links).
+/// Returns `Some(code)` when the driver should stop.
+pub(crate) fn maybe_dump_config(
+    parsed: &MxmlcArgs,
+    config: &FlexConfig,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<ExitCode> {
+    let dump_path = parsed.output_extras.dump_config.as_ref()?;
+    // The reference prints the tracked `output` value as given on the
+    // command line; runners rewrite `-output` to an absolute path, so
+    // relativize it against the workdir before dumping (the fingerprint
+    // records the relative invocation).
+    let cwd = std::env::current_dir().ok();
+    let dumped = match (&cwd, &config.output) {
+        (Some(cwd), Some(output)) => {
+            let mut dumped_config = config.clone();
+            if let Ok(rel) = std::path::Path::new(&output.value).strip_prefix(cwd)
+                && let Some(tracked) = &mut dumped_config.output
+            {
+                tracked.value = rel.to_string_lossy().into_owned();
+            }
+            dumped_config.dump_xml()
+        }
+        _ => config.dump_xml(),
+    };
+    // Reference prints the dump path as given (relative `dump.xml`,
+    // not the runner-rewritten absolute); relativize against the
+    // workdir when inside it.
+    let shown = cwd.and_then(|cwd| {
+        dump_path
+            .strip_prefix(&cwd)
+            .ok()
+            .map(std::path::Path::to_path_buf)
+    });
+    let shown = shown.as_deref().unwrap_or(dump_path);
+    let _ = writeln!(stdout, "Writing configuration dump to {}", shown.display());
+    if std::fs::write(dump_path, &dumped).is_err() {
+        // `Error: unable to open 'sub/dump.xml'` with `StartMessage`
+        // already on stdout.
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let shown_str = shown.display().to_string();
+        let _ = write!(
+            stderr,
+            "Error: unable to open '{shown_str}'\n{}",
+            super::help::HELP_SUFFIX
+        );
+        return Some(ExitCode::from(1));
+    }
+    // Fall through to compile after dumping.
+    None
+}

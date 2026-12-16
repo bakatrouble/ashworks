@@ -1,49 +1,60 @@
 //! Spark factory path: `_Class_TagN_c()` / `_i()` supporting functions.
 //!
 //! Ports the `ClassDef.vm` `definitionIterator` emission: every
-//! component value becomes a private function returning a fully wired
-//! `temp`, with `temp.document`, `temp.id`, member assignment, and
-//! `BindingManager.executeBindings` for `_i` (id'd or endpoint)
-//! functions. `TagN` numbers count every node in walk order, including
-//! inline arrays that never get a function (like the reference).
+//! component value becomes a private function returning a wired
+//! `temp` (`document`, `id`, member assignment, and
+//! `BindingManager.executeBindings` for `_i`). `TagN` numbers count
+//! every node in walk order, including inline arrays without one.
 
 use crate::dom::{Attribute, Node, Tag};
 
-use super::manifest::is_object_literal;
-use super::names::{event_type, uses_bare_member, uses_initialized};
-use super::values::{
-    escape_as3_string, extract_binding_sources, is_binding_value, prop_assignment, value_expr,
-};
-use super::{Codegen, GenError, PendingBinding};
+use super::LayerInfo;
+use super::names::event_type;
+use super::values::{is_binding_value, prop_assignment, resource_assignment, style_value_expr};
+use super::{Codegen, GenError};
 
+mod attrs;
 mod content;
+mod embed;
+mod halo_container;
+mod named;
+mod repeater;
+mod rpc_content;
+mod vector;
+mod wiring;
 
 impl Codegen<'_> {
-    /// Short type name for `TagN` numbering (`Button`, `Array`, `Object`).
-    pub(crate) fn short_name(tag: &Tag) -> String {
-        if is_object_literal(tag) {
-            return "Object".to_string();
-        }
-        tag.local.clone()
-    }
-
-    /// Class name for a value's return type (`Object` for `fx:Object`,
-    /// `Array` for `fx:Array`, the component class otherwise).
-    pub(crate) fn value_class(&self, tag: &Tag) -> Option<String> {
-        super::manifest::resolve_tag_class(tag, self.opts.package_classes.as_ref())
-    }
-
     /// Build a supporting function for one component value and return
     /// the call expression (`_Class_TagN_c()` / `_i()`). The definition
     /// is appended to the current support buffer; callers order buffers
     /// (declarations sorted by id, then root sub-definitions).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one walk per support shape (Object/Array/component) in reference order; splitting would obscure the pre-order slot discipline"
+    )]
     pub(crate) fn support_component(
         &mut self,
         tag: &Tag,
         attributes: &[Attribute],
         children: &[Node],
         id: Option<String>,
+        state_filtered: bool,
+        chain: &[LayerInfo],
     ) -> Result<String, GenError> {
+        if tag.local == "Vector" {
+            let call = self.support_vector(tag, attributes, children, id, state_filtered)?;
+            // `analyze(LayeredNode)` still resolves the layer parent
+            // (`ComponentBuilder.java:103-107,209-252`).
+            let _ = self.ensure_layers(chain)?;
+            return Ok(call);
+        }
+        // `ComponentBuilder.qualifiedAttribute` (MXML 4): attributes
+        // qualified in a namespace that is neither the language nor the
+        // component node's own namespace are private annotations and are
+        // dropped before building (e.g. `xml:space`).
+        let kept =
+            attrs::document_attributes(attributes, &self.prefix_ns, self.is_2006, &tag.namespace);
+        let attributes = kept.as_slice();
         let class = self
             .value_class(tag)
             .ok_or_else(|| GenError::UnresolvedType {
@@ -53,14 +64,85 @@ impl Codegen<'_> {
         let short = Self::short_name(tag);
         let n = self.next_num(&short);
         let class_name = self.opts.class_name.clone();
-        let auto = id.is_none() && Self::is_endpoint(attributes);
+        // `ComponentBuilder.java:403` calls `component.ensureDeclaration()`
+        // for a state-specific attribute so the override can target the
+        // instance by id.
+        let scoped_attr = attributes
+            .iter()
+            .any(|a| self.is_state_specific_attr(&a.name));
+        // `StatesModel.registerStateSpecificNode` (StatesModel.java:
+        // 233-238) likewise ensures the *parent* context is declared
+        // (and bindable) so `AddItems.destination` can name it: a
+        // component with a state-filtered default-content child is
+        // promoted to a member even without an `id`.
+        let filtered_child = super::flatten(children).iter().any(|c| {
+            matches!(c.node, Node::Component { tag, attributes, children: kids }
+                if self.is_state_filtered(tag, attributes, kids))
+        });
+        let explicit_id = id.clone();
+        // A direct repeater child ensures this node's declaration
+        // (see `has_repeater_child`).
+        let repeater_child = self.has_repeater_child(children);
+        let auto = id.is_none()
+            && (attrs::is_endpoint(attributes) || scoped_attr || filtered_child || repeater_child);
         let member = id.or_else(|| auto.then(|| format!("_{class_name}_{short}{n}")));
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");
-        if let Some(name) = &member {
-            let inspectable = class == "Object";
-            self.declare(name, &class, auto, inspectable)?;
+        // `processReparents` resolves a reparent target through the
+        // declaration map (StatesModel.java:663-668): remember the
+        // creator behind each explicit id.
+        if let Some(id) = &explicit_id {
+            self.record_factory(id, &fname);
         }
+        if let Some(name) = &member {
+            // Inspectable declarations (`ComponentBuilder.java:
+            // 187-190` sets the model flag only for `Object`-typed
+            // components; `AbstractBuilder.registerModel`,
+            // AbstractBuilder.java:1658-1662, passes `true` for
+            // autogenerated *ensured* declarations): state-ensured
+            // autogenerates (state-specific attributes,
+            // ComponentBuilder.java:403-404; filtered elements in
+            // array contexts and their destination contexts,
+            // StatesModel.java:216-238) are inspectable, while plain
+            // binding/event endpoints —
+            // declared through `BindingExpression`'s
+            // `ensureDeclaration(model)` -> `InitializedProperty
+            // Declaration` (`MxmlDocument.java:312-317,263-271`) —
+            // keep the model flag (inspectable only when `Object`).
+            let inspectable =
+                (auto && (scoped_attr || filtered_child || state_filtered)) || class == "Object";
+            self.declare(name, &class, auto, inspectable, tag.line)?;
+            // `ComponentBuilder.java:405` calls `ensureBindable()` beside
+            // `ensureDeclaration()` for a state-specific attribute, so the
+            // autogenerated instance's declaration carries `[Bindable]`.
+            if auto && (scoped_attr || filtered_child) {
+                self.ensure_auto_bindable(name);
+            }
+        }
+        if repeater_child {
+            self.ensure_repeater_parent_declaration(
+                &class,
+                &short,
+                n,
+                false,
+                explicit_id.is_some(),
+                tag.line,
+            )?;
+        }
+        // A repeater value parents its subtree (`InterfaceCompiler.
+        // analyze` repeaterNum, `InterfaceCompiler.java:1097-1112`):
+        // pushed before the body build, popped after it. The member
+        // declaration above already recorded this node's own
+        // (ancestor) repeater parents.
+        let repeater_pushed = if self.is_repeater(&class) {
+            let src = member
+                .clone()
+                .unwrap_or_else(|| format!("_{class_name}_{short}{n}"));
+            self.push_repeater(src);
+            true
+        } else {
+            false
+        };
         // Pre-order: the definition precedes the definitions it
         // references, so a placeholder is pushed before the body is
         // built (nested definitions append after it).
@@ -94,6 +176,11 @@ impl Codegen<'_> {
                 ));
             }
             lines.push("return temp;".to_string());
+            // Layer models materialize after children are built
+            // (`analyze(LayeredNode)`, ComponentBuilder.java:103-107);
+            // `Object`/`Array` values take no designLayer line (not
+            // `IVisualElement`, ValueInitializer.java:526-528).
+            let _ = self.ensure_layers(chain)?;
             (lines, Vec::new())
         } else {
             self.fn_body(
@@ -101,11 +188,16 @@ impl Codegen<'_> {
                 &short,
                 n,
                 tag.line,
+                &tag.namespace,
                 attributes,
                 children,
                 member.as_deref(),
+                chain,
             )?
         };
+        if repeater_pushed {
+            self.pop_repeater();
+        }
         match &mut self.support[slot] {
             super::SupportEntry::Def(def) => def.body = body,
             super::SupportEntry::Method(_) => {
@@ -121,17 +213,6 @@ impl Codegen<'_> {
         Ok(format!("{fname}()"))
     }
 
-    /// Whether an id-less component must be promoted to a member: it is
-    /// a binding endpoint, and `_bindingsSetup` cannot see constructor
-    /// locals (the reference auto-generates `_Class_TagN`). Event
-    /// endpoints do NOT promote (the reference wires those through
-    /// `___Class_TagN_event` methods on locals).
-    fn is_endpoint(attributes: &[Attribute]) -> bool {
-        attributes
-            .iter()
-            .any(|a| is_binding_value(&a.value) && a.name != "id" && a.name != "implements")
-    }
-
     /// One factory-function body (indent added at assembly).
     #[allow(
         clippy::too_many_arguments,
@@ -139,6 +220,7 @@ impl Codegen<'_> {
     )]
     #[allow(
         clippy::cognitive_complexity,
+        clippy::too_many_lines,
         reason = "mirrors the reference property/event/style/named/default/id ordering; splitting would obscure the emission order"
     )]
     pub(crate) fn fn_body(
@@ -147,231 +229,152 @@ impl Codegen<'_> {
         short: &str,
         n: usize,
         line: u32,
+        element_ns: &str,
         attributes: &[Attribute],
         children: &[Node],
         member: Option<&str>,
+        chain: &[LayerInfo],
     ) -> Result<(Vec<String>, Vec<super::EventMethod>), GenError> {
-        self.validate_element(class, line, attributes, children);
+        self.validate_element(class, line, element_ns, attributes, children);
+        let info = self.component_info_for(class);
+        let info = info.as_ref();
         let mut lines = vec![format!("var temp : {class} = new {class}();")];
         let mut methods = Vec::new();
         // Attribute order in the body is properties, then events, then
         // styles (mirroring the descriptor section order), regardless of
         // MXML order: the builder separates initializers by kind.
         // Bindings are collected in MXML order either way.
-        let mut props: Vec<&Attribute> = Vec::new();
-        let mut events: Vec<&Attribute> = Vec::new();
-        let mut styles: Vec<&Attribute> = Vec::new();
+        let mut props: Vec<(String, &Attribute)> = Vec::new();
+        let mut events: Vec<(String, &Attribute)> = Vec::new();
+        let mut styles: Vec<(String, &Attribute)> = Vec::new();
+        // `ComponentBuilder.java:389-410` routes `name.state` attributes to
+        // state overrides instead of base-instance assignments.
+        self.collect_state_overrides(
+            Some(member.unwrap_or("temp")),
+            attributes,
+            info,
+            &mut methods,
+            line,
+        );
         self.split_attributes(
+            class,
             member,
             attributes,
+            element_ns,
+            line,
             &mut lines,
             &mut props,
             &mut events,
             &mut styles,
+            info,
         );
-        for attr in props {
-            let (prop, expr) = prop_assignment(&attr.name, &attr.value);
-            lines.push(format!("temp.{prop} = {expr};"));
+        // DesignLayer splicing is pure; the flattened view feeds both
+        // the property-phase RPC `operations` assignment below and
+        // the named/default split further down.
+        let flat = super::flatten(children);
+        for (name, attr) in props {
+            if let Some(prop) = self.embed_property_value(&name, &attr.value, info) {
+                lines.push(format!("temp.{name} = {prop};"));
+                continue;
+            }
+            if name == "itemRenderer"
+                && !is_binding_value(&attr.value)
+                && let Some(expr) = super::renderers::named_factory(self, &attr.value)?
+            {
+                lines.push(format!("temp.itemRenderer = {expr};"));
+                continue;
+            }
+            if let Some((line, import, metadata)) = resource_assignment(&name, &attr.value) {
+                self.import(&import);
+                if !self.metadata.contains(&metadata) {
+                    // Java emits resource-bundle metadata ahead of the
+                    // Frame companion entries in ClassDef.vm.
+                    self.metadata.insert(0, metadata);
+                }
+                lines.push(line);
+            } else {
+                let (prop, expr) = prop_assignment(&name, &attr.value, info, self.is_fxg);
+                lines.push(format!("temp.{prop} = {expr};"));
+            }
         }
-        for attr in events {
+        // RPC service `operations` is a registered property, not
+        // default content: it emits with the properties, before
+        // event wiring (`RemoteObjectBuilder.java:71-74`,
+        // `WebServiceBuilder.java:69-70`).
+        self.emit_rpc_operations(&mut lines, "temp", class, &flat)?;
+        for (name, attr) in events {
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                continue;
+            }
             let method = match member {
-                Some(id) => format!("__{id}_{}", attr.name),
+                Some(id) => format!("__{id}_{name}"),
                 None => {
-                    format!(
-                        "___{}_{short}{n}_{}",
-                        self.opts.class_name.clone(),
-                        attr.name
-                    )
+                    format!("___{}_{short}{n}_{name}", self.opts.class_name.clone())
                 }
             };
-            let ty = event_type(&attr.name);
-            self.import(super::names::event_import(&attr.name));
+            let ty = event_type(&name, info);
+            self.import(&super::names::event_import(&name, info));
             methods.push(super::EventMethod {
                 name: method.clone(),
-                event_ty: ty.to_string(),
+                event_ty: ty.clone(),
                 body: attr.value.trim().to_string(),
             });
-            lines.push(format!(
-                "temp.addEventListener(\"{}\", {method});",
-                attr.name
-            ));
+            lines.push(format!("temp.addEventListener(\"{name}\", {method});"));
         }
-        for attr in styles {
-            lines.push(format!(
-                "temp.setStyle(\"{}\", {});",
-                attr.name,
-                value_expr(&attr.value)
-            ));
+        for (name, attr) in styles {
+            // `TextParser.java:447-451` + `AbstractBuilder.java:265-278`:
+            // a class-ref-typed style (e.g. `skinClass`) takes its value as
+            // a bare class name, and the builder imports that name so the
+            // referenced class becomes a link dependency.
+            let ty = info
+                .and_then(|info| info.styles.get(&name))
+                .and_then(|ty| ty.as_deref());
+            if let Some(prop) = self.embed_style_value(&attr.value, ty) {
+                lines.push(format!("temp.setStyle(\"{name}\", {prop});"));
+                continue;
+            }
+            let expr = style_value_expr(&name, &attr.value, info, self.is_fxg);
+            if super::values::accepts_class_ref(ty) && expr == attr.value.trim() {
+                self.imports.insert(expr.clone());
+                if !self.class_refs.contains(&expr) {
+                    self.class_refs.push(expr.clone());
+                }
+            }
+            lines.push(format!("temp.setStyle(\"{name}\", {expr});"));
         }
         // Named property values in MXML order first (the builder
         // buffers default content last), then default content: both
-        // numbering and body order follow this split.
-        for child in children {
-            if Self::is_named_property(child) {
-                self.emit_named_into(&mut lines, "temp", child)?;
+        // numbering and body order follow this split. DesignLayer
+        // children splice into this list (`SyntaxAnalyzer.traverse`,
+        // SyntaxAnalyzer.java:497-518) with their layer chain.
+        for fc in &flat {
+            if Self::is_named_property(fc.node) {
+                self.emit_named_into(&mut lines, "temp", fc.node, class)?;
             }
         }
-        let mut defaults: Vec<&Node> = Vec::new();
-        for child in children {
-            if !Self::is_named_property(child) {
-                defaults.push(child);
-            }
+        let defaults: Vec<super::FlatChild<'_>> = flat
+            .into_iter()
+            .filter(|fc| !Self::is_named_property(fc.node))
+            .collect();
+        // Halo-container visual children take the descriptor assignment (`ValueInitializer.java:533-561`) instead of procedural creation; the descriptor walk below replaces `emit_default_content` for this value (bindings and declarations are collected there, once).
+        let halo_descriptor = self.halo_container_descriptor_eligible(class, info, &defaults);
+        let mut descriptor_lines: Vec<String> = Vec::new();
+        if self.is_repeater(class) {
+            // Procedural repeater value (`ValueInitializer.java:
+            // 960-1013`): children ride as `childDescriptors`
+            // descriptors instead of procedural creation.
+            descriptor_lines =
+                self.repeater_child_descriptor_lines(class, attributes, children, member, line)?;
+        } else if halo_descriptor {
+            descriptor_lines =
+                self.halo_container_descriptor_lines(class, attributes, children, member, line)?;
+        } else {
+            self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
         }
-        self.emit_default_content(&mut lines, "temp", class, defaults)?;
-        // Id wiring.
-        if let Some(id) = member {
-            if uses_initialized(class) {
-                // No trailing semicolon, like the reference.
-                lines.push(format!("temp.initialized(this, \"{id}\")"));
-            } else if !uses_bare_member(class) && class != "Array" {
-                lines.push(format!("temp.id = \"{id}\";"));
-                if Self::uses_document(class) {
-                    lines.push("if (!temp.document) temp.document = this;".to_string());
-                }
-            }
-            lines.push(format!("{id} = temp;"));
-            lines.push(format!(
-                "mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"
-            ));
-        } else if Self::uses_document(class) {
-            lines.push("if (!temp.document) temp.document = this;".to_string());
-        }
+        self.emit_id_wiring(&mut lines, class, info, member, chain, &descriptor_lines)?;
         lines.push("return temp;".to_string());
         Ok((lines, methods))
-    }
-
-    /// Whether `temp` gets the `if (!temp.document)` line: visual
-    /// element classes only (layouts, bare models, and the
-    /// `initialized()` / bare-member families never do).
-    pub(crate) fn uses_document(class: &str) -> bool {
-        if uses_initialized(class) || uses_bare_member(class) {
-            return false;
-        }
-        if class.starts_with("spark.layouts.") {
-            return false;
-        }
-        if class == "mx.rpc.http.HTTPService" {
-            return false;
-        }
-        true
-    }
-
-    /// True for property elements (`<s:layout>`, `<s:helpContent>`, …):
-    /// lowercase locals in a component namespace.
-    pub(crate) fn is_named_property(node: &Node) -> bool {
-        match node {
-            Node::Component { tag, .. } => super::manifest::is_named_property_tag(tag),
-            _ => false,
-        }
-    }
-
-    /// Assign one named property onto `target` inside a factory body.
-    pub(crate) fn emit_named_into(
-        &mut self,
-        lines: &mut Vec<String>,
-        target: &str,
-        node: &Node,
-    ) -> Result<(), GenError> {
-        let Node::Component {
-            tag,
-            attributes,
-            children,
-        } = node
-        else {
-            return Ok(());
-        };
-        let _ = attributes;
-        if tag.local == "states" {
-            return Ok(());
-        }
-        let elements: Vec<&Node> = children
-            .iter()
-            .filter(|c| !matches!(c, Node::Text(_)))
-            .collect();
-        let text = children.iter().find_map(|c| match c {
-            Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
-            _ => None,
-        });
-        match elements.as_slice() {
-            [] => {
-                if let Some(t) = text {
-                    lines.push(format!(
-                        "{target}.{} = \"{}\";",
-                        tag.local,
-                        escape_as3_string(&t)
-                    ));
-                }
-            }
-            [single] => {
-                let expr = self.inline_value(single)?;
-                if super::names::is_array_prop(&tag.local) {
-                    // Array-typed properties wrap even one child (and the
-                    // materialized array consumes a number, like the
-                    // reference).
-                    let _ = self.next_num("Array");
-                    lines.push(format!("{target}.{} = [{expr}];", tag.local));
-                } else {
-                    lines.push(format!("{target}.{} = {expr};", tag.local));
-                }
-            }
-            many => {
-                // An implicit array of children consumes a number.
-                let _ = self.next_num("Array");
-                let mut parts = Vec::new();
-                for child in many {
-                    parts.push(self.inline_value(child)?);
-                }
-                lines.push(format!("{target}.{} = [{}];", tag.local, parts.join(", ")));
-            }
-        }
-        Ok(())
-    }
-}
-
-impl Codegen<'_> {
-    /// Split attributes into properties, events, and styles (mirroring
-    /// the descriptor section order), collecting bindings and deferring
-    /// state filters. Called from `fn_body`; lives here (not in
-    /// `validate.rs`) to keep the validation file under the line cap.
-    pub(crate) fn split_attributes<'b>(
-        &mut self,
-        member: Option<&str>,
-        attributes: &'b [Attribute],
-        lines: &mut Vec<String>,
-        props: &mut Vec<&'b Attribute>,
-        events: &mut Vec<&'b Attribute>,
-        styles: &mut Vec<&'b Attribute>,
-    ) {
-        for attr in attributes {
-            if attr.name == "id" || attr.name == "implements" {
-                continue;
-            }
-            if super::manifest::is_state_filter(&attr.name) {
-                lines.push(format!(
-                    "// state filter {}=\"{}\" deferred (StatesGenerator phase)",
-                    attr.name, attr.value
-                ));
-                continue;
-            }
-            if is_binding_value(&attr.value) {
-                let root = member.unwrap_or("temp");
-                let dest_root = if root == "temp" { "temp" } else { root };
-                for source in extract_binding_sources(&attr.value) {
-                    self.bindings.push(PendingBinding {
-                        source,
-                        dest: format!("{dest_root}.{}", attr.name),
-                        explicit_setter: false,
-                    });
-                }
-                continue;
-            }
-            if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
-                events.push(attr);
-            } else if super::names::is_style_attr(&attr.name) {
-                styles.push(attr);
-            } else {
-                props.push(attr);
-            }
-        }
     }
 }

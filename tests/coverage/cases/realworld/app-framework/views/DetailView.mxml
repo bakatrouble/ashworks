@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Group xmlns:fx="http://ns.adobe.com/mxml/2009"
+         xmlns:s="library://ns.adobe.com/flex/spark" xmlns:a="appmodel.*">
+  <fx:Script><![CDATA[
+    import appmodel.AppModel;
+    [Bindable] public var appModel:AppModel;
+    [Bindable] public var selectedIndex:int = 0;
+  ]]></fx:Script>
+  <s:Form>
+    <s:FormItem label="Name">
+      <s:TextInput id="ti" text="@{appModel.current.name}"/>
+    </s:FormItem>
+    <s:FormItem label="Index">
+      <s:Label text="{selectedIndex}"/>
+    </s:FormItem>
+  </s:Form>
+  <s:Button label="Save" click="appModel.save()"/>
+</s:Group>

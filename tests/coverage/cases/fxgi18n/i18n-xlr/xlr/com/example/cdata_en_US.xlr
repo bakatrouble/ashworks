@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<messages locale="en_US" idbase="com.example">
+  <message id="cdata">
+    <target locale="en_US"><text value="prefix"/><![CDATA[ cdata-body ]]><text value="suffix"/></target>
+  </message>
+</messages>

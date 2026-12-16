@@ -39,6 +39,7 @@ pub(crate) struct MethodSig {
 #[derive(Debug, Clone)]
 pub(crate) struct FieldInfo {
     pub(crate) vis: Vis,
+    pub(crate) is_const: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -51,6 +52,8 @@ pub(crate) struct ClassInfo {
     pub(crate) methods: Vec<MethodSigRecord>,
     pub(crate) fields: Vec<FieldRecord>,
     pub(crate) span: Span,
+    /// `final class` (a base class that is final is `Base class is final.`).
+    pub(crate) is_final: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -137,17 +140,17 @@ impl Tables {
             }
         }
         for stmt in &program.statements {
-            if let Stmt::Function(f) = stmt {
-                if let Some(name) = &f.name {
-                    self.top_funcs.push((
-                        name.clone(),
-                        TopFunc {
-                            file,
-                            package: String::new(),
-                            sig: sig_of(f),
-                        },
-                    ));
-                }
+            if let Stmt::Function(f) = stmt
+                && let Some(name) = &f.name
+            {
+                self.top_funcs.push((
+                    name.clone(),
+                    TopFunc {
+                        file,
+                        package: String::new(),
+                        sig: sig_of(f),
+                    },
+                ));
             }
         }
     }
@@ -162,6 +165,7 @@ impl Tables {
                     base: c.base.as_ref().map(TypeExpression::qualified),
                     interfaces: c.interfaces.iter().map(TypeExpression::qualified).collect(),
                     span: c.span,
+                    is_final: c.attrs.iter().any(|a| a == "final"),
                     ..Default::default()
                 };
                 for m in &c.members {
@@ -184,6 +188,7 @@ impl Tables {
                                     name: b.name.clone(),
                                     info: FieldInfo {
                                         vis: vis_of(&v.attrs),
+                                        is_const: v.is_const,
                                     },
                                 });
                             }

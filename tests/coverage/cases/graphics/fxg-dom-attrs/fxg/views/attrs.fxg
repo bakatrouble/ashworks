@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <!-- One node per blendMode value exercises GraphicContentNode.parseBlendMode. -->
+  <Rect x="0" y="0" width="10" height="10" id="blendAdd" blendMode="add">
+    <fill><SolidColor color="#010101"/></fill>
+  </Rect>
+  <Rect x="12" y="0" width="10" height="10" id="blendAlpha" blendMode="alpha" visible="false">
+    <fill><SolidColor color="#020202"/></fill>
+  </Rect>
+  <Rect x="24" y="0" width="10" height="10" id="blendDarken" blendMode="darken">
+    <fill><SolidColor color="#030303"/></fill>
+  </Rect>
+  <Rect x="36" y="0" width="10" height="10" id="blendDiff" blendMode="difference">
+    <fill><SolidColor color="#040404"/></fill>
+  </Rect>
+  <Rect x="48" y="0" width="10" height="10" id="blendErase" blendMode="erase">
+    <fill><SolidColor color="#050505"/></fill>
+  </Rect>
+  <Rect x="60" y="0" width="10" height="10" id="blendHard" blendMode="hardlight">
+    <fill><SolidColor color="#060606"/></fill>
+  </Rect>
+  <Rect x="72" y="0" width="10" height="10" id="blendInvert" blendMode="invert">
+    <fill><SolidColor color="#070707"/></fill>
+  </Rect>
+  <Rect x="84" y="0" width="10" height="10" id="blendLayer" blendMode="layer">
+    <fill><SolidColor color="#080808"/></fill>
+  </Rect>
+  <Rect x="96" y="0" width="10" height="10" id="blendLighten" blendMode="lighten">
+    <fill><SolidColor color="#090909"/></fill>
+  </Rect>
+  <Rect x="108" y="0" width="10" height="10" id="blendMultiply" blendMode="multiply">
+    <fill><SolidColor color="#0A0A0A"/></fill>
+  </Rect>
+  <Rect x="120" y="0" width="10" height="10" id="blendNormal" blendMode="normal">
+    <fill><SolidColor color="#0B0B0B"/></fill>
+  </Rect>
+  <Rect x="132" y="0" width="10" height="10" id="blendSubtract" blendMode="subtract">
+    <fill><SolidColor color="#0C0C0C"/></fill>
+  </Rect>
+  <Rect x="144" y="0" width="10" height="10" id="blendScreen" blendMode="screen">
+    <fill><SolidColor color="#0D0D0D"/></fill>
+  </Rect>
+  <Rect x="156" y="0" width="10" height="10" id="blendOverlay" blendMode="overlay">
+    <fill><SolidColor color="#0E0E0E"/></fill>
+  </Rect>
+  <Rect x="168" y="0" width="10" height="10" id="blendAuto" blendMode="auto">
+    <fill><SolidColor color="#0F0F0F"/></fill>
+  </Rect>
+  <Rect x="180" y="0" width="10" height="10" id="blendDodge" blendMode="colordodge">
+    <fill><SolidColor color="#101010"/></fill>
+  </Rect>
+  <Rect x="192" y="0" width="10" height="10" id="blendBurn" blendMode="colorburn">
+    <fill><SolidColor color="#111111"/></fill>
+  </Rect>
+  <Rect x="204" y="0" width="10" height="10" id="blendExclusion" blendMode="exclusion">
+    <fill><SolidColor color="#121212"/></fill>
+  </Rect>
+  <Rect x="216" y="0" width="10" height="10" id="blendSoft" blendMode="softlight">
+    <fill><SolidColor color="#131313"/></fill>
+  </Rect>
+  <Rect x="228" y="0" width="10" height="10" id="blendHue" blendMode="hue">
+    <fill><SolidColor color="#141414"/></fill>
+  </Rect>
+  <Rect x="240" y="0" width="10" height="10" id="blendSat" blendMode="saturation">
+    <fill><SolidColor color="#151515"/></fill>
+  </Rect>
+  <Rect x="252" y="0" height="10" width="10" id="blendColor" blendMode="color">
+    <fill><SolidColor color="#161616"/></fill>
+  </Rect>
+  <Rect x="264" y="0" width="10" height="10" id="blendLum" blendMode="luminosity">
+    <fill><SolidColor color="#171717"/></fill>
+  </Rect>
+
+  <!-- transform attributes (translate/scale/rotation) + alpha + mask types. -->
+  <Rect x="0" y="20" width="16" height="16" rotation="15" scaleX="1.1" scaleY="0.9"
+        alpha="0.5" maskType="clip">
+    <fill><SolidColor color="#224466"/></fill>
+  </Rect>
+  <Rect x="20" y="20" width="16" height="16" rotation="-20" scaleX="0.8"
+        maskType="alpha" luminosityClip="true" luminosityInvert="true">
+    <fill><SolidColor color="#882244"/></fill>
+  </Rect>
+  <Rect x="40" y="20" width="16" height="16"
+        maskType="luminosity" luminosityClip="false" luminosityInvert="true">
+    <fill><SolidColor color="#228844"/></fill>
+  </Rect>
+
+  <!-- filter child adds to the filters list. -->
+  <Rect x="60" y="20" width="16" height="16">
+    <filters>
+      <GlowFilter blurX="2" blurY="2" color="#FFCC00" alpha="0.6" strength="1"/>
+      <BlurFilter blurX="3" blurY="3" quality="2"/>
+    </filters>
+    <fill><SolidColor color="#446688"/></fill>
+  </Rect>
+
+  <!-- mask child sets parent graphic context on the mask node. -->
+  <Rect x="80" y="20" width="16" height="16" maskType="clip">
+    <mask>
+      <Group>
+        <Ellipse width="16" height="16"><fill><SolidColor color="#000000"/></fill></Ellipse>
+      </Group>
+    </mask>
+    <fill><SolidColor color="#6688AA"/></fill>
+  </Rect>
+
+  <!-- matrix child (no discrete transform attributes), nested Transform wrapper. -->
+  <Group>
+    <transform>
+      <Transform>
+        <matrix><Matrix a="1.2" b="0" c="0.3" d="1" tx="100" ty="20"/></matrix>
+      </Transform>
+    </transform>
+    <Rect width="12" height="12"><fill><SolidColor color="#88AACC"/></fill></Rect>
+  </Group>
+
+  <!-- colorTransform child (no alpha attribute). -->
+  <Rect x="130" y="20" width="16" height="16">
+    <colorTransform>
+      <ColorTransform alphaMultiplier="0.8" redMultiplier="1.1" greenMultiplier="0.9"
+                      blueMultiplier="1.2" alphaOffset="0" redOffset="5"
+                      greenOffset="-3" blueOffset="2"/>
+    </colorTransform>
+    <fill><SolidColor color="#AACC88"/></fill>
+  </Rect>
+
+  <!-- Other graphic content node shapes + gradient entry parsing. -->
+  <Ellipse x="0" y="50" width="30" height="20">
+    <fill>
+      <LinearGradient rotation="30" spreadMethod="reflect" interpolationMethod="linearRGB">
+        <GradientEntry color="#FF0000" ratio="0"/>
+        <GradientEntry color="#0000FF" ratio="1" alpha="0.5"/>
+      </LinearGradient>
+    </fill>
+  </Ellipse>
+  <Path x="40" y="50" data="M 0 0 L 20 0 L 10 20 Z" winding="evenOdd">
+    <fill><SolidColor color="#CC88AA"/></fill>
+    <stroke><SolidColorStroke color="#000000" weight="2" caps="round" joints="miter"
+                              miterLimit="5"/></stroke>
+  </Path>
+  <Line x="80" y="60" xFrom="0" yFrom="0" xTo="30" yTo="10">
+    <stroke><SolidColorStroke color="#123456" weight="3"/></stroke>
+  </Line>
+</Graphic>

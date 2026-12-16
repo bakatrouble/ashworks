@@ -133,7 +133,17 @@ pub struct SwcCatalog {
     pub versions: Versions,
     pub features: SwcFeatures,
     pub components: HashMap<String, SwcComponent>,
-    pub libraries: HashMap<String, SwcLibrary>,
+    /// Libraries in catalog.xml document order (slice 29):
+    /// insertion order is the order `<library>` elements first
+    /// appear in the document, and a repeated `<library path>`
+    /// merges into its first slot. Java's `HashMap` iteration
+    /// is deterministic-but-hash-ordered; the port consumer
+    /// paths that need a canonical order sort explicitly
+    /// (`SwcGroup`, context assembly), while the remaining
+    /// `values()` consumers (compc catalog closure, included
+    /// units) take document order — never process-random
+    /// `HashMap` order.
+    pub libraries: indexmap::IndexMap<String, SwcLibrary>,
     pub files: HashMap<String, SwcFileEntry>,
     /// Unknown `<feature-*>` elements (see [`UnknownFeature`]).
     pub unknown_features: Vec<UnknownFeature>,

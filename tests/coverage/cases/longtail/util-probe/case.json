@@ -1,0 +1,7 @@
+{
+  "id": "util-probe",
+  "tool": "javac-probe",
+  "note": "FieldFormat.format/formatLong/formatLongToHex, Trace.trace, AbstractCache.fetch/fetchSerial, ImageUtil.getImage/getPixelGrabber",
+  "helper": "UtilProbe.java",
+  "tool_args": []
+}

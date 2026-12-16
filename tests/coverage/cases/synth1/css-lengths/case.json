@@ -1,0 +1,6 @@
+{
+ "id": "css-lengths",
+ "tool": "mxmlc",
+ "note": "Length units cm/mm/in/pc and absolute-size keywords, invalid size ident, time units (flash.css Descriptor getLengthAsString/getTimeAsString).",
+ "main": "CssLengths.mxml"
+}

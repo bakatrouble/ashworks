@@ -1,0 +1,6 @@
+{
+ "id": "e76-state-script-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseState: Script child (InvalidToken)"
+}

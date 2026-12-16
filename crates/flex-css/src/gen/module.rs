@@ -2,22 +2,30 @@
 
 use crate::model::StyleSheet;
 
-use super::defs::build_style_defs;
-use super::embeds::{collect_embeds, collect_imports, font_face_embeds};
-use super::emit::{emit_at_embeds, emit_selector_ancestor, EmitOutput, Emitter};
-use super::ir::StyleDefIr;
 use super::CodegenOptions;
+use super::defs::build_style_defs;
+use super::embeds::{collect_embeds, collect_imports, font_face_embeds_with_path};
+use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
+use super::ir::{StyleDefIr, source_ordered_props};
 
 /// Port of `StyleModule.vm`: `public class {module} extends ModuleBase
 /// implements IStyleModule` with `setStyleDeclarations` (advanced
 /// `setLocalStyle` path or legacy merged path), `Font.registerFont` tail and
 /// the fixed `unload*` scaffolding.
 #[must_use]
-pub fn emit_style_module(sheet: &StyleSheet, opts: &CodegenOptions) -> EmitOutput {
+pub fn emit_style_module(
+    sheet: &StyleSheet,
+    opts: &CodegenOptions,
+    resolved_dir: Option<&str>,
+) -> EmitOutput {
     let defs = build_style_defs(sheet, opts.advanced);
     let imports = collect_imports(&defs);
-    let mut embeds = collect_embeds(&defs);
-    let font_embeds = font_face_embeds(sheet);
+    let mut embeds = collect_embeds(&defs, resolved_dir);
+    // Java: the `@font-face` `AtEmbed` mangled name hashes the embed
+    // params incl. `_file` (the stylesheet path) — reconstruct it from
+    // the resolved directory + `<module>.css`.
+    let font_file_path = resolved_dir.map(|dir| format!("{dir}/{}.css", opts.module_name));
+    let font_embeds = font_face_embeds_with_path(sheet, font_file_path.as_deref());
     embeds.extend(font_embeds.clone());
 
     let mut em = Emitter::new();
@@ -164,7 +172,7 @@ fn emit_style_module_advanced_body(em: &mut Emitter, defs: &[StyleDefIr]) {
                     ));
                     em.line("        {");
                 }
-                for prop in &block.props {
+                for prop in source_ordered_props(&block.props) {
                     let text = format!(
                         "        style.mx_internal::setLocalStyle('{}', {});",
                         prop.name, prop.value
@@ -208,6 +216,13 @@ fn emit_style_module_advanced_body(em: &mut Emitter, defs: &[StyleDefIr]) {
             }
             em.blank();
         }
+        if def.subject == "global" {
+            em.blank();
+            em.line("        styleManager.stylesRoot = null;");
+            em.line("        styleManager.initProtoChainRoots();");
+            em.line("        unloadGlobal = true;");
+            em.blank();
+        }
     }
 }
 
@@ -237,7 +252,7 @@ fn emit_style_module_legacy_body(em: &mut Emitter, defs: &[StyleDefIr]) {
         em.line("            overrideMap[selectorString] = keys;");
         em.line("        }");
         em.blank();
-        for prop in &def.styles {
+        for prop in source_ordered_props(&def.styles) {
             let text = format!(
                 "        style.mx_internal::setLocalStyle('{}', {});",
                 prop.name, prop.value

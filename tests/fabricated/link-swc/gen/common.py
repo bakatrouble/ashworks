@@ -10,8 +10,39 @@ import os
 import random as _random
 import re
 import struct
+import sys
 import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gen_shared"))
+from abc_canon import NotSwfError, doabc_sha256  # noqa: E402
+from abc_canon import swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+
+
+def swf_abc_sha256(path: Path) -> list:
+    """Canonical ABC hashes of a SWF's DoABC tags (Tier A); [] when the
+    file is missing/not a SWF. Bad ABCs raise (fail the bless loudly)."""
+    try:
+        return _swf_doabc_sha256(path.read_bytes())
+    except (NotSwfError, FileNotFoundError):
+        return []
+
+
+def mask_gen_names(s: str) -> str:
+    """Mask run-varying generated-class identity hashes (mirrors the
+    css-media generator and the Rust harness `mask_gen_names` exactly):
+    font embeds, CSS `Embed()` classes, FXG text classes."""
+    def _gen(m: re.Match) -> str:
+        return m.group(1).rstrip("_") + "_<HASH>"
+
+    s = re.sub(r"(__embed__font_[A-Za-z0-9_]*?)_?\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                _gen, s)
+    s = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "<HASH>", s)
+    s = re.sub(r"(_class_embed_[A-Za-z0-9_]*?)((?:_?\d{6,})+)(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "_<HASH>", s)
+    return s
+
 
 SEED = 20261211
 
@@ -69,11 +100,99 @@ def in_area(package: str, cls: str) -> bool:
     return False
 
 
+
+_FONT_CAST = ('.: class java.lang.String cannot be cast to class '
+              'java.util.List (java.lang.String and java.util.List are in '
+              "module java.base of loader 'bootstrap')")
+
+
+def _fontface_canon(text):
+    nl = text.find("\n")
+    if nl < 0:
+        return None
+    first, rest = text[:nl + 1], text[nl + 1:]
+    marker = ": Error: Unable to create source "
+    at = first.find(marker)
+    if at < 0:
+        return None
+    start = at + len(marker)
+    end = first.find(_FONT_CAST, start)
+    if end < 0:
+        return None
+    token = first[start:end]
+    if (not token or "__embed__font_" not in token
+            or not token.endswith("<HASH>")
+            or any(c.isspace() for c in token)):
+        return None
+    if first[end + len(_FONT_CAST):].strip():
+        return None
+    return (first[:at] + ": Error: multiple @font-face sources are "
+            "not supported\n" + rest)
+
+
+_JAVA_KINDS = {
+    "flex2.compiler.media.LosslessImageTranscoder": "LosslessImage",
+    "flex2.compiler.media.JPEGTranscoder": "Jpeg",
+    "flex2.compiler.media.FontTranscoder": "Font",
+    "flex2.compiler.media.MovieTranscoder": "Movie",
+    "flex2.compiler.media.PBJTranscoder": "Pbj",
+    "flex2.compiler.media.SkinTranscoder": "Skin",
+    "flex2.compiler.media.SVGTranscoder": "Svg",
+    "flex2.compiler.media.XMLTranscoder": "Xml",
+    "flex2.compiler.media.DataTranscoder": "Data",
+    "flex2.compiler.media.SoundTranscoder": "Mp3Sound",
+}
+_BADATTR_RE = re.compile(
+    r"transcoding parameter '[^'\n]*' is not supported by "
+    r"'(flex2\.compiler\.media\.[A-Za-z]+)'")
+
+
+def _bad_attr_canon(text):
+    if " is not supported by 'flex2.compiler.media." not in text:
+        return None
+    for m in _BADATTR_RE.finditer(text):
+        if m.group(1) not in _JAVA_KINDS:
+            return None
+    def repl(m):
+        return m.group(0).replace(m.group(1), _JAVA_KINDS[m.group(1)])
+    return _BADATTR_RE.sub(repl, text)
+
+
+def mask_diag_shape(text: str) -> str:
+    # DIAG-SHAPE twin (golden-harness tests/fabricated/diag_shape.rs):
+    # whole-stderr Java crash shapes collapse to the port's clean
+    # lines, preserving path / destination id; anything else verbatim.
+    m = re.fullmatch(
+        r"java\.io\.FileNotFoundException: (?P<path>.+\.tmp)"
+        r" \(No such file or directory\)\n"
+        r"(?:\tat \S+\((?:Native Method|\S+\.java:\d+)\)\n)+", text)
+    if m and m.group("path").rsplit("/", 1)[-1][:-4]:
+        return (f"error: cannot create output '{m.group('path')}':"
+                " No such file or directory\n")
+    m = re.fullmatch(
+        r"flex\.messaging\.config\.ConfigurationException: Destination"
+        r" '(?P<id>[^']+)' must specify at least one channel\.\n"
+        r"Error: Cannot invoke \"java\.util\.List\.iterator\(\)\" because"
+        r" the return value of"
+        r" \"flex2\.compiler\.config\.ServicesDependenciesWrapper"
+        r"\.getChannelClasses\(\)\" is null\n", text)
+    if m:
+        return (f"Error: destination '{m.group('id')}' must specify"
+                " at least one channel.\n")
+    canon = _fontface_canon(text)
+    if canon is not None:
+        return canon
+    canon = _bad_attr_canon(text)
+    if canon is not None:
+        return canon
+    return text
+
+
 def norm(text: str, work: str, flex: str, ws: str) -> str:
     text = text.replace("\r\n", "\n")
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
     text = text.replace(ws, "<WORKSPACE>")
-    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
     lines = [ln.rstrip() for ln in text.split("\n")]
     s = "\n".join(lines)
@@ -81,11 +200,11 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
         s = s[:-1]
     if s and not s.endswith("\n"):
         s += "\n"
-    return s
+    return mask_diag_shape(s)
 
 
 def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
-    s = norm(text, work, flex, ws)
+    s = mask_gen_names(norm(text, work, flex, ws))
     # -benchmark prints run-varying perf counters; mask them (same class of
     # canonicalization as mod= masking: volatile numbers, zero signal).
     s = re.sub(r"\d+ms\b", "<N>ms", s)
@@ -102,17 +221,45 @@ def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
-def canon_link(text: str, work: str, flex: str, ws: str) -> str:
-    s = norm(text, work, flex, ws)
+def mask_locale_swc_owner(text: str) -> str:
+    # The SWC owning a locale bundle is a per-run lottery of the reference
+    # compiler (identical <file mod> across candidate rb SWCs; fresh runs
+    # on identical inputs flip attribution). Mask the SWC basename, keep
+    # locale + bundle filename + def identity. Mirrors the Rust harness.
+    return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
+
+
+def canon_link(text: str, work: str, flex: str, ws: str,
+               mask_sizes: bool = False) -> str:
+    s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
+    s = s.replace('="<WORKDIR>/', '="')
+    if mask_sizes:
+        # `link_sizes_masked` cases: Debug-mode masking (Rust SizeMode::Debug).
+        s = re.sub(r'size="\d+"', 'size="<SIZE>"', s)
+        s = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', s)
     out, run = [], []
+    run_kind = None
     for line in s.split("\n"):
         t = line.lstrip()
-        if t.startswith("<dep ") and t.rstrip().endswith("/>"):
+        kind = next(
+            (k for k in ("def", "pre", "dep", "ext", "missing")
+             if (t.startswith(f"<{k} ") or t.startswith(f"<{k}/>"))
+             and t.rstrip().endswith("/>")),
+            None,
+        )
+        if kind is not None and kind == run_kind:
+            run.append(line)
+        elif kind is not None:
+            run.sort()
+            out.extend(run)
+            run.clear()
+            run_kind = kind
             run.append(line)
         else:
             run.sort()
             out.extend(run)
             run.clear()
+            run_kind = None
             out.append(line)
     run.sort()
     out.extend(run)
@@ -128,12 +275,121 @@ def canon_link(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
-def canon_catalog(text: str) -> str:
-    s = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+def canon_catalog(text: str, sort_scripts: bool = False) -> str:
+    s = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     s = re.sub(r'value="[0-9a-fA-F]{16,}"', 'value="<DIGEST>"', s)
     s = re.sub(r'signatureChecksum="\d+"', 'signatureChecksum="<SIG>"', s)
     lines = [ln.rstrip() for ln in s.replace("\r\n", "\n").split("\n")]
-    return "\n".join(lines) + "\n"
+    s = "\n".join(lines) + "\n"
+    if sort_scripts:
+        # `catalog_scripts_sorted` cases: sort whole <script> blocks
+        # (mirrors Rust `canon_catalog_sorted`).
+        spans = [m.span() for m in re.finditer(r"<script(?=[\s>]).*?</script>", s, re.S)]
+        if len(spans) >= 2:
+            blocks = sorted(s[a:b] for a, b in spans)
+            o, prev = "", 0
+            for (a, b), blk in zip(spans, blocks):
+                o += s[prev:a] + blk
+                prev = b
+            s = o + s[prev:]
+    return s
+
+
+def _mask_dc_date(payload: bytes) -> bytes:
+    """`<dc:date>...</dc:date>` -> `<dc:date/>` in one payload (mirrors
+    Rust `mask_swf` applied per tag payload)."""
+    open_, close = b"<dc:date>", b"</dc:date>"
+    out = bytearray()
+    i = 0
+    while i < len(payload):
+        if payload[i:i + len(open_)] == open_:
+            j = payload.find(close, i + len(open_))
+            if j >= 0:
+                out += b"<dc:date/>"
+                i = j + len(close)
+                continue
+        out.append(payload[i])
+        i += 1
+    return bytes(out)
+
+
+def masked_swf_digest(data: bytes) -> str | None:
+    """Masked decompressed-content digest of one SWF (SWC-MASKED-BODY).
+
+    Byte-for-byte mirror of Rust `golden_harness::swf::masked_swf_digest`:
+    tags split on the raw decompressed body, `<dc:date>` masked per
+    payload, then per tag `u16le code || u32le len || normalized` fed to
+    SHA-256 where normalized is: DoABC (82) -> canonical ABC hash bytes,
+    ProductInfo (41) -> compilation-date last 8 bytes zeroed,
+    EnableDebugger2 (64) -> reserved first 2 bytes zeroed, else the
+    dc-masked payload verbatim. Consecutive DoABC entries within one
+    frame segment are sorted by hash (cross-ShowFrame moves still
+    diverge). None when unparseable."""
+    if data[:3] == b"CWS":
+        try:
+            body = zlib.decompress(data[8:])
+        except zlib.error:
+            return None
+    elif data[:3] == b"FWS":
+        body = data[8:]
+    else:
+        return None
+    if not body:
+        return None
+    pos = 1 + (((body[0] >> 3) * 4 + 7) // 8) + 4
+    h = hashlib.sha256()
+    pending: list[bytes] = []
+
+    def emit(code: int, norm: bytes) -> None:
+        h.update(struct.pack("<H", code))
+        h.update(struct.pack("<I", len(norm)))
+        h.update(norm)
+
+    def flush() -> None:
+        for norm in sorted(pending):
+            emit(82, norm)
+        pending.clear()
+
+    while pos + 2 <= len(body):
+        hdr = int.from_bytes(body[pos:pos + 2], "little")
+        pos += 2
+        code, ln = hdr >> 6, hdr & 0x3F
+        if ln == 0x3F:
+            if pos + 4 > len(body):
+                return None
+            ln = int.from_bytes(body[pos:pos + 4], "little")
+            pos += 4
+        payload = body[pos:pos + ln]
+        if len(payload) != ln:
+            return None
+        masked = _mask_dc_date(payload)
+        if code == 82:
+            try:
+                norm = doabc_sha256(masked).encode()
+            except Exception:
+                return None
+        elif code == 41:
+            b = bytearray(masked)
+            if len(b) >= 8:
+                b[-8:] = b"\x00" * 8
+            norm = bytes(b)
+        elif code == 64:
+            b = bytearray(masked)
+            if len(b) >= 2:
+                b[:2] = b"\x00\x00"
+            norm = bytes(b)
+        else:
+            norm = masked
+        if code == 82:
+            pending.append(norm)
+        else:
+            flush()
+            emit(code, norm)
+        pos += ln
+        if code == 0:
+            break
+    flush()
+    return h.hexdigest()
 
 
 def swf_tags(path: Path) -> tuple[list, int | None]:

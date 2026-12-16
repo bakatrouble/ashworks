@@ -1,0 +1,6 @@
+{
+ "id": "fxg-v1-attr",
+ "tool": "mxmlc",
+ "note": "FXG 1.0 element with a 2.0-only attribute -> InvalidNodeAttribute (GraphicContentNode.setAttribute v1 branch).",
+ "main": "Host.mxml"
+}

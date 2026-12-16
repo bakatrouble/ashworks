@@ -1,0 +1,6 @@
+{
+ "id": "e109-reparent-no-states",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer ReparentMustHaveStates"
+}

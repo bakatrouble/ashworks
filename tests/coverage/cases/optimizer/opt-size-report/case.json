@@ -1,0 +1,9 @@
+{
+  "id": "opt-size-report",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-size-report=size-report.xml"
+  ],
+  "note": "CompilerAPI.generateSizeReport / SimpleMovie size-report tag emission."
+}

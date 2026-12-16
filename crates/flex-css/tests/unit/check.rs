@@ -1,6 +1,51 @@
 //! Regression tests for stylesheet validation (`check_stylesheet`).
 
-use flex_css::{check_stylesheet, CheckLevel};
+use flex_css::{CheckLevel, check_stylesheet, check_stylesheet_compat};
+
+#[test]
+fn bare_pseudo_conditions_warn_only_in_legacy_mode() {
+    // Compatibility < 4.0 (legacy selector conversion): bare
+    // pseudo-class conditions are unsupported; advanced mode
+    // supports them silently. Bracket conditions warn in both.
+    let css =
+        "Button:disabledWithPrompt { color: red; }\nButton[disabled=\"true\"] { color: blue; }\n";
+    let advanced = check_stylesheet(css, false, 0);
+    assert!(
+        !advanced
+            .diags
+            .iter()
+            .any(|d| d.message.contains("disabledWithPrompt")),
+        "{:?}",
+        advanced.diags
+    );
+    let legacy = check_stylesheet_compat(css, false, 0, true);
+    let pseudo: Vec<_> = legacy
+        .diags
+        .iter()
+        .filter(|d| d.message.contains("disabledWithPrompt"))
+        .collect();
+    assert_eq!(pseudo.len(), 1, "{:?}", legacy.diags);
+    assert_eq!(pseudo[0].level, CheckLevel::Warning);
+    assert_eq!(pseudo[0].line, 0);
+    assert!(
+        pseudo[0]
+            .message
+            .contains("CSS selector condition type is not supported: ':disabledWithPrompt'"),
+        "{}",
+        pseudo[0].message
+    );
+    // Bracket conditions warn in both modes.
+    for check in [&advanced, &legacy] {
+        assert!(
+            check
+                .diags
+                .iter()
+                .any(|d| d.message.contains("condition type is not supported")),
+            "{:?}",
+            check.diags
+        );
+    }
+}
 
 #[test]
 fn font_face_without_source_warns_then_errors_in_order() {
@@ -33,6 +78,26 @@ fn font_face_without_source_warns_then_errors_in_order() {
     for diag in &check.diags {
         assert_eq!(diag.line, 2, "{diag:?}");
     }
+}
+
+#[test]
+fn font_face_multi_src_rejected_with_clean_text() {
+    // `cm-i-fontface-multisrc-00` shape: a multi-entry `src:` list is
+    // one error at the `src:` line with clean text (no generated
+    // embed name, hash suffix, or cast text).
+    let check = check_stylesheet(
+        "@font-face {\n  src: local(\"Arial\"), url(\"f.ttf\");\n  fontFamily: \"MultiFace\";\n}\n",
+        false,
+        0,
+    );
+    assert_eq!(check.diags.len(), 1, "{:?}", check.diags);
+    let diag = &check.diags[0];
+    assert_eq!(diag.level, CheckLevel::Error);
+    assert_eq!(diag.line, 2);
+    assert_eq!(
+        diag.message,
+        "multiple @font-face sources are not supported"
+    );
 }
 
 #[test]

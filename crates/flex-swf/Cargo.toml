@@ -2,6 +2,7 @@
 name = "flex-swf"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,10 +10,15 @@ name = "flex_swf"
 path = "src/lib.rs"
 
 [dependencies]
-swf = "0.5"
+# Stock C zlib (`libz-sys`), not the miniz default backend: Java's
+# `Deflater` streams are C-zlib streams, and the fork's `swf` writer
+# deflates through this same `flate2` dependency.
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+swf = { workspace = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
-zip = "2"
+zip = { workspace = true }
 
 [[test]]
 name = "unit"

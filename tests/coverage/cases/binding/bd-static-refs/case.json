@@ -1,0 +1,7 @@
+{
+  "id": "bd-static-refs",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "static member / class-qualified binding references: static reference detection, getRef and pushSrcType"
+}

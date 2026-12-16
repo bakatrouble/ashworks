@@ -1,0 +1,7 @@
+{
+ "id": "enc-tags",
+ "tool": "javac-probe",
+ "helper": "TagEncProbe.java",
+ "tool_args": [],
+ "note": "Direct TagEncoder/ActionEncoder method exercise for AS2-era tags mxmlc never emits: ImportAssets/2, SoundStreamHead/2, DefineSound/StartSound, video, font4, lossless/JPEG3, CSMTextSettings, align zones, DoInitAction, PlaceObject3 clip actions/filters, button cxform"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mr-state-policies",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: excludeFrom, itemCreationPolicy, itemDestructionPolicy branches"
+}

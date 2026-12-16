@@ -1,0 +1,6 @@
+{
+  "id": "lintprobe",
+  "tool": "javac-probe",
+  "helper": "LintProbe.java",
+  "note": "LintEvaluator.parseEnabledWarningsFile over nine staged EnabledWarnings.xml variants: valid, disabled entries, multiple entries per line, warning without enabled=, </warnings> on first line, missing </warnings> (EOF), leading blank line, empty file, missing file."
+}

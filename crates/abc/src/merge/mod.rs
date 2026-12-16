@@ -121,6 +121,9 @@ pub struct MergeOptions {
     /// Run the Encoder peephole (`PostLink.merge` `enablePeepHole`, on
     /// with `optimize`). `false` emits every body as decoded.
     pub peephole: bool,
+    /// Worker cap for parallel method-body remapping (slice 15);
+    /// `1` (default) keeps the serial order/code path.
+    pub jobs: usize,
 }
 
 impl Default for MergeOptions {
@@ -129,44 +132,39 @@ impl Default for MergeOptions {
             debug: false,
             keep_metadata: default_keep_metadata(),
             peephole: true,
+            jobs: 1,
         }
     }
 }
 
+/// One remapped method body (slice 15 parallel merge).
+pub(crate) type RemappedBody = Result<(Vec<u8>, Vec<model::Exc>), MergeError>;
+
 /// Merge failure.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 pub enum MergeError {
     /// No inputs.
+    #[error("nothing to merge")]
     Empty,
     /// Input decode failure (offset + detail).
+    #[error("abc decode: {0}")]
     Decode(String),
     /// Unknown opcode byte in a method body.
+    #[error("unknown opcode 0x{0:02x}")]
     UnknownOpcode(u8),
     /// Truncated method-body code.
+    #[error("truncated method-body code")]
     TruncatedCode,
     /// Branch/exception target that is not an instruction boundary.
+    #[error("branch target 0x{0:x} is not an instruction start")]
     BadTarget(u32),
     /// Internal index error (never on valid inputs).
+    #[error("bad index: {0}")]
     BadIndex(String),
 }
 
-impl std::fmt::Display for MergeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Empty => write!(f, "nothing to merge"),
-            Self::Decode(detail) => write!(f, "abc decode: {detail}"),
-            Self::UnknownOpcode(op) => write!(f, "unknown opcode 0x{op:02x}"),
-            Self::TruncatedCode => write!(f, "truncated method-body code"),
-            Self::BadTarget(pos) => {
-                write!(f, "branch target 0x{pos:x} is not an instruction start")
-            }
-            Self::BadIndex(detail) => write!(f, "bad index: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for MergeError {}
-
+// Manual `From` (not `#[from]`): `Decode` carries a formatted `String`,
+// and changing it to `reader::Error` would alter the public variant type.
 impl From<crate::reader::Error> for MergeError {
     fn from(e: crate::reader::Error) -> Self {
         Self::Decode(e.to_string())
@@ -218,9 +216,81 @@ pub fn merge_abcs(inputs: &[&[u8]], options: &MergeOptions) -> Result<Vec<u8>, M
     );
     merger.intern_all()?;
 
+    // Slice 15: parallel method-body remap. After interning,
+    // each body's remap (parse + peephole + operand rewrite)
+    // is a pure function of the interned state, so bodies
+    // precompute concurrently and emit consumes them in the
+    // original order — byte-identical output, first error in
+    // body order surfaces during emit exactly as serial.
+    let mut precomputed: Option<Vec<Vec<Option<RemappedBody>>>> = None;
+    if options.jobs > 1 {
+        let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
+        if total_bodies > 1
+            && let Some(pool) = cached_pool(options.jobs.min(total_bodies))
+        {
+            let flat: Vec<(usize, usize)> = merger
+                .files
+                .iter()
+                .enumerate()
+                .flat_map(|(file, f)| (0..f.bodies.len()).map(move |body| (file, body)))
+                .collect();
+            let results: Vec<RemappedBody> = pool.install(|| {
+                use rayon::prelude::*;
+                flat.par_iter()
+                    .map(|&(file, body)| {
+                        let record = &merger.files[file].bodies[body];
+                        remap::remap_code(
+                            &merger,
+                            file,
+                            &record.code,
+                            merger.method_base[file],
+                            merger.class_base[file],
+                            &record.exceptions,
+                        )
+                    })
+                    .collect()
+            });
+            let mut remapped: Vec<Vec<Option<RemappedBody>>> = merger
+                .files
+                .iter()
+                .map(|f| (0..f.bodies.len()).map(|_| None).collect())
+                .collect();
+            for ((file, body), result) in flat.into_iter().zip(results) {
+                remapped[file][body] = Some(result);
+            }
+            precomputed = Some(remapped);
+        }
+    }
+
     let mut w = Writer::new();
     w.write_u16(minor);
     w.write_u16(major);
-    emit::write_merged(&mut w, &mut merger, minor)?;
+    emit::write_merged(&mut w, &mut merger, minor, precomputed)?;
     Ok(w.into_inner())
+}
+
+/// Process-wide rayon pool cache (slice 15, mirrors the
+/// compiler-core slice-13 cache): merge calls previously
+/// had no pool at all; caching by thread count avoids a
+/// fresh build per merge. Build failures stay uncached
+/// (caller falls back to the serial emit path).
+pub(crate) fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+    use std::sync::{Arc, LazyLock, Mutex};
+    static POOLS: LazyLock<Mutex<std::collections::HashMap<usize, Arc<rayon::ThreadPool>>>> =
+        LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
+    if let Ok(map) = POOLS.lock()
+        && let Some(pool) = map.get(&threads)
+    {
+        return Some(Arc::clone(pool));
+    }
+    let pool = Arc::new(
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?,
+    );
+    if let Ok(mut map) = POOLS.lock() {
+        map.insert(threads, Arc::clone(&pool));
+    }
+    Some(pool)
 }

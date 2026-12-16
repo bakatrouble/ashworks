@@ -1,0 +1,6 @@
+{
+ "id": "codegen-descendant",
+ "tool": "mxmlc",
+ "note": "Descendant get, delete local var as value/statement, delete super descendant error and descendant assignment error in own file (CodeGenerator Get/Delete/Set nodes).",
+ "main": "CodegenDesc.as"
+}

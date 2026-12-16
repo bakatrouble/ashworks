@@ -1,4 +1,4 @@
-use flex_mxml::skin::{generate_skin, SkinFlags};
+use flex_mxml::skin::{SkinFlags, generate_skin};
 
 #[test]
 fn minimal_skin_has_shell_only() {

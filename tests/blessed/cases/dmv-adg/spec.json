@@ -1,0 +1,26 @@
+{
+  "name": "dmv-adg",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/dmv/views/ADGTests.mxml",
+  "src_sha256": "015a7027699dce25261143e2e1a1ba59ec82bd10e076b5059b6e69c36fa51a67",
+  "src_bytes": 5150,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "92a27c049f4038d4420363f548a49e77e3dbb544d6b963f1bdb30c8d26a13200",
+  "swf_bytes": 347582,
+  "swf_uncompressed_bytes": 737899,
+  "swf_stable": true,
+  "swf_masked_sha256": "cce6ae1a0d053a047c1bc4f75aa5a0c76e42d761d2a043f0b57d3e5fdf6ffb99",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

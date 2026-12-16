@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+
+    [Bindable] public var xdoc:XML = <root><a><b>deep</b></a><a><b>second</b></a></root>;
+    [Bindable] public var xlist:XMLList = xdoc.a;
+    public function getXML():XML { return xdoc; }
+]]></fx:Script>
+
+  <s:Label text="{xdoc.a.b}"/>
+  <s:Label text="{xdoc..b[0]}"/>
+  <s:Label text="{xlist.a}"/>
+  <s:Label text="{getXML().a.b}"/>
+</s:Application>

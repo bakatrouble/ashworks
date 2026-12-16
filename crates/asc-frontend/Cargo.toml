@@ -2,6 +2,7 @@
 name = "asc-frontend"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,10 +10,15 @@ name = "asc_frontend"
 path = "src/lib.rs"
 
 [features]
-chumsky-spike = ["dep:chumsky"]
+# Chumsky is a normal, non-optional dependency and is the default parser.
+# This feature is kept as a no-op alias so existing `--features chumsky-spike`
+# commands keep working; the hand parser is reachable through the
+# `*_handwritten` entry points and the `ASC_PARSER=handwritten` runtime switch.
+chumsky-spike = []
 
 [dependencies]
-chumsky = { version = "1.0.0-alpha.8", optional = true, features = ["unstable"] }
+chumsky = { version = "1.0.0-alpha.8", features = ["unstable"] }
+thiserror = "2.0.21"
 
 [[example]]
 name = "chumsky_compare"

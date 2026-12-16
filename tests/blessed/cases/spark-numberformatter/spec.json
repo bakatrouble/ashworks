@@ -1,0 +1,26 @@
+{
+  "name": "spark-numberformatter",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/NumberFormatterTests.mxml",
+  "src_sha256": "376a1b81c503ab7193d1f27f8cf292b489d85bb8a7214b934847fb049df77632",
+  "src_bytes": 1875,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "999b606c8c5f291b066ff1897fb3be2f27a5dc22eb93eb7dac06011b989ae90e",
+  "swf_bytes": 184483,
+  "swf_uncompressed_bytes": 387177,
+  "swf_stable": true,
+  "swf_masked_sha256": "b7a5d03894d32aa2455a15cd7115ffdf784753d84801b343309110384bd82849",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -1,0 +1,10 @@
+{
+  "id": "opt-frames",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-frame=frame1,FrameClass",
+    "-frame=frame2,FrameClass"
+  ],
+  "note": "Two -frame entries plus a preloader: PreLink.codegenFrameClassList and getPreloaderClass."
+}

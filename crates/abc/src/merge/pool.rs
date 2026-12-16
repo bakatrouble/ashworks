@@ -47,6 +47,9 @@ pub(crate) struct MergedPool {
     pub(crate) string_map: HashMap<Vec<u8>, u32>,
     pub(crate) namespaces: Vec<(u8, u32)>,
     pub(crate) ns_map: HashMap<(u8, u32), u32>,
+    /// Private namespaces keyed by occurrence (`(file, old index)`), never
+    /// deduped by value (`ConstantPool.NS.equals` identity rule).
+    pub(crate) private_ns_map: HashMap<(usize, u32), u32>,
     pub(crate) nssets: Vec<Vec<u32>>,
     pub(crate) nsset_map: HashMap<Vec<u32>, u32>,
     pub(crate) multinames: Vec<Multiname>,
@@ -128,6 +131,22 @@ impl MergedPool {
         i
     }
 
+    /// Intern a private namespace by *occurrence* (`ConstantPool.NS.equals`:
+    /// private namespaces compare by byte-range identity — the same decoded
+    /// `(file, old index)` — never by value, so duplicate `(5, 0)` entries
+    /// from distinct source indices all survive the merge). A repeated
+    /// reference to one old index reuses its entry (`IndexHistory.map`).
+    pub(crate) fn intern_private_ns(&mut self, file: usize, old_index: u32, name: u32) -> u32 {
+        if let Some(&i) = self.private_ns_map.get(&(file, old_index)) {
+            return i;
+        }
+        let i = self.namespaces.len() as u32;
+        self.namespaces
+            .push((crate::constant_pool::C_PRIVATE_NS, name));
+        self.private_ns_map.insert((file, old_index), i);
+        i
+    }
+
     pub(crate) fn intern_nsset_raw(&mut self, set: Vec<u32>) -> u32 {
         if let Some(&i) = self.nsset_map.get(&set) {
             return i;
@@ -169,11 +188,7 @@ pub(crate) fn pool_string(pool: &ConstantPool, index: u32) -> Result<Option<Vec<
 /// Wire count for a 1-based pool vec: `0` when only the dummy (or truly
 /// empty) is present, else the length.
 pub(crate) fn merged_count<T>(v: &[T]) -> usize {
-    if v.len() <= 1 {
-        0
-    } else {
-        v.len()
-    }
+    if v.len() <= 1 { 0 } else { v.len() }
 }
 
 /// Write a section/entry count as `u30` (fails loudly on absurd sizes).

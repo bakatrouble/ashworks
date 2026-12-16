@@ -1,104 +1,88 @@
 //! Source-path overlap warning (`SourcePathBase.ClasspathOverlap`).
 //!
-//! Mirrors `SourcePath.addPathElements` + `FileUtil.isSubdirectoryOf` +
-//! `checkValidPackageName`: only existing directories participate, only the
-//! first overlap warns, and the remainder must split into valid identifiers.
+//! Mirrors `SourcePath.addPathElements` (`SourcePath.java:290-323`) +
+//! `FileUtil.isSubdirectoryOf(File, List)` (`FileUtil.java:521-536`,
+//! via the shared `flex_compiler_core::is_subdirectory_of_index`) +
+//! `checkValidPackageName` (`SourcePath.java:325-340`): only existing
+//! directories participate, only the first overlap warns, and the
+//! longer-minus-shorter remainder must split into valid identifiers.
+//!
+//! Input-form note: Java compares the raw `pathFile.toString()`
+//! (`FileUtil.java:523`) because expanded class-path names are already
+//! absolute when they reach `addPathElements` (the blessed warning
+//! prints absolute `cpath`/`directory`, `:296,305,315`). Rust staging
+//! keeps config entries verbatim (possibly relative), so both sides
+//! are fed in canonical absolute form — the form Java's names already
+//! have — which reproduces the reference predicate and warning text
+//! for the entry shapes the CLI produces.
 
 use std::path::{Path, PathBuf};
 
 /// First source-path overlap warning, if any (`SourcePathBase.ClasspathOverlap`:
 /// `Source path entry, '${cpath}', is a subdirectory of source path entry,
 /// '${directory}'.`, a warning — exit 0).
-///
-/// Mirrors `SourcePath.addPathElements` exactly: only existing directories
-/// participate, only the first overlap warns, the parent-directory guard and
-/// the valid-identifier remainder check both apply, and both sides display
-/// absolute. At most one warning per compile.
 #[must_use]
 pub fn source_path_overlap_warning(dirs: &[String]) -> Option<String> {
-    let mut seen: Vec<(String, String)> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
     for dir in dirs {
-        let path = Path::new(dir);
-        if !path.is_dir() {
+        if !Path::new(dir).is_dir() {
             continue;
         }
-        let (canon, display) = canonical_display(path);
-        let mut hit: Option<(String, String)> = None;
-        for (prev_canon, prev_display) in &seen {
-            if is_subdirectory_of(&canon, prev_canon) && valid_package_remainder(&canon, prev_canon)
-            {
-                hit = Some((display.clone(), prev_display.clone()));
-                break;
-            }
-        }
-        if let Some((cpath, directory)) = hit {
+        let canon = canonical_display(dir);
+        if let Some(index) = flex_compiler_core::is_subdirectory_of_index(&canon, &seen)
+            && valid_package_remainder(&canon, &seen[index])
+        {
             return Some(format!(
-                "Warning: Source path entry, '{cpath}', is a subdirectory of source path entry, '{directory}'."
+                "Warning: Source path entry, '{canon}', is a subdirectory of source path entry, '{}'.",
+                seen[index]
             ));
         }
-        seen.push((canon, display));
+        seen.push(canon);
     }
     None
 }
 
-/// Canonical absolute form for overlap comparison (symlinks resolved like
-/// `FileUtil.getCanonicalFile`; falls back to a normalized absolute path).
-fn canonical_display(path: &Path) -> (String, String) {
-    let abs = std::fs::canonicalize(path).unwrap_or_else(|_| join_cwd(path));
-    let text = abs.to_string_lossy().into_owned();
-    (text.clone(), text)
+/// Canonical absolute form (symlinks resolved like
+/// `FileUtil.getCanonicalFile`, `FileUtil.java:346-356`; falls back to
+/// a cwd-joined absolute path).
+fn canonical_display(path: &str) -> String {
+    let p = Path::new(path);
+    std::fs::canonicalize(p).map_or_else(
+        |_| {
+            if p.is_absolute() {
+                path.to_string()
+            } else {
+                std::env::current_dir()
+                    .unwrap_or_else(|_| PathBuf::from("."))
+                    .join(p)
+                    .to_string_lossy()
+                    .into_owned()
+            }
+        },
+        |c| c.to_string_lossy().into_owned(),
+    )
 }
 
-/// Join a relative path onto the working directory (absolute passes
-/// through); the canonicalize fallback when the entry vanishes mid-scan.
-fn join_cwd(path: &Path) -> PathBuf {
-    if path.is_absolute() {
-        return path.to_path_buf();
-    }
-    std::env::current_dir()
-        .unwrap_or_else(|_| PathBuf::from("."))
-        .join(path)
-}
-
-/// `FileUtil.isSubdirectoryOf(File, List)`: different parents and a plain
-/// string-prefix either way (no separator check — Java compares raw
-/// prefixes; the identifier gate below filters the false positives).
-fn is_subdirectory_of(canon: &str, prev: &str) -> bool {
-    let parent_of = |p: &str| {
-        Path::new(p)
-            .parent()
-            .map_or_else(String::new, |parent| parent.to_string_lossy().into_owned())
-    };
-    if parent_of(canon) == parent_of(prev) {
-        return false;
-    }
-    (canon.len() > prev.len() && canon.starts_with(prev))
-        || (prev.len() > canon.len() && prev.starts_with(canon))
-}
-
-/// `SourcePath.checkValidPackageName`: the longer-minus-shorter remainder
-/// must split into valid AS3 identifiers (leading separators tolerated,
-/// like `StringTokenizer` on the file separator).
-fn valid_package_remainder(canon: &str, prev: &str) -> bool {
-    if canon == prev {
+/// `SourcePath.checkValidPackageName` (`SourcePath.java:325-340`):
+/// equal paths pass; otherwise the longer string minus the shorter's
+/// length must tokenize (on the separator) into valid AS3 identifiers
+/// — an empty remainder (parallel strings) passes vacuously.
+fn valid_package_remainder(path1: &str, path2: &str) -> bool {
+    if path1 == path2 {
         return true;
     }
-    let remainder = if canon.len() > prev.len() {
-        &canon[prev.len()..]
+    let (longer, shorter) = if path1.len() > path2.len() {
+        (path1, path2)
     } else {
-        &prev[canon.len()..]
+        (path2, path1)
     };
-    let mut pieces = 0;
-    for piece in remainder.split(['/', '\\']) {
-        if piece.is_empty() {
-            continue;
-        }
-        pieces += 1;
-        if !is_valid_identifier(piece) {
-            return false;
-        }
-    }
-    pieces > 0
+    let Some(remainder) = longer.get(shorter.len()..) else {
+        return false;
+    };
+    remainder
+        .split(['/', '\\'])
+        .filter(|piece| !piece.is_empty())
+        .all(is_valid_identifier)
 }
 
 /// `TextParser.isValidIdentifier`: letter/`_`/`$` first, then alphanumerics.

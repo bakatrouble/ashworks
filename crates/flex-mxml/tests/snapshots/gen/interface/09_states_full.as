@@ -33,7 +33,6 @@ import spark.components.states;
 import spark.components.Button;
 import spark.components.Button;
 import spark.components.Button;
-import spark.components.Application;
 
 public class StatesFull extends spark.components.Application
 {
@@ -51,7 +50,5 @@ public class StatesFull extends spark.components.Application
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "StatesFull.mxml:0,0";
 
 }}

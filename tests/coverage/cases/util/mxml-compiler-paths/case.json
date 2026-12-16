@@ -1,0 +1,7 @@
+{
+  "id": "mxml-compiler-paths",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": ["-source-path=."],
+  "note": "MXML document with script, metadata, declarations, states, binding and component children -> MxmlCompiler preprocess/parse/analyze/generate/postprocess paths"
+}

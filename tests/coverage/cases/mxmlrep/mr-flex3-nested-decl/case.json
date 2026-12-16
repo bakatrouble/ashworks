@@ -1,0 +1,9 @@
+{
+  "id": "mr-flex3-nested-decl",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compatibility-version=3.0"
+  ],
+  "note": "Flex 3 compatibility: nested non-visual declarations (DocumentChildNodeHandler.nestedDeclaration)"
+}

@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml: Error: exception during transcoding: Failed to grab pixels for image <WORKDIR>/Main.mxml\n\n<WORKDIR>/Main.mxml: Error: Unable to transcode Main.mxml.\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

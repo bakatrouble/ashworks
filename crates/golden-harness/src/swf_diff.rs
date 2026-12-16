@@ -24,7 +24,7 @@ fn opt_usize(value: Option<usize>) -> String {
 }
 
 fn divergence_text(div: &Divergence) -> String {
-    // Side a is blessed, side b is live (see `describe_swf_diff`).
+    // Side a is the reference, side b is live (see `describe_swf_diff`).
     let mut text = format!(
         "{} field={} blessed={} live={}",
         div.location, div.field, div.a, div.b
@@ -88,22 +88,22 @@ fn abc_text(report: &DiffReport) -> Option<String> {
 /// The ABC unit diff to headline: the one at the first tag
 /// divergence when there is one, else the first differing unit.
 fn pick_unit(report: &DiffReport) -> Option<&AbcUnitDiff> {
-    if let Some(div) = &report.first_divergence {
-        if let Some(index) = div.index {
-            let hit = report
-                .abc_diffs
-                .iter()
-                .find(|u| u.tag_index_a == Some(index) || u.tag_index_b == Some(index));
-            if hit.is_some() {
-                return hit;
-            }
+    if let Some(div) = &report.first_divergence
+        && let Some(index) = div.index
+    {
+        let hit = report
+            .abc_diffs
+            .iter()
+            .find(|u| u.tag_index_a == Some(index) || u.tag_index_b == Some(index));
+        if hit.is_some() {
+            return hit;
         }
     }
     report.abc_diffs.first()
 }
 
 /// Describe the first semantic divergence between `live` and
-/// `blessed` SWF bytes, or `None` when either side does not parse.
+/// reference SWF bytes, or `None` when either side does not parse.
 /// Returns a "semantically equal …" note when the bytes differ only
 /// in canonicalized volatile fields.
 #[must_use]
@@ -128,10 +128,10 @@ pub fn describe_swf_diff(live: &[u8], blessed: &[u8]) -> Option<String> {
     Some(parts.join("; "))
 }
 
-/// Describe one tag of a live SWF by index, for fingerprint-only
-/// harnesses (the fabricated corpus stores tag names/sizes, not
-/// blessed bytes, so no two-sided diff is possible there — this
-/// pinpoints the live side of the first divergence instead).
+/// Describe one tag of a live SWF by index, for harnesses that store
+/// tag names/sizes rather than SWF bytes — no two-sided diff is
+/// possible there, so this pinpoints the live side of the first
+/// divergence instead.
 #[must_use]
 pub fn describe_live_tag(bytes: &[u8], index: usize) -> Option<String> {
     let swf = swf_inspect::parse_bytes(bytes).ok()?;

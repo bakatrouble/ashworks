@@ -1,0 +1,7 @@
+{
+  "id": "mod-app-subclass",
+  "tool": "mxmlc",
+  "main": "MainApp.mxml",
+  "extra_args": ["-source-path=."],
+  "note": "Non-root AS3 class extending Application: PreLink.checkForModuleOrApplication extendsClass(CLASS_APPLICATION) arm."
+}

@@ -1,0 +1,9 @@
+{
+ "id": "g97-fake-playerglobal-name",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=mini.xml"
+ ],
+ "note": "filename playerglobal.swc with unrelated catalog; Object stays undefined",
+ "bare": false
+}

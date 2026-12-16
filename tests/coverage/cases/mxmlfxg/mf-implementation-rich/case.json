@@ -1,0 +1,7 @@
+{
+  "id": "mf-implementation-rich",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": ["-keep-generated-actionscript=true"],
+  "note": "Second-pass implementation generation: MXML states with state groups, bindings, effects, styles, metadata, inline components and retained generated ActionScript; exercises ImplementationCompiler parse1/generateImplementation/generate/postprocess and the template-driven paths. Coverage only."
+}

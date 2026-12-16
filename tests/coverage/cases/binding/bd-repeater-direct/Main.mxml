@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+
+    [Bindable] public var dp:Array = [{label:"a",value:1},{label:"b",value:2}];
+]]></fx:Script>
+
+  <mx:Tile direction="horizontal">
+    <mx:Repeater id="rp" dataProvider="{dp}">
+      <s:Label text="{rp.currentItem.label}"/>
+      <mx:TextInput text="@{rp.currentItem.value}"/>
+      <s:Label text="{rp.currentIndex}"/>
+    </mx:Repeater>
+  </mx:Tile>
+</s:Application>

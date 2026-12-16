@@ -1,0 +1,6 @@
+{
+  "id": "metadata-attrs",
+  "main": "MetaAttrs.as",
+  "extra_args": [],
+  "note": "Metadata attributes with typed arguments and multiple annotations driving Parser.parseAttributeList/which_attribute and FlowAnalyzer AttributeListNode/computeNamespaces"
+}

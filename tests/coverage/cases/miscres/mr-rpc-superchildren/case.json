@@ -1,0 +1,7 @@
+{
+  "id": "mr-rpc-superchildren",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "Two-way @{...} HTTPService request hits ServiceRequestBuilder TwoWayBindingNotAllowed; second HTTPService <request> routes to ComponentChildNodeHandler.languageNode"
+}

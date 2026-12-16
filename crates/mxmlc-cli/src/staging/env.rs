@@ -24,6 +24,8 @@ pub fn default_theme_for_flexlib(flexlib: &str) -> String {
 // .properties resource bundles: thin staging boundary for flex-compiler-core.
 // ---------------------------------------------------------------------------
 //
+use flex_compiler_core::SourcePath;
+
 // NOTE FOR THE OWNER OF `flex-compiler-core`: the driver `I18n`
 // (`CompilerSlot::I18n`) slot is yours. Implement
 // [`PropertiesBundleProvider`] with the real `ResourceBundlePath` wiring and
@@ -75,6 +77,42 @@ pub fn stage_properties_bundles(flexlib: &str, locales: &[String]) -> Vec<std::p
                 .is_some_and(|e| e.eq_ignore_ascii_case("properties"))
                 && !out.contains(&path)
             {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
+
+/// Stage `.properties` files found directly under a `-source-path` entry
+/// as compilation roots (the directory half of Java's
+/// `ResourceBundlePath`: `CompilerAPI.findResourceBundle` calls
+/// `sourcePath.findSource(namespaceURI, localPart)`,
+/// `CompilerAPI.java:3306-3310`, for a bundle named by a compilation unit's
+/// `resourceBundleHistory`). This is how a workdir bundle such as
+/// `locale/en_US/MyBundle.properties` reaches the `I18n` slot when that
+/// directory is on `-source-path`; framework locale bundles are staged
+/// separately by [`stage_properties_bundles`].
+#[must_use]
+pub fn stage_source_path_properties(source_path: &SourcePath) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    for dir in &source_path.directories {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        let mut paths: Vec<std::path::PathBuf> = entries
+            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+            .filter(|path| {
+                path.is_file()
+                    && path
+                        .extension()
+                        .and_then(|ext| ext.to_str())
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("properties"))
+            })
+            .collect();
+        paths.sort();
+        for path in paths {
+            if !out.contains(&path) {
                 out.push(path);
             }
         }

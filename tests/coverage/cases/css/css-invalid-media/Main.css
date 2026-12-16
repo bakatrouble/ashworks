@@ -1,0 +1,7 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@media (os-platform: "WIN") and (application-dpi: 240) {
+  s|Button { color: red; }
+}
+@media (unsupported-feature: 1) { s|Label { color: blue; } }
+s|Button[depth="3"] { color: green; }
+@@@ stray-at-rule

@@ -1,0 +1,7 @@
+{
+  "id": "mb-model-arrays",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Model arrays from repeated attrs+children, nested children with repeated names"
+}

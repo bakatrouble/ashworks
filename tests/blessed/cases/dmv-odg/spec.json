@@ -1,0 +1,26 @@
+{
+  "name": "dmv-odg",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/dmv/views/ODGTests.mxml",
+  "src_sha256": "8e710548cc332d928fe6bbd8c2b24ef46cb74a0d45a3ba272e50e53ff83aeec1",
+  "src_bytes": 5361,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "cb5e9f5907868b8c7d9d35ae835c291ce4e84134e25160f8b8b67f0572ee6bad",
+  "swf_bytes": 401881,
+  "swf_uncompressed_bytes": 851114,
+  "swf_stable": true,
+  "swf_masked_sha256": "1f53d4344c3f06464f86668eb9779452dc41fe370ea341e1147aa0d919fbed98",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

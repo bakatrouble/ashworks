@@ -1,0 +1,7 @@
+{
+  "id": "debugdecoder-probe",
+  "tool": "javac-probe",
+  "note": "crafted SWD stream through DebugDecoder.readSwd/readTags/setTagData with all debug tags, duplicate-module purge path, adjustModuleName branches",
+  "helper": "DebugDecoderProbe.java",
+  "tool_args": []
+}

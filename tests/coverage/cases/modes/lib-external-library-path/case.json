@@ -1,0 +1,7 @@
+{
+  "id": "lib-external-library-path",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": ["-external-library-path=libRsl.swc"],
+  "note": "Application -external-library-path: SWC on the external path (not linked), driving CompilerConfiguration.cfgExternalLibraryPath and compiler SwcContext extern handling."
+}

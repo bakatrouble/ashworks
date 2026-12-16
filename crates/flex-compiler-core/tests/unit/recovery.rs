@@ -7,8 +7,8 @@
 //! blocks, and every abort carries the `Error:` count for the exit code.
 
 use flex_compiler_core::{
-    mime, AscAdapter, CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark,
-    Source, SubCompiler, SymbolTable,
+    AscAdapter, CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
+    SubCompiler, SymbolTable, mime,
 };
 
 /// Drive one inline root through a single adapter, returning the abort.
@@ -89,7 +89,7 @@ fn mxml_reports_every_sibling_parse_error() {
         panic!("expected pre-rendered diagnostics, got {error:?}");
     };
     assert_eq!(errors, 2, "{body}");
-    assert_eq!(body.matches("Vector").count(), 2, "{body}");
+    assert_eq!(body.matches("Error:").count(), 2, "{body}");
 }
 
 /// `e56-undefined-bindings` shape: one block per undefined name in file

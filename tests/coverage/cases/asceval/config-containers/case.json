@@ -1,0 +1,8 @@
+{
+  "id": "config-containers",
+  "main": "ConfigContainers.as",
+  "extra_args": [
+    "-load-config+=asceval-config.xml"
+  ],
+  "note": "Config-file CONFIG definitions, config-annotated metadata removal and nested config expressions driving ConfigurationEvaluator removeMetaData/evaluate; array/object initializer defines are rejected by mxmlc (tool gap)"
+}

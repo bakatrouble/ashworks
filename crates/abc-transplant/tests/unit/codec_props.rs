@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Codec property tests: round-trip, branch stability, identity remap.
 //!
-//! Streams are built from the opcode table with canonical LEB128 operands,
-//! so decode/encode must be byte-identical. Branch offsets stay arbitrary;
-//! target comparison by exact instruction index treats garbage as `None`
-//! on both sides.
+//! Round-trip asserts are decode-back equality (decoded ops/values/
+//! tail preserved), not byte identity of the encoded stream: operand
+//! encodings are canonical LEB128/S24 (AVM2 wire format), but which
+//! canonical spelling a re-encode chooses is the encoder's business.
+//! Branch target comparison by instruction index treats garbage as
+//! `None` on both sides.
 
+use abc::operands::{Width, operands_for};
 use abc_transplant::cast;
-use abc_transplant::codec::{
-    apply_delta, decode, encode_model, insn_width, remap_ops, width_of_u30, CodeModel,
-};
-use abc_transplant::doabc::{parse_abc, split_doabc2, TAG_DO_ABC2};
-use abc_transplant::opcodes::{operands_for, Width};
+use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width, remap_ops};
+use abc_transplant::doabc::{TAG_DO_ABC2, parse_abc, split_doabc2};
 use flex_swf::raw::RawSwf;
 use proptest::prelude::*;
 use swf::avm2::types::Exception;
@@ -33,7 +33,7 @@ fn enc_u30(out: &mut Vec<u8>, mut v: u32) {
 
 /// S24 emission: low 24 bits, little-endian.
 fn enc_s24(out: &mut Vec<u8>, v: i32) {
-    let u = cast::bits_u32(v) & 0xff_ff_ff;
+    let u = v.cast_unsigned() & 0xff_ff_ff;
     out.push(cast::trunc_u8(u & 0xff));
     out.push(cast::trunc_u8((u >> 8) & 0xff));
     out.push(cast::trunc_u8((u >> 16) & 0xff));
@@ -101,10 +101,6 @@ fn arb_stream_parts() -> impl Strategy<Value = (u16, Vec<u8>, Vec<u32>, Vec<i32>
     )
 }
 
-fn is_branch(op: u8) -> bool {
-    (0x0c..=0x1a).contains(&op)
-}
-
 fn branch_target(addr: i64, width: usize, off: u32) -> i64 {
     addr + cast::to_i64(width) + i64::from(cast::wrap_i32(off))
 }
@@ -122,7 +118,7 @@ fn target_indices(model: &CodeModel) -> Vec<Option<usize>> {
     let addrs: Vec<i64> = model.insns.iter().map(|i| i.addr).collect();
     let mut out = Vec::new();
     for ins in &model.insns {
-        if is_branch(ins.op) {
+        if abc::operands::is_branch(ins.op) {
             let w = insn_width(ins);
             out.push(index_of(
                 &addrs,
@@ -136,6 +132,27 @@ fn target_indices(model: &CodeModel) -> Vec<Option<usize>> {
         }
     }
     out
+}
+
+/// Structural snapshot for decode-back equality: opcode + operand
+/// (value, width, pool-domain) per instruction, ignoring addresses
+/// (recomputed by the decoder from the re-encoded stream).
+type OpsSnapshot = Vec<(u8, Vec<(u32, String, String)>)>;
+
+fn ops_of(model: &CodeModel) -> OpsSnapshot {
+    model
+        .insns
+        .iter()
+        .map(|ins| {
+            (
+                ins.op,
+                ins.ops
+                    .iter()
+                    .map(|o| (o.value, format!("{:?}", o.width), format!("{:?}", o.pool)))
+                    .collect(),
+            )
+        })
+        .collect()
 }
 
 /// Growable operands: variable-width U30s outside switches (switch counts
@@ -157,7 +174,7 @@ fn grow_candidates(model: &CodeModel) -> Vec<(usize, usize)> {
 
 /// Minimal value needing one more byte than `v` (`None` at max width).
 fn grown_value(v: u32) -> Option<u32> {
-    match width_of_u30(v) {
+    match abc::Reader::u30_len(v) {
         1 => Some(0x80),
         2 => Some(0x40_00),
         3 => Some(0x20_00_00),
@@ -187,13 +204,20 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(128))]
 
     #[test]
-    fn roundtrip_is_byte_identical(
+    fn roundtrip_preserves_decoded_ops(
         (minor, ops, u30s, s24s, raw) in arb_stream_parts(),
     ) {
         let bytes = build_stream(minor, &ops, &u30s, &s24s, &raw);
         let model = decode(&bytes, minor);
         prop_assert!(model.tail.is_empty());
-        prop_assert_eq!(encode_model(&model), bytes);
+        // Decode-back equality: re-encoded stream decodes to same ops.
+        let encoded = encode_model(&model);
+        let back = decode(&encoded, minor);
+        prop_assert_eq!(ops_of(&back), ops_of(&model));
+        prop_assert_eq!(&back.tail, &model.tail);
+        // Canonical-encoder idempotence (format contract): encoding
+        // the decode of an encoding is stable.
+        prop_assert_eq!(encode_model(&back), encoded);
     }
 
     #[test]
@@ -227,22 +251,24 @@ proptest! {
     ) {
         let bytes = build_stream(minor, &ops, &u30s, &s24s, &raw);
         let mut model = decode(&bytes, minor);
-        let before_code = encode_model(&model);
+        let before_ops = ops_of(&model);
+        let before_tail = model.tail.clone();
         let before_exc = exc.clone();
         let mut exc_mut = exc;
         let dirty = remap_ops(&mut model, &mut exc_mut, |_, _, v| Some(v));
         prop_assert!(!dirty);
-        prop_assert_eq!(encode_model(&model), before_code);
+        prop_assert_eq!(ops_of(&model), before_ops);
+        prop_assert_eq!(&model.tail, &before_tail);
         prop_assert_eq!(exc_mut, before_exc);
     }
 }
 
 /// Every frame2 method body of the blessed `spark-hello-world` SWF
-/// decodes and re-encodes byte-identically. Cross-checked against
-/// `swf-inspect`'s summary (body count + per-body code ranges) and
-/// `flex-swf`'s round-trip harness (the file parses and re-encodes).
+/// decodes and re-encodes to the same decoded ops. Cross-checked
+/// against `swf-inspect`'s summary (body count + per-body ranges)
+/// and `flex-swf`'s round-trip harness (file parses/re-encodes).
 #[test]
-fn blessed_frame2_method_bodies_roundtrip_byte_identical() {
+fn blessed_frame2_method_bodies_roundtrip_preserving_ops() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../tests/blessed/cases/spark-hello-world/output.swf"
@@ -299,10 +325,22 @@ fn blessed_frame2_method_bodies_roundtrip_byte_identical() {
         );
         for body in &abc.method_bodies {
             let model = decode(&body.code, abc.minor_version);
+            assert!(
+                model.tail.is_empty(),
+                "method {} tail",
+                body.method.as_u30()
+            );
+            let back = decode(&encode_model(&model), abc.minor_version);
             assert_eq!(
-                encode_model(&model),
-                body.code,
-                "method {} round trip",
+                ops_of(&back),
+                ops_of(&model),
+                "method {} ops round trip",
+                body.method.as_u30()
+            );
+            assert_eq!(
+                back.tail,
+                model.tail,
+                "method {} tail round trip",
                 body.method.as_u30()
             );
         }

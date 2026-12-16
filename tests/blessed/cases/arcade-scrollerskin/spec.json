@@ -1,0 +1,26 @@
+{
+  "name": "arcade-scrollerskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/ScrollerSkin.mxml",
+  "src_sha256": "086cf251860c57bc7128da10eae7f832ce2f2ee6d6bda1f8781d48cf91566c97",
+  "src_bytes": 2019,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "41a57767299726fcac3bad792a0a4d1babaa16c23ca1d1ab3d841b6e26ee77cf",
+  "swf_bytes": 239069,
+  "swf_uncompressed_bytes": 507694,
+  "swf_stable": true,
+  "swf_masked_sha256": "0e61744a4ccc78d8477b189453ea443ae253d561fb761033a6d4830609eb1588",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

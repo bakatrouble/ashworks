@@ -1,0 +1,7 @@
+{
+  "id": "mr-event-overrides",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: event handlers with state-qualified overrides"
+}

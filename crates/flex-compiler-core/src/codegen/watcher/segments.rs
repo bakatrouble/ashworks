@@ -1,0 +1,274 @@
+//! Segment parsing/formatting helpers for WatcherSetupUtil watchers.
+
+/// Explicit watcher id annotated on a segment (`name@ev:7`,
+/// `[expr]:3`); `None` for legacy unannotated segments.
+pub(super) fn seg_explicit_id(seg: &str) -> Option<usize> {
+    let suffix = seg.rsplit_once(':')?.1;
+    if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    suffix.parse().ok()
+}
+
+/// Segment with any explicit `:id` suffix stripped.
+pub(super) fn seg_base(seg: &str) -> &str {
+    if seg_explicit_id(seg).is_some() {
+        seg.rsplit_once(':').map_or(seg, |(base, _)| base)
+    } else {
+        seg
+    }
+}
+
+/// Array-element index expression as the reference evaluation
+/// closure writes it: bare identifiers are document-rooted, so
+/// they read through the setup `target` (`target.count % 3`);
+/// literals (`true`/`false`/`null`, numbers) stay bare.
+pub(super) fn ae_expr(expr: &str) -> String {
+    let chars: Vec<char> = expr.chars().collect();
+    let mut out = String::with_capacity(expr.len() + 8);
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_ascii_alphabetic() || c == '_' || c == '$' {
+            let start = i;
+            while i < chars.len()
+                && (chars[i].is_ascii_alphanumeric() || chars[i] == '_' || chars[i] == '$')
+            {
+                i += 1;
+            }
+            let ident: String = chars[start..i].iter().collect();
+            if !matches!(ident.as_str(), "true" | "false" | "null") {
+                out.push_str("target.");
+            }
+            out.push_str(&ident);
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Decode segment-transport escapes (U+0001..U+0004 for `. ; | #`,
+/// written by flex-mxml's FR/static encodings so the
+/// `mxml.watcher_chains` context joins stay unambiguous).
+pub(super) fn seg_unescape(s: &str) -> String {
+    s.replace('\u{1}', ".")
+        .replace('\u{2}', ";")
+        .replace('\u{3}', "|")
+        .replace('\u{4}', "#")
+}
+
+/// Whether the (id-stripped) segment is a suppressed watcher
+/// (`~suppressed~{name}`): consumes its id, writes nothing.
+pub(super) fn seg_is_suppressed(base: &str) -> bool {
+    base.starts_with("~suppressed~")
+}
+
+/// Whether the segment is a written FunctionReturnWatcher
+/// (`~{fn}~{events}~{style}~{eval}`).
+pub(super) fn seg_is_fr(base: &str) -> bool {
+    base.starts_with('~')
+        && !seg_is_suppressed(base)
+        && !seg_is_repitem(base)
+        && !seg_is_repcomp(base)
+}
+
+/// Whether the segment is a `RepeaterComponentWatcher` root
+/// (`~repComp~{name}@{events}`; `watchRootProperty` destination
+/// repeater level > 1, `DataBindingFirstPassEvaluator.java:1549-1555`).
+pub(super) fn seg_is_repcomp(base: &str) -> bool {
+    base.starts_with("~repComp~")
+}
+
+/// Decoded repeater-component segment: `(property name, events
+/// object, class name)` for the template's
+/// `writeRepeaterComponentWatcher` macro
+/// (`WatcherSetupUtil.vm:145-148`). The optional trailing
+/// `~{class}` field (dots escaped as U+0001) carries the
+/// `watchRootProperty` class name for static/class-rooted
+/// creations (`:1558-1561`); its bottom is the class
+/// `updateParent` (`WatcherSetupUtil.vm:93-99`).
+pub(super) fn seg_repcomp(base: &str) -> Option<(String, String, Option<String>)> {
+    let rest = base.strip_prefix("~repComp~")?;
+    let (name_events, class) = match rest.rsplit_once('~') {
+        Some((left, class)) if !class.is_empty() && !left.contains('~') => {
+            (left, Some(seg_unescape(class)))
+        }
+        _ => (rest, None),
+    };
+    let (name, events) = seg_events(name_events);
+    Some((name, events, class))
+}
+
+/// `writeRepeaterComponentWatcher` construction line
+/// (`WatcherSetupUtil.vm:145-148`): always `propertyGetter`.
+pub(super) fn repcomp_node_line(id: usize, seg: &str, listeners: &str) -> Option<String> {
+    let (name, events, _class) = seg_repcomp(seg)?;
+    Some(format!(
+        "        watchers[{id}] = new mx.binding.RepeaterComponentWatcher(\"{name}\", {events}, [{listeners}], propertyGetter);\n"
+    ))
+}
+
+/// Whether the segment is a `RepeaterItemWatcher` (`~repItem~`,
+/// `WatcherSetupUtil.vm:150-152`): constructed from its parent
+/// (the repeater's `dataProvider` watcher).
+pub(super) fn seg_is_repitem(base: &str) -> bool {
+    base == "~repItem~"
+}
+
+/// Whether the segment is a static-property watcher
+/// (`${class}~{name}@{events}`; empty class = document class).
+pub(super) fn seg_is_static(base: &str) -> bool {
+    base.starts_with('$')
+}
+
+/// Decoded FR segment: `(function name, events object or None,
+/// style flag, evaluation part, class name)`. Events `-` decodes
+/// to `None` (the template's `null`, `WatcherSetupUtil.vm:108-123`);
+/// the optional fifth field is the FR class name (dots escaped as
+/// U+0001 in transport).
+pub(super) type SegFr = (String, Option<String>, bool, String, Option<String>);
+
+pub(super) fn seg_fr(base: &str) -> Option<SegFr> {
+    let rest = base.strip_prefix('~')?;
+    let mut parts = rest.splitn(5, '~');
+    let func = parts.next()?;
+    let events = parts.next()?;
+    let style = parts.next()?;
+    let eval = parts.next().unwrap_or_default();
+    let class = parts.next().filter(|c| !c.is_empty()).map(seg_unescape);
+    if func.is_empty() {
+        return None;
+    }
+    let events_obj = if events == "-" {
+        None
+    } else {
+        Some(seg_events(&format!("x@{events}")).1)
+    };
+    Some((
+        func.to_string(),
+        events_obj,
+        style == "s",
+        seg_unescape(eval),
+        class,
+    ))
+}
+
+/// Whether the segment is a class-rooted property watcher
+/// (`%{class}~{name}@{events}`).
+pub(super) fn seg_is_classpw(base: &str) -> bool {
+    base.starts_with('%')
+}
+
+/// Decoded class-rooted segment: `(class name, property name,
+/// events object)`.
+pub(super) fn seg_classpw(base: &str) -> Option<(String, String, String)> {
+    let rest = base.strip_prefix('%')?;
+    let (class, name_events) = rest.split_once('~')?;
+    let (name, obj) = seg_events(name_events);
+    Some((seg_unescape(class), name, obj))
+}
+
+/// Class name carried by a root segment (static leaf, classed FR,
+/// or class-rooted PW), for the template's `import <Class>` +
+/// `updateParent(<Class>)` bottom (`WatcherSetupUtil.vm:93-95`).
+pub(super) fn seg_root_class(base: &str) -> Option<String> {
+    if seg_is_static(base) {
+        return seg_static(base).and_then(|(class, _, _)| class);
+    }
+    if seg_is_classpw(base) {
+        return seg_classpw(base).map(|(class, _, _)| class);
+    }
+    if seg_is_fr(base) {
+        return seg_fr(base).and_then(|(_, _, _, _, class)| class);
+    }
+    if seg_is_repcomp(base) {
+        return seg_repcomp(base).and_then(|(_, _, class)| class);
+    }
+    None
+}
+
+/// `writeFunctionReturnWatcher` construction line
+/// (`WatcherSetupUtil.vm:108-123`): `propertyGetter` only with no
+/// parent and no class name, `, true` suffix for style watchers.
+pub(super) fn fr_node_line(id: usize, seg: &str, bid: usize, has_parent: bool) -> Option<String> {
+    let (func, events, style, eval, class) = seg_fr(seg)?;
+    let events = events.as_deref().unwrap_or("null");
+    let getter = if has_parent || class.is_some() {
+        "null"
+    } else {
+        "propertyGetter"
+    };
+    let style_suffix = if style { ", true" } else { "" };
+    Some(format!(
+        "        watchers[{id}] = new mx.binding.FunctionReturnWatcher(\"{func}\", target, function():Array {{ return [ {eval} ]; }}, {events}, [bindings[{bid}]], {getter}{style_suffix});\n"
+    ))
+}
+
+/// Class-rooted `PropertyWatcher` construction line
+/// (`WatcherSetupUtil.vm:125-142`): the property getter is passed
+/// only with no parent and the document class as class name.
+pub(super) fn classpw_node_line(
+    id: usize,
+    seg: &str,
+    listeners: &str,
+    has_parent: bool,
+    main_class: &str,
+) -> Option<String> {
+    let (class, name, events) = seg_classpw(seg)?;
+    let getter = if has_parent || class != main_class {
+        "null"
+    } else {
+        "propertyGetter"
+    };
+    Some(format!(
+        "        watchers[{id}] = new mx.binding.PropertyWatcher(\"{name}\", {events}, [{listeners}], {getter});\n"
+    ))
+}
+
+/// Decoded static segment: `(class name or None, property name,
+/// events object)`.
+pub(super) fn seg_static(base: &str) -> Option<(Option<String>, String, String)> {
+    let rest = base.strip_prefix('$')?;
+    let (class, name_events) = rest.split_once('~')?;
+    let (name, obj) = seg_events(name_events);
+    let class = if class.is_empty() {
+        None
+    } else {
+        Some(seg_unescape(class))
+    };
+    Some((class, name, obj))
+}
+
+/// One name segment decoded: bare name plus its change-events object
+/// literal (`{change: true, textChanged: true}`), in source (segment)
+/// order. Segments without `@` keep the `propertyChange` default.
+/// Event order in the object literal is not behavioral (watchers
+/// register by event name), so source order is the deterministic
+/// choice; it replaces the reference `HashSet<ChangeEvent>` walk.
+pub(super) fn seg_events(seg: &str) -> (String, String) {
+    let (name, rest) = seg.split_once('@').unwrap_or((seg, ""));
+    // `@-` encodes the template's `null` change-events object
+    // (`WatcherSetupUtil.vm:18-32`: an empty event set writes `null`).
+    if rest == "-" {
+        return (name.to_string(), "null".to_string());
+    }
+    let mut events: Vec<(String, bool)> = Vec::new();
+    if rest.is_empty() {
+        events.push(("propertyChange".to_string(), true));
+    } else {
+        for e in rest.split(',') {
+            match e.strip_prefix('!') {
+                Some(bare) => events.push((bare.to_string(), false)),
+                None => events.push((e.to_string(), true)),
+            }
+        }
+    }
+    let obj = events
+        .iter()
+        .map(|(name, committing)| format!("{name}: {}", if *committing { "true" } else { "false" }))
+        .collect::<Vec<_>>()
+        .join(", ");
+    (name.to_string(), format!("{{{obj}}}"))
+}

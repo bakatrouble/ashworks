@@ -2,6 +2,7 @@
 name = "flex-mxml"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,7 +10,9 @@ name = "flex_mxml"
 path = "src/lib.rs"
 
 [dependencies]
-quick-xml = "0.42"
+flex-css = { workspace = true }
+quick-xml = { workspace = true }
+thiserror = { workspace = true }
 
 [lints]
 workspace = true

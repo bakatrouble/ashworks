@@ -1,0 +1,9 @@
+{
+  "id": "opt-compat3",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-compatibility-version=3.0"
+  ],
+  "note": "Compatibility 3.0 branch of PreLink.codegenFlexInit/codegenCompatibilityCall/Imports. Spark skins require 4.0 so the compile exits with dependency-version errors, but the Java code paths are exercised; coverage only."
+}

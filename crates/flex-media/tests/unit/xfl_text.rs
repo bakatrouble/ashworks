@@ -1,0 +1,253 @@
+//! Text lowering tests (`flex_media::xfl_sprite` text path):
+//! generic-face dynamic text -> empty `DefineFont3` +
+//! `DefineEditText`; static text, named faces and multi-run
+//! rich text gate precisely (no font file ships in corpus
+//! packages, and Flash publishes static text as outlines).
+
+use super::xfl::{frame_with, layer_with, shape_element, symbol_with, timeline_with};
+
+pub(super) fn text_element(
+    dynamic: bool,
+    characters: &str,
+    face: &str,
+    width: f64,
+    height: f64,
+) -> flex_xfl::TimelineElement {
+    let mut element = shape_element(flex_xfl::ShapeInterior::default());
+    element.kind = flex_xfl::ElementKind::Text;
+    element.shape = None;
+    element.name = Some("txt".to_string());
+    element.matrix = Some(flex_xfl::Matrix2d::default());
+    element.raw_attrs = [
+        ("isSelectable".to_string(), "false".to_string()),
+        ("lineType".to_string(), "multiline".to_string()),
+    ]
+    .into();
+    element.text = Some(flex_xfl::TextData {
+        dynamic,
+        width,
+        height,
+        runs: vec![flex_xfl::TextRun {
+            characters: characters.to_string(),
+            face: Some(face.to_string()),
+            size: None,
+            bitmap_size: Some(240.0),
+            fill_color: Some("#FFFFFF".to_string()),
+            alignment: None,
+            line_spacing: None,
+            raw_attrs: std::collections::BTreeMap::new(),
+        }],
+        // The parser sets element attrs on both the element and
+        // the text payload; lowering reads the payload copy.
+        raw_attrs: element.raw_attrs.clone(),
+    });
+    element
+}
+
+pub(super) fn symbol_with_text(
+    name: &str,
+    element: flex_xfl::TimelineElement,
+) -> flex_xfl::SymbolItem {
+    symbol_with(
+        name,
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![element], 0, None)],
+        )]),
+    )
+}
+
+fn edit_text<'a>(lowerer: &flex_media::Lowerer<'a>) -> swf::EditText<'a> {
+    lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineEditText(edit) => Some(edit.as_ref().clone()),
+            _ => None,
+        })
+        .expect("edit text tag")
+}
+
+fn assert_empty_generic_font(lowerer: &flex_media::Lowerer<'_>) {
+    let font = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineFont2(font) => Some(font.as_ref()),
+            _ => None,
+        })
+        .expect("font tag");
+    assert_eq!(font.id, 1);
+    assert_eq!(font.version, 3);
+    assert_eq!(font.name.as_bytes(), "_sans".as_bytes());
+    assert!(font.glyphs.is_empty());
+    assert!(font.layout.is_none());
+    assert_eq!(font.flags, swf::FontFlag::HAS_WIDE_CODES);
+}
+
+fn assert_breath_edittext(edit: &swf::EditText<'_>) {
+    assert_eq!(edit.id(), 2);
+    assert_eq!(edit.font_id(), Some(1));
+    assert_eq!(edit.height(), Some(swf::Twips::new(240)));
+    assert_eq!(
+        edit.bounds(),
+        &swf::Rectangle {
+            x_min: swf::Twips::new(-40),
+            y_min: swf::Twips::new(-40),
+            x_max: swf::Twips::new(956),
+            y_max: swf::Twips::new(358),
+        }
+    );
+    assert_eq!(
+        edit.color(),
+        Some(swf::Color {
+            r: 255,
+            g: 255,
+            b: 255,
+            a: 255
+        })
+    );
+    assert_eq!(edit.max_length(), None);
+    let layout = edit.layout().expect("layout");
+    assert_eq!(layout.align, swf::TextAlign::Left);
+    assert_eq!(layout.leading, swf::Twips::new(40));
+    assert_eq!(layout.left_margin, swf::Twips::ZERO);
+    assert_eq!(layout.right_margin, swf::Twips::ZERO);
+    assert_eq!(layout.indent, swf::Twips::ZERO);
+}
+
+fn assert_breath_edittext_flags(edit: &swf::EditText<'_>) {
+    assert!(edit.variable_name().as_bytes().is_empty());
+    assert_eq!(
+        edit.initial_text().map(swf::SwfStr::as_bytes),
+        Some("<p align=\"left\"></p>".as_bytes())
+    );
+    assert!(edit.is_read_only());
+    assert!(edit.is_multiline());
+    assert!(edit.is_word_wrap());
+    assert!(edit.is_html());
+    assert!(!edit.is_selectable());
+}
+
+#[test]
+fn dynamic_generic_empty_run_lowers_empty_font_and_edittext() {
+    // Mirrors the measured BreathCounter payloads: empty `_sans`
+    // DefineFont3 (id 1), DefineEditText id 2 with bounds expanded
+    // 40 twips per side, height from bitmapSize, leading 40.
+    let symbol = symbol_with_text("Stats", text_element(true, "", "_sans", 45.8, 15.9));
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert_eq!(lowerer.symbol_sprite(&symbols[0]), Some(3));
+    assert_empty_generic_font(&lowerer);
+    let edit = edit_text(&lowerer);
+    assert_breath_edittext(&edit);
+    assert_breath_edittext_flags(&edit);
+}
+
+#[test]
+fn generic_font_dedups_by_face() {
+    let a = symbol_with_text("A", text_element(true, "", "_sans", 10.0, 10.0));
+    let b = symbol_with_text("B", text_element(true, "", "_sans", 10.0, 10.0));
+    let c = symbol_with_text("C", text_element(true, "", "_serif", 10.0, 10.0));
+    let symbols = vec![a, b, c];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    for symbol in &symbols {
+        assert!(lowerer.symbol_sprite(symbol).is_some());
+    }
+    let fonts = lowerer
+        .defs()
+        .iter()
+        .filter(|t| matches!(t, swf::Tag::DefineFont2(_)))
+        .count();
+    let edits = lowerer
+        .defs()
+        .iter()
+        .filter(|t| matches!(t, swf::Tag::DefineEditText(_)))
+        .count();
+    assert_eq!((fonts, edits), (2, 3));
+}
+
+#[test]
+fn dynamic_nonempty_run_emits_paragraph_html_and_size_height() {
+    let mut element = text_element(true, "\rvars", "_sans", 41.0, 28.05);
+    element.text.as_mut().unwrap().raw_attrs.clear();
+    let run = &mut element.text.as_mut().unwrap().runs[0];
+    run.size = Some(14.0);
+    run.bitmap_size = Some(999.0);
+    run.fill_color = Some("#000000".to_string());
+    run.alignment = Some("center".to_string());
+    run.line_spacing = Some(-18.0);
+    let symbol = symbol_with_text("BtnText", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let edit = edit_text(&lowerer);
+    // size wins over bitmapSize for the tag height.
+    assert_eq!(edit.height(), Some(swf::Twips::new(280)));
+    assert_eq!(
+        edit.initial_text().map(swf::SwfStr::as_bytes),
+        Some(
+            "<p align=\"center\"></p><p align=\"center\"><font face=\"_sans\" \
+             size=\"14\" color=\"#000000\" letterSpacing=\"0.000000\" \
+             kerning=\"1\">vars</font></p>"
+                .as_bytes()
+        )
+    );
+    let layout = edit.layout().expect("layout");
+    assert_eq!(layout.align, swf::TextAlign::Center);
+    assert_eq!(layout.leading, swf::Twips::new(-360));
+    // No isSelectable/lineType attrs: selectable, single-line.
+    assert!(edit.is_selectable());
+    assert!(!edit.is_multiline());
+    assert!(!edit.is_word_wrap());
+}
+
+#[test]
+fn static_named_and_multi_run_text_gate_precisely() {
+    let statik = symbol_with_text("Static", text_element(false, "hi", "_sans", 10.0, 10.0));
+    let named = symbol_with_text(
+        "Named",
+        text_element(true, "\rvars", "TimesNewRomanPSMT", 41.0, 21.8),
+    );
+    let mut multi = text_element(true, "", "_sans", 10.0, 10.0);
+    let extra = multi.text.as_ref().unwrap().runs[0].clone();
+    multi.text.as_mut().unwrap().runs.push(extra);
+    let multi = symbol_with_text("Multi", multi);
+    let symbols = vec![statik, named, multi];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    for symbol in &symbols {
+        assert!(lowerer.symbol_sprite(symbol).is_none());
+    }
+    // Gates fire before any font allocation: no orphan defs.
+    assert!(lowerer.defs().is_empty());
+}
+
+#[test]
+fn button_with_generic_text_lowers_records() {
+    let mut button = symbol_with_text("TxtBtn", text_element(true, "", "_sans", 103.0, 15.6));
+    button.symbol_type = flex_xfl::SymbolType::Button;
+    let symbols = vec![button];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let edit = edit_text(&lowerer);
+    let records = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineButton2(button) => Some(button.records.clone()),
+            _ => None,
+        })
+        .expect("button tag");
+    // Single-frame button: missing states reuse the Up records
+    // with combined OVER|DOWN|HIT_TEST flags (slice-C fill rule).
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0].id, edit.id());
+    assert_eq!(records[0].states, swf::ButtonState::UP);
+    assert_eq!(records[0].depth, 1);
+    assert_eq!(records[1].id, edit.id());
+    assert_eq!(
+        records[1].states,
+        swf::ButtonState::OVER | swf::ButtonState::DOWN | swf::ButtonState::HIT_TEST
+    );
+}

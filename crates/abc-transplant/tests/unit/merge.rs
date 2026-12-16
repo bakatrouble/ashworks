@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 use crate::common::{body, idx_class, idx_method, idx_mn, idx_ns, idx_string, method};
+use abc::operands::PoolDomain;
 use abc_transplant::codec::{apply_delta, decode, encode_model};
 use abc_transplant::merge::transplant_replace_batch;
-use abc_transplant::opcodes::Pool;
 use abc_transplant::walk;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Instance, Multiname, Namespace, Script, Trait, TraitKind,
@@ -107,7 +107,7 @@ fn two_class_app() -> AbcFile {
 }
 
 /// Fresh ABC defining a changed pkg.Bar plus one new string.
-/// Pool order forces index growth (Bar: fresh mn 1 → app mn 2).
+/// PoolDomain order forces index growth (Bar: fresh mn 1 → app mn 2).
 fn fresh_bar() -> AbcFile {
     AbcFile {
         major_version: 46,
@@ -180,7 +180,7 @@ fn merge_replaces_in_place() {
     assert_eq!(app.scripts.len(), 2);
     assert_eq!(app.scripts[0].init_method.as_u30(), 0);
     assert_eq!(app.classes.len(), 2);
-    // Pool dedup: pkg/Bar/init shared, "fresh" appended once.
+    // PoolDomain dedup: pkg/Bar/init shared, "fresh" appended once.
     assert_eq!(app.constant_pool.strings.len(), 5);
     assert!(app.constant_pool.strings.iter().any(|s| s == b"fresh"));
     assert_eq!(str_of(&app.constant_pool, 2), "Foo");
@@ -192,9 +192,9 @@ fn merge_replaces_in_place() {
         .find(|b| b.method.as_u30() == bar_init)
         .unwrap();
     let refs = walk::scan_operands(&b.code, 16);
-    let nc = refs.iter().find(|r| r.pool == Pool::Class).unwrap();
+    let nc = refs.iter().find(|r| r.pool == PoolDomain::Class).unwrap();
     assert_eq!(nc.value, 1);
-    let ps = refs.iter().find(|r| r.pool == Pool::String).unwrap();
+    let ps = refs.iter().find(|r| r.pool == PoolDomain::String).unwrap();
     assert_eq!(str_of(&app.constant_pool, ps.value), "fresh");
     // No appended tag needed: scripts live in place (merge, not append).
     assert_eq!(rep.added_scripts, 1);
@@ -221,7 +221,21 @@ fn fixup_adjusts_branches_on_growth() {
     assert_eq!(model.insns[0].ops[0].value, 7);
     assert_eq!(model.insns[2].addr, 7);
     let out = encode_model(&model);
-    assert_eq!(out, vec![0x13, 0x07, 0x00, 0x00, 0x58, 0x80, 0x40, 0x47]);
+    // Decode-back equality, not encoded-byte identity: the grown
+    // stream decodes to branch +7, newclass 0x2000, returnvoid.
+    // Length retained: canonical LEB128 width of 0x2000 is 2 bytes
+    // (AVM2 operand format), so the stream grows by exactly 1.
+    assert_eq!(out.len(), code.len() + 1);
+    let back = decode(&out, 16);
+    assert_eq!(back.insns.len(), 3);
+    assert!(back.tail.is_empty());
+    assert_eq!(
+        back.insns.iter().map(|i| i.op).collect::<Vec<_>>(),
+        vec![0x13, 0x58, 0x47]
+    );
+    assert_eq!(back.insns[0].ops[0].value, 7);
+    assert_eq!(back.insns[1].ops[0].value, 0x2000);
+    assert_eq!(back.insns[2].addr, 7);
 }
 
 #[test]

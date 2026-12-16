@@ -28,45 +28,17 @@ pub(crate) fn load_asc_text(source: &Source) -> Result<String, String> {
             return Err(format!("no text available for {}", source.name));
         }
     };
-    Ok(decode_source_bytes(&bytes))
-}
-
-/// BOM-sniffed decode of raw source bytes (UTF-16LE/BE, UTF-8-SIG, else
-/// lossy UTF-8, matching the reference's `�` excerpts on bad bytes).
-fn decode_source_bytes(bytes: &[u8]) -> String {
-    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
-        return utf16_decode(rest, true);
-    }
-    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
-        return utf16_decode(rest, false);
-    }
-    if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
-        return String::from_utf8_lossy(rest).into_owned();
-    }
-    String::from_utf8_lossy(bytes).into_owned()
-}
-
-/// Little- or big-endian UTF-16 decode with lossy fallback per unit.
-fn utf16_decode(bytes: &[u8], little: bool) -> String {
-    let mut units = Vec::with_capacity(bytes.len() / 2);
-    let (chunks, _remainder) = bytes.as_chunks::<2>();
-    for chunk in chunks {
-        let unit = if little {
-            u16::from_le_bytes([chunk[0], chunk[1]])
-        } else {
-            u16::from_be_bytes([chunk[0], chunk[1]])
-        };
-        units.push(unit);
-    }
-    String::from_utf16_lossy(&units)
+    Ok(crate::source::decode_source_text(&bytes))
 }
 
 /// Missing `include "file"` diagnostics on the original text: one
 /// `Unable to open included file` error per missing target (at the quote,
 /// with the absolute path), plus the reference's follow-on `expecting
 /// rightbrace before {token}` cascade when another token follows the
-/// directive (probed: trailing includes report only the open error).
-/// Positions are 1-based original-text coordinates.
+/// directive *inside a braced body* (package/class/function statement
+/// list): the null include node leaves the enclosing list expecting its
+/// `}` (probed: program-level and trailing includes report only the
+/// open error). Positions are 1-based original-text coordinates.
 pub(crate) fn include_diagnostics(source: &Source, text: &str) -> Vec<(u32, u32, String)> {
     let base_dir = source
         .file_path
@@ -97,7 +69,9 @@ pub(crate) fn include_diagnostics(source: &Source, text: &str) -> Vec<(u32, u32,
                 absolute.to_string_lossy()
             ),
         ));
-        if let Some((line, column, token)) = next_token_after(text, directive.end) {
+        if directive.depth > 0
+            && let Some((line, column, token)) = next_token_after(text, directive.end)
+        {
             out.push((
                 line,
                 column,
@@ -120,12 +94,14 @@ fn parent_of_name(name: &str) -> String {
 }
 
 /// One `include "path"` directive: 1-based line/column of the opening
-/// quote, the path, and the byte offset just past the closing quote.
+/// quote, the path, the byte offset just past the closing quote, and
+/// the brace depth at the directive (comment/string-aware).
 struct IncludeDirective {
     line: u32,
     column: u32,
     path: String,
     end: usize,
+    depth: usize,
 }
 
 /// 1-based `(line, column)` of a byte offset in `text`.
@@ -156,6 +132,7 @@ fn line_col(text: &str, offset: usize) -> (u32, u32) {
 fn find_include_directives(text: &str) -> Vec<IncludeDirective> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
+    let mut depth = 0usize;
     let mut i = 0;
     while i < bytes.len() {
         // Step to the next character boundary (byte stepping can land
@@ -223,12 +200,18 @@ fn find_include_directives(text: &str) -> Vec<IncludeDirective> {
                             column,
                             path: path.to_string(),
                             end: k + 1,
+                            depth,
                         });
                         i = k + 1;
                         continue;
                     }
                 }
             }
+        }
+        if bytes[i] == b'{' {
+            depth += 1;
+        } else if bytes[i] == b'}' {
+            depth = depth.saturating_sub(1);
         }
         i += 1;
     }

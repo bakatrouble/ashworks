@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<swf xmlns='http://macromedia/2003/swfx' version='7' framerate='24' size='10000x7500'>
+  <ScriptLimits scriptRecursionLimit='1000' scriptTimeLimit='60'/>
+  <SetBackgroundColor color='#FFFFFF'/>
+  <FrameLabel label='start'/>
+  <ShowFrame/>
+</swf>

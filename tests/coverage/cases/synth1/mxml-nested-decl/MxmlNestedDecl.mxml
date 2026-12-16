@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:local="*">
+  <s:VGroup>
+    <fx:String>hi</fx:String>
+    <s:RadioButtonGroup id="rbg"/>
+  </s:VGroup>
+  <mx:VBox>
+    <s:Rect width="10" height="10"><s:fill><s:SolidColor color="0xff0000"/></s:fill></s:Rect>
+  </mx:VBox>
+</s:Application>

@@ -1,0 +1,6 @@
+{
+ "id": "fxg-blend-future",
+ "tool": "mxmlc",
+ "note": "Future FXG version with unknown blend mode -> warning + default branch.",
+ "main": "Host.mxml"
+}

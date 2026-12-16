@@ -1,0 +1,26 @@
+//! `asformat-cli`: AS3 formatter (slice 1) and linter (slice 2)
+//! for FLEX-21.
+//!
+//! A separate crate, mirroring Royale's split between its compiler
+//! and its `formatter`/`linter` modules and `asformat`/`aslint`
+//! binaries: this crate depends on `asc-frontend`'s public
+//! lexer/parser only and owns formatting and linting policy, so
+//! the compiler frontend stays free of it. Both tools handle `.as`
+//! files only (MXML is documented, not handled — see
+//! `docs/workflow/formatter-linter.md` for the evidence and gaps).
+//! The linter is read-only and never changes formatter behaviour.
+
+pub mod cli;
+pub mod error;
+pub mod format;
+pub mod lint;
+pub(crate) mod lint_ast;
+pub(crate) mod lint_checks;
+pub mod lint_cli;
+pub(crate) mod lint_tokens;
+pub mod spacing;
+pub mod trivia;
+
+pub use error::FormatError;
+pub use format::{FormatOptions, format_source, is_formatted};
+pub use lint::{Diagnostic, LintOptions, ParseFailure, RuleId, lint_source};

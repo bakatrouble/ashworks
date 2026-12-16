@@ -1,0 +1,34 @@
+package {
+import flash.display.Sprite;
+&public c)lass Ás3we4xx01 extends Sprite c
+lpib{u funct{u function As3we4xx01() {
+var x:XML = <a><b>1       {
+            //        package {
+imporkage {
+import flash.display.Sprite;
+public class e4s3Áwxx01 extends   asa>;
+delete x.b[0];
+x.6 = "new";
+x.appendChild(<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.lent flash.displaSprite {
+public function As3we4xx01() {
+var x:XML = <a><b>1</b></a>;
+delete x.b[0];
+x.6 = "new";
+x.appendChild(<d>4</y.SsertFalse(ArrayUtil.d>);
+trace(x.c + ":" + x.d + ":" + x..*.lent flash.display.Sprite;
+public class e4s3Áwxx01 extends arraysMatch(null, null));
+        }ngth());
+}
+Sprite {
+public function As3we4xx01() {
+var x:XML = <a><b>1</b></a>;
+delete x.b[0];
+x.6 = "n}
+}ew";
+x.appendChild(<d>4</d>);
+trace(x.c + ":" + x.
+d + ":" + x..*.length());
+}
+}
+}

@@ -1,0 +1,46 @@
+//! Attribute-binding source functions (`generateSourceFunction`):
+//! destination-type-directed bodies for `emitBindingsSetup`.
+
+use super::super::{Codegen, Emitter};
+
+impl Codegen<'_> {
+    /// Source function for one attribute binding
+    /// (`generateSourceFunction`, `ImplementationGenerator.java:2481-2531`):
+    /// a `String` destination converts through `String(result)`, an
+    /// `Array` destination wraps a non-array/non-`Proxy` result in a
+    /// one-element array (`generateSourceFunctionArrayConversion`,
+    /// `ImplementationGenerator.java:2510-2512,2533-2591`;
+    /// `ClassDefLib.vm:489-491`), anything else returns the source.
+    pub(crate) fn emit_binding_source_fn(e: &mut Emitter, dest_ty: &str, source: &str) {
+        e.push_line(&format!("            function():{dest_ty}"));
+        e.push_line("            {");
+        if dest_ty == "String" {
+            e.push_line(&format!("                var result:* = ({source});"));
+            e.push_line("                return (result == undefined ? null : String(result));");
+        } else if dest_ty == "Array" {
+            e.push_line(&format!("                var result:* = ({source});"));
+            e.push_line(
+                "                return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);",
+            );
+        } else {
+            e.push_blank();
+            e.push_line(&format!("                return ({source});"));
+        }
+    }
+
+    /// Closing argument(s) after the destination path: Java appends
+    /// the source property name for a public-property source even
+    /// when the `Array` destination forced the source-function form
+    /// (`ImplementationGenerator.java:614-618`). The
+    /// `ClassDefLib.vm:517-521` twin omits it for `Array`, but the
+    /// default compile takes the AST path
+    /// (`CompilerConfiguration.java:3132,1067-1071`).
+    pub(crate) fn emit_binding_close(e: &mut Emitter, public: bool, source: &str) {
+        if public {
+            let name = source.trim().trim_start_matches('(').trim_end_matches(')');
+            e.push_line(&format!("            , \"{name}\");"));
+        } else {
+            e.push_line("            );");
+        }
+    }
+}

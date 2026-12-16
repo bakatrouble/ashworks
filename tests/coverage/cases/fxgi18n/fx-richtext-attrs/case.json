@@ -1,0 +1,7 @@
+{
+  "id": "fx-richtext-attrs",
+  "tool": "mxmlc",
+  "note": "FXG 2.0: RichText/TextGraphic with TLF text attributes spanning every TextHelper enum parser (baseline, kerning, case, rotation, justification, leading, tab stops, digit/width, ligature, break opportunity) plus div/span/p/a/br/tab/TCY/TextLayoutFormat children. Coverage only.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mc-data-bin",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "Opaque data @Embed via mimeType=\"application/octet-stream\" -> DataTranscoder.doTranscode/loadData."
+}

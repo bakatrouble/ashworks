@@ -1,0 +1,7 @@
+{
+ "id": "s2-font-weight700",
+ "tool": "mxmlc",
+ "note": "TTF embed with numeric fontWeight=700: FontTranscoder.isBold numeric branch",
+ "main": "Main.as",
+ "extra_args": []
+}

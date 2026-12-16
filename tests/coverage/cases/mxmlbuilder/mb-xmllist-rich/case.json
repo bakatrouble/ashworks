@@ -1,0 +1,9 @@
+{
+  "id": "mb-xmllist-rich",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-source-path+=locale/{locale}"
+  ],
+  "note": "fx:XMLList: rows, attribute bindings, namespaces, CDATA, @Resource"
+}

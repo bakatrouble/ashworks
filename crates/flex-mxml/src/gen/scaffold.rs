@@ -3,34 +3,123 @@
 use super::values::StyleRule;
 use super::{Emitter, EventMethod};
 
-/// `_StylesInit` rule bodies (`StyleDef.vm` shape): one
-/// `CSSSelector` + `CSSStyleDeclaration` + factory per type selector.
-pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
-    for rule in style_rules {
-        e.push_line("        selector = null;");
-        e.push_line("        conditions = null;");
+/// `_StylesInit` rule bodies (`ImplementationGenerator`
+/// `generateStylesInitFunction`, ImplementationGenerator.java:
+/// 2799-2938): one `CSSSelector` chain + `CSSStyleDeclaration` +
+/// factory per advanced declaration, in subject-bucket order.
+/// The constructor identifiers are string-qualified
+/// (`"mx.styles"::CSSSelector`): Java's
+/// `ImplementationGenerator.generateIfNullStyleDeclaration`
+/// (`ImplementationGenerator.java:1740,1779`) and
+/// `generateSelectorAncestor` (`:2376,2413`) build them via
+/// `AbstractSyntaxTreeUtil.generateResolvedIdentifier`
+/// (`AbstractSyntaxTreeUtil.java:922-937`), whose hand-made
+/// `NamespaceValue` never carries the package flag and therefore
+/// emits as a plain `ConstantNamespace`
+/// (`ActionBlockEmitter.java:583-605`).
+fn emit_selector_chain(e: &mut Emitter, chain: &[flex_css::r#gen::SelectorNodeIr]) {
+    // `generateSelectorAncestor` (:2350-2435): ancestors first;
+    // typeless nodes reset `conditions = null`, conditioned
+    // nodes build `[]` + pushes.
+    for node in chain {
+        if node.conditions.is_empty() {
+            e.push_line("        conditions = null;");
+        } else {
+            e.push_line("        conditions = [];");
+            for (kind, value) in &node.conditions {
+                e.push_line(&format!(
+                    "        condition = new \"mx.styles\"::CSSCondition(\"{kind}\", \"{value}\");"
+                ));
+                e.push_line("        conditions.push(condition);");
+            }
+        }
         e.push_line(&format!(
-            "        selector = new CSSSelector(\"{}\", conditions, selector);",
-            rule.selector
+            "        selector = new \"mx.styles\"::CSSSelector(\"{}\", conditions, selector);",
+            node.value
         ));
-        e.push_line(&format!("        // {}", rule.selector));
-        e.push_line(&format!(
-            "        style = styleManager.getStyleDeclaration(\"{}\");",
-            rule.selector
-        ));
-        e.push_line("        if (!style)");
-        e.push_line("        {");
-        e.push_line("            style = new CSSStyleDeclaration(selector, styleManager);");
-        e.push_line("        }");
+    }
+}
+
+fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
+    // `generateIfNullStyleFactory` (:1833-1872) runs only when
+    // the declaration has properties (`StyleDeclaration.
+    // hasProperties`, any non-empty block); properties emit in
+    // source order (independent assignments).
+    if rule.blocks.iter().any(|block| !block.props.is_empty()) {
         e.push_line("        if (style.factory == null)");
         e.push_line("        {");
         e.push_line("            style.factory = function():void");
         e.push_line("            {");
-        for (k, v) in &rule.declarations {
-            e.push_line(&format!("                this.{k} = {v};"));
+        for block in &rule.blocks {
+            let indent = if block.media.is_some() {
+                e.push_line(&format!(
+                    "                if (styleManager.acceptMediaList(\"{}\"))",
+                    block.media.as_deref().unwrap_or_default()
+                ));
+                e.push_line("                {");
+                "                    "
+            } else {
+                "                "
+            };
+            for prop in flex_css::r#gen::source_ordered_props(&block.props) {
+                e.push_line(&format!("{indent}this.{} = {};", prop.name, prop.value));
+            }
+            if block.media.is_some() {
+                e.push_line("                }");
+            }
         }
         e.push_line("            };");
         e.push_line("        }");
+    }
+}
+
+pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
+    for rule in style_rules {
+        e.push_line("        selector = null;");
+        e.push_line("        conditions = null;");
+        emit_selector_chain(e, &rule.chain);
+        e.push_line(&format!("        // {}", rule.selector_text));
+        e.push_line(&format!(
+            "        style = styleManager.getStyleDeclaration(\"{}\");",
+            rule.selector_text
+        ));
+        e.push_line("        if (!style)");
+        e.push_line("        {");
+        e.push_line(
+            "            style = new \"mx.styles\"::CSSStyleDeclaration(selector, styleManager);",
+        );
+        e.push_line("        }");
+        emit_style_factory(e, rule);
+        // Effect styles (`generateEffectsInitializer` +
+        // `generateIfNullEffectsAndPushes`, :1566/:1650-1710).
+        if rule.blocks.iter().any(|block| !block.effects.is_empty()) {
+            e.push_line("        effects = style.mx_internal::effects;");
+            e.push_line("        if (!effects)");
+            e.push_line("        {");
+            e.push_line("            effects = style.mx_internal::effects = [];");
+            e.push_line("        }");
+            for block in &rule.blocks {
+                if block.effects.is_empty() {
+                    continue;
+                }
+                let indent = if block.media.is_some() {
+                    e.push_line(&format!(
+                        "        if (styleManager.acceptMediaList(\"{}\"))",
+                        block.media.as_deref().unwrap_or_default()
+                    ));
+                    e.push_line("        {");
+                    "            "
+                } else {
+                    "        "
+                };
+                for effect in &block.effects {
+                    e.push_line(&format!("{indent}effects.push(\"{effect}\");"));
+                }
+                if block.media.is_some() {
+                    e.push_line("        }");
+                }
+            }
+        }
         e.push_blank();
     }
 }
@@ -39,7 +128,25 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
 /// defers `_StylesInit` until a module factory is set. Root style
 /// initializers (like a root `backgroundColor`) ride in the
 /// `styleDeclaration` guard (`emitComponentStyleSettings`).
-pub(crate) fn emit_module_factory(e: &mut Emitter, class_name: &str, style_inits: &[String]) {
+/// Short call-site alias for the assembly pass (keeps its file under the
+/// line cap).
+pub(crate) fn emit_module(
+    e: &mut Emitter,
+    class_name: &str,
+    style_inits: &[String],
+    renderer: bool,
+    styles_init: bool,
+) {
+    emit_module_factory(e, class_name, style_inits, renderer, styles_init);
+}
+
+pub(crate) fn emit_module_factory(
+    e: &mut Emitter,
+    class_name: &str,
+    style_inits: &[String],
+    renderer: bool,
+    styles_init: bool,
+) {
     e.push_blank();
     e.push_line("    /**");
     e.push_line("     * @private");
@@ -70,8 +177,12 @@ pub(crate) fn emit_module_factory(e: &mut Emitter, class_name: &str, style_inits
         e.push_line("        //  initialize component styles");
         e.push_line("        if (!this.styleDeclaration)");
         e.push_line("        {");
+        // String-qualified for the plain-`Namespace` kind: Java's
+        // `generateStyleDeclarationIfStatement`
+        // (`ImplementationGenerator.java:2685-2686`) constructs via
+        // `generateResolvedIdentifier` (see `emit_style_rules`).
         e.push_line(
-            "            this.styleDeclaration = new CSSStyleDeclaration(null, styleManager);",
+            "            this.styleDeclaration = new \"mx.styles\"::CSSStyleDeclaration(null, styleManager);",
         );
         e.push_line("        }");
         e.push_blank();
@@ -84,8 +195,13 @@ pub(crate) fn emit_module_factory(e: &mut Emitter, class_name: &str, style_inits
         e.push_blank();
         e.push_blank();
     }
-    e.push_line("        // ambient styles");
-    e.push_line(&format!("        mx_internal::_{class_name}_StylesInit();"));
+    // `ClassDefLib.vm:145,179`: the ambient call is guarded by the same
+    // `styleDefs.size() > 0 || isFlexApplication` condition that emits the
+    // function (`ClassDefLib.vm:587`).
+    if styles_init && !renderer {
+        e.push_line("        // ambient styles");
+        e.push_line(&format!("        mx_internal::_{class_name}_StylesInit();"));
+    }
     e.push_blank();
     e.push_line("                         ");
     e.push_line("    }");

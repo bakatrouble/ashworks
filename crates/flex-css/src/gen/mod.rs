@@ -17,10 +17,6 @@
 //!
 //! Deliberate deviations from `mxmlc` output:
 //!
-//! - Property order is first-seen insertion order; Java iterates a `HashMap`
-//!   (`StyleDeclarationBlock.properties`), so repeated compiles of the same
-//!   input can order properties differently there. Ours is deterministic.
-//! - Import order is first-seen; Java collects into a `HashSet` (unspecified).
 //! - `@Embed` attribute order follows the CSS argument order; Java iterates a
 //!   `HashMap` (unspecified).
 //! - `AtEmbed` prop names are positional (`_embed_css_{n}` in first-seen
@@ -37,21 +33,29 @@
 
 mod def_class;
 mod defs;
+mod defs_advanced;
 mod embeds;
 mod emit;
+mod font_embeds;
+mod font_hash;
 mod ir;
 mod library;
+mod media_list;
 mod module;
 mod subjects;
 
 pub use def_class::emit_style_def_class;
 pub use defs::build_style_defs;
-pub use embeds::{collect_embeds, collect_imports, font_face_embeds};
+pub use embeds::{
+    absolute_parent_dir, collect_embeds, collect_embeds_from_sheet, collect_imports,
+    font_face_embeds, font_face_embeds_with_path,
+};
 pub use emit::{CodegenOptions, EmitOutput, LineMapping};
 pub use ir::{
-    create_type_name, dehyphenize, escape_media_list, AdvancedDeclIr, DeclBlockIr, EmbedIr,
-    ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
+    AdvancedDeclIr, DeclBlockIr, EmbedIr, ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
+    create_type_name, dehyphenize, source_ordered_props,
 };
 pub use library::{emit_font_face_rules, emit_style_library};
+pub use media_list::escape_media_list;
 pub use module::emit_style_module;
 pub use subjects::qualify_sheet;

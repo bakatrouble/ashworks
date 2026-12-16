@@ -52,13 +52,28 @@ mod util;
 mod value;
 
 pub(crate) use combinator::check_owns_warning;
-use rules::{scan_top_rules, RuleParams};
+use rules::{RuleParams, scan_top_rules};
 use util::{at_rule_header, strip_comments};
 
 /// Validate a stylesheet. `is_document` is true for MXML `<fx:Style>`
-/// (where `PropertyReference` is legal); the text is the raw style source.
+/// (where `PropertyReference` is legal); the text is the raw style
+/// source.
 #[must_use]
 pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32) -> CssCheck {
+    check_stylesheet_compat(text, is_document, line_offset, false)
+}
+
+/// [`check_stylesheet`] with the compatibility selector mode:
+/// `warn_bare_pseudo` is true under compatibility < 4.0, where
+/// bare pseudo-class conditions are unsupported (legacy Flex 3
+/// selector conversion warns for every non-class condition).
+#[must_use]
+pub fn check_stylesheet_compat(
+    text: &str,
+    is_document: bool,
+    line_offset: i32,
+    warn_bare_pseudo: bool,
+) -> CssCheck {
     let mut out = CssCheck::default();
     let cleaned = strip_comments(text);
     #[allow(
@@ -75,6 +90,7 @@ pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32) -> CssC
         is_document,
         eof_line,
         namespaces: &namespaces,
+        warn_bare_pseudo,
     };
     scan_top_rules(&mut out, &params);
     if line_offset != 0 {
@@ -106,18 +122,17 @@ fn declared_namespaces(cleaned: &str) -> Vec<String> {
     let bytes = cleaned.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'@' {
-            if let Some((name, _, end)) = at_rule_header(cleaned, i) {
-                if name == "namespace" {
-                    if let Some(prefix) = namespace_prefix(&cleaned[i..end]) {
-                        if !out.contains(&prefix) {
-                            out.push(prefix);
-                        }
-                    }
-                }
-                i = end + 1;
-                continue;
+        if bytes[i] == b'@'
+            && let Some((name, _, end)) = at_rule_header(cleaned, i)
+        {
+            if name == "namespace"
+                && let Some(prefix) = namespace_prefix(&cleaned[i..end])
+                && !out.contains(&prefix)
+            {
+                out.push(prefix);
             }
+            i = end + 1;
+            continue;
         }
         i += 1;
     }

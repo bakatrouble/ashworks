@@ -1,0 +1,7 @@
+{
+  "id": "sweep-media-probe",
+  "tool": "javac-probe",
+  "helper": "SweepMediaProbe.java",
+  "tool_args": [],
+  "note": "direct transcoder API probes: SkinTranscoder.generateSource (real and missing Velocity template), isSupportedAttribute, XMLTranscoder.generateSource (valid and broken assetSource), DataTranscoder.loadData (valid and broken), AssetInfo accessors/setDefineTag"
+}

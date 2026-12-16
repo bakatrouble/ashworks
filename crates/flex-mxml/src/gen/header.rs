@@ -1,103 +1,42 @@
-//! `ClassDef.vm` volatile header comment (hand-rolled, no template engine).
+//! Generated class-file header comment (hand-rolled, no template
+//! engine).
 //!
-//! Java counterparts:
+//! The header is a fixed 12-line comment block (two leading blank
+//! lines, nine comment lines, one trailing blank line) before
+//! `package`. The line count is load-bearing: generated ActionScript
+//! line numbers (and therefore debug-line output for the class)
+//! shift by the header size, so the count must not change even
+//! though the text is ours.
 //!
-//! * `ClassDef.vm` lines 24–32 (`/** … Package/Class/Source/Template/Time … */`
-//!   plus the two leading blank lines and the trailing blank line — 12 lines
-//!   before `package`).
-//! * `MxmlDocument.getPackageName` / `getClassName` / `getSourcePath`
-//!   (`$doc.packageName`, `$doc.className`, `$doc.sourcePath`).
-//! * `VelocityUtil.getTemplatePath` (`${util.templatePath}ClassDef.vm` with
-//!   `CLASSDEF_TEMPLATE_PATH = "flex2/compiler/mxml/gen/"`).
-//! * `VelocityManager.Util.getTimeStamp` (`yyyy.MM.dd HH:mm:ss z`).
-//!
-//! `Package`, `Class` and `Template` are deterministic; `Source` (the
-//! staged source path) and `Time` are volatile. `Time` honours
-//! `SOURCE_DATE_EPOCH` (seconds since the epoch, UTC) and falls back to
-//! the current time otherwise. The zone label is always `UTC`: the
-//! reference prints the local zone abbreviation (e.g. `MSK`), which can
-//! never match across machines, so the keep-generated diff masks the
-//! whole `Time` line (like `Source`).
+//! The text is deterministic: generator name, package, class and
+//! the caller-supplied source path only — no version banner, no
+//! template path, and no clock-derived timestamp, so regenerating
+//! the same document produces byte-identical generated source.
 //!
 //! The other generated units (`FlexInit`, `SystemManager`/
 //! `FlexModuleFactory`, `WatcherSetupUtil`, `_binding-generated`,
 //! `_CompiledResourceBundleInfo`, `_Styles`/style modules, resource
-//! bundles, embed carriers) carry **no** header in the reference —
-//! verified against `mxmlc -keep-generated-actionscript` output
-//! (`/tmp/opencode/keep/<case>/generated/`): only `*-generated.as` (the
-//! `ClassDef.vm` product) starts with the comment. This module is only
-//! used for the main class file (see `assemble`).
+//! bundles, embed carriers) carry **no** header — only the main
+//! class file (see `assemble`) starts with the comment. This module
+//! is only used for that main class file.
 
 use super::Emitter;
-
-/// `CLASSDEF_TEMPLATE_PATH + "ClassDef.vm"` (`ImplementationCompiler`).
-pub const CLASSDEF_TEMPLATE: &str = "flex2/compiler/mxml/gen/ClassDef.vm";
 
 /// Header size: two blanks + nine comment lines + one blank.
 pub const HEADER_LINES: usize = 12;
 
-/// Format `epoch_secs` (UTC) as `yyyy.MM.dd HH:mm:ss UTC`
-/// (the `VelocityManager` `SimpleDateFormat` shape, fixed zone).
-#[must_use]
-pub fn format_timestamp(epoch_secs: i64) -> String {
-    let days = epoch_secs.div_euclid(86_400);
-    let secs_of_day = epoch_secs.rem_euclid(86_400);
-    // Howard Hinnant's days-to-civil (also used in `flex-linker`).
-    let z = days + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    let hour = secs_of_day / 3_600;
-    let minute = (secs_of_day % 3_600) / 60;
-    let second = secs_of_day % 60;
-    format!("{year:04}.{m:02}.{d:02} {hour:02}:{minute:02}:{second:02} UTC")
-}
-
-/// Resolve the timestamp from an optional `SOURCE_DATE_EPOCH` value:
-/// a parseable integer wins, otherwise `now_secs` is used. Pure (no
-/// process-env access) so unit tests stay deterministic.
-#[must_use]
-pub fn timestamp_from_env(env_val: Option<&str>, now_secs: i64) -> String {
-    let epoch = env_val
-        .and_then(|v| v.trim().parse::<i64>().ok())
-        .unwrap_or(now_secs);
-    format_timestamp(epoch)
-}
-
-/// Current timestamp: `SOURCE_DATE_EPOCH` when set, else now (UTC).
-#[must_use]
-pub fn current_timestamp() -> String {
-    let now_secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0));
-    let env_val = std::env::var("SOURCE_DATE_EPOCH").ok();
-    timestamp_from_env(env_val.as_deref(), now_secs)
-}
-
-/// Emit the 12-line header before `package` (exactly the reference bytes).
-pub(crate) fn emit_header(
-    e: &mut Emitter,
-    package: &str,
-    class_name: &str,
-    source_path: &str,
-    timestamp: &str,
-) {
+/// Emit the 12-line header before `package`.
+pub(crate) fn emit_header(e: &mut Emitter, package: &str, class_name: &str, source_path: &str) {
     e.push_blank();
     e.push_blank();
     e.push_line("/**");
-    e.push_line(" *  Generated by mxmlc 4.0");
+    e.push_line(" *  Generated by flex-mxml");
     e.push_line(" *");
     e.push_line(&format!(" *  Package:    {package}"));
     e.push_line(&format!(" *  Class:      {class_name}"));
     e.push_line(&format!(" *  Source:     {source_path}"));
-    e.push_line(&format!(" *  Template:   {CLASSDEF_TEMPLATE}"));
-    e.push_line(&format!(" *  Time:       {timestamp}"));
+    e.push_line(" *  Generator:  flex-mxml");
+    e.push_line(" *");
     e.push_line(" */");
     e.push_blank();
 }

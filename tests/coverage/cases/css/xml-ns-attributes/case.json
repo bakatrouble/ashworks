@@ -1,0 +1,7 @@
+{
+  "id": "xml-ns-attributes",
+  "tool": "mxmlc",
+  "note": "Non-E4X <fx:XML> literal with default/prefixed namespaces, namespaced attributes, entities, CDATA and non-ASCII text; drives XMLStringSerializer prefix mapping, qName2String, writeEncoded and NSStack.",
+  "main": "Main.mxml",
+  "extra_args": []
+}

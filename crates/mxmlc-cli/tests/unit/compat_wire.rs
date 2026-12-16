@@ -165,8 +165,13 @@ fn config_namespace_block_without_manifest_matches_reference() {
     let cfg = dir.join("badns-config.xml").to_string_lossy().into_owned();
     let (code, _, err) = run_to_string(&["--flexlib", "fw", "--load-config", &cfg, &target]);
     assert_eq!(code, 1, "stderr was: {err}");
+    // Reference mxmlc 4.16.1 (binary SDK, `+flexlib=fw
+    // -load-config=badns-config.xml TinyMain.as`, 2026-12-13) reports
+    // `unknown configuration variable 'namespaces'`: `namespaces` is a
+    // child config of `compiler` only (CompilerConfiguration.java:1437),
+    // not a root-level variable. The strict walker now mirrors that.
     assert!(
-        err.contains("the 'namespace' configuration variable requires at least one manifest file to be specified"),
+        err.contains("unknown configuration variable 'namespaces'"),
         "stderr was: {err}"
     );
 }

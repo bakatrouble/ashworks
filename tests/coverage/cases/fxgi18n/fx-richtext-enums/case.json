@@ -1,0 +1,7 @@
+{
+  "id": "fx-richtext-enums",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 2.0: alternative enum values for every TextHelper parser (kerning, break opportunity, digit case/width, baselines, ligature, typographic case, rotation, justification, leading model, vertical align, line break, direction, block progression, whitespace) plus RichTextNode attributes (background, alpha, indents, tracking, tab stops, baseline offsets). Coverage only."
+}

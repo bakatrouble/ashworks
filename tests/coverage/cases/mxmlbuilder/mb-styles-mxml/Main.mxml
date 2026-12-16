@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" >
+  <fx:Style>
+    @namespace s "library://ns.adobe.com/flex/spark";
+    .myStyle { color: #ff0000; fontSize: 14; }
+    s|Button { backgroundColor: #cccccc; }
+    @media (max-width: 600px) { .myStyle { color: blue; } }
+  </fx:Style>
+  <fx:Metadata>[Event(name="ping", type="flash.events.Event")]</fx:Metadata>
+  <s:Button styleName="myStyle" label="styled" color="blue" fontSize="12" fontWeight="bold"/>
+</s:Application>

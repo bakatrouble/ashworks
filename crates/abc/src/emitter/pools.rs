@@ -1,6 +1,6 @@
 //! Constant-pool builder: dedup tables with 1-based indices, matching the ABC file layout.
 
-use crate::constant_pool::{ConstantPool, Multiname, C_PACKAGE_NS};
+use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_NS, ConstantPool, Multiname};
 use std::collections::HashMap;
 
 // ---------------------------------------------------------------------------
@@ -110,13 +110,18 @@ impl PoolBuilder {
     }
 
     pub(super) fn ns_set(&mut self, set: &[u32]) -> u32 {
+        // ASC `makeNamespaceSet` collects into a `TreeSet`: stored
+        // order is ascending namespace index, deduped.
+        let mut sorted: Vec<u32> = set.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
         for (i, s) in self.ns_sets.iter().enumerate().skip(1) {
-            if s.as_slice() == set {
+            if s.as_slice() == sorted.as_slice() {
                 return i as u32;
             }
         }
         let i = self.ns_sets.len() as u32;
-        self.ns_sets.push(set.to_vec());
+        self.ns_sets.push(sorted);
         i
     }
 
@@ -162,6 +167,18 @@ impl PoolBuilder {
         self.multiname(Multiname::QName { ns: pns, name: n })
     }
 
+    /// Plain-`Namespace(uri)` QName with the same name-first interning
+    /// order as [`PoolBuilder::qname_name_first`]: the reference emits
+    /// this kind for a hand-built `NamespaceValue` whose package flag
+    /// was never set (`ActionBlockEmitter.addNamespace` default
+    /// branch, `ActionBlockEmitter.java:583-605`).
+    pub(super) fn qname_plain_ns_name_first(&mut self, uri: &str, name: &str) -> u32 {
+        let n = self.string(name);
+        let s = self.string(uri);
+        let ns = self.namespace(C_NAMESPACE, s);
+        self.multiname(Multiname::QName { ns, name: n })
+    }
+
     pub(super) fn qname_public(&mut self, name: &str) -> u32 {
         let ns = self.public_ns();
         self.qname(ns, name)
@@ -190,5 +207,13 @@ impl PoolBuilder {
             ns_sets: self.ns_sets,
             multinames: self.multinames,
         }
+    }
+}
+
+/// Split a dotted qualified name into `(package_uri, short)`.
+pub(crate) fn split_dotted(dotted: &str) -> (&str, &str) {
+    match dotted.rfind('.') {
+        Some(i) => (&dotted[..i], &dotted[i + 1..]),
+        None => ("", dotted),
     }
 }

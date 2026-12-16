@@ -1,0 +1,9 @@
+http://example.com/a
+true
+http://example.com/a
+thing
+http://example.com/a
+http://example.com/a::thing
+http://example.com/my
+true
+true

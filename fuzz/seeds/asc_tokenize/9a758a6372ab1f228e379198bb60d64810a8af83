@@ -1,0 +1,126 @@
+////////////////////////////package {
+import flash.display.Sprite;
+public class Ás3we4xx01 extends Sprite {
+pu      {
+            //given
+            var arrayA:Array = ["value", "value"];
+            var arrayB:Array = [];
+
+            //when
+            arrayB["0"] = "value";
+            arrayB["2"] = "value";
+
+            //then
+            assertTrue( { if (j > i2) continue outer; n++; } }
+var swv:int = a % 4; switch (swv) { case 0: n += 1; break; case 1: case 2: n += 2; break; default: n += 3; }
+var fn2:Function = dbl; n += fn2(21);
+n += parseInt("17") + parseFloat("2.5");
+var re2:RegExp = new RegExp("b+", "g"); var mm2:Object = re2.exec("abb"); n += (mm2 == null) ? 0 : 1;
+var i3:int = ++a + --b + a++ + b--; n += i3;
+var nan2:Boolean = isNaN(b / 0); n += nan2 ? 1 : 0;
+var cond:Boolean = !(a == b) && ~(a) != 0; n += cond ? 1 : 0;
+(function(z:int):void { n += z; })(9);
+n = (a > 0) ? ((b > 0) ? 10 : 20) : 30;
+n += (typeof s == "string") ? 1 : 0; n += (typeof t == "undefined") ? 1 : 0;
+var oo:Object = new Object(); o;
+var vv2:Vector.;<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n +=²(dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:Str
+	private var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;
+		text.height = 81;
+		
+		var tf:TextFormat;
+		tf = new TextFormat;
+		tf.bold = true;
+		tf.font = "Arial";ArrayUtil.arraysMatch(arrayA, arrayB));
+        }
+
+        [Test]
+        public function test_arrays_dont_match_when_values_expressed_in_string_and_int_if_strict_equality_used():void
+        {
+            //given
+            var arrayA:Array = [];
+            var arrayB:Array = [];
+
+            //when
+            arrayA[3] = 3;
+            arrayA[4] = 4;
+
+            arar arrayA:Array = [];
+            var arrayB:Array = [];
+
+            //when
+            arrayA[3] = 3;
+            arrayA[4] = 4;
+
+            arrayB[3] = "3";
+            arrayB[4] = "4";
+
+            //then
+            assertTrue(ArrayÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿUtil.arraysMatch(arrayA, arrayB, false));  
+      }
+
+        [Test]
+        public function test_array_and_null_dont_match():void
+        {
+            //then
+            assertFalse(ArrayUtil.arraysMatch([1, 2, 3], null));
+        }
+
+        [Test]
+        publicï»¿nction test_null_and_null_dont_match():void
+        {
+            //then
+            assertFalse(ArrayUtil.arraysMatch(null, null));þ        }
+
+        [Test]
+        public function test_arrays_with_null_in_different_positions_dont_match():void
+        __________________________________________________{
+            //then
+            assertFalse(ArrayUtil.arraysMatch([null, 0], [0, null]));
+        }
+
+        //--------------------------------------------------------------------------
+        //
+        //  arrayValuesMatch()
+        //
+        //--------------------------------------------------------------------------
+
+        [Test]
+        public function test_arrays_with_same_values_in_different_indexes_match_in_terms_of_values():void
+        {
+            //then
+            assertTrue(ArrayUtil.arrayValuesMatch(["name", "age"], ["age", "name"]));
+        }
+--------------------------------------------------------------------------
+
+        [Test]
+        public function test_arrays_with_same_values_in_different_indexes_match_in_terms_of_values():void
+        {
+            //then
+            assertTrue(ArrayUtil.arrayValuesMatch(["name", "age"], ["age", "name"]));
+        }
+
+        [Test]
+        public function test_array_va
+        public function test_n= "= (circle.y + 32) % 134 - 28;		
+	}
+unterminated string;
+            return /}
+
+
+}
+regex
+[/abc .source;
+       } } } }
+    }
+}

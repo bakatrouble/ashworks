@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::path::Path;
 
-use crate::catalog::{parse_catalog_xml, CatalogError};
+use crate::catalog::{CatalogError, parse_catalog_xml};
 use crate::types::SwcCatalog;
 
 pub const CATALOG_XML: &str = "catalog.xml";
@@ -29,77 +29,56 @@ pub const MAX_ENTRY_LEN: u64 = 64 * 1024 * 1024;
 pub const MAX_TOTAL_LEN: u64 = 256 * 1024 * 1024;
 
 /// Archive open failure.
-#[derive(Debug)]
+///
+/// Reference-shaped messages (`SwcException_en.properties`):
+/// `NotASwcFile= ${location} is not a SWC file.`,
+/// `FilesNotRead= unable to read files: ${message}`,
+/// `CatalogNotFound= could not find catalog.xml within the SWC.`
+/// Catalog faults pass through (`NoElementValue`,
+/// `UnknownElementInCatalog`, SAX text).
+#[derive(Debug, thiserror::Error)]
 pub enum ArchiveError {
-    Io(std::io::Error),
-    Zip(zip::result::ZipError),
+    #[error("unable to read files: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("unable to read files: {0}")]
+    Zip(#[from] zip::result::ZipError),
     /// Not a ZIP at all (`SwcException.NotASwcFile`: `{location} is not a
     /// SWC file.`). The location is the path as passed to `open`.
+    #[error("{0} is not a SWC file.")]
     NotASwc(String),
     /// Any other read fault (`SwcException.FilesNotRead`: `unable to read
     /// files: {message}`), including tiny files Java's `ZipFile` cannot
     /// even seek (`Negative seek offset`) and ASI CRC mismatches.
+    #[error("unable to read files: {0}")]
     Unreadable(String),
+    #[error("could not find catalog.xml within the SWC.")]
     CatalogMissing,
+    #[error("unable to read files: {0}")]
     CatalogNotUtf8(std::string::FromUtf8Error),
-    Catalog(CatalogError),
+    #[error("{0}")]
+    Catalog(#[source] CatalogError),
     /// An entry, the entry count, or the total uncompressed size exceeded
     /// the archive limits (zip-bomb shape) — rejected before allocating
     /// the declared size.
+    #[error("unable to read files: {0}")]
     TooLarge(String),
 }
 
-impl std::fmt::Display for ArchiveError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Reference-shaped messages (`SwcException_en.properties`):
-        // `NotASwcFile= ${location} is not a SWC file.`,
-        // `FilesNotRead= unable to read files: ${message}`,
-        // `CatalogNotFound= could not find catalog.xml within the SWC.`
-        // Catalog faults pass through (`NoElementValue`,
-        // `UnknownElementInCatalog`, SAX text).
-        match self {
-            ArchiveError::Io(e) => write!(f, "unable to read files: {e}"),
-            ArchiveError::Zip(e) => write!(f, "unable to read files: {e}"),
-            ArchiveError::NotASwc(location) => write!(f, "{location} is not a SWC file."),
-            ArchiveError::Unreadable(message) | ArchiveError::TooLarge(message) => {
-                write!(f, "unable to read files: {message}")
-            }
-            ArchiveError::CatalogMissing => {
-                write!(f, "could not find catalog.xml within the SWC.")
-            }
-            ArchiveError::CatalogNotUtf8(e) => write!(f, "unable to read files: {e}"),
-            ArchiveError::Catalog(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for ArchiveError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            ArchiveError::Io(e) => Some(e),
-            ArchiveError::Catalog(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl From<std::io::Error> for ArchiveError {
-    fn from(e: std::io::Error) -> Self {
-        ArchiveError::Io(e)
-    }
-}
-
-impl From<zip::result::ZipError> for ArchiveError {
-    fn from(e: zip::result::ZipError) -> Self {
-        ArchiveError::Zip(e)
-    }
-}
-
 /// In-memory view of one `.swc` ZIP.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct SwcArchive {
     pub location: String,
     pub entries: HashMap<String, Vec<u8>>,
+    /// Entry names in central-directory order (first occurrence wins),
+    /// directory entries included. The Java `SwcDynamicArchive` keeps
+    /// this order as the insertion sequence of its files `HashMap`
+    /// (`SwcDynamicArchive.java:82-97` load walk), which the export
+    /// path (`Swc.save`/`CatalogWriter`) iterates — see
+    /// [`crate::write::export`]. Empty for archives built in memory.
+    pub entry_order: Vec<String>,
+    /// Raw packed DOS date/time per entry name (central directory),
+    /// for the same export round-trip.
+    pub dos_times: HashMap<String, u32>,
 }
 
 impl SwcArchive {
@@ -117,7 +96,7 @@ impl SwcArchive {
         Self::from_reader(file, path.to_string_lossy().into_owned())
     }
 
-    /// Read a `.swc` from any reader (tests build fixtures this way).
+    /// Read a `.swc` from any seekable reader.
     pub fn from_reader<R: Read + std::io::Seek>(
         reader: R,
         location: String,
@@ -136,14 +115,24 @@ impl SwcArchive {
             )));
         }
         let mut entries = HashMap::new();
+        let mut entry_order: Vec<String> = Vec::new();
+        let mut dos_times: HashMap<String, u32> = HashMap::new();
         let mut total: u64 = 0;
         let mut actual_total: u64 = 0;
         for i in 0..zip.len() {
             let mut f = zip.by_index(i)?;
+            let name = f.name()?.to_string();
+            if !dos_times.contains_key(&name) {
+                entry_order.push(name.clone());
+                // `None` on out-of-range DOS fields (the flex reader
+                // is lenient there); the zip default (1980-01-01)
+                // stands in for the epoch the Java Calendar builds.
+                let dos_t = f.last_modified().unwrap_or_default();
+                dos_times.insert(name.clone(), pack_dos_time(dos_t));
+            }
             if f.is_dir() {
                 continue;
             }
-            let name = f.name().to_string();
             // Reject oversized entries from their declared size before
             // reserving or reading (a corrupt central directory can claim
             // exabytes for a few compressed bytes).
@@ -165,7 +154,7 @@ impl SwcArchive {
             // verifies on read (`AsiExtraField.parseFromLocalFileData` →
             // `BadCRC`, wrapped in `FilesNotRead` by
             // `SwcDynamicArchive.load`).
-            let extra: Vec<u8> = f.extra_data().unwrap_or(&[]).to_vec();
+            let extra: Vec<u8> = f.extra_data().unwrap_or_default();
             // Read through the absolute per-entry cap (+1 sentinel) so the
             // ZIP reader still reaches entry EOF (CRC validation) on
             // honest sizes, while a lying central directory cannot grow
@@ -189,7 +178,12 @@ impl SwcArchive {
             }
             entries.insert(name, bytes);
         }
-        Ok(SwcArchive { location, entries })
+        Ok(SwcArchive {
+            location,
+            entries,
+            entry_order,
+            dos_times,
+        })
     }
 
     /// Raw bytes of `catalog.xml`, if present.
@@ -246,22 +240,26 @@ impl SwcArchive {
     }
 }
 
+/// Pack a `zip` crate date/time into the raw DOS field layout
+/// (`year-1980` in bits 25..32, month 21..25, day 16..21, hour
+/// 11..16, minute 5..11, second/2 in bits 0..5) the way the flex
+/// `ZipFile` central-directory reader stores it
+/// (`flex2.compiler.swc.zip.ZipFile.java:255`).
+fn pack_dos_time(t: zip::DateTime) -> u32 {
+    let year = u32::from(t.year().saturating_sub(1980));
+    ((year & 0x7f) << 25)
+        | (u32::from(t.month()) << 21)
+        | (u32::from(t.day()) << 16)
+        | (u32::from(t.hour()) << 11)
+        | (u32::from(t.minute()) << 5)
+        | (u32::from(t.second() / 2))
+}
+
 /// `library.swf` verification failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LibraryError {
+    #[error("swc missing {path}")]
     Missing { path: String },
+    #[error("swc {path} has bad swf header: {msg}")]
     BadHeader { path: String, msg: String },
 }
-
-impl std::fmt::Display for LibraryError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            LibraryError::Missing { path } => write!(f, "swc missing {path}"),
-            LibraryError::BadHeader { path, msg } => {
-                write!(f, "swc {path} has bad swf header: {msg}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for LibraryError {}

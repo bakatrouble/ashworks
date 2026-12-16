@@ -67,7 +67,7 @@ impl Transform {
         // Compose parent ∘ child on points: apply child first.
         // Approximate rotation/scale composition by folding the child's
         // translation through the parent and multiplying scales/rotations
-        // (exact for the axis-aligned fixtures; rotation+nonuniform-scale
+        // (exact for axis-aligned transforms; rotation+nonuniform-scale
         // mixes are a documented approximation).
         let (tx, ty) = self.apply(child.tx, child.ty);
         Transform {
@@ -87,8 +87,11 @@ impl Transform {
             b: swf::Fixed16::from_f32(s * self.sx),
             c: swf::Fixed16::from_f32(-s * self.sy),
             d: swf::Fixed16::from_f32(c * self.sy),
-            tx: swf::Twips::new((self.tx * 20.0).round() as i32),
-            ty: swf::Twips::new((self.ty * 20.0).round() as i32),
+            // Java `FXGMatrix.toSWFMatrix` casts `(int)(tx *
+            // TWIPS_PER_PIXEL)` (`FXGMatrix.java:214-215`): truncation
+            // toward zero, never rounding (61.125px -> 1222 twips).
+            tx: swf::Twips::new((self.tx * 20.0) as i32),
+            ty: swf::Twips::new((self.ty * 20.0) as i32),
         }
     }
 }

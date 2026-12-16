@@ -11,8 +11,8 @@
     reason = "s24 displacements and u30 operands are bounded by the AVM2 encoding"
 )]
 
-use super::tables::{spec, Form};
 use super::VerifyError;
+use super::tables::{Form, spec};
 
 /// `lookupswitch` successors (absolute code offsets).
 #[derive(Clone, Debug)]

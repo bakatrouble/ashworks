@@ -1,0 +1,7 @@
+{
+  "id": "genext-support-code",
+  "tool": "mxmlc",
+  "main": "GenextSupport.as",
+  "extra_args": ["-source-path=.", "-keep-generated-actionscript=true"],
+  "note": "[Managed] class with doc comments, interface-declared accessors and keep-generated-actionscript -> GenerativeSecondPassEvaluator checkForExistingMethods / generateSupportCode / patchMetaData branches"
+}

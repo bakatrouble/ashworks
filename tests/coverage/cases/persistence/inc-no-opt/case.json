@@ -1,0 +1,24 @@
+{
+  "id": "inc-no-opt",
+  "note": "-disable-incremental-optimizations=true with a source edit: skips signature optimization branch in validateCompilationUnits",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-disable-incremental-optimizations=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-disable-incremental-optimizations=true"
+      ],
+      "write": {
+        "Hello.as": "package {\n  // signature-stable edit: comment only\n  public class Hello {\n    public function hello():String { return \"hi\"; }\n  }\n}\n"
+      }
+    }
+  ]
+}

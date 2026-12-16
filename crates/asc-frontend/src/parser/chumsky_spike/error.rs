@@ -7,6 +7,7 @@
 //! conversion, so speculative alternatives do not allocate messages.
 
 use super::tokens::{expecting_message, format_expected_found};
+use crate::diag::AscCode;
 use crate::lexer::Token;
 use crate::parser::ParseError;
 use chumsky::error::{Error, LabelError};
@@ -91,6 +92,9 @@ impl SpikeError {
             line: tok.span.line,
             column: tok.span.column,
             message,
+            // Chumsky diagnostics carry no ASC code; lexical errors that
+            // flow through `merge` keep the code stamped by the lexer.
+            code: AscCode::Uncoded,
         }
     }
 }

@@ -14,5 +14,6 @@
  "coverage_new_lines": 2,
  "coverage_new_branches": 1,
  "aim": "raw invalid byte b'\\xff' mid-file: decoder/lexer error",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": []
 }

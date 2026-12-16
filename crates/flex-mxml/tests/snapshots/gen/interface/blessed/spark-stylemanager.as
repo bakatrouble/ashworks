@@ -33,7 +33,6 @@ import spark.components.layout;
 import spark.layouts.VerticalLayout;
 import spark.components.TextInput;
 import mx.modules.ModuleLoader;
-import spark.components.Group;
 
 public class StyleManagerTests extends spark.components.Group
 {

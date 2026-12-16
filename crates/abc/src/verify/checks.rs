@@ -9,7 +9,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::decode::Instr;
-use super::tables::{spec, Flow, IndexKind, PoolKind};
+use super::tables::{Flow, IndexKind, PoolKind, spec};
 use super::{MethodBody, VerifyError};
 use crate::constant_pool::{ConstantPool, Multiname};
 
@@ -146,17 +146,16 @@ pub(crate) fn check_operands(
                 pool_len: pool_len(pool, PoolKind::Multiname) as u32,
             });
         }
-        if matches!(ins.op, 0x80 | 0x86 | 0xb2) {
-            if let Some(mn) = pool.multinames.get(ins.a as usize) {
-                if let Some(kind) = mn_kind_label(mn) {
-                    return Err(VerifyError::MultinameKindMismatch {
-                        pc: ins.pc,
-                        opcode: ins.op,
-                        index: ins.a,
-                        kind,
-                    });
-                }
-            }
+        if matches!(ins.op, 0x80 | 0x86 | 0xb2)
+            && let Some(mn) = pool.multinames.get(ins.a as usize)
+            && let Some(kind) = mn_kind_label(mn)
+        {
+            return Err(VerifyError::MultinameKindMismatch {
+                pc: ins.pc,
+                opcode: ins.op,
+                index: ins.a,
+                kind,
+            });
         }
         if sp.local_a {
             check_local(ins.pc, ins.op, ins.a, body.max_registers)?;
@@ -190,10 +189,10 @@ pub(crate) fn successors(ins: &Instr, idx: usize, by_pc: &HashMap<usize, usize>)
     let fall = spec(ins.op).map_or(Flow::Fall, |s| s.flow);
     let mut out = Vec::new();
     let branch = |t: i64, out: &mut Vec<usize>| {
-        if let Ok(u) = usize::try_from(t) {
-            if let Some(&j) = by_pc.get(&u) {
-                out.push(j);
-            }
+        if let Ok(u) = usize::try_from(t)
+            && let Some(&j) = by_pc.get(&u)
+        {
+            out.push(j);
         }
     };
     match fall {
@@ -275,13 +274,13 @@ pub(crate) fn check_branches(
         if !reachable[idx] {
             continue;
         }
-        if let Some(t) = ins.target {
-            if !on_boundary(t, boundaries) {
-                return Err(VerifyError::BranchTargetMisaligned {
-                    pc: ins.pc,
-                    target: t,
-                });
-            }
+        if let Some(t) = ins.target
+            && !on_boundary(t, boundaries)
+        {
+            return Err(VerifyError::BranchTargetMisaligned {
+                pc: ins.pc,
+                target: t,
+            });
         }
         if let Some(sw) = &ins.switch {
             if !on_boundary(sw.default, boundaries) {

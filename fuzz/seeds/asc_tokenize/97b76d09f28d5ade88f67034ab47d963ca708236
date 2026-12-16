@@ -1,0 +1,75 @@
+package {
+import flash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2>t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = neymonster00 extends Sprite {
+publÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿic f&=unction As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var sg = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+splice(0, 1);
+n += (sp is Sprite) ? 1  n -= 1; };
+var x:XML = <a><b id="1">t1</b><b id="2>t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = neymonster00 extends Sprite {
+public f&=unction As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+splice(0, 1);
+n += (sp is Sprite) ? 1  n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprite) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n += ex2;
+var up:String = s.toUpperCase(); var lo2:String = up.toLowerCase(); n += lo2.length;
+var dd:Date = new Date(2021, 11, 30, 23,  = Math.min(a, b, -9); n += mx + mn;
+re.lastIndex = 2; n += re.lastIndex;
+var ag2:int = arguments.length; n += ag2;
+var vv:Vector.<String> = new Vector.<String>(); vv.push("a"); n += vv.length;
+o.r = a; delete o.q; n = ("p" in o) ? 1 : 0;
+var 
+delete x.b[0]; x.c = "nv"; n += x.c.length();
+var isnt2:Boolean = (o is Object) && !(o is String); n += isnt2 ? 1 : 0;
+var vvs:String = v.join(","); n += vvs.length;
+s += "!"; s = s.split("i").join("-"); n = s.charCodeAt(0);
+:void { n += z; })(9);
+n = (a > 0) ? ((b > 0) ? 10 : 20) : 30;
+n += (typeof s == "string") ? 1 : 0; n += (typeof t == "undefined") ? 1 : 0;
+var oo:Object = new Object(); oo.k = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:String = "a,b,c"; var parts:Array = s2.split(","); n += parts.join("|").length;
+var dv:Number = 7 / 2; var md2:int = 7 % 3; n += dv + md2;
+try { try { throw 7; } catch (ei:int) { n += ei; } } catch (eo:*) { n += 1; }
+var af2:Function = function named2(z:int):int { return z + 1; }; n += af2(1);
+var o2:Object = {xu2:* = void 0; n += (u2 === undefined) ? 1 : 0;
+var w2:int = 0; do { w2++; } while (w2 < 2); n += w2;
+var jn:String = arr.join("|"); n += jn.length;
+var sp2:Array = "a1b2c3".split(/\d/); n += sp2.; n ÿÿÿÿ+= er2.errorID;
+n = d.getFullYear() + d.getMonth(); b = Math.max(a, b) + Math.floor(1.9);
+x.appendChild(<e>9</e>); n += x.e.length();
+var sq:Number = Math.sqrt(16); n += sq;
+label1: { n += 1; if (a > 100) break label1; n += 2; }
+var asv2:Object = o as Object; n += (asv2 != null) ? 1 : 0;
+trace(a + b + s + n);
+}
+}
+}

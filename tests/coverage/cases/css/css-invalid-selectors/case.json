@@ -1,0 +1,9 @@
+{
+  "id": "css-invalid-selectors",
+  "tool": "mxmlc",
+  "note": "Invalid CSS selectors: unknown pseudo-element, undeclared namespace prefix, component type selectors and non-root type selectors; drives selector diagnostics and StylesContainer validation.",
+  "main": "Main.css",
+  "extra_args": [
+    "-warnings=true"
+  ]
+}

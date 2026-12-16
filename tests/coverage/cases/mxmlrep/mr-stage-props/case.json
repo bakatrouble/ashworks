@@ -1,0 +1,7 @@
+{
+  "id": "mr-stage-props",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: root stage property initializer (colorCorrection) -> added-to-stage handler"
+}

@@ -1,5 +1,5 @@
 //! Framework closure tests.
-use flex_linker::framework::{is_version_stamp, resolve_framework_closure};
+use flex_linker::framework::{is_version_stamp, movie_keep_metadata, resolve_framework_closure};
 use flex_swc::{Linkage, SwcCache, SwcContext};
 use std::collections::HashSet;
 use std::io::Write;
@@ -86,9 +86,16 @@ fn fixture_ctx() -> (SwcCache, SwcContext) {
 fn closure_orders_prereqs_first_with_real_abcs() {
     let (cache, ctx) = fixture_ctx();
     let local = HashSet::new();
-    let closure =
-        resolve_framework_closure(&["lib.App".to_string()], &local, &ctx, &cache, false, &[])
-            .unwrap();
+    let closure = resolve_framework_closure(
+        &["lib.App".to_string()],
+        &local,
+        &ctx,
+        &cache,
+        false,
+        &[],
+        &HashSet::new(),
+    )
+    .unwrap();
     let names: Vec<&str> = closure
         .scripts
         .iter()
@@ -135,6 +142,7 @@ fn extern_linkage_is_referenced_never_linked() {
         &cache,
         false,
         &[],
+        &HashSet::new(),
     )
     .unwrap();
     assert_eq!(closure.scripts.len(), 1);
@@ -144,6 +152,52 @@ fn extern_linkage_is_referenced_never_linked() {
         vec!["flash.display.Sprite".to_string()]
     );
     assert!(closure.unresolved.is_empty());
+}
+
+#[test]
+fn closure_carries_library_keep_metadata() {
+    // `SwcLibrary.getMetadata` feeds the FlexMovie PostLink keep set:
+    // each closure script carries its owning library's catalog list.
+    let dir = std::env::temp_dir().join(format!("flex_linker_fw_meta_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let catalog = r#"<swc><versions><swc version="1.2"/></versions>
+      <libraries><library path="library.swf">
+        <keep-as3-metadata><metadata name="Bindable"/><metadata name="Custom"/></keep-as3-metadata>
+        <script name="lib/Widget" mod="1"><def id="lib.Widget"/></script>
+      </library></libraries></swc>"#;
+    let path = write_swc(&dir, "lib.swc", catalog, &[("lib/Widget", &[9])]);
+    let mut cache = SwcCache::new();
+    cache.max_entries = None;
+    let loc = cache.load(&path).unwrap();
+    let ctx = SwcContext::build(&cache, &[(loc, Linkage::Library)]);
+    let closure = resolve_framework_closure(
+        &["lib.Widget".to_string()],
+        &HashSet::new(),
+        &ctx,
+        &cache,
+        false,
+        &[],
+        &HashSet::new(),
+    )
+    .unwrap();
+    assert_eq!(closure.scripts.len(), 1);
+    assert_eq!(
+        closure.scripts[0].library_metadata,
+        vec!["Bindable", "Custom"]
+    );
+    // Keep set = user names ∪ linked libraries' lists.
+    let user = ["Embed".to_string()];
+    let keep = movie_keep_metadata(&user, &closure.scripts);
+    assert_eq!(
+        keep,
+        HashSet::from(["Bindable", "Custom", "Embed"].map(str::to_string))
+    );
+    // No linked scripts: user names only (never the defaults).
+    assert_eq!(
+        movie_keep_metadata(&user, &[]),
+        HashSet::from(["Embed".to_string()])
+    );
 }
 
 #[test]

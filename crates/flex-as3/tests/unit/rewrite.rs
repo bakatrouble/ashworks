@@ -74,7 +74,10 @@ fn bindable_rewrites_real_tree() {
     let names = member_names(card);
     // Backing renamed private, getter/setter with real bodies added,
     // dispatcher infrastructure present, user method untouched.
-    assert!(names.iter().any(|m| m == "var _title"), "{names:?}");
+    assert!(
+        names.iter().any(|m| m == "var _110371416title"),
+        "{names:?}"
+    );
     assert!(names.iter().any(|m| m == "fn get title{body}"), "{names:?}");
     assert!(names.iter().any(|m| m == "fn set title{body}"), "{names:?}");
     assert!(
@@ -137,7 +140,10 @@ fn host_component_injects_var() {
     let skin = class_named(&asc, "MySkin");
     let names = member_names(skin);
     // Injected then Bindable-wrapped: backing + get/set + dispatcher.
-    assert!(names.iter().any(|m| m == "var _hostComponent"), "{names:?}");
+    assert!(
+        names.iter().any(|m| m == "var _213507019hostComponent"),
+        "{names:?}"
+    );
     assert!(
         names.iter().any(|m| m == "fn get hostComponent{body}"),
         "{names:?}"
@@ -155,8 +161,30 @@ fn managed_wraps_with_bookkeeping() {
     );
     let emp = class_named(&asc, "Emp");
     let names = member_names(emp);
-    assert!(names.iter().any(|m| m == "var _name"), "{names:?}");
+    assert!(names.iter().any(|m| m == "var _3373707name"), "{names:?}");
     assert!(names.iter().any(|m| m == "fn set name{body}"), "{names:?}");
+    // IManaged section: renamed uid backing + generated pair,
+    // internal vars, _eventDispatcher delegation.
+    assert!(names.iter().any(|m| m == "var _115792uid"), "{names:?}");
+    assert!(names.iter().any(|m| m == "fn get uid{body}"), "{names:?}");
+    assert!(names.iter().any(|m| m == "var referencedIds"), "{names:?}");
+    assert!(names.iter().any(|m| m == "var destination"), "{names:?}");
+    assert!(
+        names.iter().any(|m| m == "var _eventDispatcher"),
+        "{names:?}"
+    );
+    assert!(
+        emp.interfaces
+            .iter()
+            .any(|i| i.qualified() == "mx.data.IManaged"),
+        "{emp:?}"
+    );
+    assert!(
+        !emp.interfaces
+            .iter()
+            .any(|i| i.qualified() == "flash.events.IEventDispatcher"),
+        "{emp:?}"
+    );
 }
 
 #[test]
@@ -172,10 +200,11 @@ fn databinding_merges_setup_class() {
     });
     let types = build_class_infos(&mini);
     let (state, _diags) = flex_as3::run_all_phases(&mut mini, &types);
-    assert!(mini
-        .classes
-        .iter()
-        .any(|c| c.name == "Doc_watcherSetupUtil"));
+    assert!(
+        mini.classes
+            .iter()
+            .any(|c| c.name == "Doc_watcherSetupUtil")
+    );
     let setup = mini
         .classes
         .iter()

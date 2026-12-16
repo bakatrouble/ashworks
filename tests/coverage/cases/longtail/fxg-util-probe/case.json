@@ -1,0 +1,7 @@
+{
+  "id": "fxg-util-probe",
+  "tool": "javac-probe",
+  "note": "FXG SystemLogger.log branches, FXGLocalizationUtil locale/resource-bundle setters, mobile SAX handler init, FXGVersionHandlerRegistry lookups",
+  "helper": "FxgUtilProbe.java",
+  "tool_args": []
+}

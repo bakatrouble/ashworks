@@ -1,0 +1,9 @@
+{
+  "id": "cfg-load-config-append",
+  "tool": "mxmlc",
+  "note": "-load-config+= custom XML with debug/accessible/theme/warnings/source-path; drives ConfigurationBuffer XML handlers and CompilerConfiguration setters.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-load-config+=custom.xml"
+  ]
+}

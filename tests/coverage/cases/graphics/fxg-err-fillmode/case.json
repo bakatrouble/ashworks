@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-fillmode",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: unknown BitmapFill fillMode at version 2.0 drives DOMParserHelper.parseFillMode exception branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

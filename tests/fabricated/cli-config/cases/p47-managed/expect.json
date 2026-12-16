@@ -11,6 +11,7 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data:IManaged could not be found.\n\npackage {\n^\n\n<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data.utils:Managed could not be found.\n\npackage {\n^\n\n<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data:IManaged could not be found.\n\npackage {\n^\n\n<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data.utils:Managed could not be found.\n\npackage {\n^\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE",
  "dump_sha256": "NONE"
 }

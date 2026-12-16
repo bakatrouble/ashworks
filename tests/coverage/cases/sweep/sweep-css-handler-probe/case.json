@@ -1,0 +1,7 @@
+{
+  "id": "sweep-css-handler-probe",
+  "tool": "javac-probe",
+  "helper": "SweepCssHandlerProbe.java",
+  "tool_args": [],
+  "note": "flash.css.StyleDocumentHandler residual SAX branches: flashType deprecation property, nested @font-face and @media (parent-rule arms), @page and namespace declarations, comment/at-rule/import hooks; flash.css.StyleDeclaration/MediaList/StyleSelector surface"
+}

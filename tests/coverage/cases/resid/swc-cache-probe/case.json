@@ -1,0 +1,7 @@
+{
+  "id": "swc-cache-probe",
+  "tool": "javac-probe",
+  "helper": "SwcCacheProbe.java",
+  "tool_args": ["../aaa-compc-swc/produced.swc"],
+  "note": "direct SWC cache/object-graph residual paths: SwcCache getSwcGroup/getSwcs/getSwc/export/lazy/remove branches, SwcGroup empty-graph update and accessor paths, SwcLibrary accessors/digest/script/metadata paths"
+}

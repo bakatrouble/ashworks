@@ -6,7 +6,7 @@ use crate::lexer::Span;
 use super::meta::find_metadata_spans;
 use super::tables::{ClassInfo, Tables};
 use super::walk::Walker;
-use super::CheckDiagnostic;
+use super::{CheckDiagnostic, DiagKind};
 
 /// Per-file checks with shared tables.
 pub(crate) struct FileChecks<'a> {
@@ -15,20 +15,40 @@ pub(crate) struct FileChecks<'a> {
     pub(crate) path: &'a str,
     pub(crate) text: &'a str,
     pub(crate) arrays: Vec<Span>,
+    /// `compiler.strict` (`useStaticSemantics()`): arity/coercion
+    /// errors fire only under it (see `check_sources`).
+    pub(crate) strict: bool,
 }
 
 impl<'a> FileChecks<'a> {
-    pub(crate) fn new(tables: &'a Tables, file: usize, path: &'a str, text: &'a str) -> Self {
+    pub(crate) fn new(
+        tables: &'a Tables,
+        file: usize,
+        path: &'a str,
+        text: &'a str,
+        strict: bool,
+    ) -> Self {
         Self {
             tables,
             file,
             path,
             text,
             arrays: Vec::new(),
+            strict,
         }
     }
 
     pub(crate) fn push(&self, span: Span, body: String, out: &mut Vec<CheckDiagnostic>) {
+        self.push_kind(span, body, DiagKind::Error, out);
+    }
+
+    pub(crate) fn push_kind(
+        &self,
+        span: Span,
+        body: String,
+        kind: DiagKind,
+        out: &mut Vec<CheckDiagnostic>,
+    ) {
         let excerpt = self
             .text
             .lines()
@@ -41,13 +61,19 @@ impl<'a> FileChecks<'a> {
             col: span.column,
             body,
             excerpt,
+            kind,
         });
     }
 
-    pub(crate) fn check_program(&mut self, program: &Program, out: &mut Vec<CheckDiagnostic>) {
+    pub(crate) fn check_program(
+        &mut self,
+        program: &Program,
+        out: &mut Vec<CheckDiagnostic>,
+        warns: &mut Vec<CheckDiagnostic>,
+    ) {
         self.check_duplicates(program, out);
         self.check_classes(program, out);
-        self.walk_program(program, out);
+        self.walk_program(program, out, warns);
         self.check_metadata(out);
     }
 
@@ -120,6 +146,7 @@ impl<'a> FileChecks<'a> {
                 let info = info.clone();
                 self.check_overrides(&info, out);
                 self.check_interfaces(&package, &info, info.span, out);
+                self.check_inheritance(&info, out);
             }
         }
     }
@@ -144,9 +171,35 @@ impl<'a> FileChecks<'a> {
                 })
             });
             let Some(found) = found else {
+                // `hasNames` found a slot of another kind (data or
+                // accessor): the FlowAnalyzer/ConstantEvaluator
+                // override checks report `Incompatible override.`
+                // (`FlowAnalyzer.java:3885-3901` only fires
+                // `OverrideNotFound` when no name matches at all).
+                let trait_found = {
+                    let search_set = record.sig.is_setter;
+                    chain.iter().any(|base| {
+                        base.fields.iter().any(|f| {
+                            f.name == record.name
+                                && f.info.vis != super::tables::Vis::Private
+                                && (!search_set || !f.info.is_const)
+                        }) || base.methods.iter().any(|m| {
+                            m.name == record.name
+                                && if search_set {
+                                    m.sig.is_setter
+                                } else {
+                                    !m.sig.is_setter
+                                }
+                        })
+                    })
+                };
                 self.push(
                     record.sig.span,
-                    "Method marked override must override another method.".to_string(),
+                    if trait_found {
+                        "Incompatible override.".to_string()
+                    } else {
+                        "Method marked override must override another method.".to_string()
+                    },
                     out,
                 );
                 continue;
@@ -202,6 +255,7 @@ impl<'a> FileChecks<'a> {
                         iface.name, info.name
                     ),
                     excerpt,
+                    kind: DiagKind::Error,
                 });
             }
         }
@@ -223,10 +277,10 @@ impl<'a> FileChecks<'a> {
         let mut lineno = span.line;
         while usize::try_from(lineno).unwrap_or(usize::MAX) <= lines.len() && lineno < span.line + 8
         {
-            if let Some(line) = lines.get(lineno.saturating_sub(1) as usize) {
-                if let Some(at) = find_class_name(line, name) {
-                    return (lineno, at);
-                }
+            if let Some(line) = lines.get(lineno.saturating_sub(1) as usize)
+                && let Some(at) = find_class_name(line, name)
+            {
+                return (lineno, at);
             }
             lineno += 1;
         }
@@ -235,13 +289,22 @@ impl<'a> FileChecks<'a> {
 
     // ---------- expression walk: calls + member access ----------
 
-    fn walk_program(&mut self, program: &Program, out: &mut Vec<CheckDiagnostic>) {
+    fn walk_program(
+        &mut self,
+        program: &Program,
+        out: &mut Vec<CheckDiagnostic>,
+        warns: &mut Vec<CheckDiagnostic>,
+    ) {
         let mut walker = Walker {
             checks: self,
             out,
+            warns,
             class_stack: Vec::new(),
             locals_stack: vec![HashMap::new()],
             with_depth: 0,
+            loop_depth: 0,
+            switch_depth: 0,
+            labels: Vec::new(),
         };
         for pkg in &program.packages {
             let package = pkg.name.clone().unwrap_or_default();
@@ -270,6 +333,7 @@ impl<'a> FileChecks<'a> {
                 col: hit.col,
                 body: "Invalid metadata.".to_string(),
                 excerpt,
+                kind: DiagKind::Error,
             });
         }
     }

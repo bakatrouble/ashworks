@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Library>
+    <fx:Definition name="Def1"><s:Button label="def"/></fx:Definition>
+  </fx:Library>
+  <fx:Script><![CDATA[
+    import mx.collections.ArrayCollection;
+    [Bindable] public var labelText:String = "hello";
+    [Bindable] public var attrText:String = "A";
+    [Bindable] public var count:int = 2;
+    [Bindable] public var flag:Boolean = true;
+    [Bindable] public var amount:Number = 3.5;
+    [Bindable] public var arr:Array = ["x", "y"];
+    [Bindable] public var destText:String = "";
+  ]]></fx:Script>
+  <fx:Binding source="labelText" destination="destText"/>
+  <fx:Declarations>
+    <fx:Boolean id="b">true</fx:Boolean>
+    <fx:int id="i">7</fx:int>
+    <fx:uint id="u">9</fx:uint>
+    <fx:Number id="n">2.5</fx:Number>
+    <fx:String id="s">str</fx:String>
+    <fx:Class id="cls">spark.components.Button</fx:Class>
+    <fx:Function id="fn"><![CDATA[function():String { return "x"; }]]></fx:Function>
+  </fx:Declarations>
+  <s:states><s:State name="normal"/><s:State name="other"/></s:states>
+  <fx:DesignLayer id="layer"><s:Button label="layered"/></fx:DesignLayer>
+  <s:Button id="r" label="syntax case" includeIn="other"/>
+  <fx:Reparent target="r" includeIn="normal"/>
+  <fx:Private><s:Button label="private"/></fx:Private>
+</s:Application>

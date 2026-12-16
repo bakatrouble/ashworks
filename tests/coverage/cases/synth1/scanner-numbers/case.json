@@ -1,0 +1,6 @@
+{
+ "id": "scanner-numbers",
+ "tool": "mxmlc",
+ "note": "es4 numeric suffix literals (d/m/i/u in zero/hex/decimal/exponent states) and invalid exponents.",
+ "main": "ScannerNumbers.as"
+}

@@ -5,8 +5,8 @@
 //! class and diffs the ABC section counts.
 
 use flex_compiler_core::{
-    mime, AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark,
-    Source, SubCompiler, SwcAdapter, SymbolTable,
+    AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
+    SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
 /// The four real adapters in `WebTierAPI` dispatch order.
@@ -55,17 +55,21 @@ fn bindable_rewrites_flow_into_abc() {
     assert_eq!(after.bodies, before.bodies + 7, "{before:?} -> {after:?}");
 }
 
-/// Embed fires through the whole driver: the initializer is set and
-/// the synthetic asset class merges into the same ABC image.
+/// Embed fires through the whole driver: the initializer is set on the
+/// host class, but the synthetic asset class is NOT merged into the host
+/// ABC image — Java compiles it as its own unit (the prelink loop over
+/// `unit.embed_classes`), so the host counts stay put.
 #[test]
 fn embed_rewrites_flow_into_abc() {
     let plain = "package com.example { public class T { public var icon:Class; public function T() { super(); } } }";
     let embedded = "package com.example { public class T { [Embed(source=\"assets/icon.png\")] public var icon:Class; public function T() { super(); } } }";
     let before = abc_counts_of(plain);
     let after = abc_counts_of(embedded);
-    // One synthetic asset class (ctor method + body) joins the image.
-    assert_eq!(after.classes, before.classes + 1, "{before:?} -> {after:?}");
-    assert!(after.methods > before.methods, "{before:?} -> {after:?}");
+    // No synthetic class joins the host image; the initializer rewrites
+    // the existing ctor body without adding methods or bodies.
+    assert_eq!(after.classes, before.classes, "{before:?} -> {after:?}");
+    assert_eq!(after.methods, before.methods, "{before:?} -> {after:?}");
+    assert_eq!(after.bodies, before.bodies, "{before:?} -> {after:?}");
 }
 
 /// SkinPart fires through the whole driver: `_skinParts` plus the
@@ -105,11 +109,15 @@ fn host_component_rewrites_flow_into_abc() {
     assert_eq!(after.methods, before.methods + 7, "{before:?} -> {after:?}");
 }
 
-/// Signature/Style register but never rewrite: identical structure.
+/// Signature/Style register but never rewrite: identical structure
+/// apart from the metadata entry the annotation itself contributes
+/// (`[Style]` rides the class trait in the unit).
 #[test]
 fn signature_and_style_leave_abc_structure_untouched() {
     let plain = "package { public class B { public var x:int; } }";
     let styled =
         "package { [Style(name=\"color\", type=\"uint\")] public class B { public var x:int; } }";
-    assert_eq!(abc_counts_of(plain), abc_counts_of(styled));
+    let shape = |c: &abc::SectionCounts| (c.methods, c.classes, c.scripts, c.bodies);
+    assert_eq!(shape(&abc_counts_of(plain)), shape(&abc_counts_of(styled)));
+    assert_eq!(abc_counts_of(styled).metadata, 1);
 }

@@ -15,8 +15,9 @@ Per-case reference artifacts from the **binary** Apache Flex SDK 4.16.1
 
 ## Normalizations (see `ALLOWED_DIFFS` in `tests/golden.rs`)
 
-`PATHS`, `LINK-MOD`, `LINK-DEP-ORDER`, `STDOUT-SIZE`, `SWF-DATE`,
-`LINE-ENDINGS`. Anything else is a hard mismatch.
+`PATHS`, `LINK-MOD`, `LINK-DEP-ORDER`, `EMBED-MANGLED-HASH`,
+`STDOUT-SIZE`, `SWF-DATE`, `LINE-ENDINGS`. Anything else is a hard
+mismatch.
 
 ## Regenerating
 

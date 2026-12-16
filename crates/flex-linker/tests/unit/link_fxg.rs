@@ -4,7 +4,7 @@
 //! `DefineShape4` per shape with the style arrays in the `ShapeWithStyle`
 //! header, then one `DefineSprite` with no frames holding the placements.
 
-use flex_linker::{emit_asset_tags, prepare_assets, AssetKind, EmbedAsset};
+use flex_linker::{AssetKind, EmbedAsset, emit_asset_tags, fxg_text_wrapper_names, prepare_assets};
 
 const VIEW_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";
 
@@ -12,12 +12,16 @@ const VIEW_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\
 fn fxg_view_emits_define_shape4_then_frameless_sprite() {
     let assets = vec![EmbedAsset::new(
         "fxg.views.x0",
-        AssetKind::Fxg { images: Vec::new() },
+        AssetKind::Fxg {
+            images: Vec::new(),
+            text_wrappers: Vec::new(),
+        },
         VIEW_X0.as_bytes().to_vec(),
     )];
     let (prepared, font_names) = prepare_assets(&assets).expect("prepare fxg");
     let (mut tags, mut bindings, mut exports) = (Vec::new(), Vec::new(), Vec::new());
     let (mut grids, mut licenses, mut next_id) = (Vec::new(), Vec::new(), 1u16);
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
     emit_asset_tags(
         &prepared,
         &assets,
@@ -27,6 +31,7 @@ fn fxg_view_emits_define_shape4_then_frameless_sprite() {
         &mut exports,
         &mut grids,
         &mut licenses,
+        &mut extra_symbols,
         &mut next_id,
     )
     .expect("emit fxg");
@@ -52,12 +57,16 @@ fn fxg_group_view_emits_shapes_group_sprite_then_root() {
     const GROUP_VIEW: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Group><Rect x=\"5\" y=\"55\" width=\"20\" height=\"20\"><fill><SolidColor color=\"#123456\"/></fill></Rect><Ellipse x=\"30\" y=\"55\" width=\"20\" height=\"20\"><fill><SolidColor color=\"#654321\"/></fill></Ellipse></Group></Graphic>";
     let assets = vec![EmbedAsset::new(
         "fxg.views.x4",
-        AssetKind::Fxg { images: Vec::new() },
+        AssetKind::Fxg {
+            images: Vec::new(),
+            text_wrappers: Vec::new(),
+        },
         GROUP_VIEW.as_bytes().to_vec(),
     )];
     let (prepared, font_names) = prepare_assets(&assets).expect("prepare fxg");
     let (mut tags, mut bindings, mut exports) = (Vec::new(), Vec::new(), Vec::new());
     let (mut grids, mut licenses, mut next_id) = (Vec::new(), Vec::new(), 1u16);
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
     emit_asset_tags(
         &prepared,
         &assets,
@@ -67,6 +76,7 @@ fn fxg_group_view_emits_shapes_group_sprite_then_root() {
         &mut exports,
         &mut grids,
         &mut licenses,
+        &mut extra_symbols,
         &mut next_id,
     )
     .expect("emit fxg");
@@ -109,12 +119,16 @@ fn fxg_bitmap_fill_defines_bits_before_its_shape() {
     let images = vec![("a.png".to_string(), PNG_2X2.to_vec())];
     let assets = vec![EmbedAsset::new(
         "fxg.views.x10",
-        AssetKind::Fxg { images },
+        AssetKind::Fxg {
+            images,
+            text_wrappers: Vec::new(),
+        },
         BITMAP_VIEW.as_bytes().to_vec(),
     )];
     let (prepared, font_names) = prepare_assets(&assets).expect("prepare fxg");
     let (mut tags, mut bindings, mut exports) = (Vec::new(), Vec::new(), Vec::new());
     let (mut grids, mut licenses, mut next_id) = (Vec::new(), Vec::new(), 1u16);
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
     emit_asset_tags(
         &prepared,
         &assets,
@@ -124,6 +138,7 @@ fn fxg_bitmap_fill_defines_bits_before_its_shape() {
         &mut exports,
         &mut grids,
         &mut licenses,
+        &mut extra_symbols,
         &mut next_id,
     )
     .expect("emit fxg bitmap");
@@ -148,4 +163,108 @@ fn fxg_bitmap_fill_defines_bits_before_its_shape() {
         },
         other => panic!("shape second, got {other:?}"),
     }
+}
+
+/// `cm-v-fxg-14`-shaped view: a lone `RichText` root. The reference
+/// (`FlexFXG2SWFTranscoder.flexText`) registers an additional symbol
+/// class for the generated wrapper, bound to the empty text sprite.
+const TEXT_VIEW: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText color=\"#112233\" fontSize=\"14\"><content><p><span>Rich </span></p></content></RichText></Graphic>";
+
+#[test]
+fn fxg_text_wrapper_binds_to_the_empty_text_sprite() {
+    let assets = vec![EmbedAsset::new(
+        "fxg.views.x14",
+        AssetKind::Fxg {
+            images: Vec::new(),
+            text_wrappers: vec!["fxg.views.x14_Text123".to_string()],
+        },
+        TEXT_VIEW.as_bytes().to_vec(),
+    )];
+    let (prepared, font_names) = prepare_assets(&assets).expect("prepare fxg text");
+    let (mut tags, mut bindings, mut exports) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut grids, mut licenses, mut next_id) = (Vec::new(), Vec::new(), 1u16);
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
+    emit_asset_tags(
+        &prepared,
+        &assets,
+        &font_names,
+        &mut tags,
+        &mut bindings,
+        &mut exports,
+        &mut grids,
+        &mut licenses,
+        &mut extra_symbols,
+        &mut next_id,
+    )
+    .expect("emit fxg text");
+    // The empty text sprite is defined first (document order) and the
+    // wrapper binds to it; the main binding/export stay untouched.
+    let text_sprite_id = match &tags[0] {
+        swf::Tag::DefineSprite(sprite) => {
+            assert!(
+                sprite.tags.is_empty(),
+                "text sprite is the empty placeholder"
+            );
+            sprite.id
+        }
+        other => panic!("text sprite first, got {other:?}"),
+    };
+    assert_eq!(
+        extra_symbols,
+        [(text_sprite_id, "fxg.views.x14_Text123".to_string(), 0)]
+    );
+    assert_eq!(bindings.len(), 1, "only the main asset binding");
+    assert_eq!(
+        exports,
+        [(text_sprite_id, "x14_Text123".to_string())],
+        "main graphic sprite stays unexported; the named text sprite exports"
+    );
+}
+
+#[test]
+fn wrapper_names_filter_embed_classes_by_view_prefix() {
+    let embed_classes = vec![
+        ("fxg.views.other_Text9".to_string(), String::new()),
+        ("fxg.views.x14_Text123".to_string(), String::new()),
+        ("fxg.views.x14_FlexInit".to_string(), String::new()),
+        ("fxg.views.x14_Text_456".to_string(), String::new()),
+        ("com.example.Embed".to_string(), String::new()),
+    ];
+    assert_eq!(
+        fxg_text_wrapper_names(&embed_classes, "fxg.views.x14"),
+        ["fxg.views.x14_Text123", "fxg.views.x14_Text_456"],
+        "generation order preserved, other classes excluded"
+    );
+    assert!(fxg_text_wrapper_names(&embed_classes, "fxg.views.x8").is_empty());
+}
+
+#[test]
+fn fxg_without_wrappers_records_no_extra_symbols() {
+    let assets = vec![EmbedAsset::new(
+        "fxg.views.x0",
+        AssetKind::Fxg {
+            images: Vec::new(),
+            text_wrappers: Vec::new(),
+        },
+        VIEW_X0.as_bytes().to_vec(),
+    )];
+    let (prepared, font_names) = prepare_assets(&assets).expect("prepare fxg");
+    let (mut tags, mut bindings, mut exports) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut grids, mut licenses, mut next_id) = (Vec::new(), Vec::new(), 1u16);
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
+    emit_asset_tags(
+        &prepared,
+        &assets,
+        &font_names,
+        &mut tags,
+        &mut bindings,
+        &mut exports,
+        &mut grids,
+        &mut licenses,
+        &mut extra_symbols,
+        &mut next_id,
+    )
+    .expect("emit fxg");
+    assert!(extra_symbols.is_empty());
+    assert_eq!(bindings.len(), 1);
 }

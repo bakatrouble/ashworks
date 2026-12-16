@@ -8,6 +8,7 @@
  "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-compiler.use-resource-bundle-metadata\n    alias -use-resource-bundle-metadata\n    determines whether resources bundles are included in the application.\n-metadata.contributor <name>\n    alias -contributor\n    A contributor's name to store in the SWF metadata (repeatable)\n-metadata.creator <name>\n    alias -creator\n    A creator's name to store in the SWF metadata (repeatable)\n-metadata.date <text>\n    alias -date\n    The creation date to store in the SWF metadata\n-metadata.description <text>\n    alias -description\n    The default description to store in the SWF metadata\n-metadata.language <code>\n    alias -language\n    The language to store in the SWF metadata (i.e. EN, FR) (repeatable)\n-metadata.localized-description <text> <lang>\n    alias -localized-description\n    A localized RDF/XMP description to store in the SWF metadata\n    (repeatable)\n-metadata.localized-title <title> <lang>\n    alias -localized-title\n    A localized RDF/XMP title to store in the SWF metadata (repeatable)\n-metadata.publisher <name>\n    alias -publisher\n    A publisher's name to store in the SWF metadata (repeatable)\n-metadata.title <text>\n    alias -title\n    The default title to store in the SWF metadata\n",
  "stderr": "",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE",
  "dump_sha256": "NONE"
 }

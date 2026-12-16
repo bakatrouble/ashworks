@@ -18,10 +18,40 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import zlib
 from pathlib import Path
 
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gen_shared"))
+from abc_canon import NotSwfError, swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+
+
+def swf_abc_sha256(path: Path) -> list:
+    """Canonical ABC hashes of a SWF's DoABC tags (Tier A); [] when the
+    file is missing/not a SWF. Bad ABCs raise (fail the bless loudly)."""
+    try:
+        return _swf_doabc_sha256(path.read_bytes())
+    except (NotSwfError, FileNotFoundError):
+        return []
+
+
+def mask_gen_names(s: str) -> str:
+    """Mask run-varying generated-class identity hashes (mirrors the
+    css-media generator and the Rust harness `mask_gen_names` exactly):
+    font embeds, CSS `Embed()` classes, FXG text classes."""
+    def _gen(m: re.Match) -> str:
+        return m.group(1).rstrip("_") + "_<HASH>"
+
+    s = re.sub(r"(__embed__font_[A-Za-z0-9_]*?)_?\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                _gen, s)
+    s = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "<HASH>", s)
+    s = re.sub(r"(_class_embed_[A-Za-z0-9_]*?)((?:_?\d{6,})+)(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "_<HASH>", s)
+    return s
+
+
+ROOT = Path(__file__).resolve().parents[4]
 FLEX_HOME_DEFAULT = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
 WRAP = ROOT / "tests/coverage/mxmlc-jacoco.sh"
 
@@ -55,7 +85,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     text = text.replace("\r\n", "\n")
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
     text = text.replace(ws, "<WORKSPACE>")
-    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
     lines = [ln.rstrip() for ln in text.split("\n")
              if not ln.startswith("Picked up ")]
@@ -67,24 +97,51 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
-def canon_link_report(text: str, work: str, flex: str, ws: str) -> str:
+def mask_locale_swc_owner(text: str) -> str:
+    # The SWC owning a locale bundle is a per-run lottery of the reference
+    # compiler (identical <file mod> across candidate rb SWCs; fresh runs
+    # on identical inputs flip attribution). Mask the SWC basename, keep
+    # locale + bundle filename + def identity. Mirrors the Rust harness.
+    return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
+
+
+def canon_link_report(text: str, work: str, flex: str, ws: str,
+                      mask_sizes: bool = False) -> str:
+    if mask_sizes:
+        # `link_sizes_masked` cases: Debug-mode masking (Rust SizeMode::Debug).
+        text = re.sub(r'size="\d+"', 'size="<SIZE>"', text)
+        text = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', text)
+    text = mask_locale_swc_owner(text)
     out: list[str] = []
     run: list[str] = []
 
-    def is_dep(line: str) -> bool:
+    def element_kind(line: str):
         t = line.lstrip()
-        return t.startswith("<dep ") and t.rstrip().endswith("/>")
+        if not t.rstrip().endswith("/>"):
+            return None
+        for k in ("def", "pre", "dep", "ext", "missing"):
+            if t.startswith(f"<{k} ") or t.startswith(f"<{k}/>"):
+                return k
+        return None
 
     def flush() -> None:
         run.sort()
         out.extend(run)
         run.clear()
 
-    for line in norm(text, work, flex, ws).split("\n"):
-        if is_dep(line):
+    run_kind = None
+    text = norm(text, work, flex, ws).replace('="<WORKDIR>/', '="')
+    for line in mask_gen_names(text).split("\n"):
+        kind = element_kind(line)
+        if kind is not None and kind == run_kind:
+            run.append(line)
+        elif kind is not None:
+            flush()
+            run_kind = kind
             run.append(line)
         else:
             flush()
+            run_kind = None
             out.append(line)
     flush()
     s = "\n".join(out)
@@ -140,7 +197,7 @@ def clear_dir(work: Path) -> None:
 
 
 def run_compile(work: Path, meta: dict, flex_home: str, timeout_s: int,
-                exec_dest: str | None) -> dict:
+                exec_dest: str | None, mask_link_sizes: bool = False) -> dict:
     if exec_dest is not None:
         cmd = ["bash", str(WRAP), exec_dest, "-link-report=link-report.xml",
                "-output=output.swf"]
@@ -173,24 +230,28 @@ def run_compile(work: Path, meta: dict, flex_home: str, timeout_s: int,
     except subprocess.TimeoutExpired:
         rc, out, err = 124, "", "<TIMEOUT>\n"
     ws = str(ROOT)
-    stdout_n = norm(out, str(work), flex_home, ws)
-    stderr_n = norm(err, str(work), flex_home, ws)
+    stdout_n = mask_gen_names(norm(out, str(work), flex_home, ws))
+    stderr_n = mask_gen_names(norm(err, str(work), flex_home, ws))
     lr = work / "link-report.xml"
     if lr.exists():
         canon = canon_link_report(lr.read_text(errors="replace"),
-                                  str(work), flex_home, ws)
+                                  str(work), flex_home, ws, mask_link_sizes)
         lr_sha = hashlib.sha256(canon.encode()).hexdigest()
     else:
         lr_sha = "NONE"
     swf = work / "output.swf"
     tags: list[list] = []
+    hashes: list = []
     if swf.exists():
         try:
             tags = swf_tags(swf)
         except Exception as exc:
             tags = [["ParseError", 0, type(exc).__name__]]
+        else:
+            hashes = swf_abc_sha256(swf)
     return {"exit": rc, "stdout": stdout_n, "stderr": stderr_n,
-            "swf_tags": tags, "link_report_sha256": lr_sha}
+            "swf_tags": tags, "swf_abc_sha256": hashes,
+            "link_report_sha256": lr_sha}
 
 
 A1 = """package {

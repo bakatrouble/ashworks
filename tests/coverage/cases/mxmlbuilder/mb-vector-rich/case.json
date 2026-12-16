@@ -1,0 +1,7 @@
+{
+  "id": "mb-vector-rich",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Vector: fixed, element nodes (primitive/component/array/vector), id"
+}

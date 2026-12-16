@@ -2,7 +2,7 @@
 
 use super::cursor::Cursor;
 use super::regex::classify;
-use super::token::{lex_error, push_token, sat_u32, LexError, TokenKind};
+use super::token::{LexError, TokenKind, lex_error, push_token, sat_u32};
 
 impl Cursor<'_> {
     /// Scans a numeric literal: hex, decimal, float, exponent. Mirrors the

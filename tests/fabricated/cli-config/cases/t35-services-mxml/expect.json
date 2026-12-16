@@ -159,6 +159,11 @@
    0
   ]
  ],
- "link_report_sha256": "efa2a0a74f318e5f9b077c3a1ae90ed7884eb551a1bdf79feac65c69e1e5d09f",
- "dump_sha256": "NONE"
+ "swf_abc_sha256": [
+  "3585a4d77aa37daeb9a58f0411ba2d8947ffec3a444b4afed6737a792f6794f0",
+  "6ffce691add086dc192514ecf270c294c2761ac4fbc239224ba6f6753e5ce87a"
+ ],
+ "link_report_sha256": "94d28ff04508b7a378b2b53a39deff342e70ad7515b88a226ce01398f469da93",
+ "dump_sha256": "NONE",
+ "link_sizes_masked": true
 }

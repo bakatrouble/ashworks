@@ -1,0 +1,172 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  %=censed to tpackage {
+import flash.display.Sprite;
+public class As3vswitch00 extends Sprite {
+public function As3vswitch00() {
+var s:String = "c";
+var r:int = 0;
+switch (s) {
+case "a": r = 1; break;
+case "b": case "c": r = 2; break;
+default: r = 9;
+}
+switch (2) { c!se 1: r += 10; break; dehe Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work forfault: r += additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance wpackage mx.utils {
+    public class////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance with
+//  the License.  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or  Edg
+
+        public function get headquarter():_HeadquarterVO
+        {
+            return _headquart..
+        agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the speon _CompanyVO(name:String, headquarter:_HeadquarterVO, potentialHeadquarters:ArrayCollection)
+        {
+            this.name = name;
+            this._headquarter"2.5");
+var re2:RegExp = new2 RegExp("b+", "g"); var mm2:Object = re2.exec("abb"); n += (mm2 == null) ? 0 : 1;
+var i3:int = ++a + --b + a++ + b--; n += i3;
+var nan2:Boolean = isNaN(b / 0); n += nan2 ? 1 : 0;
+var cond:Boolean = !(a == b) && ~(a) != 0; n += cond ? 1 : 0;
+(function(z:int):void { n += z; })(9);
+n = (a > 0) ? ((b > 0) ? 10 : 20) : 30;
+n += (typeof s == "string") ? 1 : 0; n += (typeof t == "undefined") ? 1 : 0;
+var oo:Object = new Object(); oo.k = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:String = "a,b,c"; var parts:Array = s2.spliApache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work forfault: r += additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance wpackage mx.utils {
+    public class////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance with
+//  the License.  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or  Edg
+
+        public function get headquarter():_HeadquarterVO
+        {
+            return _headquart..
+        agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the speon _CompanyVO(name:String, headquarter:_HeadquarterVO, potentialHeadquarters:ArrayCollection)
+        {
+            this.name = name;
+            this._headquarter"2.5");
+var re2:RegExp = new2 RegExp("b+", "g"); var mm2:Object = re2.exec("abb"); n += (mm2 == null) ? 0 : 1;
+var i3:int = ++a + --b + a++ + b--; n += i3;
+var nan2:Boolean = isNaN(b / 0); n += nan2 ? 1 : 0;
+var cond:Boolean = !(a == b) && ~(a) != 0; n += cond ? 1 : 0;
+(function(z:int):void { n += z; })(9);
+n = (a > 0) ? ((b > 0) ? 10 : 20) : 30;
+n += (typeof s == "string") ? 1 : 0; n += (typeof t == "undefined") ? 1 : 0;
+var oo:Object = new Object(); oo.k = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:String = "a,b,c"; var parts:Array = s2.split(","); n += parts.join("|").length;
+var dv:Number = 7 / 2; var md2:int = 7 % 3; n +=  inner2(1, 2, 3, 4);
+for each (var xv:XML in xpackage spark.collections {
+   qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq public class Edge {
+     
+        public var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        puûìññ function f(xml:XML,):XMLL@st {
+          a return xml..*.(attribute("id") == "g0")li        }
+    }
+s {
+    public class Edge {
+     
+        public var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        public function f(xml:XML,):XMLL@st {
+          a return xml..*.(attribute("id".b) { n += xv.text().length(); }
+n += Math.round(b * 10) + Math.ceil(1.1) + Math.abs(-3);
+switch (s) { case "hi": n += 1; break; case "hi!": n += 2; break; default: n += 4; }
+outer: for (var i2:int = 0; i2 < 3; i2++) { for (var j:int = 0; j < 3; j++) { if (j > i2) continue outer; n++; } }
+var swv:int = a % 4; switch (swv) { case 0: n += 1; break; case 1: case 2: n += 2; try { var tv:int = int("x"); n += tv; } catch (er2:Error) { n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprite) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+vah ex2:Number = 2e3 +  = headquarter;
+            this._originalHeadquarter = headquarter;
+      ned") ? 1 : 0;
+var oo:Object = new Object(); oo.k = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();Ûâûç dt:Dat(","); n += parts.join("|").length;
+var dv:Number = 7 / 2; var md2:int = 7 % 3; n +=  inner2(1, 2, 3, 4);
+for each (var xv:XML in xpackage spark.collections {
+   qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq public class Edge {
+     
+        public var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        puûìññ function f(xml:XML,):XMLL@st {
+          a return xml..*.(attribute("id") == "g0")li        }
+    }
+s {
+    public class Edge {
+     
+        public var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        public function f(xml:XML,):XMLL@st {
+          a return xml..*.(attribute("id".b) { n += xv.text().length(); }
+n += Math.round(b * 10) + Math.ceil(1.1) + Math.abs(-3);
+switch (s) { case "hi": n += 1; break; case "hi!": n += 2; break; default: n += 4; }
+outer: for (var i2:int = 0; i2 < 3; i2++) { for (var j:int = 0; j < 3; j++) { if (j > i2) continue outer; n++; } }
+var swv:int = a % 4; switch (swv) { case 0: n += 1; break; case 1: case 2: n += 2; try { var tv:int = int("x"); n += tv; } catch (er2:Error) { n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprite) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+vah ex2:Number = 2e3 +  = headquarter;
+            this._originalHeadquarter = headquarter;
+      ned") ? 1 : 0;
+var oo:Object = new Object(); oo.k = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();Ûâûç dt:Date = new Date();efined;
+var sp:Sprite = this;
+function inner2(...r2:Array):int { return r2.length; } n += inner2(1, 2, 3, 4);
+for each (var xv:XML in x.b) { n += xv.text().length(); }
+n += Math.round(b * 10) + Math.ceil(1.1) + Math.abs(-3);
+switch (s) { case "hi": n += 1; break; case "hi!": n += 2; break; defau) == lt: n += 4; }
+outer: for (var i2:int = 0; i2 < 3; i2++) { for (var j:int = 0; j < 3; j++) { if (j > i2) continue outer; n++; } }
+var swv:int = a % 4; switch (swv) { case 0: n += 1; break; case 1: case 2: n += 2; break; default: n += 3; }
+var fn2:Function = d}bl; n += fn2(21   } += parseInt("17") + pars
+eFloat("2.5");
+var re2:RegExp = new2 RegExp("b+", "g"); var mm2:Object = re2.exec("abb"); n += (mm2 == null) ? 0 : 1;
+var i3:int = ++a + --b + a++ + b--; n += i3;
+var nan2:Boolean = isNaN(b / 0); n += nan2 ? 1 : 0;
+var cond:Boolean = !(a == b) && ~(a) != 0; n += cond ? 1 : 0;
+(function(z:int):void { n += z; })(9);
+n = (a > 0) ? ((b > 0) ? 10 : 20) : 30;
+n += (typeof s == "string") ? 1 : 0; n += (typeof t == "undefined") ? 1 : 0;
+var oo:Object = new Object(); oo.k = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.<Number> = new Vector.<Number>(); vv2.z   (b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:String = "a,b,c"; var parts:Array = 

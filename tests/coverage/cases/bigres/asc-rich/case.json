@@ -1,0 +1,8 @@
+{
+  "id": "asc-rich",
+  "tool": "asc-probe",
+  "helper": "macromedia/asc/embedding/AscProbe.java",
+  "main": "Rich.as",
+  "dialect": 10,
+  "note": "Same-package asc probe (es4_numerics=true, show_instructions=true, playerglobal imports): every binary/unary operator, decimal/int/uint/double literal suffixes, loop kinds (do-while with each relational/strict/equality kind, labeled break/continue), if kinds, switches, E4X, vectors, closures, super/interface, const folding. Stock mxmlc cannot reach the instruction-printing or decimal emitter paths."
+}

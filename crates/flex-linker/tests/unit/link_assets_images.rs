@@ -1,7 +1,7 @@
 //! Image/font asset emission tests.
 use crate::link_common::{link_one_asset, sdk_asset};
 use flex_linker::link::{
-    link_with_assets, minimal_abc_bytes, AssetKind, EmbedAsset, LinkConfig, LinkError, LinkUnit,
+    AssetKind, EmbedAsset, LinkConfig, LinkError, LinkUnit, link_with_assets, minimal_abc_bytes,
 };
 use std::collections::HashSet;
 #[test]
@@ -17,6 +17,8 @@ fn font_asset_emits_definefont3_and_symbolclass() {
             full_charset: false,
             define_font3: true,
             define_font4_passthrough: false,
+            alias: None,
+            declared_style: None,
         },
         roboto,
     );
@@ -32,18 +34,21 @@ fn font_asset_emits_definefont3_and_symbolclass() {
         match tag {
             swf::Tag::DefineFont2(font) => {
                 assert_eq!(font.version, 3);
-                assert_eq!(font.glyphs.len(), 3, "U+0041-U+0043 subset");
+                // Subset scan includes always-present space (U+0020):
+                // U+0041-U+0043 + space = 4 glyphs (font semantics).
+                assert_eq!(font.glyphs.len(), 4, "U+0041-U+0043 subset + space");
                 assert!(font.layout.is_some());
                 saw_font = true;
             }
             swf::Tag::SymbolClass(links) => {
-                // Single font: HashMap walk over one entry, then the
-                // root (`topLevelClass` writes after the entries).
-                assert_eq!(links.len(), 2, "root + one embed");
-                assert_eq!(links[0].id, 1);
-                assert_eq!(links[0].class_name.as_bytes(), b"assets.MyFont");
-                assert_eq!(links[1].id, 0);
-                assert_eq!(links[1].class_name.as_bytes(), b"Main");
+                // Membership, not entry order: root (id 0) + embed.
+                let got: Vec<(u16, &[u8])> = links
+                    .iter()
+                    .map(|l| (l.id, l.class_name.as_bytes()))
+                    .collect();
+                assert_eq!(got.len(), 2, "root + one embed: {got:?}");
+                assert!(got.contains(&(1, b"assets.MyFont".as_slice())), "{got:?}");
+                assert!(got.contains(&(0, b"Main".as_slice())), "{got:?}");
                 saw_symbols = true;
             }
             _ => {}
@@ -69,10 +74,24 @@ fn jpeg_asset_emits_verbatim_definebitsjpeg2() {
     assert!(mem.tag_names.contains(&"DefineBitsJpeg2".to_string()));
     let buf = swf::decompress_swf(&bytes[..]).unwrap();
     let movie = swf::parse_swf(&buf).unwrap();
-    match &movie.tags[3] {
+    // Retained exact payload: DefineBitsJpeg2 payload is the SWF image
+    // format the player decodes — embed bytes pass through verbatim.
+    let images: Vec<&swf::Tag<'_>> = movie
+        .tags
+        .iter()
+        .filter(|t| matches!(t, swf::Tag::DefineBitsJpeg2 { .. }))
+        .collect();
+    assert_eq!(images.len(), 1, "exactly one jpeg define");
+    match images[0] {
         swf::Tag::DefineBitsJpeg2 { id, jpeg_data } => {
             assert_eq!(*id, 1);
             assert_eq!(*jpeg_data, raw.as_slice(), "verbatim payload");
+            // The symbol binding joins this id to the embed class.
+            let bound = movie.tags.iter().any(|t| {
+                matches!(t, swf::Tag::SymbolClass(links)
+                    if links.iter().any(|l| l.id == *id && l.class_name.as_bytes() == b"assets.Logo"))
+            });
+            assert!(bound, "SymbolClass must bind the jpeg id to assets.Logo");
         }
         other => panic!("expected DefineBitsJpeg2, got {other:?}"),
     }
@@ -95,13 +114,13 @@ fn png_asset_emits_definebitslossless2() {
     assert!(mem.tag_names.contains(&"DefineBitsLossless".to_string()));
     let buf = swf::decompress_swf(&bytes[..]).unwrap();
     let movie = swf::parse_swf(&buf).unwrap();
-    match &movie.tags[3] {
-        swf::Tag::DefineBitsLossless(bits) => {
-            assert_eq!(bits.version, 2);
-            assert_eq!((bits.width, bits.height), (23, 23));
-        }
-        other => panic!("expected DefineBitsLossless, got {other:?}"),
-    }
+    let bit = movie.tags.iter().find_map(|t| match t {
+        swf::Tag::DefineBitsLossless(bits) => Some(bits),
+        _ => None,
+    });
+    let bits = bit.expect("DefineBitsLossless present");
+    assert_eq!(bits.version, 2);
+    assert_eq!((bits.width, bits.height), (23, 23));
 }
 
 #[test]

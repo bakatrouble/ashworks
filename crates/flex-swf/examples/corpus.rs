@@ -12,7 +12,7 @@
 //! `/home/user/Applications/apache-flex-sdk-4.16.1-bin` is used when present,
 //! falling back to the in-repo source trees.
 
-use flex_swf::roundtrip::{compression_name, roundtrip_bytes, tag_name, RoundTripOptions};
+use flex_swf::roundtrip::{RoundTripOptions, compression_name, roundtrip_bytes, tag_name};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -60,7 +60,10 @@ fn read_swc_payloads(swc: &Path) -> Result<Vec<Payload>, String> {
     let mut out = Vec::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i).map_err(|e| format!("entry {i}: {e}"))?;
-        let name = entry.name().to_owned();
+        let name = entry
+            .name()
+            .map_err(|e| format!("entry {i} name: {e}"))?
+            .to_string();
         if Path::new(&name)
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("swf"))
@@ -113,7 +116,9 @@ struct Tally {
 impl Tally {
     fn roundtrip_all(&mut self, payloads: &[Payload], options: RoundTripOptions) {
         for payload in payloads {
-            match roundtrip_bytes(&payload.bytes, &options) {
+            // `let` binding keeps the 2021 temporary scope (drop order).
+            let result = roundtrip_bytes(&payload.bytes, &options);
+            match result {
                 Ok(mem) => self.tally_ok(payload, &mem),
                 Err(e) => self.errors.push((payload.label.clone(), e.to_string())),
             }

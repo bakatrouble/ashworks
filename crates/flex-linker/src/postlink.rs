@@ -33,8 +33,13 @@ pub struct AbcMergePostLink {
     /// Merge each frame's `DoABC2`s into one `frameN` blob; when false,
     /// re-encode each `DoABC2` alone under its own name.
     pub optimize: bool,
-    /// Metadata names surviving `removeMetadata` (reference default:
-    /// `StandardDefs.DefaultAS3Metadata`).
+    /// Metadata names surviving `removeMetadata`. The `Default`
+    /// here is the big-5 set because this type mirrors the
+    /// `PostLink(debug, optimize)` ctor (whose `as3metadata` field
+    /// defaults to `StandardDefs.DefaultAS3Metadata`); the mxmlc
+    /// movie path instead computes the FlexMovie union (user
+    /// `-compiler.keep-as3-metadata` plus linked libraries' catalog
+    /// lists) via [`crate::movie_keep_metadata`].
     pub keep_metadata: HashSet<String>,
 }
 
@@ -132,7 +137,7 @@ fn merge_frame(
             first_pos: doabc[0].0,
             drop: doabc.iter().map(|(pos, _)| *pos).skip(1).collect(),
             flags,
-            name: format!("frame{}", frame_idx + 1),
+            name: crate::movie::frame_abc_name(frame_idx),
             data: merged_data,
         })
     } else {
@@ -150,6 +155,7 @@ fn try_merge(swf_bytes: &[u8], cfg: &AbcMergePostLink) -> Option<Vec<u8>> {
         keep_metadata: cfg.keep_metadata.clone(),
         // `PostLink.merge` runs the peephole only when `optimize` is on.
         peephole: cfg.optimize,
+        jobs: 1,
     };
     let frames = frame_ranges(&movie.tags);
     // Per frame: collect the `DoABC2` positions and merge their payloads.
@@ -214,6 +220,6 @@ fn try_merge(swf_bytes: &[u8], cfg: &AbcMergePostLink) -> Option<Vec<u8>> {
         }
     }
     let mut out = Vec::new();
-    swf::write_swf(movie.header.swf_header(), &tags, &mut out).ok()?;
+    flex_swf::write::write_swf_java(movie.header.swf_header(), &tags, &mut out).ok()?;
     Some(out)
 }

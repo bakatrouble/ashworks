@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-masktype",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: unknown maskType at version 2.0 drives DOMParserHelper.parseMaskType exception branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

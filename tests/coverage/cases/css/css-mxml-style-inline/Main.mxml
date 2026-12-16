@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[ public var myProp:String = 'value'; ]]></fx:Script>
+  <fx:Style>
+    @namespace s "library://ns.adobe.com/flex/spark";
+    @namespace mx "library://ns.adobe.com/flex/mx";
+    s|Button.special { color: #ff0000; fontSize: 14; }
+    mx|Panel s|Label { fontWeight: bold; }
+    @media (os-platform: "WIN") { .plat { color: blue; } }
+    s|Button { skinClass: ClassReference("spark.skins.spark.ButtonSkin"); }
+    .myProp { color: PropertyReference("myProp"); }
+  </fx:Style>
+  <fx:Style source="ext.css"/>
+  <s:VGroup><s:Button styleName="special" label="a"/><s:Label text="b"/></s:VGroup>
+</s:Application>

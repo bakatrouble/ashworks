@@ -11,7 +11,7 @@
 //! `FLEX_SDK_BIN`. Skips gracefully when the tree is absent so plain
 //! `cargo test` stays hermetic.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use flex_swc::{SwcArchive, SwcCache, SwcCatalog, SwcGroup};
@@ -23,7 +23,20 @@ fn sdk_root() -> PathBuf {
     )
 }
 
+/// Collect `.swc` files under `dir` in sorted-entry DFS order.
+/// Cycle policy mirrors `support/scan.rs::collect_swcs`: symlinked
+/// directories are followed, but each canonical directory is
+/// visited at most once per top-level call, so a stray cyclic link
+/// in the installed SDK terminates instead of descending forever.
 fn collect_swc_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    collect_swc_files_seen(dir, out, &mut HashSet::new());
+}
+
+fn collect_swc_files_seen(dir: &Path, out: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>) {
+    let canonical = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    if !seen.insert(canonical) {
+        return;
+    }
     let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
         .expect("read frameworks dir")
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -31,7 +44,7 @@ fn collect_swc_files(dir: &Path, out: &mut Vec<PathBuf>) {
     entries.sort();
     for p in entries {
         if p.is_dir() {
-            collect_swc_files(&p, out);
+            collect_swc_files_seen(&p, out, seen);
         } else if p
             .extension()
             .and_then(|x| x.to_str())
@@ -305,4 +318,29 @@ fn real_frameworks_tree_parses_end_to_end() {
     );
     assert_eq!(stats.catalog_ok, total);
     assert_eq!(stats.swf_ok, stats.swf_entries);
+}
+
+#[cfg(unix)]
+#[test]
+fn collect_swc_files_cyclic_symlink_terminates_once() {
+    let root = std::env::temp_dir().join(format!("flex_swc_realset_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let libs = root.join("libs");
+    std::fs::create_dir_all(libs.join("nested")).expect("scratch dirs");
+    for rel in ["libs/a.swc", "libs/nested/b.SWC", "libs/x-generated.swc"] {
+        std::fs::write(root.join(rel), b"").expect("touch");
+    }
+    // Incident shape: libs/libs -> libs.
+    std::os::unix::fs::symlink(&libs, libs.join("libs")).expect("cyclic symlink");
+
+    let mut out = Vec::new();
+    collect_swc_files(&root, &mut out);
+    let canonical: std::collections::HashSet<PathBuf> = out
+        .iter()
+        .map(|p| p.canonicalize().expect("canonical"))
+        .collect();
+    assert_eq!(out.len(), 2, "each real swc exactly once: {out:?}");
+    assert!(canonical.contains(&libs.join("a.swc").canonicalize().expect("canonical")));
+    assert!(canonical.contains(&libs.join("nested/b.SWC").canonicalize().expect("canonical")));
+    let _ = std::fs::remove_dir_all(&root);
 }

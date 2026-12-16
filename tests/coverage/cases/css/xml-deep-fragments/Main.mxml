@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Declarations>
+    <fx:XMLList id="rows">
+      <a:row xmlns:a="urn:csscov:a" n="1"><a:cell>one</a:cell></a:row>
+      <a:row xmlns:a="urn:csscov:a" n="2"><a:cell>two</a:cell></a:row>
+      <b:row xmlns:b="urn:csscov:b" n="3"><b:cell>three</b:cell></b:row>
+      <row n="4"><cell>four</cell></row>
+      <a:row xmlns:a="urn:csscov:a" n="5"><a:cell>five &amp; six</a:cell></a:row>
+    </fx:XMLList>
+  </fx:Declarations>
+  <s:Label text="xml deep fragments"/>
+</s:Application>

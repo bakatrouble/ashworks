@@ -1,0 +1,6 @@
+{
+ "id": "mxml-xml-text",
+ "tool": "mxmlc",
+ "note": "Bindings in fx:XML element text (E4X and format=xml) inside Declarations, two-way binding in XML text rejection (XMLBuilder.processChildren CDATA handling).",
+ "main": "MxmlXmlText.mxml"
+}

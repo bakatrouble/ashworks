@@ -1,8 +1,8 @@
 //! `flex-css`: `flash.css` + `flex2.compiler.css`
 //! (`StyleParser`, `CssCompiler`).
 //!
-//! Tokenizer-to-rules layer over `cssparser` 0.38 + `parcel_selectors`
-//! 0.28 (no lightningcss transformer): [`parse_stylesheet`] turns Flex CSS
+//! Tokenizer-to-rules layer over `cssparser` 0.38 + servo `selectors`
+//! 0.43 (no lightningcss transformer): [`parse_stylesheet`] turns Flex CSS
 //! source into a [`StyleSheet`], and [`group_by_subject`] reorganizes its
 //! style rules the way `StyleModule.extractStyles` does (one bucket per
 //! selector subject, media queries attached).
@@ -25,15 +25,16 @@
 //! `ConditionTypeNotSupported` path.
 
 pub mod check;
-pub mod gen;
+pub mod r#gen;
+pub mod java_hash;
 pub mod matching;
 pub mod model;
 pub mod selector;
 pub mod value;
 
-pub use check::{check_stylesheet, CheckLevel, CssCheck, CssDiag};
+pub use check::{CheckLevel, CssCheck, CssDiag, check_stylesheet, check_stylesheet_compat};
 
-pub use matching::{rule_matches, selector_matches, FlexElement};
+pub use matching::{FlexElement, rule_matches, selector_matches};
 pub use model::{
     CssValue, Declaration, FlexError, FontFaceRule, FontSource, MediaRule, NamespaceDecl,
     ParseWarning, Rule, StyleRule, StyleSheet, StyledSelector,
@@ -43,6 +44,7 @@ pub use selector::{CompoundSelector, SelectorAst};
 mod atrules;
 mod decls;
 mod driver;
+mod selector_bridge;
 
 use cssparser::{Parser, StyleSheetParser};
 use driver::SheetDriver;
@@ -53,7 +55,7 @@ use driver::SheetDriver;
 /// declarations, style rules (selector AST + normalized declarations),
 /// `@media` groups, `@font-face` rules, `@import` targets and unknown
 /// at-rules. Pass 2 compiles every selector AST against the complete
-/// namespace table ([`SelectorAst::to_parcel`]); unknown prefixes degrade
+/// namespace table ([`SelectorAst::to_selectors`]); unknown prefixes degrade
 /// to local-name matches with a warning, unsupported selectors keep
 /// `parcel: None` and are skipped by matching.
 #[must_use]
@@ -104,7 +106,7 @@ fn compile_rule(
     warnings: &mut Vec<ParseWarning>,
 ) {
     for selector in &mut rule.selectors {
-        match selector.ast.to_parcel(namespaces, warnings, rule.line) {
+        match selector.ast.to_selectors(namespaces, warnings, rule.line) {
             Ok(compiled) => selector.parcel = Some(compiled),
             Err(error) => {
                 warnings.push(ParseWarning::new(
@@ -139,6 +141,10 @@ pub struct SubjectEntry<'a> {
     /// Media queries when the rule lives inside `@media`, else `None`.
     /// Mirrors `StyleDeclarationBlock.mediaList`.
     pub media: Option<&'a [String]>,
+    /// Sheet-wide source order (selector occurrences in rule order);
+    /// lets advanced grouping re-interleave buckets Java merges by key
+    /// (`StyleModule.addAdvancedSelectorToStyleDef`).
+    pub index: usize,
 }
 
 /// Reorganize a parsed sheet by selector subject, mirroring
@@ -148,12 +154,18 @@ pub struct SubjectEntry<'a> {
 #[must_use]
 pub fn group_by_subject(sheet: &StyleSheet) -> Vec<SubjectGroup<'_>> {
     let mut groups: Vec<SubjectGroup<'_>> = Vec::new();
+    let mut index = 0usize;
     for rule in &sheet.rules {
         match rule {
-            Rule::Style(style) => push_rule(&mut groups, style, None),
+            Rule::Style(style) => push_rule(&mut groups, style, None, &mut index),
             Rule::Media(media) => {
                 for style in &media.rules {
-                    push_rule(&mut groups, style, Some(media.queries.as_slice()));
+                    push_rule(
+                        &mut groups,
+                        style,
+                        Some(media.queries.as_slice()),
+                        &mut index,
+                    );
                 }
             }
             Rule::FontFace(_) | Rule::Import(_) | Rule::IgnoredAtRule { .. } => {}
@@ -166,6 +178,7 @@ fn push_rule<'a>(
     groups: &mut Vec<SubjectGroup<'a>>,
     rule: &'a StyleRule,
     media: Option<&'a [String]>,
+    next_index: &mut usize,
 ) {
     for selector in &rule.selectors {
         let subject = selector
@@ -190,6 +203,8 @@ fn push_rule<'a>(
             selector: selector.raw.as_str(),
             declarations: rule.declarations.as_slice(),
             media,
+            index: *next_index,
         });
+        *next_index += 1;
     }
 }

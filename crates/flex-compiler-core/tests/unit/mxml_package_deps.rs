@@ -6,7 +6,7 @@
 //! link's reach walk and the movie asset block see the view.
 
 use flex_compiler_core::{
-    mime, CompilationUnit, CompilerContext, MxmlAdapter, Source, SourcePath, SubCompiler, Workflow,
+    CompilationUnit, CompilerContext, MxmlAdapter, Source, SourcePath, SubCompiler, Workflow, mime,
 };
 
 const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"/></Graphic>";
@@ -14,21 +14,36 @@ const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\
 fn empty_unit(name: &str) -> CompilationUnit {
     CompilationUnit {
         source_name: name.to_string(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
         definitions: Vec::new(),
+        defined_classes: Vec::new(),
+        referenced_names: std::collections::HashSet::new(),
+        placeholders: Vec::new(),
+        interface_first_dep: false,
+        implements_interfaces: Vec::new(),
+        implements_entry_ordinal: 0,
+        class_census: Vec::new(),
+        external_classes: std::sync::Arc::default(),
         dependencies: Vec::new(),
+        dependency_kinds: Vec::new(),
         generated_text: None,
         diagnostics: Vec::new(),
         mixins: Vec::new(),
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
+        resource_bundles: Vec::new(),
         assets: Vec::new(),
         embeds: Vec::new(),
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
+        file_private_ticket: None,
+        file_includes: Vec::new(),
+        generated_kind: flex_compiler_core::GeneratedKind::None,
     }
 }
 
@@ -43,14 +58,12 @@ fn package_form_view_becomes_a_unit_dependency() {
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",
     )
     .expect("temp mxml");
-    let source_path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let adapter = MxmlAdapter::with_source_path(source_path);
     let mut unit = empty_unit("Main.mxml");
+    let mut symbols = flex_compiler_core::SymbolTable::default();
     adapter
-        .generate(&Source::file(&main, mime::MXML), &mut unit)
+        .generate(&Source::file(&main, mime::MXML), &mut unit, &mut symbols)
         .expect("view document generates");
     assert!(
         unit.dependencies.iter().any(|dep| dep == "fxg.views.x0"),

@@ -1,0 +1,7 @@
+{
+  "id": "mod-direct-reference",
+  "tool": "mxmlc",
+  "main": "MainApp.mxml",
+  "extra_args": ["-source-path=."],
+  "note": "Application directly referencing an mx:Module class: PreLink.checkForModuleOrApplication + CompiledAsAComponent warning and module-closure SystemManager codegen."
+}

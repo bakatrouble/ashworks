@@ -1,22 +1,15 @@
-//! AS3 AST → ABC emitter (`asc-frontend` AST in, ABC bytes out).
-//!
-//! Mirrors the Java backend chain at small scale:
+//! AS3 AST → ABC emitter (`asc-frontend` AST in, ABC bytes out). Mirrors the Java backend chain at small scale:
 //! `macromedia.asc.embedding.avmplus.{PackageBuilder,ClassBuilder,
 //! InstanceBuilder,FunctionBuilder,ActivationBuilder,CatchBuilder,WithBuilder}`
 //! driving `ActionBlockEmitter`, which lowers to `ByteCodeFactory`
 //! (`MethodInfo`/`TraitInfo`/`InstanceInfo`/`ClassInfo`/`ScriptInfo`) and
 //! finally `macromedia.abc.Encoder`.
-//!
 //! Entry: [`emit_program`] (or [`Emitter`] for reuse). Output is a complete
-//! ABC image (`minor 16 / major 46`) that must satisfy two readers at once:
-//! [`crate::AbcFile::decode`] (boundary walk) and Ruffle's
-//! `swf::avm2::read::Reader` (full decode incl. every opcode operand).
-//!
+//! ABC image (`minor 16 / major 46`) satisfying [`crate::AbcFile::decode`]
+//! and Ruffle's `swf::avm2::read::Reader` (full decode incl. operands).
 //! ## Coverage
-//!
 //! Classes (incl. `extends`/`implements`, ctors, static/instance split,
-//! accessors, nested classes), interfaces (native methods, no bodies),
-//! functions (defaults, `...rest`, closures via `newfunction`), script-level
+//! accessors, nested classes), interfaces (native methods, no bodies), functions (defaults, `...rest`, closures via `newfunction`), script-level
 //! statements, all control flow (`if/while/do/for/for-in/for-each/switch/
 //! try-catch-finally/return/break/continue/throw/labels/with`), method traits
 //! (slot/const/method/getter/setter/class/function), constant pools
@@ -26,25 +19,15 @@
 //! construction, `default xml namespace` via `dxnslate`), E4X ops
 //! (`getdescendants`, `esc_xelem`, `checkfilter`, `XML`/`XMLList`
 //! construction) and regex ops (literal → `RegExp` construction).
-//!
 //! ## Deliberate approximations (each documented at its site)
-//!
-//! * Metadata (`[Bindable]` etc.) is dropped by the `asc-frontend` parser, so
-//!   the metadata pool is always empty and traits carry no metadata. Slot
-//!   defaults in traits are best-effort; runtime initializers are
-//!   authoritative.
-//! * `max_stack` is a tracked estimate (clamped to ≥ 8), not the
-//!   `stk_sched2` recalc — enough for the reader, not a verifier promise.
+//! * Slot defaults in traits are best-effort; runtime initializers are authoritative.
+//! * `max_stack` is a tracked estimate, not the `stk_sched2` recalc.
 //! * `switch` uses chained `strictequals` branches, not `lookupswitch`.
-//! * E4X filter `o.(cond)` keeps `o` and discards the predicate value.
-//! * Static user-namespace qualifiers (`ruffle::x`) fall back to the package
-//!   namespace; runtime `(e)::x` uses `RTQName`.
-//! * `include` is not expanded; `use namespace` / `use pragma` are runtime
-//!   no-ops; `BinaryDef` (ABC-imported symbols) emits nothing.
+//! * E4X filter `o.(cond)` lowers to the reference `[[CheckFilterOperand]]` loop.
+//! * Static user-namespace qualifiers (`ruffle::x`) fall back to the package namespace; runtime `(e)::x` uses `RTQName`.
+//! * `include` is not expanded; `use namespace` / `use pragma` are runtime no-ops; `BinaryDef` emits nothing.
 //! * Interface `Init` blocks are accepted but never emitted (they never run).
-//! * Nested classes/functions inside bodies use the public namespace for
-//!   their names (the enclosing package namespace is not threaded through
-//!   body codegen).
+//! * Nested classes/functions inside bodies use the public namespace for their names.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -53,57 +36,76 @@
     clippy::cast_precision_loss,
     reason = "ABC u30 pool indices, register slots and opcode operands are bounded by the AVM2 encoding"
 )]
+mod act_defaults_scan;
+mod scope_types;
 
+pub(super) use scope_types::{CurClass, ImportScope, MemberDecl, StoreShape};
+
+pub mod act_slots;
+mod activation;
 mod assigns;
 mod calls;
+pub mod capture;
 mod class_build;
+mod class_chain;
 mod class_members;
 mod class_traits;
 mod classes;
+mod computed_calls;
 mod cond;
 mod control;
+mod cross_refs;
+mod debug_info;
 mod decls;
+mod dotted_names;
 mod e4x;
+mod e4x_scope;
 mod expressions;
+mod flow;
 mod frame;
 mod functions;
+mod iinit_build;
+mod imports_scan;
 mod index;
 mod interfaces;
+mod literal_ns;
+mod member_load;
+mod member_ns;
+mod metadata;
 mod namespaces;
 mod nested;
+mod new_ident;
+mod ns_calls;
+mod oneshot;
 mod operators;
+pub(super) use pools::split_dotted;
 mod pools;
+mod private_ns;
 mod program;
+mod receiver;
 pub mod refs;
+pub use self::class_chain::ClassChainSource;
+pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census};
+pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
 mod scripts;
 mod statements;
+mod sticky_arguments;
 mod stores;
+mod stores_bare;
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use std::fmt;
 
 use asc_frontend::ast as A;
 
 use self::frame::Label;
 use self::pools::PoolBuilder;
 
-// ---------------------------------------------------------------------------
-// Errors
-// ---------------------------------------------------------------------------
-
 /// Emitter failure (an AST shape the emitter refuses, not a crash).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[error("emit error: {0}")]
 pub struct EmitError(pub String);
-
-impl fmt::Display for EmitError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "emit error: {}", self.0)
-    }
-}
-
-impl std::error::Error for EmitError {}
 
 type Result<T> = std::result::Result<T, EmitError>;
 
@@ -111,18 +113,14 @@ fn err(msg: impl Into<String>) -> EmitError {
     EmitError(msg.into())
 }
 
-// ---------------------------------------------------------------------------
-// Method/class/script records (encode order mirrors the `AbcFile` walks)
-// ---------------------------------------------------------------------------
-
 const METHOD_NEED_ARGUMENTS: u8 = 0x01;
-/// Namespace kind for interface member traits (`Namespace(name)`; the
-/// reference scopes interface members under the interface name).
+/// Namespace kind for interface member traits (`Namespace(name)`).
 const NS_KIND_NAMESPACE: u8 = 0x08;
 
 const METHOD_NEED_ACTIVATION: u8 = 0x02;
 const METHOD_NEED_REST: u8 = 0x04;
 const METHOD_HAS_OPTIONAL: u8 = 0x08;
+const METHOD_SET_DXNS: u8 = 0x40;
 const METHOD_HAS_PARAM_NAMES: u8 = 0x80;
 const METHOD_NATIVE: u8 = 0x20;
 
@@ -158,6 +156,15 @@ struct TraitRec {
     /// Slot/const default: value index (0 = absent) + kind byte.
     vindex: u32,
     vkind: u8,
+    /// Metadata indices (0-based) in trait order; `Some` mirrors the non-null `IntList`.
+    metadata: Option<Vec<u32>>,
+}
+
+/// One metadata-table entry: name plus key/value indices (key 0 = keyless).
+struct MetaRec {
+    name_idx: u32,
+    keys: Vec<u32>,
+    values: Vec<u32>,
 }
 
 struct ExcRec {
@@ -176,7 +183,7 @@ struct BodyRec {
     num_locals: u32,
     init_scope: u32,
     max_scope: u32,
-    /// Activation object traits (named nested functions), in declaration order.
+    /// Activation traits (named nested functions), in declaration order.
     traits: Vec<TraitRec>,
 }
 
@@ -197,10 +204,6 @@ struct ScriptRec {
     traits: Vec<TraitRec>,
 }
 
-// ---------------------------------------------------------------------------
-// Per-body frame: registers, scopes, loop/label targets, pending exceptions
-// ---------------------------------------------------------------------------
-
 struct PendingExc {
     from: Label,
     to: Label,
@@ -209,14 +212,11 @@ struct PendingExc {
     var_idx: u32,
 }
 
-// ---------------------------------------------------------------------------
-// Emitter
-// ---------------------------------------------------------------------------
-
 /// Structure census of the last [`Emitter::emit_program`] run.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EmitStats {
     pub methods: usize,
+    pub metadata: usize,
     pub classes: usize,
     pub scripts: usize,
     pub bodies: usize,
@@ -224,12 +224,28 @@ pub struct EmitStats {
     pub bytes: usize,
 }
 
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "static context, debug names, go-to-definition position/file flags, trace omission and Embed stripping are orthogonal mode toggles, not a state machine"
+)]
 pub struct Emitter<'a> {
     pool: PoolBuilder,
     methods: Vec<MethodRec>,
+    /// Metadata table in first-reference order (trait emission order).
+    metadata: Vec<MetaRec>,
+    /// Dedup key (id + key/value text) → metadata index.
+    metadata_map: HashMap<String, u32>,
+    /// Drop `Embed` entries at trait attach (Flex `keepEmbedMetadata`
+    /// off; the pure-ASC default keeps every annotation).
+    strip_embed: bool,
     bodies: Vec<Option<BodyRec>>,
+    /// Method indices in body-finish order (reference `FinishMethod` sequence).
+    body_order: Vec<u32>,
     classes: Vec<ClassRec>,
     scripts: Vec<ScriptRec>,
+    /// Script-trait metadata jobs flushed at `$init` finish (see
+    /// [`metadata::PendingScriptMetadata`]).
+    pending_script_metadata: Vec<metadata::PendingScriptMetadata>,
     /// Driver-supplied base-chain source (see [`ClassChainSource`]).
     chain_src: Option<&'a dyn ClassChainSource>,
     /// Same-file classes/interfaces: short name → list of package uris.
@@ -240,6 +256,13 @@ pub struct Emitter<'a> {
     /// Same-file members: dotted qname → member declarations (for
     /// inherited-name resolution across files of one program).
     same_file_members: HashMap<String, Vec<MemberDecl>>,
+    /// Dotted qnames of same-file interfaces (member accesses on
+    /// interface-typed receivers resolve in the declaring interface's
+    /// namespace, unlike class receivers).
+    same_file_interfaces: HashSet<String>,
+    /// Same-file interface bases: dotted qname → printed direct bases
+    /// (raw text, resolved against the same-file index at query time).
+    same_file_iface_bases: HashMap<String, Vec<String>>,
     /// Import scope of the script under emission.
     imports: ImportScope,
     /// Own members of the class under emission (name resolution).
@@ -249,21 +272,68 @@ pub struct Emitter<'a> {
     /// Static context (cinit or static method): bare names resolve via
     /// scope search, never via `this`.
     cur_static: bool,
+    /// `use namespace` names of the function body under emission (nested excluded).
+    cur_fn_user_ns: Vec<String>,
     /// Script-level class/interface slots (name → script trait slot) for
     /// `is` checks via `getglobalscope; getslot`.
     script_slots: HashMap<String, u32>,
-    /// Keep `MethodInfo` debug names and parameter names (`true` mirrors
-    /// `-optimize=false` reference output). `false` (default) mirrors the
-    /// default release compile: names stay `0` and `HAS_PARAM_NAMES` stays
-    /// clear (same convention as `merge::MergeOptions::debug`).
+    /// Keep `MethodInfo` debug names/parameter names (`-optimize=false`).
     debug: bool,
+    /// Emit DebugFile/Line/Local ops (`-compiler.debug` gate).
+    debug_ops: bool,
+    /// Go-to-definition entries record position 0 (AST-generated
+    /// units; see [`Emitter::set_go_to_pos_zero`]).
+    go_to_pos_zero: bool,
+    /// Synthesized go-to-definition entries carry a leading `file=`
+    /// item (`addGoToDefinitionHelpFile`, `MetaDataEvaluator.java:35,859-864`).
+    go_to_file: bool,
+    /// Carried mapped debug line (`debug_linenum` in the reference:
+    /// updates only on real positions, persists across bodies;
+    /// synthetic pos-0 slots take it as their extra).
+    dbg_carried_line: Option<u32>,
+    /// `DebugFile` verbatim bare name (generated TextFile sources).
+    debug_file_verbatim: bool,
+    /// Source-relative directory (`com/dir`) for the
+    /// `<dir>;<rel>;<base>` DebugFile reconstruction; `""` for flat
+    /// files, `None` keeps the flat reconstruction.
+    debug_relative_path: Option<String>,
+    // Driver-marked first interface dependency (see `set_interface_first_dep`).
+    interface_first_dep: bool,
+    /// Driver-supplied ordinal of this unit's interface in a multi-`implements`
+    /// declaration (`0` = first/only entry, `1+` = second/subsequent). The
+    /// reference publishes subsequent entries via the class-style script path
+    /// (allocated slot + `getscopeobject 0`); ordinary interfaces keep the
+    /// slot-0 `findpropstrict Multiname` path. See
+    /// [`Emitter::set_implements_entry_ordinal`].
+    implements_entry_ordinal: usize,
     /// Drop bare `trace(...)` statement calls (mirrors the reference
-    /// parser's `omit-trace-statements` handling, flex-config default
-    /// `true`).
+    /// parser's `omit-trace-statements` handling).
     omit_trace: bool,
+    /// Strict member resolution (`-compiler.strict`, default on): with
+    /// strict off the reference leaves references unresolved, so
+    /// member accesses, bare identifiers (`new`, late `is`/`as` types)
+    /// and the script-init doubled base resolution take scope-set
+    /// `Multiname` operands over `used_namespaces` (identifiers adding
+    /// their explicit import's package, `FlowAnalyzer.java:193-221`)
+    /// instead of `QName`s (see [`Emitter::set_strict`]).
+    strict: bool,
     /// Package-level `namespace X;` names from every indexed unit (a member
     /// with attribute `X` is qualified by that namespace constant).
     user_namespaces: HashSet<String>,
+    /// Same-file `namespace X = "uri";` definitions: short name → URI
+    /// value (members qualified by `X` land in `Namespace(uri)` traits).
+    namespace_values: HashMap<String, String>,
+    /// Class-body namespace definitions by dotted class name: short
+    /// name → (pool kind, URI) of the definition's namespace value
+    /// (see `ns_def_default`). Inside the defining class, trait
+    /// namespaces and `NS::name` references resolve statically to
+    /// that value.
+    class_ns_defs: HashMap<String, HashMap<String, (u8, String)>>,
+    /// Namespace-variable loads (`ns::name` prefixes) use a
+    /// `Namespace(pkg)`-kind QName instead of `Package(pkg)`: the
+    /// reference MXML document-class compile records imported namespace
+    /// definitions that way (pure-AS3/prelink units keep `Package`).
+    ns_var_kind_namespace: bool,
     /// Debug-name region stack (`QName`, then `QName/method`, …); joined
     /// with `/` for debug paths (`Owner/outer/inner`).
     regions: Vec<String>,
@@ -276,106 +346,55 @@ pub struct Emitter<'a> {
     /// self-`Multiname` lookup instead of `getscopeobject 0`. The driver
     /// registers every class first type-referenced by an earlier unit.
     placeholders: HashSet<String>,
-}
-
-/// Import + same-file scope for qualifying otherwise-public names.
-///
-/// The emitter resolves what it can prove locally: explicit imports,
-/// dotted annotations, same-file classes, and the implicit `__AS3__.vec`
-/// `Vector`. Anything else (wildcard-only playerglobal names) stays in the
-/// public namespace — the honest fallback when the type is unresolvable
-/// here (a real compile would already have failed in the resolver).
-#[derive(Clone, Default, Debug)]
-struct ImportScope {
-    package: String,
-    explicit: HashMap<String, String>,
-}
-
-/// A class/interface member for name resolution (own or same-file).
-/// `ty` carries the declared type of slot/const members (for typed
-/// increments); methods and classes leave it `None`.
-#[derive(Clone, Debug)]
-struct MemberDecl {
-    name: String,
-    attrs: Vec<String>,
-    is_static: bool,
-    kind: u8,
-    ty: Option<A::TypeExpression>,
-}
-
-/// Object-first store shapes: instance bare stores initialize;
-/// explicit-`this` and scope stores set. `This*` shapes carry the name
-/// and intern their multiname at store emission (after the value's
-/// entries, matching reference pool order); scope shapes pre-intern
-/// (their `findproperty` precedes the value).
-#[derive(Clone, Debug)]
-enum StoreShape {
-    ThisInit(String),
-    ThisSet(String),
-    /// Inherited instance member by bare name: `findproperty` then
-    /// `initproperty` (the reference initializes inherited bare stores too).
-    ScopeInit(u32),
-    ScopeSet(u32),
-}
-
-/// Class under emission, for member resolution and debug regions.
-#[derive(Clone, Debug)]
-struct CurClass {
-    /// Short name (`Class`).
-    short: String,
-    pkg_uri: String,
-    private_ns: u32,
-    /// Base chain, most-ancestral first, direct base included, self excluded
-    /// (from [`Emitter::class_chain`]).
-    chain: Vec<String>,
-}
-
-/// Split a dotted qualified name into `(package_uri, short)`.
-fn split_dotted(dotted: &str) -> (&str, &str) {
-    match dotted.rfind('.') {
-        Some(i) => (&dotted[..i], &dotted[i + 1..]),
-        None => ("", dotted),
-    }
-}
-
-/// Full base-chain source for playerglobal/framework bases (trait boundary:
-/// this crate never reads SWC or driver tables). The driver implements this
-/// over its symbol table; [`emit_program_with`] snapshots the answers so
-/// emission itself stays dependency-free.
-pub trait ClassChainSource {
-    /// Most-ancestral-first chain including the direct base, as dotted
-    /// QNames (`["Object", "flash.display.Sprite"]`), or `None` when
-    /// unknown (the emitter falls back to its same-file walk, then to the
-    /// direct-base-only chain).
-    fn chain_for(&self, package: &str, class: &str) -> Option<Vec<String>>;
-    /// Ancestor chain ending at an external `dotted_base`
-    /// (`flash.display.Sprite`): most-ancestral-first, the base included.
-    /// The emitter splices this ahead of its same-file tail; `None` keeps
-    /// the same-file fallback. Defaults to `None` (unknown).
-    fn chain_from_base(&self, _dotted_base: &str) -> Option<Vec<String>> {
-        None
-    }
-}
-
-impl Default for Emitter<'_> {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// One-shot: emit + encode.
-pub fn emit_program(prog: &A::Program) -> Result<(Vec<u8>, EmitStats)> {
-    emit_program_with(prog, None)
-}
-
-/// One-shot with an external base-chain source (see [`ClassChainSource`]).
-pub fn emit_program_with(
-    prog: &A::Program,
-    chains: Option<&dyn ClassChainSource>,
-) -> Result<(Vec<u8>, EmitStats)> {
-    let mut em = Emitter::new();
-    let mut stats = em.emit_program_with(prog, chains)?;
-    let bytes = em.finish();
-    stats.bytes = bytes.len();
-    Ok((bytes, stats))
+    /// This unit is a generated CSS embed asset carrier (driver-set
+    /// from the source's creation-site kind, see
+    /// [`Emitter::set_embed_css_asset`]): a placeholder class in
+    /// such a unit publishes via a plain QName self-lookup instead
+    /// of the Multiname-over-package-set form.
+    embed_css_asset: bool,
+    /// The script under emission contains slot-allocated traits
+    /// beside its interfaces (set per `emit_script`): an ordinary
+    /// interface then takes the class-style allocated-slot path —
+    /// a lone slot-`0` (auto-assigned) interface trait collides
+    /// with the explicit slot ids around it in the script vtable
+    /// (the reference allocates script slots sequentially across
+    /// the whole script).
+    script_iface_alloc: bool,
+    /// Declared names (with types) of enclosing function frames, outermost
+    /// first, for captured-variable resolution in nested closures.
+    cap_scopes: Vec<Vec<(String, Option<A::TypeExpression>, bool)>>,
+    /// Dotted names of same-file `dynamic` classes.
+    dynamic_classes: HashSet<String>,
+    /// Reporting name of the source file under emission (driver-supplied
+    /// via [`Emitter::set_source_name`]); the reference file-internal
+    /// namespace is named `<basename>$<ticket>` after it.
+    source_name: Option<String>,
+    /// Generated-line → original-line map for `DebugLine`/`DebugLocal`
+    /// extras (MXML units; `None` = identity, pure-AS3 units). Shared
+    /// with each body frame so frame-level flushes can map lines.
+    line_map: Option<std::sync::Arc<Vec<Option<u32>>>>,
+    /// Cached reconstructed `DebugFile` name (built lazily at first flush).
+    debug_file: Option<String>,
+    /// 1-based line past the last source line (implicit-`iinit` position).
+    source_eof_line: Option<u32>,
+    /// Anonymous-function ordinal counter (`anonymous$<n>` slot names).
+    anon_counter: u32,
+    /// Cached file-internal private namespace pool index (created lazily
+    /// on the first scope-set build).
+    file_private_ns: Option<u32>,
+    /// Driver-supplied file-private ticket counter value for this unit
+    /// (see [`Emitter::set_file_private_ticket`]); `None` keeps the
+    /// counter-initial `0` naming.
+    file_private_ticket: Option<u32>,
+    /// Same-compilation classes from other units (driver-supplied via
+    /// [`Emitter::set_external_classes`]): dynamic flags, member names
+    /// and bases for dynamic-receiver resolution across files.
+    ext_classes: std::sync::Arc<ExternalClasses>,
+    /// AST-built MXML document generation (driver-set from the
+    /// `mxml_document` emission knob): the shared-NodeFactory
+    /// `arguments` stickiness applies (see `sticky_arguments`).
+    programmatic_generation: bool,
+    /// Per-function `NEED_ARGUMENTS` verdicts precomputed by the
+    /// stickiness pre-pass, keyed by clone-stable span identity.
+    sticky_arguments: HashMap<(usize, u32, u32, String, bool, bool), bool>,
 }

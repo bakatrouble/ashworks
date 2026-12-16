@@ -1,0 +1,11 @@
+{
+  "id": "conditional-compile",
+  "main": "Cond.as",
+  "extra_args": [
+    "-define=CONFIG::DEBUG,true",
+    "-define=CONFIG::RELEASE,false",
+    "-define=CONFIG::VERSION,3",
+    "-define=CONFIG::BAR,\"yes\""
+  ],
+  "note": "CONFIG:: conditional-compilation expressions with booleans, numeric and string comparisons driving macromedia.asc.semantics.ConfigurationEvaluator"
+}

@@ -1,0 +1,10 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@namespace mx "library://ns.adobe.com/flex/mx";
+s|Application { backgroundColor: #ffffff; }
+s|Label.primary { fontSize: 20; color: #ff0000; }
+#titleLabel { fontWeight: bold; }
+mx|VBox s|Label { color: #00aa00; }
+* { fontFamily: Arial; }
+s|Button:over { color: #ffffff; }
+@media (os-platform: "WIN") { .accent { color: #0000ff; } }
+@font-face { src: url("assets/font.ttf"); fontFamily: "Embedded"; embedAsCFF: false; }

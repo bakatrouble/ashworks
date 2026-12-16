@@ -1,0 +1,10 @@
+{
+  "id": "sdw-noctor",
+  "tool": "javac-probe",
+  "note": "ServicesDependenciesWrapper with a runtime-compiled stub lacking the 3-arg ctor: NoSuchMethodException catch arm in the constructor",
+  "helper": "SdwProbe.java",
+  "tool_args": [],
+  "assets": [
+    "ServicesDependencies.java"
+  ]
+}

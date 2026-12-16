@@ -1,0 +1,21 @@
+{
+  "id": "inc-benchmark",
+  "note": "-benchmark=true on both passes: CompilerAPI.runBenchmark and calculateProgress stages",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-benchmark=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-benchmark=true"
+      ]
+    }
+  ]
+}

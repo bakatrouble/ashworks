@@ -5,8 +5,8 @@
 //! the lowering collects positioned `ValidationError`s instead of
 //! emitting blindly; without one the unchecked spike behavior stays.
 
-use flex_mxml::gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo, ValidationError};
-use flex_mxml::{generate, parse, GenOptions};
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo, ValidationError};
+use flex_mxml::{GenOptions, generate, parse};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
@@ -23,6 +23,9 @@ impl StubModel {
                 type_name: Some("String".to_string()),
                 writable: true,
                 percent_proxy: false,
+                bindable: false,
+                bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         properties.insert(
@@ -31,6 +34,21 @@ impl StubModel {
                 type_name: Some("Number".to_string()),
                 writable: true,
                 percent_proxy: true,
+                percent_proxy_name: Some("percentWidth".to_string()),
+                bindable: false,
+                bindable_events: Vec::new(),
+                ..Default::default()
+            },
+        );
+        properties.insert(
+            "icon".to_string(),
+            PropertyInfo {
+                type_name: Some("Object".to_string()),
+                writable: true,
+                percent_proxy: false,
+                bindable: false,
+                bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         properties.insert(
@@ -39,6 +57,9 @@ impl StubModel {
                 type_name: Some("Number".to_string()),
                 writable: true,
                 percent_proxy: false,
+                bindable: false,
+                bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         properties.insert(
@@ -47,6 +68,9 @@ impl StubModel {
                 type_name: Some("int".to_string()),
                 writable: false,
                 percent_proxy: false,
+                bindable: false,
+                bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         let mut styles = HashMap::new();
@@ -62,6 +86,10 @@ impl StubModel {
             excludes: vec![("textAlign".to_string(), "style".to_string())],
             default_property: Some("label".to_string()),
             ancestors: HashSet::new(),
+            events: HashSet::from(["click".to_string()]),
+            deprecated: None,
+            class_bindable: false,
+            ..Default::default()
         }
     }
 
@@ -116,6 +144,21 @@ fn unknown_attribute_rejected() {
 }
 
 #[test]
+fn unknown_qualified_attribute_rejected() {
+    // Fabricated `e42-qualified-attr` shape: a prefixed unknown
+    // attribute reports the local part plus the resolved namespace
+    // URI (`UnknownQualifiedAttribute`).
+    let errors = validation_messages(&doc("<s:Button id=\"b1\" s:nope=\"1\"/>").unwrap());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "Cannot resolve attribute 'nope' in namespace 'library://ns.adobe.com/flex/spark' \
+         for component type spark.components.Button."
+    );
+    assert_eq!(errors[0].line, 1);
+}
+
+#[test]
 fn readonly_property_rejected() {
     let errors = validation_messages(&doc("<s:Button id=\"b1\" numChildren=\"3\"/>").unwrap());
     assert_eq!(errors.len(), 1);
@@ -164,6 +207,21 @@ fn percent_with_proxy_accepted() {
 }
 
 #[test]
+fn embed_on_object_property_accepted() {
+    // `TextParser.java:1007-1017`: @Embed is allowed when String is
+    // assignable to the lvalue type — `Object` qualifies (e.g.
+    // `BitmapImage.source`, here the stub Button's `icon`).
+    let generated = generate(
+        &doc("<s:Button id=\"b1\" icon=\"@Embed(source='d.jpg')\"/>").unwrap(),
+        &opts_with_model(),
+    );
+    assert!(
+        generated.is_ok(),
+        "Object-typed @Embed must generate, got {generated:?}"
+    );
+}
+
+#[test]
 fn embed_on_number_rejected() {
     let errors = validation_messages(
         &doc("<s:Button id=\"b1\" width=\"@Embed(source='d.png')\"/>").unwrap(),
@@ -208,4 +266,51 @@ fn no_model_keeps_unchecked_lowering() {
     .expect("unchecked lowering must generate")
     .code;
     assert!(code.contains("noSuchProp"), "{code}");
+}
+
+/// FormItem-shaped stub: `helpContent` is Array-typed.
+fn form_item_model() -> StubModel {
+    let mut help = ComponentInfo::default();
+    help.properties.insert(
+        "helpContent".to_string(),
+        PropertyInfo {
+            type_name: Some("Array".to_string()),
+            writable: true,
+            percent_proxy: false,
+            bindable: false,
+            bindable_events: Vec::new(),
+            ..Default::default()
+        },
+    );
+    let mut label = StubModel::button_view();
+    label.properties.insert(
+        "text".to_string(),
+        PropertyInfo {
+            type_name: Some("String".to_string()),
+            writable: true,
+            percent_proxy: false,
+            bindable: false,
+            bindable_events: Vec::new(),
+            ..Default::default()
+        },
+    );
+    StubModel {
+        views: [
+            ("spark.components.FormItem".to_string(), help),
+            ("spark.components.Label".to_string(), label),
+        ]
+        .into_iter()
+        .collect(),
+    }
+}
+
+#[test]
+fn single_child_for_array_named_property_accepted() {
+    // Regression (spark-form blessed case): a single Label inside the
+    // Array-typed `helpContent` must auto-wrap, not reject.
+    let doc = doc("<s:FormItem><s:helpContent><s:Label text=\"x\"/></s:helpContent></s:FormItem>")
+        .unwrap();
+    let mut opts = GenOptions::new("", "Validate");
+    opts.component_model = Some(std::sync::Arc::new(form_item_model()));
+    generate(&doc, &opts).expect("single child for Array property must generate");
 }

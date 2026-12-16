@@ -1,0 +1,6 @@
+{
+  "id": "csswords-probe",
+  "tool": "javac-probe",
+  "helper": "CssWordsProbe.java",
+  "note": "StyleParserErrorTranslator.getUserFriendlyErrror for LexicalUnits codes -5..399 plus literal-message branches; Descriptor.convertColorName for all sixteen HTML colors + magenta/cyan/halo* + case variants and misses."
+}

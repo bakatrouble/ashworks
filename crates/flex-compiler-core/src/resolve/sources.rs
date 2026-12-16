@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{is_external_qname, is_wildcard_spec};
+use super::is_wildcard_spec;
 use crate::{CompilationUnit, Source, SourcePath, SymbolTable};
 
 /// MIME for a discovered file extension. `None` means "not compilable here"
@@ -32,47 +32,56 @@ pub fn qname_to_relpath(qname: &str) -> PathBuf {
     PathBuf::from(dotted.replace('.', "/"))
 }
 
-impl SourcePath {
-    /// First file under any search directory matching `qname` with a
-    /// compilable extension (`.as` preferred, then `.mxml`, then `.fxg` —
-    /// the reference resolves FXG views through the source path too).
-    /// Mirrors `SourcePath.findSource` (minus overlap warnings + app-cache).
-    #[must_use]
-    pub fn find_file(&self, qname: &str) -> Option<PathBuf> {
-        let rel = qname_to_relpath(qname);
-        for dir in &self.directories {
-            for ext in ["as", "mxml", "fxg"] {
-                let candidate = Path::new(dir).join(&rel).with_extension(ext);
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
-            }
-        }
-        None
-    }
-
-    /// Resolve a QName dependency to a compilable [`Source`], if a matching
-    /// file exists on the source path.
-    #[must_use]
-    pub fn resolve_source(&self, qname: &str) -> Option<Source> {
-        let path = self.find_file(qname)?;
-        let mime = mime_for_path(&path)?;
-        Some(Source::file(path, mime))
-    }
-}
+// `SourcePath` file search (`findFile` overloads, `hasPackage`,
+// `hasDefinition`, caches) lives in `super::sourcepath`.
 
 /// SWC libpath: loaded archives + first-SWC-wins definition index.
 ///
 /// Mirrors the `CompilerSwcContext` slice the driver needs: `SwcCache` load +
 /// `SwcGroup` lookup, plus bulk seeding of the driver [`SymbolTable`].
-#[derive(Debug, Default)]
+#[derive(Debug, Clone)]
 pub struct SwcLibpath {
     cache: flex_swc::SwcCache,
     group: flex_swc::SwcGroup,
     locations: Vec<String>,
+    /// Worker count for directory loads, propagated into the cache
+    /// at load time (FLEX-1 slice 1); `1` is the serial baseline.
+    jobs: usize,
+}
+
+impl Default for SwcLibpath {
+    fn default() -> Self {
+        SwcLibpath {
+            cache: flex_swc::SwcCache::default(),
+            group: flex_swc::SwcGroup::default(),
+            locations: Vec::new(),
+            jobs: 1,
+        }
+    }
 }
 
 impl SwcLibpath {
+    /// Set the worker count for subsequent directory loads
+    /// (`load_one` on a directory, `load_flat*`/`load_all*` via the
+    /// `*_with_jobs` constructors); `0` normalizes to `1` (serial).
+    /// Already-loaded entries are untouched.
+    pub fn set_jobs(&mut self, jobs: usize) {
+        self.jobs = jobs.max(1);
+        self.cache.set_jobs(self.jobs);
+    }
+
+    /// Current worker count for directory loads (always `>= 1`).
+    #[must_use]
+    pub fn jobs(&self) -> usize {
+        self.jobs
+    }
+
+    /// Builder form of [`SwcLibpath::set_jobs`].
+    #[must_use]
+    pub fn with_jobs(mut self, jobs: usize) -> Self {
+        self.set_jobs(jobs);
+        self
+    }
     /// Locations of the loaded SWCs, in load order.
     #[must_use]
     pub fn locations(&self) -> &[String] {
@@ -84,7 +93,14 @@ impl SwcLibpath {
     /// Kept for whole-tree verification; the driver and linker use
     /// one-level scans (see below).
     pub fn load_all(dirs: &[PathBuf]) -> Result<Self, String> {
-        let mut libpath = SwcLibpath::default();
+        Self::load_all_with_jobs(dirs, 1)
+    }
+
+    /// [`SwcLibpath::load_all`] with an explicit worker count for
+    /// the per-directory scans (FLEX-1 slice 1; results identical
+    /// for every `jobs` value).
+    pub fn load_all_with_jobs(dirs: &[PathBuf], jobs: usize) -> Result<Self, String> {
+        let mut libpath = SwcLibpath::default().with_jobs(jobs);
         for dir in dirs {
             let loaded = libpath
                 .cache
@@ -101,7 +117,14 @@ impl SwcLibpath {
     /// level"). This is the driver/linker's framework load; the recursive
     /// [`SwcLibpath::load_all`] stays for whole-tree verification.
     pub fn load_flat(dirs: &[PathBuf]) -> Result<Self, String> {
-        let mut libpath = SwcLibpath::default();
+        Self::load_flat_with_jobs(dirs, 1)
+    }
+
+    /// [`SwcLibpath::load_flat`] with an explicit worker count for
+    /// the per-directory scans (FLEX-1 slice 1; results identical
+    /// for every `jobs` value).
+    pub fn load_flat_with_jobs(dirs: &[PathBuf], jobs: usize) -> Result<Self, String> {
+        let mut libpath = SwcLibpath::default().with_jobs(jobs);
         for dir in dirs {
             let loaded = libpath
                 .cache
@@ -120,6 +143,9 @@ impl SwcLibpath {
     /// Failures surface the underlying [`flex_swc::CacheError`] so callers
     /// can render reference-shaped `SwcNotLoaded` diagnostics.
     pub fn load_one(&mut self, path: &Path) -> Result<(), flex_swc::CacheError> {
+        // Directory scans (`load_path` below) honor the jobs knob;
+        // single-archive loads are unaffected.
+        self.cache.set_jobs(self.jobs);
         if path.is_dir() && path.join(flex_swc::CATALOG_XML).is_file() {
             let location = path.to_string_lossy().into_owned();
             if !self.locations.contains(&location) {
@@ -137,6 +163,48 @@ impl SwcLibpath {
         }
         self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
         Ok(())
+    }
+
+    /// Bulk-load a run of single-archive paths (files / exploded
+    /// dirs) through the jobs-aware cache bulk loader, continuing
+    /// past per-path failures exactly like repeated [`load_one`]
+    /// calls. Returns the count of paths that loaded (hits count).
+    fn load_bulk_run(&mut self, run: &[PathBuf]) -> usize {
+        self.cache.set_jobs(self.jobs);
+        let mut loaded = 0;
+        for loc in self.cache.load_many(run).into_iter().flatten() {
+            loaded += 1;
+            if !self.locations.contains(&loc) {
+                self.locations.push(loc);
+            }
+        }
+        if loaded > 0 {
+            self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
+        }
+        loaded
+    }
+
+    /// Load many paths with the per-path semantics of repeated
+    /// [`load_one`] calls (a failure skips that path only, locations
+    /// dedup in input order, hits count), but file runs read through
+    /// the bulk parallel loader honoring `jobs` (slice 3a). Plain
+    /// directories keep the serial `load_one` scan at their position,
+    /// so insertion/eviction order is identical for every `jobs`.
+    pub fn load_many(&mut self, paths: &[PathBuf]) -> usize {
+        self.cache.set_jobs(self.jobs);
+        let mut loaded = 0;
+        let mut run: Vec<PathBuf> = Vec::new();
+        for path in paths {
+            if path.is_dir() {
+                loaded += self.load_bulk_run(&run);
+                run.clear();
+                loaded += usize::from(self.load_one(path).is_ok());
+            } else {
+                run.push(path.clone());
+            }
+        }
+        loaded += self.load_bulk_run(&run);
+        loaded
     }
 
     #[must_use]
@@ -199,6 +267,21 @@ fn source_provides(source: &Source, qname: &str) -> bool {
     dotted == want || dotted.ends_with(&format!(".{want}")) || trimmed == want
 }
 
+/// Canonical-path equality with a plain-string fast path (include-set
+/// paths are canonicalized at harvest; staging candidates may not be).
+fn same_file(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    match (
+        std::path::Path::new(a).canonicalize(),
+        std::path::Path::new(b).canonicalize(),
+    ) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => false,
+    }
+}
+
 /// Collect QName dependencies not yet satisfied by `sources`, `symbols`,
 /// or the SWC libpath, and resolveable to new [`Source`]s.
 ///
@@ -222,9 +305,6 @@ pub fn discover_missing_sources(
             if is_wildcard_spec(dep) {
                 continue;
             }
-            if is_external_qname(dep) {
-                continue;
-            }
             if symbols.lookup(dep).is_some() {
                 continue;
             }
@@ -241,14 +321,27 @@ pub fn discover_missing_sources(
             let Some(path) = source_path.as_ref() else {
                 continue;
             };
-            if let Some(resolved) = path.resolve_source(dep) {
-                if !sources
+            // `CompilerAPI.findDefinition` (`:3230-3268`) searches the
+            // source path before the SWC context, so a staged source
+            // file wins even when its package uses a framework prefix
+            // (`spark.views.styleTest.ADVStyleTestEvent`). A miss stays
+            // a miss; external framework names are SWC-satisfied above.
+            // Files this unit splices in via `include "…"` are part of
+            // the unit itself (the reference records them with
+            // `Source.addFileIncludes`, `SyntaxTreeEvaluator.java:178`,
+            // never as compilation units), so a dependency they
+            // satisfy in-file never stages their file.
+            if let Some(resolved) = path.resolve_source(dep)
+                && !unit
+                    .file_includes
+                    .iter()
+                    .any(|inc| same_file(inc, &resolved.name))
+                && !sources
                     .iter()
                     .chain(missing.iter())
                     .any(|source| source.name == resolved.name)
-                {
-                    missing.push(resolved);
-                }
+            {
+                missing.push(resolved);
             }
         }
     }

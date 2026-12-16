@@ -1,0 +1,7 @@
+{
+  "id": "mg-include-as",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AS include directive inside fx:Script drives SyntaxAnalyzer.parseExternalFile and Script analysis"
+}

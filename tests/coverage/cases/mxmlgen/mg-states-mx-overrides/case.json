@@ -1,0 +1,7 @@
+{
+  "id": "mg-states-mx-overrides",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "mx states overrides: AddChild, SetProperty, SetStyle, SetEventHandler, RemoveChild, mx:transitions WipeDown"
+}

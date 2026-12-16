@@ -1,0 +1,7 @@
+{
+  "id": "mr-graph-probe",
+  "tool": "javac-probe",
+  "note": "trace.pathResolver=true set before Trace loads, then: ASC graph Edge/Vertex.equals arms, DependencyGraph.addDependency/size/keySet, Algorithms ctor, Graph.getRoot; flex graph Edge.equals + DependencyGraph.dependencyExists miss; semantics QName.hashCode + MetaData.getValue(int) arms; LiteralBooleanNode.voidResult + evaluate with feature-check-false evaluator proxy; reflect Variable.getDeclaringClassName via a declaredBy chain; ManagedClassInfo.isTransientProperty with a non-null set; LineNumberMap.Range.compareTo non-Range via reflection; MultiNameMap get/entrySet/values, QNameSet ctor, MimeMappings thread-local branches + array-extension findExtension, PathResolver null-path/remove/resolve, URLPathResolver.resolve traced, SwcPathResolver.resolve traced via reflective SwcGroup, Digest.computeDigest unsupported-algorithm catch",
+  "helper": "MrGraphProbe.java",
+  "tool_args": []
+}

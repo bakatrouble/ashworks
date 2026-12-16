@@ -1,0 +1,7 @@
+{
+  "id": "bd-change-events",
+  "tool": "mxmlc",
+  "note": "[ChangeEvent]/[NonCommittingChangeEvent]/[Bindable(event)] + ternary + method binding",
+  "main": "Main.mxml",
+  "extra_args": []
+}

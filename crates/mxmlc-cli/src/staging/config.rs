@@ -3,12 +3,32 @@ use super::{ExtraConfig, FrameEntry, RslEntry};
 
 #[must_use]
 pub fn parse_extra_config(xml_texts: &[&str]) -> ExtraConfig {
+    let files: Vec<(&str, Option<&str>)> = xml_texts.iter().map(|text| (*text, None)).collect();
+    parse_extra_config_files(&files)
+}
+
+/// [`parse_extra_config`] over `(text, path)` file pairs: relative
+/// `source-path` entries resolve beside their config file
+/// (`FileConfigurator.getFilePath:168-179`), mirroring the reference —
+/// entries from the default SDK config keep their `${flexlib}` forms
+/// for the later token expansion in `build_source_path`.
+#[must_use]
+pub fn parse_extra_config_files(xml_files: &[(&str, Option<&str>)]) -> ExtraConfig {
     let mut extra = ExtraConfig {
         static_link_rsl: true,
         ..ExtraConfig::default()
     };
-    for text in xml_texts {
-        extra.source_path.extend(section_paths(text, "source-path"));
+    for (text, path) in xml_files {
+        let dir = path.and_then(|p| {
+            std::path::Path::new(p)
+                .parent()
+                .map(std::path::Path::to_path_buf)
+        });
+        extra.source_path.extend(
+            section_paths(text, "source-path")
+                .into_iter()
+                .map(|entry| resolve_beside(&entry, dir.as_deref())),
+        );
         extra.themes.extend(section_paths(text, "theme"));
         extra.namespaces.extend(parse_namespaces(text));
         extra.rsls.extend(parse_rsls(text));
@@ -42,8 +62,53 @@ pub fn parse_extra_config(xml_texts: &[&str]) -> ExtraConfig {
             }
         }
         extra.frames.extend(parse_frames(text));
+        let metadata = parse_metadata(text);
+        if metadata.is_set() || metadata.raw.is_some() {
+            extra.metadata.overlay(&metadata);
+        }
     }
     extra
+}
+
+/// `<metadata><title>…</title>…</metadata>` (the `metadata.*` config
+/// options flattened by the reference `Configurator`).
+fn parse_metadata(text: &str) -> crate::movie::metadata::MetadataConfig {
+    use crate::movie::metadata::MetadataConfig;
+    let mut out = MetadataConfig::default();
+    if let Some(raw) = single_tag(text, "raw-metadata") {
+        out.raw = Some(raw.trim().to_string());
+    }
+    let Some(block) = section_block(text, "metadata") else {
+        return out;
+    };
+    if let Some(title) = single_tag(&block, "title") {
+        out.title = Some(title.trim().to_string());
+    }
+    if let Some(description) = single_tag(&block, "description") {
+        out.description = Some(description.trim().to_string());
+    }
+    out.publishers = tag_values(&block, "publisher");
+    out.creators = tag_values(&block, "creator");
+    out.contributors = tag_values(&block, "contributor");
+    out.languages = tag_values(&block, "language");
+    if let Some(date) = single_tag(&block, "date") {
+        out.date = Some(date.trim().to_string());
+    }
+    out
+}
+
+/// Resolve one config `source-path` entry beside its config file when
+/// relative (absolute and token-bearing entries pass through verbatim
+/// for the later expansion stages).
+fn resolve_beside(entry: &str, dir: Option<&std::path::Path>) -> String {
+    let Some(dir) = dir else {
+        return entry.to_string();
+    };
+    let path = std::path::Path::new(entry);
+    if path.is_absolute() || entry.contains('$') || entry.contains('{') {
+        return entry.to_string();
+    }
+    dir.join(path).to_string_lossy().into_owned()
 }
 
 /// `<path-element>` under `<source-path>` / `<library-path>`-style lists,
@@ -98,12 +163,12 @@ fn parse_frames(text: &str) -> Vec<FrameEntry> {
             break;
         };
         let body = &rest[body_start..body_start + end_rel];
-        if let Some(label) = single_tag(body, "label").map(|s| s.trim().to_string()) {
-            if !label.is_empty() {
-                let mut classes = tag_values(body, "className");
-                classes.extend(tag_values(body, "classname"));
-                out.push(FrameEntry { label, classes });
-            }
+        if let Some(label) = single_tag(body, "label").map(|s| s.trim().to_string())
+            && !label.is_empty()
+        {
+            let mut classes = tag_values(body, "className");
+            classes.extend(tag_values(body, "classname"));
+            out.push(FrameEntry { label, classes });
         }
         rest = &rest[body_start + end_rel + "</frame>".len()..];
     }

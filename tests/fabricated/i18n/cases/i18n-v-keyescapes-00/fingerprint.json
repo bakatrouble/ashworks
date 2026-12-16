@@ -1,0 +1,175 @@
+{
+ "id": "i18n-v-keyescapes-00",
+ "command": [
+  "mxmlc",
+  "-locale=en_US",
+  "-source-path=locale/{locale}",
+  "Main.mxml"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "Warning: Source path entry, '<WORKDIR>/locale/en_US', is a subdirectory of source path entry, '<WORKDIR>'.\n",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "123ecf69be5432b546fba2a07db3f9f97710f849270c87f4baf7aaa99a7f2971",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   32
+  ],
+  [
+   "DoABC",
+   84331
+  ],
+  [
+   "DebugID",
+   36
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "FrameLabel",
+   5
+  ],
+  [
+   "DefineShape4",
+   99
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   66
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   84
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   62
+  ],
+  [
+   "DefineSprite",
+   23
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineSprite",
+   70
+  ],
+  [
+   "DefineBinaryData",
+   1276
+  ],
+  [
+   "DefineBinaryData",
+   2292
+  ],
+  [
+   "DefineBinaryData",
+   1914
+  ],
+  [
+   "DefineBinaryData",
+   1068
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "DefineBinaryData",
+   1266
+  ],
+  [
+   "DefineBinaryData",
+   2262
+  ],
+  [
+   "DefineBinaryData",
+   1138
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "ExportAssets",
+   533
+  ],
+  [
+   "DoABC",
+   459615
+  ],
+  [
+   "DebugID",
+   581
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_abc_sha256": [
+  "f03b3d2b4d67141c26c578c7a4757728aa8afc61cdedfe2ec17dcaca8eb72422",
+  "45652821ea8e77f09abf165b97004e898fb2d30413a478e6ece46295ef9ea81b"
+ ],
+ "swf_bytes": 265873,
+ "link_report_sha256": "960cb7dbf02fbdf09f549d9982d1dd98c029986de376ab31e51cffd8aa8c2aca",
+ "swf_volatile": true,
+ "bless_runs": 2,
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

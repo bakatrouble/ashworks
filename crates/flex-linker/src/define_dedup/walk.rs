@@ -20,35 +20,71 @@ pub(super) fn key_subtree(
     Ok(())
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "recursive walk state (lookup, memos, templates, exempt set, owning frame) threads through one call"
+)]
 pub(super) fn define_subtree(
     id: u16,
     lookup: &HashMap<u16, &swf::Tag<'_>>,
     key_memo: &HashMap<u16, CanonKey>,
     key2final: &mut HashMap<CanonKey, u16>,
     temp2final: &mut HashMap<u16, u16>,
-    templates: &mut Vec<u16>,
+    templates: &mut Vec<(u16, usize)>,
+    exempt: &std::collections::HashSet<u16>,
+    frame: usize,
 ) -> Result<u16, String> {
     if let Some(&f) = temp2final.get(&id) {
         return Ok(f);
     }
     let tag = lookup.get(&id).ok_or_else(|| format!("unknown tag {id}"))?;
     for child in child_ids(tag) {
-        define_subtree(child, lookup, key_memo, key2final, temp2final, templates)?;
+        define_subtree(
+            child, lookup, key_memo, key2final, temp2final, templates, exempt, frame,
+        )?;
     }
-    let key = key_memo
-        .get(&id)
-        .ok_or_else(|| format!("unkeyed tag {id}"))?
-        .clone();
-    if let Some(&f) = key2final.get(&key) {
+    // Exempt subtrees (compiler-generated FXG art; see `dedup_defines`)
+    // always take a fresh final id and never enter the content map.
+    if !exempt.contains(&id) {
+        let key = key_memo
+            .get(&id)
+            .ok_or_else(|| format!("unkeyed tag {id}"))?
+            .clone();
+        if let Some(&f) = key2final.get(&key) {
+            temp2final.insert(id, f);
+            return Ok(f);
+        }
+        let f = u16::try_from(templates.len() + 1)
+            .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
+        key2final.insert(key, f);
         temp2final.insert(id, f);
+        templates.push((id, frame));
         return Ok(f);
     }
     let f = u16::try_from(templates.len() + 1)
         .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
-    key2final.insert(key, f);
     temp2final.insert(id, f);
-    templates.push(id);
+    templates.push((id, frame));
     Ok(f)
+}
+
+/// Temp ids reachable from `tops` (themselves included), following
+/// `getReferences` edges — the subtree closed over for exemption.
+pub(super) fn exempt_closure(
+    lookup: &HashMap<u16, &swf::Tag<'_>>,
+    tops: &[u16],
+) -> std::collections::HashSet<u16> {
+    let mut out = std::collections::HashSet::new();
+    let mut stack: Vec<u16> = tops.to_vec();
+    while let Some(id) = stack.pop() {
+        if !out.insert(id) {
+            continue;
+        }
+        if let Some(tag) = lookup.get(&id) {
+            stack.extend(child_ids(tag));
+        }
+    }
+    out
 }
 
 /// Reference ids held by one tag, in walk order (Java `getReferences`).
@@ -78,11 +114,11 @@ fn child_ids(tag: &swf::Tag<'_>) -> Vec<u16> {
                 push(fill);
             }
             for rec in &shape.shape {
-                if let swf::ShapeRecord::StyleChange(s) = rec {
-                    if let Some(styles) = &s.new_styles {
-                        for fill in &styles.fill_styles {
-                            push(fill);
-                        }
+                if let swf::ShapeRecord::StyleChange(s) = rec
+                    && let Some(styles) = &s.new_styles
+                {
+                    for fill in &styles.fill_styles {
+                        push(fill);
                     }
                 }
             }

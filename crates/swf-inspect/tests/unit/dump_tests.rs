@@ -1,11 +1,9 @@
 //! Tag-stream decode + dump rendering (text/JSON, section flags).
 
-use std::path::PathBuf;
-
-use swf_inspect::dump::{render, AbcSection, DumpOptions};
+use swf_inspect::dump::{AbcSection, DumpOptions, render};
 use swf_inspect::model::parse_bytes;
 
-use crate::fixture::{manual_swf, rich_swf, Variant};
+use crate::fixture::{Variant, manual_swf, rich_swf};
 
 fn find_tag<'a>(swf: &'a swf_inspect::ParsedSwf, name: &str) -> &'a swf_inspect::TagInfo {
     swf.tags
@@ -164,31 +162,29 @@ fn dump_json_shape_and_escaping() {
 }
 
 #[test]
-fn blessed_swf_if_present() {
-    let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/blessed/cases/spark-hello-world/output.swf");
-    if !path.exists() {
-        return; // corpus not checked out next to the crate
-    }
-    let bytes = std::fs::read(&path).unwrap();
-    let swf = parse_bytes(&bytes).unwrap();
-    assert!(swf.tags.len() > 50, "blessed hello-world tag count");
-    assert_eq!(find_tag(&swf, "FileAttributes").code, 69);
-    assert!(find_tag(&swf, "SymbolClass").detail.contains("count=1"));
-    // Tag codes the dump contract calls out, as present in this corpus file.
-    for code in [83u16, 39, 36, 82, 70, 56, 76] {
-        // 70/56 may be absent in this particular file; require the rest.
-        if matches!(code, 83 | 39 | 36 | 82 | 76) {
-            assert!(
-                swf.tags.iter().any(|t| t.code == code),
-                "blessed file has tag code {code}"
-            );
-        }
-    }
+fn synthetic_swf_abc_walk_ignores_volatile_fields() {
+    // Java `TagValues` assigns fixed SWF tag codes (TagValues.java:130,
+    // 142) and `flash.swf.tags.DoAbc2` carries the ABC payload. Vary the
+    // volatile ProductInfo/DebugId/Metadata fields on a synthetic SWF
+    // and assert the dump still finds the same codes and walks the ABC
+    // body cleanly.
+    let variant = Variant {
+        build: 7,
+        date: 1_234_567,
+        debug_byte: 0xab,
+        metadata: "<xmp/>".to_owned(),
+        symbol_id: 9,
+        ..Variant::default()
+    };
+    let swf = parse_bytes(&rich_swf(&variant)).unwrap();
+    let codes: Vec<u16> = swf.tags.iter().map(|t| t.code).collect();
+    assert!(codes.contains(&69), "FileAttributes code");
+    assert!(codes.contains(&76), "SymbolClass code");
+    assert!(codes.contains(&82), "DoAbc2 code");
     let units = swf.abc_units();
-    assert_eq!(units.len(), 2);
+    assert_eq!(units.len(), 1);
     for (_, reference) in &units {
-        assert_eq!(reference.summary.error, None, "blessed ABC walks clean");
+        assert_eq!(reference.summary.error, None, "ABC walks clean");
         assert!(!reference.summary.bodies.is_empty());
         assert!(reference.summary.method_count > 0);
     }

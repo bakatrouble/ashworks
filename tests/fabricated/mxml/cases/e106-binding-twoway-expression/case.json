@@ -1,0 +1,6 @@
+{
+ "id": "e106-binding-twoway-expression",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer CompileTimeAttributeBindingExpressionUnsupported (twoWay)"
+}

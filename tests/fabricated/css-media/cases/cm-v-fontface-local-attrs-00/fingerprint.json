@@ -148,11 +148,11 @@
   ],
   [
    "DoABC",
-   255602
+   255600
   ],
   [
    "DebugID",
-   568
+   567
   ],
   [
    "ShowFrame",
@@ -163,8 +163,12 @@
    0
   ]
  ],
- "swf_bytes": 219789,
- "link_report_sha256": "060ae5717556a8a0ed135e125054f5d3993b492d5f0d16731ff7430b9e0fdf2e",
+ "swf_abc_sha256": [
+  "f2b21fad98b5571cb760b7cd5ecf1e85da554a9f60819537c1b20dd21cc978f1",
+  "76487aacc2b0a4e65410b8a147da3f7d7e8f31e2cfb7c881d07741d0fe3baa46"
+ ],
+ "swf_bytes": 219783,
+ "link_report_sha256": "6ceaf2c624b047de5a86bb4bc59e05cc33af7ee534a28e455d946c1759c726eb",
  "swf_volatile": true,
  "bless_runs": 3,
  "coverage_new_lines": 2,

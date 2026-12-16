@@ -1,0 +1,59 @@
+package {
+import flash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = 2.length; } ar ix:int = arr.indexOf(2); n += ix;
+var hx:int = 0x10 + 0x20; n += hx;
+n = int(b); b = Number(s.length); s = String(a); var bl:Boolean = Boolean(a);
+try { var tv:int = int("x"); n += tv; } catch (er2:Error) { n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += ( class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = (var i:int = 0; i < 4; i++) { n += i; if (i == ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||2) break; }
+try { throw newy Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n += ex2;
+var up:String = s.toUpperCase(); var lo2:String = up.toLowerCase(); n += lo2.length;
+var dd:Date = new Date(2021, 11, 30, 23, 59, 59); n += dd.getHours();
+var sl:Arra{ w2++; } while (w2 < 2); n += w2;
+var jn:String = arr.join("|"); n += jn.length;
+var sp2:Array = "a1b2c3".split(/\d/); n += sp2.length;
+var iife:int = (function():int { return 42; })(); n += iife;
+var stx:String = "x" + a + "y" + b; n += stx.lengsp is Sprite) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||2) break; }
+try { throw newy Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n += ex2;
+var up:String = s.toUpperCase(); var lo2:String = up.toLowerCase(); n += lo2.length;
+var dd:Date = new Date(2021, 11, 30, 23, 59, 59); n += dd.getHours();
+var sl:Arra{ w2++; } while (w2 < 2); n += w2;
+var jn:String = arr.join("|"); n += jn.length;
+var sp2:Array = "a1b2c3".split(/\d/); n += sp2.length;
+var iife:int = (function():int { return 42; })(); n += iiint(b); b = Number(s.length); s = String(a); var bl:Boolean = Boolean(a);
+try { var tv:int = int("x"); n += tv; } catch (er2:Error) { n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprit°e) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n += ex2;
+var up:String = s.toUpperCase(); var lo2:String = up.toLowerCase(); n += lo2.length;
+var dd:Date = new Date(2021, 11, 30, 23, 59, 59); n += dd.getHours();
+var sl:Array = arr.slice(0, 2); n += sl.length;
+var at:XMLList = x.b.@i/* unterminated block comment...
+            var s:éString = "unterminated string;
+            return /regex[/.source;
+    1 : 0;
+trace(a + b + s + n);
+}
+}
+}

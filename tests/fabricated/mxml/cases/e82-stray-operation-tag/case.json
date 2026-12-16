@@ -1,0 +1,6 @@
+{
+ "id": "e82-stray-operation-tag",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "MxmlScanner Flex2 lex state: operation downgraded to generic element, builder cannot resolve"
+}

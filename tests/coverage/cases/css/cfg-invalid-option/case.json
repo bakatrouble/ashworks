@@ -1,0 +1,9 @@
+{
+  "id": "cfg-invalid-option",
+  "tool": "mxmlc",
+  "note": "Unrecognized -compiler.nosuchoption; drives ConfigurationBuffer/ConfigurationException unknown-option diagnostics and error logging.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compiler.nosuchoption=true"
+  ]
+}

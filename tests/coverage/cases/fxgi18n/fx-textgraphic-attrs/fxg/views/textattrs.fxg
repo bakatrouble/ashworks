@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="1.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <TextGraphic x="0" y="0" width="220" height="40"      fontFamily="Helvetica" fontSize="12" fontStyle="italic" fontWeight="bold"
+      lineHeight="16" textDecoration="underline" whiteSpaceCollapse="preserve"
+      lineBreak="explicit" tracking="2" kerning="on" textAlpha="0.9"
+      color="#123456" textAlign="center" textAlignLast="left" textIndent="6"
+      marginLeft="2" marginRight="2" marginTop="1" marginBottom="1"
+      direction="ltr" blockProgression="tb" rotation="5" scaleX="1.1" scaleY="0.9"
+      alpha="0.95" blendMode="multiply" maskType="alpha" visible="true"
+      lineThrough="false" paddingLeft="1" paddingRight="1" paddingTop="1" paddingBottom="1">
+  <content>
+    <p><span>First paragraph</span></p>
+    <p textIndent="15"><span fontStyle="italic">Second paragraph</span></p>
+  </content>
+</TextGraphic>
+</Graphic>

@@ -1,0 +1,9 @@
+{
+  "id": "np-types",
+  "tool": "asc",
+  "main": "Types.as",
+  "extra_args": [
+    "-p"
+  ],
+  "note": "package/namespace/interface/metadata/accessor/generic/rest/default-arg nodes"
+}

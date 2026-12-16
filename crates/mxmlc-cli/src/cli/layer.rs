@@ -13,7 +13,7 @@ use std::process::ExitCode;
 
 use flex_config::{ConfigError, FlexConfig, TokenContext};
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 
 /// Resolve the token context: `--flexlib` (or `+flexlib`) >
 /// `$FLEX_HOME/frameworks` > `"."` (single owner for the order is
@@ -24,14 +24,20 @@ use super::args::Args;
 /// `--flexlib` already names the frameworks directory itself. Configname
 /// defaults to `"flex"` (mirrors the `flexlib`/`configname` peek in
 /// `Mxmlc.processConfiguration`).
-pub(crate) fn token_context(args: &Args) -> TokenContext {
+pub(crate) fn token_context(args: &MxmlcArgs, custom_tokens: &[(String, String)]) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
-    let flexlib = flex_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
+    let flexlib =
+        flex_config::compat::resolve_flexlib(args.tokens.flexlib.as_deref(), home.as_deref());
+    // Feed the resolved flexlib to the emitter chain harvest (script-init
+    // superclass walks) so chains resolve without FLEX_HOME env; env
+    // roots keep precedence inside the harvest.
+    flex_compiler_core::abc_emit::note_flexlib(Path::new(&flexlib));
     let configname = args
+        .tokens
         .configname
         .clone()
         .unwrap_or_else(flex_config::compat::default_configname);
-    TokenContext::new(flexlib, configname)
+    TokenContext::new(flexlib, configname).with_custom_tokens(custom_tokens.to_vec())
 }
 
 /// Load one config file; missing *explicit* `--load-config` files are an
@@ -64,17 +70,23 @@ pub(crate) fn read_config_file(
 /// layer texts (for the uncovered sections the CLI reads itself) and every
 /// loaded path in order (for the reference `Loading ...` lines).
 pub(crate) fn resolve_config(
-    parsed: &Args,
+    parsed: &MxmlcArgs,
     tokens: &TokenContext,
     target: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(FlexConfig, Vec<String>, Vec<String>), ExitCode> {
     let mut layers: Vec<(String, bool)> = Vec::new();
-    if parsed.load_config.is_empty() || parsed.load_config_append() {
+    if parsed.invocation.load_config.is_empty() || parsed.load_config_append() {
         layers.push((tokens.default_config_path(), false));
     }
-    layers.extend(parsed.load_config.iter().map(|p| (p.clone(), true)));
+    layers.extend(
+        parsed
+            .invocation
+            .load_config
+            .iter()
+            .map(|p| (p.clone(), true)),
+    );
     if let Some(dot) = target.rfind('.') {
         let project = format!("{}-config.xml", &target[..dot]);
         if Path::new(&project).is_file() {
@@ -89,7 +101,7 @@ pub(crate) fn resolve_config(
         // itself, so its default config must exist (reference `+flexlib=…`:
         // `defaults: Error: unable to open '…'` exit 1). Without an explicit
         // flexlib the missing default only warns (hermetic runs).
-        if !explicit && parsed.flexlib.is_some() && !Path::new(path).is_file() {
+        if !explicit && parsed.tokens.flexlib.is_some() && !Path::new(path).is_file() {
             let _ = writeln!(
                 stderr,
                 "{}",
@@ -98,10 +110,10 @@ pub(crate) fn resolve_config(
             return Err(ExitCode::from(1));
         }
         // A directory as `-load-config` is `Error: <path> (Is a directory)`
-        // with no `StartMessage` and no help suffix (reference `e08`);
+        // with no `StartMessage` and no help suffix;
         // sentinel exit 3 tells `run()` to skip both.
         if *explicit && Path::new(path).is_dir() {
-            let _ = writeln!(stderr, "Error: {path} (Is a directory)");
+            let _ = writeln!(stderr, "Error: {} (Is a directory)", absolutize(path));
             return Err(ExitCode::from(3));
         }
         match read_config_file(path, *explicit, stderr) {
@@ -111,7 +123,8 @@ pub(crate) fn resolve_config(
                 // root, bad values and bad counts fail here with the
                 // reference `{path}({line}): Error:` shape (sentinel 4:
                 // `StartMessage` on stdout, no help suffix).
-                if let Err(strict) = flex_config::strict::validate_text(&text) {
+                let config_dir = Path::new(path).parent();
+                if let Err(strict) = flex_config::strict::validate_file(&text, config_dir, tokens) {
                     for loaded_path in &loaded {
                         let _ = writeln!(
                             stdout,
@@ -127,7 +140,7 @@ pub(crate) fn resolve_config(
             Ok(None) => {}
             Err(e) => {
                 // Explicit missing files are `command line: Error: unable to
-                // open '...'` (reference `e01`); the `run()` wrapper adds
+                // open '...'`; the `run()` wrapper adds
                 // `StartMessage` + the help suffix.
                 let msg = e.to_string();
                 if msg.contains("cannot read") {

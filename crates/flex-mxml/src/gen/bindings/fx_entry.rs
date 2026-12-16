@@ -1,0 +1,112 @@
+//! `fx:Binding` entry emission and public-source detection
+//! (split from `mod.rs` for the 400-line cap).
+
+use super::super::{Codegen, Emitter};
+
+impl Codegen<'_> {
+    /// One `fx:Binding` entry (`emitBindingsSetup`, `fromBindingNode`):
+    /// bare public sources take the `null` source function plus the
+    /// trailing source name; other sources take the untyped
+    /// `function():*` form. The destination setter is always a closure
+    /// (template `isSimpleChain` excludes binding-node expressions).
+    pub(super) fn emit_fx_binding_entry(
+        &self,
+        e: &mut Emitter,
+        idx: usize,
+        source: &str,
+        dest: &str,
+        line: u32,
+    ) {
+        e.push_line(&format!(
+            "        result[{idx}] = new mx.binding.Binding(this,"
+        ));
+        let public_src = self.is_public_source(source);
+        if public_src {
+            e.push_line("            null,");
+        } else {
+            e.push_line("            function():*");
+            e.push_line("            {");
+            e.push_line(&format!("                return ({source});"));
+            e.push_line("            },");
+        }
+        e.push_line("            function(value:*):void");
+        e.push_line("            {");
+        e.embed_text_compile_only(
+            &format!("                {dest} = value;"),
+            usize::try_from(line).unwrap_or(0),
+        );
+        e.push_line("            },");
+        if public_src {
+            e.push_line(&format!("            \"{dest}\","));
+            e.push_line(&format!("            \"{source}\");"));
+        } else {
+            e.push_line(&format!("            \"{dest}\");"));
+        }
+        e.push_blank();
+    }
+
+    /// Whether `source` names a public document property (template
+    /// `isSourcePublicProperty`, `BindingExpression.java:202-232`):
+    /// a bare identifier the skeleton class carries as a public
+    /// *instance* property — an own member, a script `public var`,
+    /// or an inherited instance trait of the document superclass
+    /// chain (sibling `.as`/`.mxml` or SWC). Statics never qualify
+    /// (`Type.getProperty` reads the instance trait table).
+    pub(super) fn is_public_source(&self, source: &str) -> bool {
+        let name = source.trim().trim_start_matches('(').trim_end_matches(')');
+        super::super::scope::is_valid_identifier(name)
+            && (self.members.contains_key(name)
+                || self.script_has_public_var(name)
+                || self
+                    .component_info_for(&self.root_class)
+                    .and_then(|info| info.properties.get(name).cloned())
+                    .is_some_and(|prop| !prop.is_static))
+    }
+
+    /// Whether `source` names a *static* trait of the document
+    /// class: a script `public static var/const`, or a static
+    /// property anywhere in the document superclass chain (the
+    /// sibling-`.as` superclass case). Java's
+    /// `isSourcePublicProperty` reads the skeleton class's
+    /// *instance* trait table (`Type.getProperty`,
+    /// `BindingExpression.java:202-232`), so a bare static never
+    /// takes the 5-argument `null` form — it compiles to the
+    /// function form like any other expression. Names resolving
+    /// nowhere (globals such as `NaN`) keep the legacy bare shape.
+    pub(super) fn is_static_doc_source(&self, source: &str) -> bool {
+        let name = source.trim().trim_start_matches('(').trim_end_matches(')');
+        if !super::super::scope::is_valid_identifier(name) {
+            return false;
+        }
+        self.scripts.iter().any(|script| {
+            script.split(';').any(|stmt| {
+                stmt.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .windows(4)
+                    .any(|w| {
+                        w[0] == "public"
+                            && w[1] == "static"
+                            && matches!(w[2], "var" | "const")
+                            && w[3].split(':').next() == Some(name)
+                    })
+            })
+        }) || self
+            .component_info_for(&self.root_class)
+            .and_then(|info| info.properties.get(name).cloned())
+            .is_some_and(|prop| prop.is_static)
+    }
+
+    /// Whether a `<fx:Script>` body declares `public var <name>`.
+    fn script_has_public_var(&self, name: &str) -> bool {
+        self.scripts.iter().any(|script| {
+            script.split(';').any(|stmt| {
+                stmt.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .windows(3)
+                    .any(|w| {
+                        w[0] == "public" && w[1] == "var" && w[2].split(':').next() == Some(name)
+                    })
+            })
+        })
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "res-resource-bundle",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": ["-include-resource-bundles=modesbundle", "-source-path=."],
+  "note": "Application -include-resource-bundles with staged locale properties: ResourceBundlePath resolution, ResourceContainer and CompilerAPI.findResourceBundle."
+}

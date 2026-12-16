@@ -1,0 +1,15 @@
+package spark.collections {
+    public class Edge {
+     
+        public var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        puž“–– function f(xml:XML,):XMLL@st {
+          a return xml..*.(attri	tf.font = "Arial";
+		tf.size = "52";
+		
+		text.defaultTextFormat = tf;
+		text.text = "Flex";|
+		
+		addChild(text);
+		
+		circle = new Sprite();
+		circle.graphics.beginFill(0xrn xml..*.(attribute("id") == }

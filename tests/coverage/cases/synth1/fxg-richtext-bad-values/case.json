@@ -1,0 +1,6 @@
+{
+ "id": "fxg-richtext-bad-values",
+ "tool": "mxmlc",
+ "note": "Invalid enum/auto/inherit attribute values on RichText in separate FXG units (RichTextNode enum getter throw branches).",
+ "main": "Host.mxml"
+}

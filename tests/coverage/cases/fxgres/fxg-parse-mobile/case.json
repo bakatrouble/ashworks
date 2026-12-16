@@ -1,0 +1,9 @@
+{
+  "id": "fxg-parse-mobile",
+  "tool": "javac-probe",
+  "note": "FXGSAXParser mobile parses in a fresh JVM (mobile handlers register first): same desktop document set under the mobile profile, plus FXG 1.0 mobile document (Private skip, SolidColor/SolidColorStroke, BitmapImage repeat=true, Path winding=evenOdd) and a v2.0 ColorMatrixFilter document",
+  "helper": "FxgParseProbe.java",
+  "tool_args": [
+    "mobile"
+  ]
+}

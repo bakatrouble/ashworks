@@ -1,8 +1,14 @@
 //! Link-report canonicalization for the fabricated parity harness.
 //!
 //! Mirrors the reference `canon_link` helpers: gen-name masks, size masking
-//! per [`SizeMode`], link-report `<dep>`-run sorting and whole
-//! `<script>`-block sorting.
+//! per [`SizeMode`], link-report element-run sorting and whole
+//! `<script>`-block sorting. Element-run sorting (batch 1 of
+//! `plan-parity-phaseout.md`) covers `<def>`/`<pre>`/`<dep>`/`<ext>`/
+//! `<missing>`: the port now emits sorted order instead of the
+//! reference's incidental Java hash iteration, so both sides are
+//! run-sorted before digesting. Sorting a run preserves its exact
+//! multiset of lines — missing, extra, or changed elements still
+//! change the digest; only order is masked.
 
 #![allow(
     clippy::unwrap_used,
@@ -20,7 +26,8 @@ pub enum SizeMode {
     /// Mask every ` size="N"` (cli-config `tags: names` cases).
     All,
     /// Mask `size=`/`optimizedsize=` everywhere (as3 `-debug` cases whose
-    /// fingerprints were blessed with `mask_sizes`).
+    /// fingerprints were blessed with `mask_sizes`, and cases declaring
+    /// `link_sizes_masked` — see `docs/workflow/phaseout-rebless.md`).
     Debug,
     /// css-media rule: mask sizes only inside `<script>` blocks that
     /// contain a masked `<HASH>` generated name.
@@ -28,10 +35,25 @@ pub enum SizeMode {
 }
 
 /// Canonicalize a link report: gen-name masks, size masking per `mode`,
-/// `<dep>`-run sorting and whole `<script>`-block sorting.
+/// element-run sorting and whole `<script>`-block sorting.
 #[must_use]
 pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) -> String {
     let mut out = mask_paths(&mask_gen_names(text), work, flex, ws);
+    // S1 (FLEX-107): the port no longer absolutizes report source
+    // names (verbatim relative names), while the reference emits
+    // cwd-absolutized ones. Strip the `<WORKDIR>/` prefix at
+    // attribute-value starts so both spellings canon to the
+    // relative form; full relative paths stay distinct. Mirrored
+    // in every area's Python `canon_link`/`canon` twin.
+    out = out.replace("=\"<WORKDIR>/", "=\"");
+    out = mask_locale_swc_owner(&out);
+    // No-mtime sentinel: the reference renders `mod="-1"` for virtual
+    // embed-font units with no backing file (probed: only the `local()`
+    // fontface embeds in css-media-cm-v-fontface-local{,-attrs}-00-ref;
+    // url-backed embeds carry real millis), while the port renders its
+    // no-file fallback `0`. Both are degenerate mtimes — `mod` is masked
+    // unconditionally elsewhere — so the sentinel masks like a stamp.
+    out = out.replace("mod=\"-1\"", "mod=\"<MOD>\"");
     out = mask_str(&out, "mod=\"", "mod=\"<MOD>\"");
     out = mask_paren_bytes(&out);
     match mode {
@@ -47,7 +69,36 @@ pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) 
             out = mask_hash_script_sizes(&out);
         }
     }
-    sort_script_blocks(&sort_dep_runs(&out))
+    sort_script_blocks(&sort_element_runs(&out))
+}
+
+/// Normalize the owning SWC of locale-bundle scripts
+/// (`…/<name>_rb.swc$locale/<loc>/<bundle>.properties`) to a fixed token.
+///
+/// The reference attributes a `.properties` file to whichever locale SWC
+/// happens to win its internal files map — a per-run lottery of the Java
+/// parallel compile (probed on fxg-04: two fresh reference runs on
+/// identical inputs attributed all five bundles to `automation_agent_rb`
+/// and to `framework_rb`/`rpc_rb` respectively; every
+/// `<file mod>` is identical across the candidate SWCs). Canonical forms
+/// must not depend on that draw, so the SWC basename is masked while
+/// locale, bundle filename, and def identity (`en_US$<bundle>_properties`)
+/// stay exact. Mirrored in every area's `gen/` canon (the bless side).
+fn mask_locale_swc_owner(text: &str) -> String {
+    const NEEDLE: &str = ".swc$locale/";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(NEEDLE) {
+        // Basename start: scan back from the `.swc` to the preceding `/`
+        // (or the start of the text when the name opens the report).
+        let stem_start = rest[..at].rfind('/').map_or(0, |slash| slash + 1);
+        out.push_str(&rest[..stem_start]);
+        out.push_str("<RB>");
+        out.push_str(NEEDLE);
+        rest = &rest[at + NEEDLE.len()..];
+    }
+    out.push_str(rest);
+    out
 }
 
 fn mask_str(text: &str, needle: &str, token: &str) -> String {
@@ -87,20 +138,44 @@ fn mask_hash_script_sizes(text: &str) -> String {
     res
 }
 
-fn sort_dep_runs(text: &str) -> String {
+fn element_kind(line: &str) -> Option<&'static str> {
+    let t = line.trim_start();
+    if !t.trim_end().ends_with("/>") {
+        return None;
+    }
+    for kind in ["def", "pre", "dep", "ext", "missing"] {
+        if t.starts_with(&format!("<{kind} ")) || t.starts_with(&format!("<{kind}/>")) {
+            return Some(kind);
+        }
+    }
+    None
+}
+
+/// Sort each maximal run of consecutive same-kind element lines.
+/// Mirrors `flex_linker::canonicalize_link_report` (library side,
+/// already run-sorting every kind) so the fabricated digest is
+/// order-insensitive for every element kind, not just `<dep>`.
+fn sort_element_runs(text: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     let mut run: Vec<String> = Vec::new();
-    let is_dep = |line: &str| {
-        let trimmed = line.trim_start();
-        trimmed.starts_with("<dep ") && trimmed.trim_end().ends_with("/>")
-    };
+    let mut run_kind: Option<&'static str> = None;
     for line in text.split('\n') {
-        if is_dep(line) {
-            run.push(line.to_string());
-        } else {
-            run.sort();
-            out.append(&mut run);
-            out.push(line.to_string());
+        match (element_kind(line), run_kind) {
+            (Some(kind), Some(current)) if kind == current => {
+                run.push(line.to_string());
+            }
+            (Some(kind), _) => {
+                run.sort();
+                out.append(&mut run);
+                run_kind = Some(kind);
+                run.push(line.to_string());
+            }
+            (None, _) => {
+                run.sort();
+                out.append(&mut run);
+                run_kind = None;
+                out.push(line.to_string());
+            }
         }
     }
     run.sort();

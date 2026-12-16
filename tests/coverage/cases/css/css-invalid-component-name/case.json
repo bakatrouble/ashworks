@@ -1,0 +1,7 @@
+{
+  "id": "css-invalid-component-name",
+  "tool": "mxmlc",
+  "note": "CSS filename with a dash yields an invalid component name; drives CssCompiler.preprocess InvalidComponentName diagnostic.",
+  "main": "legacy-style.css",
+  "extra_args": []
+}

@@ -1,0 +1,6 @@
+{
+  "id": "classes-traits",
+  "main": "Traits.as",
+  "extra_args": [],
+  "note": "AS3 class with public/private/protected/internal/custom-namespace slots, static and instance members, getters/setters and metadata driving ActionBlockEmitter.addSlotTrait/FinishMethod and namespace set emission"
+}

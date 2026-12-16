@@ -1,0 +1,7 @@
+{
+  "id": "compc-svg",
+  "tool": "compc",
+  "note": "Library-side transcoding of a rich SVG asset through the reference compc: exercises the same flash.svg / g2d / SWF shape-builder path from the SWC compiler entry point. Coverage only.",
+  "main": "lib/Art.as",
+  "extra_args": ["-source-path=.", "-include-classes=lib.Art"]
+}

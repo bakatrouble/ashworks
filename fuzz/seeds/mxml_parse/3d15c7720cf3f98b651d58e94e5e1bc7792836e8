@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.obe.com/flex/mx'>
+    <s:Button id='b1' label='x' s:nope='1'/>
+</s:Application>

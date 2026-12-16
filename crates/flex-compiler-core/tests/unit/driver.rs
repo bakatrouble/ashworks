@@ -8,9 +8,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use flex_compiler_core::{
-    mime, stub, Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
-    Freshness, IncrementalCache, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Source,
-    Stage, SubCompiler, SymbolTable,
+    Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, Freshness,
+    IncrementalCache, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Source, Stage,
+    SubCompiler, SymbolTable, mime, stub,
 };
 
 /// Fake sub-compiler recording every phase call. Stands in for the
@@ -53,6 +53,7 @@ impl FakeCompiler {
                 stage,
                 source: name.to_string(),
                 message: "injected failure".into(),
+                kind: flex_compiler_core::SubCompilerFailureKind::Other,
             });
         }
         Ok(())
@@ -110,7 +111,12 @@ impl SubCompiler for FakeCompiler {
         self.record(stage, &name);
         Ok(())
     }
-    fn generate(&self, _source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        _source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
         self.maybe_fail(Stage::Generate, &unit.source_name)?;
         let name = unit.source_name.clone();
         self.record(Stage::Generate, &name);

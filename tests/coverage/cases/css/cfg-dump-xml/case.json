@@ -1,0 +1,10 @@
+{
+  "id": "cfg-dump-xml",
+  "tool": "mxmlc",
+  "note": "-dump-config writes the resolved configuration; drives ToolsConfiguration, OEMUtil.formatConfigurationBuffer and ConfigurationBuffer formatting.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-dump-config=dump.xml",
+    "-debug=true"
+  ]
+}

@@ -1,22 +1,22 @@
 //! Corpus contract tests: manifest shape, blessed-tree
 //! completeness and seed presence.
 
-use golden_harness::corpus::{blessed_dir, case_dir, corpus, sdk_src_dir, workspace_root};
+use golden_harness::corpus::{Case, blessed_dir, case_dir, corpus, sdk_src_dir, workspace_root};
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_fifty_cases() {
+fn corpus_has_hundred_and_fifteen_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        50,
+        115,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 50, "duplicate case names");
+    assert_eq!(names.len(), 115, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -98,9 +98,171 @@ fn corpus_flags_parse() {
         .collect();
     assert_eq!(
         unstable,
-        vec!["spark-form"],
+        vec![
+            "spark-form",
+            "fxg-compile-tests",
+            "spark-deferredinstantiation"
+        ],
         "unexpected unstable flags: {unstable:?}"
     );
+    // Package-form staging is spec-driven: only fxg-compile-tests stages
+    // .fxg siblings (into fxg/views/, its xmlns:local package layout).
+    for case in &cases {
+        let dirs = case.pkg_sibling_dirs();
+        if case.name == "fxg-compile-tests" {
+            assert_eq!(dirs, vec!["fxg/views"], "pkg dirs for {}", case.name);
+        } else {
+            assert!(
+                dirs.is_empty(),
+                "unexpected pkg dirs for {}: {dirs:?}",
+                case.name
+            );
+        }
+    }
+}
+
+struct StageSpecExpect {
+    root: Option<&'static str>,
+    glob: &'static str,
+    dest: Option<&'static str>,
+    rel_src: &'static str,
+}
+
+/// Check one case's declared stage-root and sibling specs.
+fn assert_case_stage_spec(case: &Case) {
+    let specs = case.sibling_specs();
+    let expected = match case.name {
+        "spark-layoutdirection" | "spark-fxg2runtime" => Some(StageSpecExpect {
+            root: Some("frameworks/tests/basicTests"),
+            glob: "../../basicImage.jpg",
+            dest: None,
+            rel_src: "spark/views/",
+        }),
+        "spark-advancedstyleclient" => Some(StageSpecExpect {
+            root: None,
+            glob: "styleTest/*.as",
+            dest: Some("spark/views/styleTest"),
+            rel_src: "AdvancedStyleClientTests.mxml",
+        }),
+        "dmv-odg" => Some(StageSpecExpect {
+            root: Some("frameworks/tests/basicTests"),
+            glob: "DataIntro.as",
+            dest: None,
+            rel_src: "dmv/views/ODGTests.mxml",
+        }),
+        // Theme skins stage at their `src/`-relative package path
+        // (`root:` only, no siblings): staged rel keeps the package
+        // directories so the source-path package check passes.
+        "arcade-borderskin"
+        | "arcade-defaultitemrenderer"
+        | "arcade-scrollerskin"
+        | "arcade-skinnablecontainerskin"
+        | "arcade-textareaskin" => Some(StageSpecExpect {
+            root: Some("samples/themes/arcade/src"),
+            glob: "",
+            dest: None,
+            rel_src: "arcade/skins/",
+        }),
+        "cobalt-buttonskin"
+        | "cobalt-defaultitemrenderer"
+        | "cobalt-radiobuttonskin"
+        | "cobalt-volumebarthumbskin-normal" => Some(StageSpecExpect {
+            root: Some("samples/themes/cobalt/src"),
+            glob: "",
+            dest: None,
+            rel_src: "cobalt/skins/",
+        }),
+        "graphite-applicationskin"
+        | "graphite-buttonskin"
+        | "graphite-textinputskin"
+        | "graphite-togglebuttonskin"
+        | "graphite-volumebartrackskin-fullscreen" => Some(StageSpecExpect {
+            root: Some("samples/themes/graphite/src"),
+            glob: "",
+            dest: None,
+            rel_src: "graphite/skins/",
+        }),
+        _ => None,
+    };
+    let Some(exp) = expected else {
+        assert_eq!(
+            case.stage_root_prefix(),
+            None,
+            "unexpected root prefix for {}",
+            case.name
+        );
+        assert!(
+            specs.is_empty(),
+            "unexpected sib specs for {}: {specs:?}",
+            case.name
+        );
+        return;
+    };
+    assert_eq!(
+        case.stage_root_prefix(),
+        exp.root,
+        "root prefix for {}",
+        case.name
+    );
+    if exp.glob.is_empty() {
+        // Root-only staging: no sibling specs at all.
+        assert!(
+            specs.is_empty(),
+            "unexpected sib specs for {}: {specs:?}",
+            case.name
+        );
+        assert_eq!(
+            case.stage_root_prefix(),
+            exp.root,
+            "root prefix for {}",
+            case.name
+        );
+        assert!(
+            case.staged_rel_src().starts_with(exp.rel_src),
+            "staged src for {}",
+            case.name
+        );
+        return;
+    }
+    assert_eq!(specs.len(), 1, "sib specs for {}", case.name);
+    assert_eq!(specs[0].glob, exp.glob);
+    assert_eq!(specs[0].dest, exp.dest);
+    assert!(
+        case.staged_rel_src().starts_with(exp.rel_src),
+        "staged src for {}",
+        case.name
+    );
+}
+
+/// Every case's staging plan must resolve against the SDK tree (dests
+/// inside the workdir, sibling globs non-empty).
+fn assert_stage_plan_resolves(case: &Case, sdk_root: &std::path::Path) {
+    let files = case
+        .staged_files(sdk_root)
+        .unwrap_or_else(|e| panic!("staging plan for {}: {e}", case.name));
+    assert!(!files.is_empty(), "empty staging plan for {}", case.name);
+    for (_, dest) in &files {
+        assert!(
+            golden_harness::corpus::normalize_rel(dest).is_some(),
+            "staging dest escapes workdir for {}: {dest}",
+            case.name
+        );
+    }
+}
+
+#[test]
+fn corpus_staging_specs_parse() {
+    let cases = corpus();
+    // Multi-file staging is spec-driven: LayoutDirection/FXG2Runtime
+    // use `root:` + `sib:../../basicImage.jpg`; AdvancedStyleClient
+    // stages its same-package sibling `.as` sources via `sib:...=dest`.
+    for case in &cases {
+        assert_case_stage_spec(case);
+    }
+    let sdk_root = sdk_src_dir();
+    for case in &cases {
+        assert_stage_plan_resolves(case, &sdk_root);
+    }
 }
 
 #[test]

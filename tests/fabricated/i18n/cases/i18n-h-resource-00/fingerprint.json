@@ -1,0 +1,22 @@
+{
+ "id": "i18n-h-resource-00",
+ "command": [
+  "mxmlc",
+  "-help",
+  "resource"
+ ],
+ "exit": 0,
+ "stdout_norm": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-compiler.use-resource-bundle-metadata\n    alias -use-resource-bundle-metadata\n    determines whether resources bundles are included in the application.\n-include-resource-bundles [bundle] [...]\n    a list of resource bundles to include in the output SWC (repeatable)\n-use-network\n    toggle whether the SWF is flagged for access to network resources\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "d9a1b800b778b50ca27c4447d5b96defec8d7d013bacf313e6b880b6aef47d1e",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [],
+ "swf_abc_sha256": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": true,
+ "bless_runs": 2,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

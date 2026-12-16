@@ -1,0 +1,7 @@
+{
+  "id": "mg-root-attrs-bad",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "invalid root attributes: InvalidPreLoaderClassName, InvalidRuntimeDPIProviderClassName, Theme/Rsl/Lib errors"
+}

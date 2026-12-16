@@ -228,7 +228,7 @@ fn custom_component_uses_report_every_site() {
     let dir = scratch("comps");
     std::fs::write(
         dir.join("Tags.mxml"),
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <comps:Alpha/>\n  <comps:Beta/>\n</s:Application>",
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <comps:Alpha/>\n  <comps:Beta/>\n</s:Application>",
     )
     .unwrap();
     let out = compile(&dir, "Tags.mxml", &[]);
@@ -237,4 +237,86 @@ fn custom_component_uses_report_every_site() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("Alpha"), "stderr was: {stderr}");
     assert!(stderr.contains("Beta"), "stderr was: {stderr}");
+}
+
+/// Tag debug dump with volatile fields masked (ProductInfo
+/// compilation_date millis, DebugId bytes) — the same fields the
+/// parity comparators canonicalize.
+fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
+    let movie = swf::decompress_swf(swf_bytes).expect("decompress output.swf");
+    let movie = swf::parse_swf(&movie).expect("parse output.swf (Ruffle reader)");
+    movie
+        .tags
+        .iter()
+        .map(|tag| {
+            let mut debug = format!("{tag:?}");
+            if let Some(pos) = debug.find("compilation_date:") {
+                let after = &debug[pos + "compilation_date:".len()..];
+                let skipped = after.len() - after.trim_start().len();
+                let value_start = pos + "compilation_date:".len() + skipped;
+                let value_len = debug[value_start..]
+                    .chars()
+                    .take_while(char::is_ascii_digit)
+                    .map(char::len_utf8)
+                    .sum::<usize>();
+                debug.replace_range(value_start..value_start + value_len, "0");
+            }
+            if debug.starts_with("DebugId") {
+                debug = "DebugId".to_string();
+            }
+            debug
+        })
+        .collect()
+}
+
+const EMBED_AS: &str = r#"package
+{
+import flash.display.Sprite;
+public class EmbedMain extends Sprite
+{
+    [Embed(source="pixel.png")]
+    public var icon:Class;
+    public function EmbedMain() { super(); }
+}
+}
+"#;
+
+/// One-pixel RGBA PNG, synthetic input for the `[Embed]` path.
+const PIXEL_PNG: &[u8] = &[
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0,
+    0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 0,
+    5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+];
+
+#[test]
+fn repeated_embed_compiles_are_byte_identical_in_same_dir() {
+    // Java `LosslessImageTranscoder` lowers a PNG embed to a lossless
+    // bitmap tag (LosslessImageTranscoder.java:133). Harvest order plus
+    // the linker's deterministic chain make repeated compiles of the
+    // same source in one workdir produce the same tag stream; volatile
+    // fields are masked by `masked_tag_dump`.
+    let dir = scratch("embed-determinism");
+    std::fs::write(dir.join("EmbedMain.as"), EMBED_AS).unwrap();
+    std::fs::write(dir.join("pixel.png"), PIXEL_PNG).unwrap();
+    let mut baseline: Option<Vec<String>> = None;
+    for run in 0..3 {
+        let out = compile(&dir, "EmbedMain.as", &[]);
+        assert!(
+            out.status.success(),
+            "run {run}: exit {:?} stderr: {}",
+            out.status.code(),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let swf = std::fs::read(dir.join("output.swf")).expect("output.swf written");
+        assert!(
+            swf_tags(&swf).iter().any(|tag| tag.contains("DefineBits")),
+            "run {run}: embed bitmap tags missing"
+        );
+        let dump = masked_tag_dump(&swf);
+        if let Some(expected) = &baseline {
+            assert_eq!(&dump, expected, "run {run} differs from run 0");
+        } else {
+            baseline = Some(dump);
+        }
+    }
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `--replace` spec parsing: SWF path plus optional expected class.
-use abc_transplant::spec::{parse_replace_spec, Replace};
+use abc_transplant::spec::{Replace, parse_replace_spec};
 
 #[test]
 fn bare_path_means_no_expected_class() {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+    public function onEvent(e:Event):void {}
+    public function onKey(e:KeyboardEvent):void {}
+  ]]></fx:Script>
+  <s:states><s:State name="a"/><s:State name="b"/></s:states>
+  <s:Button id="btn" click="onEvent(event)" click.b="onEvent(event)"
+            keyDown="onKey(event)" rollOver="onEvent(event)"/>
+</s:Application>

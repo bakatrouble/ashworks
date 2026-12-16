@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Declarations>
+    <fx:Array id="a1">1,2,3</fx:Array>
+    <fx:Vector type="int" id="v1">4,5,6</fx:Vector>
+    <fx:Object id="o1"><fx:x>1</fx:x></fx:Object>
+    <fx:String id="s1">text</fx:String>
+  </fx:Declarations>
+  <s:Button id="b" label="{a1[0]}"/>
+</s:Application>

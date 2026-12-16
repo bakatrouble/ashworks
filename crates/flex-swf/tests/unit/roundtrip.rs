@@ -3,13 +3,14 @@
 use std::collections::HashSet;
 
 use flex_swf::roundtrip::{
-    collect_swf_files, encode, roundtrip_bytes, roundtrip_corpus, test_header, RoundTripOptions,
+    RoundTripOptions, collect_swf_files, encode, roundtrip_bytes, roundtrip_corpus, test_header,
 };
 use swf::{
-    AudioCompression, BitmapFormat, Color, Compression, DefineBinaryData, DefineBitsJpeg3,
-    DefineBitsLossless, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Font, Font4, FontFlag,
-    FontInfo, FontInfoFlag, FontV1, Header, Language, ProductInfo, Rectangle, Sound, SoundFormat,
-    SoundStreamHead, SwfStr, SymbolClassLink, Tag, Twips,
+    AudioCompression, BitmapFormat, BlendMode, Color, Compression, DefineBinaryData,
+    DefineBitsJpeg3, DefineBitsLossless, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Font, Font4,
+    FontFlag, FontInfo, FontInfoFlag, FontV1, Header, Language, Matrix, PlaceObject,
+    PlaceObjectAction, ProductInfo, Rectangle, Sound, SoundFormat, SoundStreamHead, Sprite, SwfStr,
+    SymbolClassLink, Tag, Twips,
 };
 
 /// Minimal ABC payload (opaque to the SWF layer): minor + major version.
@@ -286,6 +287,76 @@ fn corpus_collect_and_report_over_fixture_dir() {
     assert!(names.contains("FileAttributes") && names.contains("ShowFrame"));
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// PlaceObject3 `Normal` blend byte with stock `swf` 0.5.0: byte 0x00
+/// with flags2 HasBlendMode (0x02). Bytes 0 and 1 both decode as
+/// normal (FXG `BlendMode.java:26-45` lists `0 = normal, 1 = normal`;
+/// stock `BlendMode::from_u8` remaps byte 1 to `Normal`), so the
+/// byte-1-vs-0 distinction the dropped local fork preserved was
+/// byte-equality only. Behavioral compat is kept: a Java-produced
+/// placement carrying byte 0x01 still reads back as `Normal` and
+/// re-encodes to the same stream as our byte 0x00 form.
+#[test]
+fn place_object3_normal_blend_emits_zero_and_reads_java_byte_one() {
+    fn sprite_with_blend(blend: BlendMode) -> Vec<Tag<'static>> {
+        vec![Tag::DefineSprite(Sprite {
+            id: 2,
+            num_frames: 0,
+            tags: vec![Tag::PlaceObject(Box::new(PlaceObject {
+                version: 3,
+                action: PlaceObjectAction::Place(1),
+                depth: 1,
+                matrix: Some(Matrix::default()),
+                color_transform: None,
+                ratio: None,
+                name: None,
+                clip_depth: None,
+                class_name: None,
+                filters: None,
+                background_color: None,
+                blend_mode: Some(blend),
+                clip_actions: None,
+                has_image: false,
+                is_bitmap_cached: None,
+                is_visible: None,
+                amf_data: None,
+            }))],
+        })]
+    }
+    fn first_place_payload(swf_bytes: &[u8]) -> Vec<u8> {
+        let raw = flex_swf::raw::RawSwf::parse(swf_bytes).unwrap();
+        let sprite = raw
+            .tags()
+            .find(|t| t.code == 39)
+            .expect("DefineSprite present");
+        let pay = sprite.payload;
+        // Sprite header (id + frame count), then the PlaceObject3 subtag.
+        let word = u16::from_le_bytes([pay[4], pay[5]]);
+        assert_eq!(word >> 6, 70, "subtag is PlaceObject3");
+        let len = usize::from(word & 0x3f);
+        pay[6..6 + len].to_vec()
+    }
+    let blend = BlendMode::Normal;
+    assert_eq!(blend as u8, 0x00u8);
+    let tags = sprite_with_blend(blend);
+    let original = encode(&test_header(Compression::None), &tags).unwrap();
+    let payload = first_place_payload(&original);
+    assert_eq!(payload[0], 0x06, "flags: HasMatrix|HasCharacter");
+    assert_eq!(payload[1], 0x02, "flags2: HasBlendMode");
+    assert_eq!(*payload.last().unwrap(), 0x00, "Normal blend byte");
+    let mem = roundtrip_bytes(&original, &RoundTripOptions::default()).unwrap();
+    assert_eq!(mem.reencoded, original, "Normal round-trips");
+    // Java-produced form: same payload with blend byte 0x01. It must
+    // decode as Normal and re-encode to our byte-0x00 stream.
+    let offset = original
+        .windows(payload.len())
+        .position(|w| w == payload.as_slice());
+    let offset = offset.expect("place payload present in uncompressed stream");
+    let mut java_form = original.clone();
+    java_form[offset + payload.len() - 1] = 0x01;
+    let mem = roundtrip_bytes(&java_form, &RoundTripOptions::default()).unwrap();
+    assert_eq!(mem.reencoded, original, "byte 0x01 reads back as Normal");
 }
 
 /// Minimal `Header` shape check: the unit file drives the same constructor

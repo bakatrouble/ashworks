@@ -1,6 +1,6 @@
 //! Typed MXML DOM subset, mirroring `flex2.compiler.mxml.dom.*Node`.
 //!
-//! Only the node kinds needed by the spike fixtures exist so far; every
+//! Only the node kinds in the supported subset exist so far; every
 //! other `Grammar.jj` language tag fails loudly in the parser with
 //! [`crate::parser::ParseError::UnsupportedLanguage`] instead of being
 //! silently folded into a generic component.
@@ -91,10 +91,16 @@ pub enum Node {
     Script {
         attributes: Vec<Attribute>,
         text: String,
+        /// 1-based source line of the element's `<` (the `source` include
+        /// site: ASC reports fragment errors at this line).
+        line: u32,
     },
     Style {
         attributes: Vec<Attribute>,
         text: String,
+        /// 1-based source line of the element's `<` (the `@font-face`
+        /// embed `_line` param counts lines forward from here).
+        line: u32,
     },
     Metadata {
         attributes: Vec<Attribute>,
@@ -106,6 +112,8 @@ pub enum Node {
     State {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Array {
         attributes: Vec<Attribute>,
@@ -115,21 +123,31 @@ pub enum Node {
         kind: PrimitiveKind,
         attributes: Vec<Attribute>,
         text: String,
+        /// 1-based source line of the element's `<` (the builder's
+        /// diagnostic line, `PrimitiveBuilder.java:214-230`).
+        line: u32,
     },
     Binding {
         attributes: Vec<Attribute>,
+        line: u32,
     },
     HttpService {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     RemoteObject {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     WebService {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Operation {
         attributes: Vec<Attribute>,
@@ -142,10 +160,14 @@ pub enum Node {
     Arguments {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Model {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Xml {
         attributes: Vec<Attribute>,
@@ -166,13 +188,17 @@ pub enum Node {
     },
     Library {
         children: Vec<Node>,
+        line: u32,
     },
     Definition {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        line: u32,
     },
     Private {
+        attributes: Vec<Attribute>,
         children: Vec<Node>,
+        line: u32,
     },
     DesignLayer {
         attributes: Vec<Attribute>,
@@ -187,9 +213,13 @@ pub enum Node {
     InlineComponent {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        line: u32,
     },
     Request {
+        attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Text(String),
 }
@@ -202,10 +232,18 @@ pub struct Document {
     /// (2009, 2006, or FXG 2008; `MxmlScanner.languageNamespace`),
     /// `None` when no prefix mapping names one.
     pub language_namespace: Option<String>,
+    /// Processing-instruction data payloads in document order
+    /// (`MxmlScanner.processingInstruction` warns per PI and ignores it).
+    pub pi_warnings: Vec<String>,
+    /// Root element's `xmlns` declarations in order
+    /// (`MxmlScanner.startPrefixMapping`): attribute-prefix resolution
+    /// needs prefixes that appear only on attributes, which element
+    /// tags never record.
+    pub prefix_ns: Vec<(String, String)>,
 }
 
 impl Document {
-    /// Stable indented text dump used by the golden tests.
+    /// Stable indented text dump used by snapshot tests.
     #[must_use]
     pub fn dump(&self) -> String {
         let mut out = String::new();

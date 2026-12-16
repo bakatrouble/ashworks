@@ -1,0 +1,7 @@
+{
+  "id": "mb-model-primitives",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Model primitive-with-properties, nested anonymous objects, arrays"
+}

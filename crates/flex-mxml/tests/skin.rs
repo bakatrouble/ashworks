@@ -13,7 +13,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::skin::{generate_skin, SkinFlags};
+use flex_mxml::skin::{SkinFlags, generate_skin};
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

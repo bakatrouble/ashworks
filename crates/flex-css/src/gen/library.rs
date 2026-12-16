@@ -2,10 +2,10 @@
 
 use crate::model::StyleSheet;
 
+use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_imports, font_face_embeds};
-use super::emit::{emit_at_embeds, EmitOutput, Emitter};
-use super::CodegenOptions;
+use super::emit::{EmitOutput, Emitter, emit_at_embeds};
 
 /// Port of `StyleLibrary.vm`: package imports plus an `[ExcludeClass]` shell.
 /// (The template's class body really is just the import list repeated as

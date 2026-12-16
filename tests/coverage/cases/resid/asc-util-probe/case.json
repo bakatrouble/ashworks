@@ -1,0 +1,7 @@
+{
+  "id": "asc-util-probe",
+  "tool": "javac-probe",
+  "helper": "AscUtilProbe.java",
+  "tool_args": [],
+  "note": "direct macromedia.asc.util: NumberUsage rounding/usage/precision/encode branches and BitSet and/or/xor/set/reset/copy/equals/hashCode/toString/nextSetBit branches"
+}

@@ -35,12 +35,41 @@ use walk::{define_subtree, key_subtree, tag_id};
 ///
 /// `temp_tags`: every asset define tag with unique temp ids (any base).
 /// `tops`: per-asset top-tag temp ids in asset (insertion) order.
+/// `exempt_tops`: top-tag temp ids whose whole subtrees bypass the
+/// content map (fresh final id per tag, never shared). Compiler-
+/// generated FXG art takes this path: in the reference the FXG unit
+/// asset's defines enter the movie outside `MovieEncoder.define`
+/// (`FXGCompiler.java:888-907` registers the transcoded `DefineSprite`
+/// as a unit asset; `FlexFXG2SWFTranscoder.java:121-134`), so
+/// content-identical shapes/sprites repeat per occurrence instead of
+/// collapsing (e.g. `bg01.fxg`'s repeated ellipse triples).
 /// Returns the final tags (id order = emission order) plus the temp→final
 /// map for `ExportAssets`/`SymbolClass`/`DefineScalingGrid` rewriting.
-pub fn dedup_defines<'t, 'a>(
-    temp_tags: &'t [swf::Tag<'a>],
+pub fn dedup_defines<'a>(
+    temp_tags: &[swf::Tag<'a>],
     tops: &[u16],
+    exempt_tops: &[u16],
 ) -> Result<(Vec<swf::Tag<'a>>, HashMap<u16, u16>), String> {
+    let (mut frames, temp2final) =
+        dedup_defines_by_frame(temp_tags, &[tops.to_vec()], exempt_tops)?;
+    Ok((frames.pop().unwrap_or_default(), temp2final))
+}
+
+/// Frame-partitioned dedup walk: tops grouped by frame (`frame_tops[i]`
+/// in emission order). Final ids are global (the Java `done` set spans
+/// the whole movie, `MovieEncoder.define`): a tag first defined while
+/// walking frame `i`'s tops emits on frame `i`, later frames reference
+/// it by id. Returns one tag vec per frame (final-id order within the
+/// frame) plus the temp→final map.
+#[allow(
+    clippy::type_complexity,
+    reason = "per-frame tag buckets plus the temp→final map are the walk's whole output"
+)]
+pub fn dedup_defines_by_frame<'a>(
+    temp_tags: &[swf::Tag<'a>],
+    frame_tops: &[Vec<u16>],
+    exempt_tops: &[u16],
+) -> Result<(Vec<Vec<swf::Tag<'a>>>, HashMap<u16, u16>), String> {
     let lookup: HashMap<u16, &swf::Tag<'a>> = temp_tags
         .iter()
         .filter_map(|t| tag_id(t).map(|id| (id, t)))
@@ -48,33 +77,40 @@ pub fn dedup_defines<'t, 'a>(
     // Key every reachable tag bottom-up (children before parents), like
     // Java `define` recursing into references first.
     let mut key_memo: HashMap<u16, CanonKey> = HashMap::new();
-    for &top in tops {
-        key_subtree(top, &lookup, &mut key_memo)?;
+    for tops in frame_tops {
+        for &top in tops {
+            key_subtree(top, &lookup, &mut key_memo)?;
+        }
     }
     // Assign final ids in Java define order: refs first (post-order),
-    // insertion-order tops. `key2final` is the `done` set.
+    // frame by frame. `key2final` is the `done` set.
     let mut key2final: HashMap<CanonKey, u16> = HashMap::new();
     let mut temp2final: HashMap<u16, u16> = HashMap::new();
-    let mut templates: Vec<u16> = Vec::new(); // final id → temp id
-    for &top in tops {
-        define_subtree(
-            top,
-            &lookup,
-            &key_memo,
-            &mut key2final,
-            &mut temp2final,
-            &mut templates,
-        )?;
+    let mut templates: Vec<(u16, usize)> = Vec::new(); // (temp id, owning frame)
+    let exempt = walk::exempt_closure(&lookup, exempt_tops);
+    for (frame, tops) in frame_tops.iter().enumerate() {
+        for &top in tops {
+            define_subtree(
+                top,
+                &lookup,
+                &key_memo,
+                &mut key2final,
+                &mut temp2final,
+                &mut templates,
+                &exempt,
+                frame,
+            )?;
+        }
     }
-    // Emit in final-id order with references rewritten to final ids.
-    let mut out = Vec::with_capacity(templates.len());
-    for (final_id, temp_id) in templates.iter().enumerate() {
+    // Emit per frame in final-id order, references rewritten.
+    let mut out: Vec<Vec<swf::Tag<'a>>> = (0..frame_tops.len()).map(|_| Vec::new()).collect();
+    for (final_id, (temp_id, frame)) in templates.iter().enumerate() {
         let final_id = u16::try_from(final_id + 1)
             .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
         let template = lookup
             .get(temp_id)
             .ok_or_else(|| format!("missing template {temp_id}"))?;
-        out.push(rewrite_tag(template, final_id, &temp2final)?);
+        out[*frame].push(rewrite_tag(template, final_id, &temp2final)?);
     }
     Ok((out, temp2final))
 }

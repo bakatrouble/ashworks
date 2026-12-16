@@ -8,9 +8,10 @@
   "blessed_exit": 0,
   "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
   "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "link_report_normalized_sha256": "ac09e8291a93f4c6ad7b1ac306bbf97a8a700b97a1b1e9475141aea8b8d3b40a",
-  "swf_bytes": 557666,
+  "link_report_normalized_sha256": "74a8cd14ed65a2f76c1dbd17c8db2c8fdee4b642b5231a68d6be0cc99e4e9219",
+  "swf_bytes": 557665,
   "swf_uncompressed_bytes": 1193319,
+  "swf_stable": true,
   "swf_masked_sha256": "4b160910a3feeaa81bf4f4448bbe17251649772121ea4fdcafe70965daf61d2d",
   "swf_volatile_windows": [
     [

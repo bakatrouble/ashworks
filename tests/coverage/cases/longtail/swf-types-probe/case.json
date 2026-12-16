@@ -1,0 +1,7 @@
+{
+  "id": "swf-types-probe",
+  "tool": "javac-probe",
+  "note": "equals/hashCode/toString/clone/getters over residual SWF value types (ButtonCondAction, FlashUUID, GlyphEntry, TextRecord, Matrix, MorphFillStyle, SoundInfo, ImportRecord)",
+  "helper": "SwfTypesProbe.java",
+  "tool_args": []
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mg-typed-values",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "typed values (Class/Function/XML/Vector/Object) in declarations and Script drive ValueInitializer.formatExpr typed branches"
+}

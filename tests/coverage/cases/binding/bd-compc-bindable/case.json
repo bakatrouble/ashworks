@@ -1,0 +1,11 @@
+{
+  "id": "bd-compc-bindable",
+  "tool": "compc",
+  "note": "compc library compile of a [Bindable] class with var + accessor metadata",
+  "args": [
+    "-source-path=.",
+    "-output=binding.swc",
+    "-include-classes",
+    "lib.Bindable"
+  ]
+}

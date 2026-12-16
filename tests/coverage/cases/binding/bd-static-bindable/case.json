@@ -1,0 +1,7 @@
+{
+  "id": "bd-static-bindable",
+  "tool": "mxmlc",
+  "note": "static [Bindable] vars/getter dispatch, static event dispatcher, static setter",
+  "main": "Main.mxml",
+  "extra_args": []
+}

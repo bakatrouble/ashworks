@@ -1,5 +1,5 @@
-use flex_css::selector::{parse_selector_list, SelectorAst};
 use flex_css::NamespaceDecl;
+use flex_css::selector::{SelectorAst, parse_selector_list};
 
 fn parse_one(s: &str) -> SelectorAst {
     parse_selector_list(s).unwrap().pop().unwrap()
@@ -51,7 +51,7 @@ fn unsupported_selectors_rejected() {
 }
 
 #[test]
-fn parcel_conversion_keeps_namespace() {
+fn selectors_conversion_keeps_namespace() {
     let ns = vec![NamespaceDecl {
         prefix: Some("mx".into()),
         uri: "library://ns.adobe.com/flex/mx".into(),
@@ -59,7 +59,7 @@ fn parcel_conversion_keeps_namespace() {
     }];
     let mut warnings = Vec::new();
     let sel = parse_one("mx|Button.bold")
-        .to_parcel(&ns, &mut warnings, 1)
+        .to_selectors(&ns, &mut warnings, 1)
         .unwrap();
     assert!(warnings.is_empty());
     // LocalName + Class + Namespace = specificity (0,1,1).
@@ -70,7 +70,7 @@ fn parcel_conversion_keeps_namespace() {
 fn unknown_prefix_warns_and_degrades() {
     let mut warnings = Vec::new();
     let sel = parse_one("nope|Button")
-        .to_parcel(&[], &mut warnings, 7)
+        .to_selectors(&[], &mut warnings, 7)
         .unwrap();
     assert_eq!(warnings.len(), 1);
     assert_eq!(warnings[0].line, 7);

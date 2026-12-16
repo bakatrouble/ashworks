@@ -1,0 +1,26 @@
+{
+  "name": "spark-titlewindow",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/TitleWindowTests.mxml",
+  "src_sha256": "a3d336b9a7636028209cb6ac95e38ad44163d5fd5c888c1abd2373e89191cc3d",
+  "src_bytes": 1635,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "d0b9455a989fa2a5c4f8eebd51349e448dd5327b92712361293945c8e7465641",
+  "swf_bytes": 229259,
+  "swf_uncompressed_bytes": 483086,
+  "swf_stable": true,
+  "swf_masked_sha256": "f678accd0aa690ac0a18af94d12ed24bfac7632c3c568bf0720ad42703fda747",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

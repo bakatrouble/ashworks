@@ -1,0 +1,10 @@
+{
+  "id": "mr-legacy-effects",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-generate-abstract-syntax-tree=false",
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "legacy text path: effects, transitions, effect-end handlers, style/effect initializers"
+}

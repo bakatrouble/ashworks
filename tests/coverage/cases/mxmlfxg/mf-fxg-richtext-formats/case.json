@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-richtext-formats",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 2.0 RichText text-property elements: linkActiveFormat/linkHoverFormat/linkNormalFormat TextLayoutFormat children on div, p, a and tcy nodes (addTextProperty branches), plus styled span/br/tab content. Coverage only."
+}

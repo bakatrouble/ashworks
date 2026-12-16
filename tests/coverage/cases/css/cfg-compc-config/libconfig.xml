@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<flex-config>
+  <compiler>
+    <source-path><path-element>libsrc</path-element></source-path>
+    <debug>true</debug>
+    <accessible>true</accessible>
+  </compiler>
+</flex-config>

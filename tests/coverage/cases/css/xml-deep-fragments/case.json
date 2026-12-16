@@ -1,0 +1,7 @@
+{
+  "id": "xml-deep-fragments",
+  "tool": "mxmlc",
+  "note": "<fx:XMLList> with many namespaced sibling fragments and repeated prefixes; drives XMLStringSerializer NSStack push/pop/cloneFrame and endElement nesting.",
+  "main": "Main.mxml",
+  "extra_args": []
+}

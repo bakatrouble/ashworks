@@ -15,10 +15,7 @@ fn scratch_dir(name: &str) -> std::path::PathBuf {
 }
 
 fn source_path(dir: &std::path::Path) -> SourcePath {
-    SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    }
+    SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false)
 }
 
 fn root(dir: &std::path::Path, name: &str) -> Source {
@@ -53,6 +50,27 @@ fn pulls_dotted_sibling() {
     std::fs::write(
         dir.join("helpers/Util.as"),
         "package helpers {\npublic class Util {\npublic static function run():int { return 1; }\n}\n}\n",
+    )
+    .unwrap();
+    let path = source_path(&dir);
+    let pulled = stage_sibling_sources(&[root(&dir, "Main.as")], &path);
+    assert_eq!(pulled_names(&pulled), vec!["Util.as".to_string()]);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn pulls_wildcard_import_sibling() {
+    // `import helpers.*;` + bare `Util` stages `helpers/Util.as`.
+    let dir = scratch_dir("wildcard");
+    std::fs::create_dir_all(dir.join("helpers")).unwrap();
+    std::fs::write(
+        dir.join("Main.as"),
+        "package {\nimport helpers.*;\npublic class Main {\npublic function run():void {\n var u:Util = new Util();\n}\n}\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("helpers/Util.as"),
+        "package helpers {\npublic class Util {\npublic function Util() {}\n}\n}\n",
     )
     .unwrap();
     let path = source_path(&dir);
@@ -119,6 +137,35 @@ fn skips_missing_and_external() {
     let path = source_path(&dir);
     let pulled = stage_sibling_sources(&[root(&dir, "Main.as")], &path);
     assert!(pulled.is_empty(), "nothing staged: {pulled:?}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn included_file_is_not_pulled() {
+    // `Helper` is referenced bare, but Helper.as is spliced into
+    // Main by the include after the package block: the reference
+    // inlines it (`Parser.java:4756`, `Source.addFileIncludes`), so
+    // the pull must not stage it as its own unit. A genuinely
+    // external sibling referenced the same way still pulls.
+    let dir = scratch_dir("included");
+    std::fs::write(
+        dir.join("Main.as"),
+        "package {\npublic class Main {\npublic function Main() {\n trace(new Helper().greet() + new Other().greet());\n}\n}\n}\ninclude \"Helper.as\";\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("Helper.as"),
+        "class Helper {\npublic function greet():String { return \"hi\"; }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("Other.as"),
+        "package {\npublic class Other {\npublic function greet():String { return \"other\"; }\n}\n}\n",
+    )
+    .unwrap();
+    let path = source_path(&dir);
+    let pulled = stage_sibling_sources(&[root(&dir, "Main.as")], &path);
+    assert_eq!(pulled_names(&pulled), vec!["Other.as".to_string()]);
     std::fs::remove_dir_all(&dir).ok();
 }
 

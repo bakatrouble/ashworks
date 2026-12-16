@@ -14,5 +14,6 @@
  "coverage_new_lines": 4,
  "coverage_new_branches": 0,
  "aim": "binding fragment bind-attr-at: CodeFragmentLogAdapter",
- "seed": "bind-tmpl"
+ "seed": "bind-tmpl",
+ "swf_abc_sha256": []
 }

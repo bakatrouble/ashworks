@@ -1,0 +1,7 @@
+{
+  "id": "naming-probe",
+  "tool": "javac-probe",
+  "helper": "NamingProbe.java",
+  "tool_args": [],
+  "note": "AbstractLogger init/formatPrefix/formatExceptionDetail, CompilerMessage nested Throwable constructors, Benchmark stop/memory helpers, NameFormatter source-derived names, TraceExtension phases, URLPathResolver and CompilationUnit/AbstractDelegatingSubCompiler residual methods"
+}

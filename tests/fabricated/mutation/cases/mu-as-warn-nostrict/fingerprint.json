@@ -52,9 +52,13 @@
    0
   ]
  ],
- "link_report_sha256": "11dce4506b9cc631ee0a864cc52e81162c82b4f12204c2ac8ed17e9763ef45bc",
+ "link_report_sha256": "7988d6fc0a77282d0bdc010083d99cd2c0602e1bf9faa6f0de35335f0181881c",
  "coverage_new_lines": 7,
  "coverage_new_branches": 1,
  "aim": "untyped var under -strict=false: strict-off path",
- "seed": "inline-A2"
+ "seed": "inline-A2",
+ "swf_abc_sha256": [
+  "3a26f6fb572938fd7e54a715a8e6e5447314e4e6d1bc096f13223890e90bbbe6"
+ ],
+ "link_sizes_masked": true
 }

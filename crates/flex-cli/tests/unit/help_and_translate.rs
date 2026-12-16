@@ -1,0 +1,172 @@
+//! Translation table (pure) and `flex`-surface help/error sanity.
+//! These inputs never reach the pipeline: help/version exit 0 on
+//! stdout, surface errors exit 2 on stderr (clap convention).
+
+use super::{exit_n, run_flex_strs};
+
+fn translate_strs(args: &[&str]) -> Vec<String> {
+    let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
+    flex_cli::translate(&owned).expect("translate flex argv")
+}
+
+#[test]
+fn translate_build_full_flag_table() {
+    let argv = translate_strs(&[
+        "build",
+        "--flexlib",
+        "/fw",
+        "--configname",
+        "flex",
+        "--load-config",
+        "cfg.xml",
+        "--load-config=cfg2.xml",
+        "--project",
+        "flex.toml",
+        "--output",
+        "out.swf",
+        "--target-player",
+        "27.0",
+        "--debug",
+        "--optimize=false",
+        "--strict=true",
+        "--source-path",
+        "src",
+        "--source-path=src2,src3",
+        "--library-path",
+        "libs",
+        "--library-path=libs2",
+        "--diagnostics-format",
+        "json",
+        "--diagnostics-output",
+        "d.json",
+        "--target",
+        "a=A.swf",
+        "--target=b=B.swf",
+    ]);
+    assert_eq!(
+        argv,
+        [
+            "--load-config=cfg.xml",
+            "--load-config=cfg2.xml",
+            "--project=flex.toml",
+            "--flexlib=/fw",
+            "--configname=flex",
+            "--output=out.swf",
+            "--target-player=27.0",
+            "--debug=true",
+            "--optimize=false",
+            "--strict=true",
+            "--source-path=src",
+            "--source-path=src2,src3",
+            "--compiler.library-path=libs",
+            "--compiler.library-path=libs2",
+            "--diagnostics-format=json",
+            "--diagnostics-output=d.json",
+            "--target=a=A.swf",
+            "--target=b=B.swf",
+        ]
+    );
+}
+
+#[test]
+fn translate_check_adds_check_flag_and_no_output() {
+    let argv = translate_strs(&[
+        "check",
+        "--flexlib",
+        "/fw",
+        "--debug=false",
+        "--diagnostics-format",
+        "sarif",
+        "Main.as",
+    ]);
+    assert_eq!(
+        argv,
+        [
+            "--flexlib=/fw",
+            "--debug=false",
+            "--diagnostics-format=sarif",
+            "--check",
+            "Main.as",
+        ]
+    );
+}
+
+#[test]
+fn translate_shields_dash_leading_target_behind_dashdash() {
+    let argv = translate_strs(&["build", "--", "-Odd.as"]);
+    assert_eq!(argv, ["--", "-Odd.as"]);
+}
+
+#[test]
+fn top_level_help_version_and_bare_invocation() {
+    let (code, out, err) = run_flex_strs(&["--help"]);
+    assert_eq!(exit_n(code), 0, "stderr: {err}");
+    assert!(err.is_empty(), "stderr: {err}");
+    assert!(out.contains("Usage: flex"), "stdout: {out}");
+    assert!(out.contains("build"), "stdout: {out}");
+    assert!(out.contains("check"), "stdout: {out}");
+    assert!(out.contains("dump-config"), "stdout: {out}");
+    assert!(out.contains("completions"), "stdout: {out}");
+
+    let (code, out, err) = run_flex_strs(&["--version"]);
+    assert_eq!(exit_n(code), 0, "stderr: {err}");
+    assert!(err.is_empty(), "stderr: {err}");
+    assert_eq!(out, format!("flex {}\n", env!("CARGO_PKG_VERSION")));
+
+    let (code, out, err) = run_flex_strs(&[]);
+    assert_eq!(exit_n(code), 2, "stdout: {out}");
+    assert!(out.is_empty(), "stdout: {out}");
+    assert!(err.contains("Usage: flex"), "stderr: {err}");
+}
+
+#[test]
+fn subcommand_help_lists_subset_flags() {
+    let (code, out, err) = run_flex_strs(&["build", "--help"]);
+    assert_eq!(exit_n(code), 0, "stderr: {err}");
+    assert!(err.is_empty(), "stderr: {err}");
+    assert!(out.contains("Usage: flex build"), "stdout: {out}");
+    for flag in [
+        "--output",
+        "--source-path",
+        "--library-path",
+        "--target-player",
+        "--flexlib",
+        "--load-config",
+        "--project",
+        "--debug",
+        "--optimize",
+        "--strict",
+        "--diagnostics-format",
+        "--diagnostics-output",
+        "--target",
+    ] {
+        assert!(out.contains(flag), "build help missing {flag}: {out}");
+    }
+
+    let (code, out, err) = run_flex_strs(&["check", "--help"]);
+    assert_eq!(exit_n(code), 0, "stderr: {err}");
+    assert!(err.is_empty(), "stderr: {err}");
+    assert!(out.contains("Usage: flex check"), "stdout: {out}");
+    assert!(out.contains("--diagnostics-format"), "stdout: {out}");
+    assert!(
+        !out.contains("--output <"),
+        "check must not offer --output: {out}"
+    );
+}
+
+#[test]
+fn unknown_subcommand_flag_and_value_are_clap_errors() {
+    let (code, out, err) = run_flex_strs(&["frobnicate"]);
+    assert_eq!(exit_n(code), 2, "stdout: {out}");
+    assert!(out.is_empty(), "stdout: {out}");
+    assert!(err.contains("frobnicate"), "stderr: {err}");
+
+    let (code, out, err) = run_flex_strs(&["build", "--frobnicate", "X.as"]);
+    assert_eq!(exit_n(code), 2, "stdout: {out}");
+    assert!(out.is_empty(), "stdout: {out}");
+    assert!(err.contains("--frobnicate"), "stderr: {err}");
+
+    let (code, _, err) = run_flex_strs(&["build", "--diagnostics-format=yaml", "X.as"]);
+    assert_eq!(exit_n(code), 2, "stderr: {err}");
+    assert!(err.contains("yaml"), "stderr: {err}");
+}

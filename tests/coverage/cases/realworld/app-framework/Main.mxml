@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark"
+               xmlns:mx="library://ns.adobe.com/flex/mx"
+               xmlns:v="views.*" xmlns:a="appmodel.*"
+               minWidth="800" minHeight="600"
+               creationComplete="onInit(event)">
+  <fx:Script>
+    <![CDATA[
+      import mx.events.FlexEvent;
+      import appmodel.AppModel;
+      [Bindable] public var appModel:AppModel = new AppModel();
+      [Bindable] public var selectedIndex:int = 0;
+      [Embed(source="assets/pixel.png")] public static var Pixel:Class;
+      private function onInit(e:FlexEvent):void { appModel.load(); selectedIndex = 1; }
+      private function get labelText():String { return appModel.title + " (" + selectedIndex + ")"; }
+    ]]>
+  </fx:Script>
+  <fx:Style source="assets/main.css"/>
+  <s:states>
+    <s:State name="home"/>
+    <s:State name="detail" stateGroups="nav"/>
+    <s:State name="edit" basedOn="detail"/>
+  </s:states>
+  <s:transitions>
+    <s:Transition fromState="home" toState="detail">
+      <s:Sequence>
+        <s:Fade targets="{[homeView]}" alphaFrom="1" alphaTo="0" duration="200"/>
+        <s:Resize targets="{[detailView]}" widthFrom="0" widthTo="400"/>
+      </s:Sequence>
+    </s:Transition>
+  </s:transitions>
+  <s:layout><s:VerticalLayout gap="10"/></s:layout>
+  <s:Label id="header" text="{labelText}" fontSize="18" fontWeight="bold"/>
+  <v:HomeView id="homeView" includeIn="home" appModel="{appModel}"/>
+  <v:DetailView id="detailView" includeIn="detail,edit" appModel="{appModel}" selectedIndex="{selectedIndex}"/>
+  <s:Button label="Next" click="selectedIndex++" enabled.detail="true"/>
+  <mx:Label text="mx label"/>
+</s:Application>

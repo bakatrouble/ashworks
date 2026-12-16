@@ -4,7 +4,8 @@
 //! Read-path spike: open `.swc` ZIPs, parse `catalog.xml`
 //! (libraries/scripts defs+deps, mod dates, versions, files), expose
 //! archive/cache/group lookup, verify `library.swf` via `flex-swf`.
-//! Write path (` Swc.save` / `CatalogWriter`) stays future work.
+//! Write path: [`write`] ports `CatalogWriter` + `Swc.save` (catalog bytes,
+//! `library.swf` tags and ZIP assembly).
 
 pub mod archive;
 pub mod asi;
@@ -14,31 +15,79 @@ pub mod chains;
 pub mod context;
 pub mod digest;
 pub mod group;
+pub mod harvest;
 pub mod library;
+pub mod member_data;
+pub mod member_merge;
+pub mod member_tables;
+pub mod metadata_entries;
+pub mod metadata_maps;
 pub mod names;
 pub mod types;
+pub mod write;
 
-pub use archive::{ArchiveError, LibraryError, SwcArchive, CATALOG_XML, LIBRARY_SWF};
-pub use asi::{validate_extra, BadCrc};
+pub use archive::{ArchiveError, CATALOG_XML, LIBRARY_SWF, LibraryError, SwcArchive};
+pub use asi::{BadCrc, validate_extra};
 pub use cache::{CacheError, CachedSwc, SwcCache};
 pub use catalog::{
-    apply_version_backfills, compare_lib_versions, is_newer_lib_version, lib_version_older_than,
-    parse_catalog_xml, parse_catalog_xml_strict, CatalogError, COMPILER_LIB_VERSION,
+    COMPILER_LIB_VERSION, CatalogError, apply_version_backfills, compare_lib_versions,
+    compare_versions, is_newer_lib_version, is_newer_lib_version_with_compare_major,
+    lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
 };
 pub use chains::{
-    ancestor_chain, dotted_super, merge_superclass_maps, superclass_map_from_library_swf,
-    superclass_map_from_swc, ChainsError,
+    ChainsError, ancestor_chain, dotted_super, dynamic_classes_from_library_swf,
+    dynamic_classes_from_swc, merge_superclass_maps, superclass_map_from_library_swf,
+    superclass_map_from_swc,
 };
 pub use context::{ContextError, DefHit, FileRef, Linkage, MappingConflict, SwcContext};
 pub use digest::{
-    collect_all_rsl_links, compute_sha256_hex, create_digest_hash_value, is_signed_rsl_url,
-    verify_library_digest, verify_rsl_entries, DigestVerdict, RslConfig, RslEntry,
+    DigestVerdict, RslConfig, RslEntry, collect_all_rsl_links, compute_sha256_hex,
+    create_digest_hash_value, is_signed_rsl_url, verify_library_digest, verify_rsl_entries,
 };
 pub use group::{DefOwner, SwcGroup};
+pub use harvest::{
+    LibraryInterface, interface_map_from_library_swf, interface_map_from_swc,
+    interface_set_from_library_swf, interface_set_from_swc, merge_interface_maps,
+    merge_namespace_value_maps, merge_skin_part_maps, namespace_value_map_from_library_swf,
+    namespace_value_map_from_swc, skin_part_map_from_library_swf, skin_part_map_from_swc,
+};
 pub use library::{LibraryIndexError, LibrarySwfIndex};
+pub use member_data::{
+    ImplementsMap, LibraryMember, LibraryMemberKind, MemberInfoMap, MemberReturns,
+    implements_and_bases_from_library_swf, implements_and_bases_from_swc,
+    member_data_from_library_swf, member_data_from_swc, member_info_from_library_swf,
+    member_info_from_swc,
+};
+pub use member_merge::{
+    merge_implements_maps, merge_interface_base_maps, merge_member_info_maps,
+    merge_member_return_maps,
+};
+pub use member_tables::{
+    LibraryMemberTables, member_tables_from_library_swf, member_tables_from_swc,
+    merge_member_tables,
+};
+pub use metadata_entries::{
+    class_effect_triggers_from_library_swf, class_effect_triggers_from_swc,
+    class_inheriting_styles_from_library_swf, class_inheriting_styles_from_swc,
+    class_styles_from_library_swf, class_styles_from_swc, effect_trigger_from_items,
+    inheriting_style_from_items, style_from_items,
+};
+pub use metadata_maps::{
+    SwcClassMetadata, accessibility_map_from_library_swf, class_metadata_all_from_library_swf,
+    class_metadata_all_from_swc, class_metadata_map_from_library_swf, class_metadata_map_from_swc,
+    class_metadata_presence_from_library_swf, class_metadata_presence_from_swc,
+    mixin_classes_from_library_swf, mixin_classes_from_swc, resource_bundle_map_from_library_swf,
+};
 pub use types::{
-    Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures, SwcFileEntry, SwcLibrary,
-    SwcScript, UnknownFeature, Versions, DEFAULT_AS3_METADATA,
+    DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,
+    SwcFileEntry, SwcLibrary, SwcScript, UnknownFeature, Versions,
+};
+pub use write::{
+    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, DIGEST_NPE_TEXT, ExportArchive,
+    ExportError, OrderedCatalog, OrderedLibrary, OrderedScript, assemble_archive,
+    assemble_archive_with_payloads, library_script_payloads, library_swf,
+    library_swf_with_payloads, minimal_abc, parse_catalog_ordered, persist_export, render,
+    render_export_catalog, set_library_digest,
 };
 
 /// Crate identifier, mirroring the Java package family it ports.

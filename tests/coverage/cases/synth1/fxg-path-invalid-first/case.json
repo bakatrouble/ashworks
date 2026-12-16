@@ -1,0 +1,6 @@
+{
+ "id": "fxg-path-invalid-first",
+ "tool": "mxmlc",
+ "note": "Path data not starting with moveto -> InvalidPathData (ShapeHelper.path firstMove check).",
+ "main": "Host.mxml"
+}

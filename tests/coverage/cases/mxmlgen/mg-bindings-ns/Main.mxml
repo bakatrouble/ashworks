@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+    import mx.controls.Alert;
+    [Bindable] public var node:XML = <root xmlns="urn:probe"><a>one</a></root>;
+    [Bindable] public var value:String = "v";
+    public namespace probe = "urn:probe";
+  ]]></fx:Script>
+  <fx:Binding source="node.probe::a" destination="ti.text"/>
+  <fx:Binding source="value" destination="ti2.text" twoWay="true"/>
+  <s:TextInput id="ti"/><s:TextInput id="ti2"/>
+</s:Application>

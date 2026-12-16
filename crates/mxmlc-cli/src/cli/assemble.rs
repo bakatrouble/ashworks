@@ -10,26 +10,22 @@ use std::process::ExitCode;
 
 use flex_config::FlexConfig;
 
-use super::args::Args;
 use super::compile::CompileRequest;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 use super::link_report;
 
-/// Linker units for the driven compile. Non-fatal unit diagnostics (CSS
-/// warnings) print to stderr in driver order and never affect the exit
-/// code; a failed `[Embed]` staging is reported as a compile error (`None`).
+/// Linker units for the driven compile. (Non-fatal unit diagnostics
+/// already printed in `drive` before post-driver checks.) A failed
+/// `[Embed]` staging is reported as a compile error (`None`).
 fn linker_units(
     driven: &Driven,
     target: &str,
     mime: &str,
     stderr: &mut dyn std::fmt::Write,
+    jobs: usize,
 ) -> Option<Vec<flex_linker::LinkUnit>> {
-    for unit in &driven.link_input.units {
-        for diag in &unit.diagnostics {
-            let _ = writeln!(stderr, "{diag}");
-        }
-    }
-    match super::movie_emit::link_units(driven, target, mime) {
+    match super::movie_emit::link_units(driven, target, mime, jobs) {
         Ok(units) => Some(units),
         Err(message) => {
             let _ = writeln!(stderr, "{target}: Error: {message}");
@@ -38,61 +34,25 @@ fn linker_units(
     }
 }
 
-/// Forced link roots: `-frames.frame` classes (frame export), the `[Frame]`
-/// extra classes of the compiled units, and `-includes` (mxmlc spelling of
-/// compc `-include-classes`, like Java's `getIncludeClasses`), colon-folded
-/// like the catalog defs.
-fn extra_link_roots(driven: &Driven, args: &Args, target: &str) -> Vec<String> {
-    let mut extra_roots: Vec<String> = Vec::new();
-    for frame in &driven.frames {
-        extra_roots.extend(frame.classes.iter().cloned());
-    }
-    for unit in &driven.link_input.units {
-        for class in &unit.extra_classes {
-            if !extra_roots.contains(class) {
-                extra_roots.push(class.clone());
-            }
-        }
-    }
-    for value in &args.swc.includes {
-        for piece in value.split(',') {
-            let piece = piece.trim();
-            if !piece.is_empty() {
-                let colon = flex_swc::names::to_colon(piece);
-                if !extra_roots.contains(&colon) {
-                    extra_roots.push(colon);
-                }
-            }
-        }
-    }
-    // A stylesheet main boots through its generated module factory
-    // (`FlexBootstrap::preloaded`), which no other unit references.
-    if target.to_ascii_lowercase().ends_with(".css") {
-        for unit in &driven.link_input.units {
-            for def in &unit.definitions {
-                if def.ends_with("_mx_core_FlexModuleFactory") && !extra_roots.contains(def) {
-                    extra_roots.push(def.clone());
-                }
-            }
-        }
-    }
-    extra_roots
-}
-
 /// Reachability and the framework closure, iterated to a fixed point over
 /// locale bundles: a linked script's `[ResourceBundle]` edge roots the
 /// compiled `.properties` unit that provides it, so the set is recomputed
 /// until no new bundle appears.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "bundle fixed-point inputs threaded verbatim; grouping churns the single call site"
+)]
 fn resolve_with_bundles(
     units: &[flex_linker::LinkUnit],
     local_defs: &HashSet<String>,
     driven: &Driven,
     extra_roots: &[String],
-    args: &Args,
+    args: &MxmlcArgs,
     target: &str,
+    forced_externs: &HashSet<String>,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(HashSet<String>, super::closure::FrameworkResolution), ExitCode> {
-    let mut rb_roots: Vec<String> = Vec::new();
+    let mut rb_roots: Vec<String> = super::closure::user_bundle_roots(driven);
     loop {
         let mut roots = extra_roots.to_vec();
         roots.extend(rb_roots.iter().cloned());
@@ -102,13 +62,14 @@ fn resolve_with_bundles(
                 units,
                 reachable: &reachable,
                 local_defs,
-                framework_inputs: driven.framework_inputs.as_ref(),
+                framework_inputs: driven.framework_inputs.as_deref(),
                 extra_roots: &roots,
                 // `-include-inheritance-dependencies-only`: plain `s`/`e`
                 // dependency edges never traverse (reference `LinkState`).
-                inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
+                inheritance_only: args.swc_rsl.include_inheritance_dependencies_only == Some(true),
                 target,
                 locales: &driven.locales,
+                forced_externs,
             },
             stderr,
         )?;
@@ -125,6 +86,84 @@ fn resolve_with_bundles(
     }
 }
 
+/// `CssCompiler.preprocess` externs: a CSS-module target links its
+/// generated `StyleModule`/factory against the loading SWF's classes, so
+/// the standard set is external there (never linked into the module).
+fn css_forced_externs(mime: &str) -> HashSet<String> {
+    if mime == flex_compiler_core::mime::CSS {
+        flex_compiler_core::STANDARD_EXTERNS
+            .iter()
+            .map(|def| (*def).to_string())
+            .collect()
+    } else {
+        HashSet::new()
+    }
+}
+
+/// Assembly inputs shared by the full link and by `--check`
+/// validation (`check_validate`): linker units (embed collection),
+/// the reachable set, the framework closure, and the extern sets.
+pub(crate) struct ResolvedAssembly {
+    pub(crate) units: Vec<flex_linker::LinkUnit>,
+    pub(crate) reachable: HashSet<String>,
+    pub(crate) resolution: super::closure::FrameworkResolution,
+    pub(crate) externs: HashSet<String>,
+    pub(crate) forced_externs: HashSet<String>,
+}
+
+pub(crate) fn resolve_assembly(
+    driven: &Driven,
+    request: &CompileRequest<'_>,
+    mime: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<ResolvedAssembly, ExitCode> {
+    let target = request.target;
+    let args: &MxmlcArgs = request.args;
+    let Some(units) = linker_units(driven, target, mime, stderr, args.effective_jobs()) else {
+        return Err(ExitCode::from(1));
+    };
+    let local_defs = super::movie_emit::local_definitions(&units);
+    let forced_externs = css_forced_externs(mime);
+    let extra_roots = super::assemble_roots::extra_link_roots(driven, request);
+    // Reachable units only (reference `DependencyWalker.traverse`): the
+    // closure, the frame export and the link report all hang off this set.
+    let (reachable, resolution) = resolve_with_bundles(
+        &units,
+        &local_defs,
+        driven,
+        &extra_roots,
+        args,
+        target,
+        &forced_externs,
+        stderr,
+    )?;
+    let framework_linked: HashSet<String> = resolution
+        .framework_scripts
+        .iter()
+        .flat_map(|script| script.defs.iter().cloned())
+        .collect();
+    // A configuration extern the loader frame resolved (the loader-class
+    // closure) is linked after all (`LinkState.resolve` removes it from
+    // `extdefs` when `allowExternal` is false), so it stops being external.
+    let forced_externs: HashSet<String> = forced_externs
+        .into_iter()
+        .filter(|def| !framework_linked.contains(def))
+        .collect();
+    let externs = super::movie_emit::collect_externs(
+        driven,
+        &framework_linked,
+        &resolution.framework_externs,
+        &forced_externs,
+    );
+    Ok(ResolvedAssembly {
+        units,
+        reachable,
+        resolution,
+        externs,
+        forced_externs,
+    })
+}
+
 /// Link the driven units and write outputs. Exit codes mirror the
 /// single-file pipeline (link errors → 1, bad CLI movie values → 2,
 /// unwritable outputs → 2).
@@ -137,26 +176,17 @@ pub(crate) fn link_and_write(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let target = request.target;
-    let args: &Args = request.args;
+    let args: &MxmlcArgs = request.args;
     let config: &FlexConfig = request.config;
     let link_report = request.link_report;
-    let Some(units) = linker_units(driven, target, mime, stderr) else {
-        return ExitCode::from(1);
-    };
-    let local_defs = super::movie_emit::local_definitions(&units);
-    let extra_roots = extra_link_roots(driven, args, target);
-    // Reachable units only (reference `DependencyWalker.traverse`): the
-    // closure, the frame export and the link report all hang off this set.
-    let (reachable, resolution) = match resolve_with_bundles(
-        &units,
-        &local_defs,
-        driven,
-        &extra_roots,
-        args,
-        target,
-        stderr,
-    ) {
-        Ok(found) => found,
+    let ResolvedAssembly {
+        units,
+        reachable,
+        resolution,
+        externs,
+        forced_externs,
+    } = match resolve_assembly(driven, request, mime, stderr) {
+        Ok(resolved) => resolved,
         Err(code) => return code,
     };
     let super::closure::FrameworkResolution {
@@ -164,11 +194,6 @@ pub(crate) fn link_and_write(
         framework_externs,
         traversed,
     } = resolution;
-    let framework_linked: HashSet<String> = framework_scripts
-        .iter()
-        .flat_map(|script| script.defs.iter().cloned())
-        .collect();
-    let externs = super::movie_emit::collect_externs(driven, &framework_linked, &framework_externs);
     let swf_bytes = match super::movie_emit::assemble_movie(
         &super::movie_emit::MovieRequest {
             units: &units,
@@ -192,23 +217,33 @@ pub(crate) fn link_and_write(
         Ok(bytes) => bytes,
         Err(code) => return code,
     };
-    write_outputs(
+    if args.swc_rsl.benchmark == Some(true) {
+        let _ = writeln!(stdout, "Linking... 0ms");
+        let _ = writeln!(stdout, "Optimizing... 0ms");
+        let _ = writeln!(stdout, "SWF Encoding... 0ms");
+    }
+    super::check_validate::print_component_warnings(target, text, args, stderr);
+    let code = write_outputs(
         driven,
         config,
-        target,
+        request,
         &EmitOutputs {
             link_report,
             framework: &framework_scripts,
             swf_bytes: &swf_bytes,
             reachable: &reachable,
             externs: &externs,
-            inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
+            forced_externs: &forced_externs,
+            inheritance_only: args.swc_rsl.include_inheritance_dependencies_only == Some(true),
+            as3: args.compiler.as3.unwrap_or(config.compiler.as3.value),
             traversed: &traversed,
             extern_first: &framework_externs,
         },
         stdout,
         stderr,
-    )
+    );
+    write_resource_bundle_list(driven, args, stderr);
+    code
 }
 
 /// Artifacts for the output writer: link-report path, linked framework
@@ -219,9 +254,14 @@ struct EmitOutputs<'a> {
     swf_bytes: &'a [u8],
     reachable: &'a HashSet<String>,
     externs: &'a HashSet<String>,
+    /// Configuration externs (CSS-module standard set): reported as `ext`,
+    /// never as `missing`.
+    forced_externs: &'a HashSet<String>,
     /// `-include-inheritance-dependencies-only` (report `external-defs`
     /// gate).
     inheritance_only: bool,
+    /// Effective `-compiler.as3` (report `AS3` dep-edge gate).
+    as3: bool,
     /// Defs the traversal visited without linking (report `external-defs`
     /// gate).
     traversed: &'a HashSet<String>,
@@ -233,7 +273,7 @@ struct EmitOutputs<'a> {
 fn write_outputs(
     driven: &Driven,
     config: &FlexConfig,
-    target: &str,
+    request: &CompileRequest<'_>,
     outputs: &EmitOutputs<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -244,17 +284,15 @@ fn write_outputs(
         swf_bytes,
         reachable,
         externs,
+        forced_externs,
         inheritance_only,
+        as3,
         traversed,
         extern_first,
     } = outputs;
-    let output = match &config.output {
-        Some(tracked) => tracked.value.clone(),
-        None => Path::new(target)
-            .with_extension("swf")
-            .to_string_lossy()
-            .into_owned(),
-    };
+    // Per-target output resolution (explicit `-output`/config/derived,
+    // with multi-target overrides): the single owner is `derived_output`.
+    let output = super::compile::derived_output(request);
     if let Err(error) = std::fs::write(&output, swf_bytes) {
         let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
         return ExitCode::from(2);
@@ -278,7 +316,10 @@ fn write_outputs(
                     theme_sources: &theme_sources,
                     reachable,
                     externs,
+                    forced_externs,
                     inheritance_only: *inheritance_only,
+                    debug: config.compiler.debug.value,
+                    as3: *as3,
                     traversed,
                     extern_first,
                 },
@@ -305,4 +346,32 @@ fn write_outputs(
     };
     let _ = writeln!(stdout, "{shown} ({} bytes)", swf_bytes.len());
     ExitCode::SUCCESS
+}
+
+/// `-resource-bundle-list` write (`UnableToResourceBundleList` warning
+/// on failure, compile still succeeds).
+fn write_resource_bundle_list(driven: &Driven, args: &MxmlcArgs, stderr: &mut dyn std::fmt::Write) {
+    // `-resource-bundle-list` write (`UnableToResourceBundleList` warning
+    // on failure, compile still succeeds).
+    if let Some(list_path) = &args.swc_rsl.resource_bundle_list {
+        let mut names: Vec<String> = Vec::new();
+        for unit in &driven.link_input.units {
+            for name in &unit.resource_bundle_history {
+                if !names.contains(name) {
+                    names.push(name.clone());
+                }
+            }
+        }
+        let body = if names.is_empty() {
+            String::new()
+        } else {
+            format!("{}\n", names.join("\n"))
+        };
+        if std::fs::write(list_path, body).is_err() {
+            let _ = writeln!(
+                stderr,
+                "Warning: Unable to resource bundle list to {list_path}."
+            );
+        }
+    }
 }

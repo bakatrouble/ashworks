@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <RichText x="0" y="0" width="220" height="60">
+    <content>
+      <div>
+        <linkActiveFormat><TextLayoutFormat color="#ff0000"/></linkActiveFormat>
+        <linkActiveFormat><TextLayoutFormat color="#00ff00"/></linkActiveFormat>
+        <p>dup</p>
+      </div>
+    </content>
+  </RichText>
+</Graphic>

@@ -14,5 +14,6 @@
  "coverage_new_lines": 7,
  "coverage_new_branches": 1,
  "aim": "truncated mid-token at EOF, no newline",
- "seed": "synthetic-X"
+ "seed": "synthetic-X",
+ "swf_abc_sha256": []
 }

@@ -1,6 +1,6 @@
 //! `link::topo`: split from `link.rs`.
 use super::emit::link_with_assets;
-use super::types::{minimal_abc_bytes, LinkConfig, LinkError, LinkUnit, PostLink};
+use super::types::{LinkConfig, LinkError, LinkUnit, PostLink};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// Topological order over `inherits` edges between in-set units (Kahn;
@@ -22,18 +22,19 @@ pub(super) fn topo_order<'u>(units: &[&'u LinkUnit]) -> Result<Vec<&'u LinkUnit>
     for (i, u) in units.iter().enumerate() {
         let mut seen = HashSet::new();
         for dep in &u.inherits {
-            if let Some(&p) = def_provider.get(dep.as_str()) {
-                if p != i && seen.insert(p) {
-                    indegree[i] += 1;
-                    dependants[p].push(i);
-                }
+            if let Some(&p) = def_provider.get(dep.as_str())
+                && p != i
+                && seen.insert(p)
+            {
+                indegree[i] += 1;
+                dependants[p].push(i);
             }
         }
     }
     let mut queue: VecDeque<usize> = indegree
         .iter()
         .enumerate()
-        .filter(|(_, &d)| d == 0)
+        .filter(|&(_, &d)| d == 0)
         .map(|(i, _)| i)
         .collect();
     let mut order = Vec::with_capacity(n);
@@ -50,7 +51,7 @@ pub(super) fn topo_order<'u>(units: &[&'u LinkUnit]) -> Result<Vec<&'u LinkUnit>
         let stuck: Vec<&str> = indegree
             .iter()
             .enumerate()
-            .filter(|(_, &d)| d > 0)
+            .filter(|&(_, &d)| d > 0)
             .map(|(i, _)| units[i].name.as_str())
             .collect();
         return Err(LinkError::Cycle(stuck.join(", ")));
@@ -96,7 +97,12 @@ pub fn unresolved_symbols_with_framework<S: std::hash::BuildHasher>(
     defined_folded.extend(defined.iter().map(|d| d.replace('.', ":")));
     let mut out = Vec::new();
     for u in units {
-        for r in &u.references {
+        // `DependencyWalker.traverse` resolves prerequisite (`pi`) names too
+        // (`DependencyWalker.java:199-202`) and `resolve` records every name it
+        // cannot find in `unresolved` (`:264-270`); `FlexMovie.generate` then
+        // reports the non-external ones (`FlexMovie.java:261-277`). The
+        // `inherits` set is `CULinkable`'s `prereqs` (`CULinkable.java:42`).
+        for r in u.references.iter().chain(u.inherits.iter()) {
             if defined.contains(r.as_str())
                 || defined_folded.contains(r.as_str())
                 || externs.contains(r.as_str())
@@ -128,36 +134,4 @@ pub fn link<S: std::hash::BuildHasher>(
     post_link: Option<&dyn PostLink>,
 ) -> Result<Vec<u8>, LinkError> {
     link_with_assets(units, config, swc, externs, post_link, &[])
-}
-
-/// Console/projector link: ABC list, main last (mirrors
-/// `ConsoleApplication.generate` + `exportDependencies` topo-sort; no SWF
-/// tags emitted).
-pub fn link_console(units: &[LinkUnit]) -> Result<Vec<Vec<u8>>, LinkError> {
-    let refs: Vec<&LinkUnit> = units.iter().collect();
-    let ordered = topo_order(&refs)?;
-    let mut abcs: Vec<Vec<u8>> = Vec::new();
-    let mut main: Option<Vec<u8>> = None;
-    for u in ordered {
-        if u.name.starts_with("internal:") {
-            continue;
-        }
-        if crate::is_version_stamp(&u.name, &u.definitions) {
-            continue; // version stamping lives in ProductInfo/Metadata
-        }
-        let abc = if u.abc.is_empty() {
-            minimal_abc_bytes()
-        } else {
-            u.abc.clone()
-        };
-        if u.is_root {
-            main = Some(abc);
-        } else {
-            abcs.push(abc);
-        }
-    }
-    if let Some(m) = main {
-        abcs.push(m);
-    }
-    Ok(abcs)
 }

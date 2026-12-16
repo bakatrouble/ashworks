@@ -1,8 +1,8 @@
 //! Blessed tag-sequence echo tests.
 use flex_linker::link::minimal_abc_bytes;
 use flex_linker::movie::{
-    emit_movie, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol,
-    FLEX_BUILD_NUMBER,
+    FLEX_BUILD_NUMBER, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol,
+    emit_movie,
 };
 /// Echoed per-frame ABC: blessed name + lazy flag, stub payload.
 struct EchoAbc {
@@ -232,6 +232,7 @@ fn echo_spec<'a>(
                 fonts: f.fonts,
                 abc_name: format!("{}[x{}]", first.name, abcs.len()),
                 abc_data: minimal_abc_bytes(),
+                extra_abcs: Vec::new(),
                 abc_lazy: first.lazy,
                 symbols: f.symbols,
                 control_tags: f.controls,

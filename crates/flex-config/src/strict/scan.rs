@@ -3,6 +3,10 @@
 #[derive(Debug)]
 pub(crate) struct Node {
     pub(crate) name: String,
+    /// Without-namespace attributes, source order. The
+    /// `FileConfigurator.Handler` reads `append`/`file-path` via
+    /// `attributes.getValue("", …)` (`FileConfigurator.java:258,278`).
+    pub(crate) attrs: Vec<(String, String)>,
     pub(crate) children: Vec<Child>,
     pub(crate) line: u32,
 }
@@ -99,6 +103,7 @@ impl Builder<'_> {
         }
         let node = Node {
             name: name.to_string(),
+            attrs: parse_attrs(inner),
             children: Vec::new(),
             line: line_of(self.text, offset),
         };
@@ -121,6 +126,62 @@ fn has_text_set(flag: &mut bool) {
 
 fn has_text_take(flag: &mut bool) -> bool {
     std::mem::replace(flag, false)
+}
+
+/// Source-order attributes of an open tag's inner text (`<name a="b" c='d'/>`).
+/// Quoted values may contain whitespace, as the SAX parser allows.
+fn parse_attrs(inner: &str) -> Vec<(String, String)> {
+    let bytes = inner.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    let mut out = Vec::new();
+    while i < bytes.len() {
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
+        let key_start = i;
+        while i < bytes.len() && bytes[i] != b'=' && !bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        let key = &inner[key_start..i];
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= bytes.len() || bytes[i] != b'=' {
+            continue;
+        }
+        i += 1;
+        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        let quote = bytes.get(i).copied();
+        let value = if quote == Some(b'"') || quote == Some(b'\'') {
+            let q = quote.unwrap_or(b'"');
+            i += 1;
+            let value_start = i;
+            while i < bytes.len() && bytes[i] != q {
+                i += 1;
+            }
+            let value = &inner[value_start..i];
+            if i < bytes.len() {
+                i += 1;
+            }
+            value
+        } else {
+            let value_start = i;
+            while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            &inner[value_start..i]
+        };
+        out.push((key.to_string(), value.to_string()));
+    }
+    out
 }
 
 pub(crate) fn parse_tree(text: &str) -> Option<Node> {
@@ -156,12 +217,11 @@ pub(crate) fn parse_tree(text: &str) -> Option<Node> {
         state.push_open(rest, i)?;
         i += end + 1;
     }
-    if state.root.is_none() {
-        if let Some(node) = state.stack.pop() {
-            if state.stack.is_empty() {
-                return Some(node);
-            }
-        }
+    if state.root.is_none()
+        && let Some(node) = state.stack.pop()
+        && state.stack.is_empty()
+    {
+        return Some(node);
     }
     state.root
 }

@@ -1,0 +1,21 @@
+{
+  "name": "spark-deferredinstantiation",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/DeferredInstantiationTests.mxml",
+  "src_sha256": "30340798a349525148b3b2b0d8c86ff233f99b11e91d9cd8d007e4c891978e7b",
+  "src_bytes": 1444,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "abc1583af6a95a25130ca02bb589a102f168ac7c887a3003ca39637278c4ffe8",
+  "swf_bytes": 210281,
+  "swf_uncompressed_bytes": 444386,
+  "swf_stable": false,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": "swf-order-unstable: reference SWF bytes are bimodal (rare codegen flake); golden on exit/stdout/stderr/link-report + swf size"
+}

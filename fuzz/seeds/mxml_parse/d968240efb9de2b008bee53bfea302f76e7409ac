@@ -1,0 +1,10 @@
+brary://ns.adobe.com/flex/mx'>
+    <fx:Library>
+        <fx:Definition>
+            <s:Button label='nang')"/>
+</s:Application>meless'/>
+        </fx:Definition>
+    </fx:Library>
+    <s:Button id='b1' label='x'/>
+
+</s:Application>

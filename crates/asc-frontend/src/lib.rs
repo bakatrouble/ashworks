@@ -13,6 +13,7 @@
 //! are not yet. See `docs/workflow/spike-asc.md` for the planned pass order.
 
 pub mod ast;
+pub mod diag;
 pub mod lexer;
 pub mod parser;
 pub mod semantics;
@@ -21,6 +22,8 @@ pub mod typed;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "asc-frontend";
+
+pub use diag::AscCode;
 
 /// Placeholder entry point for the future ASC frontend.
 #[must_use]

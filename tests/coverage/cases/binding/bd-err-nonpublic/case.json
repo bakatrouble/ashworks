@@ -1,0 +1,7 @@
+{
+  "id": "bd-err-nonpublic",
+  "tool": "mxmlc",
+  "note": "[Bindable] on non-public members in a [Bindable] class -> non-public diagnostics",
+  "main": "Main.mxml",
+  "extra_args": []
+}

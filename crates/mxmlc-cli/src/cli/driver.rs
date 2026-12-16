@@ -5,11 +5,12 @@ use std::process::ExitCode;
 
 use clap::Parser as _;
 
-use super::args::{normalize_java_flags, Args};
-use super::compile::{compile_target, CompileRequest};
-use super::help::version_string;
+use super::compile::{CompileRequest, compile_target};
+use super::config_args::mxmlc_args::MxmlcArgs;
+use super::early_exit::early_exit;
 use super::layer::{resolve_config, token_context};
 use super::{extract_dup_var, extract_unknown_var, is_interspersed};
+use flex_config::normalize::normalize_java_flags;
 use flex_config::{FlexConfig, TokenContext};
 
 /// Parse CLI args; on clap failure emit the reference `StartMessage` +
@@ -19,22 +20,27 @@ fn parse_cli_args(
     append: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<Args, ExitCode> {
-    match Args::try_parse_from(std::iter::once("mxmlc-cli".to_string()).chain(args)) {
+) -> Result<MxmlcArgs, ExitCode> {
+    // `AmbiguousParse`: `-compiler.locale en_US Hello.as` cannot be split
+    // between the list option and the default file specs.
+    if let Some(var) = flex_config::normalize::ambiguous_list_var(&args) {
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let _ = write!(
+            stderr,
+            "command line: Error: ambiguous argument list; unable to determine where '{var}' parameters end, and default 'file-specs' parameters begin.  Use '--' to terminate the parameter list, or perhaps use the '-{var}=val[,val]+' syntax instead.\n{}",
+            super::help::HELP_SUFFIX
+        );
+        return Err(ExitCode::from(1));
+    }
+    match MxmlcArgs::try_parse_from(std::iter::once("mxmlc-cli".to_string()).chain(args)) {
         Ok(mut parsed) => {
-            parsed.load_config_append = append;
+            parsed.invocation.load_config_append = append;
             // `-define` arity is a CLI-parse error in the reference
             // (`IncorrectArgumentCount`, no `Loading` line): values that do
             // not split into exactly 2 comma parts fail before any config
             // file loads. Shape errors (`BadDefinition`) surface later at
             // commit time instead.
-            for value in parsed
-                .swc
-                .dotted
-                .define
-                .iter()
-                .chain(parsed.swc.dotted.compiler_define.iter())
-            {
+            for value in parsed.compiler.define_values() {
                 let got = value
                     .split(',')
                     .map(str::trim)
@@ -54,19 +60,19 @@ fn parse_cli_args(
         }
         Err(e) => {
             let msg = e.render().to_string();
-            // Duplicate single-set variables (`x23`): clap reports
+            // Duplicate single-set variables: clap reports
             // `cannot be used multiple times`; reference reports
             // `must only be set once` with `StartMessage`, exit 1.
-            if msg.contains("cannot be used multiple times") {
-                if let Some(var) = extract_dup_var(&msg) {
-                    let _ = write!(stdout, "{}", super::help::start_message());
-                    let _ = write!(
-                        stderr,
-                        "command line: Error: configuration variable '{var}' must only be set once\n{}",
-                        super::help::HELP_SUFFIX
-                    );
-                    return Err(ExitCode::from(1));
-                }
+            if msg.contains("cannot be used multiple times")
+                && let Some(var) = extract_dup_var(&msg)
+            {
+                let _ = write!(stdout, "{}", super::help::start_message());
+                let _ = write!(
+                    stderr,
+                    "command line: Error: configuration variable '{var}' must only be set once\n{}",
+                    super::help::HELP_SUFFIX
+                );
+                return Err(ExitCode::from(1));
             }
             let var = extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
             let _ = write!(stdout, "{}", super::help::start_message());
@@ -80,63 +86,40 @@ fn parse_cli_args(
     }
 }
 
-/// Collect bare `-help word` values clap may have placed in file_specs
-/// (space form): anything after `-help` that is not a flag is a keyword.
-fn collect_help_keywords(raw: &[String], pos: usize, keywords: &mut Vec<String>) {
-    for extra in &raw[pos + 1..] {
-        if extra.starts_with('+') {
-            break;
-        }
-        // `-debug` is keyword `debug` (leading dashes stripped
-        // like `Mxmlc.processHelp`); a new `-flag=value` option
-        // ends the keyword run.
-        if extra.starts_with('-') {
-            if extra.contains('=') {
-                break;
-            }
-            let stripped = extra.trim_start_matches('-');
-            if stripped.is_empty() {
-                break;
-            }
-            keywords.push(stripped.to_string());
-            continue;
-        }
-        keywords.push(extra.clone());
-    }
-}
-
-/// `-help [keywords]` / `-version` early exits (`Mxmlc.processHelp`).
-/// Returns `Some(code)` when the driver should stop.
-fn early_exit(parsed: &Args, raw: &[String], stdout: &mut dyn std::fmt::Write) -> Option<ExitCode> {
-    if !parsed.help.is_empty() || raw.iter().any(|a| a == "-help" || a == "--help") {
-        let mut keywords: Vec<String> = parsed.help.clone();
-        if keywords.is_empty() {
-            if let Some(pos) = raw.iter().position(|a| a == "-help" || a == "--help") {
-                collect_help_keywords(raw, pos, &mut keywords);
-            }
-        }
-        let _ = write!(stdout, "{}", super::help::render_help(&keywords));
-        return Some(ExitCode::SUCCESS);
-    }
-    if parsed.version {
-        let _ = write!(stdout, "{}", version_string());
-        return Some(ExitCode::SUCCESS);
-    }
-    None
-}
+/// Resolved driver config plus the validated target list (one entry
+/// in legacy single-target mode, N in multi-target mode).
+type LoadedDriverConfig = (
+    FlexConfig,
+    Vec<String>,
+    Vec<String>,
+    Vec<super::multi_target::TargetSpec>,
+);
 
 /// Load the layered config, print the reference `Loading ...` lines, and
-/// validate exactly one file-spec (`Mxmlc`: OnlyOneSource /
-/// MustSpecifyTarget). Returns the config, its raw texts, and the target.
+/// resolve the target list: multi-target specs when `--target` was
+/// given, else exactly one file-spec (`Mxmlc`: OnlyOneSource /
+/// MustSpecifyTarget). Returns the config, its raw texts, and the
+/// targets (a lone target in legacy single-target mode).
 fn load_driver_config(
-    parsed: &Args,
+    parsed: &MxmlcArgs,
     tokens: &TokenContext,
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<(FlexConfig, Vec<String>, String), ExitCode> {
+) -> Result<LoadedDriverConfig, ExitCode> {
     // File-spec check needs the target; but the reference loads the default
-    // config first (Loading line) even when the spec is missing (h19).
+    // config first (Loading line) even when the spec is missing.
+    // Interspersed defaults fail during command-line parse, before
+    // any config file loads: no `Loading` line, `StartMessage` only.
+    if parsed.file_specs.len() > 1 && is_interspersed(raw, &parsed.file_specs) {
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let _ = write!(
+            stderr,
+            "command line: Error: default arguments may not be interspersed with other options\n{}",
+            super::help::HELP_SUFFIX
+        );
+        return Err(ExitCode::from(1));
+    }
     // Resolve with a dummy target to get the Loading line, then validate.
     let dummy = parsed.file_specs.first().map_or("", String::as_str);
     let (config, config_texts, loaded) = match resolve_config(parsed, tokens, dummy, stdout, stderr)
@@ -173,9 +156,47 @@ fn load_driver_config(
         };
         let _ = writeln!(stdout, "Loading configuration file {shown}");
     }
+    // Targetless resource-module compile (after `Loading`, no banner).
+    // Multi-target specs are targets, so the targetless path is off.
+    if let Some(result) = super::resource_module::resource_module_target(
+        parsed.file_specs.is_empty() && parsed.output_extras.target.is_empty(),
+        &parsed.swc_rsl.include_resource_bundles,
+        &parsed.paths.source_path,
+        &config.compiler.locale.value,
+        stderr,
+    ) {
+        return result.map(|generated| {
+            (
+                config,
+                config_texts,
+                loaded.clone(),
+                vec![super::multi_target::TargetSpec::application(generated)],
+            )
+        });
+    }
+    // `{locale}` library-path entries must open at config commit,
+    // before the missing-target check below.
+    if super::locale_paths::report_locale_error(
+        &config,
+        &config_texts,
+        &loaded,
+        &tokens.flexlib,
+        stdout,
+        stderr,
+    ) {
+        return Err(ExitCode::from(1));
+    }
+    // Multi-target mode: validate the `--target` specs against the
+    // shared CLI surface (mixing, malformed values, output conflicts).
+    // The config above resolved with no sibling `<target>-config.xml`
+    // layer: one invocation, one shared config (see `multi_target`).
+    if !parsed.output_extras.target.is_empty() {
+        let specs = super::multi_target::validate_target_specs(parsed, stdout, stderr)?;
+        return Ok((config, config_texts, loaded, specs));
+    }
     // Exactly one file-spec (`Mxmlc`: OnlyOneSource / MustSpecifyTarget).
-    let target: String = match parsed.file_specs.as_slice() {
-        [one] => one.clone(),
+    let target: super::multi_target::TargetSpec = match parsed.file_specs.as_slice() {
+        [one] => super::multi_target::TargetSpec::application(one.clone()),
         [] => {
             let _ = write!(stdout, "{}", super::help::start_message());
             let _ = write!(
@@ -186,7 +207,7 @@ fn load_driver_config(
             return Err(ExitCode::from(1));
         }
         _ => {
-            // Interspersed defaults (`u12`): a flag between two file specs
+            // Interspersed defaults: a flag between two file specs
             // is `default arguments may not be interspersed`, not
             // `OnlyOneSource` (reference `CommandLineConfiguration`).
             if is_interspersed(raw, &parsed.file_specs) {
@@ -207,44 +228,7 @@ fn load_driver_config(
             return Err(ExitCode::from(1));
         }
     };
-    Ok((config, config_texts, target))
-}
-
-/// `-dump-config` side effect (reference `h16` dumps then links).
-/// Returns `Some(code)` when the driver should stop.
-fn maybe_dump_config(
-    parsed: &Args,
-    config: &FlexConfig,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<ExitCode> {
-    let dump_path = parsed.dump_config.as_ref()?;
-    let dumped = config.dump_xml();
-    // Reference prints the dump path as given (relative `dump.xml`,
-    // not the runner-rewritten absolute); relativize against the
-    // workdir when inside it.
-    let shown = std::env::current_dir().ok().and_then(|cwd| {
-        dump_path
-            .strip_prefix(&cwd)
-            .ok()
-            .map(std::path::Path::to_path_buf)
-    });
-    let shown = shown.as_deref().unwrap_or(dump_path);
-    let _ = writeln!(stdout, "Writing configuration dump to {}", shown.display());
-    if std::fs::write(dump_path, &dumped).is_err() {
-        // Reference `r22`: `Error: unable to open 'sub/dump.xml'`
-        // with `StartMessage` already on stdout.
-        let _ = write!(stdout, "{}", super::help::start_message());
-        let shown_str = shown.display().to_string();
-        let _ = write!(
-            stderr,
-            "Error: unable to open '{shown_str}'\n{}",
-            super::help::HELP_SUFFIX
-        );
-        return Some(ExitCode::from(1));
-    }
-    // Fall through to compile (reference `h16` dumps then links).
-    None
+    Ok((config, config_texts, loaded, vec![target]))
 }
 
 /// Inner driver (pre-scan done): `check_raw_append` gates the `+=` probe so
@@ -254,6 +238,7 @@ pub(crate) fn run_inner(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     check_raw_append: bool,
+    custom_tokens: &[(String, String)],
 ) -> ExitCode {
     let append = check_raw_append && raw.iter().any(|a| a.contains("load-config+="));
     let args = normalize_java_flags(raw);
@@ -264,32 +249,122 @@ pub(crate) fn run_inner(
     if let Some(code) = early_exit(&parsed, raw, stdout) {
         return code;
     }
-    let tokens = token_context(&parsed);
-    let (config, config_texts, target) =
-        match load_driver_config(&parsed, &tokens, raw, stdout, stderr) {
+    let tokens = token_context(&parsed, custom_tokens);
+    // Structured diagnostics: the pipeline's stderr writer is the one
+    // collection point; capture it in json/sarif modes (text mode
+    // never wraps), render once at the end, keep the text exit code.
+    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
+        parsed.diagnostics.diagnostics_format.as_deref(),
+    );
+    flex_compiler_core::structdiag::run_structured(
+        format,
+        "mxmlc",
+        env!("CARGO_PKG_VERSION"),
+        parsed.diagnostics_extras.diagnostics_output.as_deref(),
+        stdout,
+        stderr,
+        |out, err| run_after_parse(&parsed, raw, &tokens, out, err),
+    )
+}
+
+/// Post-parse driver body (config load → compile), split out of
+/// [`run_inner`] so structured mode can wrap `stderr` once.
+fn run_after_parse(
+    parsed: &MxmlcArgs,
+    raw: &[String],
+    tokens: &TokenContext,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    // Watch composition is a usage error: reject before any config
+    // load or compile, exactly like other command-line errors.
+    if parsed.is_watch_mode()
+        && let Err(code) = super::watch::validate_watch_composition(parsed, stdout, stderr)
+    {
+        return code;
+    }
+    let (config, config_texts, config_paths, targets) =
+        match load_driver_config(parsed, tokens, raw, stdout, stderr) {
             Ok(loaded) => loaded,
             Err(code) => return code,
         };
     // Early CLI/config commit validation (reference `processConfiguration`
     // order): `Loading` is already on stdout, so failures add `StartMessage`
     // there and `{source}: Error: {body}` + the help suffix on stderr.
-    if let Err(line) = super::validate::validate_cli(&parsed, &config, &config_texts) {
+    if let Err(line) = super::validate::validate_cli(parsed, &config, &config_texts) {
         let _ = write!(stdout, "{}", super::help::start_message());
         let _ = writeln!(stderr, "{line}");
         let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
         return ExitCode::from(1);
     }
-    if let Some(code) = maybe_dump_config(&parsed, &config, stdout, stderr) {
+    if let Some(line) = super::validate_stage::include_library_error(parsed) {
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let _ = writeln!(stderr, "{line}");
+        let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+        return ExitCode::from(1);
+    }
+    // `ToolsConfiguration.validate` -es/-strict warning: logged before the
+    // `-warnings` logger re-setup, so it prints even with
+    // `-warnings=false`. The both/neither-model error lives in
+    // `validate_cli` (`check_as3_es`).
+    let cc = &config.compiler;
+    if cc.strict.value && cc.es.value {
+        let _ = writeln!(
+            stderr,
+            "Warning: -es=true and -strict=true. -strict is allowed, but may result in compiler errors for references to dynamic properties."
+        );
+    }
+    // Deprecated `compiler.fonts.flash-type` (set on the command line)
+    // warns at configuration commit, before the `-warnings` re-setup.
+    if parsed.compiler.compiler_fonts_flash_type.is_some() {
+        let _ = writeln!(
+            stderr,
+            "Warning: 'compiler.fonts.flash-type' has been deprecated since 3.0. Please use 'compiler.fonts.advanced-anti-aliasing'."
+        );
+    }
+    // Watch mode: first compile identical to the branch below, then
+    // poll-and-rebuild (dump/multi-target were rejected above).
+    if parsed.is_watch_mode() {
+        return super::watch::run_watch_loop(
+            parsed,
+            &config,
+            &config_texts,
+            &config_paths,
+            tokens,
+            stdout,
+            stderr,
+        );
+    }
+    if let Some(code) = super::dump_config::maybe_dump_config(parsed, &config, stdout, stderr) {
         return code;
     }
+    // Multi-target mode (`--target` given): every spec against the one
+    // shared config above, all attempted, aggregated exit code.
+    if !parsed.output_extras.target.is_empty() {
+        return super::multi_target::run_targets(
+            &targets,
+            &config,
+            &config_texts,
+            &config_paths,
+            tokens,
+            parsed,
+            stdout,
+            stderr,
+        );
+    }
+    let target = targets.first().map_or("", |spec| spec.source.as_str());
     compile_target(
         &CompileRequest {
-            target: &target,
+            target,
             config: &config,
-            tokens: &tokens,
-            args: &parsed,
+            tokens,
+            args: parsed,
             config_texts: &config_texts,
-            link_report: parsed.link_report.as_deref(),
+            config_paths: &config_paths,
+            link_report: parsed.output_extras.link_report.as_deref(),
+            output_override: None,
+            ignore_shared_output: false,
+            shared: None,
         },
         stdout,
         stderr,

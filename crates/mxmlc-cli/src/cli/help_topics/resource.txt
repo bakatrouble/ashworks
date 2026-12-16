@@ -1,0 +1,13 @@
+Apache Flex Compiler (mxmlc)
+Version 4.16.1 build 20171115
+Copyright 2017 The Apache Software Foundation.
+
+
+-compiler.use-resource-bundle-metadata
+    alias -use-resource-bundle-metadata
+    determines whether resources bundles are included in the application.
+-include-resource-bundles [bundle] [...]
+    a list of resource bundles to include in the output SWC (repeatable)
+-use-network
+    toggle whether the SWF is flagged for access to network resources
+

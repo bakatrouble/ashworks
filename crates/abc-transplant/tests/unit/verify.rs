@@ -35,6 +35,9 @@ fn one_method_abc(code: Vec<u8>) -> AbcFile {
 fn good_body_passes() {
     // pushstring 1; jump +0 (base 6) to the returnvoid at 6; returnvoid.
     // Boundaries are {0, 2, 6, 7}: the branch lands exactly on one.
+    // The byte vector is a constructed *input* fixture (valid body by
+    // the boundary derivation above), not an expected-output pin;
+    // the mid-instruction negative is `branch_into_middle_of_instruction_fails`.
     let abc = one_method_abc(vec![0x2c, 0x01, 0x10, 0x00, 0x00, 0x00, 0x47]);
     assert!(verify_abc(&abc, &abc).is_ok());
 }

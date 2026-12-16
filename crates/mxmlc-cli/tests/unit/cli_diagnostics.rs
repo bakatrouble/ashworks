@@ -68,12 +68,75 @@ fn package_probe_reads_dotted_name() {
     assert!(!err.contains("same package structure"), "stderr was: {err}");
 }
 
+/// E1 precedence (Java `CompilerAPI.analyze` phase 1): semantic
+/// duplicate-definition errors and census failures win over
+/// `WrongPackageName`; package + stem mismatches are both logged
+/// (exit = error count) when the census is exactly one definition.
+#[test]
+fn package_rule_defers_to_duplicate_and_census() {
+    let dir = scratch("pkg-prec");
+    // Duplicate definitions + wrong package dir: the positioned
+    // duplicate conflict wins, no package-structure error.
+    std::fs::write(
+        dir.join("DupE1.as"),
+        "package foo {\nvar dupE1:int;\nvar dupE1:int;\npublic class DupE1 { public function DupE1() {} }\n}",
+    )
+    .expect("write DupE1.as");
+    let (code, _, err) = compile(&dir, "DupE1.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains("A conflict exists with definition dupE1 in namespace internal."),
+        "stderr was: {err}"
+    );
+    assert!(!err.contains("same package structure"), "stderr was: {err}");
+    // Census (two visible definitions) + wrong package dir: census
+    // wins, with package-qualified names.
+    std::fs::write(
+        dir.join("Census.as"),
+        "package foo {\nvar other:int;\npublic class Census { public function Census() {} }\n}",
+    )
+    .expect("write Census.as");
+    let (code, _, err) = compile(&dir, "Census.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains(
+            "can not have more than one externally visible definition. foo:other;foo:Census"
+        ),
+        "stderr was: {err}"
+    );
+    assert!(!err.contains("same package structure"), "stderr was: {err}");
+    // Zero visible definitions in a named package: census wins.
+    std::fs::write(dir.join("Empty.as"), "package foo {\n}\n").expect("write Empty.as");
+    let (code, _, err) = compile(&dir, "Empty.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains("must have an externally visible definition."),
+        "stderr was: {err}"
+    );
+    assert!(!err.contains("same package structure"), "stderr was: {err}");
+    // Package + stem mismatches (census exactly one): both logged.
+    std::fs::write(
+        dir.join("Stem.as"),
+        "package foo {\npublic class Other { public function Other() {} }\n}",
+    )
+    .expect("write Stem.as");
+    let (code, _, err) = compile(&dir, "Stem.as", &[]);
+    assert_eq!(code, 2, "stderr was: {err}");
+    assert!(err.contains("same package structure"), "stderr was: {err}");
+    assert!(
+        err.contains(
+            "A file found in a source-path 'Stem' must have the same name as the class definition inside the file 'Other'."
+        ),
+        "stderr was: {err}"
+    );
+}
+
 #[test]
 fn mxml_probe_flags_only_custom_namespaces() {
     let dir = scratch("mxml-probe");
     std::fs::write(
         dir.join("App.mxml"),
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <s:Button/>\n  <comps:Widget/>\n</s:Application>",
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <s:Button/>\n  <comps:Widget/>\n</s:Application>",
     )
     .expect("write App.mxml");
     let (code, _, err) = compile(&dir, "App.mxml", &[]);
@@ -117,7 +180,7 @@ fn asc_diagnostics_import_only_matches_old_shape() {
     // error count.
     std::fs::write(
         dir.join("T.as"),
-        "import a.B;\nimport c.D;\npackage { public class T {} }",
+        "package {\nimport a.B;\nimport c.D;\npublic class T {}\n}\n",
     )
     .expect("write T.as");
     let target = dir.join("T.as").to_string_lossy().into_owned();
@@ -126,7 +189,7 @@ fn asc_diagnostics_import_only_matches_old_shape() {
     assert_eq!(
         err,
         format!(
-            "{target}(1): col: 9 Error: Definition a:B could not be found.\n\nimport a.B;\n        ^\n\n{target}(2): col: 9 Error: Definition c:D could not be found.\n\nimport c.D;\n        ^\n"
+            "{target}(2): col: 9 Error: Definition a:B could not be found.\n\nimport a.B;\n        ^\n\n{target}(3): col: 9 Error: Definition c:D could not be found.\n\nimport c.D;\n        ^\n"
         )
     );
 }
@@ -163,11 +226,11 @@ fn asc_diagnostics_method_block_matches_blessed_shape() {
     .expect("write V.as");
     let target = dir.join("V.as").to_string_lossy().into_owned();
     let (code, _, err) = compile(&dir, "V.as", &[]);
-    assert_eq!(code, 1, "stderr was: {err}");
+    assert_eq!(code, 2, "stderr was: {err}");
     assert_eq!(
         err,
         format!(
-            "{target}(2): col: 13 Error: Call to a possibly undefined method assertEquals.\n\n            assertEquals(\"x\", -1, i);\n            ^\n"
+            "{target}(2): col: 13 Error: Call to a possibly undefined method assertEquals.\n\n            assertEquals(\"x\", -1, i);\n            ^\n\n{target}(2): col: 35 Error: Access of undefined property i.\n\n            assertEquals(\"x\", -1, i);\n                                  ^\n"
         )
     );
 }
@@ -224,7 +287,7 @@ fn asc_diagnostics_methods_sort_before_imports() {
     let dir = scratch("asc-both");
     std::fs::write(
         dir.join("T.as"),
-        "import a.B;\nfoo();\npackage { public class T {} }",
+        "package {\nimport a.B;\npublic class T {\n    public function m():void { foo(); }\n}\n}\n",
     )
     .expect("write T.as");
     let target = dir.join("T.as").to_string_lossy().into_owned();
@@ -234,7 +297,7 @@ fn asc_diagnostics_methods_sort_before_imports() {
     let import_at = err.find("could not be found").expect("import");
     assert!(method_at < import_at, "{err}");
     assert!(
-        err.starts_with(&format!("{target}(2):")),
+        err.starts_with(&format!("{target}(4):")),
         "stderr was: {err}"
     );
 }
@@ -264,7 +327,7 @@ fn mxml_probe_accepts_package_form_fxg_view() {
     .expect("write x0.fxg");
     std::fs::write(
         dir.join("App.mxml"),
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",
     )
     .expect("write App.mxml");
     // The reference resolves package-form views through the source path, so
@@ -274,4 +337,37 @@ fn mxml_probe_accepts_package_form_fxg_view() {
     assert!(!err.contains("Could not resolve"), "stderr was: {err}");
     assert!(!err.contains("could not be found"), "stderr was: {err}");
     assert_eq!(code, 0, "stderr was: {err}");
+}
+
+#[test]
+fn application_root_character_data_is_rejected() {
+    // `mu-pex-cdata` shape: character data directly under an
+    // `Application` root is not assignable to the default property's
+    // element type (`mx.core.IVisualElement`).
+    let dir = scratch("root-text");
+    std::fs::write(
+        dir.join("App.mxml"),
+        "<mx:Application xmlns:mx=\"library://ns.adobe.com/flex/mx\">hello</mx:Application>",
+    )
+    .expect("write App.mxml");
+    let (code, _, err) = compile(&dir, "App.mxml", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains(
+            "'' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type 'mx.core.IVisualElement'."
+        ),
+        "stderr was: {err}"
+    );
+    // Whitespace-only content under the root stays silent.
+    let dir = scratch("root-text-ws");
+    std::fs::write(
+        dir.join("App.mxml"),
+        "<mx:Application xmlns:mx=\"library://ns.adobe.com/flex/mx\">\n  <mx:Label text=\"x\"/>\n</mx:Application>",
+    )
+    .expect("write App.mxml");
+    let (_, _, err) = compile(&dir, "App.mxml", &[]);
+    assert!(
+        !err.contains("must be contained within the <Declarations> tag"),
+        "stderr was: {err}"
+    );
 }

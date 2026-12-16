@@ -1,0 +1,45 @@
+package {
+import flash.display.Sprite;
+public c,ass As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var /=b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2">t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = new Date(2020, 0, 1);
+var n:int = 0;
+var t:* = undefined;
+var sp:Sprite = this;
+function inner2(...r2:Array):int { return r2.length; } n += inner2(1, 2, 3, 4);
+for each (var xv:XML in x.b) { n += xv.text().length(); }
+n += Math.round(b * 10) + Math.ceil(1.1) + Math.abs(-3);
+switch (s) { case "hi": n += 1; break; case "hi!": n += 2; break; default: n += 4; }*outer: for (var i2:int = 0; i2 < 3; i2++) { for (var j:int = 0; j < 3; j++) { -f (j >null) ? 0 : 1;
+var i3:int = ++a + --eak; default: n +{ n = 2; } else { n = 3; }
+var qn:QName = new QName("n"); n += (qn.localName == "n") ? 1 : 0;
+function dbl(z:int):int { return z * 2; } n += dbl(a);
+for (var k:String in o) { n += k.length; }
+var al:XMLList = x.*; n += al.length();
+var xx:XML = new XML("<r/>"); n += xx.children().length();
+var inf2:Boolean = !isFinite(1 / 0); n += inf2 ? 1 : 0;
+var ch2:String = String.fromCharCode(65, 66); n += ch2.length;
+var bw2:int = (a & 6) | (a ^ 3); n += bw2;
+for each (var e:int in arr) { n += e; }
+delete x.b[0]; x.c = "nv"; n += x.c.length();
+var isnt2:Boolean = (o is Object) && !(o is String); n += isnt2 ? 1 : 0;
+var vvs:String = v.join(","); n += vvs.length;
+s += "!"; s = s.split("i").join("-"); n = s.charCo/r>"); n += x2.i.text().length();
+var cm2:int = (a, b, 7); n += cm2;
+var er2:Error = new Error("m", 5); n ÿÿÿÿ+= er2.errorID;
+n = d.getFullYear() + d.getMonth(); b = Math.max(a, b) + Math.floor(1.9);
+x.appendChild(<e>9</e>); n += x.e.length();
+var sq:Number = Math.sqrt(16); n += sq;
+label1: { n += 1; if (a > 100) break label1; n += 2; }
+var asv2:Object = o as Object; n += (asv2 != null) ? 1 : 0;
+trace(a + b + s + n);
+}
+}
+}

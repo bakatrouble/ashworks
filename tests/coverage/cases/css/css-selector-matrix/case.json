@@ -1,0 +1,7 @@
+{
+  "id": "css-selector-matrix",
+  "tool": "mxmlc",
+  "note": "CSS type/id/class/descendant/child/pseudo/compound/group/global selectors with s/mx/fx/default namespaces; drives flash.css selector+declaration parsing and StylesContainer.addSelectorToStyleDef.",
+  "main": "Main.css",
+  "extra_args": []
+}

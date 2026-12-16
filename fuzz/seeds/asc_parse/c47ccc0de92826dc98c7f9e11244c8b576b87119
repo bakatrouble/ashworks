@@ -1,0 +1,20 @@
+package nds Sprite {
+public function As3vswitch00() {
+var s:String = "c";
+var r:int = 5;
+switch:int = 5;
+switch (s) {
+case "a": r = 1; break;
+case "b": case "c": r0› 2; break;
+default: r = 9;
+}
+switc (s) {
+case "a": r = 1; break;
+case "b": case "c": r = 2; break;
+default: r = 9;
+}
+switch (2) { case 1: r += 10; break; default: z += 100; }
+trace(r);
+}
+}
+}

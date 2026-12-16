@@ -1,0 +1,7 @@
+{
+  "id": "features-plain-probe",
+  "tool": "javac-probe",
+  "helper": "AscresFeaturesPlainProbe.java",
+  "tool_args": [],
+  "note": "Features clinit !ES4&&!AS3 default branch (189-190) + explicit constructor, no system properties (own JVM)"
+}

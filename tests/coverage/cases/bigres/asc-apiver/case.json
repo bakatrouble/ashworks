@@ -1,0 +1,9 @@
+{
+  "id": "asc-apiver",
+  "tool": "asc-probe",
+  "helper": "macromedia/asc/embedding/AscProbe.java",
+  "main": "ApiVer.as",
+  "dialect": 10,
+  "api_versioning": true,
+  "note": "Asc probe with emitter.apiVersioning() enabled: slots carrying [API(n)] and [Version(old-string)] metadata in every recognized form (9, air1, 10, air1.5, air1.5.1, 10.0.32, air1.5.2, 10.1, airAthena/air2.0) drive apiVersionsOfSlot/getVersionFromOldMetadata/makeVersionedNamespaceSet. Stock mxmlc never enables API versioning."
+}

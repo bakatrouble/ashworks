@@ -1,7 +1,7 @@
 //! Fabricated-corpus area indexes and fingerprint loading.
 //!
 //! One entry per area in `tests/fabricated/<area>` (as3, cli-config,
-//! css-media, link-swc, mutation, mxml). Index TSVs differ slightly per area
+//! css-media, link-swc, mutation, mxml, i18n, theme, optimizer). Index TSVs differ slightly per area
 //! (`cases.tsv` at the area root, except cli-config and mxml which keep it
 //! at `cases/cases.tsv`); fingerprint files are `fingerprint.json`, except
 //! cli-config and mxml which use `expect.json` with `stdout`/`stderr` keys.
@@ -16,7 +16,8 @@
 use std::path::{Path, PathBuf};
 
 use super::json::{
-    json_bool, json_int, json_opt_string, json_string, json_string_array, json_tag_array,
+    json_bool, json_has_key, json_int, json_opt_string, json_string, json_string_array,
+    json_string_map, json_swc_entries, json_tag_array,
 };
 use super::link::SizeMode;
 use super::tags::TagTable;
@@ -49,8 +50,8 @@ pub struct Area {
     pub debug_sizes_on_volatile: bool,
 }
 
-/// All six fabricated areas.
-pub const AREAS: [Area; 6] = [
+/// All nine fabricated areas.
+pub const AREAS: [Area; 9] = [
     Area {
         name: "as3",
         index: "tests/fabricated/as3/cases.tsv",
@@ -123,6 +124,42 @@ pub const AREAS: [Area; 6] = [
         cli_names_flag: false,
         debug_sizes_on_volatile: false,
     },
+    Area {
+        name: "i18n",
+        index: "tests/fabricated/i18n/cases.tsv",
+        base: "tests/fabricated/i18n",
+        stdout_key: "stdout_norm",
+        stderr_key: "stderr_norm",
+        table: TagTable::Css,
+        inject_lr_output: true,
+        size_mode: SizeMode::HashScripts,
+        cli_names_flag: false,
+        debug_sizes_on_volatile: false,
+    },
+    Area {
+        name: "theme",
+        index: "tests/fabricated/theme/cases.tsv",
+        base: "tests/fabricated/theme",
+        stdout_key: "stdout_norm",
+        stderr_key: "stderr_norm",
+        table: TagTable::Css,
+        inject_lr_output: true,
+        size_mode: SizeMode::HashScripts,
+        cli_names_flag: false,
+        debug_sizes_on_volatile: false,
+    },
+    Area {
+        name: "optimizer",
+        index: "tests/fabricated/optimizer/cases.tsv",
+        base: "tests/fabricated/optimizer",
+        stdout_key: "stdout_norm",
+        stderr_key: "stderr_norm",
+        table: TagTable::Css,
+        inject_lr_output: true,
+        size_mode: SizeMode::HashScripts,
+        cli_names_flag: false,
+        debug_sizes_on_volatile: false,
+    },
 ];
 
 /// One expected case: the reference fingerprint plus staging locations.
@@ -148,14 +185,35 @@ pub struct CaseInput {
     /// Expected tag entries: `(name, size)`; `size == None` marks the
     /// names-only volatile entries.
     pub tags: Vec<(String, Option<u64>)>,
+    /// Canonical ABC SHA-256 per DoABC tag, in tag order (Tier A).
+    /// `None` = fingerprint predates the field (size-compare fallback);
+    /// `Some(vec)` = hash-compare DoABC tags (size ignored for them).
+    pub swf_abc_sha256: Option<Vec<String>>,
     /// Reference-declared volatility: tag sizes jitter run to run.
     pub swf_volatile: bool,
     /// cli-config `case.json` `tags == "names"`.
     pub names_only: bool,
     pub table: TagTable,
+    /// Compc SWC fingerprint: entries `(name, size)`; sizes ignored when
+    /// `swc_volatile`.
+    pub swc_entries: Vec<(String, Option<u64>)>,
+    /// Reference-declared SWC volatility: entry sizes jitter run to run.
+    pub swc_volatile: bool,
+    /// Normalized `catalog.xml` SHA-256.
+    pub catalog_sha: Option<String>,
+    /// Masked decompressed-body digest per SWF entry (`SWC-MASKED-BODY`);
+    /// empty when the fingerprint predates the field (size compare).
+    pub swc_masked: std::collections::BTreeMap<String, String>,
     pub inject_lr_output: bool,
     pub size_mode: SizeMode,
     pub debug_sizes_on_volatile: bool,
+    // Fingerprint-declared `link_sizes_masked` is folded into
+    // `size_mode` at load (Debug masking); no field is kept for it.
+    /// Fingerprint-declared (`catalog_scripts_sorted`): the SWC
+    /// catalog digest sorts `<script>` blocks (producer declaration
+    /// order is not observable; the catalog maps defs to scripts by
+    /// name). Declared only on the rebless-a SWC cases.
+    pub catalog_scripts_sorted: bool,
 }
 
 /// Workspace root: walk up from this crate until the `tests/corpus.tsv`
@@ -207,6 +265,7 @@ pub fn load_area(root: &Path, area: &Area) -> Vec<CaseInput> {
             let meta = std::fs::read_to_string(dir.join("case.json")).unwrap_or_default();
             names_only = json_string(&meta, "tags") == Some("names".to_string());
         }
+        let link_sizes_masked = json_bool(&text, "link_sizes_masked").unwrap_or(false);
         out.push(CaseInput {
             area: area.name,
             id,
@@ -218,19 +277,29 @@ pub fn load_area(root: &Path, area: &Area) -> Vec<CaseInput> {
             link_sha: json_opt_string(&text, "link_report_sha256"),
             dump_sha: json_opt_string(&text, "dump_sha256"),
             tags: json_tag_array(&text),
+            swf_abc_sha256: json_has_key(&text, "swf_abc_sha256")
+                .then(|| json_string_array(&text, "swf_abc_sha256")),
             swf_volatile: json_bool(&text, "swf_volatile").unwrap_or(false),
             names_only,
             table: area.table,
             inject_lr_output: area.inject_lr_output,
-            size_mode: size_mode_for(area, names_only),
+            size_mode: size_mode_for(area, names_only, link_sizes_masked),
+            swc_entries: json_swc_entries(&text),
+            swc_volatile: json_bool(&text, "swc_volatile").unwrap_or(false),
+            catalog_sha: json_opt_string(&text, "catalog_sha256"),
+            swc_masked: json_string_map(&text, "swf_masked_sha256"),
             debug_sizes_on_volatile: area.debug_sizes_on_volatile,
+            catalog_scripts_sorted: json_bool(&text, "catalog_scripts_sorted").unwrap_or(false),
         });
     }
     out
 }
 
-fn size_mode_for(area: &Area, names_only: bool) -> SizeMode {
-    if area.cli_names_flag && names_only {
+fn size_mode_for(area: &Area, names_only: bool, link_sizes_masked: bool) -> SizeMode {
+    if link_sizes_masked {
+        // Declared per case: mask script sizes (both attributes).
+        SizeMode::Debug
+    } else if area.cli_names_flag && names_only {
         SizeMode::All
     } else {
         area.size_mode

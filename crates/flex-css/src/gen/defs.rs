@@ -6,10 +6,7 @@ use crate::group_by_subject;
 use crate::model::{CssValue, Rule, StyleSheet};
 use crate::selector::SelectorAst;
 
-use super::ir::{
-    dehyphenize, escape_media_list, AdvancedDeclIr, DeclBlockIr, SelectorNodeIr, StyleDefIr,
-    StylePropIr,
-};
+use super::ir::{DeclBlockIr, SelectorNodeIr, StyleDefIr, StylePropIr, dehyphenize};
 
 /// Build one [`StyleDefIr`] per subject bucket from a parsed sheet.
 ///
@@ -41,84 +38,10 @@ pub fn build_style_defs(sheet: &StyleSheet, advanced: bool) -> Vec<StyleDefIr> {
     }
 
     if advanced {
-        build_advanced(&asts, sheet)
+        super::defs_advanced::build_advanced(&asts, sheet)
     } else {
         build_legacy(&asts, sheet)
     }
-}
-
-fn build_advanced(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<StyleDefIr> {
-    let mut defs = Vec::new();
-    for group in group_by_subject(sheet) {
-        let subject = if group.subject.is_empty() {
-            "global".to_string()
-        } else {
-            group.subject.clone()
-        };
-        // Merge entries sharing (selector, media) into one declaration with
-        // several blocks, mirroring `addAdvancedDeclaration`'s
-        // `getDeclarationBlock(selector, mediaList)` merge.
-        let mut declarations: Vec<AdvancedDeclIr> = Vec::new();
-        for entry in group.entries {
-            let Some(ast) = asts.get(entry.selector) else {
-                continue;
-            };
-            let media = entry.media.map(escape_media_list);
-            let selector_text = selector_string(ast);
-            // Find or create the declaration for this selector text; blocks
-            // with different media lists stay separate.
-            let index = if let Some(index) = declarations
-                .iter()
-                .position(|decl| decl.selector_text == selector_text)
-            {
-                index
-            } else {
-                declarations.push(AdvancedDeclIr {
-                    selector_text: selector_text.clone(),
-                    chain: chain_from_ast(ast),
-                    blocks: Vec::new(),
-                });
-                declarations.len() - 1
-            };
-            let block_index = match media {
-                Some(ref media) => declarations[index]
-                    .blocks
-                    .iter()
-                    .position(|block| block.media.as_ref() == Some(media)),
-                None => declarations[index]
-                    .blocks
-                    .iter()
-                    .position(|block| block.media.is_none()),
-            };
-            let block_index = if let Some(block_index) = block_index {
-                block_index
-            } else {
-                declarations[index].blocks.push(DeclBlockIr {
-                    media: media.clone(),
-                    ..DeclBlockIr::default()
-                });
-                declarations[index].blocks.len() - 1
-            };
-            let block = &mut declarations[index].blocks[block_index];
-            for declaration in entry.declarations {
-                push_prop(
-                    block,
-                    declaration.name.as_str(),
-                    &declaration.value,
-                    declaration.line,
-                );
-            }
-        }
-        defs.push(StyleDefIr {
-            subject,
-            is_type_selector: false,
-            advanced: true,
-            declarations,
-            styles: Vec::new(),
-            effect_styles: Vec::new(),
-        });
-    }
-    defs
 }
 
 fn build_legacy(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<StyleDefIr> {
@@ -156,8 +79,19 @@ fn build_legacy(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<S
             let def = &mut defs[index];
             for declaration in entry.declarations {
                 let name = dehyphenize(&declaration.name);
-                let value = declaration.value.to_flex_string();
-                if name.ends_with("Effect") && !def.effect_styles.contains(&name) {
+                // Legacy props print authored values verbatim except
+                // ClassReference/embed resolution (bare class / var).
+                let value = match &declaration.value {
+                    CssValue::Function { name: fname, .. }
+                        if fname == "ClassReference" || fname == "Embed" =>
+                    {
+                        render_value(&declaration.value)
+                    }
+                    other => other.to_flex_string(),
+                };
+                // Java `processPropertyDescriptor` (StyleDef.java:566-569)
+                // appends effect styles per declaration occurrence, no dedup.
+                if name.ends_with("Effect") {
                     def.effect_styles.push(name.clone());
                 }
                 match def.styles.iter_mut().find(|prop| prop.name == name) {
@@ -190,7 +124,11 @@ fn legacy_subject(ast: &SelectorAst) -> Option<(String, bool)> {
         return Some((class.clone(), false));
     }
     if let Some(type_name) = &part.type_name {
-        return Some((type_name.clone(), true));
+        // Legacy subjects are unqualified (local name only):
+        // `qualifiedTypeSelectors=false` merges same-named types
+        // across packages into one StyleDef.
+        let local = type_name.rsplit('.').next().unwrap_or(type_name.as_str());
+        return Some((local.to_string(), true));
     }
     if part.universal {
         return Some(("global".to_string(), false));
@@ -198,15 +136,23 @@ fn legacy_subject(ast: &SelectorAst) -> Option<(String, bool)> {
     None
 }
 
-fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
+pub(super) fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
+    // Java `StyleModule.addAdvancedSelectorToStyleDef`
+    // (`StyleModule.java:541-550`) clears a `"*"` subject value to `""`
+    // only on the subject (rightmost) selector when it carries
+    // conditions; ancestor universal selectors keep `"*"`.
+    let last = ast.parts.len().saturating_sub(1);
     ast.parts
         .iter()
-        .map(|part| {
+        .enumerate()
+        .map(|(index, part)| {
             let has_conditions =
                 !part.classes.is_empty() || part.id.is_some() || !part.pseudo_classes.is_empty();
+            let cleared_subject =
+                index == last && part.universal && part.type_name.is_none() && has_conditions;
             let value = match &part.type_name {
                 Some(type_name) => type_name.clone(),
-                None if part.universal && !has_conditions => "*".to_string(),
+                None if part.universal && !cleared_subject => "*".to_string(),
                 None => String::new(),
             };
             let mut conditions = Vec::new();
@@ -226,7 +172,7 @@ fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
 
 /// `StyleSelector.toString`: ancestor chain joined by spaces, each node its
 /// value plus `.class` / `#id` / `:pseudo` conditions.
-fn selector_string(ast: &SelectorAst) -> String {
+pub(super) fn selector_string(ast: &SelectorAst) -> String {
     use std::fmt::Write as _;
     chain_from_ast(ast)
         .iter()
@@ -255,17 +201,26 @@ fn selector_string(ast: &SelectorAst) -> String {
 /// bare class (`mx.core.UITextField`, `null` for `ClassReference(null)`), as
 /// `StyleDef.vm` prints it; everything else is the `StyleProperty` string.
 fn render_value(value: &CssValue) -> String {
-    if let CssValue::Function { name, args } = value {
-        if name == "ClassReference" {
-            let path = args
-                .first()
-                .map_or_else(String::new, |arg| arg.trim().trim_matches('"').to_string());
-            return if path.is_empty() || path == "null" {
-                "null".to_string()
-            } else {
-                path
-            };
-        }
+    if let CssValue::Function { name, args } = value
+        && name == "ClassReference"
+    {
+        let path = args
+            .first()
+            .map_or_else(String::new, |arg| arg.trim().trim_matches('"').to_string());
+        return if path.is_empty() || path == "null" {
+            "null".to_string()
+        } else {
+            path
+        };
+    }
+    // Compiler-resolved embeds (`_resolvedSource` arg present) print as
+    // the mangled embed var `StyleDef.vm` declares; unresolved embeds
+    // keep the inline `Embed(…)` expression.
+    if let CssValue::Function { name, args } = value
+        && name == "Embed"
+        && let Some(var) = embed_var_name(args)
+    {
+        return var;
     }
     match value {
         // The reference prints colors as lowercase `0xrrggbb`, list items too.
@@ -278,10 +233,41 @@ fn render_value(value: &CssValue) -> String {
     }
 }
 
-fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {
+/// Mangled embed var name for a compiler-resolved `Embed(…)` value
+/// (`_resolvedSource` arg present), else `None`.
+fn embed_var_name(args: &[String]) -> Option<String> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    let mut positional = 0usize;
+    for arg in args {
+        if let Some((key, val)) = arg.split_once('=') {
+            pairs.push((
+                key.trim().to_string(),
+                val.trim().trim_matches('"').to_string(),
+            ));
+        } else {
+            positional += 1;
+            let key = if positional == 1 { "source" } else { "symbol" };
+            pairs.push((key.to_string(), arg.trim().trim_matches('"').to_string()));
+        }
+    }
+    let resolved = pairs
+        .iter()
+        .find(|(key, _)| key == "_resolvedSource")
+        .map(|(_, value)| value.clone())?;
+    let refs: Vec<(&str, &str)> = pairs
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()))
+        .collect();
+    crate::java_hash::embed_css_var_name(&refs, &resolved)
+}
+
+pub(super) fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {
     let prop_name = dehyphenize(name);
     let rendered = render_value(value);
-    if prop_name.ends_with("Effect") && !block.effects.contains(&prop_name) {
+    // Java `processPropertyDescriptor` (StyleDef.java:566-569)
+    // appends effect styles per declaration occurrence, no dedup;
+    // the properties map below overwrites by name (lines 575-578).
+    if prop_name.ends_with("Effect") {
         block.effects.push(prop_name.clone());
     }
     match block.props.iter_mut().find(|prop| prop.name == prop_name) {

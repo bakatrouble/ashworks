@@ -1,0 +1,6 @@
+{
+  "id": "metadata-typed",
+  "main": "MetadataTyped.as",
+  "extra_args": [],
+  "note": "Multiple metadata annotations with typed and array arguments on class/method/accessor driving MetaDataEvaluator and ActionBlockEmitter.addMetadata"
+}

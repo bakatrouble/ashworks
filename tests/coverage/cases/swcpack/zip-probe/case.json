@@ -1,0 +1,7 @@
+{
+  "id": "zip-probe",
+  "tool": "javac-probe",
+  "note": "direct flex2.compiler.swc.zip API: AsiExtraField/ExtraFieldUtils/ZipEntry/ZipLong/ZipShort, ZipOutputStream DEFLATED+STORED, ZipFile read",
+  "helper": "ZipProbe.java",
+  "tool_args": []
+}

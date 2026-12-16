@@ -1,16 +1,37 @@
 //! Interface emission: bodiless declarations, native iinits and interface records.
 
 use super::decls::method_trait_flags;
-use super::frame::Frame;
 use super::functions::{nested_key, qualify_debug};
-use super::namespaces::qualify_pkg;
-use super::nested::collect_nested;
+use super::namespaces::qual_colon;
 use super::{
-    BodyRec, ClassRec, Result, TraitRec, CLASS_INTERFACE, CLASS_SEALED, NS_KIND_NAMESPACE,
-    TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER,
+    BodyRec, CLASS_INTERFACE, CLASS_SEALED, ClassRec, NS_KIND_NAMESPACE, Result, TRAIT_GETTER,
+    TRAIT_METHOD, TRAIT_SETTER, TraitRec,
 };
 use crate::op::OP_RETURNVOID;
 use asc_frontend::ast as A;
+
+/// Collected interface member: attrs, name, signature, get/set flags,
+/// metadata, name span.
+type MemberParts = (
+    A::Attrs,
+    Option<String>,
+    A::FunctionSig,
+    bool,
+    bool,
+    Vec<A::MetaData>,
+    Option<asc_frontend::lexer::Span>,
+);
+
+/// Built interface member: attrs, name, method index, trait kind,
+/// metadata, name span.
+type BuiltMember = (
+    A::Attrs,
+    String,
+    u32,
+    u8,
+    Vec<A::MetaData>,
+    Option<asc_frontend::lexer::Span>,
+);
 
 impl super::Emitter<'_> {
     /// Emit an interface: `cinit` (single `returnvoid`, no prologue),
@@ -26,13 +47,15 @@ impl super::Emitter<'_> {
         iface: &A::InterfaceDef,
         pkg_uri: &str,
     ) -> Result<(u32, u32)> {
-        let dotted = qualify_pkg(pkg_uri, &iface.name);
+        // Region segment is the interface's debug name (`{pkg}:{Iface}`),
+        // like the class region (see `classes.rs`).
+        let dotted = qual_colon(pkg_uri, &iface.name);
         self.regions.push(dotted.clone());
 
         // cinit: a bare `returnvoid` (no prologue, empty frame).
         let cinit = self.reserve_method();
         {
-            let mut fr = Frame::new(0, true);
+            let mut fr = self.new_frame(0, true);
             fr.op0(OP_RETURNVOID, 0);
             let code = fr.asm.finish()?;
             self.set_body(
@@ -53,7 +76,7 @@ impl super::Emitter<'_> {
 
         // Members (declarations only) in source order.
         let members = Self::collect_interface_members(iface);
-        let built = self.build_interface_members(iface, &members);
+        let built = self.build_interface_members(iface, pkg_uri, &members, &dotted);
         // Native iinit after the members (bodiless, flags clear like the
         // member declarations).
         let iinit = self.reserve_method();
@@ -76,12 +99,22 @@ impl super::Emitter<'_> {
             }
         }
         let member_ns = {
-            let s = self.pool.string(&iface.name);
+            // The member namespace URI names the interface itself:
+            // `<Iface>` in the default package, `<pkg>:<Iface>`
+            // otherwise (matching receiver-side resolution).
+            let uri = if pkg_uri.is_empty() {
+                iface.name.clone()
+            } else {
+                format!("{pkg_uri}:{}", iface.name)
+            };
+            let s = self.pool.string(&uri);
             self.pool.namespace(NS_KIND_NAMESPACE, s)
         };
         let mut itraits: Vec<TraitRec> = Vec::new();
-        for (attrs, fname, mi, kind) in &built {
+        for (attrs, fname, mi, kind, metas, name_span) in &built {
             let nm = self.pool.qname(member_ns, fname);
+            let metadata =
+                self.member_metadata(metas, super::metadata::span_offset(name_span.as_ref()));
             itraits.push(TraitRec {
                 name_idx: nm,
                 kind: *kind,
@@ -90,6 +123,7 @@ impl super::Emitter<'_> {
                 data2: *mi,
                 vindex: 0,
                 vkind: 0,
+                metadata,
             });
         }
         let name_idx = self.pool.qname(pns, &iface.name);
@@ -114,16 +148,28 @@ impl super::Emitter<'_> {
 
     /// Collect interface member declarations in source order (`Init`
     /// blocks are accepted but dropped: they never run).
-    fn collect_interface_members(
-        iface: &A::InterfaceDef,
-    ) -> Vec<(A::Attrs, Option<String>, A::FunctionSig, bool, bool)> {
+    fn collect_interface_members(iface: &A::InterfaceDef) -> Vec<MemberParts> {
         let mut members = Vec::new();
         for m in &iface.members {
             match m {
-                A::InterfaceMember::Method { attrs, name, sig } => {
+                A::InterfaceMember::Method {
+                    attrs,
+                    metadata,
+                    name,
+                    name_span,
+                    sig,
+                } => {
                     let is_get = attrs.iter().any(|a| a == "get");
                     let is_set = attrs.iter().any(|a| a == "set");
-                    members.push((attrs.clone(), name.clone(), sig.clone(), is_get, is_set));
+                    members.push((
+                        attrs.clone(),
+                        name.clone(),
+                        sig.as_ref().clone(),
+                        is_get,
+                        is_set,
+                        metadata.clone(),
+                        *name_span,
+                    ));
                 }
                 // Never emitted (parity with the sample expectation that
                 // interface `Init` blocks must not run): accept, drop.
@@ -137,17 +183,21 @@ impl super::Emitter<'_> {
     /// leaves their flags clear, unlike `native` class members).
     fn build_interface_members(
         &mut self,
-        iface: &A::InterfaceDef,
-        members: &[(A::Attrs, Option<String>, A::FunctionSig, bool, bool)],
-    ) -> Vec<(A::Attrs, String, u32, u8)> {
+        _iface: &A::InterfaceDef,
+        _pkg_uri: &str,
+        members: &[MemberParts],
+        iface_ns: &str,
+    ) -> Vec<BuiltMember> {
+        // Interface members record under the interface's own namespace
+        // (`{pkg}:{Iface}`): `{region}/{pkg}:{Iface}:{member}`.
         let mut built = Vec::new();
-        for (attrs, name, sig, is_get, is_set) in members {
+        for (attrs, name, sig, is_get, is_set, metas, name_span) in members {
             let mi = self.reserve_method();
             let fname = name.clone().unwrap_or_default();
             let region = self.region_path();
             let dbg = qualify_debug(
                 &region,
-                self.member_ns_part(attrs, Some(&iface.name)).as_deref(),
+                self.member_ns_part(attrs, Some(iface_ns)).as_deref(),
                 &fname,
                 *is_get,
                 *is_set,
@@ -171,7 +221,7 @@ impl super::Emitter<'_> {
             } else {
                 TRAIT_METHOD
             };
-            built.push((attrs.clone(), fname, mi, kind));
+            built.push((attrs.clone(), fname, mi, kind, metas.clone(), *name_span));
         }
         built
     }
@@ -185,16 +235,87 @@ impl super::Emitter<'_> {
         stmts: &[A::Stmt],
         scope: u32,
     ) -> Result<Vec<(Option<String>, u32, bool)>> {
-        let nested: Vec<A::FunctionDef> = collect_nested(stmts);
+        let nested = super::nested::collect_nested_tagged(stmts);
         let mut pending = Vec::with_capacity(nested.len());
         self.fn_depth += 1;
-        for n in &nested {
+        for (n, is_expr, extra) in &nested {
             let region = self.region_path();
             let key = nested_key(&region, n);
-            let mi = self.emit_function(n, key.as_deref(), scope)?;
+            // Named function expressions capture an extra scope for the
+            // name-binding object (pushwith) at creation time; functions
+            // defined inside `with`/`catch` bodies capture one scope per
+            // enclosing handler (the reference scope chain carries the
+            // with/catch scopes at the definition site).
+            let named_extra = u32::from(*is_expr && n.name.is_some());
+            let fn_scope = scope + extra + named_extra;
+            let mi = self.emit_function(n, key.as_deref(), fn_scope, *is_expr)?;
             pending.push((key, mi, false));
         }
         self.fn_depth -= 1;
+        Ok(pending)
+    }
+
+    /// Pre-build an iinit's nested functions in emission order: field
+    /// initializers first (the reference evaluates instance initializers
+    /// inside ctor generation before the ctor body,
+    /// `CodeGenerator.java:3922-3940`), then the ctor body. Anonymous
+    /// closures share the `None` pending key, so the pending table must
+    /// follow codegen encounter order or a body closure's method is
+    /// bound to a field initializer's `newfunction` (and vice versa).
+    /// Field initializers evaluate before the ctor's `this` scope is
+    /// pushed (`CodeGenerator.java:3733-3736`: "Must run property
+    /// initializers before this, or activation scope is pushed"), so
+    /// their nested closures sit one scope shallower than body ones —
+    /// but only the activation scope is excluded: when the ctor needs
+    /// no activation there is nothing to exclude and field-init
+    /// closures capture the full ctor scope depth (probe-verified
+    /// against `-optimize=false` reference output).
+    pub(super) fn prebuild_iinit_nested(
+        &mut self,
+        inst_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
+        inst_nss: &[(A::Attrs, String, Option<A::Expr>)],
+        body: &[A::Stmt],
+        scope: u32,
+        needs_act: bool,
+    ) -> Result<Vec<(Option<String>, u32, bool)>> {
+        let init_stmts: Vec<A::Stmt> = inst_vars
+            .iter()
+            .filter_map(|(_, _, b, _)| match &b.init {
+                Some(e) if !Self::is_const_literal(e) => Some(A::Stmt::Expr(e.clone())),
+                _ => None,
+            })
+            .chain(
+                inst_nss
+                    .iter()
+                    .filter_map(|(_, _, v)| v.clone().map(A::Stmt::Expr)),
+            )
+            .collect();
+        let field_scope = scope.saturating_sub(u32::from(needs_act));
+        let mut pending = self.prebuild_nested(&init_stmts, field_scope)?;
+        pending.extend(self.prebuild_nested(body, scope)?);
+        Ok(pending)
+    }
+
+    /// Pre-build a cinit's nested functions in emission order: the
+    /// cinit statements first, then static field initializers.
+    pub(super) fn prebuild_cinit_nested(
+        &mut self,
+        stmts: &[A::Stmt],
+        static_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
+        static_nss: &[(A::Attrs, String, Option<A::Expr>)],
+        scope: u32,
+    ) -> Result<Vec<(Option<String>, u32, bool)>> {
+        let mut pending = self.prebuild_nested(stmts, scope)?;
+        let init_stmts: Vec<A::Stmt> = static_vars
+            .iter()
+            .filter_map(|(_, _, b, _)| b.init.clone().map(A::Stmt::Expr))
+            .chain(
+                static_nss
+                    .iter()
+                    .filter_map(|(_, _, v)| v.clone().map(A::Stmt::Expr)),
+            )
+            .collect();
+        pending.extend(self.prebuild_nested(&init_stmts, scope)?);
         Ok(pending)
     }
 }

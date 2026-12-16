@@ -1,0 +1,7 @@
+{
+  "id": "mg-css-effects-media",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "CSS effect styles + @media effects: generateIfNullEffectsAndPushes, generateEffectStyles, generateStyleManagerAcceptMediaList"
+}

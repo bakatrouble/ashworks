@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Path data="M0 0 L5000 0 L5000 10 Z"><fill><SolidColor color="#ff0000"/></fill></Path>
+  <Path data="M0 20 L0 5020 L10 5020 Z"><fill><SolidColor color="#00ff00"/></fill></Path>
+  <Path data="M0 40 L4000 3040 L4010 3050 Z"><fill><SolidColor color="#0000ff"/></fill></Path>
+  <Path data="M20 20 L30 20 L30 30 M40 40 L50 40 L50 50"><fill><SolidColor color="#ffff00"/></fill></Path>
+  <Path data="M60 10 L70 10 L70 20 M80 30 L90 30 L90 40">
+    <fill><SolidColor color="#ff00ff"/></fill>
+    <stroke><SolidColorStroke color="#000000" weight="1"/></stroke>
+  </Path>
+  <Path data="M0 100 T10 110 T20 100"><fill><SolidColor color="#00ffff"/></fill></Path>
+  <Path data="M0 120 L10 130 S20 140 30 130"><fill><SolidColor color="#888888"/></fill></Path>
+  <Path data=""><fill><SolidColor color="#111111"/></fill></Path>
+</Graphic>

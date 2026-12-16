@@ -1,0 +1,10 @@
+{
+ "id": "g01-token-unknown",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=mini.xml"
+ ],
+ "note": "unknown ${token} in library-path",
+ "bare": false
+}

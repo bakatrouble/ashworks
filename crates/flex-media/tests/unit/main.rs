@@ -6,14 +6,54 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod embed_dispatch;
+mod embed_font_face;
+mod embed_resolve;
 mod font;
+mod font_predicates;
 mod fxg;
 mod fxg_emit;
+mod fxg_probe;
+mod fxg_text;
 mod image;
 mod java_hash;
 mod mp3;
 mod pbj;
+mod probe_as3type;
+mod probe_bigres;
+mod probe_fxg_exception;
+mod probe_graphics;
+mod probe_jpeg;
+mod probe_longtail;
+mod probe_miscres;
+mod probe_resid;
+mod probe_sweep;
+mod probe_swfmodel;
+mod probe_typehelper;
+mod probe_webtier;
 mod stub;
 mod svg;
+mod svg_clip_mask;
+mod svg_gradient;
+mod svg_gradient_review;
+mod svg_pattern;
 mod swf_symbol;
 mod transcoder;
+mod xfl;
+mod xfl_bitmap;
+mod xfl_bitmap_pkg;
+mod xfl_button;
+mod xfl_depth;
+mod xfl_document_timeline;
+mod xfl_filter;
+mod xfl_gradient;
+mod xfl_merge;
+mod xfl_registration;
+mod xfl_robust;
+mod xfl_scripts;
+mod xfl_span;
+mod xfl_text;
+mod xfl_timeline;
+mod xfl_timeline_pkg;
+
+mod svg_text_font;

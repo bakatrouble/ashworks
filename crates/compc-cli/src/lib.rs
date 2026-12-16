@@ -1,0 +1,157 @@
+//! `compc-cli`: `bin/compc` equivalent — argument parsing, `flexlib`
+//! resolution, `flex-config.xml` layering, root/namespace resolution and the
+//! reference export diagnostics.
+//!
+//! The library compile (`SwcAPI.exportSwc`) lives in [`library`]; this
+//! module only wires the phases and owns the exit-code contract. Error text
+//! mirrors the binary SDK 4.16.1 diagnostics.
+
+pub mod args;
+pub mod assets;
+pub mod config;
+pub(crate) mod config_args;
+pub mod deps;
+pub mod help;
+pub(crate) mod jobs_flag;
+pub mod library;
+pub mod order;
+pub mod output;
+pub mod roots;
+pub(crate) mod watch;
+
+use std::process::ExitCode;
+
+/// Run one `compc` invocation writing to the given streams.
+pub fn run(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let args = match args::CompcArgs::parse(raw) {
+        Ok(args) => args,
+        Err(error) => {
+            let _ = write!(stdout, "{}", help::start_message());
+            let _ = write!(stderr, "{}", error.line);
+            return ExitCode::from(1);
+        }
+    };
+    if args.version {
+        let _ = write!(stdout, "{}", help::version_string());
+        return ExitCode::SUCCESS;
+    }
+    if args.help {
+        let _ = write!(stdout, "{}", help::start_message());
+        return ExitCode::SUCCESS;
+    }
+    // Structured diagnostics: same capture seam as `mxmlc` (stderr is
+    // the one collection point; text mode never wraps the writer).
+    let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
+        args.diagnostics_format.as_deref(),
+    );
+    flex_compiler_core::structdiag::run_structured(
+        format,
+        "compc",
+        env!("CARGO_PKG_VERSION"),
+        args.diagnostics_output.as_deref().map(std::path::Path::new),
+        stdout,
+        stderr,
+        |out, err| run_parsed(&args, out, err),
+    )
+}
+
+/// Post-parse body, split out of [`run`] so structured mode can wrap
+/// `stderr` once.
+fn run_parsed(
+    args: &args::CompcArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    // Watch composition is a usage error: reject before any config
+    // load or compile, exactly like other command-line errors.
+    if args.is_watch_mode()
+        && let Err(code) = watch::validate_watch_composition(args, stdout, stderr)
+    {
+        return code;
+    }
+    let tokens = config::token_context(args);
+    let Ok(config) = config::resolve(args, &tokens, stdout, stderr) else {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = write!(stderr, "{}", help::HELP_SUFFIX);
+        return ExitCode::from(1);
+    };
+    // Port-only `-jobs` validation mirrors `mxmlc`'s commit-phase
+    // `validate_cli` (`check_jobs`): the config layers have loaded
+    // (`Loading …` already printed), and version/help already
+    // exited in [`run`]. Failures take the StartMessage +
+    // reference-shaped line + help-suffix shape, exit 1.
+    if let Some(body) = args.jobs.as_deref().and_then(jobs_flag::jobs_error) {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = writeln!(stderr, "command line: Error: {body}");
+        let _ = write!(stderr, "{}", help::HELP_SUFFIX);
+        return ExitCode::from(1);
+    }
+    // `output` is a required configuration variable for compc.
+    if args.output.is_none() {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = write!(
+            stderr,
+            "Error: configuration variable 'output' was not set\n{}",
+            help::HELP_SUFFIX
+        );
+        return ExitCode::from(1);
+    }
+    // `CompcConfiguration.validateSwcInputs`: no classes, sources,
+    // namespaces, include-libraries, include-files or bundles.
+    if args.include_sources.is_empty()
+        && args.include_classes.is_empty()
+        && args.include_namespaces.is_empty()
+        && args.include_libraries.is_empty()
+        && args.include_files.is_empty()
+        && args.include_resource_bundles.is_empty()
+    {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = write!(
+            stderr,
+            "Error: nothing was specified to be included in the library\n{}",
+            help::HELP_SUFFIX
+        );
+        return ExitCode::from(1);
+    }
+    let resolved = match roots::resolve(args) {
+        Ok(resolved) => resolved,
+        Err(error) => return error.emit(stdout, stderr),
+    };
+    if let Err(error) = roots::check_icons(&resolved) {
+        return error.emit(stdout, stderr);
+    }
+    if let Err(error) = roots::check_resource_bundles(args, &config.locales) {
+        return error.emit(stdout, stderr);
+    }
+    // Write-failure probes are check-mode exceptions (no writes are
+    // attempted, mirroring `mxmlc-cli` check mode): skipped entirely
+    // when checking.
+    let output_raw = args.output.as_deref().unwrap_or_default();
+    if !args.is_check_mode()
+        && let Some(report) = output::bad_link_report(args)
+    {
+        output::emit_link_report_failure(output_raw, &report, stderr);
+        return ExitCode::from(1);
+    }
+    if !args.is_check_mode() && output::output_tmp_unwritable(args) {
+        output::emit_bad_output(args, stderr);
+        return ExitCode::SUCCESS;
+    }
+    // Watch mode: iteration 1 runs the same roots → build tail as
+    // the one-shot path below, then poll-and-rebuild.
+    if args.is_watch_mode() {
+        return watch::run_watch_loop(args, &config, stdout, stderr);
+    }
+    // Library compile/export (SWC directory or archive).
+    match library::build(args, &config, &resolved, stdout, stderr) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            let _ = writeln!(stderr, "Error: {message}");
+            ExitCode::from(1)
+        }
+    }
+}

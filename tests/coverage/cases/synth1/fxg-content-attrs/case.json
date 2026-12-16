@@ -1,0 +1,6 @@
+{
+ "id": "fxg-content-attrs",
+ "tool": "mxmlc",
+ "note": "Graphic-content id/scaleX/scaleY attributes (GraphicContentNode.setAttribute).",
+ "main": "Host.mxml"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "bd-twoway-chain",
+  "tool": "mxmlc",
+  "note": "two-way bindings to nested typed property chains (suppressed intermediates)",
+  "main": "Main.mxml",
+  "extra_args": []
+}

@@ -12,8 +12,8 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::parse;
 use flex_mxml::ParseError;
+use flex_mxml::parse;
 
 fn fixture_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -97,8 +97,8 @@ fn declarations_edge() {
 fn malformed_xml_errors() {
     // quick-xml enforces well-formedness before parser tokens exist; a
     // mismatched end tag normalizes to `MismatchedEnd` with the Xerces
-    // wording the reference reports (`The element type "A" must be
-    // terminated by the matching end-tag "</A>".`), not a passthrough
+    // wording the reference reports (`The element type 'A' must be
+    // terminated by the matching end-tag '</A>'.`), not a passthrough
     // `XML error:` (see `normalize_xml_error` in `parser/scan.rs`).
     let err = parse("<s:A xmlns:s=\"library://ns.adobe.com/flex/spark\"><s:B/></s:C>").unwrap_err();
     assert_eq!(
@@ -106,11 +106,13 @@ fn malformed_xml_errors() {
         ParseError::MismatchedEnd {
             expected: "s:A".to_string(),
             found: "s:C".to_string(),
+            line: 1,
+            col: 58,
         }
     );
     assert_eq!(
         err.to_string(),
-        "The element type \"s:A\" must be terminated by the matching end-tag \"</s:A>\"."
+        "The element type 's:A' must be terminated by the matching end-tag '</s:A>'."
     );
 }
 
@@ -121,7 +123,7 @@ fn trailing_content_errors() {
          <s:B xmlns:s=\"library://ns.adobe.com/flex/spark\"/>",
     )
     .unwrap_err();
-    assert_eq!(err, ParseError::TrailingContent);
+    assert!(matches!(err, ParseError::TrailingContent { .. }), "{err:?}");
 }
 
 #[test]
@@ -144,8 +146,10 @@ fn vector_element_parses() {
 #[test]
 fn language_root_errors() {
     let err = parse("<fx:Array xmlns:fx=\"http://ns.adobe.com/mxml/2009\"/>").unwrap_err();
+    // `parseApplication` expects START_ELEMENT (`Grammar.jj:213-223`):
+    // a language-tag root is InvalidToken after the empty token.
     assert_eq!(
         err.to_string(),
-        "document root must be a component, found <fx:Array>"
+        "Parse error: '<fx:Array>' is not allowed to follow ''."
     );
 }

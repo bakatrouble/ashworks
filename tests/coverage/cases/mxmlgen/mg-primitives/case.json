@@ -1,0 +1,7 @@
+{
+  "id": "mg-primitives",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Boolean/int/uint/Number/String/Class/Array/Object/Vector declarations with typed elements and fixed attr"
+}

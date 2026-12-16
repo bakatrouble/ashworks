@@ -71,8 +71,8 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
         // and `use namespace N` (the use is recorded, so the
         // binding-precise pass probes `N` exactly when nothing binds it).
         Stmt::Empty
-        | Stmt::Break(_)
-        | Stmt::Continue(_)
+        | Stmt::Break { .. }
+        | Stmt::Continue { .. }
         | Stmt::Include(_)
         | Stmt::UsePragma(_)
         | Stmt::BinaryDef(_)
@@ -104,14 +104,14 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
                 }
             }
         }
-        Stmt::Return(expr) => {
+        Stmt::Return { expr, .. } => {
             if let Some(expr) = expr {
                 scan_expr(expr, hints);
             }
         }
         Stmt::Labeled { body, .. } => scan_stmt(body, hints),
         Stmt::Import(import) => scan_import(&import.path, hints),
-        Stmt::SuperCall(args) => scan_exprs(args, hints),
+        Stmt::SuperCall { args, .. } => scan_exprs(args, hints),
         Stmt::With { target, body } => {
             scan_expr(target, hints);
             scan_stmt(body, hints);

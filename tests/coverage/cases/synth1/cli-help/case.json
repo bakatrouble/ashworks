@@ -1,0 +1,8 @@
+{
+ "id": "cli-help",
+ "tool": "mxmlc",
+ "note": "-help prints usage and exits (Mxmlc.processHelp).",
+ "extra_args": [
+  "-help"
+ ]
+}

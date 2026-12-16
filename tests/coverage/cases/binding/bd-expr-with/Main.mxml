@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+
+    [Bindable] public var obj:Object = {a:"x", b:"y"};
+    [Bindable] public var chosen:String = "a";
+    public function pick(o:Object):String {
+      with (o) { return a + b; }
+    }
+]]></fx:Script>
+
+  <s:Label text="{pick(obj)} {chosen}"/>
+  <s:TextInput text="@{chosen}"/>
+</s:Application>

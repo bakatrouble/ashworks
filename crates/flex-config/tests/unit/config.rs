@@ -1,6 +1,6 @@
 //! `flex_config` layering tests (moved from `src/lib.rs`, public API only).
 
-use flex_config::{stub, CliOverrides, ConfigError, FlexConfig, Source, TokenContext};
+use flex_config::{CliOverrides, ConfigError, FlexConfig, Source, TokenContext, stub};
 
 fn tokens() -> TokenContext {
     TokenContext::new("/sdk/frameworks", "flex")
@@ -90,6 +90,23 @@ fn cli_overrides_file_and_later_files_win() {
 }
 
 #[test]
+fn omit_trace_statements_cli_wins_over_file() {
+    // Default on (`CompilerConfiguration.java:1444-1457`); the file
+    // layer sets it, the CLI layer wins over the file.
+    let config =
+        FlexConfig::resolve(&[(MINIMAL_XML, &tokens())], &CliOverrides::default()).unwrap();
+    assert!(config.compiler.omit_trace_statements.value);
+    assert_eq!(config.compiler.omit_trace_statements.source, Source::File);
+    let cli = CliOverrides {
+        omit_trace_statements: Some(false),
+        ..Default::default()
+    };
+    let config = FlexConfig::resolve(&[(MINIMAL_XML, &tokens())], &cli).unwrap();
+    assert!(!config.compiler.omit_trace_statements.value);
+    assert_eq!(config.compiler.omit_trace_statements.source, Source::Cli);
+}
+
+#[test]
 fn invalid_bool_is_an_error() {
     let mut config = FlexConfig::defaults();
     let err = config
@@ -112,7 +129,7 @@ fn dump_round_trips_through_parse() {
     let dumped = config.dump_xml();
     assert!(dumped.contains("<target-player>27.0</target-player>"));
     assert!(dumped.contains("<output>Main.swf</output>"));
-    assert!(dumped.contains("command line"));
+    assert!(dumped.contains("<!-- output: the filename of the SWF movie to create-->"));
 
     let mut reparsed = FlexConfig::defaults();
     reparsed
@@ -127,9 +144,88 @@ fn dump_round_trips_through_parse() {
 }
 
 #[test]
+fn keep_generated_layers_file_then_cli() {
+    // Shipped flex-config.xml pins false; a file layer can turn it on
+    // and the CLI flag wins over both.
+    let file = "<flex-config><compiler><keep-generated-actionscript>true\
+                </keep-generated-actionscript></compiler></flex-config>";
+    let mut config = FlexConfig::defaults();
+    assert!(!config.compiler.keep_generated_actionscript.value);
+    config.apply_file(file, &tokens()).unwrap();
+    assert!(config.compiler.keep_generated_actionscript.value);
+    assert_eq!(
+        config.compiler.keep_generated_actionscript.source,
+        Source::File
+    );
+    let cli = CliOverrides {
+        keep_generated_actionscript: Some(false),
+        ..Default::default()
+    };
+    let config = FlexConfig::resolve(&[(file, &tokens())], &cli).unwrap();
+    assert!(!config.compiler.keep_generated_actionscript.value);
+    assert_eq!(
+        config.compiler.keep_generated_actionscript.source,
+        Source::Cli
+    );
+}
+
+#[test]
+fn keep_as3_metadata_defaults_empty_and_layers_union() {
+    // Java: `as3metadata` starts null; file and CLI layers union
+    // (`cfgKeepAs3Metadata`), rather than replacing.
+    assert!(
+        FlexConfig::defaults()
+            .compiler
+            .keep_as3_metadata
+            .value
+            .is_empty()
+    );
+    let file = "<flex-config><compiler><keep-as3-metadata>\
+                <metadata name=\"Bindable\"/><metadata name=\"Custom\"/>\
+                </keep-as3-metadata></compiler></flex-config>";
+    let cli = CliOverrides {
+        keep_as3_metadata: Some(vec!["Custom".to_string(), "Embed".to_string()]),
+        ..Default::default()
+    };
+    let config = FlexConfig::resolve(&[(file, &tokens())], &cli).unwrap();
+    assert_eq!(
+        config.compiler.keep_as3_metadata.value,
+        vec![
+            "Bindable".to_string(),
+            "Custom".to_string(),
+            "Embed".to_string()
+        ]
+    );
+    assert_eq!(config.compiler.keep_as3_metadata.source, Source::Cli);
+}
+
+#[test]
 fn token_context_default_config_path() {
     assert_eq!(
         tokens().default_config_path(),
         "/sdk/frameworks/flex-config.xml"
+    );
+}
+
+#[test]
+fn system_property_tokens_carry_real_values() {
+    use flex_config::{TokenContext, expand_tokens, system_property};
+
+    let cwd = std::env::current_dir()
+        .expect("cwd")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(system_property("user.dir").as_deref(), Some(cwd.as_str()));
+    let home = std::env::var("HOME").expect("HOME on this host");
+    assert_eq!(system_property("user.home").as_deref(), Some(home.as_str()));
+    assert!(
+        system_property("java.home").is_some_and(|value| !value.is_empty()),
+        "java.home must be a usable path, not a presence marker"
+    );
+    let ctx = TokenContext::new("/sdk/frameworks", "flex");
+    assert_eq!(ctx.token_value("user.dir").as_deref(), Some(cwd.as_str()));
+    assert_eq!(
+        expand_tokens("${user.dir}/Hello.as", &ctx),
+        format!("{cwd}/Hello.as")
     );
 }

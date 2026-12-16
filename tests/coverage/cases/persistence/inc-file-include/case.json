@@ -1,0 +1,19 @@
+{
+  "id": "inc-file-include",
+  "note": "AS3 include directive across two passes: Source.getUpdatedFileIncludes and includeUpdated validation",
+  "bare": false,
+  "passes": [
+    {
+      "main": "WithInclude.as",
+      "args": [
+        "-incremental=true"
+      ]
+    },
+    {
+      "main": "WithInclude.as",
+      "args": [
+        "-incremental=true"
+      ]
+    }
+  ]
+}

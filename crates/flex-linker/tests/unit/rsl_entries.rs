@@ -1,7 +1,7 @@
 //! Dynamic-RSL link entries: `RslLink` data, loader ABC bytes, and the
 //! `<rsls>` link-report block.
 
-use flex_linker::{render_rsls_xml, rsl_abc_bytes, splice_rsls_into_report, RslLink};
+use flex_linker::{RslLink, render_rsls_xml, rsl_abc_bytes, splice_rsls_into_report};
 
 fn sample_links() -> Vec<RslLink> {
     vec![
@@ -34,12 +34,39 @@ fn describe_matches_driver_line_shape() {
 fn loader_abc_carries_rsl_urls_and_parses() {
     let links = sample_links();
     let bytes = rsl_abc_bytes(&links);
-    // Loader placeholder shape: ABC header, parseable.
+    // Retained exact header: ABC wire format minor=16, major=46 (LE u16s).
     assert_eq!(&bytes[..4], &[16, 0, 46, 0]);
-    let text = String::from_utf8_lossy(&bytes);
-    assert!(text.contains("http://x/framework.swf"), "RSL URL in ABC");
-    assert!(text.contains("http://x/signed.swz"), "signed URL in ABC");
-    assert!(text.contains("unsigned-digest"), "digest in ABC");
+    // Decode-back: the ABC parses and its string pool carries the
+    // RSL URLs/digest (not a byte-substring coincidence).
+    let abc = swf::avm2::read::Reader::new(&bytes)
+        .read()
+        .expect("loader ABC parses");
+    assert_eq!((abc.minor_version, abc.major_version), (16, 46));
+    let strings: Vec<String> = abc
+        .constant_pool
+        .strings
+        .iter()
+        .map(|s| String::from_utf8_lossy(s).into_owned())
+        .collect();
+    for want in [
+        "http://x/framework.swf",
+        "http://x/signed.swz",
+        "unsigned-digest",
+    ] {
+        assert!(
+            strings.iter().any(|s| s == want),
+            "{want} in string pool {strings:?}"
+        );
+    }
+    // Negative: policy URL is not a pool string; empty links parse empty.
+    assert!(
+        !strings.iter().any(|s| s == "http://x/crossdomain.xml"),
+        "{strings:?}"
+    );
+    let empty = swf::avm2::read::Reader::new(&rsl_abc_bytes(&[]))
+        .read()
+        .expect("empty loader ABC parses");
+    assert!(empty.constant_pool.strings.is_empty());
 }
 
 #[test]
@@ -66,7 +93,7 @@ fn rsls_xml_block_only_when_dynamic() {
 fn splice_inserts_block_before_report_close() {
     let report =
         "<report>\n  <scripts>\n  </scripts>\n  <external-defs>\n  </external-defs>\n</report>\n";
-    // Empty block: byte-identical passthrough.
+    // Empty block: input preserved untouched (passthrough contract).
     assert_eq!(splice_rsls_into_report(report, ""), report);
     let spliced = splice_rsls_into_report(report, &render_rsls_xml(&sample_links()));
     assert!(spliced.contains("<rsls>"), "{spliced}");

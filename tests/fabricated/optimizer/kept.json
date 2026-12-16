@@ -1,0 +1,188 @@
+{
+ "kept": [
+  {
+   "id": "opt-r4-include-on-00",
+   "new_lines": 13,
+   "new_branches": 3
+  },
+  {
+   "id": "opt-r2-meta-bindable-00",
+   "new_lines": 3,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-v-bundle-00",
+   "new_lines": 1,
+   "new_branches": 0
+  }
+ ],
+ "new_lines": 16,
+ "new_branches": 3,
+ "prefixes": [
+  "flex2.tools.",
+  "flex2.linker.",
+  "macromedia.abc.",
+  "flex2.compiler.as3.",
+  "flex2.compiler.abc.",
+  "macromedia.asc.embedding.",
+  "macromedia.asc.parser."
+ ],
+ "area_files": [
+  "flex2.compiler.abc/AbcCompiler.java",
+  "flex2.compiler.as3/As3Compiler.java",
+  "flex2.compiler.as3/MetaDataEvaluator.java",
+  "flex2.linker/DependencyWalker.java",
+  "flex2.linker/FlexMovie.java",
+  "flex2.linker/LinkerAPI.java",
+  "flex2.linker/SimpleMovie.java",
+  "flex2.tools/PostLink.java",
+  "macromedia.abc/ConstantPool.java",
+  "macromedia.abc/Decoder.java",
+  "macromedia.abc/Encoder.java",
+  "macromedia.abc/Optimizer.java",
+  "macromedia.asc.embedding/ConfigVar.java",
+  "macromedia.asc.parser/MetaDataEvaluator.java"
+ ],
+ "excluded": [
+  {
+   "id": "opt-v-flag-debug-true-00",
+   "greedy_new_lines": 15,
+   "greedy_new_branches": 3,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-linkdiff.jsonl: status=diverge kind=link-report detail=link sha: blessed 6b7df20168fb, live 298330a6c149"
+  },
+  {
+   "id": "opt-v-flag-debug-false-00",
+   "greedy_new_lines": 3,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-linkdiff.jsonl: status=diverge kind=link-report detail=link sha: blessed 67b6d357c52a, live 985721343ec4"
+  },
+  {
+   "id": "opt-v-mxml-debug-true-00",
+   "greedy_new_lines": 1,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-r1.jsonl: status=diverge kind=link-report detail=link sha: blessed eeb6e2b320f1, live b2741f5905e6"
+  },
+  {
+   "id": "opt-v-link-plain-00",
+   "greedy_new_lines": 1,
+   "greedy_new_branches": 0,
+   "reason": "Java -optimize rewrites DoABC bytes; port emits unoptimized ABC",
+   "evidence": "parity-r1.jsonl: status=diverge kind=abc-hash detail=DoABC abc hash differs at [<N>] (DoABC #<N>; blessed <N><HEX> live <N><HEX>; sizes blessed <N> live <N>); swf-inspect: tag[<N>] field=abc_sha<N> blessed=<N><HEX> live=<N><HEX>; live code=<N>(DoAbc<N>) length=<N> name=frame<N> flags=<N> lazy=true data_len=<N> abc_unit=<N> bodies=<N> methods=<N>"
+  },
+  {
+   "id": "opt-v-link-frame-00",
+   "greedy_new_lines": 1,
+   "greedy_new_branches": 0,
+   "reason": "Java -optimize rewrites DoABC bytes; port emits unoptimized ABC",
+   "evidence": "parity-r1.jsonl: status=diverge kind=abc-hash detail=DoABC abc hash differs at [<N>] (DoABC #<N>; blessed <N><HEX> live <N><HEX>; sizes blessed <N> live <N>); swf-inspect: tag[<N>] field=abc_sha<N> blessed=<N><HEX> live=<N><HEX>; live code=<N>(DoAbc<N>) length=<N> name=frame<N> flags=<N> lazy=true data_len=<N> abc_unit=<N> bodies=<N> methods=<N>"
+  },
+  {
+   "id": "opt-r2-proj-opt-00",
+   "greedy_new_lines": 80,
+   "greedy_new_branches": 26,
+   "reason": "projector stub output is a Raw tag; Java/Raw length differs from port",
+   "evidence": "parity-r1.jsonl: status=diverge kind=size detail=tag sizes differ at [<N>] Raw in [Raw]; swf-inspect: tag[<N>] field=length blessed_size=<N>"
+  },
+  {
+   "id": "opt-r2-meta-version-00",
+   "greedy_new_lines": 1,
+   "greedy_new_branches": 0,
+   "reason": "port rejects [Version] metadata that Java accepts",
+   "evidence": "parity-r1.jsonl: status=diverge kind=exit-code detail=exit: blessed 0, live 1"
+  },
+  {
+   "id": "opt-r2-dbg-ns-on-00",
+   "greedy_new_lines": 1,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-linkdiff.jsonl: status=diverge kind=link-report detail=link sha: blessed 54e202e2458e, live cf262903c288"
+  },
+  {
+   "id": "opt-r3-projexe-tiny-00",
+   "greedy_new_lines": 87,
+   "greedy_new_branches": 0,
+   "reason": "port projector output format differs (CWS vs Java size header + raw body)",
+   "evidence": "parity-projexe.jsonl: status=diverge kind=tag-stream detail=unexpected SWF output, blessed has none"
+  },
+  {
+   "id": "opt-r3-projexe-empty-00",
+   "greedy_new_lines": 87,
+   "greedy_new_branches": 0,
+   "reason": "port projector output format differs (CWS vs Java size header + raw body)",
+   "evidence": "parity-projexe.jsonl: status=diverge kind=tag-stream detail=unexpected SWF output, blessed has none"
+  },
+  {
+   "id": "opt-r3-projexe-ops-00",
+   "greedy_new_lines": 87,
+   "greedy_new_branches": 0,
+   "reason": "port projector output format differs (CWS vs Java size header + raw body)",
+   "evidence": "parity-projexe.jsonl: status=diverge kind=tag-stream detail=unexpected SWF output, blessed has none"
+  },
+  {
+   "id": "opt-r3-projempty-empty-00",
+   "greedy_new_lines": 87,
+   "greedy_new_branches": 0,
+   "reason": "port projector output format differs (CWS vs Java size header + raw body)",
+   "evidence": "parity-projempty.jsonl: status=diverge kind=tag-stream detail=tags differ at [<N>]: blessed Raw live FileAttributes (<N> vs <N> tags); swf-inspect: tag[<N>] field=tag_code blessed=Raw live=FileAttributes; live code=<N>(FileAttributes) length=<N> flags=<N>x<N>"
+  },
+  {
+   "id": "opt-r3-projempty-tiny-00",
+   "greedy_new_lines": 87,
+   "greedy_new_branches": 0,
+   "reason": "port projector output format differs (CWS vs Java size header + raw body)",
+   "evidence": "parity-projempty.jsonl: status=diverge kind=tag-stream detail=tags differ at [<N>]: blessed Raw live FileAttributes (<N> vs <N> tags); swf-inspect: tag[<N>] field=tag_code blessed=Raw live=FileAttributes; live code=<N>(FileAttributes) length=<N> flags=<N>x<N>"
+  },
+  {
+   "id": "opt-r3-projempty-ops-00",
+   "greedy_new_lines": 87,
+   "greedy_new_branches": 0,
+   "reason": "port projector output format differs (CWS vs Java size header + raw body)",
+   "evidence": "parity-projempty.jsonl: status=diverge kind=tag-stream detail=tags differ at [<N>]: blessed Raw live FileAttributes (<N> vs <N> tags); swf-inspect: tag[<N>] field=tag_code blessed=Raw live=FileAttributes; live code=<N>(FileAttributes) length=<N> flags=<N>x<N>"
+  },
+  {
+   "id": "opt-r4-include-off-00",
+   "greedy_new_lines": 12,
+   "greedy_new_branches": 0,
+   "reason": "Java -optimize rewrites DoABC bytes; port emits unoptimized ABC",
+   "evidence": "parity-include.jsonl: status=diverge kind=abc-hash detail=DoABC abc hash differs at [<N>] (DoABC #<N>; blessed <N><HEX> live <N><HEX>; sizes blessed <N> live <N>); swf-inspect: tag[<N>] field=abc_sha<N> blessed=<N><HEX> live=<N><HEX>; live code=<N>(DoAbc<N>) length=<N> name=Main flags=<N> lazy=true data_len=<N> abc_unit=<N> bodies=<N> methods=<N>"
+  },
+  {
+   "id": "opt-r4-pathlen-m1-00",
+   "greedy_new_lines": 0,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-pathlen.jsonl: status=diverge kind=link-report detail=link sha: blessed 216d5ee37bd6, live cc87029c21bf"
+  },
+  {
+   "id": "opt-r4-pathlen-m2-00",
+   "greedy_new_lines": 0,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-pathlen.jsonl: status=diverge kind=link-report detail=link sha: blessed e654137f35f2, live 24c5f6fcec0a"
+  },
+  {
+   "id": "opt-r4-pathlen-m3-00",
+   "greedy_new_lines": 0,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-pathlen.jsonl: status=diverge kind=link-report detail=link sha: blessed 80609a6effb9, live 5b7ec12771e1"
+  },
+  {
+   "id": "opt-r4-pathlen-m4-00",
+   "greedy_new_lines": 0,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-pathlen.jsonl: status=diverge kind=link-report detail=link sha: blessed 43a00865198d, live 657916f9bc4d"
+  },
+  {
+   "id": "opt-r4-pathlen-m5-00",
+   "greedy_new_lines": 0,
+   "greedy_new_branches": 0,
+   "reason": "Java debug link-report script size exceeds port; optimizedsize matches",
+   "evidence": "parity-pathlen.jsonl: status=diverge kind=link-report detail=link sha: blessed a52c5a93fe43, live 6baa00274574"
+  }
+ ]
+}

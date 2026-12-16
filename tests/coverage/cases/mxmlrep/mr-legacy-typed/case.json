@@ -1,0 +1,10 @@
+{
+  "id": "mr-legacy-typed",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-generate-abstract-syntax-tree=false",
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "legacy text path: typed Class/RegExp/XML initializers and class references"
+}

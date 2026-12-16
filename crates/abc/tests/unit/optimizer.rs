@@ -12,7 +12,7 @@ fn disabled_is_identity() {
 
 #[test]
 fn enabled_errors_loudly() {
-    let cfg = OptimizeConfig { enabled: true };
+    let cfg = OptimizeConfig::new(true);
     assert!(cfg.optimize(&[1, 2, 3]).is_err());
 }
 

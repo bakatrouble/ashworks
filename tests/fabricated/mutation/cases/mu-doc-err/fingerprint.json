@@ -15,5 +15,6 @@
  "coverage_new_lines": 30,
  "coverage_new_branches": 4,
  "aim": "doc comments plus syntax error: emit on error",
- "seed": "doc-mega"
+ "seed": "doc-mega",
+ "swf_abc_sha256": []
 }

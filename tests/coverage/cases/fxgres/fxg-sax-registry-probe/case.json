@@ -1,0 +1,7 @@
+{
+  "id": "fxg-sax-registry-probe",
+  "tool": "javac-probe",
+  "note": "FXGVersionHandlerRegistry via reflection: getDefaultMobileHandler first (mobile registration), getDefaultHandler registered early-return, getVersionHandler(FXGVersion) exact/major/no-match, getVersionHandler(double), getLatestVersionHandler, getVersionsForRegisteredHandlers, FXG_v1_0/v2_0_Mobile_Handler init() body+initialized arms (via registry instances and direct protected-ctor construction), registry constructor, FXGSAXScanner mobile/desktop construction, registerHandler existing-handler arm, unregisterHandler",
+  "helper": "FxgSaxRegistryProbe.java",
+  "tool_args": []
+}

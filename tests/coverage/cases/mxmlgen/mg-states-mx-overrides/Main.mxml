@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mx:Application xmlns:mx="http://www.adobe.com/2006/mxml" layout="absolute">
+    <mx:Script><![CDATA[
+                import flash.events.Event;
+                protected function panel_click(e:*):void {}
+            ]]></mx:Script>
+    <mx:states>
+        <mx:State name='loggedOut'/>
+        <mx:State name='loggedIn' basedOn='loggedOut'>
+            <mx:AddChild relativeTo='{panel}'><mx:Button id='extra' label='x'/></mx:AddChild>
+            <mx:SetProperty target='{panel}' name='title' value='hi'/>
+            <mx:SetStyle target='{panel}' name='backgroundColor' value='#aabbcc'/>
+            <mx:SetEventHandler target='{panel}' name='click' handler='panel_click(event)'/>
+            <mx:RemoveChild target='{bye}'/>
+        </mx:State>
+    </mx:states>
+    <mx:transitions>
+        <mx:Transition fromState='*' toState='loggedIn'>
+            <mx:Parallel><mx:WipeDown target='{panel}' duration='150'/></mx:Parallel>
+        </mx:Transition>
+    </mx:transitions>
+    <mx:Panel id='panel' title='t'><mx:Button id='bye' label='bye'/></mx:Panel>
+</mx:Application>

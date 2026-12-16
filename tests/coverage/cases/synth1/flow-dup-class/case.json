@@ -1,0 +1,6 @@
+{
+ "id": "flow-dup-class",
+ "tool": "mxmlc",
+ "note": "Duplicate class definition in one file (FlowAnalyzer ClassDefinitionNode duplicate branch).",
+ "main": "FlowDupClass.as"
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Rect x="0" y="0" width="20" height="20" alpha="0.5">
+    <fill><SolidColor color="#ff0000"/></fill>
+    <ColorTransform redMultiplier="0.5" greenMultiplier="0.5" blueMultiplier="0.5"/>
+  </Rect>
+</Graphic>

@@ -4,17 +4,79 @@
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
 
-use flex_compiler_core::{Source, SourcePath};
+use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 use flex_config::TokenContext;
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
+use super::framework;
 use crate::staging;
+
+/// Externally-visible-definition census of `text`, mirroring the
+/// flex-compiler-core `class_file` rules: `(total definitions including
+/// duplicates, distinct names in source order)`. `None` when the text
+/// does not parse (syntax diagnostics own that file).
+fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
+    use asc_frontend::ast::{PackageItem, Stmt};
+    fn push_visible(visible: &mut Vec<String>, name: &str) {
+        if !visible.iter().any(|v| v == name) {
+            visible.push(name.to_string());
+        }
+    }
+    let program = asc_frontend::parser::parse(text).ok()?;
+    let mut total = 0usize;
+    let mut visible: Vec<String> = Vec::new();
+    for pkg in &program.packages {
+        for item in &pkg.items {
+            let PackageItem::Stmt(stmt) = item else {
+                continue;
+            };
+            match stmt.as_ref() {
+                Stmt::Class(decl) => {
+                    total += 1;
+                    push_visible(&mut visible, &decl.name);
+                }
+                Stmt::Interface(decl) => {
+                    total += 1;
+                    push_visible(&mut visible, &decl.name);
+                }
+                Stmt::Function(def) => {
+                    if let Some(name) = &def.name {
+                        total += 1;
+                        push_visible(&mut visible, name);
+                    }
+                }
+                Stmt::NamespaceDef { name, .. } => {
+                    total += 1;
+                    push_visible(&mut visible, name);
+                }
+                Stmt::Var(def) => {
+                    for binding in &def.bindings {
+                        total += 1;
+                        push_visible(&mut visible, &binding.name);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    Some((total, visible))
+}
 
 /// Source-path package rule (`company-vo` shape): a packaged definition
 /// must live under its package directory; the single-file stage copies
 /// only the basename, so any `package a.b` file fails like the reference.
+///
+/// Precedence (Java `CompilerAPI.analyze` phase 1): the file-spec
+/// checks run only when `analyze1` logged no errors and the census is
+/// exactly one definition — semantic duplicate-definition errors and
+/// census failures (`MoreThanOneDefinition`/`MustHaveOneDefinition`)
+/// win over `WrongPackageName`; with exactly one definition the
+/// package and stem mismatches are both logged. This check therefore
+/// defers to those diagnostics (duplicate names or census != 1) and
+/// co-reports a stem mismatch alongside the package error.
 pub(crate) fn check_package_rule(
     target: &str,
     mime: &str,
@@ -27,16 +89,38 @@ pub(crate) fn check_package_rule(
     // `as_package_of` runs twice (probe is a cheap scan); clarity over
     // cleverness here.
     let probe = diagnostics::as_package_of(text);
-    if let diagnostics::PackageProbe::Package(package) = probe {
-        if !package.is_empty() {
-            let expect = format!("{}.as", package.replace('.', "/"));
-            if !target.replace('\\', "/").ends_with(&expect) {
+    if let diagnostics::PackageProbe::Package(package) = probe
+        && !package.is_empty()
+    {
+        let expect = format!("{}.as", package.replace('.', "/"));
+        if !target.replace('\\', "/").ends_with(&expect) {
+            let census = visible_census(text);
+            if let Some((total, visible)) = &census
+                && (*total > visible.len() || visible.len() != 1)
+            {
+                // Duplicate-definition or census diagnostics own this
+                // file (they precede the package check in phase 1).
+                return Ok(());
+            }
+            let _ = writeln!(
+                stderr,
+                "{target}: Error: A file found in a source-path must have the same package structure '', as the definition's package, '{package}'."
+            );
+            let stem = Path::new(target)
+                .file_stem()
+                .map_or_default(|stem| stem.to_string_lossy().into_owned());
+            let stem_mismatch_name = census
+                .as_ref()
+                .and_then(|(_, visible)| visible.first())
+                .filter(|name| !stem.is_empty() && stem != **name);
+            if let Some(name) = stem_mismatch_name {
                 let _ = writeln!(
                     stderr,
-                    "{target}: Error: A file found in a source-path must have the same package structure '', as the definition's package, '{package}'."
+                    "{target}: Error: A file found in a source-path '{stem}' must have the same name as the class definition inside the file '{name}'."
                 );
-                return Err(ExitCode::from(1));
+                return Err(ExitCode::from(2));
             }
+            return Err(ExitCode::from(1));
         }
     }
     Ok(())
@@ -48,7 +132,7 @@ pub(crate) fn check_package_rule(
 /// sibling pulls beyond the parent dir.
 pub(crate) fn build_source_path(
     target: &str,
-    args: &Args,
+    args: &MxmlcArgs,
     extra: &staging::ExtraConfig,
     tokens: &TokenContext,
     locales: &[String],
@@ -60,18 +144,18 @@ pub(crate) fn build_source_path(
             || ".".to_string(),
             |parent| parent.to_string_lossy().into_owned(),
         );
-    let mut cli_paths: Vec<String> = args.source_path.clone();
-    cli_paths.extend(args.swc.compiler_source_path.clone());
-    SourcePath {
-        directories: staging::paths::source_path_dirs(
+    let mut cli_paths: Vec<String> = args.paths.source_path.clone();
+    cli_paths.extend(args.paths.compiler_source_path.clone());
+    SourcePath::from_directories(
+        staging::paths::source_path_dirs(
             &parent,
             &cli_paths,
             &extra.source_path,
             &tokens.flexlib,
             locales,
         ),
-        allow_overlap: false,
-    }
+        false,
+    )
 }
 
 /// Sort staged theme files: `.css` files compile as extra roots, `.swc`
@@ -101,4 +185,36 @@ pub(crate) fn sort_theme_roots(
         }
     }
     (css_roots, theme_swcs)
+}
+
+/// Staged compile inputs handed from `stage` to `drive`.
+pub(crate) struct Staged {
+    pub(crate) extra: staging::ExtraConfig,
+    pub(crate) locales: Vec<String>,
+    pub(crate) pre_probe: Vec<String>,
+    pub(crate) roots: Vec<Source>,
+    pub(crate) theme_files: Vec<PathBuf>,
+    pub(crate) libpath: Option<SwcLibpath>,
+    pub(crate) framework_inputs: Option<Rc<framework::FrameworkInputs>>,
+    pub(crate) symbols: SymbolTable,
+    pub(crate) source_path: SourcePath,
+    /// Strict `-frames.frame` entries (config + CLI merged).
+    pub(crate) frames: Vec<staging::FrameEntry>,
+    /// Dynamic RSL link entries (empty when statically linked).
+    pub(crate) rsl_links: Vec<flex_linker::RslLink>,
+    /// `true` when dynamic RSLs are configured (loader `Required RSLs:`).
+    pub(crate) rsl_configured: bool,
+    /// Bare runtime URLs printed under `Required RSLs:` with a loader.
+    pub(crate) runtime_urls: Vec<String>,
+    /// Seeded SWCs whose minimum version exceeds compatibility.
+    pub(crate) swc_version_offenders: Vec<(String, String)>,
+    /// Compatibility version string for the dependency check.
+    pub(crate) compat_version: String,
+    /// Namespace manifests for CSS qualified type-selector resolution.
+    pub(crate) manifests: NamespaceManifests,
+    /// AS3 lint warning blocks buffered at stage time: the reference
+    /// Lint pass runs only on a clean analyze (`As3Compiler.java:
+    /// 792-811`), so stage warnings print only after the driver
+    /// compile succeeds.
+    pub(crate) pending_warnings: Vec<String>,
 }

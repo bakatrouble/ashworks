@@ -1,0 +1,7 @@
+<flex-config>
+  <compiler>
+    <define><name>CFG::S</name><value>"on"</value></define>
+    <define><name>CFG::B</name><value>false</value></define>
+    <define><name>CFG::I</name><value>3</value></define>
+  </compiler>
+</flex-config>

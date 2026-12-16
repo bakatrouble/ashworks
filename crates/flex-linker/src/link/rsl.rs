@@ -92,10 +92,10 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
         }
     }
     for link in links {
-        if let Some(digest) = &link.digest {
-            if !strings.iter().any(|s| s == digest) {
-                strings.push(digest.clone());
-            }
+        if let Some(digest) = &link.digest
+            && !strings.iter().any(|s| s == digest)
+        {
+            strings.push(digest.clone());
         }
     }
     let string_bytes: Vec<Vec<u8>> = strings.into_iter().map(String::into_bytes).collect();
@@ -165,4 +165,29 @@ pub fn splice_rsls_into_report(report_xml: &str, rsls_xml: &str) -> String {
     } else {
         format!("{report_xml}{rsls_xml}")
     }
+}
+
+/// Append `extra` ABC's pool strings (URLs/digests) to `merged`:
+/// the strings are unreferenced by any code, so the merge GC drops
+/// them — the reference keeps them via the generated loader's cdRsls
+/// array. Appending at the pool end leaves every existing index valid.
+/// Falls back to `merged` unchanged on any parse/encode failure.
+#[must_use]
+pub fn append_pool_strings(merged: &[u8], extra: &[u8]) -> Vec<u8> {
+    let Ok(mut file) = swf::avm2::read::Reader::new(merged).read() else {
+        return merged.to_vec();
+    };
+    let Ok(extra_file) = swf::avm2::read::Reader::new(extra).read() else {
+        return merged.to_vec();
+    };
+    for string in &extra_file.constant_pool.strings {
+        if !file.constant_pool.strings.contains(string) {
+            file.constant_pool.strings.push(string.clone());
+        }
+    }
+    let mut buf = Vec::new();
+    if swf::avm2::write::Writer::new(&mut buf).write(file).is_err() {
+        return merged.to_vec();
+    }
+    buf
 }

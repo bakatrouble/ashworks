@@ -1,0 +1,7 @@
+{
+  "id": "mg-rpc-args",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "mx:operation/mx:request and mx:method/mx:arguments nested service request builders"
+}

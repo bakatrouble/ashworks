@@ -1,7 +1,8 @@
 //! Parser: postfix productions.
 
-use super::{PResult, Parser};
+use super::{PResult, ParseError, Parser};
 use crate::ast::{Expr, ExprKind, Selector, SelectorKind, UnOp};
+use crate::diag::AscCode;
 use crate::lexer::{Span, TokenKind};
 
 impl Parser {
@@ -91,9 +92,10 @@ impl Parser {
             TokenKind::PlusPlus | TokenKind::MinusMinus => {
                 let is_inc = matches!(self.peek_kind(), TokenKind::PlusPlus);
                 self.bump();
-                // Prefix `++`/`--` applies to a reference: the reference
-                // expects an identifier-ish operand here (the
-                // `mu-lx-html-close` shape: `--` then `>`).
+                // Prefix `++`/`--` applies to a reference: the operand is
+                // parsed as a unary expression, so an identifier-ish operand
+                // is expected here (`macromedia/asc/parser/Parser.java:2790`,
+                // `parseUnaryExpression`).
                 if !matches!(
                     self.peek_kind(),
                     TokenKind::Ident(_) | TokenKind::KwThis | TokenKind::KwSuper
@@ -285,8 +287,38 @@ impl Parser {
             TokenKind::Dot => self.postfix_dot(e),
             TokenKind::DotDot => self.postfix_dotdot(e),
             TokenKind::ColonColon => {
-                // `qual::name` / `qual::[e]` (mirrors `parseQualifiedIdentifier`).
                 self.bump();
+                // `CONFIG::name`: the reference substitutes the define's
+                // literal value (its generated `config namespace` consts
+                // are compile-time constants, inlined by the optimizer).
+                // With no `-define` it reports
+                // `Access of undefined property {name}.` at the name.
+                if matches!(&e.kind, ExprKind::Ident(n) if n == "CONFIG")
+                    && let TokenKind::Ident(name) = self.peek_kind().clone()
+                {
+                    let at = self.peek().span;
+                    let Some(value) = self.defines.get(&name).cloned() else {
+                        return Err(ParseError {
+                            offset: at.offset,
+                            line: at.line,
+                            column: at.column,
+                            message: format!("Access of undefined property {name}."),
+                            code: AscCode::Uncoded,
+                        });
+                    };
+                    let s = e.span;
+                    if let Some(lit) = define_literal(&value) {
+                        self.bump();
+                        e = self.spanned(s, lit);
+                        return Ok((e, true));
+                    }
+                    // Non-literal define text: keep the qualified form
+                    // (the reference rejects it at the config const, a
+                    // diagnostic handled before emission).
+                    let q = self.parse_qualified_tail(Some(e), false)?;
+                    e = self.spanned(s, ExprKind::Qualified(q));
+                    return Ok((e, true));
+                }
                 let s = e.span;
                 let q = self.parse_qualified_tail(Some(e), false)?;
                 e = self.spanned(s, ExprKind::Qualified(q));
@@ -317,4 +349,50 @@ impl Parser {
             _ => Ok((e, false)),
         }
     }
+}
+
+/// Literal node for a `-define` value text (the reference inlines its
+/// generated `config namespace` consts): single-quoted text becomes a
+/// string of the inner text verbatim, double-quoted text a string of
+/// the unescaped inner text, and unquoted `true`/`false`/`null`/numbers
+/// the typed literals (all verified against `-optimize=false` output).
+/// `None` for non-literal text (bare identifiers etc.).
+fn define_literal(value: &str) -> Option<ExprKind> {
+    let t = value.trim();
+    if t.len() >= 2 && t.starts_with('\'') && t.ends_with('\'') {
+        return Some(ExprKind::Str(t[1..t.len() - 1].to_string()));
+    }
+    if t.len() >= 2 && t.starts_with('"') && t.ends_with('"') {
+        return Some(ExprKind::Str(unescape_define_string(&t[1..t.len() - 1])));
+    }
+    match t {
+        "true" => Some(ExprKind::Bool(true)),
+        "false" => Some(ExprKind::Bool(false)),
+        "null" => Some(ExprKind::Null),
+        _ if t.parse::<i64>().is_ok() || t.parse::<u64>().is_ok() || t.parse::<f64>().is_ok() => {
+            Some(ExprKind::Number(t.to_string()))
+        }
+        _ => None,
+    }
+}
+
+/// Backslash escapes in a double-quoted define value (the common set;
+/// unknown escapes keep the escaped character).
+fn unescape_define_string(inner: &str) -> String {
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some(other) => out.push(other),
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }

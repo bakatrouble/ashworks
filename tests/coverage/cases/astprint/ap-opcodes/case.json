@@ -1,0 +1,9 @@
+{
+  "id": "ap-opcodes",
+  "tool": "abcdump",
+  "main": "Expr.as",
+  "extra_args": [
+    "-b"
+  ],
+  "note": "-b showOpcodes: OP_* visitor methods on a bytecode-rich body"
+}

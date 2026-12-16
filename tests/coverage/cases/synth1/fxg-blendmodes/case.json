@@ -1,0 +1,6 @@
+{
+ "id": "fxg-blendmodes",
+ "tool": "mxmlc",
+ "note": "FXG 2.0 Pixel-Bender blend modes and auto group blend with fractional alpha (GraphicContentNode.parseBlendMode, FXG2SWFTranscoder.group auto handling).",
+ "main": "Host.mxml"
+}

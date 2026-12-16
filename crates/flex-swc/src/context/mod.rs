@@ -34,8 +34,8 @@
 //! the script name to its ABC bytes via [`crate::library::LibrarySwfIndex`]
 //! (the `SwcScript.getABC()` path).
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, RwLock};
 
 use crate::library::{LibraryIndexError, LibrarySwfIndex};
 
@@ -104,7 +104,7 @@ pub struct MappingConflict {
 }
 
 /// Compile-input context over a set of loaded SWCs.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct SwcContext {
     merged: HashMap<String, DefHit>,
     externs: HashSet<String>,
@@ -116,88 +116,108 @@ pub struct SwcContext {
     /// `(rb namespace, rb local)` → `locale` → `(swc location, file path)`.
     rb_index: HashMap<(String, String), HashMap<String, (String, String)>>,
     loaded: usize,
-    index_cache: RefCell<HashMap<(String, String), LibrarySwfIndex>>,
+    /// Memoized `library.swf` parses. `Arc<RwLock<…>>` (not
+    /// `RefCell`) so the context stays `Send + Sync` for the
+    /// parallel-pipeline slices (FLEX-1): reads dominate, the parse
+    /// runs outside the lock, and clones share the memo (values are
+    /// immutable once parsed).
+    index_cache: Arc<RwLock<HashMap<(String, String), LibrarySwfIndex>>>,
 }
 
 mod assemble;
 
 impl SwcContext {
     /// Number of SWC assignments that resolved in the cache.
+    #[must_use]
     pub fn loaded(&self) -> usize {
         self.loaded
     }
 
     /// Number of merged definitions.
+    #[must_use]
     pub fn def_count(&self) -> usize {
         self.merged.len()
     }
 
     /// All defs compiled only for type checking (external + RSL).
     /// Mirrors `CompilerSwcContext.getExterns`.
+    #[must_use]
     pub fn externs(&self) -> &HashSet<String> {
         &self.externs
     }
 
     /// All defs force-linked (`-include-libraries`).
     /// Mirrors `CompilerSwcContext.getIncludes`.
+    #[must_use]
     pub fn includes(&self) -> &HashSet<String> {
         &self.includes
     }
 
     /// `(namespace-uri, tag-name)` → class name mappings.
+    #[must_use]
     pub fn name_mappings(&self) -> &HashMap<(String, String), String> {
         &self.name_mappings
     }
 
     /// Duplicate `(uri, name)` claims (Java throws here; recorded instead).
+    #[must_use]
     pub fn mapping_conflicts(&self) -> &[MappingConflict] {
         &self.mapping_conflicts
     }
 
     /// Packages present in the merged defs (`hasPackage`).
+    #[must_use]
     pub fn packages(&self) -> &HashSet<String> {
         &self.packages
     }
 
     /// Merged `<files>` entries (newest mtime wins).
+    #[must_use]
     pub fn files(&self) -> &HashMap<String, FileRef> {
         &self.files
     }
 
     /// `true` when `hasDefinition` holds for `id`.
+    #[must_use]
     pub fn has_definition(&self, id: &str) -> bool {
         self.lookup_def(id).is_some()
     }
 
     /// `true` when `hasPackage` holds for `package`.
+    #[must_use]
     pub fn has_package(&self, package: &str) -> bool {
         self.packages.contains(package)
     }
 
     /// Look up a definition (`:`- and `.`-tolerant).
     /// Mirrors `CompilerSwcContext.getSource` before `Source` creation.
+    #[must_use]
     pub fn lookup_def(&self, id: &str) -> Option<&DefHit> {
         let key = crate::names::normalize_def(id);
         self.merged.get(&key)
     }
 
     /// Linkage of the winning script for `id`, if any.
+    #[must_use]
     pub fn linkage_of(&self, id: &str) -> Option<Linkage> {
         self.lookup_def(id).map(|h| h.linkage)
     }
 
     /// `true` when the winning def is extern (type-check only).
+    #[must_use]
     pub fn is_extern(&self, id: &str) -> bool {
         self.lookup_def(id).is_some_and(|h| h.linkage.is_extern())
     }
 
     /// Signature checksum of a definition (`getChecksum`).
+    #[must_use]
     pub fn checksum_of(&self, id: &str) -> Option<i64> {
         self.lookup_def(id)?.signature_checksum
     }
 
     /// Resource-bundle file for `(namespace, local)` + locale
     /// (`getVirtualFiles`, extension form).
+    #[must_use]
     pub fn resource_bundle(
         &self,
         namespace: &str,
@@ -217,7 +237,9 @@ impl SwcContext {
         library_path: &str,
     ) -> Result<LibrarySwfIndex, ContextError> {
         let key = (swc_location.to_string(), library_path.to_string());
-        if let Some(index) = self.index_cache.borrow().get(&key) {
+        if let Ok(cache) = self.index_cache.read()
+            && let Some(index) = cache.get(&key)
+        {
             return Ok(index.clone());
         }
         let swc = cache
@@ -230,7 +252,11 @@ impl SwcContext {
             }
         })?;
         let index = LibrarySwfIndex::parse(bytes).map_err(ContextError::Index)?;
-        self.index_cache.borrow_mut().insert(key, index.clone());
+        // Best-effort memo insert: a poisoned lock only loses the
+        // cache, never the result (later calls simply re-parse).
+        if let Ok(mut cache) = self.index_cache.write() {
+            cache.insert(key, index.clone());
+        }
         Ok(index)
     }
 
@@ -276,29 +302,16 @@ impl SwcContext {
 }
 
 /// Compile-input resolution failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ContextError {
+    #[error("unknown definition: {0}")]
     UnknownDef(String),
+    #[error("swc not in cache: {0}")]
     NotCached(String),
+    #[error("swc {swc} has no {library} entry")]
     NoLibraryBytes { swc: String, library: String },
+    #[error("{0}")]
     Index(LibraryIndexError),
+    #[error("no ABC for script {script} (def {def})")]
     NoAbcForScript { def: String, script: String },
 }
-
-impl std::fmt::Display for ContextError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ContextError::UnknownDef(d) => write!(f, "unknown definition: {d}"),
-            ContextError::NotCached(l) => write!(f, "swc not in cache: {l}"),
-            ContextError::NoLibraryBytes { swc, library } => {
-                write!(f, "swc {swc} has no {library} entry")
-            }
-            ContextError::Index(e) => write!(f, "{e}"),
-            ContextError::NoAbcForScript { def, script } => {
-                write!(f, "no ABC for script {script} (def {def})")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ContextError {}

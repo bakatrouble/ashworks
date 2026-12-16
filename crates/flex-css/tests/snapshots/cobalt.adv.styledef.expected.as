@@ -1,3 +1,5 @@
+
+
 package 
 {
 
@@ -14,7 +16,7 @@ public class GeneratedStyleDef
 {
     public static function init(fbs:IFlexModuleFactory):void
     {
-        var styleManager:* = IStyleManager2(fbs.getImplementation("mx.styles::IStyleManager2"));
+        var styleManager:IStyleManager2 = fbs.getImplementation("mx.styles::IStyleManager2") as IStyleManager2;
 
         var conditions:Array = null;
         var condition:CSSCondition = null;

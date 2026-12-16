@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-sprite-modes",
+ "tool": "mxmlc",
+ "note": "Multi-frame exported sprite (MovieClipAsset): PlaceObject/2/3 with all 8 filters, blend/cache/classname, clip actions, DoInitAction/DoAction purge, DefineScalingGrid in SWF, ImportAssets/2, SymbolClass, FileAttributes/ScriptLimits/EnableDebugger/Metadata/ProductInfo/DebugID/BinaryData/Protect/unknown tag decoding",
+ "main": "Main.as",
+ "extra_args": []
+}

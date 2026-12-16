@@ -173,15 +173,15 @@
   ],
   [
    "ExportAssets",
-   584
+   586
   ],
   [
    "DoABC",
-   920966
+   920968
   ],
   [
    "DebugID",
-   628
+   629
   ],
   [
    "ShowFrame",
@@ -192,8 +192,12 @@
    0
   ]
  ],
- "swf_bytes": 480707,
- "link_report_sha256": "133842021fed5ef725099278735c1460dbf904606243e0c14ec8dd6238a2ead8",
+ "swf_abc_sha256": [
+  "042da5086b010874526f3a28ee33f6ad26599a89d702efe0262fcb64f3eb1095",
+  "7d45dfabd9bc83b18cb19ea2d9ca8fdf9691d9e70cafc515f77e099df9bc4c6e"
+ ],
+ "swf_bytes": 480710,
+ "link_report_sha256": "e5f67d416f8488cfbaa3243dc5f066f590ee80d234ada631286f41d3b57b71b6",
  "swf_volatile": true,
  "bless_runs": 3,
  "coverage_new_lines": 95,

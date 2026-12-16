@@ -12,7 +12,8 @@
 //! report (JSON lines: `id`, `area`, `status`, `kind`, `detail`, plus the
 //! additive `swf_divergence` field — empty unless the outcome is an SWF
 //! tag-stream/size divergence, where it carries the exact first-divergence
-//! text from `swf-inspect`) to
+//! text from `swf-inspect` — and `elapsed_ms`, the per-case wall-clock
+//! cost in milliseconds; report consumers ignore unknown fields) to
 //! `/tmp/opencode/fabricated-report.jsonl` and prints a per-area summary.
 //! Set `FABRICATED_STRICT=1` to fail on divergences (CI); ids listed in
 //! `tests/fabricated/known-divergences.tsv` (`id\treason`) are subtracted
@@ -22,6 +23,9 @@
 //! (default 120), `FABRICATED_FILTER` (comma-separated area names or id
 //! substrings), `FABRICATED_REPORT` (report path override), `MXMLC_CLI`
 //! (binary path override), `FLEX_HOME` (reference SDK root).
+//! `FABRICATED_REF_DIFF=1` additionally records the first differing
+//! canonical link-report line (against a reference run) in the additive
+//! `link_divergence` report field; verdicts are unchanged.
 
 #![allow(
     clippy::unwrap_used,
@@ -29,12 +33,18 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod abc_cmp;
 mod areas;
+mod compc;
+mod diag_shape;
 mod exec;
 mod json;
 mod link;
+mod mask_fallback;
 mod norm;
 mod outcome;
+mod phaseout_fallback;
+mod refdiff;
 mod runner;
 mod stage;
 mod tags;
@@ -42,32 +52,65 @@ mod verify;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use areas::{load_area, workspace_root, CaseInput, AREAS};
+use areas::{AREAS, CaseInput, load_area, workspace_root};
 use outcome::Outcome;
-use runner::{run_case, Ctx};
+use runner::{Ctx, run_case};
 
 const DEFAULT_REPORT: &str = "/tmp/opencode/fabricated-report.jsonl";
 
 /// Resolve the port binary: `MXMLC_CLI`, else the workspace release build,
 /// else the debug build.
+/// Candidate target dirs, `CARGO_TARGET_DIR` first (candidate worktrees
+/// share the main checkout's target dir), then the workspace-local one.
+fn target_dirs(root: &std::path::Path) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Ok(dir) = std::env::var("CARGO_TARGET_DIR") {
+        dirs.push(PathBuf::from(dir));
+    }
+    dirs.push(root.join("target"));
+    dirs
+}
+
 fn find_binary(root: &std::path::Path) -> PathBuf {
     if let Ok(path) = std::env::var("MXMLC_CLI") {
         let cand = PathBuf::from(&path);
         assert!(cand.is_file(), "MXMLC_CLI={path} is not a file");
         return cand;
     }
-    for profile in ["release", "debug"] {
-        let cand = root.join("target").join(profile).join("mxmlc-cli");
-        if cand.is_file() {
-            return cand;
+    for dir in target_dirs(root) {
+        for profile in ["release", "debug"] {
+            let cand = dir.join(profile).join("mxmlc-cli");
+            if cand.is_file() {
+                return cand;
+            }
         }
     }
     panic!(
         "mxmlc-cli binary not found (run tests/fabricated/run.sh to build it, \
          or set MXMLC_CLI)"
     );
+}
+
+/// Resolve the compc port binary: `COMPC_CLI`, else `compc-cli` next to
+/// the mxmlc binary. Absent is allowed until the compc mode exists.
+fn find_compc_binary(root: &std::path::Path) -> Option<PathBuf> {
+    if let Ok(path) = std::env::var("COMPC_CLI") {
+        let cand = PathBuf::from(&path);
+        assert!(cand.is_file(), "COMPC_CLI={path} is not a file");
+        return Some(cand);
+    }
+    for dir in target_dirs(root) {
+        for profile in ["release", "debug"] {
+            let cand = dir.join(profile).join("compc-cli");
+            if cand.is_file() {
+                return Some(cand);
+            }
+        }
+    }
+    None
 }
 
 fn env_usize(name: &str, default: usize) -> usize {
@@ -77,7 +120,30 @@ fn env_usize(name: &str, default: usize) -> usize {
         .unwrap_or(default)
 }
 
-fn selected(cases: Vec<CaseInput>) -> Vec<CaseInput> {
+/// The pre-coverage golden case ids (`tests/fabricated/old-goldens.tsv`).
+/// When `FABRICATED_OLD_GOLDENS=1` (opt-in `run.sh --old-goldens`),
+/// runs select only these cases; the default is the full corpus.
+fn old_golden_ids(root: &std::path::Path) -> BTreeSet<String> {
+    let path = root
+        .join("tests")
+        .join("fabricated")
+        .join("old-goldens.tsv");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+        panic!("read {}: {e}", path.display());
+    });
+    text.lines()
+        .skip(1)
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_string)
+        .collect()
+}
+
+fn selected(mut cases: Vec<CaseInput>, root: &std::path::Path) -> Vec<CaseInput> {
+    if std::env::var("FABRICATED_OLD_GOLDENS").as_deref() == Ok("1") {
+        let ids = old_golden_ids(root);
+        cases.retain(|c| ids.contains(&c.id));
+    }
     let Ok(filter) = std::env::var("FABRICATED_FILTER") else {
         return cases;
     };
@@ -141,13 +207,27 @@ fn json_escape(text: &str) -> String {
 fn fabricated_parity() {
     let root = workspace_root();
     let binary = find_binary(&root);
+    let compc_binary = find_compc_binary(&root);
     let flex_home = std::env::var("FLEX_HOME")
         .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
     let ctx = Ctx {
         binary,
+        compc_binary,
         flex_home,
         workspace: root.to_string_lossy().into_owned(),
-        work_root: PathBuf::from("/tmp/opencode/fabricated-work"),
+        // Per-process work root: concurrent harness runs (master gates plus
+        // lane worktrees) stage cases into per-case dirs under this root and
+        // `stage` recreates them with remove_dir_all, so a shared fixed root
+        // makes parallel runs delete each other's inputs mid-compile.
+        work_root: std::env::var_os("FABRICATED_WORK_ROOT").map_or_else(
+            || {
+                PathBuf::from(format!(
+                    "/tmp/opencode/fabricated-work-{}",
+                    std::process::id()
+                ))
+            },
+            PathBuf::from,
+        ),
         timeout: Duration::from_secs(env_usize("FABRICATED_TIMEOUT_SECS", 120) as u64),
     };
     let jobs = env_usize("FABRICATED_JOBS", 8).max(1);
@@ -156,33 +236,43 @@ fn fabricated_parity() {
     for area in &AREAS {
         cases.extend(load_area(&root, area));
     }
-    let cases = selected(cases);
+    let cases = selected(cases, &root);
     assert!(!cases.is_empty(), "no fabricated cases selected");
 
-    let mut outcomes: Vec<Outcome> = Vec::new();
+    // Dynamic work queue: workers pull case indices from a shared atomic
+    // counter, so a fast worker steals remaining cases instead of idling
+    // behind a straggler shard (per-case costs vary widely). Outcomes are
+    // sorted by (area, id) below, so completion order never reaches the
+    // report.
+    let next = AtomicUsize::new(0);
+    let mut timed: Vec<TimedOutcome> = Vec::new();
     std::thread::scope(|scope| {
         let mut handles = Vec::new();
-        for worker in 0..jobs {
-            let mine: Vec<CaseInput> = cases
-                .iter()
-                .enumerate()
-                .filter(|(idx, _)| idx % jobs == worker)
-                .map(|(_, c)| c.clone())
-                .collect();
+        for _ in 0..jobs {
             let ctx = &ctx;
+            let cases = &cases;
+            let next = &next;
             handles.push(scope.spawn(move || {
                 let mut local = Vec::new();
-                for case in &mine {
-                    local.push(run_case(case, ctx));
+                loop {
+                    let idx = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(case) = cases.get(idx) else { break };
+                    let started = std::time::Instant::now();
+                    let outcome = run_case(case, ctx);
+                    local.push(TimedOutcome {
+                        outcome,
+                        elapsed_ms: u64::try_from(started.elapsed().as_millis())
+                            .unwrap_or(u64::MAX),
+                    });
                 }
                 local
             }));
         }
         for handle in handles {
-            outcomes.extend(handle.join().expect("parity worker panicked"));
+            timed.extend(handle.join().expect("parity worker panicked"));
         }
     });
-    outcomes.sort_by(|a, b| (&a.area, &a.id).cmp(&(&b.area, &b.id)));
+    timed.sort_by(|a, b| (&a.outcome.area, &a.outcome.id).cmp(&(&b.outcome.area, &b.outcome.id)));
 
     let report_path =
         std::env::var("FABRICATED_REPORT").unwrap_or_else(|_| DEFAULT_REPORT.to_string());
@@ -190,11 +280,12 @@ fn fabricated_parity() {
         std::fs::create_dir_all(parent).expect("create report dir");
     }
     let mut report = String::new();
-    for outcome in &outcomes {
-        write_report_line(&mut report, outcome);
+    for entry in &timed {
+        write_report_line(&mut report, &entry.outcome, entry.elapsed_ms);
     }
     std::fs::write(&report_path, &report).expect("write fabricated report");
 
+    let outcomes: Vec<Outcome> = timed.into_iter().map(|entry| entry.outcome).collect();
     print_summary(&outcomes, &report_path);
     enforce_strict(&outcomes, &root);
     // Opt-in (VERIFY_ABC=1): verify every port-produced SWF still in
@@ -202,19 +293,27 @@ fn fabricated_parity() {
     verify::run(&root, &cases, &ctx);
 }
 
+/// One case outcome plus its wall-clock cost (integer milliseconds).
+struct TimedOutcome {
+    outcome: Outcome,
+    elapsed_ms: u64,
+}
+
 /// Append one JSONL report line for an outcome.
-fn write_report_line(report: &mut String, outcome: &Outcome) {
+fn write_report_line(report: &mut String, outcome: &Outcome, elapsed_ms: u64) {
     use std::fmt::Write as _;
     let kind = outcome.kind.as_deref().unwrap_or("");
     let _ = writeln!(
         report,
-        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\",\"swf_divergence\":\"{}\"}}",
+        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\",\"swf_divergence\":\"{}\",\"link_divergence\":\"{}\",\"elapsed_ms\":{}}}",
         json_escape(&outcome.id),
         json_escape(&outcome.area),
         outcome.status,
         json_escape(kind),
         json_escape(&outcome.detail),
         json_escape(&outcome.swf_divergence),
+        json_escape(&outcome.link_divergence),
+        elapsed_ms,
     );
 }
 

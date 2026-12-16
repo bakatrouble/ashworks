@@ -1,35 +1,110 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
     "crates/abc",
     "crates/abc-transplant",
+    "crates/abc-verify",
+    "crates/asc-cli",
     "crates/asc-frontend",
     "crates/flex-as3",
     "crates/flex-compiler-core",
     "crates/flex-config",
     "crates/flex-css",
+    "crates/flex-decompiler",
     "crates/flex-linker",
     "crates/flex-localization",
+    "crates/flex-lsp",
     "crates/flex-media",
     "crates/flex-mxml",
     "crates/flex-oem",
     "crates/flex-swc",
     "crates/flex-swf",
+    "crates/flex-xfl",
+    "crates/asdoc-cli",
+    "crates/asformat-cli",
+    "crates/flex-config-derive",
+    "crates/compc-cli",
+    "crates/copylocale-cli",
+    "crates/flex-cli",
     "crates/golden-harness",
     "crates/mxmlc-cli",
+    "crates/swcdepends-cli",
     "crates/swf-inspect",
+    "crates/digest-cli",
     "crates/bench-suite",
 ]
 
 [workspace.package]
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.100"
 license = "Apache-2.0"
+
+# Shared dependencies: version/source live here once. Members keep
+# per-crate `features` / `optional` / `default-features` (see
+# docs/workflow/dep-policy.md).
+[workspace.dependencies]
+bitter = "0.9.1"
+clap = "4.6.10"
+criterion = "0.8"
+crc32fast = "1"
+cssparser = "0.38"
+indexmap = "2"
+proptest = "1.12"
+quick-xml = "0.42"
+rayon = "1.12"
+roxmltree = "0.21"
+serde = "1.0.230"
+serde_json = "1"
+sha2 = "0.11"
+# Watch-mode signal flags only (mxmlc-cli `--watch`): std has no signal
+# API and the workspace forbids unsafe_code, so hand-rolled FFI handlers
+# are unavailable; this is the minimal safe registration surface.
+signal-hook = "0.4"
+# Watch-mode native filesystem notifications (unix only, used by
+# flex-compiler-core's watch engine). Measured justification: the
+# std polling engine hashes the whole watched tree every 200ms —
+# on a 20k-file source tree that costs 55.8% of one core while idle
+# and ~1.7s edit-to-rebuild latency (slice-5 bench, see
+# docs/workflow/incremental.md). std has no watch API; notify's
+# inotify backend is the maintained minimal surface. Polling
+# remains the fallback (init failure, FLEX_WATCH_NATIVE=0, non-unix);
+# every native wakeup is still verified by a content-hash snapshot.
+notify = "8"
+swf = "0.5"
+toml = "1.2.3"
+thiserror = "2.0.21"
+usvg = "0.51"
+zip = "9"
+
+abc = { path = "crates/abc" }
+asc-frontend = { path = "crates/asc-frontend" }
+flex-as3 = { path = "crates/flex-as3" }
+flex-compiler-core = { path = "crates/flex-compiler-core" }
+flex-config = { path = "crates/flex-config" }
+flex-css = { path = "crates/flex-css" }
+flex-linker = { path = "crates/flex-linker" }
+flex-media = { path = "crates/flex-media" }
+flex-mxml = { path = "crates/flex-mxml" }
+compc-cli = { path = "crates/compc-cli" }
+flex-swc = { path = "crates/flex-swc" }
+flex-swf = { path = "crates/flex-swf" }
+flex-config-derive = { path = "crates/flex-config-derive" }
+flex-xfl = { path = "crates/flex-xfl" }
+mxmlc-cli = { path = "crates/mxmlc-cli" }
+swf-inspect = { path = "crates/swf-inspect" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
 # Copied from the bakasync repo; same rules, same thresholds (clippy.toml).
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# `swf` is stock crates.io 0.5.0: the former local fork
+# (/home/user/dev/ruffle-swf-fork) only changed Java byte encodings
+# (minBits widths, matrix scale presence, font-name NULs, glyph header,
+# blend byte 1-vs-0 for normal) that decode to identical values.
+# Dropped with the Java byte-identity requirement (FLEX-61); see
+# docs/workflow/swf-devendor.md.
 
 [workspace.lints.clippy]
 unwrap_used = "warn"

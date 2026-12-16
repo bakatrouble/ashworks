@@ -1,0 +1,12 @@
+even0
+odd1
+even2
+odd3
+even4
+w0
+w1
+w2
+0-0
+1-0
+2-0
+do-once

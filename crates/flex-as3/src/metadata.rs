@@ -29,6 +29,41 @@ pub fn scrape(source: &str) -> Vec<ScrapedMeta> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
+        // Skip comments and string literals outside metadata blocks:
+        // the reference `MetaDataEvaluator` re-walks the lexer token
+        // stream, so `[Style]` text inside a comment is never metadata.
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            match source[i + 2..].find('\n') {
+                Some(end) => i += 2 + end + 1,
+                None => break,
+            }
+            continue;
+        }
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'*') {
+            match source[i + 2..].find("*/") {
+                Some(end) => {
+                    i += 2 + end + 2;
+                    continue;
+                }
+                None => break,
+            }
+        }
+        if bytes[i] == b'"' || bytes[i] == b'\'' {
+            let quote = bytes[i];
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            continue;
+        }
         if bytes[i] == b'[' {
             match parse_block(source, i) {
                 Some((end, meta)) => {
@@ -213,13 +248,17 @@ fn unquote(s: &str) -> String {
 }
 
 /// Gap text between a metadata block end and the next block/member may
-/// only hold whitespace and attribute words — no `;`, `{`, `}`, `=`,
-/// `(`, quotes or comment markers (those end the previous declaration).
+/// only hold whitespace, comments, and attribute words — no `;`, `{`,
+/// `}`, `=`, `(`, or quotes outside comments (those end the previous
+/// declaration). Generated code interleaves doc comments between an
+/// annotation and its member (`[Bindable]` then `/** @private **/`
+/// then the var), so comments are stripped before the check.
 fn gap_allows_words(gap: &str) -> bool {
-    if gap.is_empty() {
+    let stripped = strip_comments(gap);
+    if stripped.is_empty() {
         return true;
     }
-    gap.chars().all(|c| {
+    stripped.chars().all(|c| {
         c.is_whitespace()
             || c.is_alphanumeric()
             || c == '_'
@@ -228,6 +267,51 @@ fn gap_allows_words(gap: &str) -> bool {
             || c == '.'
             || c == ':'
     })
+}
+
+/// Remove `/* … */` and `// …` comments, leaving other text (and a
+/// single space per comment so adjacent words stay separated).
+fn strip_comments(gap: &str) -> String {
+    let bytes = gap.as_bytes();
+    let mut out = String::with_capacity(gap.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'*') {
+            match gap[i + 2..].find("*/") {
+                Some(end) => {
+                    out.push(' ');
+                    i += 2 + end + 2;
+                }
+                None => break,
+            }
+        } else if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            match gap[i + 2..].find('\n') {
+                Some(end) => {
+                    out.push(' ');
+                    i += 2 + end;
+                }
+                None => break,
+            }
+        } else {
+            // Push one full UTF-8 char.
+            let ch_len = utf8_len(bytes[i]);
+            out.push_str(&gap[i..(i + ch_len).min(gap.len())]);
+            i += ch_len;
+        }
+    }
+    out
+}
+
+fn utf8_len(first: u8) -> usize {
+    if first < 0x80 {
+        1
+    } else if first >= 0xF0 {
+        4
+    } else if first >= 0xE0 {
+        3
+    } else {
+        2
+    }
 }
 
 /// `attach_with_source` is the entry point taking source.

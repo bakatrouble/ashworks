@@ -1,6 +1,6 @@
 use flex_css::{
-    check_stylesheet, group_by_subject, parse_stylesheet, rule_matches, Declaration, FlexElement,
-    FontSource, Rule, StyleRule, StyleSheet, SubjectEntry,
+    Declaration, FlexElement, FontSource, Rule, StyleRule, StyleSheet, SubjectEntry,
+    check_stylesheet, group_by_subject, parse_stylesheet, rule_matches,
 };
 
 /// The real fixture: `frameworks/tests/basicTests/BasicTests.css`.
@@ -180,10 +180,12 @@ fn basic_tests_group_by_subject() {
     assert!(subjects.contains(&"ComboBox"));
     assert!(subjects.contains(&""));
     let global = groups.iter().find(|group| group.is_global).unwrap();
-    assert!(global
-        .entries
-        .iter()
-        .any(|entry| entry.selector == ".global"));
+    assert!(
+        global
+            .entries
+            .iter()
+            .any(|entry| entry.selector == ".global")
+    );
     let combo: Vec<&SubjectEntry<'_>> = groups
         .iter()
         .find(|group| group.subject == "ComboBox")
@@ -314,10 +316,11 @@ fn unsupported_value_skips_declaration_with_warning() {
     let rule = style_rule(&sheet, "A");
     // The bad declaration is dropped, the good ones survive.
     assert_eq!(rule.declarations.len(), 2);
-    assert!(rule
-        .declarations
-        .iter()
-        .all(|declaration| declaration.name == "color"));
+    assert!(
+        rule.declarations
+            .iter()
+            .all(|declaration| declaration.name == "color")
+    );
     assert_eq!(sheet.warnings.len(), 1);
     assert!(sheet.warnings[0].message.contains("calc"));
 }

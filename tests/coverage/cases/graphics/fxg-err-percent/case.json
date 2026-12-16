@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-percent",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: malformed percent value drives DOMParserHelper.parsePercent InvalidPercentValue wrapper branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

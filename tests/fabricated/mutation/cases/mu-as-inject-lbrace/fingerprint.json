@@ -14,5 +14,6 @@
  "coverage_new_lines": 2,
  "coverage_new_branches": 0,
  "aim": "injected unbalanced '{': bracket/quote recovery",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": []
 }

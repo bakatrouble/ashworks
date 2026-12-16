@@ -1,0 +1,5 @@
+id	command	fingerprint	cover_lines
+theme-v-builtin-states-00	mxmlc -theme=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/themes/Spark/spark.css Main.mxml	cases/theme-v-builtin-states-00/fingerprint.json	98
+theme-v-halo-00	mxmlc -theme=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/themes/Halo/halo.swc Main.mxml	cases/theme-v-halo-00/fingerprint.json	8
+theme-v-state-alph-00	mxmlc Main.mxml	cases/theme-v-state-alph-00/fingerprint.json	4
+theme-v-state-color-00	mxmlc Main.mxml	cases/theme-v-state-color-00/fingerprint.json	108

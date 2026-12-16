@@ -2,10 +2,32 @@
 
 use super::{PResult, Parser};
 use crate::ast::{Case, Catch, ForInBinding, ForInit, Param, Stmt, VarBinding, VarDef};
-use crate::lexer::TokenKind;
+use crate::lexer::{Span, TokenKind};
+
+/// Position just past a `break`/`continue` keyword: the reference ASC
+/// caret for `Target of break statement was not found.` sits after the
+/// keyword (`break;` → col 6).
+fn keyword_end(start: Span, keyword: &str) -> Span {
+    Span {
+        offset: start.offset + keyword.len(),
+        len: 0,
+        line: start.line,
+        column: start.column + u32::try_from(keyword.len()).unwrap_or(0),
+    }
+}
 
 impl Parser {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per statement keyword, mirroring Parser.parseStatement"
+    )]
     pub(crate) fn parse_stmt(&mut self) -> PResult<Stmt> {
+        // `CONFIG::name { … }` conditional block: spliced only when the
+        // `-define` value is truthy; excluded bodies still parse (syntax
+        // errors surface) but contribute no statements.
+        if let Some(stmt) = self.parse_config_block_stmt()? {
+            return Ok(stmt);
+        }
         match self.peek_kind() {
             TokenKind::LBrace => Ok(Stmt::Block(self.parse_block_stmts()?)),
             TokenKind::Semi => {
@@ -19,6 +41,7 @@ impl Parser {
             TokenKind::KwSwitch => self.parse_switch(),
             TokenKind::KwTry => self.parse_try(),
             TokenKind::KwReturn => {
+                let start = self.peek().span;
                 self.bump();
                 let v = if matches!(
                     self.peek_kind(),
@@ -30,19 +53,30 @@ impl Parser {
                     Some(self.parse_expr()?)
                 };
                 self.expect_terminator()?;
-                Ok(Stmt::Return(v))
+                Ok(Stmt::Return {
+                    expr: v,
+                    span: keyword_end(start, "return"),
+                })
             }
             TokenKind::KwBreak => {
+                let start = self.peek().span;
                 self.bump();
                 let label = self.try_label_after_jump()?;
                 self.expect_terminator()?;
-                Ok(Stmt::Break(label))
+                Ok(Stmt::Break {
+                    label,
+                    span: keyword_end(start, "break"),
+                })
             }
             TokenKind::KwContinue => {
+                let start = self.peek().span;
                 self.bump();
                 let label = self.try_label_after_jump()?;
                 self.expect_terminator()?;
-                Ok(Stmt::Continue(label))
+                Ok(Stmt::Continue {
+                    label,
+                    span: keyword_end(start, "continue"),
+                })
             }
             TokenKind::KwThrow => {
                 self.bump();
@@ -79,12 +113,7 @@ impl Parser {
                 }
             }
             TokenKind::KwSuper if matches!(self.peek2_kind(), TokenKind::LParen) => {
-                self.bump();
-                self.expect(&TokenKind::LParen)?;
-                let args = self.parse_args()?;
-                self.expect(&TokenKind::RParen)?;
-                self.expect_terminator()?;
-                Ok(Stmt::SuperCall(args))
+                self.parse_super_stmt()
             }
             _ => {
                 // Labeled statement `name: stmt`, else expression statement.
@@ -96,7 +125,11 @@ impl Parser {
                     let body = Box::new(self.parse_stmt_or_decl()?);
                     return Ok(Stmt::Labeled { label, body });
                 }
+                let err_mark = self.errors.len();
                 let e = self.parse_expr()?;
+                if let Some(stmt) = self.try_label_stmt(&e, err_mark)? {
+                    return Ok(stmt);
+                }
                 self.finish_expr_stmt(e)
             }
         }
@@ -108,6 +141,16 @@ impl Parser {
         } else {
             Ok(None)
         }
+    }
+
+    pub(crate) fn parse_super_stmt(&mut self) -> PResult<Stmt> {
+        let span = self.span();
+        self.expect(&TokenKind::KwSuper)?;
+        self.expect(&TokenKind::LParen)?;
+        let args = self.parse_args()?;
+        self.expect(&TokenKind::RParen)?;
+        self.expect_terminator()?;
+        Ok(Stmt::SuperCall { args, span })
     }
 
     pub(crate) fn parse_if(&mut self) -> PResult<Stmt> {
@@ -195,23 +238,19 @@ impl Parser {
             None
         } else if matches!(self.peek_kind(), TokenKind::KwVar | TokenKind::KwConst) {
             let attrs = Vec::new();
-            match self.parse_var(attrs)? {
-                Stmt::Var(v) => {
-                    // `parse_var` consumed the `;`; that is exactly the
-                    // for-header separator, so nothing more to consume.
-                    Some(ForInit::Var(v))
-                }
+            match self.parse_var(attrs, Vec::new())? {
+                Stmt::Var(v) => Some(ForInit::Var(v)),
                 _ => unreachable!(),
             }
         } else {
             let e = self.parse_expr()?;
             Some(ForInit::Expr(e))
         };
-        // If init was a `var` the first `;` is already consumed.
-        let var_init = matches!(init, Some(ForInit::Var(_)));
-        if !var_init {
-            self.expect(&TokenKind::Semi)?;
-        }
+        // Java `parseForStatement` runs `match(SEMICOLON)` after the init
+        // in all forms (`Parser.java:3871`); `parse_var` leaves the
+        // separator to this match (its `{`-retract keeps the condition's
+        // object literal single-open).
+        self.expect(&TokenKind::Semi)?;
         let cond = if matches!(self.peek_kind(), TokenKind::Semi) {
             None
         } else {
@@ -247,6 +286,7 @@ impl Parser {
             };
             Ok(ForInBinding::Var(VarDef {
                 attrs: Vec::new(),
+                metadata: Vec::new(),
                 is_const,
                 bindings: vec![VarBinding {
                     name,
@@ -302,10 +342,11 @@ impl Parser {
                 }
                 cases.push(Case { value: None, body });
             } else {
-                return Err(self.err(format!(
-                    "expected `case` or `default`, found {}",
-                    self.peek_kind()
-                )));
+                self.bad_case_head()?;
+                cases.push(Case {
+                    value: None,
+                    body: Vec::new(),
+                });
             }
         }
         self.expect(&TokenKind::RBrace)?;
@@ -344,8 +385,10 @@ impl Parser {
             None
         };
         if catches.is_empty() && finally.is_none() {
-            // Java `kError_Parser_ExpectingCatchOrFinally`.
-            return Err(self.err("Syntax error: expecting a catch or a finally clause."));
+            // Java `kError_Parser_ExpectingCatchOrFinally` (+ recovery
+            // cascade in `parse_all` mode, see `recover_try_cascade`).
+            let first = self.err("Syntax error: expecting a catch or a finally clause.");
+            return self.recover_try_cascade(first, body);
         }
         Ok(Stmt::Try {
             body,

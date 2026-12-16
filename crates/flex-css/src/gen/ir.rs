@@ -25,17 +25,6 @@ pub fn dehyphenize(name: &str) -> String {
     out
 }
 
-/// `MediaList.toEscapedString`: comma-joined queries with `"` escaped for
-/// ActionScript source.
-#[must_use]
-pub fn escape_media_list(queries: &[String]) -> String {
-    queries.join(", ").replace('"', "\\\"")
-}
-
-// ---------------------------------------------------------------------------
-// IR
-// ---------------------------------------------------------------------------
-
 /// One dehyphenized `name: value;` property (`StyleProperty` parity).
 #[derive(Clone, Debug)]
 pub struct StylePropIr {
@@ -88,11 +77,7 @@ pub struct EmbedIr {
 
 impl EmbedIr {
     pub(crate) fn ty(&self) -> &'static str {
-        if self.is_string {
-            "String"
-        } else {
-            "Class"
-        }
+        if self.is_string { "String" } else { "Class" }
     }
 }
 
@@ -106,7 +91,9 @@ pub struct ImportIr {
 /// One subject bucket: the `StyleDef` equivalent.
 #[derive(Clone, Debug)]
 pub struct StyleDefIr {
-    /// Right-most type name, or `"global"` for the universal bucket.
+    /// First-seen rightmost selector value (`"*"` for the universal
+    /// bucket, `"global"` only when a `global` selector created it —
+    /// Java `StyleDef.subject`, `StyleModule.java:535-560`).
     pub subject: String,
     /// Flex 3 only: whether the subject came from a type selector.
     pub is_type_selector: bool,
@@ -117,6 +104,16 @@ pub struct StyleDefIr {
     pub styles: Vec<StylePropIr>,
     /// Flex 3: `*Effect` property names in first-seen order.
     pub effect_styles: Vec<String>,
+}
+
+/// Properties in source (first-put) order. Callers assign or
+/// registering each property independently (distinct names;
+/// duplicates cannot occur because puts overwrite in place), so
+/// emission order carries no semantics — source order is the
+/// deterministic choice.
+#[must_use]
+pub fn source_ordered_props(props: &[StylePropIr]) -> Vec<&StylePropIr> {
+    props.iter().collect()
 }
 
 impl StyleDefIr {

@@ -1,0 +1,7 @@
+{
+  "id": "mc-img-smoothing",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "smoothing=\"true\" on a PNG -> ImageTranscoder.buildSmoothingSprite / generateSmoothingShape (FILL_BITS_CLIP shape path)."
+}

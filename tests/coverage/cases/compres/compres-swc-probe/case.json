@@ -1,0 +1,9 @@
+{
+  "id": "compres-swc-probe",
+  "tool": "javac-probe",
+  "helper": "CompresSwcProbe.java",
+  "probe_args": [
+    "../aaa-compc-swc/produced.swc"
+  ],
+  "note": "SwcFeatures/SwcComponent/SwcScript/SwcLazyReadArchive/Versions residual accessors, bytecode attach and load error arms"
+}

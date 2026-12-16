@@ -1,0 +1,7 @@
+{
+  "id": "mg-class-function-attrs",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "class-valued skinClass and function-valued labelFunction attribute initializers"
+}

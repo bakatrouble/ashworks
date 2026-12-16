@@ -1,0 +1,29 @@
+[package]
+name = "copylocale-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "copylocale"
+path = "src/main.rs"
+
+[lib]
+name = "copylocale_cli"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+compc-cli = { workspace = true }
+flex-config = { workspace = true }
+
+[dev-dependencies]
+flex-swc = { workspace = true }
+zip = { workspace = true, features = ["unreserved"] }
+
+[lints]
+workspace = true

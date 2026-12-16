@@ -1,0 +1,7 @@
+{
+  "id": "mb-array-errors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Array unsupported child element parse errors"
+}

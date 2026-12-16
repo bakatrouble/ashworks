@@ -1,0 +1,7 @@
+{
+  "id": "swf-tags-probe",
+  "tool": "javac-probe",
+  "note": "equals/hashCode/visit/getReferences/digestEquals over residual SWF tags (ImportAssets, DefineEditText, GenericTag, DoAction, RemoveObject, DoInitAction, DoABC, VideoFrame, StartSound, SoundStreamHead, DefineButtonCxform, DefineSprite)",
+  "helper": "SwfTagsProbe.java",
+  "tool_args": []
+}

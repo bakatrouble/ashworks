@@ -9,7 +9,8 @@
 
 use super::cursor::Cursor;
 use super::regex::classify;
-use super::token::{lex_error, push_token, sat_u32, TokenKind};
+use super::token::{TokenKind, lex_error, push_token, sat_u32};
+use crate::diag::AscCode;
 
 impl Cursor<'_> {
     /// Scans a quoted string literal.
@@ -36,6 +37,12 @@ impl Cursor<'_> {
             if b == b'\\' {
                 let nx = *self.bytes.get(self.i + 1).unwrap_or(&b'\\');
                 let (pushed, adv) = match nx {
+                    // Java `InputBuffer.copyReplaceStringEscapes`
+                    // (`modules/asc/src/java/macromedia/asc/parser/
+                    // InputBuffer.java:618-631`) also resolves b/f/v.
+                    b'b' => ('\u{0008}', 2),
+                    b'f' => ('\u{000C}', 2),
+                    b'v' => ('\u{000B}', 2),
                     b'n' => ('\n', 2),
                     b't' => ('\t', 2),
                     b'r' => ('\r', 2),
@@ -87,14 +94,18 @@ impl Cursor<'_> {
                             start_line,
                             start_col,
                             "Syntax error: A string literal must be terminated before the line break.",
-                        ));
+                        )
+                        .with_code(AscCode::LineTerminatorInStringLiteral));
                     }
-                    self.deferred.push(lex_error(
-                        start,
-                        start_line,
-                        start_col,
-                        "Syntax error: A string literal must be terminated before the line break.",
-                    ));
+                    self.deferred.push(
+                        lex_error(
+                            start,
+                            start_line,
+                            start_col,
+                            "Syntax error: A string literal must be terminated before the line break.",
+                        )
+                        .with_code(AscCode::LineTerminatorInStringLiteral),
+                    );
                     self.skip_to_quote_or_eof();
                     let kind = TokenKind::Str(text);
                     self.prev = classify(&kind);

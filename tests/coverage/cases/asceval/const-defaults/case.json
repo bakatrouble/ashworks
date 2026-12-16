@@ -1,0 +1,6 @@
+{
+  "id": "const-defaults",
+  "main": "ConstDefaults.as",
+  "extra_args": [],
+  "note": "Default parameter values and interface method compatibility driving ConstantEvaluator.checkDefaultValue/checkInterfaceInterfaceMethods/checkClassInterfaceMethods/PreprocessDefinitionTypeInfo"
+}

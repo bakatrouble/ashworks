@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008" xmlns:bogus="urn:bogus">
+  <Rect width="not-a-number" height="40">
+    <fill><SolidColor color="no-such-color"/></fill>
+  </Rect>
+  <bogus:Unknown width="10" height="10"/>
+  <RichText width="100" height="20" whiteSpaceCollapse="bogus" kerning="bogus"
+      backgroundColor="transparent" backgroundAlpha="inherit" baselineShift="superscript">
+    <content><div><p>text</p></div></content>
+  </RichText>
+</Graphic>

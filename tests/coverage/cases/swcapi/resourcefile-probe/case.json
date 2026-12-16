@@ -1,0 +1,7 @@
+{
+  "id": "resourcefile-probe",
+  "tool": "javac-probe",
+  "helper": "ResourceFileProbe.java",
+  "tool_args": [],
+  "note": "direct ResourceFile: locale resolution (valid/missing/null), VirtualFile surface, merge with missing locales, complete, empty/null-locale construction"
+}

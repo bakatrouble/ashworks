@@ -25,8 +25,8 @@ fn local_name(raw: &str) -> &str {
 }
 
 pub(crate) fn parse_fxg_tree(bytes: &[u8]) -> Result<FxgNode, String> {
-    use quick_xml::events::Event;
     use quick_xml::Reader;
+    use quick_xml::events::Event;
     let text = std::str::from_utf8(bytes).map_err(|e| format!("fxg must be UTF-8: {e}"))?;
     let mut reader = Reader::from_str(text);
     reader.config_mut().trim_text(true);

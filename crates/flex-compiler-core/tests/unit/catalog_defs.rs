@@ -1,0 +1,71 @@
+//! Unit top-level definitions mirror `As3Compiler.transferDefinitions`
+//! (`As3Compiler.java:1051-1096`): classes/interfaces, named package
+//! functions, each `var`/`const` binding, and namespaces are recorded
+//! as the unit's definitions (the port's `topLevelDefinitions`), which
+//! `resolveInheritance` registers and the compc catalog writer emits
+//! (`Swc.java:206-212`).
+
+use flex_compiler_core::{
+    AscAdapter, CompileConfig, Driver, NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable,
+    mime,
+};
+
+fn definitions_of(name: &str, text: &str) -> Vec<String> {
+    let asc = AscAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let link = driver
+        .compile(
+            vec![Source::inline(name, mime::AS, text)],
+            &mut symbols,
+            &mut pre,
+        )
+        .expect("compile");
+    assert_eq!(link.units.len(), 1);
+    link.units[0].definitions.clone()
+}
+
+#[test]
+fn package_function_is_a_unit_definition() {
+    let defs = definitions_of(
+        "topFn.as",
+        "package probe { public function topFn(a:int):int { return a; } }",
+    );
+    assert_eq!(defs, ["probe.topFn"]);
+}
+
+#[test]
+fn package_var_and_const_are_unit_definitions() {
+    let defs = definitions_of("pkgVar.as", "package probe { public var pkgVar:int = 3; }");
+    assert_eq!(defs, ["probe.pkgVar"]);
+    let defs = definitions_of(
+        "pkgConst.as",
+        "package probe { public const pkgConst:int = 4; }",
+    );
+    assert_eq!(defs, ["probe.pkgConst"]);
+    let defs = definitions_of(
+        "multi.as",
+        "package probe { public var a:int = 1, b:int = 2; }",
+    );
+    assert_eq!(defs, ["probe.a", "probe.b"]);
+}
+
+#[test]
+fn interface_and_namespace_stay_unit_definitions() {
+    let defs = definitions_of(
+        "IFace.as",
+        "package probe { public interface IFace { function m():void; } }",
+    );
+    assert_eq!(defs, ["probe.IFace"]);
+    let defs = definitions_of(
+        "pkgNs.as",
+        "package probe { public namespace pkgNs = \"urn:probe:ns\"; }",
+    );
+    assert_eq!(defs, ["probe.pkgNs"]);
+}

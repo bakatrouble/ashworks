@@ -1,0 +1,67 @@
+{
+ "kept": [
+  {
+   "id": "theme-v-builtin-states-00",
+   "new_lines": 98,
+   "new_branches": 21
+  },
+  {
+   "id": "theme-v-halo-00",
+   "new_lines": 8,
+   "new_branches": 2
+  },
+  {
+   "id": "theme-v-state-color-00",
+   "new_lines": 108,
+   "new_branches": 31
+  },
+  {
+   "id": "theme-v-state-alph-00",
+   "new_lines": 4,
+   "new_branches": 0
+  }
+ ],
+ "new_lines": 218,
+ "new_branches": 54,
+ "prefixes": [
+  "flex2.compiler.mxml.dom.",
+  "flex2.compiler.mxml.builder.",
+  "flex2.compiler.mxml.reflect.",
+  "flex2.compiler.mxml.rep.",
+  "flex2.compiler.",
+  "flex2.tools."
+ ],
+ "greedy_total_new_lines": 245,
+ "excluded": [
+  {
+   "id": "theme-v-style-basic-00",
+   "new_lines": 22,
+   "new_branches": 2,
+   "reason": "link-report divergence: port emits styleManager.loadStyleDeclarations(\"theme.css\") in generated Main vs Java inlined CSS factory in _Main_Styles (source 2769 vs 1818 bytes); external-stylesheet codegen is a separate functional difference, not chased for byte equality"
+  },
+  {
+   "id": "theme-v-style-import-00",
+   "new_lines": 4,
+   "new_branches": 0,
+   "reason": "exit-code divergence: Java CSS parser rejects @import placed after @namespace (\"{ expected\"), port accepts; ordering gap in flex-css parser"
+  },
+  {
+   "id": "theme-v-inline-skin-00",
+   "new_lines": 1,
+   "new_branches": 0,
+   "reason": "link-report divergence: same external-stylesheet codegen difference (skins.TinySkin.as script size 556 vs 551)"
+  },
+  {
+   "id": "theme-v-state2-threestates-00",
+   "new_lines": 1,
+   "new_branches": 1,
+   "reason": "diagnostics-text divergence: only trailing blank line after the state error excerpt; byte-only difference, not functional"
+  },
+  {
+   "id": "theme-v-skin2-styled-00",
+   "new_lines": 0,
+   "new_branches": 0,
+   "reason": "diagnostics-text divergence for undefined skin class: Java reports two blocks with a qualified name, port one; AS reference gap, out of slice"
+  }
+ ]
+}

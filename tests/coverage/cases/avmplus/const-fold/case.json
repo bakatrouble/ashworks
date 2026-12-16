@@ -1,0 +1,6 @@
+{
+  "id": "const-fold",
+  "main": "ConstFold.as",
+  "extra_args": [],
+  "note": "Compile-time constant expressions in const initializers driving macromedia.asc.semantics.ConstantEvaluator.computeBinaryExpr, FlowAnalyzer and CodeGenerator"
+}

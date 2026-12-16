@@ -1,6 +1,6 @@
 //! `flex_as3::dependencies` per-use dependency lists (public API only).
 
-use flex_as3::ast::{ClassDef, Member, Program, VarDef};
+use flex_as3::ast::{ClassDef, Member, Program, VarDef, Visibility};
 use flex_as3::dependencies::*;
 
 fn var(name: &str, ty: &str) -> Member {
@@ -8,7 +8,7 @@ fn var(name: &str, ty: &str) -> Member {
         name: name.into(),
         ty: ty.into(),
         is_static: false,
-        is_public: true,
+        vis: Visibility::Public,
         is_const: false,
         metadata: vec![],
         initializer: None,
@@ -76,6 +76,35 @@ fn wildcard_specs_detected() {
 }
 
 #[test]
+fn builtin_set_is_the_full_java_statics_map() {
+    // Java `Context.isBuiltin` (`Context.java:1333-1336`) consults the
+    // whole `statics.builtins` map populated at `:1048-1327`: every core
+    // type stored there is a builtin; playerglobal-only globals (`Date`,
+    // `Error`, `Math`) are not in that map.
+    for name in [
+        "*", "void", "Null", "Boolean", "String", "Class", "Function", "int", "uint", "Number",
+        "double", "decimal", "Array", "Object", "RegExp", "XML", "XMLList", "Vector",
+    ] {
+        assert!(is_builtin(name), "{name} must be a builtin");
+    }
+    for name in ["Date", "Error", "Math", "Widget", "mx.controls.Button"] {
+        assert!(!is_builtin(name), "{name} must not be a builtin");
+    }
+}
+
+#[test]
+fn es4_numeric_member_types_need_no_dependency() {
+    // `double`/`decimal` member types are builtins (`Context.java:1228-1251`),
+    // so they contribute no signature dependency, like `int`.
+    let mut class = ClassDef::new("Nums");
+    class.members = vec![var("d", "double"), var("m", "decimal")];
+    let deps = program_dependencies(&Program {
+        classes: vec![class],
+    });
+    assert!(deps.is_empty(), "{deps:?}");
+}
+
+#[test]
 fn program_deps_are_per_use_with_kinds() {
     let deps = program_dependencies(&program());
     // Superclass + interface resolve through explicit imports (i);
@@ -109,12 +138,16 @@ fn dotted_member_ty_is_signature() {
 }
 
 #[test]
-fn dedup_first_kind_wins() {
+fn dedup_keeps_per_category_membership() {
+    // Java's category sets are independent: the same name under two
+    // kinds stays two entries; exact duplicates collapse.
     let deps = dedup(vec![
         Dependency::new("a.B", DependencyKind::Signature),
         Dependency::new("a.B", DependencyKind::Expression),
+        Dependency::new("a.B", DependencyKind::Signature),
         Dependency::new("a.C", DependencyKind::Inheritance),
     ]);
-    assert_eq!(deps.len(), 2);
+    assert_eq!(deps.len(), 3);
     assert_eq!(deps[0].kind, DependencyKind::Signature);
+    assert_eq!(deps[1].kind, DependencyKind::Expression);
 }

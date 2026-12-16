@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:local="*">
+  <fx:Style>
+    @namespace s "library://ns.adobe.com/flex/spark";
+    .a { fontSize: 2cm; }
+    .b { fontSize: 10mm; }
+    .c { fontSize: 1in; }
+    .d { fontSize: 3pc; }
+    .e { fontSize: xx-small; }
+    .f { fontSize: medium; }
+    .g { fontSize: huge-bogus; }
+    .h { fontSize: 2s; }
+    .i { fontSize: 200ms; }
+    s|Label { fontFamily: Arial; }
+  </fx:Style>
+  <s:VGroup>
+    <s:Label text="a" styleName="a"/><s:Label text="b" styleName="b"/>
+    <s:Label text="c" styleName="c"/><s:Label text="d" styleName="d"/>
+    <s:Label text="e" styleName="e"/><s:Label text="f" styleName="f"/>
+    <s:Label text="g" styleName="g"/><s:Label text="h" styleName="h"/>
+    <s:Label text="i" styleName="i"/>
+  </s:VGroup>
+</s:Application>

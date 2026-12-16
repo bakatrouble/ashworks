@@ -18,12 +18,12 @@ impl Abc {
     /// model carries a decimal pool (no `swf` representation) or a
     /// kind byte outside the mappings above.
     pub fn to_swf_abc(&self) -> Result<SwfAbcFile, Error> {
-        if let Some(decimals) = &self.pool.decimals {
-            if decimals.len() > 1 {
-                return Err(conv_err(
-                    "decimal pool cannot be represented in swf::avm2::types::ConstantPool",
-                ));
-            }
+        if let Some(decimals) = &self.pool.decimals
+            && decimals.len() > 1
+        {
+            return Err(conv_err(
+                "decimal pool cannot be represented in swf::avm2::types::ConstantPool",
+            ));
         }
         let mut methods: Vec<SwfMethod> = Vec::with_capacity(self.methods.len());
         for m in &self.methods {
@@ -34,10 +34,9 @@ impl Abc {
             if let Some(slot) = usize::try_from(body.method.as_u30())
                 .ok()
                 .and_then(|i| methods.get_mut(i))
+                && slot.body.is_none()
             {
-                if slot.body.is_none() {
-                    slot.body = Some(Index::new(u32::try_from(bi).unwrap_or(u32::MAX)));
-                }
+                slot.body = Some(Index::new(u32::try_from(bi).unwrap_or(u32::MAX)));
             }
         }
         Ok(SwfAbcFile {

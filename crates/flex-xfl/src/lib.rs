@@ -1,0 +1,33 @@
+//! XFL (Animate `.fla`) package reader — phase-0 spike.
+//!
+//! Parser + inventory model only: no SWF lowering/emission (that is
+//! phase 1, pending the GO/NO-GO in the spike report). Opens zip
+//! packages (`.fla`/`.xfl`) and loose XFL folders, parses
+//! `DOMDocument.xml` and `LIBRARY/*.xml` symbols by local element
+//! name (Animate namespace URIs vary by version), and inventories
+//! timelines, media, and `bin/*.dat` payloads.
+//!
+//! Schema surface (Adobe XFL): stage attributes with Animate
+//! defaults (550×400, `#FFFFFF`, 24fps), library folders, media and
+//! font items, symbol includes, timelines (layers/frames/elements).
+//! Every node keeps its raw attribute map; unknown elements are
+//! preserved as `ElementKind::Unknown`, never dropped.
+
+mod error;
+mod filters;
+mod interior;
+mod model;
+mod package;
+mod parse;
+mod timeline;
+
+pub use error::XflError;
+pub use filters::{DropShadowData, FilterEntry, FilterKind};
+pub use model::{
+    DomDocument, EdgeSegment, ElementKind, FillKind, FillStyleEntry, FontItem, Frame,
+    GradientEntry, InstanceColor, Layer, LayerType, LibraryFolder, Matrix2d, MediaItem, MediaKind,
+    RawAttrs, ShapeEdge, ShapeInterior, Stage, StrokeStyleEntry, SymbolItem, SymbolType, TextData,
+    TextRun, Timeline, TimelineElement,
+};
+pub use package::{PackageEntry, XflPackage};
+pub use parse::{parse_document, parse_symbol};

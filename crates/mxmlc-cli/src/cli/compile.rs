@@ -10,7 +10,7 @@ use std::process::ExitCode;
 
 use flex_config::{FlexConfig, TokenContext};
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
 use super::{assemble, drive, stage};
 
@@ -20,9 +20,23 @@ pub(crate) struct CompileRequest<'a> {
     pub(crate) target: &'a str,
     pub(crate) config: &'a FlexConfig,
     pub(crate) tokens: &'a TokenContext,
-    pub(crate) args: &'a Args,
+    pub(crate) args: &'a MxmlcArgs,
     pub(crate) config_texts: &'a [String],
+    /// Loaded config paths, parallel to `config_texts` (relative
+    /// `source-path` entries in a file resolve beside that file).
+    pub(crate) config_paths: &'a [String],
     pub(crate) link_report: Option<&'a Path>,
+    /// Per-target explicit output (`--target=<source>=<output>`); wins
+    /// over the shared `-output`/config output. `None` in legacy
+    /// single-target mode.
+    pub(crate) output_override: Option<&'a str>,
+    /// Multi-target with several targets and no explicit output: the
+    /// shared `-output`/config output must not apply (it would send
+    /// every target to one path); derive from the target instead.
+    pub(crate) ignore_shared_output: bool,
+    /// Per-invocation shared immutable loads (multi-target mode);
+    /// `None` keeps the legacy per-compile loads untouched.
+    pub(crate) shared: Option<&'a std::cell::RefCell<super::shared_loads::SharedLoads>>,
 }
 
 pub(crate) fn compile_target(
@@ -34,13 +48,18 @@ pub(crate) fn compile_target(
     // it also covers the missing-spec shape); printing it here too would
     // duplicate it.
 
+    if super::xfl_target::is_xfl_target(request.target) {
+        return super::xfl_target::compile_xfl_target(request, stdout, stderr);
+    }
+
     let Some(mime) = diagnostics::mime_for_target(request.target) else {
-        let _ = writeln!(stderr, "Error: Unsupported file type: {}", request.target);
+        let shown = super::all_warnings::absolutize(request.target);
+        let _ = writeln!(stderr, "Error: Unsupported file type: {shown}");
         return ExitCode::from(1);
     };
 
-    let text = match std::fs::read_to_string(request.target) {
-        Ok(text) => text,
+    let text = match std::fs::read(request.target) {
+        Ok(bytes) => flex_compiler_core::decode_source_text(&bytes),
         Err(e) => {
             // Reference `Error: unable to open '…'` exits 1 (one `Error:`
             // line → exit 1 under the exit-==count rule; measured against
@@ -50,19 +69,134 @@ pub(crate) fn compile_target(
         }
     };
 
-    let staged = match stage::stage_inputs(request, &text, stderr) {
+    if request.args.compiler.compiler_incremental == Some(true) {
+        incremental_notice(request, stdout);
+    }
+
+    let staged = match stage::stage_inputs(request, &text, stdout, stderr) {
         Ok(staged) => staged,
+        // Sentinel 6 (stage-time config-commit error): `StartMessage` on
+        // stdout, exit 1 (reference `processConfigurationException` tail).
+        Err(code) if code == ExitCode::from(6) => {
+            let _ = write!(stdout, "{}", super::help::start_message());
+            let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+            return ExitCode::from(1);
+        }
         Err(code) => return code,
     };
-    let driven = match drive::run_driver(
-        staged,
-        request.config.compiler.strict.value,
-        request.target,
-        &text,
-        stderr,
-    ) {
+    let driven = match drive::run_driver(staged, request, &text, stdout, stderr) {
         Ok(driven) => driven,
         Err(code) => return code,
     };
-    assemble::link_and_write(&driven, request, mime, &text, stdout, stderr)
+    // `-benchmark` Files line (`OutputTime(sources.size())`: staged roots
+    // plus the fixed playerglobal/factory/theme sources Java compiles
+    // alongside them for a plain file-spec build).
+    if request.args.swc_rsl.benchmark == Some(true) {
+        let files = driven.root_count + 4;
+        let _ = writeln!(stdout, "Files: {files} Time: 0ms");
+    }
+    // `--check`: same stage + drive diagnostics, assembly limited to
+    // pre-link validation; no movie link, no writes, no progress line.
+    let check = request.args.is_check_mode();
+    let code = if check {
+        super::check_validate::validate_only(&driven, request, mime, &text, stdout, stderr)
+    } else {
+        assemble::link_and_write(&driven, request, mime, &text, stdout, stderr)
+    };
+    if !check && request.args.swc_rsl.benchmark == Some(true) && code == ExitCode::SUCCESS {
+        let _ = writeln!(stdout, "postcompile: 0ms");
+        let _ = writeln!(stdout, "Total time: 0ms");
+        let _ = writeln!(stdout, "Peak memory usage: 0 MB (Heap: 0, Non-Heap: 0)");
+    }
+    code
+}
+
+/// `CONFIG::name,value` define pairs (`-define` / `-compiler.define`).
+pub(crate) fn config_defines(args: &MxmlcArgs) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for value in args
+        .compiler
+        .define
+        .iter()
+        .chain(&args.compiler.compiler_define)
+    {
+        if let Some(rest) = value.strip_prefix("CONFIG::")
+            && let Some((name, val)) = rest.split_once(',')
+        {
+            out.push((name.trim().to_string(), val.trim().to_string()));
+        }
+    }
+    out
+}
+
+/// Output path: explicit `-output`/config wins; otherwise the target with
+/// `.exe` under `-projector`, `.swf` otherwise (`Mxmlc.getOutputFile`).
+pub(crate) fn derived_output(request: &CompileRequest<'_>) -> String {
+    if let Some(output) = request.output_override {
+        return output.to_string();
+    }
+    if !request.ignore_shared_output {
+        if let Some(output) = &request.args.output.output {
+            return output.clone();
+        }
+        if let Some(tracked) = &request.config.output {
+            return tracked.value.clone();
+        }
+    }
+    let ext = if request.args.dotted.projector.as_ref().is_some_and(|p| {
+        Path::new(p).exists()
+            || Path::new(&request.tokens.flexlib)
+                .join("..")
+                .join("bin")
+                .join(p)
+                .exists()
+            || Path::new(&request.tokens.flexlib).join(p).exists()
+    }) {
+        "exe"
+    } else {
+        "swf"
+    };
+    Path::new(request.target)
+        .with_extension(ext)
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// `-compiler.incremental` with an existing output (`Mxmlc.mxmlc`
+/// incremental load): a missing cache logs its path + reason; an existing
+/// cache is always obsolete here (the port never writes a valid one).
+fn incremental_notice(request: &CompileRequest<'_>, stdout: &mut dyn std::fmt::Write) {
+    let output = derived_output(request);
+    if !Path::new(&output).exists() {
+        return;
+    }
+    let cache = format!("{output}.cache");
+    if Path::new(&cache).exists() {
+        let _ = writeln!(
+            stdout,
+            "Detected obsolete cache file format. The cache file will not be reused."
+        );
+        return;
+    }
+    let shown = match std::env::current_dir() {
+        Ok(cwd) if Path::new(&cache).is_relative() => {
+            cwd.join(&cache).to_string_lossy().into_owned()
+        }
+        _ => cache,
+    };
+    let _ = writeln!(stdout, "{shown} (No such file or directory)");
+}
+
+/// Kept-sources directory next to the output file
+/// (`ToolsConfiguration.createOutputDirectory(…, "generated")`:
+/// output parent, falling back to the target's parent).
+pub(crate) fn generated_dir(request: &CompileRequest<'_>) -> std::path::PathBuf {
+    let output = derived_output(request);
+    match std::path::Path::new(&output).parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),
+        _ => match std::path::Path::new(request.target).parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),
+            _ => std::path::PathBuf::from("generated"),
+        },
+    }
 }

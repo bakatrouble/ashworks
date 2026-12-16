@@ -21,32 +21,38 @@ pub struct EmbedSpec {
 }
 
 /// Staging failure, mirroring the reference transcode-time errors.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// The field formerly named `source` is the embed path, not an error
+/// source: it was renamed to `embed_path` so thiserror does not treat
+/// it as an implied `#[source]` (`String` is not an `Error`). Display
+/// text and `Error::source()` (always `None`) are unchanged.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CollectError {
-    /// `unable to resolve '{source}' for transcoding` (missing file).
-    Unresolved { source: String },
+    /// `unable to resolve '{embed_path}' for transcoding` (missing file).
+    #[error("unable to resolve '{embed_path}' for transcoding")]
+    Unresolved { embed_path: String },
     /// No transcoder for the MIME/extension.
-    UnknownKind { source: String },
+    #[error("unable to transcode '{embed_path}'")]
+    UnknownKind { embed_path: String },
     /// A scale grid that is partial or unparseable.
-    InvalidGrid { source: String },
+    #[error("the scaling grid for '{embed_path}' must have all four corners defined")]
+    InvalidGrid { embed_path: String },
 }
 
-impl std::fmt::Display for CollectError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unresolved { source } => {
-                write!(f, "unable to resolve '{source}' for transcoding")
-            }
-            Self::UnknownKind { source } => write!(f, "unable to transcode '{source}'"),
-            Self::InvalidGrid { source } => write!(
-                f,
-                "the scaling grid for '{source}' must have all four corners defined"
-            ),
-        }
-    }
+/// Generated RichText wrapper class names for one FXG view, in
+/// registration (generation) order: the adapter registers each
+/// `<view>_Text<seed>` generated class beside the view unit's embed
+/// classes; the linker binds them to their text sprites in this order
+/// (`FlexFXG2SWFTranscoder.flexText` additional symbol classes).
+#[must_use]
+pub fn fxg_text_wrapper_names(embed_classes: &[(String, String)], class_name: &str) -> Vec<String> {
+    let prefix = format!("{class_name}_Text");
+    embed_classes
+        .iter()
+        .map(|(qname, _)| qname.clone())
+        .filter(|qname| qname.starts_with(&prefix))
+        .collect()
 }
-
-impl std::error::Error for CollectError {}
 
 /// Route one `[Embed]` spec to its linker asset, reading `source` (+ the
 /// `symbol` split) relative to `base_dir` and picking the transcoder by
@@ -79,6 +85,26 @@ fn is_true_flag(embed: &EmbedSpec, key: &str) -> bool {
     embed_arg(embed, key).is_some_and(|value| value.eq_ignore_ascii_case("true"))
 }
 
+/// Declared `(bold, italic)` from the `fontWeight`/`fontStyle` embed
+/// params (`FontTranscoder.getFontStyle` + `isBold`/`isItalic`):
+/// present only when either param appears; the absent dimension
+/// defaults to not-bold/not-italic like Java's "normal" defaults.
+fn declared_style(embed: &EmbedSpec) -> Option<(bool, bool)> {
+    let weight = embed_arg(embed, "fontWeight");
+    let style = embed_arg(embed, "fontStyle");
+    (weight.is_some() || style.is_some()).then(|| {
+        let bold = weight.is_some_and(|value| {
+            let value = value.trim().to_ascii_lowercase();
+            value.starts_with("bold") || value.parse::<i32>().is_ok_and(|w| w >= 700)
+        });
+        let italic = style.is_some_and(|value| {
+            let value = value.trim().to_ascii_lowercase();
+            value == "italic" || value == "oblique"
+        });
+        (bold, italic)
+    })
+}
+
 fn collect_one_embed(
     base_dir: &std::path::Path,
     embed: &EmbedSpec,
@@ -88,12 +114,12 @@ fn collect_one_embed(
         source = embed.positional.first().cloned();
     }
     let mut symbol = embed_arg(embed, "symbol").map(str::to_string);
-    if let Some(raw) = source.clone() {
-        if let Some(hash) = raw.find('#') {
-            source = Some(raw[..hash].to_string());
-            if symbol.is_none() {
-                symbol = Some(raw[hash + 1..].to_string());
-            }
+    if let Some(raw) = source.clone()
+        && let Some(hash) = raw.find('#')
+    {
+        source = Some(raw[..hash].to_string());
+        if symbol.is_none() {
+            symbol = Some(raw[hash + 1..].to_string());
         }
     }
     let Some(source) = source else {
@@ -111,21 +137,51 @@ fn collect_one_embed(
                 .map(str::to_string)
         });
     let Some(mime) = mime else {
-        return Err(CollectError::UnknownKind { source });
+        return Err(CollectError::UnknownKind { embed_path: source });
     };
     let path = base_dir.join(&source);
-    if !path.is_file() {
-        return Err(CollectError::Unresolved { source });
+    // Compiler-resolved SWC sources (`archive.swc$entry`) read the zip
+    // entry; the entry name drives MIME routing below.
+    let (bytes, entry_source) = if let Some(idx) = source.find(".swc$") {
+        let archive = &source[..idx + 4];
+        let entry = &source[idx + 5..];
+        let archive_path = base_dir.join(archive);
+        let bytes =
+            read_zip_entry(&archive_path, entry).ok_or_else(|| CollectError::Unresolved {
+                embed_path: source.clone(),
+            })?;
+        (bytes, entry.to_string())
+    } else {
+        if !path.is_file() {
+            return Err(CollectError::Unresolved { embed_path: source });
+        }
+        let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
+            embed_path: source.clone(),
+        })?;
+        (bytes, source.clone())
+    };
+    // `XMLTranscoder` generates a class with a static `data:XML`
+    // literal and no `DefineTag`: nothing stages at link time (the
+    // generated unit still links through the embed dependency).
+    if mime.eq_ignore_ascii_case("text/xml") {
+        return Ok(None);
     }
-    let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
-        source: source.clone(),
-    })?;
-    let kind = embed_kind(embed, &source, &mime, symbol)?;
-    // Symbol-carrying transcoders (SVG, MP3, FXG, PBJ) export their class
-    // through `ExportAssets`; bitmaps and fonts stay bound, not exported.
+    let kind = embed_kind(embed, &entry_source, &mime, symbol)?;
+    // `PBJTranscoder` splits the embed in two: the `Shader` subclass
+    // (the var's class) carries no tag; its `ByteArray` subclass
+    // (`<Class>ByteArray`) owns the `DefineBinaryData`, bound by name
+    // but not exported (the binary tag is unnamed).
+    if matches!(kind, AssetKind::Pbj) {
+        let byte_class = format!("{}ByteArray", embed.class_name);
+        return Ok(Some(EmbedAsset::new(&byte_class, kind, bytes).unexported()));
+    }
+    // Symbol-carrying transcoders (SVG, MP3, FXG, SWF symbol
+    // extraction) export their class through `ExportAssets` (the tag
+    // carries a name: `MovieTranscoder.extractDefineTag` keeps it);
+    // bitmaps and fonts stay bound, not exported.
     let symbol_export = matches!(
         kind,
-        AssetKind::Svg | AssetKind::Mp3 | AssetKind::Fxg { .. } | AssetKind::Pbj
+        AssetKind::Svg | AssetKind::Mp3 | AssetKind::Fxg { .. } | AssetKind::SwfSymbol { .. }
     );
     let asset = EmbedAsset::new(&embed.class_name, kind, bytes);
     Ok(Some(if symbol_export {
@@ -178,6 +234,10 @@ fn embed_kind(
                 full_charset: false,
                 define_font3: !cff,
                 define_font4_passthrough: cff,
+                alias: embed_arg(embed, "fontName")
+                    .or_else(|| embed_arg(embed, "fontFamily"))
+                    .map(str::to_string),
+                declared_style: declared_style(embed),
             }
         }
         "image/jpeg" | "image/jpg" => AssetKind::Jpeg { scale9, smoothing },
@@ -185,7 +245,7 @@ fn embed_kind(
             let compress = is_true_flag(embed, "compression");
             let quality = match embed_arg(embed, "quality") {
                 Some(raw) => Some(raw.parse::<u8>().map_err(|_| CollectError::UnknownKind {
-                    source: source.to_string(),
+                    embed_path: source.to_string(),
                 })?),
                 None => None,
             };
@@ -199,16 +259,21 @@ fn embed_kind(
         "audio/mpeg" => AssetKind::Mp3,
         "image/svg" | "image/svg-xml" => AssetKind::Svg,
         "application/x-shockwave-flash" => match symbol {
-            Some(symbol) => AssetKind::SwfSymbol { symbol },
-            None => AssetKind::Binary,
+            Some(symbol) => AssetKind::SwfSymbol { symbol, scale9 },
+            // Whole-SWF embeds get the loader-asset empty sprite; the
+            // bytes ride the generated `dataClass` binary embed.
+            None => AssetKind::WholeSwf,
         },
         "application/x-pbj" => AssetKind::Pbj,
-        "text/fxg" => AssetKind::Fxg { images: Vec::new() },
+        "text/fxg" => AssetKind::Fxg {
+            images: Vec::new(),
+            text_wrappers: Vec::new(),
+        },
         "text/xml" | "application/octet-stream" => AssetKind::Binary,
         _ => {
             return Err(CollectError::UnknownKind {
-                source: source.to_string(),
-            })
+                embed_path: source.to_string(),
+            });
         }
     };
     Ok(kind)
@@ -235,7 +300,7 @@ fn scale9_grid(
     }
     if present != corners.len() {
         return Err(CollectError::InvalidGrid {
-            source: source.to_string(),
+            embed_path: source.to_string(),
         });
     }
     let mut numbers = values.into_iter().flatten();
@@ -246,4 +311,16 @@ fn scale9_grid(
         numbers.next().unwrap_or(0.0),
     );
     Ok(Some(grid))
+}
+
+/// Read one entry from a SWC zip archive (compiler-resolved embed
+/// sources of the form `archive.swc$entry`).
+fn read_zip_entry(archive: &std::path::Path, entry: &str) -> Option<Vec<u8>> {
+    use std::io::Read as _;
+    let file = std::fs::File::open(archive).ok()?;
+    let mut zip = zip::ZipArchive::new(file).ok()?;
+    let mut entry_file = zip.by_name(entry).ok()?;
+    let mut bytes = Vec::new();
+    entry_file.read_to_end(&mut bytes).ok()?;
+    Some(bytes)
 }

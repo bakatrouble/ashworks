@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<flex-config>
+  <compiler>
+    <debug>true</debug>
+    <accessible>true</accessible>
+    <source-path><path-element>.</path-element></source-path>
+    <theme><filename>${flexlib}/themes/Spark/spark.css</filename></theme>
+  </compiler>
+  <warnings>true</warnings>
+</flex-config>

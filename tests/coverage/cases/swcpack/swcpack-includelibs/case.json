@@ -1,0 +1,16 @@
+{
+  "id": "swcpack-includelibs",
+  "tool": "compc",
+  "note": "-include-libraries bundles a prebuilt SWC into the output: SwcAPI.addArchiveFiles, Swc.addFile, bundled resources",
+  "assets": [
+    "input.swc",
+    "UseLib.as"
+  ],
+  "args": [
+    "-source-path=.",
+    "-include-libraries=input.swc",
+    "-output=inclib.swc",
+    "-include-classes",
+    "UseLib"
+  ]
+}

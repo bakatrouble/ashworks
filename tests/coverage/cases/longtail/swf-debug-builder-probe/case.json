@@ -1,0 +1,7 @@
+{
+  "id": "swf-debug-builder-probe",
+  "tool": "javac-probe",
+  "note": "DebugTable callback API (header/module/offset/registers/uuid/breakpoint/error/getLine/getRegisters) and ZoneRecordBuilder create/set/build branches",
+  "helper": "SwfDebugBuilderProbe.java",
+  "tool_args": []
+}

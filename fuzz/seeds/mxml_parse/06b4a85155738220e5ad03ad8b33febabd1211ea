@@ -1,0 +1,2 @@
+<s:Application xmlns:s="library://ns.adobe.coM/flex/spark">
+    <s:Label text="never closed"

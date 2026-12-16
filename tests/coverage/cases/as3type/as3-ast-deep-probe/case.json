@@ -1,0 +1,7 @@
+{
+  "id": "as3-ast-deep-probe",
+  "tool": "javac-probe",
+  "helper": "As3AstDeepProbe.java",
+  "note": "Parsed AS3 syntax tree fed into the reflection/evaluation surface: As3Class method/variable/namespace getters, NodeMagic type/name helpers, InheritanceEvaluator class/interface evaluation, TypeAnalyzer metadata/interfaces and ManagedSecondPassEvaluator with a real class map. Coverage only.",
+  "probe_args": []
+}

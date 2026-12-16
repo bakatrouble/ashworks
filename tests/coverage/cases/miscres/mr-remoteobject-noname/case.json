@@ -1,0 +1,7 @@
+{
+  "id": "mr-remoteobject-noname",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "RemoteObject method without a name attribute: RemoteObjectAnalyzer logs MethodRequiresName, RemoteObjectBuilder.analyze returns on errorCount>0"
+}

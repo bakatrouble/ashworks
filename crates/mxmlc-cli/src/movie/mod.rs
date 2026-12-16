@@ -2,14 +2,19 @@
 //!
 //! Java counterparts:
 //!
-//! - `FlexMovie.prelink` (`buildFrames` over `CompilationUnit.loaderClass`)
-//!   → [`infer_bootstrap`]: the loader chain is inferred from the target
-//!   kind instead of generated units (PreLink codegen is sibling work):
-//!   MXML `Application` roots get `_<App>_mx_managers_SystemManager` on
-//!   frame 1 (mirrors the `(windowClass + "_" + loaderClassBase)` loader
-//!   naming), CSS targets get `<Base>_mx_core_FlexModuleFactory`
-//!   (mirrors the style-module factory frame), everything else links
-//!   single-frame like `SimpleMovie`.
+//! - `FlexMovie.prelink` (`buildFrames` over `CompilationUnit.loaderClass`,
+//!   `FlexMovie.java:130-139`)
+//!   → [`infer_bootstrap`]: an MXML root unit carrying a recorded
+//!   `loaderClass` (generated `[Frame(factoryClass=…)]` from
+//!   `DocumentBuilder.generateLoaderInfo`, `DocumentBuilder.java:
+//!   1253-1273`) puts that generated loader on frame 1 — Application
+//!   (`_<App>_mx_managers_SystemManager`) and Module
+//!   (`_<App>_mx_core_FlexModuleFactory`) roots alike; without a
+//!   recorded class the text probe keeps the Application frame, CSS
+//!   targets and AS roots directly extending `mx.modules.ModuleBase`
+//!   get `<Base>_mx_core_FlexModuleFactory` (mirrors the style-module /
+//!   resource-module factory frame), everything else links single-frame
+//!   like `SimpleMovie`.
 //! - `FlexMovie.generate` (per-frame `DependencyWalker.traverse`, externs
 //!   only on the last frame) → [`link_movie`]: frame shells + `SymbolClass`
 //!   wiring via `flex_linker::movie::emit_movie`; every linked ABC lands on
@@ -40,18 +45,28 @@
 //!   represent), `widthPercent`/`heightPercent` (Movie-level, never tagged).
 //! - Page title is parsed and retained but never emitted: it is HTML-wrapper
 //!   level in the reference, not a SWF tag.
-//! - `-compiler.optimize=false` per-script names: the app frame always
-//!   carries one merged `frameN` blob (the optimize path); the no-optimize
-//!   naming is implemented but unexercised end-to-end (same standing as the
-//!   `AbcMergePostLink` hook it mirrors).
+//! - `-compiler.optimize=false` per-script names: honored end-to-end
+//!   (`frame_abcs` takes the unmerged branch on `debug || !optimize`,
+//!   mirroring the skipped PostLink merge; the peephole gate is the
+//!   only other consumer of the flag).
+//! - Stage 4 ABC passes are a separate explicit opt-in
+//!   (`-optimizer.optimize`, resolved in `cli::optimizer_flags` and
+//!   applied in `link_movie_reported`); the resolved historic
+//!   `compiler.optimize` value never enables them by itself.
+//! - Stage 5b tree shaking additionally needs SWF reachability
+//!   roots: `movie::optroots` extracts them (document class,
+//!   `SymbolClass`, `ExportAssets`, frame entries) from the same
+//!   structures the emit uses and passes them to the optimizer
+//!   only for a provably closed movie (single merged ABC unit,
+//!   no loader/RSL/registration/extra-frame shapes); otherwise
+//!   the pass is skipped with a bounded not-closed reason.
 //! - Invalid `[SWF(...)]` / root-attribute values fall back silently to the
-//!   next layer (the reference logs `CouldNotParseNumber`; no corpus case
-//!   hits this, and failing the link on a cosmetic stamp would be new
-//!   behavior — the deviation is noted, not hidden).
-/// Baked defaults (mirror `Configuration`: 500×375, 24 fps, 1000/60; the
-/// background default is white like every observed blessed SWF — the Java
-/// unset-config default `0x50727E` never survives `PreLink` style lookup in
-/// the corpus, so white is what the reference actually emits).
+//!   next layer (the reference logs `CouldNotParseNumber`; failing the link
+//!   on a cosmetic stamp would be new behavior — the deviation is noted,
+//!   not hidden).
+/// Baked defaults (mirror `Configuration`: 500×375, 24 fps, 1000/60;
+/// background white from `DefaultsConfigurator.java:166`, overriding the
+/// unset field default `0x50727E` at `Configuration.java:539`).
 pub const DEFAULT_WIDTH: u32 = 500;
 pub const DEFAULT_HEIGHT: u32 = 375;
 pub const DEFAULT_FRAME_RATE: u32 = 24;
@@ -82,6 +97,10 @@ pub struct MovieOverrides {
     pub frame_rate: Option<u32>,
     pub script_limits: Option<(u16, u16)>,
     pub use_network: Option<bool>,
+    /// `-metadata.*` / `-raw-metadata` (replaces the config category when
+    /// supplied). Not a stage setting; carried here because it is a CLI
+    /// movie option resolved at the same point.
+    pub metadata: metadata::MetadataConfig,
 }
 
 /// Resolved movie settings (one layer above `FlexMovieConfig`: typed,
@@ -111,9 +130,16 @@ impl Default for MovieSettings {
     }
 }
 
+pub mod asset_block;
+pub mod asset_order;
 pub mod assets;
+pub mod assets_resolved;
+pub mod frame_abcs;
+pub mod frame_claims;
 pub mod frames;
 pub mod link;
 pub mod meta;
+pub mod metadata;
+pub mod optroots;
 pub mod reach;
 pub mod settings;

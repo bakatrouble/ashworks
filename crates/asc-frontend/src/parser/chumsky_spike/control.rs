@@ -79,6 +79,7 @@ fn for_binding<'a>(ctx: &Ctx, noin: BP<'a, Expr>) -> BP<'a, ForInBinding> {
     .map(|((tok, name_tok), ty)| {
         ForInBinding::Var(VarDef {
             attrs: Vec::new(),
+            metadata: Vec::new(),
             is_const: matches!(tok.kind, TokenKind::KwConst),
             bindings: vec![crate::ast::VarBinding {
                 name: ident_text(&name_tok),
@@ -144,6 +145,7 @@ fn classic_var_alt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> B
     .map(|((tok, bindings), (cond, step, body))| Stmt::For {
         init: Some(ForInit::Var(VarDef {
             attrs: Vec::new(),
+            metadata: Vec::new(),
             is_const: matches!(tok.kind, TokenKind::KwConst),
             bindings,
             span: tok.span,

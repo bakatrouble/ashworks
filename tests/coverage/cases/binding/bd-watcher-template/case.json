@@ -1,0 +1,9 @@
+{
+  "id": "bd-watcher-template",
+  "tool": "mxmlc",
+  "note": "Velocity WatcherSetupUtil template path: generateWatcherSetupUtil + createSource",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compiler.generate-abstract-syntax-tree=false"
+  ]
+}

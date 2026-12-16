@@ -1,0 +1,12 @@
+{
+ "id": "cfg-rsl-static-force",
+ "tool": "mxmlc",
+ "note": "force-rsls/application-domain ignored under static RSL linking (early-return branches in cfgForceRsls/cfgApplicationDomain).",
+ "main": "Main.mxml",
+ "extra_args": [
+  "-static-link-runtime-shared-libraries=true",
+  "-runtime-shared-library-path+=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/spark.swc,http://example.com/spark.swf,http://example.com/policy.xml",
+  "-force-rsls=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/spark.swc",
+  "-application-domain=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/spark.swc,parent"
+ ]
+}

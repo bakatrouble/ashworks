@@ -1,0 +1,9 @@
+{
+  "id": "interface-chain",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [
+    "-source-path=."
+  ],
+  "note": "Source-level interface inheritance chain and multiple implementations drive InheritanceEvaluator.evaluateInterface/getInheritance/toString and TypeAnalyzer.analyzeInterface/processInterfaces. Coverage only."
+}

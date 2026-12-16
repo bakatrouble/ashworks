@@ -12,15 +12,14 @@
 //! | A1 | `Metadata` tag | `<dc:date>` | volatile compile date stamped at link time on both sides, never equal across builds | always masked |
 //! | A2 | `ProductInfo` tag | `compilation_date` (+ `build_number`) | volatile link-time millis, masked so cross-SDK builds stay comparable | always masked |
 //! | A3 | `DoAbc2` tags | payload bytes | reference links compiler-emitted, globally-optimized ABC; ours links unoptimized (and partly placeholder) ABC until the `abc` optimizer + real codegen land (blocker 1); names and lazy flags ARE compared | until the optimizer exists |
+//! | A4 | `SymbolClass` tag | entry order | entries bind by (character id, class name); the reference emits them in `HashMap` walk order (`TagEncoder.symbolClass` iterates `class2tag.entrySet()`, `SymbolClass.java:47`/`TagEncoder.java:1971ff`) and its own `SymbolClass.equals` compares the `class2tag` maps — order is producer-incidental, the (id, name) set is the contract. Duplicate/missing entries still diverge. | always masked (order only) |
 //!
 //! Everything else — header (version, stage size, frame rate, frame
 //! count, compression), tag-name sequence, and every non-allow-listed
 //! payload byte (`FileAttributes`, `ScriptLimits`, `SetBackgroundColor`,
-//! `FrameLabel`, all asset `Define*` tags, `ExportAssets`, `SymbolClass`,
-//! `DoAbc2` names/flags) — must match exactly. Any difference outside the
-//! table above is [`SwfParity::Divergent`], and the corpus harness
-//! (`mxmlc-cli/tests/swf_parity.rs`) pins the per-bucket counts, so any
-//! new difference fails the build.
+//! `FrameLabel`, all asset `Define*` tags, `ExportAssets`,
+//! `SymbolClass` entry set, `DoAbc2` names/flags) — must match exactly.
+//! Any difference outside the table above is [`SwfParity::Divergent`].
 
 use std::collections::HashSet;
 
@@ -57,12 +56,17 @@ pub const SWF_PARITY_ALLOW_LIST: &[ParityAllowEntry] = &[
         id: "A3",
         location: "DoAbc2",
         field: "payload bytes",
-        reason:
-            "unoptimized ABC until the GlobalOptimizer port exists (names/flags still compared)",
+        reason: "unoptimized ABC until the GlobalOptimizer port exists (names/flags still compared)",
+    },
+    ParityAllowEntry {
+        id: "A4",
+        location: "SymbolClass",
+        field: "entry order",
+        reason: "entries bind by (id, class name); reference order is a HashMap walk (TagEncoder.symbolClass), equality is map equality (SymbolClass.equals) — entry set still compared exactly",
     },
 ];
 
-/// Outcome of comparing one emitted SWF against its blessed reference.
+/// Outcome of comparing one emitted SWF against a reference output.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SwfParity {
     /// Raw bytes equal.
@@ -91,13 +95,13 @@ impl SwfParity {
 /// Mask the volatile `<dc:date>…</dc:date>` in a `Metadata` payload.
 fn mask_metadata_date(xml: &str) -> String {
     let mut out = xml.to_string();
-    if let Some(start) = out.find("<dc:date>") {
-        if let Some(rel) = out[start..].find("</dc:date>") {
-            out.replace_range(
-                start..start + rel + "</dc:date>".len(),
-                "<dc:date>MASKED</dc:date>",
-            );
-        }
+    if let Some(start) = out.find("<dc:date>")
+        && let Some(rel) = out[start..].find("</dc:date>")
+    {
+        out.replace_range(
+            start..start + rel + "</dc:date>".len(),
+            "<dc:date>MASKED</dc:date>",
+        );
     }
     out
 }
@@ -173,6 +177,29 @@ fn tag_pair_entry(
                 )))
             }
         }
+        (swf::Tag::SymbolClass(o_links), swf::Tag::SymbolClass(b_links)) => {
+            // Order-insensitive: entries bind by (id, name) — the
+            // reference emits its `class2tag` HashMap in bucket order
+            // and compares maps (`SymbolClass.equals`), so only the
+            // multiset is contractual. Duplicates stay visible.
+            let mut o_entries: Vec<(u16, &[u8])> = o_links
+                .iter()
+                .map(|l| (l.id, l.class_name.as_bytes()))
+                .collect();
+            let mut b_entries: Vec<(u16, &[u8])> = b_links
+                .iter()
+                .map(|l| (l.id, l.class_name.as_bytes()))
+                .collect();
+            o_entries.sort_unstable();
+            b_entries.sort_unstable();
+            if o_entries == b_entries {
+                Ok("A4")
+            } else {
+                Err(divergent(format!(
+                    "tag {index} SymbolClass entry sets differ: ours={o_entries:?} blessed={b_entries:?}"
+                )))
+            }
+        }
         (swf::Tag::DoAbc2(o_d), swf::Tag::DoAbc2(b_d)) => {
             if o_d.flags == b_d.flags && o_d.name.as_bytes() == b_d.name.as_bytes() {
                 Ok("A3")
@@ -192,7 +219,7 @@ fn tag_pair_entry(
     }
 }
 
-/// Compare one emitted SWF against its blessed reference under
+/// Compare one emitted SWF against a reference under
 /// [`SWF_PARITY_ALLOW_LIST`].
 pub fn compare_swf(ours: &[u8], blessed: &[u8]) -> SwfParity {
     if ours == blessed {
@@ -248,7 +275,7 @@ pub fn compare_swf(ours: &[u8], blessed: &[u8]) -> SwfParity {
     // Byte-differing inputs that mask down to nothing still differ only
     // in allow-listed fields (e.g. dates equal today, ABCs stub-short):
     // report the entries actually exercised, defaulting to the ABC entry
-    // the corpus always exercises (every compiling case merges ABCs).
+    // (merged frame ABCs differ until the optimizer port lands).
     if applied.is_empty() {
         applied.insert("A3");
     }

@@ -1,0 +1,7 @@
+{
+ "id": "enc-fonttext",
+ "tool": "javac-probe",
+ "helper": "EncProbe.java",
+ "tool_args": ["tags-fonttext.swf"],
+ "note": "TagDecoder -> TagEncoder round-trip over DefineFont2/1, DefineFontInfo, DefineText and DefineEditText (font layout and kerning encode paths)"
+}

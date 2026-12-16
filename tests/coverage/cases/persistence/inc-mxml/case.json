@@ -1,0 +1,21 @@
+{
+  "id": "inc-mxml",
+  "note": "MXML app with script block across two passes: generated sources, getExtraSources/addGeneratedSources and asset persistence",
+  "bare": false,
+  "passes": [
+    {
+      "main": "App.mxml",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ]
+    },
+    {
+      "main": "App.mxml",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ]
+    }
+  ]
+}

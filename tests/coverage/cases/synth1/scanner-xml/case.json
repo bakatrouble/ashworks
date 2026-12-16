@@ -1,0 +1,6 @@
+{
+ "id": "scanner-xml",
+ "tool": "mxmlc",
+ "note": "E4X dynamic XML names, attribute expressions, XML comment/CDATA/PI markup, hyphen/colon names and invalid name/attribute-value errors (Scanner xml states, Parser parseXMLName/parseXMLAttribute).",
+ "main": "ScannerXml.as"
+}

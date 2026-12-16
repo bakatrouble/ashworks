@@ -1,0 +1,7 @@
+{
+  "id": "swc-object-probe",
+  "tool": "javac-probe",
+  "helper": "SwcObjectProbe.java",
+  "tool_args": [],
+  "note": "direct Swc object graph: read from archive, get/setDigest + NPE guards, addComponent, checkDefs duplicate, addDeps/addExtraClassesDeps, determineSwcLibraryVersion, initMetadata, generateSizeReport, save, OldVersion"
+}

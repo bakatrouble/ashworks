@@ -66,20 +66,18 @@ pub fn load_swc_dir_flat(libpath: &mut flex_compiler_core::SwcLibpath, dir: &Pat
     let Ok(entries) = std::fs::read_dir(dir) else {
         return 0;
     };
-    let mut loaded = 0;
-    let mut names: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    let mut names: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|path| {
+            path.extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"))
+        })
+        .collect();
     names.sort();
-    for path in names {
-        if path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"))
-            && libpath.load_one(&path).is_ok()
-        {
-            loaded += 1;
-        }
-    }
-    loaded
+    // Bulk load honoring `jobs` (slice 3a, via `load_many`): sorted
+    // order, failures skipped per file, hits count.
+    libpath.load_many(&names)
 }
 
 /// Expand config `library-path` entries carrying `{locale}` and load each
@@ -292,14 +290,14 @@ pub fn stage_mxml_components(
         let Some(qname) = flex_compiler_core::component_qname(&uri, &local, manifests) else {
             continue;
         };
-        // Package-form `foo.bar.*` URIs with a lowercase local (`bg01`)
-        // name file implementations (`.fxg`, transcoders) — `find_file`
+        // Package-form `foo.bar.*` URIs with a lowercase local name
+        // file implementations (`.fxg`, transcoders) — `find_file`
         // only matches compilable extensions, so those stay missing exactly
         // like the reference's `Could not resolve` path.
-        if let Some(source) = source_path.resolve_source(&qname) {
-            if !staged.iter().any(|s: &Source| s.name == source.name) {
-                staged.push(source);
-            }
+        if let Some(source) = source_path.resolve_source(&qname)
+            && !staged.iter().any(|s: &Source| s.name == source.name)
+        {
+            staged.push(source);
         }
     }
     staged
@@ -319,12 +317,11 @@ fn declared_namespaces(text: &str) -> std::collections::HashMap<String, String> 
             let mut uri = "";
             if let Some(eq) = after[end..].find('=') {
                 let val = after[end + eq + 1..].trim_start();
-                if let Some(q) = val.chars().next() {
-                    if q == '"' || q == '\'' {
-                        if let Some(close) = val[1..].find(q) {
-                            uri = &val[1..=close];
-                        }
-                    }
+                if let Some(q) = val.chars().next()
+                    && (q == '"' || q == '\'')
+                    && let Some(close) = val[1..].find(q)
+                {
+                    uri = &val[1..=close];
                 }
             }
             if !prefix.is_empty() {

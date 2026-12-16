@@ -108,6 +108,117 @@ impl Lowering {
     }
 }
 
+/// Namespace flavor of a member trait, mirroring the ASC `ObjectValue`
+/// namespace kinds (`Context.java` NS_* ids) ABC traits carry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NsKind {
+    /// The public (empty-uri) namespace.
+    Public,
+    /// A class-private namespace (identity-scoped to one class).
+    Private,
+    /// A package-internal namespace (uri = package).
+    Internal,
+    /// A class-protected namespace (uri = `pkg:Class`).
+    Protected,
+    /// A class static-protected namespace (uri = `pkg:Class`).
+    StaticProtected,
+    /// Any other named namespace (interface namespaces carry the
+    /// interface's colon QName as uri; user namespaces their uri).
+    Custom,
+}
+
+/// One namespace a member trait is defined under, with the rendering the
+/// reference `FlowAnalyzer` conflict message uses (`FlowAnalyzer.java:
+/// 3366-3394`): an empty uri renders `public`, the private/internal/
+/// protected kinds render their keyword, everything else renders the uri.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NamespaceView {
+    pub kind: NsKind,
+    pub uri: String,
+}
+
+impl NamespaceView {
+    /// The public namespace (empty uri).
+    #[must_use]
+    pub fn public() -> Self {
+        Self {
+            kind: NsKind::Public,
+            uri: String::new(),
+        }
+    }
+
+    /// The package-internal namespace for `package` (empty for the
+    /// default package, which renders `public` like Java).
+    #[must_use]
+    pub fn internal(package: &str) -> Self {
+        Self {
+            kind: NsKind::Internal,
+            uri: package.to_string(),
+        }
+    }
+
+    /// The protected namespace of the class with colon QName `colon`.
+    #[must_use]
+    pub fn protected(colon: &str) -> Self {
+        Self {
+            kind: NsKind::Protected,
+            uri: colon.to_string(),
+        }
+    }
+
+    /// Reference rendering (`FlowAnalyzer.java:3372-3393`).
+    #[must_use]
+    pub fn render(&self) -> String {
+        if self.uri.is_empty() {
+            return "public".to_string();
+        }
+        match self.kind {
+            NsKind::Private => "private".to_string(),
+            NsKind::Internal => "internal".to_string(),
+            NsKind::Protected => "protected".to_string(),
+            NsKind::Public | NsKind::StaticProtected | NsKind::Custom => self.uri.clone(),
+        }
+    }
+}
+
+/// Access shape of one member trait for inherited-slot matching
+/// (`FlowAnalyzer` variable-definition check, `hasNames` GET/SET kinds,
+/// `ObjectValue.java:394`): a `var` reads and writes, a getter only
+/// reads, a setter only writes, a method reads (implied GET name,
+/// `Builder.java:511-518`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "get/set/method/static are distinct ABC trait kinds (ObjectValue.java:394), not a state machine"
+)]
+pub struct MemberDetail {
+    pub name: String,
+    /// Namespaces this trait is defined under (ABC traits carry one;
+    /// interface-alias traits are synthesized by the checker, not here).
+    pub namespaces: Vec<NamespaceView>,
+    pub has_get: bool,
+    pub has_set: bool,
+    pub has_method: bool,
+    pub is_static: bool,
+    /// `const` data trait (distinguishes const slots from getters,
+    /// which share the get-only shape).
+    pub is_const: bool,
+    /// Data slot (`var`/`const` trait) rather than a method or
+    /// accessor: a getter+setter pair shares the get+set shape of a
+    /// slot, so kind checks key on this (`FlowAnalyzer.java:3787`).
+    pub is_data: bool,
+    /// Declared parameter types for method/function traits, in
+    /// printed (dotted) form; `*` for untyped/`*`/rest parameters.
+    /// Empty for fields and getters. Mirrors the ASC
+    /// `ArgumentListNode` expected types (`ConstantEvaluator`
+    /// argument coercion pass).
+    pub param_types: Vec<String>,
+    /// Declared value type for field/const/getter traits (printed
+    /// form), or the return type for method traits; `None` when the
+    /// declaration is untyped or the producer did not record one.
+    pub value_type: Option<String>,
+}
+
 /// One class/interface entry visible across units: the shape member checks
 /// and assignability walks need. QNames are dotted (`pkg.Class`).
 #[derive(Clone, Debug, Default)]
@@ -119,6 +230,14 @@ pub struct ClassView {
     pub interfaces: Vec<String>,
     /// Method/field names.
     pub members: Vec<String>,
+    /// Per-trait namespace/access detail for inherited-slot matching.
+    /// Empty for views built from name-only tables (the inherited
+    /// conflict check stays silent).
+    pub member_details: Vec<MemberDetail>,
+    /// Interface entry (its `interfaces` are the extended interfaces).
+    pub is_interface: bool,
+    /// `final class` (extending it is `Base class is final.`).
+    pub is_final: bool,
 }
 
 /// Cross-unit class table. Trait boundary: this crate never reads SWC or
@@ -132,12 +251,12 @@ pub trait ClassCatalog {
     /// package first, then any package. The default walks [`Self::class_view`]
     /// over the hint — implementors with an index should override.
     fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
-        if let Some(pkg) = package_hint {
-            if !pkg.is_empty() {
-                let qname = format!("{pkg}.{short}");
-                if let Some(view) = self.class_view(&qname) {
-                    return Some(view);
-                }
+        if let Some(pkg) = package_hint
+            && !pkg.is_empty()
+        {
+            let qname = format!("{pkg}.{short}");
+            if let Some(view) = self.class_view(&qname) {
+                return Some(view);
             }
         }
         None
@@ -178,13 +297,25 @@ impl SharedTables {
     /// with their bases and member names).
     pub fn insert_resolution(&mut self, resolution: &crate::semantics::Resolution) {
         for symbols in resolution.packages.values() {
-            for info in symbols.classes.values().chain(symbols.interfaces.values()) {
-                self.insert(ClassView {
-                    qname: info.fqname.clone(),
-                    base: info.base.clone(),
-                    interfaces: info.interfaces.clone(),
-                    members: info.members.keys().cloned().collect(),
-                });
+            for (infos, is_interface) in [
+                (symbols.classes.values().collect::<Vec<_>>(), false),
+                (symbols.interfaces.values().collect::<Vec<_>>(), true),
+            ] {
+                for info in infos {
+                    self.insert(ClassView {
+                        qname: info.fqname.clone(),
+                        base: info.base.clone(),
+                        interfaces: if is_interface {
+                            info.bases.clone()
+                        } else {
+                            info.interfaces.clone()
+                        },
+                        members: info.members.keys().cloned().collect(),
+                        member_details: info.member_details.clone(),
+                        is_interface,
+                        is_final: info.is_final,
+                    });
+                }
             }
         }
     }
@@ -219,16 +350,22 @@ impl crate::semantics::DefinitionCatalog for SharedTables {
 
 impl ClassCatalog for SharedTables {
     fn class_view(&self, qname: &str) -> Option<ClassView> {
-        self.classes.get(&qname.replace(':', ".")).cloned()
+        let dotted = qname.replace(':', ".");
+        // Default-package entries insert under their colon form
+        // (`:Holder` → `.Holder`); a bare lookup must find them.
+        self.classes
+            .get(&dotted)
+            .or_else(|| self.classes.get(&format!(".{dotted}")))
+            .cloned()
     }
 
     fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
-        if let Some(pkg) = package_hint {
-            if !pkg.is_empty() {
-                let qname = format!("{pkg}.{short}");
-                if let Some(view) = self.classes.get(&qname) {
-                    return Some(view.clone());
-                }
+        if let Some(pkg) = package_hint
+            && !pkg.is_empty()
+        {
+            let qname = format!("{pkg}.{short}");
+            if let Some(view) = self.classes.get(&qname) {
+                return Some(view.clone());
             }
         }
         // Any package: first QName (alphabetical) for determinism.

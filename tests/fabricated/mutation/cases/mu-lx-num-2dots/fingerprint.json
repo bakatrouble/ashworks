@@ -14,5 +14,6 @@
  "coverage_new_lines": 2,
  "coverage_new_branches": 0,
  "aim": "lexer probe 'var v:Number = 1.2.3;'",
- "seed": "lex-tmpl"
+ "seed": "lex-tmpl",
+ "swf_abc_sha256": []
 }

@@ -14,5 +14,6 @@
  "coverage_new_lines": 1,
  "coverage_new_branches": 0,
  "aim": "lexer probe 'for eachx (var i in [1]) {}'",
- "seed": "lex-tmpl"
+ "seed": "lex-tmpl",
+ "swf_abc_sha256": []
 }

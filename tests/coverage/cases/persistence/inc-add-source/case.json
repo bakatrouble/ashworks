@@ -1,0 +1,25 @@
+{
+  "id": "inc-add-source",
+  "note": "new source appears on second pass: SourceList/source-path delta and batch recompilation",
+  "bare": false,
+  "passes": [
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ]
+    },
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ],
+      "write": {
+        "src/Hello.as": "package { import util.Util;\n  public class Hello { public function hello():String { return Util.id().toString(); } }\n}\n",
+        "src/util/Util.as": "package util { public class Util { public static function id():int { return 7; } } }\n"
+      }
+    }
+  ]
+}

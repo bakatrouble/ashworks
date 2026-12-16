@@ -1,0 +1,7 @@
+{
+  "id": "mg-fxarray-mixed",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Array with heterogeneous String/int/component element initializers"
+}

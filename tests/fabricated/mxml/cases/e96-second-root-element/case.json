@@ -1,0 +1,6 @@
+{
+ "id": "e96-second-root-element",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: MarkupNotRecognizedInMisc remapped to InvalidMarkupAfterRootElement"
+}

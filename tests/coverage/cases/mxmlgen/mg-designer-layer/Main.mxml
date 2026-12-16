@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <s:states><s:State name="a"/><s:State name="b" basedOn="a" stateGroups="g1"/></s:states>
+  <fx:DesignLayer id="layer1">
+    <s:Button id="one" label="1" includeIn="a"/>
+    <s:Button id="two" label="2" includeIn="b"/>
+    <fx:Reparent target="one" includeIn="b"/>
+  </fx:DesignLayer>
+</s:Application>

@@ -1,0 +1,6 @@
+{
+ "id": "flow-varbind",
+ "tool": "mxmlc",
+ "note": "final+virtual/native/virtual vars, untyped locals, unknown var type, compatible duplicate local, duplicate member function (FlowAnalyzer VariableBindingNode).",
+ "main": "FlowVarbind.as"
+}

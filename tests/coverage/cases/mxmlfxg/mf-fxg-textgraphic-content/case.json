@@ -1,0 +1,7 @@
+{
+  "id": "mf-fxg-textgraphic-content",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 1.0 TextGraphic content nodes (dom.text package): p/span/br with character attributes (kerning, lineBreak, whiteSpaceCollapse, textAlpha, tracking, alignment, margins) reaching AbstractCharacterTextNode/AbstractTextNode/ParagraphNode/SpanNode setAttribute, addChild and addTextProperty. Coverage only."
+}

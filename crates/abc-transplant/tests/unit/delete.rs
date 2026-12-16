@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 use crate::common::{body, idx_class, idx_method, idx_mn, idx_ns, idx_string, method};
-use abc_transplant::delete::{shift, Valve};
+use abc::operands::PoolDomain;
+use abc_transplant::delete::{Valve, shift};
 use abc_transplant::merge::transplant_replace_batch;
-use abc_transplant::opcodes::Pool;
 use abc_transplant::walk;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Instance, Multiname, Namespace, Script, Trait, TraitKind,
@@ -250,18 +250,25 @@ fn pure_addition_appends() {
 
 #[test]
 fn unknown_opcode_walks_through_single_byte() {
-    // 0x79 is a version twin: unassigned on 46.16. The walker treats
-    // it as a single-byte instruction (FFDec UnknownInstruction
-    // parity) and keeps walking, so refs on both sides are found.
+    // 0x79 is a version twin: unassigned on 46.16. The walker must
+    // treat it as a single byte (guessing operands would desync the
+    // walk), so refs on both sides are found at their real offsets.
     let code = vec![0x58, 0x05, 0x79, 0x58, 0x01];
     let refs = walk::scan_operands(&code, 16);
     assert_eq!(refs.len(), 2);
     assert_eq!(refs[0].op, 0x58);
-    assert_eq!(refs[0].pool, Pool::Class);
+    assert_eq!(refs[0].pool, PoolDomain::Class);
     assert_eq!(refs[0].value, 5);
     assert_eq!(refs[1].op, 0x58);
-    assert_eq!(refs[1].pool, Pool::Class);
+    assert_eq!(refs[1].pool, PoolDomain::Class);
     assert_eq!(refs[1].value, 1);
+    assert!(
+        refs[1].offset > refs[0].offset,
+        "walk stays in stream order"
+    );
+    // Lone/trailing unknown byte: no refs, no panic.
+    assert!(walk::scan_operands(&[0x79], 16).is_empty());
+    assert_eq!(walk::scan_operands(&[0x58, 0x01, 0x79], 16).len(), 1);
 }
 
 #[test]
@@ -311,7 +318,7 @@ fn non_qname_class_name_valves() {
 fn shift_math() {
     assert_eq!(shift(&[0], 1), 0);
     assert_eq!(shift(&[0], 0), 0);
-    assert_eq!(shift(&[1], 1), 1); // == stays (FFDec parity)
+    assert_eq!(shift(&[1], 1), 1); // == index stays (delete boundary rule)
     assert_eq!(shift(&[0, 2], 3), 1);
     assert_eq!(shift(&[], 5), 5);
 }

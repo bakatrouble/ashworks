@@ -69,7 +69,7 @@ pub(crate) fn probe_package_qualification(
 /// single-frame size (`report_externs::optimized_size`, `abc::merge_abcs`
 /// with debug stripped and peephole on), so it differs from `size` where the
 /// optimizer shrinks a script. Theme-stylesheet units are staged link inputs but never
-/// reference linkables (no `themes/` script in any blessed report), so
+/// reference linkables (`dump` emits no `themes/` script), so
 /// they are excluded here; local `pre` comes from the unit's own ABC
 /// (`InstanceInfo` extends/implements, with bare-base/import pairing as
 /// fallback) — see `docs/workflow/spike-linker.md`.
@@ -84,7 +84,17 @@ pub(crate) struct ReportRequest<'a> {
     pub theme_sources: &'a HashSet<String>,
     pub reachable: &'a HashSet<String>,
     pub externs: &'a HashSet<String>,
+    /// Configuration externs (`CssCompiler.preprocess` standard set):
+    /// library-linkage defs the reference `LinkState.extdefs` holds as
+    /// external for a CSS-module target.
+    pub forced_externs: &'a HashSet<String>,
     pub inheritance_only: bool,
+    /// `-compiler.debug`: `trace` survives as a dependency edge (the
+    /// reference keeps the call, so the QName reaches `CULinkable`).
+    pub debug: bool,
+    /// Effective `-compiler.as3`: local units carry the implicit `AS3`
+    /// dep edge only in AS3 mode (`-as3=false` drops it, measured).
+    pub as3: bool,
     pub traversed: &'a HashSet<String>,
     pub extern_first: &'a HashSet<String>,
 }
@@ -100,6 +110,9 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     // carries no such edge anywhere. Hermetic configs (no context) keep
     // the prefix rule so reports still round-trip.
     let is_extern = |id: &str| {
+        if req.forced_externs.contains(&flex_linker::fold_qname(id)) {
+            return true;
+        }
         if !id.contains(['.', ':', '$']) {
             return true;
         }
@@ -110,12 +123,13 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     };
     // Unit ABCs parallel to the local scripts (index-aligned) for the
     // inheritance recovery below.
-    let (scripts, local_abcs) = super::report_local::build_local_scripts(
-        req.input,
-        req.theme_sources,
-        req.reachable,
-        req.ctx,
-    );
+    let (scripts, local_abcs, local_kinds, local_chain_bases) =
+        super::report_local::build_local_scripts(
+            req.input,
+            req.theme_sources,
+            req.reachable,
+            req.ctx,
+        );
     let framework_scripts = super::report_parts::build_framework_scripts(
         req.framework,
         req.ctx,
@@ -134,18 +148,26 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     // Locals are the first scripts (pushed before the framework loop
     // above); the abc iterator below re-derives that boundary exactly.
     let mut local_abcs = local_abcs.into_iter();
+    let mut local_kinds = local_kinds.into_iter();
+    let mut local_chain_bases = local_chain_bases.into_iter();
     let mut resolved: Vec<flex_linker::ReportScript> = Vec::with_capacity(report.scripts.len());
     for mut script in report.scripts {
         if let Some(abc) = local_abcs.next() {
+            let kinds = local_kinds.next().unwrap_or_default();
+            let chain_bases = local_chain_bases.next().unwrap_or_default();
             super::report_parts::resolve_local_script(
                 &mut script,
                 abc.as_deref(),
+                &kinds,
                 &linked,
                 &is_extern,
                 req.ctx,
+                req.debug,
+                req.as3,
+                &chain_bases,
             );
         } else {
-            super::report_parts::resolve_framework_script(&mut script, &linked, &is_extern);
+            super::report_local::resolve_framework_script(&mut script, &linked, &is_extern);
         }
         resolved.push(script);
     }

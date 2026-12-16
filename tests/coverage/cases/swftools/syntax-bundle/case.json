@@ -1,0 +1,11 @@
+{
+  "id": "syntax-bundle",
+  "tool": "mxmlc",
+  "main": "metarich/MetaRich.as",
+  "extra_args": [
+    "-source-path=.",
+    "-include-resource-bundles=strings",
+    "-locale=en_US"
+  ],
+  "note": "wide AS3 metadata surface: IconFile, RequiresLicense, Frame, HostComponent, SkinState, Effect, Event, Mixin, SWF plus Bindable accessor metadata"
+}

@@ -1,0 +1,28 @@
+package x
+imporkage {
+import flash.display.Sprite;
+public class e4s3¡wxx01 extends Sprite {
+public function As3we4xx01() {
+var x:XML = <a><b>1</b></a>;
+delete x.b[0];
+x.6 = "new";
+x.apepndChild(<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.lent fla];
+            var arrayB:Array = [];
+ıﬂﬂﬂ         //when
+            arrayB["0"] = "value";
+            arrayB["1"] = "value";
+
+            //then
+            assertTrue(ArrayUtil.arraysMatch(arrayA, arrayB));
+        }
+
+        [Test]
+        public function lic class e4s3¡wxx01 extends Sprite {
+public function As3we4xx01() {
+var x:XML = <a><ayUtil.arrayValuesMatch(null, ["name", "age"]));
+    (<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.length());
+}
+}
+}

@@ -1,0 +1,26 @@
+{
+  "name": "spark-easing",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/EasingTests.mxml",
+  "src_sha256": "5f32e5924f902a01ec8e5ce2789a1fe94266fc5e877d67800e6668788bedddc8",
+  "src_bytes": 2057,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "c398b50236ed15272435cb67077dc7bd1ea84e5b1c772ce9938fadb67d5cee90",
+  "swf_bytes": 213524,
+  "swf_uncompressed_bytes": 452206,
+  "swf_stable": true,
+  "swf_masked_sha256": "03f964e68044e827a8129b4fbe9a3dc0998a920ed7029d5de57298455989a4a3",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

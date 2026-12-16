@@ -13,8 +13,7 @@ pub fn to_dot(n: &str) -> String {
 /// last segment already holds a `:`.
 ///
 /// Mirrors `NameFormatter.toColon(String)` minus the `__AS3__.vec.Vector`
-/// special-case (no vectorized defs occur in any real catalog: the 142-SWC
-/// corpus plus the full binary frameworks tree contain zero `__AS3__` defs).
+/// special-case (no vectorized defs occur in real catalogs).
 #[must_use]
 pub fn to_colon(n: &str) -> String {
     if let Some(i) = n.rfind(':') {

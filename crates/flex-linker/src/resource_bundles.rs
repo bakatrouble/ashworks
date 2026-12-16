@@ -96,10 +96,10 @@ fn parse_metadata_entry(
         let key_idx = reader.read_u30()? as usize;
         let value_idx = reader.read_u30()? as usize;
         let _ = key_idx;
-        if name == Some("ResourceBundle") {
-            if let Some(Ok(bundle)) = pool.get_string(value_idx) {
-                out.push(bundle.to_string());
-            }
+        if name == Some("ResourceBundle")
+            && let Some(Ok(bundle)) = pool.get_string(value_idx)
+        {
+            out.push(bundle.to_string());
         }
     }
     Ok(())

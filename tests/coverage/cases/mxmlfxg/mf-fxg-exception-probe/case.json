@@ -1,0 +1,6 @@
+{
+  "id": "mf-fxg-exception-probe",
+  "tool": "javac-probe",
+  "helper": "FXGExceptionProbe.java",
+  "note": "Direct FXGException exercise: all eight public constructors (no-arg, cause, message+cause+args, message+args, line/col, line/col+cause, line/col+message+cause+args, line/col+message+args) plus getMessage/getLocalizedMessage/getLocalizedMessage(Locale)/getLineNumber/getColumnNumber. Coverage only."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mb-vector-text",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Vector text initializers: values, binding, CDATA, fixed true"
+}

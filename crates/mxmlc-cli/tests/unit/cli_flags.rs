@@ -43,19 +43,19 @@ fn compile(dir: &Path, file: &str, extra: &[&str]) -> (u8, String, String) {
 }
 
 fn single_double_equivalent(single: &[&str], double: &[&str]) {
-    // Both spellings parse identically: same exit and same stderr, proving
-    // the single-dash spelling was accepted (rewritten) rather than
-    // rejected as an unknown flag.
+    // Both spellings parse identically (exit 1, same stderr), proving the
+    // single-dash spelling was rewritten, not rejected as unknown. The
+    // source-path pair fails at config commit (`CannotOpen` on `d`).
+    let want = if single.iter().any(|a| a.contains("source-path=")) {
+        "unable to open 'd'"
+    } else {
+        "cannot read 'Missing.as'"
+    };
     let single_out = run_to_string(single);
     let double_out = run_to_string(double);
     assert_eq!(single_out, double_out);
-    // Reference exits 1 for the unreadable target (one `Error:` line).
     assert_eq!(single_out.0, 1);
-    assert!(
-        single_out.2.contains("cannot read 'Missing.as'"),
-        "stderr was: {}",
-        single_out.2
-    );
+    assert!(single_out.2.contains(want), "stderr was: {}", single_out.2);
 }
 
 #[test]
@@ -146,7 +146,10 @@ fn dump_config(dir: &Path, extra: &[&str]) -> String {
 fn locale_flag_layers_over_config() {
     let dir = scratch("locale");
     let dumped = dump_config(&dir, &["--locale", "en_US,ja_JP"]);
-    assert!(dumped.contains("<!-- command line -->"), "{dumped}");
+    assert!(
+        dumped.contains("<!-- compiler.locale: specifies"),
+        "{dumped}"
+    );
     assert!(
         dumped.contains("<locale-element>en_US</locale-element>"),
         "{dumped}"
@@ -161,7 +164,7 @@ fn locale_flag_layers_over_config() {
         dumped.contains("<locale-element>en_US</locale-element>"),
         "{dumped}"
     );
-    assert!(!dumped.contains("<!-- command line -->"), "{dumped}");
+    assert!(!dumped.contains("ja_JP"), "{dumped}");
 }
 
 #[test]
@@ -174,10 +177,28 @@ fn split_multi_comma_and_repeatable() {
             "{dumped}"
         );
     }
-    // Java `-locale=` (empty) is `Some(empty)`: no elements, unlike the
-    // absent flag (default `en_US`).
+    // Java `-locale=` (empty) is `Some(empty)`: the variable renders
+    // its usage form (no values), unlike the absent flag (`en_US`).
     let dumped = dump_config(&dir, &["--locale="]);
-    assert!(!dumped.contains("<locale-element>"), "{dumped}");
+    assert!(dumped.contains("<!-- compiler.locale usage:"), "{dumped}");
+    assert!(
+        !dumped.contains("<locale-element>en_US</locale-element>"),
+        "{dumped}"
+    );
+}
+
+#[test]
+fn dump_config_relativizes_absolute_output_against_workdir() {
+    // Runners rewrite `-output=output.swf` absolute; the dump shows
+    // the value as given (relative), so it relativizes the output.
+    let dir = scratch("dumpoutput");
+    let previous = std::env::current_dir().expect("cwd");
+    std::env::set_current_dir(&dir).expect("chdir scratch");
+    let absolute = dir.join("output.swf").to_string_lossy().into_owned();
+    let dumped = dump_config(&dir, &["-output", &absolute]);
+    std::env::set_current_dir(&previous).expect("restore cwd");
+    assert!(dumped.contains("<output>output.swf</output>"), "{dumped}");
+    assert!(!dumped.contains(&absolute), "{dumped}");
 }
 
 #[test]
@@ -322,7 +343,7 @@ fn cli_rsl_entries_stage_swc_and_ignore_empty() {
     let (code, _, err) = compile(
         &dir,
         "NeedsRsl.as",
-        &["--runtime-shared-library-path", &rsl],
+        &[&format!("--runtime-shared-library-path={rsl}")],
     );
     assert_eq!(code, 1, "stderr was: {err}");
     assert!(
@@ -363,7 +384,7 @@ fn cli_rsl_entries_stage_swc_and_ignore_empty() {
         "static must skip digest verification, stderr was: {err}"
     );
     // Empty values stage nothing (same success as the absent flag).
-    let (code, _, err) = compile(&dir, "NeedsRsl.as", &["--runtime-shared-library-path", ""]);
+    let (code, _, err) = compile(&dir, "NeedsRsl.as", &["--runtime-shared-library-path="]);
     let (plain_code, _, plain_err) = compile(&dir, "NeedsRsl.as", &[]);
     assert_eq!((code, err), (plain_code, plain_err));
 }

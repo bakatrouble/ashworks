@@ -1,0 +1,16 @@
+//! Unit tests for the `flex-xfl` crate (one module per topic).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod corpus;
+mod text_run;
+mod xfl;
+mod xfl_depth;
+mod xfl_filter;
+mod xfl_interior;
+mod xfl_package;
+mod xfl_package_name;

@@ -3,8 +3,7 @@
 //! keyed by (scope, case, unit, body, error kind) for allow-listing.
 //!
 //! Scopes distinguish port-produced SWFs (`"port"`, expected clean)
-//! from blessed reference SWFs (`"blessed"`, asc header tolerances
-//! allow-listed in `tests/fabricated/verify-allowlist.tsv`).
+//! from reference SWFs, where a few ASC header tolerances are allowed.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -65,9 +64,8 @@ impl Failure {
     }
 }
 
-/// One allow-list row from `verify-allowlist.tsv`. A field value of
-/// `"*"` (or body `"*"`) matches anything (used for the linked
-/// reference-framework `frame2` tolerance on the port side).
+/// One allow-list row. A field value of `"*"` (or body `"*"`) matches
+/// anything.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AllowEntry {
     pub scope: String,

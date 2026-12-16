@@ -6,7 +6,7 @@
 
 use crate::op;
 
-use super::{raw_u30, u30_bytes, Cur, Emitted, Peep};
+use super::{Cur, Emitted, Peep, raw_u30, u30_bytes};
 
 /// Coercions and conversions that are redundant after the listed opcodes.
 const CONVERT_B_AFTER: [u8; 15] = [
@@ -108,7 +108,7 @@ fn dispatch(peep: &mut Peep, opcode: u8, cur: &Cur<'_>) {
         op::OP_COERCE_U => skip_after(peep, cur, &COERCE_U_AFTER),
         op::OP_COERCE_D => skip_after(peep, cur, &COERCE_D_AFTER),
         op::OP_COERCE => coerce(peep, cur),
-        op::OP_PUSHBYTE => push_byte(peep, byte_value(cur)),
+        op::OP_PUSHBYTE => push_byte(peep, unsigned_byte_value(cur)),
         op::OP_PUSHSHORT => pushshort(peep, cur),
         op::OP_POP => pop(peep, cur),
         op::OP_NEWOBJECT => newobject(peep, cur),
@@ -150,9 +150,9 @@ fn res0(cur: &Cur<'_>) -> u32 {
     cur.res.first().map_or(0, |(_, value)| *value)
 }
 
-/// Signed value of a `pushbyte` operand.
-fn byte_value(cur: &Cur<'_>) -> i32 {
-    cur.instr.raw.first().map_or(0, |b| i32::from(*b as i8))
+/// Unsigned value of a `pushbyte` operand (`Decoder`'s `readU8`).
+fn unsigned_byte_value(cur: &Cur<'_>) -> i32 {
+    cur.instr.raw.first().map_or(0, |b| i32::from(*b))
 }
 
 /// Emit unless the previous instruction already makes this one redundant.
@@ -284,6 +284,13 @@ fn coerce(peep: &mut Peep, cur: &Cur<'_>) {
 
 /// `pushbyte n` (also reached from `pushshort`): a repeat of the same byte
 /// becomes `dup`.
+///
+/// Java quirk mirrored: `Decoder` passes the operand **unsigned**
+/// (`readU8`, 0..=255) for `OP_pushbyte` but `readByteAt` returns the
+/// signed byte, so a repeated *negative* pushbyte (`255` vs `-1`) never
+/// folds — only `pushshort`-originated calls (signed, −128..=127) can
+/// fold negatives. The dispatch below therefore passes the raw unsigned
+/// byte; the comparison stays against the signed window byte.
 fn push_byte(peep: &mut Peep, n: i32) {
     let repeat = (peep.opat(1) == op::OP_PUSHBYTE && peep.byte_at(1) == n)
         || (peep.opat(1) == op::OP_DUP && peep.opat(2) == op::OP_PUSHBYTE && peep.byte_at(2) == n);

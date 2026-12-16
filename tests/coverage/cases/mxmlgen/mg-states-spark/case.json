@@ -1,0 +1,7 @@
+{
+  "id": "mg-states-spark",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "s:states basedOn, s:transitions w/ Parallel+Resize+Sequence+Fade, state-qualified property/style overrides, includeIn/excludeFrom"
+}

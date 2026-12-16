@@ -1,0 +1,7 @@
+{
+  "id": "mg-mx-containers",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "mx VBox/HBox/Canvas/DataGrid, percent width, x/y, Spacer, nested text bindings"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "abc-res-probe",
+  "tool": "javac-probe",
+  "helper": "macromedia/abc/AbcResProbe.java",
+  "class_name": "macromedia.abc.AbcResProbe",
+  "tool_args": ["Rich1.abc", "Rich2.abc"],
+  "note": "macromedia.abc residuals disjoint from abctools/abc-probe: ConstantPool.get(index,kind) every CONSTANT_* arm on a crafted decimal pool (Scanner.java scan formats; Decimal128.toIEEE bytes) and per-call-isolated Rich1/Rich2 pools; getGeneralMultiname/getQName/getMultiName over all 11 multiname kinds; Decoder$Opcodes.decode (Decoder.java:676+) over crafted per-opcode streams (op byte + 0x01 operand filler) with OpcodeVisitor, Printer.ABCVisitor and Encoder visitors; Encoder.methodInfo/slotTrait value-kind switches, metadataInfo null + removeMetadata arms, trait metadata-flag clearing (Encoder.java:311-800). Rich1/Rich2.abc staged byte-identical from cases/abctools."
+}

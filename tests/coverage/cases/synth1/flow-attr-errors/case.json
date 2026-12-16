@@ -1,0 +1,6 @@
+{
+ "id": "flow-attr-errors",
+ "tool": "mxmlc",
+ "note": "Duplicate/conflicting/multiple-namespace attributes, intrinsic attribute, namespace attribute at package level (FlowAnalyzer AttributeListNode).",
+ "main": "FlowAttrErrors.as"
+}

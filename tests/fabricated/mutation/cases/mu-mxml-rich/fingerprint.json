@@ -159,9 +159,14 @@
    0
   ]
  ],
- "link_report_sha256": "fddbf8896bdcf5916dc0d516ecd4d5d5df59891679612a5ecb71f167dbfe7ce3",
+ "link_report_sha256": "e7d49904ed0c9bc71d10390506f791e489e697805035097572576ad0a14489c0",
  "coverage_new_lines": 270,
  "coverage_new_branches": 30,
  "aim": "valid rich MXML: states/transitions/metadata/binding/style",
- "seed": "mxml-rich"
+ "seed": "mxml-rich",
+ "swf_abc_sha256": [
+  "d3068f812a5b8b3864705f295adeb0f4f6fce7e913026216e168e5a653fd1565",
+  "4bb194fe6481f166a497627c3c905e0bf06a1cec2aff78beb348b73f8cc1f691"
+ ],
+ "link_sizes_masked": true
 }

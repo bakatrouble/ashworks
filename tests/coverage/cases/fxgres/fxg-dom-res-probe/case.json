@@ -1,0 +1,7 @@
+{
+  "id": "fxg-dom-res-probe",
+  "tool": "javac-probe",
+  "note": "ColorMatrixFilterNode matrix valid/short/bad-token arms + AbstractFilterNode getBevelType inner/outer/full/bogus via BevelFilterNode.type, Blur/Glow/DropShadow attrs, LibraryNode getDefinition/addChild arms, PlaceObjectNode mask index + definition name arms, GroupDefinitionNode scale-grid/id arms, ContentPropertyNode setDelegate/addChild arms, CDATANode accessors, GradientEntry/Path winding arms, Rect attrs incl. negative radius, Solid/Linear/Radial fill+stroke attrs/addChild/getScaleY, AbstractStrokeNode caps/joints/scaleMode/weight arms, ColorTransformNode attrs+clone, MatrixNode attrs, GraphicContext transform/addFilters/clone arms, richtext Span/Tab/BR addChild, Link/Div/Paragraph/TCY addTextProperty format arms, ImgNode attrs+getNumberPercentAuto, TextPropertyNode delegate arms, text Span/BR/Paragraph addChild+attrs, FlexSpanNode tracking translation, FXG *_ATTRIBUTE sweep over gradient/leaf nodes",
+  "helper": "FxgDomResProbe.java",
+  "tool_args": []
+}

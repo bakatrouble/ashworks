@@ -1,0 +1,7 @@
+{
+  "id": "opt-css-class",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [],
+  "note": "Application styleName + CSS class selector with backgroundColor: PreLink.lookupClassSelectorBackgroundColor and the CSS lookup chain."
+}

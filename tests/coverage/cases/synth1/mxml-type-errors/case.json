@@ -1,0 +1,6 @@
+{
+ "id": "mxml-type-errors",
+ "tool": "mxmlc",
+ "note": "Framework-component typed assignments: int element to String text property, multiple elements to single String property, multiple strings to VGroup content array, int as Application default content last (DocumentBuilder/AbstractBuilder checkTypeCompatibility).",
+ "main": "MxmlTypeErrors.mxml"
+}

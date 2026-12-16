@@ -2,7 +2,7 @@
 //! 1.0 colon folding, 1.1 digest placement, numeric version ordering.
 
 use flex_swc::{
-    compare_lib_versions, parse_catalog_xml, parse_catalog_xml_strict, CatalogError, Digest,
+    CatalogError, Digest, compare_lib_versions, parse_catalog_xml, parse_catalog_xml_strict,
 };
 
 use super::support::SAMPLE;
@@ -56,14 +56,18 @@ fn unknown_features_recorded_lenient_rejected_strict() {
                <feature-future /></features></swc>";
     let catalog = parse_catalog_xml(xml).unwrap();
     assert_eq!(catalog.unknown_features.len(), 2);
-    assert!(catalog
-        .unknown_features
-        .iter()
-        .any(|f| f.name == "feature-method-deps" && f.required));
-    assert!(catalog
-        .unknown_features
-        .iter()
-        .any(|f| f.name == "feature-future" && !f.required));
+    assert!(
+        catalog
+            .unknown_features
+            .iter()
+            .any(|f| f.name == "feature-method-deps" && f.required)
+    );
+    assert!(
+        catalog
+            .unknown_features
+            .iter()
+            .any(|f| f.name == "feature-future" && !f.required)
+    );
     assert!(matches!(
         parse_catalog_xml_strict(xml),
         Err(CatalogError::UnsupportedFeature(_))
@@ -107,9 +111,11 @@ fn version_1_1_top_level_digests_attach_to_library_swf() {
 
 #[test]
 fn version_compare_is_numeric() {
+    // Java parses versions as `double` (VersionInfo.java:206-253), so
+    // "1.10" is 1.1 and compares *less* than "1.2" — not dotted-numeric.
     assert_eq!(
         compare_lib_versions("1.10", "1.2"),
-        std::cmp::Ordering::Greater
+        std::cmp::Ordering::Less
     );
     assert_eq!(compare_lib_versions("1.0", "1.2"), std::cmp::Ordering::Less);
     assert_eq!(

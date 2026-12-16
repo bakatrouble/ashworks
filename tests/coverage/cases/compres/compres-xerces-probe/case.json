@@ -1,0 +1,7 @@
+{
+  "id": "compres-xerces-probe",
+  "tool": "javac-probe",
+  "helper": "flex2/compiler/mxml/dom/CompresXercesProbe.java",
+  "main_class": "flex2.compiler.mxml.dom.CompresXercesProbe",
+  "note": "package-local XercesClassLoader constructor + protected loadClass delegate/exception/resolve branches"
+}

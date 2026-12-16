@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Script><![CDATA[
+            import mx.events.FlexEvent;
+            [Bindable] public var greeting:String = 'hello';
+            [Bindable] public var count:int = 3;
+            [Bindable] public var items:Array = ['a', 'b', 'c'];
+            public function shout():String { return greeting.toUpperCase(); }
+            protected function onClick(event:MouseEvent):void { count++; }
+        ]]></fx:Script>
+    <fx:Declarations>
+            </fx:Declarations>
+    <fx:Binding source='ti.text' destination='lab.text'/>
+    <fx:Binding source='greeting' destination='lab2.text' twoWay='true'/>
+    <s:TextInput id='ti' text='hi'/>
+    <s:Label id='lab' text=''/>
+    <s:Label id='lab2' text=''/>
+</s:Application>

@@ -17,34 +17,66 @@ pub mod abc_emit;
 pub mod adapters;
 mod api;
 mod cache;
+mod cache_codec;
+mod cache_external;
+mod cache_hash;
+mod cache_mxml_codec;
+mod cache_ops;
+mod cache_parse;
+mod cache_parse_codec;
+mod cache_payload;
+mod cache_probe;
+mod cache_refs;
+mod cache_store;
+pub mod codegen;
 mod config;
 mod driver;
-pub mod generated;
+mod implements;
+mod placeholders;
 pub mod prelink;
 pub mod resolve;
+mod resolve_state;
 mod source;
+pub mod structdiag;
 mod unit;
+pub mod watch;
+mod workflow;
 
-pub use adapters::{AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, SwcAdapter};
+pub use adapters::{
+    AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, STANDARD_EXTERNS, SwcAdapter,
+    included_file_paths, seed_factory_stubs,
+};
 pub use api::{
-    mime, Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Stage,
-    SubCompiler,
+    Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreCompileExtension, PreCompileInputs,
+    PreLink, RecordingBenchmark, Stage, SubCompiler, mime,
 };
 pub use cache::{Freshness, IncrementalCache};
-pub use config::{CompileConfig, CompileError};
-pub use driver::{Driver, LinkInput};
-pub use generated::PreLinkConfig;
+pub use cache_ops::{CacheDirSize, CachePrunePolicy, PruneReport};
+pub use cache_store::{CacheStats, PersistentCache};
+pub use codegen::PreLinkConfig;
+pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
+pub use driver::next_source::{MAX_BUDGET, calculate_budget, select_targets};
+pub use driver::{Driver, LinkInput, MAX_EXTRA_SOURCE_ROUNDS, MAX_PRELINK_ROUNDS};
+pub use implements::{
+    fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
+};
+pub use placeholders::{placeholder_holders, record_generate_census};
 pub use prelink::DependencyPreLink;
 pub use resolve::{
-    as_source_hints, component_info, component_qname, discover_missing_sources,
-    expand_locale_token, expand_path_element, expand_path_list, is_external_qname,
-    is_wildcard_spec, mime_for_path, package_of_namespace_uri, AbcCache, AbcMemberTables,
-    NamespaceManifests, SourceHints, SwcLibpath, SymbolCatalog,
+    AbcCache, AbcMemberTables, MoreThanOneComponent, NamespaceManifests, ResourceBundleHit,
+    ResourceBundlePath, SourceHints, SwcLibpath, SymbolCatalog, as_source_hints, component_info,
+    component_qname, discover_missing_sources, expand_locale_token, expand_path_element,
+    expand_path_list, is_external_qname, is_subdirectory_of_index, is_subdirectory_of_str_index,
+    is_wildcard_spec, mime_extension, mime_for_path, package_of_namespace_uri,
 };
-pub use source::{Source, SourceList, SourcePath, SourceResolver};
+pub use resolve_state::{MultiName, UnitResolveState};
+pub use source::{
+    GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
+};
 pub use unit::{
-    CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitImage, Workflow,
+    CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitEmbedClass, UnitImage,
 };
+pub use workflow::Workflow;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-compiler-core";

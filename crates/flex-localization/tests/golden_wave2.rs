@@ -7,9 +7,9 @@
 //! class path; see `docs/workflow/spike-l10n.md` §CLI parity).
 
 use flex_localization::{
-    format_locale, ES_BUNDLE_COUNT, ES_ENTRY_COUNT, FR_BUNDLE_COUNT, FR_ENTRY_COUNT,
-    IT_BUNDLE_COUNT, IT_ENTRY_COUNT, NL_BUNDLE_COUNT, NL_ENTRY_COUNT, PT_BUNDLE_COUNT,
-    PT_ENTRY_COUNT,
+    ES_BUNDLE_COUNT, ES_ENTRY_COUNT, FR_BUNDLE_COUNT, FR_ENTRY_COUNT, IT_BUNDLE_COUNT,
+    IT_ENTRY_COUNT, NL_BUNDLE_COUNT, NL_ENTRY_COUNT, PT_BUNDLE_COUNT, PT_ENTRY_COUNT,
+    format_locale,
 };
 
 #[test]
@@ -107,11 +107,26 @@ fn golden_compiler_core_substitution_romance() {
     // Two-parameter message: exercises nested-`${}` substitution passes.
     let params = [("bundleName", "core"), ("locale", "xx")];
     let cases = [
-        ("fr", "Impossible de résoudre l'ensemble de ressources \"core\" pour le paramètre régional \"xx\"."),
-        ("es", "No se puede resolver el paquete de recursos \"core\" para la configuración regional \"xx\"."),
-        ("it", "Impossibile risolvere il gruppo di risorse \"core\" per le impostazioni internazionali \"xx\"."),
-        ("pt", "Não foi possível resolver o pacote de recursos \"core\" para o local \"xx\"."),
-        ("nl", "Kan resourcebundel \"core\" niet omzetten voor landinstelling \"xx\"."),
+        (
+            "fr",
+            "Impossible de résoudre l'ensemble de ressources \"core\" pour le paramètre régional \"xx\".",
+        ),
+        (
+            "es",
+            "No se puede resolver el paquete de recursos \"core\" para la configuración regional \"xx\".",
+        ),
+        (
+            "it",
+            "Impossibile risolvere il gruppo di risorse \"core\" per le impostazioni internazionali \"xx\".",
+        ),
+        (
+            "pt",
+            "Não foi possível resolver o pacote de recursos \"core\" para o local \"xx\".",
+        ),
+        (
+            "nl",
+            "Kan resourcebundel \"core\" niet omzetten voor landinstelling \"xx\".",
+        ),
     ];
     for (locale, blessed) in cases {
         assert_eq!(

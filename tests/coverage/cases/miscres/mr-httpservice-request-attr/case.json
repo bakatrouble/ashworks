@@ -1,0 +1,7 @@
+{
+  "id": "mr-httpservice-request-attr",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "An earlier RemoteObjectAnalyzer error (method without name) leaves errorCount>0 when the following HTTPService is built: HTTPServiceBuilder.analyze returns on errorCount>0 (a request attribute itself is rejected at parse time as unknown, before the builder phase)"
+}

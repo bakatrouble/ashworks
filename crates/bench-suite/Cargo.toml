@@ -2,6 +2,7 @@
 name = "bench-suite"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -12,17 +13,17 @@ path = "src/lib.rs"
 # lib is fixture data + path resolution (std only); benches and unit
 # tests drive the real stages.
 [dev-dependencies]
-abc = { path = "../abc" }
-asc-frontend = { path = "../asc-frontend" }
-flex-as3 = { path = "../flex-as3" }
-flex-compiler-core = { path = "../flex-compiler-core" }
-flex-linker = { path = "../flex-linker" }
-flex-mxml = { path = "../flex-mxml" }
-flex-swc = { path = "../flex-swc" }
-criterion = "0.8"
+abc = { workspace = true }
+asc-frontend = { workspace = true }
+flex-as3 = { workspace = true }
+flex-compiler-core = { workspace = true }
+flex-linker = { workspace = true }
+flex-mxml = { workspace = true }
+flex-swc = { workspace = true }
+criterion = { workspace = true }
 # Synthetic-SWC fallback for the swc_read bench when the binary SDK is
 # absent; already in the workspace lockfile via flex-swc.
-zip = "2"
+zip = { workspace = true }
 
 [[bench]]
 name = "asc_parse"

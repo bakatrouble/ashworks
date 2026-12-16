@@ -11,7 +11,7 @@
 //! in the full port; here they are supplied directly, exactly as the
 //! `.vm` receives them pre-computed.
 
-use crate::gen::{Emitter, GenOptions};
+use crate::r#gen::{Emitter, GenOptions};
 
 /// Template context for `SkinClass.vm`: scalar flags gating fixed blocks.
 #[allow(

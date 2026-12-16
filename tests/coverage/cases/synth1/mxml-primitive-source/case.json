@@ -1,0 +1,6 @@
+{
+ "id": "mxml-primitive-source",
+ "tool": "mxmlc",
+ "note": "Primitive source attributes: external text file, source+embedded warning, missing file, binding source, empty nested/top-level primitives, commented primitive (SyntaxAnalyzer.primitive, PrimitiveBuilder).",
+ "main": "MxmlPrimitiveSource.mxml"
+}

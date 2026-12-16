@@ -1,0 +1,7 @@
+{
+  "id": "ap-hello",
+  "tool": "abcdump",
+  "main": "Hello.as",
+  "extra_args": [],
+  "note": "Printer.main default path: beginClass/methodInfo/instanceInfo without -c/-m filters"
+}

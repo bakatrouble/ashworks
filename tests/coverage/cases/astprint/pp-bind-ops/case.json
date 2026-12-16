@@ -1,0 +1,9 @@
+{
+  "id": "pp-bind-ops",
+  "tool": "mxmlc",
+  "main": "Operators.mxml",
+  "extra_args": [
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "array-index bindings with full operator set: BinaryExpressionNode -> PrettyPrinter.op for each token"
+}

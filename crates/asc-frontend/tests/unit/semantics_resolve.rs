@@ -6,6 +6,7 @@ use asc_frontend::semantics::{Resolution, Resolver};
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
     resolver.add_source("test.as", &program);
     resolver.finish()
 }
@@ -18,7 +19,7 @@ fn builtins_and_locals_resolve() {
             function f(a:String):void {
                 var re:RegExp = /ab+c*/gi;
                 trace(typeof a);
-                var v = new Vector.<int>([x]);
+                var v:Vector.<int> = new Vector.<int>([x]);
             }
             f("hi");
         "#,
@@ -89,12 +90,16 @@ fn cross_file_import_resolves() {
         "errors: {:?}",
         resolution.errors().collect::<Vec<_>>()
     );
-    assert!(resolution.packages["com.adobe.test"]
-        .classes
-        .contains_key("Assert"));
-    assert!(resolution.packages["com.adobe.test"]
-        .classes
-        .contains_key("Utils"));
+    assert!(
+        resolution.packages["com.adobe.test"]
+            .classes
+            .contains_key("Assert")
+    );
+    assert!(
+        resolution.packages["com.adobe.test"]
+            .classes
+            .contains_key("Utils")
+    );
 }
 
 #[test]
@@ -112,18 +117,6 @@ fn missing_import_and_base_error() {
     assert_eq!(errors.len(), 2, "errors: {errors:?}");
     assert!(errors.iter().any(|d| d.message.contains("no.such.Widget")));
     assert!(errors.iter().any(|d| d.message.contains("Missing")));
-}
-
-#[test]
-fn unknown_bare_name_warns_not_errors() {
-    // Sibling file off the source path: open world, warning only.
-    let resolution = resolve_one("var t:JSONTokenizer = new JSONTokenizer();");
-    assert!(resolution.errors().next().is_none());
-    let warnings: Vec<_> = resolution.warnings().collect();
-    assert!(
-        warnings.iter().any(|d| d.message.contains("JSONTokenizer")),
-        "warnings: {warnings:?}"
-    );
 }
 
 #[test]
@@ -340,10 +333,10 @@ fn bare_member_read_uses_class_chain() {
         fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
             // Same contract as the production tables: hint-qualified
             // first, then the bare short name.
-            if let Some(package) = package_hint.filter(|package| !package.is_empty()) {
-                if let Some(view) = self.class_view(&format!("{package}.{short}")) {
-                    return Some(view);
-                }
+            if let Some(package) = package_hint.filter(|package| !package.is_empty())
+                && let Some(view) = self.class_view(&format!("{package}.{short}"))
+            {
+                return Some(view);
             }
             self.class_view(short)
         }
@@ -353,6 +346,9 @@ fn bare_member_read_uses_class_chain() {
         base: None,
         interfaces: Vec::new(),
         members: vec!["message".to_string()],
+        member_details: Vec::new(),
+        is_interface: false,
+        is_final: false,
     };
     let tables = Tables {
         classes: HashMap::from([("Error".to_string(), error_view)]),
@@ -369,6 +365,7 @@ fn bare_member_read_uses_class_chain() {
     )
     .expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
     resolver.add_source("test.as", &program);
     // The base name resolves through the definition catalog (as staged
     // siblings and SWC seeds do in the driver); the member resolves

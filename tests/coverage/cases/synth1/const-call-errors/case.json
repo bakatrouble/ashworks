@@ -1,0 +1,6 @@
+{
+ "id": "const-call-errors",
+ "tool": "mxmlc",
+ "note": "Strict call errors in own compilation units: plain undefined, undefined method, calling int var, private via other instance, class-as-function casts, no-arg class call, instantiating interface, new on method, missing required args (ConstantEvaluator CallExpressionNode).",
+ "main": "ConstCalls.as"
+}

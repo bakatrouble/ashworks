@@ -1,0 +1,4 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+s|Button { skinClass: ClassReference("spark.skins.spark.ButtonSkin"); icon: Embed(source="assets/pixel.png"); }
+s|Label { background-color: ClassReference(null); }
+s|Button.invalid { skinClass: ClassReference("no.such.CssCovClass"); }

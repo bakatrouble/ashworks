@@ -1,0 +1,7 @@
+{
+  "id": "mb-doc-type-errors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "DocumentBuilder/AbstractBuilder checkTypeCompatibility errors: invalid Number/Boolean/int values"
+}

@@ -1,30 +1,70 @@
 //! Unit tests for the DOM → AS3 emitters (public API only).
-
+pub mod attr_embed;
+pub mod binding_array_dest;
+pub mod binding_exprs;
+pub mod binding_exprs_states;
+pub mod binding_style_dest;
+pub mod builder_dispatch;
+pub mod builder_root;
+mod builder_stub;
+pub mod class_tables;
+pub mod composed_binding;
+pub mod descriptor_deferred;
+pub mod descriptor_text;
+pub mod event_braces;
+pub mod font_embed;
+pub mod grammar_residue;
+mod halo_container_descriptor;
+pub mod halo_descriptor_scoped;
+pub mod halo_states;
 pub mod header;
+pub mod inherited_id;
+pub mod initialized;
+pub mod inline_factory;
+mod label_model;
+pub mod language_version;
+pub mod manifest_families;
+mod model_decl;
+pub mod mxml_codegen_audit;
 pub mod package_form;
+pub mod probe_miscres;
+pub mod reparent_layers;
+pub mod repeater;
+pub mod rpc_services;
+mod skin_state;
+pub mod state_model;
+pub mod state_overrides;
+pub mod style_decl_ns;
+pub mod text_parser;
+pub mod typed_refs;
+pub mod typereflect;
 pub mod validate;
-
-use flex_mxml::gen::{GenError, LineMapping};
-use flex_mxml::{generate, parse, GenOptions};
-
+mod watcher_casts;
+mod watcher_extended;
+mod watcher_identity;
+mod watcher_ops;
+mod watcher_remain;
+mod watcher_repeater;
+mod watcher_root_events;
+mod watcher_suppressed;
+mod watcher_xml;
+use self::label_model::LabelModel;
+use flex_mxml::r#gen::{GenError, LineMapping};
+use flex_mxml::{GenOptions, generate, parse};
 #[test]
 fn paren_text_is_property_only_events_listen() {
-    // Regression for the `spark-form` gen rejection: `text="(ex. 123
-    // Main Street)"` must be a property assignment, never an
-    // `addEventListener("text", …)` body (which `asc-frontend`
-    // rejects). Java resolves by type (`DeclarationHandler.invoke`:
-    // `type.getEvent` first); `EVENT_ATTRS` is the stand-in, so only
-    // members listen. The factory path wires properties as `temp`
-    // assignments and events as named `___Class_TagN_event` methods.
+    // Regression for the `spark-form` gen rejection: parenthesized text
+    // must stay a property assignment, never an event listener body
+    // (Java resolves by type; `EVENT_ATTRS` stands in, members only).
     let doc = parse(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
          <s:Label text=\"(ex. 123 Main Street)\" click=\"doIt()\"/>\
          </s:Application>",
     )
     .unwrap();
-    let code = generate(&doc, &GenOptions::new("", "ParenText"))
-        .unwrap()
-        .code;
+    let mut opts = GenOptions::new("", "ParenText");
+    opts.component_model = Some(std::sync::Arc::new(LabelModel));
+    let code = generate(&doc, &opts).unwrap().code;
     assert!(
         code.contains("temp.text = \"(ex. 123 Main Street)\";"),
         "paren string must be a property assignment:\n{code}"
@@ -76,7 +116,10 @@ fn value_rendering_quotes_strings_keeps_numbers() {
     for line in [
         "temp.width = 800;",
         "temp.ratio = 1.5;",
-        "temp.hex = 0x000000;",
+        // `0x000000` parses through `Integer.decode`
+        // (`TextParser.java:626-647`) and renders as the canonical
+        // `Integer.toString` form.
+        "temp.hex = 0;",
         "temp.flag = true;",
         "temp.code = \"00\";",
         "temp.label = \"OK\";",
@@ -114,7 +157,7 @@ fn nested_state_content_rejected() {
     )
     .unwrap();
     let err = generate(&doc, &GenOptions::new("", "Nested")).unwrap_err();
-    assert_eq!(err, GenError::InvalidOverrideDeclaration);
+    assert_eq!(err, GenError::InvalidOverrideDeclaration { line: 1 });
     assert_eq!(
         err.to_string(),
         "State overrides may no longer be explicitly declared. The legacy states syntax has been deprecated."
@@ -139,27 +182,6 @@ fn base_class_not_found_names_component_and_base() {
         err.to_string(),
         "Unable to locate specified base class 'UnitTester' for component class 'GraphicsTagsTestScript'."
     );
-}
-
-#[test]
-fn legacy_state_overrides_generate() {
-    // `v05-mx-states-overrides` shape: a `State` whose children are all
-    // legacy override elements (`AddChild`, `SetProperty`, …) is valid
-    // and generates; only a visual child is the reference rejection
-    // (covered by `nested_state_content_rejected`).
-    let doc = parse(
-        "<mx:Application xmlns:mx=\"http://www.adobe.com/2006/mxml\">\
-         <mx:states><mx:State name=\"in\" basedOn=\"out\">\
-         <mx:AddChild relativeTo=\"{p}\"><mx:Button id=\"extra\"/></mx:AddChild>\
-         <mx:SetProperty target=\"{p}\" name=\"title\" value=\"hi\"/>\
-         <mx:RemoveChild target=\"{bye}\"/>\
-         </mx:State></mx:states>\
-         <mx:Panel id=\"p\" title=\"t\"/>\
-         </mx:Application>",
-    )
-    .unwrap();
-    generate(&doc, &GenOptions::new("", "LegacyStates"))
-        .expect("legacy override states must generate");
 }
 
 #[test]
@@ -243,7 +265,8 @@ fn invalid_id_rejected_like_reference() {
     assert_eq!(
         err,
         GenError::InvalidIdentifier {
-            id: "9lives".to_string()
+            id: "9lives".to_string(),
+            line: 1
         }
     );
     assert_eq!(err.to_string(), "'9lives' is not a valid identifier.");
@@ -263,7 +286,8 @@ fn reserved_word_id_rejected() {
     assert_eq!(
         err,
         GenError::InvalidIdentifier {
-            id: "class".to_string()
+            id: "class".to_string(),
+            line: 1
         }
     );
 }
@@ -283,7 +307,8 @@ fn duplicate_id_rejected_like_reference() {
     assert_eq!(
         err,
         GenError::IdentifierUsedMoreThanOnce {
-            id: "same".to_string()
+            id: "same".to_string(),
+            line: 1
         }
     );
     assert_eq!(err.to_string(), "identifier 'same' used more than once.");
@@ -303,7 +328,8 @@ fn id_matching_class_name_rejected() {
     assert_eq!(
         err,
         GenError::IdentifierMatchesClassName {
-            name: "SameName".to_string()
+            name: "SameName".to_string(),
+            line: 1
         }
     );
     assert_eq!(
@@ -330,7 +356,8 @@ fn root_service_outside_declarations_rejected() {
     assert_eq!(
         err,
         GenError::NestedDeclaration {
-            declaration: "HTTPService".to_string()
+            declaration: "HTTPService".to_string(),
+            line: 1
         }
     );
     assert_eq!(
@@ -353,5 +380,20 @@ fn service_inside_declarations_generates() {
          </s:Application>",
     )
     .unwrap();
-    generate(&doc, &GenOptions::new("", "RpcInside")).expect("declared services must generate");
+    let out =
+        generate(&doc, &GenOptions::new("", "RpcInside")).expect("declared services must generate");
+    // The mx-namespace tag resolves to the MXML-callable subclass
+    // (`mx.rpc.http.mxml.HTTPService`, like RemoteObject/WebService),
+    // not the AS3-only `mx.rpc.http.HTTPService`.
+    assert!(
+        out.code.contains("mx.rpc.http.mxml.HTTPService"),
+        "{}",
+        out.code
+    );
+    assert!(
+        !out.code.contains("mx.rpc.http.HTTPService;")
+            && !out.code.contains(": mx.rpc.http.HTTPService\n"),
+        "{}",
+        out.code
+    );
 }

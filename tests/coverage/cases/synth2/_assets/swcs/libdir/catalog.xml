@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding ="utf-8"?>
+<swc xmlns="http://www.adobe.com/flash/swccatalog/9">
+  <versions>
+    <swc version="1.2" />
+    <flex version="4.16.1" build="20171115" minimumSupportedVersion="3.0.0" />
+  </versions>
+  <features>
+    <feature-debug /><feature-external-deps /><feature-script-deps /><feature-components /><feature-files />
+    <feature-files />
+  </features>
+  <components>
+    <component className="mylib.Alpha" name="Alpha" uri="http://mylib.example" icon="assets/icon.png" docs="docs/alpha.html" preview="assets/icon.png" />
+    <component className="mylib.Beta" name="Beta" />
+  </components>
+  <libraries>
+    <library path="library.swf">
+      <script name="mylib/Alpha" mod="1797309421836" signatureChecksum="2751928944" >
+        <def id="mylib:Alpha" /><ext id="mylib:Alpha" /> 
+        <dep id="Object" type="i" /> 
+        <dep id="AS3" type="n" /> 
+      </script>
+      <script name="mylib/Beta" mod="1797309421836" signatureChecksum="2013992237" >
+        <def id="mylib:Beta" /><keep-as3-metadata><metadata name="Bindable" /><metadata name="ResourceBundle" /></keep-as3-metadata> 
+        <dep id="mylib:Alpha" type="i" /> 
+        <dep id="AS3" type="n" /> 
+      </script>
+      <script name="_c0f352f12310c04295f154d12510d568065916699cc67bb4010dff6437805128_flash_display_Sprite" mod="1797309422235" signatureChecksum="3740890807" >
+        <def id="_c0f352f12310c04295f154d12510d568065916699cc67bb4010dff6437805128_flash_display_Sprite" /> 
+        <dep id="flash.system:Security" type="e" /> 
+        <dep id="flash.display:Sprite" type="i" /> 
+        <dep id="AS3" type="n" /> 
+      </script>
+      <script name="mylib/Gamma" mod="1797309421836" signatureChecksum="4073002941" >
+        <def id="mylib:Gamma" /> 
+        <dep id="Object" type="i" /> 
+        <dep id="AS3" type="n" /> 
+      </script>
+      <digests>
+        <digest type="SHA-256" signed="false" value="80594c03812fdfe503a7af7dc5f4db9cb2ac713c36296c3cf1e126598ecd1429"   />
+      </digests>
+    </library>
+  </libraries>
+  <files>
+    <file path="assets/icon.png" mod="1704067200000" />
+    <file path="extra.txt" mod="1704067200000" />
+    <file path="ghost.txt" mod="1704067200000" />
+  </files>
+</swc>

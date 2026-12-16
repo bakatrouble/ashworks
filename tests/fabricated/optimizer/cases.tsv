@@ -1,0 +1,4 @@
+id	command	fingerprint	cover_lines
+opt-r2-meta-bindable-00	mxmlc -optimize=true Main.as	cases/opt-r2-meta-bindable-00/fingerprint.json	3
+opt-r4-include-on-00	mxmlc -optimize=true Main.as	cases/opt-r4-include-on-00/fingerprint.json	13
+opt-v-bundle-00	mxmlc -locale=en_US -source-path=locale/{locale} -optimize=true Main.mxml	cases/opt-v-bundle-00/fingerprint.json	1

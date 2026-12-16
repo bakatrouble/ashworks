@@ -1,0 +1,6 @@
+{
+ "id": "e101-id-matches-classname",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "InterfaceCompiler IdentifierMatchesClassName: id equals document class"
+}

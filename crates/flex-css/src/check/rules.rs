@@ -27,6 +27,9 @@ pub(crate) struct RuleParams<'a> {
     pub(crate) is_document: bool,
     pub(crate) eof_line: i32,
     pub(crate) namespaces: &'a [String],
+    /// Legacy (compatibility < 4.0) selector mode: bare pseudo-class
+    /// conditions (`:disabledWithPrompt`) are unsupported too.
+    pub(crate) warn_bare_pseudo: bool,
 }
 
 /// Scan every top-level rule in `params` (the whole stylesheet).
@@ -236,7 +239,12 @@ fn style_rule_body(out: &mut CssCheck, params: &RuleParams<'_>, from: usize) -> 
         return None;
     }
     let selector = params.block[from..pos].trim();
-    check_selector(out, selector, line_of(params.file, params.base + pos));
+    check_selector(
+        out,
+        selector,
+        line_of(params.file, params.base + pos),
+        params.warn_bare_pseudo,
+    );
     // An undeclared `prefix|Type` qualifier fails the whole sheet once
     // (`Unable to find resource: unresolved.namespace` at line -1).
     if !out.unresolved_ns && unresolved_prefix(selector, params.namespaces).is_some() {

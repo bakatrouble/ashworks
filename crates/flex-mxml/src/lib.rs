@@ -14,18 +14,18 @@
 //! `docs/workflow/spike-mxml.md`; codegen coverage: `spike-mxml-gen.md`.
 
 pub mod dom;
-pub mod gen;
+pub mod r#gen;
 pub mod parser;
 pub mod skin;
 
 pub use dom::{Attribute, Document, Node, PrimitiveKind, Tag};
-pub use gen::interface::generate_interface;
-pub use gen::{
-    child_component_class, is_named_property_tag, resolve_tag_class, ComponentInfo, ComponentModel,
-    PropertyInfo, ValidationError,
+pub use r#gen::interface::generate_interface;
+pub use r#gen::{
+    ComponentInfo, ComponentModel, PropertyInfo, ValidationError, child_component_class,
+    is_named_property_tag, resolve_tag_class,
 };
-pub use gen::{generate, parse_and_generate, GenError, GenOptions, Generated};
-pub use parser::{parse, parse_all, ParseError};
+pub use r#gen::{GenError, GenOptions, Generated, generate, parse_and_generate};
+pub use parser::{ParseError, parse, parse_all};
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-mxml";

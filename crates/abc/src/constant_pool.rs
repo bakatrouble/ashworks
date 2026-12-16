@@ -214,7 +214,7 @@ impl ConstantPool {
         let mut strings = vec![Vec::new(); Self::read_count(r)?];
         for v in strings.iter_mut().skip(1) {
             let len = r.read_u30()? as usize;
-            *v = r.read_bytes(len)?.to_vec();
+            *v = r.read_bytes_owned(len)?;
         }
         let mut namespaces = vec![(0u8, 0u32); Self::read_count(r)?];
         for v in namespaces.iter_mut().skip(1) {

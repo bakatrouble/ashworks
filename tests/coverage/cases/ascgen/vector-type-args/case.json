@@ -1,0 +1,6 @@
+{
+  "id": "vector-type-args",
+  "main": "VectorTypeArgs.as",
+  "extra_args": [],
+  "note": "Vector type application with wildcard, nested and multiple type arguments driving CodeGenerator.ApplyTypeExprNode and FlowAnalyzer.LiteralVectorNode"
+}

@@ -7,8 +7,13 @@
 )]
 
 mod check;
-mod gen;
+mod r#gen;
+mod gen_advanced;
+mod gen_effects;
+mod gen_embeds;
 mod matching;
 mod parse;
+mod probe_bigres;
+mod probe_sweep;
 mod selector;
 mod value;

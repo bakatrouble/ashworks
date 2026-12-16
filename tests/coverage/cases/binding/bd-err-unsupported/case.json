@@ -1,0 +1,7 @@
+{
+  "id": "bd-err-unsupported",
+  "tool": "mxmlc",
+  "note": "[Bindable] on unsupported declaration -> BindableNotAllowedHere/function diagnostics",
+  "main": "Main.mxml",
+  "extra_args": []
+}

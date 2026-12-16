@@ -17,5 +17,6 @@
  "link_report_sha256": null,
  "coverage_new_lines": 0,
  "coverage_new_branches": 0,
- "forced_diagnostic": true
+ "forced_diagnostic": true,
+ "swf_abc_sha256": []
 }

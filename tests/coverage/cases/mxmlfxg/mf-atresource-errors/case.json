@@ -1,0 +1,7 @@
+{
+  "id": "mf-atresource-errors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "@Resource malformed directives: empty directive (NoResourceParams), bundle with no key (NoResourceKeyParam), key with an extra arg and no bundle (NoResourceBundleParam). Expected non-zero; exercises AtResource.create diagnostic branches. Coverage only."
+}

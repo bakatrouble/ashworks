@@ -1,0 +1,7 @@
+{
+  "id": "builder-probe",
+  "tool": "javac-probe",
+  "helper": "BuilderProbe.java",
+  "tool_args": [],
+  "note": "Direct SWF shape-builder probes: ShapeBuilder (all path segments, subdivision, style change, rounding correction), FillStyleBuilder (solid/linear/radial/texture/null paints, >8 gradient stops), LineStyleBuilder, MatrixBuilder, Point, RectBuilder, PathIteratorWrapper, ShapeWithStyleBuilder. Coverage only."
+}

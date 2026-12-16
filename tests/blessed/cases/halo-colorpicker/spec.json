@@ -1,0 +1,26 @@
+{
+  "name": "halo-colorpicker",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/ColorPickerTests.mxml",
+  "src_sha256": "289f19f7892efb9b9dc2c1f4eca2da7c8d3e01cfc60682e2d98c4c621d5da5dc",
+  "src_bytes": 1235,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f859d1512426268f3771039946b2ac523b38b78dc89ded8b9329308f45557793",
+  "swf_bytes": 225755,
+  "swf_uncompressed_bytes": 472849,
+  "swf_stable": true,
+  "swf_masked_sha256": "51e1a1738e6e81c18f91f20f08710f13153139a8fa00b47496bfca5bb7a8ff74",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

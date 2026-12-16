@@ -1,0 +1,7 @@
+{
+  "id": "swc-catalog-probe",
+  "tool": "javac-probe",
+  "helper": "CatalogProbe.java",
+  "tool_args": [],
+  "note": "direct CatalogWriter: 1.2 full write, library 1.0 force-version metadata/digest warnings, duplicate script, required null attribute, writeAttribute/writeFeature branches"
+}

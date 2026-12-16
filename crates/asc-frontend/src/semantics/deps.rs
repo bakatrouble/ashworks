@@ -1,6 +1,6 @@
 //! Semantics: Dependency queries and the definition-catalog boundary.
 
-use super::core::{is_external, split_dotted, Resolver, Use, UseKind};
+use super::core::{Resolver, Use, UseKind, is_external, split_dotted};
 use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
 use std::collections::HashSet;
@@ -48,13 +48,19 @@ impl DepKind {
     pub(crate) fn for_use(kind: UseKind) -> Self {
         match kind {
             UseKind::Base => DepKind::Inheritance,
-            UseKind::Qualifier | UseKind::UseDirective => DepKind::Namespace,
+            UseKind::Qualifier | UseKind::NamespaceQualifier | UseKind::UseDirective => {
+                DepKind::Namespace
+            }
             UseKind::Type => DepKind::Signature,
             UseKind::Load
             | UseKind::BareCall
             | UseKind::NewCall
             | UseKind::CallBase
             | UseKind::MethodCall
+            | UseKind::MemberAccess
+            | UseKind::AssignTarget
+            | UseKind::AssignTargetCompound
+            | UseKind::AssignMember
             | UseKind::QualifiedLoad => DepKind::Expression,
         }
     }
@@ -135,7 +141,10 @@ impl Resolver {
             let Some((qname, kind)) = self.resolve_use_qname(use_, catalog) else {
                 continue;
             };
-            if seen.insert(qname.clone()) {
+            // Per-category membership (Java's `expressions`/`types`/…
+            // sets are independent): dedup by `(qname, kind)` so a name
+            // used as both type and value yields both entries.
+            if seen.insert((qname.clone(), kind)) {
                 out.push(Dependency { qname, kind });
             }
         }
@@ -147,8 +156,23 @@ impl Resolver {
         use_: &Use,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<(String, DepKind)> {
-        if use_.kind == UseKind::MethodCall || use_.kind == UseKind::CallBase {
+        if matches!(
+            use_.kind,
+            UseKind::MethodCall | UseKind::MemberAccess | UseKind::AssignMember
+        ) {
+            // Receiver-typed accesses: the bare member name must not
+            // resolve as a package/scope definition (a field named like
+            // an imported class would mint a junk expression edge).
             return None;
+        }
+        if use_.kind == UseKind::CallBase {
+            // Static-call receiver (`Helper.run()`): an expression-set
+            // edge in Java's DependencyGraph when the receiver is an
+            // imported class (`ObjectUtil.compare(…)` in generated
+            // styles bodies). Locals/params record no edge.
+            return self
+                .resolve_call_base(&use_.path, use_.scope, catalog)
+                .map(|qname| (qname, DepKind::Expression));
         }
         if use_.kind == UseKind::QualifiedLoad {
             let candidate = normalize_qname(&use_.path);
@@ -159,7 +183,7 @@ impl Resolver {
         }
         let kind = DepKind::for_use(use_.kind);
         let qname = if use_.path.contains('.') || use_.path.contains(':') {
-            self.resolve_dotted(&use_.path, catalog)
+            self.resolve_dotted(use_.scope, &use_.path, catalog)
         } else {
             self.resolve_bare(&use_.path, use_.scope, catalog)
         }?;
@@ -195,6 +219,15 @@ impl Resolver {
                             .candidate_known(&candidate, catalog)
                             .then_some(candidate);
                     }
+                    // Explicit `XML`/`XMLList` references enter the
+                    // reference unresolved sets (`As3Compiler.java:
+                    // 606-609`); XML literals never reference the
+                    // name, so they record nothing. Other builtins
+                    // stay edge-free here (the report pass re-derives
+                    // the implicit ones it keeps).
+                    BindingKind::Builtin if matches!(name, "XML" | "XMLList") => {
+                        return Some(name.to_string());
+                    }
                     _ => return None,
                 }
             }
@@ -209,7 +242,39 @@ impl Resolver {
                 break;
             }
         }
-        // 2. Wildcards, innermost first.
+        // 2. Wildcards, innermost first — candidates verified against
+        // the local package table or the catalog across *every*
+        // wildcard first, so a name lands in the package that actually
+        // defines it instead of the first implicit wildcard whose
+        // external prefix auto-accepts the candidate
+        // (`flash.accessibility.*` heads the MXML implicit imports, so
+        // bare `Binding`/`CSSCondition` junk-resolved there). The
+        // unverified external-prefix fallback below keeps catalog-less
+        // harvests resolving as before.
+        for pkg in &wildcards {
+            let candidate = format!("{pkg}.{name}");
+            if self.qualified_definition(&candidate, catalog) {
+                return Some(candidate);
+            }
+        }
+        // 2b. A catalog-verified same-package sibling beats the
+        // unverified external fallback below: without this, a bare
+        // `HelperDoc` in generated code (implicit `flash.*`
+        // wildcards first) records a junk `flash.accessibility.
+        // HelperDoc` edge and the same-package file never stages.
+        {
+            let pkg = package.clone().unwrap_or_default();
+            if pkg.is_empty() {
+                if catalog.is_some_and(|known| known.has_definition(name)) {
+                    return Some(name.to_string());
+                }
+            } else {
+                let candidate = format!("{pkg}.{name}");
+                if self.candidate_known(&candidate, catalog) {
+                    return Some(candidate);
+                }
+            }
+        }
         for pkg in &wildcards {
             let candidate = format!("{pkg}.{name}");
             if self.candidate_known(&candidate, catalog) {
@@ -220,32 +285,34 @@ impl Resolver {
         // same-file sibling would have been a scope binding above. The
         // empty (top-level) package resolves the bare name itself against
         // the catalog (staged siblings, SWC seeds); builtins never reach
-        // here (they bind in the global scope, step 1).
-        if let Some(pkg) = package {
-            if !pkg.is_empty() {
-                let candidate = format!("{pkg}.{name}");
-                if self.candidate_known(&candidate, catalog) {
-                    return Some(candidate);
-                }
-            } else if self.candidate_known(name, catalog) {
-                return Some(name.to_string());
+        // here (they bind in the global scope, step 1). File scope has
+        // no package (`None`): outside-`package` (file-internal)
+        // definitions resolve bare references in the empty package,
+        // mirroring `resolve_in_package`.
+        let pkg = package.unwrap_or_default();
+        if !pkg.is_empty() {
+            let candidate = format!("{pkg}.{name}");
+            if self.candidate_known(&candidate, catalog) {
+                return Some(candidate);
             }
+        } else if self.candidate_known(name, catalog) {
+            return Some(name.to_string());
         }
         None
     }
 
-    /// Resolve a dotted (`a.b.C`, possibly colon-form) path.
+    /// Resolve a dotted (`a.b.C`, possibly colon-form) path: the
+    /// in-scope definition prefix (see
+    /// [`Self::dotted_definition_qname`]) — catalog knowledge alone
+    /// records no edge, matching the reference's per-file scope.
     pub(crate) fn resolve_dotted(
         &self,
+        scope: ScopeId,
         path: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<String> {
         let base = path.split(".<").next().unwrap_or(path);
-        let candidate = normalize_qname(base);
-        if self.candidate_known(&candidate, catalog) {
-            return Some(candidate);
-        }
-        None
+        self.dotted_definition_qname(scope, base, catalog)
     }
 
     /// `true` when the dotted `candidate` names a definition in a known
@@ -256,14 +323,13 @@ impl Resolver {
         candidate: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
-        if let Some((pkg, item)) = split_dotted(candidate) {
-            if self
+        if let Some((pkg, item)) = split_dotted(candidate)
+            && self
                 .packages
                 .get(pkg)
                 .is_some_and(|symbols| package_has(symbols, item))
-            {
-                return true;
-            }
+        {
+            return true;
         }
         catalog.is_some_and(|known| known.has_definition(candidate))
     }
@@ -280,14 +346,13 @@ impl Resolver {
             if is_external(candidate) {
                 return true;
             }
-            if let Some((pkg, item)) = split_dotted(candidate) {
-                if self
+            if let Some((pkg, item)) = split_dotted(candidate)
+                && self
                     .packages
                     .get(pkg)
                     .is_some_and(|symbols| package_has(symbols, item))
-                {
-                    return true;
-                }
+            {
+                return true;
             }
             if catalog.is_some_and(|known| known.has_definition(candidate)) {
                 return true;
@@ -309,6 +374,11 @@ impl Resolver {
     pub fn unbound_bare_names(&self) -> Vec<String> {
         let mut out = Vec::new();
         for use_ in &self.uses {
+            if matches!(use_.kind, UseKind::MemberAccess | UseKind::AssignMember) {
+                // `this.x` / `recv.x =` names a member, never a
+                // sibling source file.
+                continue;
+            }
             if use_.path.contains('.') || use_.path.contains(':') {
                 continue;
             }

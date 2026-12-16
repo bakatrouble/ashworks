@@ -14,5 +14,6 @@
  "coverage_new_lines": 6,
  "coverage_new_branches": 3,
  "aim": "300 errors in one file: error-burst path",
- "seed": "synthetic"
+ "seed": "synthetic",
+ "swf_abc_sha256": []
 }

@@ -5,9 +5,9 @@
 //! from 1 to 2 bytes: after `apply_delta`, every branch/case target must
 //! still resolve to the same instruction, and the fixup must survive a
 //! decode/encode round trip.
+use abc::operands::PoolDomain;
 use abc_transplant::cast;
-use abc_transplant::codec::{apply_delta, decode, encode_model, insn_width, CodeModel};
-use abc_transplant::opcodes::Pool;
+use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width};
 
 /// `lookupswitch` at 0, `jump` at 11 over a `newclass` at 15, `returnvoid`
 /// at 17. Switch default targets the `newclass`, case 0 the `returnvoid`,
@@ -47,7 +47,7 @@ fn decoded() -> CodeModel {
     assert_eq!(addrs(&model), vec![0, 11, 15, 17]);
     assert_eq!(model.insns[0].op, 0x1b);
     assert_eq!(model.insns[0].ops.len(), 4); // default, count, 2 cases
-    assert_eq!(model.insns[0].ops[1].pool, Pool::Raw);
+    assert_eq!(model.insns[0].ops[1].pool, PoolDomain::Raw);
     assert_eq!(model.insns[0].ops[1].value, 1);
     assert_eq!(model.insns[1].op, 0x10);
     model
@@ -96,22 +96,24 @@ fn switch_targets_survive_operand_growth() {
 fn grown_switch_reencodes_and_redecodes() {
     let after = grown(decoded());
     let out = encode_model(&after);
-    assert_eq!(
-        out,
-        vec![
-            0x1b, 0x0f, 0x00, 0x00, 0x01, 0x12, 0x00, 0x00, 0x0b, 0x00, 0x00, 0x10, 0x03, 0x00,
-            0x00, 0x58, 0x80, 0x40, 0x47,
-        ]
-    );
+    // Decode-back equality, not encoded-byte identity. Retained
+    // length: one operand grew one canonical LEB128 byte (+1).
+    assert_eq!(out.len(), switch_over_growth().len() + 1);
 
     // The re-encoded bytes decode to the same model: targets intact.
     let back = decode(&out, 16);
     assert_eq!(back.insns.len(), 4);
     assert_eq!(back.tail, Vec::<u8>::new());
     assert_eq!(addrs(&back), vec![0, 11, 15, 18]);
+    assert_eq!(
+        back.insns.iter().map(|i| i.op).collect::<Vec<_>>(),
+        vec![0x1b, 0x10, 0x58, 0x47]
+    );
     assert_eq!(back.insns[0].ops[0].value, 15);
+    assert_eq!(back.insns[0].ops[1].value, 1);
     assert_eq!(back.insns[0].ops[2].value, 18);
     assert_eq!(back.insns[0].ops[3].value, 11);
     assert_eq!(back.insns[1].ops[0].value, 3);
     assert_eq!(back.insns[2].ops[0].value, 0x2000);
+    assert_targets(&back, 18);
 }

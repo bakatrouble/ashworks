@@ -17,7 +17,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use golden_harness::verify::{parse_allowlist, unlisted, verify_swf, Failure};
+use golden_harness::verify::{Failure, parse_allowlist, unlisted, verify_swf};
 
 use super::areas::CaseInput;
 use super::json_escape;
@@ -57,7 +57,8 @@ fn collect(cases: &[CaseInput], ctx: &Ctx) -> (usize, usize, usize, Vec<Failure>
                 for case in &mine {
                     let work = ctx.work_root.join(format!("{}-{}", case.area, case.id));
                     let argv = build_argv(case, &work);
-                    let Some(out_path) = find_output(&work, &argv) else {
+                    let Some(out_path) = find_output(&work, &argv, case.area == "cli-config")
+                    else {
                         continue;
                     };
                     let Ok(bytes) = std::fs::read(&out_path) else {

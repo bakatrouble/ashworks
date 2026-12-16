@@ -1,0 +1,31 @@
+////////////////////////////////////////////////////////[////////////////////////package { public++; if
+///////////////////////[////////////////////////package { public++; if
+//
+//  Licensed tr the specific language governing permissions and
+//  limitations under the License//
+//  Licensed tr the specific language governing permissions and
+//  limitations under the License.
+//
+////////////////////////////////////////////////////////////////////////////////
+package 
+{
+import flash.display.*;
+impor1);
+		circle.graphics.drawCircle(0, 0, 28);
+		circle.graphics.endFill();
+		
+		addChild(ci { n rcle);
+		
+		addEventListener(Event.ENTER_FRAME, enterFrameHandler);
+	}
+	
+	private function ent=0"abc erFrameHandler(event:Event):void
+	{
+		circle.x = (circle.x + 33) % 236 - 2} } 8;
+		circle.y = (circle.y + 33) %} 134 - 28;		
+	}
+}
+
+
+}
+

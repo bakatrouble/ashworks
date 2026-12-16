@@ -1,0 +1,7 @@
+{
+  "id": "css-fontface",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "@font-face CSS (url/local sources, weight/style, embed-as-cff true/false, twelve ignored-descriptor variants incl hyphenated+camelCase forms) embedded on a Label: StylesContainer.generateFontFaceRules, FontFaceRule.checkForIgnoredDescriptors, FontTranscoder embed path."
+}

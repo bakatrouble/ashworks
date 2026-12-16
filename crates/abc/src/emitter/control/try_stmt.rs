@@ -1,44 +1,42 @@
-//! `try` / `catch` / `finally` in the reference shape (`ASC`, verified
-//! against probe SWFs with `omit-trace-statements`).
+//! `try` / `catch` / `finally` in the reference shape (`ASC`
+//! `CodeGenerator.evaluate(TryStatementNode)`, verified against
+//! `-optimize=false` probe SWFs):
 //!
 //! - Each catch handler re-enters the method scope (`getlocal0; pushscope;
 //!   getlocal<activation>; pushscope`), opens a catch scope object
 //!   (`newcatch i`) and stores the exception into its slot 1
-//!   (`dup; pushscope; swap; setslot 1; popscope`). The catch variable has
-//!   no register: the body finds it by name on the scope stack.
-//! - `finally` without catches keeps the catch scope pushed in the handler,
-//!   runs the finally body and rethrows (`throw`). Normal completion runs
-//!   the finally body inline.
-//! - Catches with a `finally`: handlers, then the normal completion (finally
-//!   copy and marker), then the catch-all and the dispatch.
-//! - Catches without one: the body falls into the normal marker, a
-//!   catch-all dispatches the rethrow, and the handlers sit after the
-//!   dispatch.
-//! - A catch-all saves the exception, pushes marker `0` and jumps to a
-//!   `lookupswitch` dispatch. Normal completion pushes marker `255`. Case 0
-//!   rethrows, the default falls to the end.
+//!   (`dup; pushscope; swap; setslot 1`), runs the body with the catch
+//!   scope live, then `popscope` + `kill` of the scope temp.
+//! - With a `finally`, an outer exception block wraps the inner one: after
+//!   the user handlers, normal completion pushes marker `255` and the
+//!   synthetic default catch (`catch { throw; }`) saves the exception,
+//!   calls the finally (marker `0` + jump), and the finally body runs
+//!   once, followed by the `lookupswitch` dispatch (case 0 rethrows).
+//! - `try`/`finally` with no catch gets a synthetic catch-all clause
+//!   (`throw;`) forced into the catch list by the reference parser.
+//! - Without a `finally` there is no catch-all machinery at all: plain
+//!   typed handlers and a jump over them on normal completion.
 //!
 //! Exception-table indices (`newcatch i`) count from the entries already
 //! pushed by nested statements (`base`).
 
-use super::super::frame::{Frame, Label};
+use super::super::frame::{FinallyCtx, Frame};
 use super::super::{PendingExc, Result};
 use crate::op::{
-    OP_COERCE_A, OP_DUP, OP_KILL, OP_NEWCATCH, OP_POP, OP_POPSCOPE, OP_PUSHBYTE, OP_PUSHSCOPE,
-    OP_SETSLOT, OP_SWAP, OP_THROW,
+    OP_COERCE_A, OP_DUP, OP_KILL, OP_LOOKUPSWITCH, OP_NEWCATCH, OP_POP, OP_POPSCOPE, OP_PUSHBYTE,
+    OP_PUSHSCOPE, OP_SETSLOT, OP_SWAP, OP_THROW,
 };
 use asc_frontend::ast as A;
 
 /// Marker pushed by normal completion.
 const MARKER_NORMAL: u8 = 255;
-/// Marker pushed by the catch-all handler (rethrow the saved exception).
-const MARKER_RETHROW: u8 = 0;
 
-/// Stack depth at a handler entry. The reference's `max_stack` for these
-/// shapes is one above the exception-plus-scope peak, so the entry counts
-/// two slots; the body and the marker reset the estimate explicitly.
-fn handler_entry(fr: &mut Frame) {
-    fr.cur_depth = 2;
+/// Stack depth at a handler entry: the try body's end depth plus the
+/// exception the handler receives (`stack(1); // ex received on stack:`,
+/// `ActionBlockEmitter.java:4178` in `Catch`, relative to the tracked
+/// depth at the jump over the preceding clause).
+fn handler_entry(fr: &mut Frame, entry_depth: i32) {
+    fr.cur_depth = entry_depth;
 }
 
 /// `pushscope`, counted toward `max_scope` (the reference keeps the scope
@@ -54,9 +52,9 @@ fn scope_pop(fr: &mut Frame) {
     fr.pop_scope_extra(1);
 }
 
-/// Handler prologue shared by catch clauses and the catch-all: the
-/// exception is on the stack; leaves `[exc, catch scope]` with the scope
-/// saved in `temp`.
+/// Handler prologue shared by catch clauses and the default catch: the
+/// exception is on the stack; leaves the catch object on the stack with
+/// a copy saved in `temp`.
 fn open_catch_scope(fr: &mut Frame, activation: Option<u32>, index: u32, temp: u32) {
     if fr.has_prologue {
         fr.getlocal(0);
@@ -72,6 +70,7 @@ fn open_catch_scope(fr: &mut Frame, activation: Option<u32>, index: u32, temp: u
 }
 
 fn push_marker(fr: &mut Frame, marker: u8) {
+    fr.dbg_before_op(OP_PUSHBYTE);
     fr.asm.u8(OP_PUSHBYTE);
     fr.asm.u8(marker);
     fr.sd(1);
@@ -81,15 +80,17 @@ fn exc_index(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(0)
 }
 
-/// Registers of one try statement: the catch scope temp and the saved
-/// exception of the catch-all.
-#[derive(Clone, Copy)]
-struct Temps {
-    scope: u32,
-    saved: u32,
+enum ClauseBody<'a> {
+    Stmt(&'a A::Stmt),
+    /// Synthetic `throw;` (bare rethrow of the on-stack exception).
+    Throw,
 }
 
 impl super::super::Emitter<'_> {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "single-loop try emission keeps handler/default/finally shapes in one place"
+    )]
     pub(super) fn gen_try(
         &mut self,
         fr: &mut Frame,
@@ -97,280 +98,222 @@ impl super::super::Emitter<'_> {
         catches: &[A::Catch],
         finally: Option<&A::Stmt>,
     ) -> Result<()> {
-        match (catches.is_empty(), finally) {
-            (true, Some(fin)) => self.gen_finally_only(fr, body, fin),
-            (false, None) => self.gen_catch_only(fr, body, catches),
-            _ => self.gen_catches_and_finally(fr, body, catches, finally),
-        }
-    }
-
-    /// Catch clause `index` at handler `hl`.
-    fn gen_clause(
-        &mut self,
-        fr: &mut Frame,
-        index: u32,
-        catch: &A::Catch,
-        hl: Label,
-        temp: u32,
-    ) -> Result<()> {
-        let activation = fr.activation;
-        fr.asm.bind(hl);
-        handler_entry(fr);
-        open_catch_scope(fr, activation, index, temp);
-        fr.op0(OP_DUP, 1);
-        scope_push(fr);
-        fr.op0(OP_SWAP, 0);
-        fr.op1(OP_SETSLOT, 1, -2);
-        scope_pop(fr);
-        fr.op1(OP_KILL, temp, 0);
-        fr.cur_depth = 0;
-        self.gen_stmt(fr, &catch.body)
-    }
-
-    fn push_clause_entry(
-        &mut self,
-        fr: &mut Frame,
-        from: Label,
-        to: Label,
-        target: Label,
-        catch: &A::Catch,
-    ) {
-        let type_idx = catch.param.ty.as_ref().map_or(0, |t| self.type_to_mn(t));
-        let var_idx = self.qname_public(&catch.param.name);
-        fr.exceptions.push(PendingExc {
-            from,
-            to,
-            target,
-            type_idx,
-            var_idx,
-        });
-    }
-
-    /// `try { } catch … { } [finally { }]` with a finally.
-    fn gen_catches_and_finally(
-        &mut self,
-        fr: &mut Frame,
-        body: &A::Stmt,
-        catches: &[A::Catch],
-        finally: Option<&A::Stmt>,
-    ) -> Result<()> {
-        let Some(fin) = finally else {
-            return self.gen_catch_only(fr, body, catches);
-        };
+        let has_finally = finally.is_some();
+        let synthetic = has_finally && catches.is_empty();
         let l_try = fr.asm.label();
         let l_try_end = fr.asm.label();
-        let l_end = fr.asm.label();
-        let l_normal = fr.asm.label();
-        let handlers: Vec<Label> = catches.iter().map(|_| fr.asm.label()).collect();
+        let activation = fr.activation;
+        // Abrupt exits in the body/handlers spill through this
+        // finally: its body label must exist before they emit their
+        // jumps to it (bound later, at the finally body itself).
+        let l_finally_body = has_finally.then(|| fr.asm.label());
+        if let Some(body_label) = l_finally_body {
+            fr.finally_stack.push(FinallyCtx {
+                body_label,
+                cases: Vec::new(),
+                in_finally: false,
+            });
+        }
 
         fr.asm.bind(l_try);
         self.gen_stmt(fr, body)?;
+        // The reference tracker restores the try body's end depth at
+        // the join (a nested `finally`'s phantom survives an outer
+        // catch-only), and the `finally` shape leaves one extra slot
+        // (the marker the `lookupswitch` pop never accounts for) per
+        // `finally`, accumulating across nested/sibling `finally`s.
+        let body_end_depth = fr.cur_depth;
         fr.asm.bind(l_try_end);
-        fr.jump(l_normal);
 
-        let base = exc_index(fr.exceptions.len());
-        let scope = fr.tmp();
-        let saved = fr.tmp();
-        for (i, (catch, hl)) in catches.iter().zip(&handlers).enumerate() {
-            self.gen_clause(fr, base + exc_index(i), catch, *hl, scope)?;
-            if i + 1 < catches.len() {
-                fr.jump(l_normal);
-            }
+        // The first catch clause's line flushes before the jump over
+        // the handlers (reference `setPosition` at the catch node).
+        if let Some(catch) = catches.first() {
+            self.dbg_set_line(fr, catch.param.span.line);
+            self.dbg_flush(fr);
         }
-        for (catch, hl) in catches.iter().zip(&handlers) {
-            self.push_clause_entry(fr, l_try, l_try_end, *hl, catch);
-        }
-
-        // Normal completion (try body or last catch clause): finally, then
-        // the normal marker.
-        fr.cur_depth = 0;
-        fr.asm.bind(l_normal);
-        self.gen_stmt(fr, fin)?;
-        push_marker(fr, MARKER_NORMAL);
-        let l_catch_all = fr.asm.label();
-        let l_catch_all_end = fr.asm.label();
-        let l_dispatch = fr.asm.label();
-        fr.asm.bind(l_catch_all_end);
-        fr.jump(l_dispatch);
-
-        let temps = Temps { scope, saved };
-        let l_rethrow = fr.asm.label();
-        Self::gen_catch_all(
-            fr,
-            exc_index(catches.len()) + base,
-            temps,
-            l_catch_all,
-            l_dispatch,
-        );
-        self.gen_rethrow(fr, Some(fin), temps, l_rethrow)?;
-        Self::gen_dispatch(fr, l_dispatch, l_end, l_rethrow);
-        fr.asm.bind(l_end);
-
-        fr.exceptions.push(PendingExc {
-            from: l_try,
-            to: l_catch_all_end,
-            target: l_catch_all,
-            type_idx: 0,
-            var_idx: 0,
-        });
-        fr.free_tmp(scope);
-        fr.free_tmp(saved);
-        fr.cur_depth = 0;
-        Ok(())
-    }
-
-    /// `try { } finally { }`: the handler runs the finally body and throws
-    /// the saved exception; normal completion runs the finally body inline.
-    fn gen_finally_only(&mut self, fr: &mut Frame, body: &A::Stmt, fin: &A::Stmt) -> Result<()> {
-        let activation = fr.activation;
-        let l_try = fr.asm.label();
-        let l_try_end = fr.asm.label();
-        let l_normal = fr.asm.label();
-        let l_handler = fr.asm.label();
-        let l_end = fr.asm.label();
-
-        fr.asm.bind(l_try);
-        self.gen_stmt(fr, body)?;
-        fr.asm.bind(l_try_end);
-        fr.jump(l_normal);
-
         let base = exc_index(fr.exceptions.len());
-        let temp = fr.tmp();
-        fr.asm.bind(l_handler);
-        handler_entry(fr);
-        open_catch_scope(fr, activation, base, temp);
-        scope_push(fr);
-        self.gen_stmt(fr, fin)?;
-        fr.op0(OP_THROW, -1);
-        // Dead tail kept from the reference (unreachable after `throw`).
-        scope_pop(fr);
-        fr.op1(OP_KILL, temp, 0);
-
-        fr.cur_depth = 0;
-        fr.asm.bind(l_normal);
-        self.gen_stmt(fr, fin)?;
-        fr.asm.bind(l_end);
-        fr.exceptions.push(PendingExc {
-            from: l_try,
-            to: l_try_end,
-            target: l_handler,
-            type_idx: 0,
-            var_idx: 0,
-        });
-        fr.free_tmp(temp);
-        fr.cur_depth = 0;
-        Ok(())
-    }
-
-    /// `try { } catch … { }` without finally.
-    fn gen_catch_only(
-        &mut self,
-        fr: &mut Frame,
-        body: &A::Stmt,
-        catches: &[A::Catch],
-    ) -> Result<()> {
-        let l_try = fr.asm.label();
-        let l_ca_end = fr.asm.label();
-        let l_ca = fr.asm.label();
-        let l_dispatch = fr.asm.label();
+        let mut entries: Vec<PendingExc> = Vec::new();
         let l_after = fr.asm.label();
-        let l_end = fr.asm.label();
-        let handlers: Vec<Label> = catches.iter().map(|_| fr.asm.label()).collect();
-
-        fr.asm.bind(l_try);
-        self.gen_stmt(fr, body)?;
-        push_marker(fr, MARKER_NORMAL);
-        fr.asm.bind(l_ca_end);
-        fr.jump(l_dispatch);
-
-        let base = exc_index(fr.exceptions.len());
-        let temps = Temps {
-            scope: fr.tmp(),
-            saved: fr.tmp(),
+        let clauses: Vec<(Option<&A::Param>, ClauseBody<'_>)> = if synthetic {
+            vec![(None, ClauseBody::Throw)]
+        } else {
+            catches
+                .iter()
+                .map(|c| (Some(&c.param), ClauseBody::Stmt(&c.body)))
+                .collect()
         };
-        let l_rethrow = fr.asm.label();
-        Self::gen_catch_all(fr, base, temps, l_ca, l_dispatch);
-        self.gen_rethrow(fr, None, temps, l_rethrow)?;
-        Self::gen_dispatch(fr, l_dispatch, l_after, l_rethrow);
+        let clause_count = clauses.len();
+        for (i, (param, body_kind)) in clauses.into_iter().enumerate() {
+            let hl = fr.asm.label();
+            fr.jump(l_after);
+            fr.asm.bind(hl);
+            handler_entry(fr, body_end_depth + 1);
+            let temp = fr.tmp();
+            open_catch_scope(fr, activation, base + exc_index(i), temp);
+            if let Some(p) = param {
+                fr.op0(OP_DUP, 1);
+                scope_push(fr);
+                fr.op0(OP_SWAP, 0);
+                fr.op1(OP_SETSLOT, 1, -2);
+                fr.catch_params.push(p.name.clone());
+            } else {
+                scope_push(fr);
+            }
+            match body_kind {
+                ClauseBody::Stmt(stmt) => {
+                    // Abrupt exits out of the handler tear this scope
+                    // down first (see `gen_return`/`gen_break`).
+                    fr.catch_temps.push(temp);
+                    fr.catch_depth += 1;
+                    let r = self.gen_stmt(fr, stmt);
+                    fr.catch_depth -= 1;
+                    fr.catch_temps.pop();
+                    r?;
+                }
+                ClauseBody::Throw => {
+                    fr.op0(OP_THROW, -1);
+                }
+            }
+            if param.is_some() {
+                fr.catch_params.pop();
+            }
+            scope_pop(fr);
+            fr.op1(OP_KILL, temp, 0);
+            fr.free_tmp(temp);
+            let (type_idx, var_idx) = match param {
+                Some(p) => {
+                    let t = p.ty.as_ref().map_or(0, |t| self.type_to_mn(t));
+                    let v = self.qname_public(&p.name);
+                    (t, v)
+                }
+                None => (0, 0),
+            };
+            entries.push(PendingExc {
+                from: l_try,
+                to: l_try_end,
+                target: hl,
+                type_idx,
+                var_idx,
+            });
+        }
         fr.asm.bind(l_after);
-        fr.jump(l_end);
+        fr.cur_depth = body_end_depth;
+        fr.exceptions.extend(entries);
 
+        let Some(fin) = finally else {
+            return Ok(());
+        };
+        // Normal completion marker, then the default catch (rethrow
+        // through the finally) and the finally body once.
+        push_marker(fr, MARKER_NORMAL);
+        let l_default_end = fr.asm.label();
+        fr.asm.bind(l_default_end);
+        let l_finally_body = l_finally_body.unwrap_or_else(|| fr.asm.label());
+        let l_rethrow = fr.asm.label();
+        fr.jump(l_finally_body);
+        let hl_default = fr.asm.label();
+        fr.asm.bind(hl_default);
+        handler_entry(fr, fr.cur_depth + 1);
+        let scope_temp = fr.tmp();
+        open_catch_scope(fr, activation, base + exc_index(clause_count), scope_temp);
+        scope_push(fr);
+        // Synthetic `throw;` with a finally present: pop the catch
+        // scope, save the exception, call the finally (marker 0), then
+        // reload and throw after it.
+        scope_pop(fr);
+        fr.op1(OP_KILL, scope_temp, 0);
+        fr.op0(OP_COERCE_A, 0);
+        let saved = fr.tmp();
+        fr.setlocal(saved);
+        // The rethrow marker follows every abrupt-exit marker the
+        // body and handlers allocated (reference dispatch order).
+        let rethrow_marker = fr.finally_stack.last().map_or(0, |c| c.cases.len());
+        push_marker(fr, u8::try_from(rethrow_marker).unwrap_or(u8::MAX));
+        fr.jump(l_finally_body);
+        fr.asm.bind_emit(l_rethrow);
+        fr.op0(OP_POP, 0);
+        let l_case = fr.asm.label();
+        fr.asm.bind_emit(l_case);
+        if let Some(ctx) = fr.finally_stack.last_mut() {
+            ctx.cases.push(l_case);
+        }
+        fr.getlocal(saved);
+        fr.op1(OP_KILL, saved, 0);
+        fr.free_tmp(saved);
+        fr.op0(OP_THROW, -1);
+        push_marker(fr, MARKER_NORMAL);
+        scope_pop(fr);
+        fr.op1(OP_KILL, scope_temp, 0);
+        fr.free_tmp(scope_temp);
+
+        fr.asm.bind(l_finally_body);
+        // The finally body runs with the marker plus one more tracked
+        // slot (the reference counts its body two deep at entry); the
+        // `lookupswitch` pop below leaves the +1 phantom behind.
+        fr.cur_depth = body_end_depth + 2;
+        // Abrupt exits inside the finally body itself dispatch
+        // through this same context (their jump lands on their own
+        // stub, right after the jump — see `gen_finally_chain`).
+        if let Some(ctx) = fr.finally_stack.last_mut() {
+            ctx.in_finally = true;
+        }
+        let r = self.gen_stmt(fr, fin);
+        if let Some(ctx) = fr.finally_stack.last_mut() {
+            ctx.in_finally = false;
+        }
+        r?;
+        let l_end = fr.asm.label();
+        let cases: Vec<_> = fr
+            .finally_stack
+            .last()
+            .map_or_else(Vec::new, |c| c.cases.clone());
+        fr.dbg_before_op(OP_LOOKUPSWITCH);
+        fr.asm.lookupswitch(l_end, &cases);
+        fr.sd(-1);
+        fr.asm.bind(l_end);
+        fr.finally_stack.pop();
         fr.exceptions.push(PendingExc {
             from: l_try,
-            to: l_ca_end,
-            target: l_ca,
+            to: l_default_end,
+            target: hl_default,
             type_idx: 0,
             var_idx: 0,
         });
-        let count = catches.len();
-        for (i, (catch, hl)) in catches.iter().zip(&handlers).enumerate() {
-            self.push_clause_entry(fr, l_try, l_after, *hl, catch);
-            self.gen_clause(fr, base + 1 + exc_index(i), catch, *hl, temps.scope)?;
-            if i + 1 < count {
-                fr.jump(l_end);
+        Ok(())
+    }
+
+    /// Abrupt-exit dispatch through crossed finallys (reference
+    /// `CodeGenerator` finally handling, probe-verified): for each
+    /// crossed context from innermost out, allocate the next marker,
+    /// push it, jump to the finally body (or, when the exit sits in
+    /// that finally's own body, to the stub right after the jump),
+    /// then `label; pop; label` — the second label is the
+    /// `lookupswitch` case the dispatch lands on, where the caller
+    /// emits the resume (value reload/`returnvalue`, or the final
+    /// jump for `break`/`continue`). The caller resumes after this
+    /// returns; nested crossings chain segment by segment.
+    pub(in crate::emitter) fn gen_finally_chain(fr: &mut Frame, from_depth: usize) {
+        for depth in (from_depth..fr.finally_stack.len()).rev() {
+            let (marker, body_label, in_finally) = {
+                let ctx = &fr.finally_stack[depth];
+                (
+                    u8::try_from(ctx.cases.len()).unwrap_or(u8::MAX),
+                    ctx.body_label,
+                    ctx.in_finally,
+                )
+            };
+            push_marker(fr, marker);
+            let stub_a = fr.asm.label();
+            if in_finally {
+                fr.jump(stub_a);
+            } else {
+                fr.jump(body_label);
             }
+            fr.asm.bind_emit(stub_a);
+            fr.op0(OP_POP, -1);
+            let stub_b = fr.asm.label();
+            fr.asm.bind_emit(stub_b);
+            fr.finally_stack[depth].cases.push(stub_b);
         }
-        fr.asm.bind(l_end);
-        fr.free_tmp(temps.scope);
-        fr.free_tmp(temps.saved);
-        fr.cur_depth = 0;
-        Ok(())
-    }
-
-    /// Catch-all: save the exception, push the rethrow marker.
-    fn gen_catch_all(
-        fr: &mut Frame,
-        index: u32,
-        temps: Temps,
-        l_catch_all: Label,
-        l_dispatch: Label,
-    ) {
-        let activation = fr.activation;
-        fr.asm.bind(l_catch_all);
-        handler_entry(fr);
-        open_catch_scope(fr, activation, index, temps.scope);
-        scope_push(fr);
-        scope_pop(fr);
-        fr.op1(OP_KILL, temps.scope, 0);
-        fr.op0(OP_COERCE_A, 0);
-        fr.setlocal(temps.saved);
-        fr.cur_depth = 0;
-        push_marker(fr, MARKER_RETHROW);
-        fr.jump(l_dispatch);
-    }
-
-    /// Rethrow path (dispatch case 0): the finally body if any, then
-    /// rethrow the saved exception.
-    fn gen_rethrow(
-        &mut self,
-        fr: &mut Frame,
-        fin: Option<&A::Stmt>,
-        temps: Temps,
-        l_rethrow: Label,
-    ) -> Result<()> {
-        let l_filler = fr.asm.label();
-        fr.cur_depth = 0;
-        fr.asm.bind_emit(l_filler);
-        fr.op0(OP_POP, 0);
-        fr.asm.bind_emit(l_rethrow);
-        if let Some(f) = fin {
-            self.gen_stmt(fr, f)?;
-        }
-        fr.getlocal(temps.saved);
-        fr.op1(OP_KILL, temps.saved, 0);
-        fr.op0(OP_THROW, -1);
-        // Dead tail kept from the reference (unreachable after `throw`).
-        push_marker(fr, MARKER_NORMAL);
-        scope_pop(fr);
-        fr.op1(OP_KILL, temps.scope, 0);
-        Ok(())
-    }
-
-    /// Marker dispatch: case 0 jumps to the rethrow, the default to `l_default`.
-    fn gen_dispatch(fr: &mut Frame, l_dispatch: Label, l_default: Label, l_rethrow: Label) {
-        fr.asm.bind(l_dispatch);
-        fr.cur_depth = 1;
-        fr.asm.lookupswitch(l_default, &[l_rethrow]);
-        fr.sd(-1);
     }
 }

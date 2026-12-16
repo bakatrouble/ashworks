@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+    protected function done(e:*):void {}
+  ]]></fx:Script>
+  <s:Button id="b" label="fx" showEffect="fade" hideEffect="fade" mouseDownEffect="glow"/>
+  <fx:Declarations>
+    <s:Fade id="fade" duration="150" effectEnd="done(event)"/>
+    <mx:Glow id="glow" duration="200"/>
+  </fx:Declarations>
+</s:Application>

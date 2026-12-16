@@ -1,0 +1,6 @@
+{
+  "id": "enc-morph2",
+  "tool": "javac-probe",
+  "helper": "MorphEncProbe.java",
+  "note": "Direct TagEncoder.visit probes for DefineMorphShape/2 with solid, gradient, focal radial and bitmap fills, MorphLineStyle hasFill/miter variants, and long (>0xFF) style arrays"
+}

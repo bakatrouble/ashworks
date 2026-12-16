@@ -1,8 +1,8 @@
-use flex_css::value::{
-    absolute_size, function_value, hash_to_color, ident_value, length_to_px, named_color,
-    rgb_function, time_to_int,
-};
 use flex_css::CssValue;
+use flex_css::value::{
+    absolute_size, function_value, hash_to_color, ident_as_string, ident_value, length_to_px,
+    named_color, rgb_function, time_to_int,
+};
 
 #[test]
 fn standard_and_halo_colors() {
@@ -59,6 +59,33 @@ fn idents() {
     assert_eq!(
         ident_value("font-weight", "bold"),
         Ok(CssValue::IdentQuoted("\"bold\"".into()))
+    );
+}
+
+/// `Descriptor.getIdentAsString` (`Descriptor.java:212-249`) over
+/// normalized values: quoted idents/strings append their raw content,
+/// integers append, commas join bare, reals/lengths/colors/functions
+/// append nothing.
+#[test]
+fn ident_as_string_walks_value_chain() {
+    assert_eq!(
+        ident_as_string(&CssValue::IdentQuoted("\"bold\"".into())),
+        "bold"
+    );
+    assert_eq!(
+        ident_as_string(&CssValue::Quoted("\"Verdana\"".into())),
+        "Verdana"
+    );
+    assert_eq!(ident_as_string(&CssValue::Number("42".into())), "42");
+    assert_eq!(ident_as_string(&CssValue::Number("1.5".into())), "");
+    assert_eq!(ident_as_string(&CssValue::Bool(true)), "true");
+    assert_eq!(ident_as_string(&CssValue::Length("12".into())), "");
+    assert_eq!(
+        ident_as_string(&CssValue::List(vec![
+            CssValue::Quoted("\"Verdana\"".into()),
+            CssValue::IdentQuoted("\"sans-serif\"".into()),
+        ])),
+        "Verdana,sans-serif"
     );
 }
 

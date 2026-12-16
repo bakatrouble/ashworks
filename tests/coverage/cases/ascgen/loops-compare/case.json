@@ -1,0 +1,6 @@
+{
+  "id": "loops-compare",
+  "main": "LoopsCompare.as",
+  "extra_args": [],
+  "note": "Loop conditions spanning lt/le/gt/ge/eq/ne/stricteq comparisons and for-in/for-each driving CodeGenerator.LoopEnd and ActionBlockEmitter.If/LoopEnd comparison arms"
+}

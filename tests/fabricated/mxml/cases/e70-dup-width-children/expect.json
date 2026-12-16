@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml(3): Error: Multiple initializers for property 'width'.\n\n    <s:Button id='b1' label='x'><s:width>5</s:width><s:width>6</s:width></s:Button>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

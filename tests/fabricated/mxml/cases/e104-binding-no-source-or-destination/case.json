@@ -1,0 +1,6 @@
+{
+ "id": "e104-binding-no-source-or-destination",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer BindingMustHaveSource/Destination"
+}

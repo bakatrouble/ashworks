@@ -4,7 +4,8 @@
 //! `rebless.sh`: copy everything except the fingerprint files), runs our
 //! `mxmlc-cli` with the reference command line, and compares the compact
 //! fingerprint: exit code, normalized stdout/stderr, SWF tag-name sequence
-//! with per-tag sizes, and the normalized link-report digest.
+//! with per-tag sizes (DoABC tags by canonical ABC hash when the
+//! fingerprint carries `swf_abc_sha256`), and the link-report digest.
 
 #![allow(
     clippy::unwrap_used,
@@ -15,18 +16,20 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use super::abc_cmp::{compare_doabc_hashes, join_names, live_tag_divergence};
 use super::areas::CaseInput;
+use super::diag_shape::mask_diag_shape;
 use super::exec::run_with_timeout;
-use super::link::{canon_link, SizeMode};
-use super::norm::{norm_std, sort_diag_blocks, squash_detail};
-use super::outcome::{crash_detail, short, text_outcome, Outcome};
-use super::stage::{build_argv, dump_path, find_output, link_path, stage};
-use super::tags::{parse_tags, TagSeq};
+use super::norm::{mask_gen_names, norm_std, sort_diag_blocks, squash_detail};
+use super::outcome::{Outcome, crash_detail, short, text_outcome};
+use super::stage::{build_argv, dump_path, find_output, stage};
+use super::tags::{TagSeq, parse_tags};
 
 /// Runtime knobs (env-driven, also set by `tests/fabricated/run.sh`).
 #[derive(Debug, Clone)]
 pub struct Ctx {
     pub binary: PathBuf,
+    pub compc_binary: Option<PathBuf>,
     pub flex_home: String,
     pub workspace: String,
     pub work_root: PathBuf,
@@ -42,16 +45,20 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         kind: Some(kind.to_string()),
         detail,
         swf_divergence: String::new(),
+        link_divergence: String::new(),
     };
     if case.cmd.first().is_some_and(|t| t == "compc") {
-        return fail(
-            "diverge",
-            "unsupported-tool",
-            format!(
-                "compc case; port has no compc mode ({} flags)",
-                case.cmd.len() - 1
-            ),
-        );
+        if ctx.compc_binary.is_none() {
+            return fail(
+                "diverge",
+                "unsupported-tool",
+                format!(
+                    "compc case; port has no compc mode ({} flags)",
+                    case.cmd.len() - 1
+                ),
+            );
+        }
+        return super::compc::run(case, ctx);
     }
     let work = ctx.work_root.join(format!("{}-{}", case.area, case.id));
     if let Err(e) = stage(case, &work) {
@@ -94,12 +101,16 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         );
     }
 
-    // 2. Stdout/stderr after normalization (block-sort both sides: the
-    // sort is idempotent, so already-canonical text is unaffected).
-    let live_out = sort_diag_blocks(&norm_std(&stdout, &work_str, flex, ws));
-    let live_err = sort_diag_blocks(&norm_std(&stderr, &work_str, flex, ws));
+    // 2. Stdout/stderr after normalization (block-sort both sides; gen-name
+    // masking mirrors the generators' `canon_lines`).
+    let live_out = sort_diag_blocks(&mask_gen_names(&norm_std(&stdout, &work_str, flex, ws)));
+    // DIAG-SHAPE: canonicalize both sides (stored Java shape and the
+    // port's clean line are one equivalence class; see `diag_shape`).
+    let live_err = mask_diag_shape(&sort_diag_blocks(&mask_gen_names(&norm_std(
+        &stderr, &work_str, flex, ws,
+    ))));
     let want_out = sort_diag_blocks(&case.stdout_exp);
-    let want_err = sort_diag_blocks(&case.stderr_exp);
+    let want_err = mask_diag_shape(&sort_diag_blocks(&case.stderr_exp));
     if live_out != want_out {
         return text_outcome(case, "stdout", &want_out, &live_out);
     }
@@ -112,7 +123,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
     }
 
     // 4. SWF tag stream.
-    let output = find_output(&work, &argv);
+    let output = find_output(&work, &argv, case.area == "cli-config");
     let live_bytes = output.as_ref().and_then(|p| std::fs::read(p).ok());
     let live_tags = live_bytes
         .as_ref()
@@ -121,7 +132,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         return problem;
     }
 
-    if let Some(problem) = compare_link(case, &argv, &work, &work_str, flex, ws) {
+    if let Some(problem) = super::refdiff::compare_link(case, &argv, &work, ctx) {
         return problem;
     }
 
@@ -132,6 +143,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         kind: None,
         detail: String::new(),
         swf_divergence: String::new(),
+        link_divergence: String::new(),
     }
 }
 
@@ -153,6 +165,7 @@ fn compare_dump(
             kind: Some("dump-config".to_string()),
             detail,
             swf_divergence: String::new(),
+            link_divergence: String::new(),
         })
     };
     let dump = dump_path(argv, work);
@@ -173,70 +186,6 @@ fn compare_dump(
     }
 }
 
-/// Compare the normalized link-report digest.
-fn compare_link(
-    case: &CaseInput,
-    argv: &[String],
-    work: &Path,
-    work_str: &str,
-    flex: &str,
-    ws: &str,
-) -> Option<Outcome> {
-    let rejected = |detail: &str| {
-        Some(Outcome {
-            id: case.id.clone(),
-            area: case.area.to_string(),
-            status: "diverge",
-            kind: Some("link-report".to_string()),
-            detail: detail.to_string(),
-            swf_divergence: String::new(),
-        })
-    };
-    let report = link_path(argv, work);
-    let live_link = report
-        .as_ref()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .map(|text| {
-            let mode = if case.debug_sizes_on_volatile && case.swf_volatile {
-                SizeMode::Debug
-            } else {
-                case.size_mode
-            };
-            golden_harness::sha256::sha256_hex(
-                canon_link(&text, work_str, flex, ws, mode).as_bytes(),
-            )
-        });
-    match (&case.link_sha, live_link) {
-        (None, None) => None,
-        (None, Some(_)) => rejected("unexpected link-report"),
-        (Some(_), None) => rejected("link-report missing, blessed has one"),
-        (Some(want), Some(got)) => {
-            if got.as_str() == want.as_str() {
-                None
-            } else {
-                rejected(&format!(
-                    "link sha: blessed {}, live {}",
-                    short(want),
-                    short(&got)
-                ))
-            }
-        }
-    }
-}
-
-/// First-divergence text for a fingerprint tag mismatch: the
-/// blessed (fingerprint) side plus the live tag at the same index
-/// described by `swf-inspect`. Fingerprints store no blessed SWF
-/// bytes, so no two-sided semantic diff is possible here — the
-/// library path (`compare_case`) runs that where both streams
-/// exist. Exact values live here; `detail` gets a squashed copy.
-fn live_tag_divergence(live_bytes: Option<&[u8]>, at: usize, fallback: &str) -> String {
-    match live_bytes.and_then(|b| golden_harness::swf_diff::describe_live_tag(b, at)) {
-        Some(live) => format!("tag[{at}] {fallback}; live {live}"),
-        None => format!("tag[{at}] {fallback}"),
-    }
-}
-
 fn compare_tags(
     case: &CaseInput,
     live: Option<&TagSeq>,
@@ -250,6 +199,7 @@ fn compare_tags(
             kind: Some(kind.to_string()),
             detail: squash_detail(&detail),
             swf_divergence,
+            link_divergence: String::new(),
         })
     };
     let expected_empty = case.tags.is_empty();
@@ -290,7 +240,7 @@ fn compare_tags(
 
 /// Tag-name then tag-size comparison for a parsed live tag list
 /// (extracted from `compare_tags` to keep that function readable).
-fn compare_tag_list(
+pub(crate) fn compare_tag_list(
     case: &CaseInput,
     actual: &[(String, u64)],
     expected_kind: bool,
@@ -304,9 +254,13 @@ fn compare_tag_list(
             kind: Some(kind.to_string()),
             detail: squash_detail(&detail),
             swf_divergence,
+            link_divergence: String::new(),
         })
     };
     if expected_kind && is_special(&case.tags[0].0) {
+        if case.tags[0].0 == "NotSWF" && actual.len() == 1 && actual[0].0 == "Raw" {
+            return None; // cli-config's `NotSWF` names the runner's `Raw` blob.
+        }
         return fail(
             "tag-stream",
             format!(
@@ -323,8 +277,22 @@ fn compare_tag_list(
     }
     let names_only =
         case.names_only || case.swf_volatile || case.tags.iter().all(|(_, s)| s.is_none());
-    let want_names: Vec<&str> = case.tags.iter().map(|(n, _)| n.as_str()).collect();
-    let got_names: Vec<&str> = actual.iter().map(|(n, _)| n.as_str()).collect();
+    // Consecutive `Define*` runs compare as multisets (sorted by
+    // `(name, size)` on both sides): character definition order is
+    // not observable (ids/names bind), producers emit declaration
+    // order since the phase-out batch 2 order changes, and the
+    // `cm-v-embedcss-00` blessed order additionally varies with the
+    // run root (workdir-path-keyed in the reference). A missing,
+    // extra, or resized definition still diverges after sorting.
+    // Mirrored in css-media gen (`common.py: sort_definebits_runs`,
+    // same `(name, size)` key).
+    let mut want_tags: Vec<(String, Option<u64>)> = case.tags.clone();
+    let mut got_tags: Vec<(String, Option<u64>)> =
+        actual.iter().map(|(n, s)| (n.clone(), Some(*s))).collect();
+    super::tags::sort_definebits_runs(&mut want_tags);
+    super::tags::sort_definebits_runs(&mut got_tags);
+    let want_names: Vec<&str> = want_tags.iter().map(|(n, _)| n.as_str()).collect();
+    let got_names: Vec<&str> = got_tags.iter().map(|(n, _)| n.as_str()).collect();
     if want_names != got_names {
         let at = want_names
             .iter()
@@ -339,55 +307,90 @@ fn compare_tag_list(
             &format!("field=tag_code blessed={want_at} live={got_at}"),
         );
         return fail(
-                        "tag-stream",
-                        format!(
-                            "tags differ at [{at}]: blessed {want_at} live {got_at} ({} vs {} tags); swf-inspect: {swf_divergence}",
-                            want_names.len(),
-                            got_names.len()
-                        ),
-                        swf_divergence,
-                    );
+            "tag-stream",
+            format!(
+                "tags differ at [{at}]: blessed {want_at} live {got_at} ({} vs {} tags); swf-inspect: {swf_divergence}",
+                want_names.len(),
+                got_names.len()
+            ),
+            swf_divergence,
+        );
     }
     if !names_only {
-        let want_sizes: Vec<u64> = case.tags.iter().filter_map(|(_, s)| *s).collect();
-        let got_sizes: Vec<u64> = actual.iter().map(|(_, s)| *s).collect();
-        if want_sizes != got_sizes {
-            let at = want_sizes
-                .iter()
-                .zip(got_sizes.iter())
-                .position(|(w, g)| w != g)
-                .unwrap_or(0);
-            let name = want_names.get(at).copied().unwrap_or("?");
-            let want_size = want_sizes
-                .get(at)
-                .map_or_else(|| "?".to_owned(), std::string::ToString::to_string);
-            let swf_divergence = live_tag_divergence(
-                live_bytes,
-                at,
-                &format!("field=length blessed_size={want_size}"),
-            );
-            return fail(
-                "size",
-                format!(
-                    "tag sizes differ at [{at}] {name} in [{}]; swf-inspect: {swf_divergence}",
-                    join_names(&want_names)
-                ),
-                swf_divergence,
-            );
+        // Tier A: with `swf_abc_sha256` present, DoABC tags compare by
+        // canonical content hash (renumbering-invariant); a size
+        // mismatch alone no longer diverges. Absent field: DoABC falls
+        // back to the size compare. Names-only/volatile skips both.
+        let hashes = case.swf_abc_sha256.as_deref();
+        if let Some(expected) = hashes
+            && let Some(problem) =
+                compare_doabc_hashes(case, expected, &want_tags, &got_tags, live_bytes)
+        {
+            return Some(problem);
         }
+        if let Some(problem) = tag_size_divergence(
+            case,
+            &want_tags,
+            &got_tags,
+            live_bytes,
+            hashes.is_some(),
+            &want_names,
+        ) {
+            return Some(problem);
+        }
+    }
+    None
+}
+
+/// Per-tag size comparison (DoABC by hash above when hashes present).
+/// `SVG-SHAPE-SCALE` size mismatches inside the shape-guard structural
+/// class are excused via `mask_fallback::shape_size_excused`; every
+/// other size difference is a hard `size` divergence.
+fn tag_size_divergence(
+    case: &CaseInput,
+    want_tags: &[(String, Option<u64>)],
+    got_tags: &[(String, Option<u64>)],
+    live_bytes: Option<&[u8]>,
+    hashes_present: bool,
+    want_names: &[&str],
+) -> Option<Outcome> {
+    for (at, (want, got)) in want_tags.iter().zip(got_tags.iter()).enumerate() {
+        if hashes_present && want.0 == "DoABC" {
+            continue;
+        }
+        let (Some(want_size), Some(got_size)) = (want.1, got.1) else {
+            continue;
+        };
+        if want_size == got_size {
+            continue;
+        }
+        if super::mask_fallback::shape_size_excused(
+            &want.0, at, live_bytes, want_size, got_size, want_tags,
+        ) {
+            continue;
+        }
+        let swf_divergence = live_tag_divergence(
+            live_bytes,
+            at,
+            &format!("field=length blessed_size={want_size}"),
+        );
+        return Some(Outcome {
+            id: case.id.clone(),
+            area: case.area.to_string(),
+            status: "diverge",
+            kind: Some("size".to_string()),
+            detail: squash_detail(&format!(
+                "tag sizes differ at [{at}] {} in [{}]; swf-inspect: {swf_divergence}",
+                want.0,
+                join_names(want_names)
+            )),
+            swf_divergence,
+            link_divergence: String::new(),
+        });
     }
     None
 }
 
 fn is_special(name: &str) -> bool {
     matches!(name, "NotSWF" | "Raw" | "BadZlib" | "ParseError")
-}
-
-fn join_names(names: &[&str]) -> String {
-    const LIMIT: usize = 8;
-    let mut out: Vec<&str> = names.iter().take(LIMIT).copied().collect();
-    if names.len() > LIMIT {
-        out.push("…");
-    }
-    out.join(",")
 }

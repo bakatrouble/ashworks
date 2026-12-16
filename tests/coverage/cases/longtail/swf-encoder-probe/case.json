@@ -1,0 +1,7 @@
+{
+  "id": "swf-encoder-probe",
+  "tool": "javac-probe",
+  "note": "byte-emission and dictionary branches: SwfEncoder at-offset writes/strings/minBits, MovieEncoder export/define, Dictionary getId/add/getTag/addFontFace",
+  "helper": "SwfEncoderProbe.java",
+  "tool_args": []
+}

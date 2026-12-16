@@ -4,7 +4,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use flex_swc::Linkage;
+use flex_swc::{Linkage, SwcContext};
 
 /// Synthetic version-stamp unit source name (emitted by the pre-link
 /// `post_run`; mirrors the generated `_version`/mixin units).
@@ -34,8 +34,51 @@ pub struct FrameworkScript {
     pub linkage: Linkage,
     /// All defs of the winning script.
     pub defs: Vec<String>,
+    /// Catalog dependency defs of the winning script (inheritance
+    /// prerequisites, plain deps, and resource-bundle ids for the
+    /// configured locales) — the edges frame claiming walks.
+    pub deps: Vec<String>,
+    /// Catalog inheritance prerequisites (`type="i"` deps, catalog
+    /// order) — the `DependencyWalker` prerequisite edges for frame
+    /// emission order. Subset of `deps` (which lists them first).
+    pub pres: Vec<String>,
+    /// Plain deps in recorded insertion order (expressions,
+    /// namespaces, types categories in catalog order, then
+    /// resource-bundle ids): the sequence frame emission consumes.
+    /// Empty for hand-built scripts (callers fall back to `deps`).
+    pub deps_insertion: Vec<String>,
     /// Real ABC bytecode from the SWC's `library.swf`.
     pub abc: Vec<u8>,
+    /// Owning library's catalog `<keep-as3-metadata>` names
+    /// (`SwcLibrary.getMetadata`): the FlexMovie PostLink keep-set
+    /// unions these for every linked script's library.
+    pub library_metadata: Vec<String>,
+}
+
+/// PostLink metadata keep set for a movie (mirrors
+/// `PostLink.run(Movie)` + `FlexMovie.getMetadata`): the user's
+/// `-compiler.keep-as3-metadata` names unioned with the catalog
+/// keep lists of every linked script's library. Scripts in the
+/// closure are exactly the exported ones (extern/playerglobal
+/// scripts never reach the closure, matching the reference's
+/// `isSwcScriptOwner && !isInternal` gate).
+#[must_use]
+pub fn movie_keep_metadata(user: &[String], framework: &[FrameworkScript]) -> HashSet<String> {
+    let mut keep: HashSet<String> = user.iter().cloned().collect();
+    for script in framework {
+        keep.extend(script.library_metadata.iter().cloned());
+    }
+    keep
+}
+
+/// Owning library's catalog keep list for one winning script
+/// (`SwcLibrary.getMetadata`); empty when the SWC left the cache.
+#[must_use]
+pub fn library_keep_names(cache: &flex_swc::SwcCache, hit: &flex_swc::DefHit) -> Vec<String> {
+    cache
+        .get(&hit.swc_location)
+        .and_then(|swc| swc.catalog.libraries.get(&hit.library_path))
+        .map_or_else(Vec::new, |lib| lib.metadata.clone())
 }
 
 /// Dependency closure over the framework libpath.
@@ -50,35 +93,28 @@ pub struct FrameworkClosure {
 }
 
 /// Framework-closure failure.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum FrameworkError {
     /// A reachable script carries no ABC bytes in its `library.swf`.
+    #[error("no ABC for script {script} (def {def})")]
     NoAbc { def: String, script: String },
     /// Prerequisite cycle among framework scripts.
+    #[error("framework dependency cycle: {0}")]
     Cycle(String),
     /// `library.swf` index failure.
+    #[error("library.swf index error: {0}")]
     Index(String),
 }
-
-impl std::fmt::Display for FrameworkError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NoAbc { def, script } => {
-                write!(f, "no ABC for script {script} (def {def})")
-            }
-            Self::Cycle(s) => write!(f, "framework dependency cycle: {s}"),
-            Self::Index(e) => write!(f, "library.swf index error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for FrameworkError {}
 
 /// One script's dependency edges in def terms, split like `CULinkable`:
 /// `i` deps are prerequisites, everything else plain dependencies.
 pub(crate) struct ScriptEdges {
     pub(crate) prereqs: Vec<String>,
     pub(crate) deps: Vec<String>,
+    /// Plain deps in recorded insertion order (expressions,
+    /// namespaces, types categories in catalog order): the sequence
+    /// frame emission consumes.
+    pub(crate) deps_insertion: Vec<String>,
 }
 
 /// One traversal step for a def name: linked script key, extern,
@@ -125,4 +161,50 @@ pub(crate) enum DrainAction {
     Extern(String),
     Missing(String),
     Skip,
+}
+
+pub(crate) fn script_edges(ctx: &SwcContext, def: &str) -> Option<ScriptEdges> {
+    let hit = ctx.lookup_def(def)?;
+    let mut prereqs = Vec::new();
+    let mut deps = Vec::new();
+    // Plain deps grouped by catalog category (`e` expressions, `n`
+    // namespaces, `s` signature/types, anything else last) in catalog
+    // order, for the `CULinkable` insertion-order reconstruction below.
+    let mut grouped: [Vec<String>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    let group_of = |ty: Option<&str>| match ty {
+        Some("e") => 0,
+        Some("n") => 1,
+        Some("s") => 2,
+        _ => 3,
+    };
+    for (id, ty) in &hit.deps {
+        if ty.as_deref() == Some("i") {
+            if !prereqs.contains(id) {
+                prereqs.push(id.clone());
+            }
+        } else {
+            if !deps.contains(id) {
+                deps.push(id.clone());
+            }
+            // Per-category membership (an id listed under both `s` and
+            // `e` lives in both ASC sets; `CULinkable` inserts it via
+            // the expressions set first) — dedup only within a category.
+            let group = &mut grouped[group_of(ty.as_deref())];
+            if !group.contains(id) {
+                group.push(id.clone());
+            }
+        }
+    }
+    // Recorded insertion sequence: expressions, then namespaces, then
+    // types, each in catalog order (batch 1 of
+    // `plan-parity-phaseout.md`: no hash-bucket walk).
+    let mut deps_insertion: Vec<String> = Vec::with_capacity(deps.len());
+    for group in grouped {
+        deps_insertion.extend(group);
+    }
+    Some(ScriptEdges {
+        prereqs,
+        deps,
+        deps_insertion,
+    })
 }

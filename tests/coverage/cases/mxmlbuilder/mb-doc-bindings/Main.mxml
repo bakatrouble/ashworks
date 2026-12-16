@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" >
+  <fx:Binding source="labelText" destination="labelText2"/>
+  <fx:Binding source="labelText" destination="labelText3" twoWay="true"/>
+  <fx:Script><![CDATA[
+    [Bindable] public var labelText:String = "hi";
+    [Bindable] public var labelText2:String = "";
+    [Bindable] public var labelText3:String = "";
+  ]]></fx:Script>
+  <s:Label text="bindings"/>
+</s:Application>

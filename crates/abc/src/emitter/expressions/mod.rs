@@ -8,12 +8,13 @@ mod conditional;
 mod literals;
 mod structured;
 
-use super::frame::Frame;
 use super::Result;
+use super::frame::Frame;
 use crate::op::{
-    OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCTPROP, OP_CONVERT_O, OP_FINDPROPSTRICT,
-    OP_GETPROPERTY, OP_HASNEXT, OP_INSTANCEOF, OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP,
-    OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING, OP_PUSHTRUE, OP_PUSHUNDEFINED,
+    OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCT, OP_CONVERT_O, OP_CONVERT_S,
+    OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE, OP_GETPROPERTY, OP_GETSLOT, OP_HASNEXT, OP_INSTANCEOF,
+    OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP, OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING,
+    OP_PUSHTRUE, OP_PUSHUNDEFINED,
 };
 use asc_frontend::ast as A;
 
@@ -27,6 +28,18 @@ impl super::Emitter<'_> {
         reason = "one match arm per ExprKind; splitting would scatter the dispatch the reference keeps in a single switch"
     )]
     pub(super) fn gen_value(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+        // `omit-trace-statements`: the reference parser drops bare
+        // `trace(...)` calls in any position (verified in value
+        // position too), emitting no code for the call or its args.
+        if self.omit_trace && super::statements::is_bare_trace_call(e) {
+            return Ok(());
+        }
+        // Per-node debug position (`CodeGenerator.checkFeature` sets the
+        // position for every node evaluation, `CodeGenerator.java:4964`):
+        // mark dirty here; the flush lands before the next flushing op
+        // in the frame (`Frame::dbg_before_op`), never before a bare
+        // `pushstring`.
+        self.dbg_set_line(fr, e.span.line);
         match &e.kind {
             A::ExprKind::Null => fr.op0(OP_PUSHNULL, 1),
             A::ExprKind::Bool(true) => fr.op0(OP_PUSHTRUE, 1),
@@ -38,12 +51,16 @@ impl super::Emitter<'_> {
             }
             A::ExprKind::Regex { pattern, flags } => {
                 let re = self.qname_public("RegExp");
-                fr.op1(OP_FINDPROPSTRICT, re, 1);
+                Self::emit_getlex(fr, re);
                 let p = self.pool.string(pattern);
                 fr.op1(OP_PUSHSTRING, p, 1);
-                let fl = self.pool.string(flags);
-                fr.op1(OP_PUSHSTRING, fl, 1);
-                fr.op2(OP_CONSTRUCTPROP, re, 2, -2);
+                if flags.is_empty() {
+                    fr.op1(OP_CONSTRUCT, 1, -1);
+                } else {
+                    let fl = self.pool.string(flags);
+                    fr.op1(OP_PUSHSTRING, fl, 1);
+                    fr.op1(OP_CONSTRUCT, 2, -2);
+                }
             }
             A::ExprKind::Xml { parts, is_list } => self.gen_xml_value(fr, parts, *is_list)?,
             A::ExprKind::Vector { ty, items } => self.gen_vector_value(fr, ty, items)?,
@@ -74,9 +91,24 @@ impl super::Emitter<'_> {
                 fr.op1(OP_NEWARRAY, n, 1 - n as i32);
             }
             A::ExprKind::Object(fields) => {
+                // Reference: string/numeric literal keys are converted
+                // (`convert.s`); identifier keys push bare.
                 for (k, v) in fields {
-                    let i = self.pool.string(k);
-                    fr.op1(OP_PUSHSTRING, i, 1);
+                    match k {
+                        A::ObjectKey::Ident(s) => {
+                            let i = self.pool.string(s);
+                            fr.op1(OP_PUSHSTRING, i, 1);
+                        }
+                        A::ObjectKey::Str(s) => {
+                            let i = self.pool.string(s);
+                            fr.op1(OP_PUSHSTRING, i, 1);
+                            fr.op0(OP_CONVERT_S, 0);
+                        }
+                        A::ObjectKey::Num(raw) => {
+                            self.gen_number(fr, raw)?;
+                            fr.op0(OP_CONVERT_S, 0);
+                        }
+                    }
                     self.gen_value(fr, v)?;
                 }
                 let n = fields.len() as u32;
@@ -85,7 +117,23 @@ impl super::Emitter<'_> {
             A::ExprKind::Function(f) => self.gen_function_value(fr, f)?,
             A::ExprKind::Ident(name) => self.gen_ident_value(fr, name),
             A::ExprKind::This | A::ExprKind::Super => fr.getlocal(0),
-            A::ExprKind::Member { base, selector } => self.gen_member_load(fr, base, selector)?,
+            A::ExprKind::Member { base, selector } => {
+                // Fully-qualified class load (`mx.core.FlexVersion` in
+                // value position): getlex on the resolved QName.
+                if matches!(selector.kind, A::SelectorKind::Name(_))
+                    && let Some(dotted) = self.dotted_class_name(fr, e)
+                {
+                    let (ns_uri, short) = self.resolve_type_name(&dotted);
+                    let qn = if ns_uri.is_empty() {
+                        self.qname_public(&short)
+                    } else {
+                        self.pool.qname_name_first(&ns_uri, &short)
+                    };
+                    Self::emit_getlex(fr, qn);
+                } else {
+                    self.gen_member_load(fr, base, selector)?;
+                }
+            }
             A::ExprKind::Qualified(q) => self.gen_qualified_load(fr, q)?,
             A::ExprKind::Call { callee, args } => self.gen_call(fr, callee, args)?,
             A::ExprKind::New { callee, args } => self.gen_new(fr, callee, args)?,
@@ -106,8 +154,13 @@ impl super::Emitter<'_> {
                 self.gen_delete(fr, x)?;
             }
             A::ExprKind::Void(x) => {
-                self.gen_value(fr, x)?;
-                fr.op0(OP_POP, -1);
+                // Literal-number operands are not evaluated at all
+                // (reference `UnaryExpressionNode` VOID_TOKEN case);
+                // other operands evaluate for effect, then pop.
+                if !matches!(x.kind, A::ExprKind::Number(_)) {
+                    self.gen_value(fr, x)?;
+                    fr.op0(OP_POP, -1);
+                }
                 fr.op0(OP_PUSHUNDEFINED, 1);
             }
             A::ExprKind::As { value, ty } => {
@@ -115,10 +168,13 @@ impl super::Emitter<'_> {
                 // the type resolves like a property (name-first), then
                 // `astypelate`. Parameterized types keep the static
                 // `TypeName` shape (approximation); `*`/missing types keep
-                // the value.
+                // the value. The enclosing class itself resolves through
+                // its script slot (`getglobalscope; getslot`).
                 self.gen_value(fr, value)?;
                 if ty.args.is_empty() {
-                    if let Some(mn) = self.late_type_mn(ty) {
+                    if self.gen_enclosing_class_rhs(fr, ty) {
+                        fr.op0(OP_ASTYPELATE, -1);
+                    } else if let Some(mn) = self.late_type_mn(ty) {
                         fr.op1(OP_FINDPROPSTRICT, mn, 1);
                         fr.op1(OP_GETPROPERTY, mn, 0);
                         fr.op0(OP_ASTYPELATE, -1);
@@ -133,17 +189,46 @@ impl super::Emitter<'_> {
             A::ExprKind::Is { value, ty } => self.gen_is_check(fr, value, ty)?,
             A::ExprKind::InstanceOf { value, ty } => {
                 self.gen_value(fr, value)?;
-                let mn = self.type_to_mn(ty);
-                self.gen_multiname_value(fr, mn)?;
+                if !self.gen_enclosing_class_rhs(fr, ty) {
+                    let mn = self.type_to_mn(ty);
+                    self.gen_multiname_value(fr, mn)?;
+                }
                 fr.op0(OP_INSTANCEOF, -1);
             }
         }
         Ok(())
     }
 
+    /// Enclosing-class type RHS (`x is Main` inside `Main`): the
+    /// reference loads the class through its script slot
+    /// (`getglobalscope; getslot`) instead of a name lookup.
+    /// Returns whether the slot form was emitted.
+    fn gen_enclosing_class_rhs(&mut self, fr: &mut Frame, ty: &A::TypeExpression) -> bool {
+        if !ty.args.is_empty() || ty.is_star() {
+            return false;
+        }
+        let Some(cur) = &self.cur_class else {
+            return false;
+        };
+        if ty.base != cur.short
+            || fr.locals.contains_key(&ty.base)
+            || fr.act_slot_map.contains_key(&ty.base)
+            || self.captured_var(&ty.base).is_some()
+        {
+            return false;
+        }
+        let Some(&slot) = self.script_slots.get(&ty.base) else {
+            return false;
+        };
+        fr.op0(OP_GETGLOBALSCOPE, 1);
+        fr.op1(OP_GETSLOT, slot, 0);
+        true
+    }
+
     /// `is` check in the late form (`BINARY_IsLateOp`): the type resolves
     /// like a property (name-first), then `istypelate`. A missing type
-    /// (`*`/unresolvable) pushes `false`.
+    /// (`*`/unresolvable) pushes `false`. Parameterized types build the
+    /// type value (e.g. `Vector.<int>` applytype) and check late.
     fn gen_is_check(
         &mut self,
         fr: &mut Frame,
@@ -151,7 +236,18 @@ impl super::Emitter<'_> {
         ty: &A::TypeExpression,
     ) -> Result<()> {
         self.gen_value(fr, value)?;
-        if let Some(mn) = self.late_type_mn(ty) {
+        if self.gen_enclosing_class_rhs(fr, ty) {
+            fr.op0(OP_ISTYPELATE, -1);
+        } else if !ty.args.is_empty() {
+            let mn = self.type_to_mn(ty);
+            if mn != 0 {
+                self.gen_multiname_value(fr, mn)?;
+                fr.op0(OP_ISTYPELATE, -1);
+            } else {
+                fr.op0(OP_POP, -1);
+                fr.op0(OP_PUSHFALSE, 1);
+            }
+        } else if let Some(mn) = self.late_type_mn(ty) {
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             fr.op1(OP_GETPROPERTY, mn, 0);
             fr.op0(OP_ISTYPELATE, -1);

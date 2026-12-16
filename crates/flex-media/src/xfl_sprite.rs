@@ -1,0 +1,371 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "XFL px/twips conversions round before casting; canvas-bounded values"
+)]
+//! XFL symbol-instance lowering (slices B/C/D/J): library symbols
+//! -> `DefineSprite`s (buttons in `xfl_button`, generic text in
+//! `xfl_text`), static spans -> placement transitions, shape-record
+//! dedup across symbols, and multi-shape frame merges (slice J:
+//! shapes active in one frame publish as one `DefineShape` at the
+//! last shape's depth). Gated (`None`): tweened/scripted frames,
+//! mask layers, components, static/named-face/multi-run text,
+//! bitmap/unknown elements,
+//! blend modes, unknown filter kinds.
+
+use crate::xfl::{lower_shape, shape_payload};
+use crate::xfl_mask::{FlatLayer, flatten_indexed};
+use crate::xfl_place::{
+    FrameShape, MAX_NESTING_DEPTH, Placement, compose, covering_frame, cxform, element_filters,
+    emit_transition, swf_matrix,
+};
+use flex_xfl::{ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline};
+use std::collections::{HashMap, HashSet};
+
+/// Package-relative file resolver for bitmap instances:
+/// source name → file bytes (`None` = missing, gates).
+pub type FileResolver<'a> = Box<dyn Fn(&str) -> Option<Vec<u8>> + 'a>;
+
+/// payload, sprite dedup by symbol name.
+pub struct Lowerer<'a> {
+    pub(crate) next_id: u16,
+    pub(crate) shape_ids: HashMap<Vec<u8>, u16>,
+    pub(crate) font_ids: HashMap<String, u16>,
+    pub(crate) sprite_ids: HashMap<String, u16>,
+    pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
+    pub(crate) jpeg_ids: HashMap<(u16, u16, Vec<u8>, Vec<u8>), u16>,
+    /// Per-item bitmap encoding choice (`jpeg` vs lossless)
+    /// from `MediaItem` compression attrs, keyed by item
+    /// name/href; absent keys default to lossless.
+    pub(crate) bitmap_media: HashMap<String, crate::xfl_bitmap::BitmapChoice>,
+    /// Media item name → href for file resolution when an
+    /// instance references the item by name (`name != href`).
+    pub(crate) bitmap_hrefs: HashMap<String, String>,
+    pub(crate) in_progress: HashSet<String>,
+    pub(crate) defs: Vec<swf::Tag<'a>>,
+    pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
+    /// Package-relative file resolver for bitmap instances
+    /// (`DOMBitmapInstance` sources); `None` gates them exactly
+    /// as before (the symbols-only default).
+    pub(crate) file_resolver: Option<FileResolver<'a>>,
+    /// Injected timeline-class generator (see `xfl_scripts`);
+    /// `None` gates scripted symbols exactly as before.
+    pub(crate) timeline_generator: Option<crate::xfl_scripts::TimelineGenerator<'a>>,
+    /// Document package name (`<pkg>_fla`) for document-timeline
+    /// generation; `None` gates scripted documents as before.
+    pub(crate) document_package: Option<String>,
+    /// (simple class name, sprite character id, ABC bytes)
+    /// generated during lowering.
+    pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
+    /// Machine-readable gate reasons recorded when a scripted
+    /// timeline is declined (additive; generator API unchanged).
+    pub(crate) registration_gates: Vec<crate::xfl_registration::RegistrationGate>,
+}
+
+pub use crate::xfl_scripts::FrameScript;
+
+impl<'a> Lowerer<'a> {
+    /// Definition tags allocated so far, in id order.
+    #[must_use]
+    pub fn defs(&self) -> &[swf::Tag<'a>] {
+        &self.defs
+    }
+
+    pub(crate) fn alloc(&mut self) -> Option<u16> {
+        let id = self.next_id;
+        self.next_id = self.next_id.checked_add(1)?;
+        Some(id)
+    }
+
+    pub(crate) fn shape_char(&mut self, interior: &ShapeInterior, bake: bool) -> Option<u16> {
+        let mut shape = if bake {
+            lower_shape(interior)?
+        } else {
+            crate::xfl::lower_shape_unbaked(interior)?
+        };
+        let payload = shape_payload(&shape)?;
+        if let Some(id) = self.shape_ids.get(&payload) {
+            return Some(*id);
+        }
+        let id = self.alloc()?;
+        shape.id = id;
+        self.shape_ids.insert(payload, id);
+        self.defs.push(swf::Tag::DefineShape(Box::new(shape)));
+        Some(id)
+    }
+
+    /// Lower (or fetch deduped) the sprite for one symbol.
+    pub fn symbol_sprite(&mut self, symbol: &'a SymbolItem) -> Option<u16> {
+        self.symbol_sprite_at(symbol, 0)
+    }
+
+    /// `symbol_sprite` with the current instance-nesting depth:
+    /// cycles gate via `in_progress`, but a long chain of distinct
+    /// symbols recurses unboundedly without the depth cap.
+    pub(crate) fn symbol_sprite_at(
+        &mut self,
+        symbol: &'a SymbolItem,
+        nesting: usize,
+    ) -> Option<u16> {
+        if nesting > MAX_NESTING_DEPTH {
+            return None;
+        }
+        let name = symbol.name.as_deref()?;
+        if let Some(id) = self.sprite_ids.get(name) {
+            return Some(*id);
+        }
+        if symbol.symbol_type == SymbolType::Component {
+            return None;
+        }
+        if symbol.symbol_type == SymbolType::Button {
+            return self.button_char_at(symbol, nesting);
+        }
+        let timeline = symbol.timeline.as_ref()?;
+        // Script handling decided before lowering (and before
+        // the cycle insert): scriptless proceeds untouched;
+        // tweened gates without invoking the generator;
+        // scripted invokes it once and gates on decline.
+        let pending_class = match self.prepare_timeline_class(name, timeline) {
+            crate::xfl_scripts::TimelinePrep::Scriptless => None,
+            crate::xfl_scripts::TimelinePrep::Ready(class_name, abc) => Some((class_name, abc)),
+            crate::xfl_scripts::TimelinePrep::Gated => return None,
+        };
+        if !self.in_progress.insert(name.to_string()) {
+            return None;
+        }
+        let allow_scripts = pending_class.is_some();
+        let (tags, num_frames) = self.timeline_tags(timeline, nesting, allow_scripts)?;
+        self.in_progress.remove(name);
+        let id = self.alloc()?;
+        self.sprite_ids.insert(name.to_string(), id);
+        self.defs.push(swf::Tag::DefineSprite(swf::Sprite {
+            id,
+            num_frames,
+            tags,
+        }));
+        if let Some((class_name, abc)) = pending_class {
+            self.record_timeline_class(class_name, id, abc);
+        }
+        Some(id)
+    }
+
+    /// Lower (or fetch deduped) the `DefineButton2` for a button
+    /// symbol. Button timelines carry one frame per state at indices
+    /// 0=Up, 1=Over, 2=Down, 3=HitTest;
+    /// a missing Down/Hit reuses the previous state's records, and a
+    /// missing Down+Hit collapses onto the Over records with combined
+    /// flags.
+    pub(crate) fn timeline_tags(
+        &mut self,
+        timeline: &'a Timeline,
+        nesting: usize,
+        allow_scripts: bool,
+    ) -> Option<(Vec<swf::Tag<'a>>, u16)> {
+        let mut flat: Vec<FlatLayer<'a>> = Vec::new();
+        let mut doc_counter = 0usize;
+        flatten_indexed(&timeline.layers, &mut flat, &mut doc_counter, 0)?;
+        let layers: Vec<&Layer> = flat.iter().map(|f| f.layer).collect();
+        for layer in &layers {
+            for frame in &layer.frames {
+                // Tweens always gate; scripts gate unless the
+                // timeline-generator seam accepted them
+                // (`allow_scripts`, symbol path only today).
+                if frame.tween_type.is_some() || (frame.script.is_some() && !allow_scripts) {
+                    return None;
+                }
+            }
+        }
+        let total_frames = layers
+            .iter()
+            .flat_map(|l| {
+                l.frames
+                    .iter()
+                    .map(|f| f.index.saturating_add(f.duration as usize))
+            })
+            .max()
+            .unwrap_or(0);
+        if total_frames == 0 {
+            return Some((vec![swf::Tag::ShowFrame], 1));
+        }
+        // SWF num_frames is u16 (enforced again at publish below);
+        // gate here, before the per-frame loops, so absurd
+        // authored index/duration values cannot spin them.
+        if total_frames > usize::from(u16::MAX) {
+            return None;
+        }
+        let labels = crate::xfl_mask::frame_labels(&layers)?;
+        // Depth/clip planning (slice M mask model in
+        // `xfl_mask`); slot keys use bottom-up positions.
+        let plan = crate::xfl_mask::plan_depths(&flat, total_frames)?;
+        let bottom_up = &plan.bottom_up;
+        let depths = &plan.depths;
+        let mask_clips = &plan.mask_clips;
+        let mut tags = Vec::new();
+        let mut previous: HashMap<u16, Placement<'a>> = HashMap::new();
+        for f in 0..total_frames {
+            let mut active: HashMap<u16, Placement<'a>> = HashMap::new();
+            let mut frame_shapes: Vec<FrameShape> = Vec::new();
+            for (li, &fi) in bottom_up.iter().enumerate() {
+                let layer = flat[fi].layer;
+                let Some(frame) = covering_frame(layer, f) else {
+                    continue;
+                };
+                let merge_ok = !plan.no_merge.contains(&fi);
+                for (ei, element) in frame.elements.iter().enumerate() {
+                    self.place_element(
+                        element,
+                        &Matrix2d::default(),
+                        &format!("{li}:{ei}"),
+                        depths,
+                        &mut active,
+                        &mut frame_shapes,
+                        merge_ok,
+                        nesting,
+                    )?;
+                }
+            }
+            self.finish_frame_shapes(&mut frame_shapes, &mut active)?;
+            for (depth, clip) in mask_clips {
+                if let Some(p) = active.get_mut(depth) {
+                    p.clip_depth = Some(*clip);
+                }
+            }
+            emit_transition(&previous, &active, &mut tags, labels.get(&f).copied());
+            tags.push(swf::Tag::ShowFrame);
+            previous = active;
+        }
+        let num_frames = u16::try_from(total_frames).ok()?;
+        Some((tags, num_frames))
+    }
+
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        reason = "placement recursion carries transform, slot key, depths, nesting and accumulator"
+    )]
+    fn place_element(
+        &mut self,
+        element: &'a flex_xfl::TimelineElement,
+        parent: &Matrix2d,
+        slot: &str,
+        depths: &HashMap<String, u16>,
+        active: &mut HashMap<u16, Placement<'a>>,
+        frame_shapes: &mut Vec<FrameShape>,
+        merge_ok: bool,
+        nesting: usize,
+    ) -> Option<()> {
+        if nesting > MAX_NESTING_DEPTH {
+            return None;
+        }
+        // Blend modes: Add and Overlay are spec-corroborated; the FXG
+        // `BlendMode` ordinal table gives the SWF `PlaceObject3` bytes
+        // (add=8, overlay=13). Other values stay gated: no placement
+        // pins their span semantics.
+        let blend_mode = match element.raw_attrs.get("blendMode").map(String::as_str) {
+            None => None,
+            Some("add") => Some(swf::BlendMode::Add),
+            Some("overlay") => Some(swf::BlendMode::Overlay),
+            Some(_) => return None,
+        };
+        if blend_mode.is_some() && element.kind != ElementKind::SymbolInstance {
+            return None;
+        }
+        let filters = {
+            let list = element_filters(element)?;
+            (!list.is_empty()).then_some(list)
+        };
+        if element.kind == ElementKind::Group {
+            // Filters carried by a group itself have no proven placement
+            // encoding. The group matrix is dropped at publish: members
+            // place at their own matrices composed with the parent only.
+            if filters.is_some() {
+                return None;
+            }
+            for (i, member) in element.members.iter().enumerate() {
+                self.place_element(
+                    member,
+                    parent,
+                    &format!("{slot}/{i}"),
+                    depths,
+                    active,
+                    frame_shapes,
+                    merge_ok,
+                    nesting + 1,
+                )?;
+            }
+            return Some(());
+        }
+        let depth = *depths.get(slot)?;
+        match element.kind {
+            ElementKind::Shape => {
+                // Held until frame end: shapes active in one frame
+                // publish merged (slice J); first shape reserves
+                // its char id now for Flash's id/def order.
+                let interior = element.shape.as_deref()?;
+                let lowered = lower_shape(interior)?;
+                let payload = shape_payload(&lowered)?;
+                let reserved = if frame_shapes.is_empty() && !self.shape_ids.contains_key(&payload)
+                {
+                    let id = self.alloc()?;
+                    let at = self.defs.len();
+                    Some((id, at))
+                } else {
+                    None
+                };
+                frame_shapes.push(FrameShape {
+                    depth,
+                    matrix: swf_matrix(parent),
+                    filters,
+                    lowered,
+                    payload,
+                    reserved,
+                    no_merge: !merge_ok,
+                });
+                Some(())
+            }
+            ElementKind::SymbolInstance => {
+                let reference = element.library_item_ref.as_deref()?;
+                let symbol = *self.symbols.get(reference)?;
+                let character = self.symbol_sprite_at(symbol, nesting + 1)?;
+                let own = element.matrix.unwrap_or_default();
+                let color_transform = element.color.as_ref().and_then(cxform);
+                active.insert(
+                    depth,
+                    Placement {
+                        character,
+                        matrix: swf_matrix(&compose(parent, &own)),
+                        color_transform,
+                        name: element.name.as_deref(),
+                        filters,
+                        clip_depth: None,
+                        blend_mode,
+                    },
+                );
+                Some(())
+            }
+            ElementKind::BitmapInstance => {
+                self.place_bitmap_element(element, parent, depth, active, filters)
+            }
+            ElementKind::Text => {
+                let character = self.text_char(element)?;
+                let own = element.matrix.unwrap_or_default();
+                let color_transform = element.color.as_ref().and_then(cxform);
+                active.insert(
+                    depth,
+                    Placement {
+                        character,
+                        matrix: swf_matrix(&compose(parent, &own)),
+                        color_transform,
+                        name: element.name.as_deref(),
+                        filters,
+                        clip_depth: None,
+                        blend_mode,
+                    },
+                );
+                Some(())
+            }
+            _ => None,
+        }
+    }
+}

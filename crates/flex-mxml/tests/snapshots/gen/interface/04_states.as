@@ -32,7 +32,6 @@ import spark.components.Application;
 import spark.components.states;
 import spark.components.Button;
 import spark.components.Button;
-import spark.components.Application;
 
 public class States extends spark.components.Application
 {
@@ -48,7 +47,5 @@ public class States extends spark.components.Application
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "States.mxml:0,0";
 
 }}

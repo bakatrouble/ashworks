@@ -160,6 +160,11 @@
    0
   ]
  ],
- "link_report_sha256": "a0e1fcfc83b19f3238cdd02ac904f75bf457bd36af8ecb31fc448bd836ff9f01",
- "dump_sha256": "NONE"
+ "swf_abc_sha256": [
+  "3585a4d77aa37daeb9a58f0411ba2d8947ffec3a444b4afed6737a792f6794f0",
+  "df8099ca87e4f95ab7bc25e4fcf919d04d31869849c636294575971ad396bf50"
+ ],
+ "link_report_sha256": "bfa5fa5bca87ebdab0c24f52aec4ea1d195c16598911f4b83cbb04128c38475c",
+ "dump_sha256": "NONE",
+ "link_sizes_masked": true
 }

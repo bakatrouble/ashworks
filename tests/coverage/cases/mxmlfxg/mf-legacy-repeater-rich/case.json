@@ -1,0 +1,10 @@
+{
+  "id": "mf-legacy-repeater-rich",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compatibility-version=3.0",
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "AST implementation path with legacy Halo components: mx:Repeater as a visual child (repeater assign-expression, childRepeaters then/else, extractName), plain visual children, nested repeaters, states and transitions. VisualChildInitializer coverage only."
+}

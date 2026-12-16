@@ -1,0 +1,6 @@
+{
+  "id": "const-mixed",
+  "main": "ConstMixed.as",
+  "extra_args": [],
+  "note": "Compile-time constants with mixed numeric/string/Boolean operands, unary ops and ternary driving ConstantEvaluator.computeBinaryExpr/evaluate/checkLiteralConversion"
+}

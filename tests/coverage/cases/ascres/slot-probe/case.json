@@ -1,0 +1,7 @@
+{
+  "id": "slot-probe",
+  "tool": "javac-probe",
+  "helper": "AscresSlotProbe.java",
+  "tool_args": [],
+  "note": "Slot implicit/implies/dispatch/version/metadata, VariableSlot method-name/decl-style stubs, TypeValue printable/copy/redefine/parameterized, ObjectValueWrapper delegation"
+}

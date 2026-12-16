@@ -1,0 +1,200 @@
+//! Source-level SVG reference checks (clip/mask `url(#id)` resolution,
+//! empty-mask stripping) shared by the emission paths and the
+//! embed-check diagnostics. Byte-scan only (no XML parser).
+
+use super::refscan::{
+    attr_span, attr_value, clip_mask_refs, defined_ids, mask_definition_nonempty, style_value_span,
+    url_fragment,
+};
+use std::borrow::Cow;
+use usvg::Tree;
+
+/// True when the tree carries a mask with renderable content. Java
+/// fails every such transcode (`Invalid image layout`, see
+/// [`check_transcode_refs`]); an empty mask is ignored by both sides
+/// (probed), so emptiness is part of the predicate.
+pub(crate) fn tree_has_rendered_mask(group: &usvg::Group) -> bool {
+    fn node_has_mask(node: &usvg::Node) -> bool {
+        match node {
+            usvg::Node::Group(g) => tree_has_rendered_mask(g),
+            usvg::Node::Text(t) => t.flattened().children().iter().any(node_has_mask),
+            usvg::Node::Path(_) | usvg::Node::Image(_) => false,
+        }
+    }
+    group
+        .mask()
+        .is_some_and(|m| !m.root().children().is_empty())
+        || group.children().iter().any(node_has_mask)
+}
+
+/// Ids of `<mask>` definitions with no element content.
+pub(crate) fn empty_mask_ids(xml: &[u8]) -> Vec<String> {
+    let lower = xml.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(hit) = lower[from..]
+        .windows(5)
+        .position(|w| w == b"<mask")
+        .map(|p| p + from)
+    {
+        let gt = lower[hit..]
+            .iter()
+            .position(|&b| b == b'>')
+            .map_or(lower.len(), |p| p + hit + 1);
+        let tag = &xml[hit..gt.min(xml.len())];
+        let tag_lower = &lower[hit..gt.min(lower.len())];
+        if let Some(id_bytes) = attr_value(tag, tag_lower, b"id") {
+            let id = String::from_utf8_lossy(id_bytes).into_owned();
+            if !mask_definition_nonempty(xml, &id) {
+                out.push(id);
+            }
+        }
+        from = gt;
+    }
+    out
+}
+
+/// Remove `mask` presentation attributes (and `style` mask properties)
+/// that reference empty masks. Java ignores empty masks (content
+/// renders plain, probed), but usvg preprocessing drops the masked
+/// subtree entirely, so the references are stripped before parsing.
+pub(crate) fn strip_empty_mask_refs(xml: &[u8]) -> Cow<'_, [u8]> {
+    let empty = empty_mask_ids(xml);
+    if empty.is_empty() {
+        return Cow::Borrowed(xml);
+    }
+    let lower = xml.to_ascii_lowercase();
+    let mut out: Vec<u8> = Vec::with_capacity(xml.len());
+    let mut i = 0;
+    let mut changed = false;
+    while i < xml.len() {
+        let lt = match lower[i..].iter().position(|&b| b == b'<') {
+            Some(p) => p + i,
+            None => break,
+        };
+        out.extend_from_slice(&xml[i..lt]);
+        if lower[lt..].starts_with(b"<!--") {
+            let end = lower[lt..]
+                .windows(3)
+                .position(|w| w == b"-->")
+                .map_or(xml.len(), |p| p + lt + 3);
+            out.extend_from_slice(&xml[lt..end]);
+            i = end;
+            continue;
+        }
+        if matches!(lower.get(lt + 1), Some(b'/' | b'!' | b'?')) {
+            out.push(b'<');
+            i = lt + 1;
+            continue;
+        }
+        let gt = lower[lt..]
+            .iter()
+            .position(|&b| b == b'>')
+            .map_or(xml.len(), |p| p + lt + 1);
+        let tag = &xml[lt..gt];
+        match rebuild_tag(tag, &lower[lt..gt], &empty) {
+            Some(rebuilt) => {
+                changed = true;
+                out.extend_from_slice(&rebuilt);
+            }
+            None => out.extend_from_slice(tag),
+        }
+        i = gt;
+    }
+    out.extend_from_slice(&xml[i..]);
+    if changed {
+        Cow::Owned(out)
+    } else {
+        Cow::Borrowed(xml)
+    }
+}
+
+/// Rebuild one tag span with empty-mask references removed
+/// (`mask` attribute dropped, `style` mask property → `mask:none`).
+/// `None` when the tag carries no empty-mask reference.
+fn rebuild_tag(tag: &[u8], tag_lower: &[u8], empty: &[String]) -> Option<Vec<u8>> {
+    let mut spans: Vec<(usize, usize, Vec<u8>)> = Vec::new();
+    if let Some((s, e)) = attr_span(tag_lower, b"mask")
+        && let Some(value) = attr_value(tag, tag_lower, b"mask")
+        && let Some(id) = url_fragment(value)
+        && empty.contains(&id)
+    {
+        spans.push((s, e, Vec::new()));
+    }
+    if let Some(style) = attr_value(tag, tag_lower, b"style")
+        && let Some(span) = style_mask_span(tag_lower, style, empty)
+    {
+        spans.push(span);
+    }
+    if spans.is_empty() {
+        return None;
+    }
+    spans.sort_by_key(|&(s, _, _)| s);
+    let mut out = Vec::with_capacity(tag.len());
+    let mut cur = 0;
+    for (s, e, replacement) in spans {
+        if s < cur {
+            continue;
+        }
+        out.extend_from_slice(&tag[cur..s]);
+        out.extend_from_slice(&replacement);
+        cur = e;
+    }
+    out.extend_from_slice(&tag[cur..]);
+    Some(out)
+}
+
+/// Span (tag-relative) of an empty-mask `style` property segment.
+fn style_mask_span(
+    tag_lower: &[u8],
+    style: &[u8],
+    empty: &[String],
+) -> Option<(usize, usize, Vec<u8>)> {
+    let style_lower = style.to_ascii_lowercase();
+    let value_at = style_value_span(tag_lower)?;
+    let mut from = 0;
+    while let Some(hit) = style_lower[from..]
+        .windows(4)
+        .position(|w| w == b"mask")
+        .map(|p| p + from)
+    {
+        let after = hit + 4;
+        let mut j = after;
+        while j < style_lower.len() && matches!(style_lower[j], b' ' | b'\t') {
+            j += 1;
+        }
+        if j < style_lower.len() && style_lower[j] == b':' {
+            let seg_end = style_lower[j..]
+                .iter()
+                .position(|&b| b == b';')
+                .map_or(style.len(), |p| p + j);
+            if let Some(id) = url_fragment(&style[j + 1..seg_end])
+                && empty.contains(&id)
+            {
+                return Some((value_at + hit, value_at + seg_end, b"mask:none".to_vec()));
+            }
+        }
+        from = after;
+    }
+    None
+}
+
+/// Pre-emission transcode failures mirroring Java bridge/renderer
+/// errors, in Java's order (tree-build reference resolution before
+/// paint-time rendering): unresolved clip/mask `url(#id)` references
+/// first (Batik `Cannot find the referenced element`), then rendered
+/// masks (`Invalid image layout`).
+pub(crate) fn check_transcode_refs(xml: &[u8], tree: &Tree) -> Result<(), String> {
+    let ids = defined_ids(xml);
+    for (_, id, tag, _) in clip_mask_refs(xml) {
+        if !ids.contains(&id) {
+            return Err(format!(
+                "Cannot find the referenced element: \"#{id}\" specified on the element <{tag}> - may be a problem of 'id'"
+            ));
+        }
+    }
+    if tree_has_rendered_mask(tree.root()) {
+        return Err("Invalid image layout".to_string());
+    }
+    Ok(())
+}

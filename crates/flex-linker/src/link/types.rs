@@ -32,20 +32,51 @@ pub struct LinkConfig {
     pub script_limits: Option<(u16, u16)>,
 }
 
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:169`
+/// — first `default-size` argument: default stage width in pixels (field
+/// default `Configuration.java:657` agrees).
+pub const DEFAULT_STAGE_WIDTH: u32 = 500;
+
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:170`
+/// — second `default-size` argument: default stage height in pixels (field
+/// default `Configuration.java:658` agrees).
+pub const DEFAULT_STAGE_HEIGHT: u32 = 375;
+
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:165`
+/// — `set(cfgbuf, "default-frame-rate", "24")` (field default
+/// `Configuration.java:565` agrees).
+pub const DEFAULT_FRAME_RATE: f32 = 24.0;
+
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:166`
+/// — `set(cfgbuf, "default-background-color", "0xFFFFFF")`; this overrides
+/// the unset field default `0x50727E` (`Configuration.java:539`), so the
+/// shipped background is white (`SimpleMovie.java:111`).
+pub const DEFAULT_BACKGROUND: (u8, u8, u8) = (0xFF, 0xFF, 0xFF);
+
 impl Default for LinkConfig {
     fn default() -> Self {
         Self {
-            // Corpus mode is v14, but the spike fixture targets v10 (widely
-            // loadable, matches the old `fixture_swf_bytes` default).
-            swf_version: 10,
-            width: 550,
-            height: 400,
-            frame_rate: 24.0,
-            background: (0xFF, 0xFF, 0xFF),
+            // `frameworks/flex-config.xml:28` — `<swf-version>38</swf-version>`
+            // is the shipped default `-swf-version`; `DefaultsConfigurator.java:125`
+            // is only the fallback for configs that omit the tag.
+            swf_version: crate::movie::DEFAULT_SWF_VERSION,
+            width: DEFAULT_STAGE_WIDTH,
+            height: DEFAULT_STAGE_HEIGHT,
+            frame_rate: DEFAULT_FRAME_RATE,
+            background: DEFAULT_BACKGROUND,
             root_class: "Main".to_string(),
             debug: false,
-            use_network: false,
-            lazy_init: false,
+            // `DefaultsConfigurator.java:155-156` puts `use-network` in the
+            // "true" list (and `frameworks/flex-config.xml:436` repeats it);
+            // the raw `Configuration.java:1158` field default `false` is
+            // overridden before `SimpleMovie.java:125` reads it.
+            use_network: true,
+            // `DefaultsConfigurator.java:144` puts `lazy-init` in the same
+            // "true" list (`:156`); `flex-config.xml` does not override it,
+            // so the shipped default is true (`SimpleMovie.java:178` reads
+            // `configuration.lazyInit()`), not the `Configuration.java:887`
+            // field default `false`.
+            lazy_init: true,
             compress: true,
             product_build: 20_171_115,
             metadata_xml: None,
@@ -68,6 +99,11 @@ pub struct LinkUnit {
     /// Full reference set checked against units + SWC group (mirrors the
     /// `DependencyWalker` unresolved set at spike fidelity).
     pub references: Vec<String>,
+    /// Catalog category codes per entry of [`Self::references`] (a set
+    /// string over `i`/`n`/`s`/`e`, `""` unclassified) — the
+    /// `CULinkable` category sets behind the frame-emission deps
+    /// tiebreak. Parallel; shorter is padded with `""`.
+    pub dep_kinds: Vec<String>,
     /// ABC payload (`CompilationUnit.getByteCodes()`); empty → replaced by
     /// [`minimal_abc_bytes`] so the SWF stays parseable.
     pub abc: Vec<u8>,
@@ -77,6 +113,23 @@ pub struct LinkUnit {
     /// transcoded and bound to their class names with the asset block. Empty
     /// for units that carry no assets.
     pub embeds: Vec<EmbedAsset>,
+    /// Frame seed classes (`CompilationUnit.extraClasses`): generated
+    /// classes the unit announces for its frame (e.g. MXML `_FlexInit` /
+    /// `_Styles`), seeded into the frame traverse right after the main
+    /// def + resource bundles. Empty for ordinary units.
+    pub extra_classes: Vec<String>,
+    /// `CompilationUnit.loaderClass` (`CompilationUnit.java:119`, set from
+    /// `[Frame(factoryClass=…)]` by `SyntaxTreeEvaluator.java:574-577`):
+    /// the generated loader subclass this unit boots through. Java's
+    /// `FlexMovie.buildFrames` recurses through it before building the
+    /// unit's own frame (`FlexMovie.java:130-133`); the port's generated
+    /// loader is named in the `mxml.frame_factory` context.
+    pub loader_class: Option<String>,
+    /// `CompilationUnit.resourceBundles` (`CULinkable.java:47` unions them
+    /// into each script's deps; `FlexMovie.java:137` seeds them into the
+    /// frame's `frameClasses`): resolved bundle definitions this unit
+    /// depends on.
+    pub resource_bundles: Vec<String>,
 }
 
 impl LinkUnit {
@@ -90,9 +143,13 @@ impl LinkUnit {
                 .collect(),
             inherits: Vec::new(),
             references: Vec::new(),
+            dep_kinds: Vec::new(),
             abc,
             is_root,
             embeds: Vec::new(),
+            extra_classes: Vec::new(),
+            loader_class: None,
+            resource_bundles: Vec::new(),
         }
     }
 }
@@ -115,9 +172,10 @@ pub struct EmbedAsset {
     pub kind: AssetKind,
     /// Raw source bytes (file on disk / SWC-symlinked / in-memory).
     pub bytes: Vec<u8>,
-    /// Whether the asset gets an `ExportAssets` entry. The reference exports
-    /// FXG views and CSS-side embeds, but not application `[Embed]` variables
-    /// (measured on `cm-v-img-00`); those clear this flag.
+    /// Whether the asset gets an `ExportAssets` entry. The reference adds
+    /// the entry only when the tag carries a name
+    /// (`flex2/linker/SimpleMovie.java:283`), so FXG views and CSS-side
+    /// embeds export but application `[Embed]` variables clear this flag.
     pub exported: bool,
 }
 
@@ -139,6 +197,14 @@ pub enum AssetKind {
         full_charset: bool,
         define_font3: bool,
         define_font4_passthrough: bool,
+        /// `fontName` alias (`DefineFont` tag name); `None` falls back to
+        /// the embed class name.
+        alias: Option<String>,
+        /// Declared `(bold, italic)` from the `fontWeight`/`fontStyle`
+        /// embed params; `Some` only when either param is present.
+        /// Drives the DefineFont bold/italic flags in place of the
+        /// face's inherent style (`FontTranscoder.getFontStyle`).
+        declared_style: Option<(bool, bool)>,
     },
     /// `JPEGTranscoder`: verbatim `DefineBitsJPEG2`. `scale9` / `smoothing`
     /// wrap the bits in a sprite like `buildSlicedSprite` /
@@ -166,14 +232,23 @@ pub enum AssetKind {
     /// mask geometry lower to `clipDepth` layers (see `flex_media::svg`).
     Svg,
     /// `PBJTranscoder` (`application/x-pbj`): the PixelBender bytecode file
-    /// rides verbatim into `DefineBinaryData` (magic-validated), exported
-    /// under the generated `Shader` subclass name.
+    /// rides verbatim into `DefineBinaryData` (magic-validated) owned by
+    /// the generated `<Class>ByteArray` subclass (`collect` renames and
+    /// unexports it; the `Shader` subclass unit carries no tag).
     Pbj,
     /// `FlexFXG2SWFTranscoder` (`text/fxg`): `DefineSprite(framecount = 1)`
     /// of `DefineShape` + `PlaceObject`; `Library/Definition` art inlines
     /// at the use transform (see `flex_media::fxg`). `images` carries the
     /// `BitmapFill` sources the document names (`(source key, PNG bytes)`).
-    Fxg { images: Vec<(String, Vec<u8>)> },
+    /// `text_wrappers` carries the generated RichText wrapper class
+    /// qualified names in generation (document) order
+    /// (`FlexFXG2SWFTranscoder.flexText` additional symbol classes); each
+    /// binds in `SymbolClass` to its empty text `DefineSprite`. Empty
+    /// when the document has no (wrapper-generating) text elements.
+    Fxg {
+        images: Vec<(String, Vec<u8>)>,
+        text_wrappers: Vec<String>,
+    },
     /// `MovieTranscoder` symbol extraction (`Embed(source="Assets.swf",
     /// symbol="...")`): verbatim closure copy of one exported symbol from
     /// a source SWF. `ExportAssets` carries `symbol`; `SymbolClass` carries
@@ -182,10 +257,19 @@ pub enum AssetKind {
         /// Export name inside the source SWF (e.g.
         /// `mx.skins.cursor.BusyCursor`, `__brokenImage`).
         symbol: String,
+        /// `scaleGrid{Top,Left,Bottom,Right}` corners in pixels
+        /// (`MovieTranscoder.defineScalingGrid`, written as a
+        /// `DefineScalingGrid` right after the extracted sprite).
+        scale9: Option<(f32, f32, f32, f32)>,
     },
     /// `XMLTranscoder` / `DataTranscoder` / `PBJTranscoder`:
     /// `DefineBinaryData` (`ByteArrayAsset`, no `DefineTag` of its own).
     Binary,
+    /// `MovieTranscoder` whole-SWF branch (no `symbol`/`fontName`): an
+    /// empty `DefineSprite` bound to the generated
+    /// `MovieClipLoaderAsset` class; the SWF bytes ride the nested
+    /// `dataClass` octet-stream embed as `DefineBinaryData`.
+    WholeSwf,
 }
 
 impl EmbedAsset {
@@ -209,26 +293,12 @@ impl EmbedAsset {
 }
 
 /// Linker-side failure to transcode an embed source.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum AssetError {
     /// Media-layer rejection with the asset's class name for context.
+    #[error("embed {class_name}: {message}")]
     Transcode { class_name: String, message: String },
 }
-
-impl std::fmt::Display for AssetError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Transcode {
-                class_name,
-                message,
-            } => {
-                write!(f, "embed {class_name}: {message}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for AssetError {}
 
 /// Post-link hook (mirrors `flex2.linker.PostLink`: `run(Movie)` /
 /// `run(ConsoleApplication)` — optimizer/version stamps, RSL/FRM wiring,
@@ -250,50 +320,20 @@ impl PostLink for NoopPostLink {
 
 /// Link failure (mirrors `LinkerException`: undefined symbol, cycle →
 /// `LinkingFailed`).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum LinkError {
+    #[error("undefined symbol: {0}")]
     UndefinedSymbol(String),
+    #[error("dependency cycle: {0}")]
     Cycle(String),
+    #[error("duplicate symbol: {0}")]
     DuplicateSymbol(String),
-    Framework(crate::FrameworkError),
-    Asset(AssetError),
-    Swf(swf::error::Error),
-}
-
-impl std::fmt::Display for LinkError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UndefinedSymbol(s) => write!(f, "undefined symbol: {s}"),
-            Self::Cycle(s) => write!(f, "dependency cycle: {s}"),
-            Self::DuplicateSymbol(s) => write!(f, "duplicate symbol: {s}"),
-            Self::Framework(e) => write!(f, "framework link error: {e}"),
-            Self::Asset(e) => write!(f, "asset error: {e}"),
-            Self::Swf(e) => write!(f, "swf error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for LinkError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Swf(e) => Some(e),
-            Self::Asset(e) => Some(e),
-            Self::Framework(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl From<crate::FrameworkError> for LinkError {
-    fn from(e: crate::FrameworkError) -> Self {
-        Self::Framework(e)
-    }
-}
-
-impl From<swf::error::Error> for LinkError {
-    fn from(e: swf::error::Error) -> Self {
-        Self::Swf(e)
-    }
+    #[error("framework link error: {0}")]
+    Framework(#[from] crate::FrameworkError),
+    #[error("asset error: {0}")]
+    Asset(#[source] AssetError),
+    #[error("swf error: {0}")]
+    Swf(#[from] swf::error::Error),
 }
 
 /// `:` → `.` (mirrors `SimpleMovie.formatSymbolClassName`; `SymbolClass`

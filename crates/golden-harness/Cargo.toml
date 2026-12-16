@@ -2,14 +2,15 @@
 name = "golden-harness"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
 # swf-inspect: semantic SWF diff descriptions for divergence reports
 # (see src/swf_diff.rs). SHA-256 stays hand-rolled in src/sha256.rs.
-swf-inspect = { path = "../swf-inspect" }
+swf-inspect = { workspace = true }
 # abc: AVM2 bytecode verification of corpus SWFs (see src/verify.rs).
-abc = { path = "../abc" }
+abc = { workspace = true }
 
 [dev-dependencies]
 # none beyond the library dependencies above
@@ -17,6 +18,10 @@ abc = { path = "../abc" }
 [[test]]
 name = "fabricated"
 path = "tests/fabricated/main.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
 
 [lints]
 workspace = true

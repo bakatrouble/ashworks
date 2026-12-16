@@ -1,0 +1,7 @@
+{
+  "id": "action-probe",
+  "tool": "javac-probe",
+  "helper": "ActionProbe.java",
+  "tool_args": [],
+  "note": "direct Action.visit over every ActionConstants opcode; Action equals/hashCode/objectHashCode/toString; ActionList constructors, append/insert (offset and index modes), grow/find, getOffset/remove/indexOf/lastIndexOf/setAction, visit/visitAll, equals/toString"
+}

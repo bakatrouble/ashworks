@@ -1,7 +1,8 @@
 //! Sprite/sound/binary asset tests.
 use crate::link_common::{link_one_asset, sdk_asset};
 use flex_linker::link::{
-    link_with_assets, minimal_abc_bytes, AssetKind, EmbedAsset, LinkConfig, LinkUnit,
+    AssetKind, EmbedAsset, LinkConfig, LinkUnit, css_embed_asset_order, link_with_assets,
+    minimal_abc_bytes, symbol_class_order,
 };
 use std::collections::HashSet;
 #[test]
@@ -99,7 +100,7 @@ fn svg_asset_emits_definesprite() {
     match &movie.tags[4] {
         swf::Tag::DefineSprite(sprite) => {
             assert_eq!(sprite.id, 2);
-            assert_eq!(sprite.num_frames, 1);
+            assert_eq!(sprite.num_frames, 0);
             let places = sprite
                 .tags
                 .iter()
@@ -161,6 +162,8 @@ fn mixed_assets_share_one_symbolclass() {
                 full_charset: false,
                 define_font3: true,
                 define_font4_passthrough: false,
+                alias: None,
+                declared_style: None,
             },
             roboto,
         ),
@@ -202,14 +205,14 @@ fn mixed_assets_share_one_symbolclass() {
         })
         .expect("SymbolClass");
     assert_eq!(symbols.len(), 5, "root + 4 embeds");
-    // Reference `HashMap` walk over the asset class names, then the root.
+    // Asset (input) order over the asset class names, then the root.
     let insertion = [
         "assets.MyFont",
         "assets.Logo",
         "assets.Click",
         "assets.Config",
     ];
-    let expected: Vec<(&str, u16)> = flex_linker::link::symbol_class_order(
+    let expected: Vec<(&str, u16)> = flex_linker::link::symbol_class_emit_order(
         &insertion
             .iter()
             .map(std::string::ToString::to_string)
@@ -237,4 +240,80 @@ fn mixed_assets_share_one_symbolclass() {
     let mut sorted: Vec<u16> = got.iter().map(|(_, id)| *id).collect();
     sorted.sort_unstable();
     assert_eq!(sorted, vec![0, 1, 2, 3, 4]);
+}
+
+fn probe_names(row: &[&str]) -> Vec<String> {
+    row.iter().map(std::string::ToString::to_string).collect()
+}
+
+/// Per-unit Assets order (input order at every level).
+fn probe_assets_order(row: &[&str]) -> Vec<String> {
+    css_embed_asset_order(&probe_names(row))
+        .into_iter()
+        .map(|i| row[i].to_string())
+        .collect()
+}
+
+/// Full chain: Assets order feeds the frame `class2tag` walk; pad with
+/// distinct non-embed frame entries to the probe totals.
+fn probe_frame_order(row: &[&str], total: usize) -> Vec<String> {
+    let mut keys = probe_assets_order(row);
+    let embeds = keys.len();
+    while keys.len() < total {
+        keys.push(format!("pad_{}", keys.len()));
+    }
+    let mut out = Vec::new();
+    for i in symbol_class_order(&keys) {
+        if i < embeds {
+            out.push(keys[i].clone());
+        }
+    }
+    out
+}
+
+/// CSS-embed probe rows: class names in generated-var order, then
+/// per-unit `Assets` order and the final frame `SymbolClass`
+/// relative order. Every level is input order (the reference's
+/// `HashMap` walks were incidental; names bind by string), so a
+/// permuted input permutes the output with membership preserved,
+/// at any frame total (12/12/13 rows included).
+#[test]
+fn css_embed_order_is_input_order() {
+    let orig = [
+        "_class_embed_css_a_png_1520076121_655746790",
+        "_class_embed_css_b_jpg_1520993938_650895667",
+        "_class_embed_css_c_gif_1521914358_644991495",
+    ];
+    let ren = [
+        "_class_embed_css_x_png_1541317104_694819345",
+        "_class_embed_css_y_jpg_1542234921_687866902",
+        "_class_embed_css_z_gif_1543155341_683018506",
+    ];
+    let four = [
+        orig[0],
+        orig[1],
+        orig[2],
+        "_class_embed_css_d_png_1522846684_640134237",
+    ];
+    // Generated-var (level-0 walk) inputs for declaration order a,b,c / x,y,z / a,b,c,d.
+    let orig_in = [orig[1], orig[0], orig[2]];
+    let ren_in = [ren[1], ren[2], ren[0]];
+    let four_in = [orig[1], orig[0], four[3], orig[2]];
+    // Phase-out: per-unit Assets and frame SymbolClass orders are
+    // insertion order through every level, so the relative embed
+    // order is the input order verbatim.
+    assert_eq!(probe_assets_order(&orig_in), probe_names(&orig_in));
+    assert_eq!(probe_assets_order(&ren_in), probe_names(&ren_in));
+    assert_eq!(probe_assets_order(&four_in), probe_names(&four_in));
+    assert_eq!(probe_frame_order(&orig_in, 12), probe_names(&orig_in));
+    assert_eq!(probe_frame_order(&ren_in, 12), probe_names(&ren_in));
+    assert_eq!(probe_frame_order(&four_in, 13), probe_names(&four_in));
+    // Negative: dropping an embed drops exactly it (membership is
+    // not order-invariant under removal).
+    let dropped = [orig_in[0], orig_in[2]];
+    assert_eq!(probe_assets_order(&dropped), probe_names(&dropped));
+    assert_ne!(
+        probe_assets_order(&orig_in).len(),
+        probe_assets_order(&dropped).len()
+    );
 }

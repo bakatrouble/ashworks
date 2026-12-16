@@ -1,0 +1,7 @@
+{
+  "id": "mg-bindings-ns",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "bindings with XML namespace qualifiers + two-way fx:Binding: BindingExpression.getDestinationPathRoot/generateNamespaceDeclarations"
+}

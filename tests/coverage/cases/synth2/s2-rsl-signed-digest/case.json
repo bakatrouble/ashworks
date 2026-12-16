@@ -1,0 +1,9 @@
+{
+ "id": "s2-rsl-signed-digest",
+ "tool": "mxmlc",
+ "note": "Signed RSL via -runtime-shared-library-path on a SWC whose catalog digests are dummy values: PreLink digest lookup/verification path (compare rsl lane's valid signed case)",
+ "main": "Main.as",
+ "extra_args": [
+  "-runtime-shared-library-path=assets/swcs/cat12full.swc,http://example.invalid/rsl.swc"
+ ]
+}

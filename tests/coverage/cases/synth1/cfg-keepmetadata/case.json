@@ -1,0 +1,9 @@
+{
+ "id": "cfg-keepmetadata",
+ "tool": "mxmlc",
+ "note": "keep-as3-metadata set twice (merge branch), load-externs def/pre/ext parsing, duplicate define replacement, text Embed with keep-embed-metadata.",
+ "main": "CfgChild.as",
+ "extra_args": [
+  "-load-config+=child.xml"
+ ]
+}

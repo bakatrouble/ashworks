@@ -1,0 +1,6 @@
+{
+ "id": "config-fold",
+ "tool": "mxmlc",
+ "note": "Source-level CFG const definitions whose initializers fold in ConfigurationEvaluator (binary/unary/compare/lessthan/toBoolean/toNumber/toString/toInt/toUInt paths).",
+ "main": "CfgFold.as"
+}

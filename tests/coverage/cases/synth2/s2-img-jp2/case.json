@@ -1,0 +1,7 @@
+{
+ "id": "s2-img-jp2",
+ "tool": "mxmlc",
+ "note": "JPEG2000 embed with mimeType=image/jp2: reference registers no transcoder for it - expected rc!=0 (port gap recorded)",
+ "main": "Main.as",
+ "extra_args": []
+}

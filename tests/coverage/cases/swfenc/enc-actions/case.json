@@ -1,0 +1,7 @@
+{
+ "id": "enc-actions",
+ "tool": "javac-probe",
+ "helper": "EncProbe.java",
+ "tool_args": ["actions-rich.swf"],
+ "note": "TagDecoder -> TagEncoder/ActionEncoder round-trip over a rich AS2 DoAction (Push all constant types, forward branches, With, Try, DefineFunction/2, GetURL/2, GotoFrame/2, WaitForFrame/2, StrictMode, unknown)"
+}

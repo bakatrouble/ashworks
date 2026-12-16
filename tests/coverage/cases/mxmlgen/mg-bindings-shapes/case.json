@@ -1,0 +1,7 @@
+{
+  "id": "mg-bindings-shapes",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "two-way @{} binding, function binding, array-index binding, XML/XMLList member bindings"
+}

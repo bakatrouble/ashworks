@@ -1,0 +1,7 @@
+{
+  "id": "mb-styles-mxml",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Style selectors/@media, fx:Metadata, style attributes with type parsing"
+}

@@ -1,4 +1,7 @@
 target
-/apache-flex-sdk-4.16.1-src/
+__pycache__/
+*.py[cod]
+/apache-flex-sdk-4.16.1-src
 /spike-templates/target/
 /docs/workflow/spike-libs-proto/target/
+/vendor/ruffle

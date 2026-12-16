@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <s:states><s:State name="a"/><s:State name="b"/><s:State name="c"/></s:states>
+  <s:Group id="g">
+    <s:Button id="ex" label="excluded" excludeFrom="c"/>
+    <s:Button id="imm" label="imm" includeIn="a" itemCreationPolicy="immediate"/>
+    <s:Button id="tr" label="tr" includeIn="b" itemDestructionPolicy="auto"/>
+    <s:Button id="bad" label="bad" includeIn="a" itemCreationPolicy="later" itemDestructionPolicy="never2"/>
+  </s:Group>
+</s:Application>

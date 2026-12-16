@@ -1,0 +1,11 @@
+{
+  "id": "cfg-verbose-debug-warnings",
+  "tool": "mxmlc",
+  "note": "-verbose -debug -warnings with a warning-bearing compile; drives LocalLogger info/debug/warning/logDebug overloads and ToolsConfiguration verbosity options.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-verbose-stacktraces=true",
+    "-debug=true",
+    "-warnings=true"
+  ]
+}

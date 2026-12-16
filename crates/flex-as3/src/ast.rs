@@ -94,12 +94,67 @@ pub enum Member {
     Method(MethodDef),
 }
 
+/// Member visibility (ASC attribute token). Absence of a token is
+/// package-internal, matching AS3 semantics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Visibility {
+    Public,
+    Protected,
+    #[default]
+    Internal,
+    Private,
+}
+
+impl Visibility {
+    /// The AS3 keyword the Bindable template's `attributeString`
+    /// carries for this visibility.
+    #[must_use]
+    pub const fn keyword(self) -> &'static str {
+        match self {
+            Self::Public => "public",
+            Self::Protected => "protected",
+            Self::Internal => "internal",
+            Self::Private => "private",
+        }
+    }
+
+    /// Visibility from an ASC attribute list (`public`/`protected`/
+    /// `private`/`internal` token; anything else is internal).
+    #[must_use]
+    pub fn from_attrs(attrs: &[String]) -> Self {
+        if attrs.iter().any(|a| a == "public") {
+            Self::Public
+        } else if attrs.iter().any(|a| a == "protected") {
+            Self::Protected
+        } else if attrs.iter().any(|a| a == "private") {
+            Self::Private
+        } else {
+            Self::Internal
+        }
+    }
+
+    #[must_use]
+    pub const fn is_public(self) -> bool {
+        matches!(self, Self::Public)
+    }
+
+    /// Java `ensureNonPublic` (`makeAttrListPrivate`): only `public`
+    /// is demoted to `private`; protected/internal/private survive.
+    #[must_use]
+    pub const fn ensure_non_public(self) -> Self {
+        match self {
+            Self::Public => Self::Private,
+            other => other,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VarDef {
     pub name: String,
     pub ty: String,
     pub is_static: bool,
-    pub is_public: bool,
+    pub vis: Visibility,
     pub is_const: bool,
     pub metadata: Vec<Metadata>,
     /// Initializer summary. `None` = no initializer; `Some` carries the
@@ -117,7 +172,7 @@ pub struct GetterDef {
     pub name: String,
     pub ty: String,
     pub is_static: bool,
-    pub is_public: bool,
+    pub vis: Visibility,
     pub metadata: Vec<Metadata>,
     /// Full AS3 declaration when known (see [`VarDef::decl`]).
     pub decl: String,
@@ -128,10 +183,31 @@ pub struct SetterDef {
     pub name: String,
     pub ty: String,
     pub is_static: bool,
-    pub is_public: bool,
+    pub vis: Visibility,
     pub metadata: Vec<Metadata>,
     /// Full AS3 declaration when known (see [`VarDef::decl`]).
     pub decl: String,
+}
+
+impl VarDef {
+    #[must_use]
+    pub fn is_public(&self) -> bool {
+        self.vis.is_public()
+    }
+}
+
+impl GetterDef {
+    #[must_use]
+    pub fn is_public(&self) -> bool {
+        self.vis.is_public()
+    }
+}
+
+impl SetterDef {
+    #[must_use]
+    pub fn is_public(&self) -> bool {
+        self.vis.is_public()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

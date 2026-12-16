@@ -1,0 +1,7 @@
+{
+  "id": "bd-err-infunction",
+  "tool": "mxmlc",
+  "note": "[Bindable] inside function definition -> BindableNotAllowedInsideFunctionDefinition",
+  "main": "Main.mxml",
+  "extra_args": []
+}

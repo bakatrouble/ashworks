@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Rect id="myRect" x="0" y="0" width="20" height="20" scaleX="1.5" scaleY="0.5" rotation="10">
+    <fill><SolidColor color="#ff0000"/></fill>
+  </Rect>
+  <Group id="myGroup" scaleX="2" scaleY="2">
+    <Ellipse id="myEllipse" x="30" y="0" width="20" height="20">
+      <fill><SolidColor color="#00ff00"/></fill>
+    </Ellipse>
+  </Group>
+</Graphic>

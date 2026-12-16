@@ -1,0 +1,11 @@
+{
+  "id": "ap-method",
+  "tool": "abcdump",
+  "main": "Expr.as",
+  "extra_args": [
+    "-b",
+    "-m",
+    "ops"
+  ],
+  "note": "-m method filter: currentMethod set on beginMethod/endMethod"
+}

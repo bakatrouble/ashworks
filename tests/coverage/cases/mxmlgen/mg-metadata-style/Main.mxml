@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Metadata>
+            [Event(name='ready', type='flash.events.Event')]
+            [SkinState('normal')] [SkinState('disabled')]
+        </fx:Metadata>
+    <fx:Script><![CDATA[
+            import mx.events.FlexEvent;
+            [Bindable] public var greeting:String = 'hello';
+            [Bindable] public var count:int = 3;
+            [Bindable] public var items:Array = ['a', 'b', 'c'];
+            public function shout():String { return greeting.toUpperCase(); }
+            protected function onClick(event:MouseEvent):void { count++; }
+        ]]></fx:Script>
+    <fx:Style>
+                @namespace s 'library://ns.adobe.com/flex/spark';
+                s|Button { color: #445566; fontSize: 12; }
+            </fx:Style>
+    <fx:Declarations>
+                <s:ArrayList id='dp' source='{items}'/>
+                <fx:String id='s1'>plain</fx:String>
+            </fx:Declarations>
+    <s:Button id='b1' label='x'/>
+</s:Application>

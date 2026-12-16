@@ -1,0 +1,6 @@
+{
+  "id": "operators-binary",
+  "main": "BinaryOps.as",
+  "extra_args": [],
+  "note": "All AS3 binary operators, driving ActionBlockEmitter.InvokeBinary/getBinaryName, ConstantEvaluator.computeBinaryExpr and LintEvaluator binary evaluation"
+}

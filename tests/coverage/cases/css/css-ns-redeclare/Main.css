@@ -1,0 +1,7 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@namespace s "library://ns.adobe.com/flex/mx";
+@namespace "http://ns.adobe.com/mxml/2009";
+s|Button { color: red; }
+global { color: blue; }
+@namespace q "urn:csscov:unknown";
+q|Button { color: green; }

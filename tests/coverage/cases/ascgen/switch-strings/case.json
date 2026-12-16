@@ -1,0 +1,6 @@
+{
+  "id": "switch-strings",
+  "main": "SwitchStrings.as",
+  "extra_args": [],
+  "note": "String/number switch with fallthrough, default and nested switch driving CodeGenerator.SwitchStatementNode/CaseLabelNode and ActionBlockEmitter.CaseLabel"
+}

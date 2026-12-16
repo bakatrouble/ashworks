@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<messages locale="fr_FR" idbase="com.example">
+  <message id="greet" text="Bonjour ${name}" locale="fr_FR"/>
+</messages>

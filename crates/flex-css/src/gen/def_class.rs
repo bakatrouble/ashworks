@@ -2,11 +2,11 @@
 
 use crate::model::StyleSheet;
 
-use super::defs::build_style_defs;
-use super::embeds::{collect_embeds, collect_imports, font_face_embeds};
-use super::emit::{emit_at_embeds, emit_selector_ancestor, EmitOutput, Emitter};
-use super::ir::{AdvancedDeclIr, StyleDefIr};
 use super::CodegenOptions;
+use super::defs::build_style_defs;
+use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
+use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
+use super::ir::{AdvancedDeclIr, StyleDefIr, source_ordered_props};
 
 /// Port of `StyleDef.vm`: `public class {class_name}` with
 /// `init(fbs:IFlexModuleFactory)`. Flex 4 (`advanced`) emits one
@@ -21,10 +21,24 @@ pub fn emit_style_def_class(
 ) -> EmitOutput {
     let defs = build_style_defs(sheet, opts.advanced);
     let imports = collect_imports(&defs);
-    let mut embeds = collect_embeds(&defs);
+    // Resolved embeds render as var names in props, so collect from the
+    // sheet values; unresolved embeds (none resolved) fall back to the
+    // defs scan.
+    let mut embeds = collect_embeds_from_sheet(sheet, None);
+    if embeds.is_empty() {
+        embeds = collect_embeds(&defs, None);
+    }
+    // Embed vars are declared in first-seen order (collection order,
+    // with font-face embeds appended in first-seen order); each var
+    // is initialized independently, so declaration order fixes only
+    // trait slots, not behavior.
     embeds.extend(font_face_embeds(sheet));
 
     let mut em = Emitter::new();
+    // StyleDef.vm starts with a CRLF + license comment block, which
+    // renders as two leading blank lines before `package`.
+    em.blank();
+    em.blank();
     em.line("package ");
     em.line("{");
     em.blank();
@@ -49,10 +63,7 @@ pub fn emit_style_def_class(
     emit_at_embeds(&mut em, &embeds);
     em.line("    public static function init(fbs:IFlexModuleFactory):void");
     em.line("    {");
-    // Typed `IStyleManager2` would fail analysis on the interface's inherited
-    // members (`setStyleDeclaration`); the untyped local keeps the import as a
-    // cast dependency (`IStyleManager2(...)`) and checks dynamically.
-    em.line("        var styleManager:* = IStyleManager2(fbs.getImplementation(\"mx.styles::IStyleManager2\"));");
+    em.line("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;");
     em.line("");
     let allow_dup = opts.allow_duplicate_default_style_declarations;
     if opts.advanced {
@@ -129,7 +140,7 @@ fn emit_advanced_decl(em: &mut Emitter, decl: &AdvancedDeclIr, allow_dup: bool) 
             ));
             em.line("              {");
         }
-        for prop in &block.props {
+        for prop in source_ordered_props(&block.props) {
             em.line(&format!(
                 "                this.{} = {};",
                 prop.name, prop.value
@@ -231,7 +242,7 @@ fn emit_style_def_legacy_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup: 
         em.line("        {");
         em.line("            style.defaultFactory = function():void");
         em.line("            {");
-        for prop in &def.styles {
+        for prop in source_ordered_props(&def.styles) {
             em.line(&format!(
                 "                this.{} = {};",
                 prop.name, prop.value

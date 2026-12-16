@@ -1,0 +1,9 @@
+{
+  "id": "mb-log-deprecation",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-show-deprecation-warnings=true"
+  ],
+  "note": "MxmlLogAdapter/AbstractBuilder: deprecation warnings and invalid values"
+}

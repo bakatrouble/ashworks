@@ -1,0 +1,6 @@
+{
+ "id": "e105-binding-source-equals-destination",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer BindingMustHaveUniqueSourceDestination"
+}

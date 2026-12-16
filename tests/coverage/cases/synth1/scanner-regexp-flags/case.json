@@ -1,0 +1,6 @@
+{
+ "id": "scanner-regexp-flags",
+ "tool": "mxmlc",
+ "note": "Duplicate/invalid RegExp flags drive Scanner regexp_state error branches (duplicate g/i/m/s/x, unknown flag char).",
+ "main": "ScannerFlags.as"
+}

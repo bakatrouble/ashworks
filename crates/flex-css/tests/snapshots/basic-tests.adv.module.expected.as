@@ -373,7 +373,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("selectionColor");
         style.mx_internal::setLocalStyle('rollOverColor', 0xfaeed1);
         keys.push("rollOverColor");
-        if (styleManager.acceptMediaList("(os-platform: \"Android\"), (application-dpi: 160)"))
+        if (styleManager.acceptMediaList("(os-platform:\"Android\") and (application-dpi:160)"))
         {
         style.mx_internal::setLocalStyle('color', 0x111111);
         keys.push("color");

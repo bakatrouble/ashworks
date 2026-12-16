@@ -161,11 +161,16 @@
    0
   ]
  ],
- "swf_bytes": 265744,
- "link_report_sha256": "0d9faad61b69a543f918fb0d78eb57ac4ee28074fdb703fe69e65799a29b9ee8",
+ "swf_abc_sha256": [
+  "9829415f86c863f0fa8f5b1929a5060128c1311b72130c86ce5a1126519d41f7",
+  "74803eafa0eb1db9c51e5d17ff600bc212e211315c51f4ebd4fbca0e86e881f4"
+ ],
+ "swf_bytes": 265745,
+ "link_report_sha256": "b0bf79f979c61eafc8c5308f076f563e14981b8685810da064c3d425e7dfd9d8",
  "swf_volatile": false,
  "bless_runs": 3,
  "coverage_new_lines": 3,
  "coverage_new_branches": 0,
- "forced_diagnostic": false
+ "forced_diagnostic": false,
+ "link_sizes_masked": true
 }

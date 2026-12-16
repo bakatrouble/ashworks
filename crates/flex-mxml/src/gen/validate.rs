@@ -1,44 +1,77 @@
 //! MXML attribute/initializer validation against the component model.
 //!
-//! Java counterpart: the `DeclarationHandler`/`ComponentBuilder` half of
-//! `mxmlc`'s builder — the reference resolves every attribute against the
-//! component type (property, effect, style, or an unknown-attribute error)
-//! and type-checks initializers (`Number` parsing, percent expressions,
-//! `@Embed` on numbers, read-only writes, duplicate initializers, and
-//! child/default-content assignability). The lowering previously emitted
-//! everything blindly; these checks push positioned diagnostics and leave
-//! emission untouched (the compile fails anyway).
+//! Java counterpart: the `DeclarationHandler.invoke`
+//! (DeclarationHandler.java:81-129) resolution order driven through
+//! `AbstractBuilder.processPropertyText` (AbstractBuilder.java:356-390),
+//! `processStyleText` (:636-688), `processEffectText` (:695-727),
+//! `processStateAttributes` (:440-506), and the `processRValueNodes`
+//! compatibility dispatch (:917-970, :1203-1277). The unified helpers
+//! live in `builder_dispatch`; this file keeps the per-element ledger
+//! (single-initializer sets) that Java's `Model` maps provide.
 
 use std::collections::HashSet;
-use std::fmt::Write as _;
 
-use super::manifest::{is_state_filter, EVENT_ATTRS};
+use super::builder_dispatch::{
+    ScopedCheck, check_scoped_name, is_language_special, is_two_way_primary,
+    multiple_property_message,
+};
+use super::builder_state::state_attr_errors;
+use super::manifest::{EVENT_ATTRS, is_state_companion, is_state_filter};
 use super::model::{ComponentInfo, ComponentModel, ValidationError};
-use super::values::is_binding_value;
+use super::values::{analyze_scoped_name, is_binding_value};
 use crate::dom::{Attribute, Node, Tag};
 
 /// Per-element initializer ledger plus the class view: attribute, named
 /// and default-content checks record here and push diagnostics.
 pub(crate) struct ElementValidator<'a> {
-    model: &'a dyn ComponentModel,
-    class: String,
-    info: ComponentInfo,
-    line: u32,
-    props: HashSet<String>,
-    styles: HashSet<String>,
-    effects: HashSet<String>,
+    pub(crate) model: &'a dyn ComponentModel,
+    pub(crate) class: String,
+    pub(crate) info: ComponentInfo,
+    pub(crate) line: u32,
+    pub(crate) is_2006: bool,
+    pub(crate) state_names: &'a [String],
+    pub(crate) state_groups: &'a [(String, Vec<String>)],
+    pub(crate) prefix_ns: &'a [(String, String)],
+    /// The validated element's own namespace URI (qualified-attribute
+    /// resolution, `ComponentBuilder.qualifiedAttribute`).
+    pub(crate) element_ns: String,
+    /// The document language namespace URI.
+    pub(crate) language_ns: String,
+    pub(crate) props: HashSet<String>,
+    pub(crate) styles: HashSet<String>,
+    pub(crate) effects: HashSet<String>,
     pub errors: Vec<ValidationError>,
 }
 
 impl<'a> ElementValidator<'a> {
     /// `None` when there is no type information (validation stays silent).
-    pub fn new(model: &'a dyn ComponentModel, class: &str, line: u32) -> Option<Self> {
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "validator threads the document state context beside the class view"
+    )]
+    pub fn new(
+        model: &'a dyn ComponentModel,
+        class: &str,
+        line: u32,
+        is_2006: bool,
+        state_names: &'a [String],
+        state_groups: &'a [(String, Vec<String>)],
+        prefix_ns: &'a [(String, String)],
+        element_ns: &str,
+        language_ns: &str,
+    ) -> Option<Self> {
         let info = model.component_info(class)?;
         Some(ElementValidator {
             model,
             class: class.to_string(),
             info,
             line,
+            is_2006,
+            state_names,
+            state_groups,
+            prefix_ns,
+            element_ns: element_ns.to_string(),
+            language_ns: language_ns.to_string(),
             props: HashSet::new(),
             styles: HashSet::new(),
             effects: HashSet::new(),
@@ -46,244 +79,190 @@ impl<'a> ElementValidator<'a> {
         })
     }
 
-    fn err(&mut self, line: u32, message: String) {
+    pub(crate) fn err(&mut self, line: u32, message: String) {
         self.errors.push(ValidationError { line, message });
     }
 
-    /// Validate one attribute (in document order) and record its
-    /// initialization. Binding values, events, ids and state filters keep
-    /// their existing paths without validation.
+    /// Validate one attribute in document order. Scope dispatch mirrors
+    /// `ComponentAttributeHandler.invoke` (ComponentBuilder.java:
+    /// 385-422) over `DeclarationHandler.invoke` resolution (event,
+    /// property, effect, style, dynamic, unknown); enumeration and
+    /// dynamic targets need harvested model data the port lacks yet.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "mirrors the reference invoke dispatch order in one walk"
+    )]
     pub fn attribute(&mut self, attr: &Attribute) {
-        if attr.name == "id"
-            || attr.name == "implements"
+        if attr.name == "id" || attr.name == "implements" {
+            return;
+        }
+        // Scoped `@Clear()` → `AtClear` any type (TextParser.java:1035-1038).
+        // State filters/companions are element-level (`processStateAttributes`,
+        // validated in `validate_element`); 2006 documents resolve them
+        // as ordinary attributes on the descriptor path instead.
+        // Binding syntax is not parsed by `check_prop_value` (it returns
+        // before scalar checks), but Java's `checkPropertyUsage` read-only
+        // and single-initializer checks still apply — keep those here.
+        if (analyze_scoped_name(&attr.name).is_some() && attr.value.trim() == "@Clear()")
             || is_state_filter(&attr.name)
             || is_state_companion(&attr.name)
         {
             return;
         }
-        if is_binding_value(&attr.value) {
-            return;
+        // Qualified-attribute resolution (`AttributeHandler.invoke`
+        // :54-68 + `ComponentBuilder.qualifiedAttribute` :289-315 +
+        // `isSpecialAttribute` :849-881), version >= 4 only: a
+        // language-namespace name is special (silently consumed) or
+        // unknown; a node-namespace name resolves by local part as an
+        // ordinary initializer; any other namespace is a private
+        // annotation and is ignored. Unresolved prefixes keep the raw
+        // name for the unknown-attribute diagnostic below.
+        let mut lookup: &str = &attr.name;
+        if !self.is_2006
+            && let Some((prefix, local)) = attr.name.split_once(':')
+            && !prefix.is_empty()
+        {
+            let uri: String = self
+                .prefix_ns
+                .iter()
+                .find(|(p, _)| p == prefix)
+                .map_or_else(String::new, |(_, uri)| uri.clone());
+            if !uri.is_empty() {
+                if uri == self.language_ns {
+                    if is_language_special(local) {
+                        return;
+                    }
+                    if self.info.is_excluded(local, "style") {
+                        self.err(
+                            self.line,
+                            format!("The style '{local}' is excluded by type '{}'.", self.class),
+                        );
+                    } else {
+                        self.err(
+                            self.line,
+                            format!(
+                                "Cannot resolve attribute '{local}' in namespace '{uri}' for component type {}.",
+                                self.class
+                            ),
+                        );
+                    }
+                    return;
+                }
+                if uri == self.element_ns {
+                    lookup = local;
+                } else {
+                    return;
+                }
+            }
         }
-        // State-qualified attributes (`click.b`, `alpha.a`) validate
-        // against the base name; the state half belongs to the states
-        // phase. Duplicates track the full name (a state override is a
-        // separate initializer, never a duplicate).
-        let base = attr.name.split('.').next().unwrap_or(&attr.name);
-        if EVENT_ATTRS.contains(&base) {
+        let binding = is_binding_value(&attr.value);
+        let mut state_specific = false;
+        let resolved_base;
+        let base: &str = match check_scoped_name(
+            lookup,
+            self.line,
+            self.is_2006,
+            self.state_names,
+            self.state_groups,
+        ) {
+            ScopedCheck::Unscoped => lookup,
+            ScopedCheck::Valid(base, _state) => {
+                state_specific = true;
+                resolved_base = base;
+                &resolved_base
+            }
+            ScopedCheck::Malformed => {
+                // `analyzeScopedName` null arm: unknown attribute.
+                let message = super::model::unknown_attribute_message(
+                    &attr.name,
+                    self.prefix_ns,
+                    &self.class,
+                );
+                self.err(self.line, message);
+                return;
+            }
+            ScopedCheck::Error(error) => {
+                self.errors.push(error);
+                return;
+            }
+        };
+        // Events resolve first (`DeclarationHandler.java:85-91`).
+        if EVENT_ATTRS.contains(&base) || self.info.events.contains(base) {
+            // `processEventText` (AbstractBuilder.java:605-618): @Clear
+            // is only for state-specific events.
+            if attr.value == "@Clear()" && !state_specific {
+                self.err(
+                    self.line,
+                    "@Clear may only be used with state-specific properties.".to_string(),
+                );
+            }
             return;
         }
         if let Some(prop) = self.info.properties.get(base).cloned() {
-            self.check_prop_value(base, &prop, attr.value.trim());
-            self.props.insert(attr.name.clone());
+            if !state_specific && !self.props.insert(base.to_string()) {
+                let message = multiple_property_message(
+                    base,
+                    &self.class,
+                    self.info.default_property.as_deref() == Some(base),
+                );
+                self.err(self.line, message);
+                return;
+            }
+            self.check_prop_value(
+                base,
+                &prop,
+                attr.value.trim(),
+                self.line,
+                state_specific,
+                binding,
+            );
             return;
         }
         if self.info.effects.contains(base) {
-            self.effects.insert(attr.name.clone());
+            if !state_specific && !self.effects.insert(base.to_string()) {
+                self.err(
+                    self.line,
+                    format!("Multiple initializers for effect '{base}'."),
+                );
+                return;
+            }
+            // `processEffectText` two-way rejection (:695-700).
+            if binding && is_two_way_primary(&attr.value) {
+                self.err(
+                    self.line,
+                    format!("Initializer for '{base}': two-way data binding expression not allowed here."),
+                );
+            }
             return;
         }
         if self.info.styles.contains_key(base) {
             if self.info.is_excluded(base, "style") {
                 self.err(
                     self.line,
-                    format!(
-                        "The style '{}' is excluded by type '{}'.",
-                        attr.name, self.class
-                    ),
+                    format!("The style '{base}' is excluded by type '{}'.", self.class),
                 );
                 return;
             }
-            self.styles.insert(attr.name.clone());
+            if !state_specific && !self.styles.insert(base.to_string()) {
+                self.err(
+                    self.line,
+                    format!("Multiple initializers for style '{base}'."),
+                );
+                return;
+            }
+            self.check_style_value(base, attr.value.trim(), self.line, state_specific, binding);
             return;
         }
         if self.info.methods.contains(base) {
             return;
         }
-        self.err(
-            self.line,
-            format!(
-                "Cannot resolve attribute '{}' for component type {}.",
-                attr.name, self.class
-            ),
-        );
-    }
-
-    /// Value-directed checks for a resolved writable-or-not property.
-    fn check_prop_value(&mut self, name: &str, prop: &super::model::PropertyInfo, value: &str) {
-        if !prop.writable {
-            self.err(self.line, format!("Property '{name}' is read-only."));
-            return;
-        }
-        if value.starts_with("@Embed(") {
-            if prop.type_name.as_deref() == Some("Number") {
-                self.err(
-                    self.line,
-                    format!("Initializer for '{name}': @Embed may not be used with type Number."),
-                );
-            }
-            return;
-        }
-        if value.starts_with("@Resource(") {
-            return;
-        }
-        if value.contains('%') {
-            if !valid_percent(value) {
-                self.err(
-                    self.line,
-                    format!("Initializer for '{name}': invalid percentage expression: {value}."),
-                );
-            } else if !prop.percent_proxy {
-                self.err(
-                    self.line,
-                    format!("Initializer for '{name}': percentages are not allowed here."),
-                );
-            }
-            return;
-        }
-        if prop.type_name.as_deref() == Some("Number") && value.parse::<f64>().is_err() {
-            self.err(
-                self.line,
-                format!("Initializer for '{name}': cannot parse value of type Number from text '{value}'."),
-            );
-        }
-    }
-
-    /// Validate one named-property child (`<s:label>…</s:label>`): duplicate
-    /// detection plus component-child assignability. Text children keep
-    /// their existing path without validation.
-    pub fn named_child(&mut self, tag: &Tag, children: &[Node]) {
-        let name = tag.local.clone();
-        if self.info.properties.contains_key(&name) {
-            if !self.props.insert(name.clone()) {
-                let mut message = format!("Multiple initializers for property '{name}'.");
-                if self.info.default_property.as_deref() == Some(&name) {
-                    let _ = write!(
-                        message,
-                        " (note: '{name}' is the default property of '{}').",
-                        self.class
-                    );
-                }
-                self.err(tag.line, message);
-                return;
-            }
-            self.check_named_value(tag, &name, children);
-            return;
-        }
-        if self.info.effects.contains(&name) {
-            if !self.effects.insert(name.clone()) {
-                self.err(
-                    tag.line,
-                    format!("Multiple initializers for effect '{name}'."),
-                );
-            }
-            return;
-        }
-        if self.info.styles.contains_key(&name) && !self.styles.insert(name.clone()) {
-            self.err(
-                tag.line,
-                format!("Multiple initializers for style '{name}'."),
-            );
-        }
-        // Unknown named children (bad namespaces, unqualified junk) keep
-        // their existing path; only real properties participate.
-    }
-
-    /// Type-check a single component child against the named property.
-    fn check_named_value(&mut self, tag: &Tag, name: &str, children: &[Node]) {
-        let components: Vec<&Tag> = children
-            .iter()
-            .filter_map(|child| match child {
-                Node::Component { tag, .. } => Some(tag),
-                _ => None,
-            })
-            .collect();
-        if components.len() != 1 {
-            return;
-        }
-        let Some(expected) = self
-            .info
-            .properties
-            .get(name)
-            .and_then(|prop| prop.type_name.clone())
-        else {
-            return;
-        };
-        let child_tag = components[0];
-        let Some(child_class) = self.model_child_class(child_tag) else {
-            return;
-        };
-        if !self.assignable(&child_class, &expected) {
-            self.err(
-                tag.line,
-                format!(
-                    "In initializer for '{name}', type {child_class} is not assignable to target type '{expected}'.",
-                ),
-            );
-        }
-    }
-
-    /// Validate default-content children: one type error per incompatible
-    /// single child, or one error per child when several are present.
-    /// Array-typed defaults (`Group.mxmlContent`) and content factories
-    /// (applications, skinnable containers) accept any children, so only
-    /// plain value-typed defaults are checked.
-    pub fn default_content(&mut self, parent_line: u32, children: &[&Node]) {
-        let components: Vec<&Tag> = children
-            .iter()
-            .filter_map(|child| match child {
-                Node::Component { tag, .. } => Some(tag),
-                _ => None,
-            })
-            .collect();
-        let has_text = children.iter().any(|child| match child {
-            Node::Text(text) => !text.trim().is_empty(),
-            _ => false,
-        });
-        if has_text || components.is_empty() {
-            return;
-        }
-        let Some(default) = self.info.default_property.clone() else {
-            return;
-        };
-        let Some(expected) = self
-            .info
-            .properties
-            .get(&default)
-            .and_then(|prop| prop.type_name.clone())
-        else {
-            return;
-        };
-        if expected == "Array" || super::names::uses_content_factory(&self.class) {
-            return;
-        }
-        if components.len() > 1 {
-            for _ in &components {
-                self.err(
-                    parent_line,
-                    format!(
-                        "Multiple initializer values for default property, '{default}', of type '{expected}'.",
-                    ),
-                );
-            }
-            return;
-        }
-        let child_tag = components[0];
-        let Some(child_class) = self.model_child_class(child_tag) else {
-            return;
-        };
-        if !self.assignable(&child_class, &expected) {
-            self.err(
-                parent_line,
-                format!(
-                    "'{child_class}' is not assignable to the default property, '{default}', of type '{expected}'.",
-                ),
-            );
-        }
+        let name = if state_specific { base } else { &attr.name };
+        let message = super::model::unknown_attribute_message(name, self.prefix_ns, &self.class);
+        self.err(self.line, message);
     }
 
     /// Resolve a default/named child tag to its class for assignability.
-    fn model_child_class(&self, tag: &Tag) -> Option<String> {
-        // Object/Array literals and unresolvable tags keep their existing
-        // path without validation.
+    pub(crate) fn model_child_class(&self, tag: &Tag) -> Option<String> {
         let class = super::manifest::resolve_tag_class(tag, None)?;
         if class == "Object" || class == "Array" {
             return None;
@@ -293,7 +272,7 @@ impl<'a> ElementValidator<'a> {
 
     /// Whether `child` is assignable to `expected`: identity, `*`,
     /// `Object`, or a chain ancestor.
-    fn assignable(&self, child: &str, expected: &str) -> bool {
+    pub(crate) fn assignable(&self, child: &str, expected: &str) -> bool {
         if expected == "*" || expected == "Object" || child == expected {
             return true;
         }
@@ -304,55 +283,61 @@ impl<'a> ElementValidator<'a> {
     }
 }
 
-/// `true` for the state-companion attributes the reference validates
-/// outside the type table (`itemCreationPolicy and itemDestructionPolicy
-/// attributes must accompany either the includeIn or excludeFrom
-/// attribute` — verified by direct reference runs; the accompaniment rule
-/// itself belongs to the states phase).
-fn is_state_companion(name: &str) -> bool {
-    matches!(name, "itemCreationPolicy" | "itemDestructionPolicy")
-}
-
-/// `true` for well-formed percent literals (`50%`, `-12.5%`).
-fn valid_percent(value: &str) -> bool {
-    let body = value.strip_suffix('%').unwrap_or(value);
-    if body.is_empty() || value.chars().filter(|c| *c == '%').count() != 1 {
-        return false;
-    }
-    let digits = body.strip_prefix('-').unwrap_or(body);
-    if digits.is_empty() {
-        return false;
-    }
-    let mut dot = 0;
-    for c in digits.chars() {
-        if c == '.' {
-            dot += 1;
-        } else if !c.is_ascii_digit() {
-            return false;
+/// Text-only child content (`getTextContent`, AbstractBuilder.java:
+/// 756-762): every child is a text run; joined verbatim.
+pub(crate) fn text_content(children: &[Node]) -> Option<String> {
+    let mut text = String::new();
+    let mut seen = false;
+    for child in children {
+        match child {
+            Node::Text(run) => {
+                seen = true;
+                text.push_str(run);
+            }
+            _ => return None,
         }
     }
-    dot <= 1 && digits != "."
+    seen.then_some(text)
 }
 
 impl super::Codegen<'_> {
-    /// Reference builder validation for one component element: attribute,
-    /// named and default-content initializers checked against the
-    /// component model. Emission is untouched; violations accumulate in
-    /// `validation_errors` (the compile fails on them later).
+    /// Reference builder validation for one component element:
+    /// `processStateAttributes` first (ComponentBuilder.java:891 via
+    /// `processSpecialAttributes` :195-205), then attribute, named and
+    /// default-content initializers via `DeclarationHandler.invoke`.
     pub(crate) fn validate_element(
         &mut self,
         class: &str,
         line: u32,
+        element_ns: &str,
         attributes: &[Attribute],
         children: &[Node],
     ) {
         let Some(model) = self.opts.component_model.clone() else {
             return;
         };
-        let Some(mut checks) = super::validate::ElementValidator::new(model.as_ref(), class, line)
-        else {
+        let Some(mut checks) = super::validate::ElementValidator::new(
+            model.as_ref(),
+            class,
+            line,
+            self.is_2006,
+            &self.state_names,
+            &self.state_groups,
+            &self.prefix_ns,
+            element_ns,
+            &self.language_ns,
+        ) else {
             return;
         };
+        if !self.is_2006 {
+            checks.errors.extend(state_attr_errors(
+                attributes,
+                line,
+                &self.state_names,
+                &self.state_groups,
+                true,
+            ));
+        }
         for attr in attributes {
             checks.attribute(attr);
         }
@@ -362,7 +347,10 @@ impl super::Codegen<'_> {
                 Node::Component { tag, children, .. } if Self::is_named_property(child) => {
                     checks.named_child(tag, children);
                 }
-                Node::Text(_) | Node::State { .. } => {}
+                Node::State { .. } => {}
+                // Text runs are default-property initializers too
+                // (`processPropertyNodes`, AbstractBuilder.java:917-970):
+                // keep them for `default_content`'s per-run checks.
                 _ => defaults.push(child),
             }
         }

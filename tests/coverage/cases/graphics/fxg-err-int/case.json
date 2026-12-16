@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-int",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: out-of-range integer quality drives DOMParserHelper.parseInt exception and parseInt success branches. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

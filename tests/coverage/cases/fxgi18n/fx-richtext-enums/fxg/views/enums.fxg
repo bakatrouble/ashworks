@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+
+  <RichText x="0" y="0" width="300" height="80" fontFamily="Arial" fontSize="13"
+      fontStyle="normal" fontWeight="normal" textDecoration="none" textAlign="left"
+      textAlignLast="right" whiteSpaceCollapse="collapse" lineBreak="toFit"
+      direction="ltr" blockProgression="tb" kerning="off" breakOpportunity="none"
+      digitCase="lining" digitWidth="proportional" dominantBaseline="descent"
+      alignmentBaseline="ascent" ligatureLevel="common" typographicCase="lowercase"
+      textRotation="rotate0" justificationRule="space" justificationStyle="auto"
+      textJustify="interWord" leadingModel="auto" verticalAlign="top"
+      backgroundColor="#FFFFCC" backgroundAlpha="0.5" textAlpha="0.9"
+      lineThrough="true" paragraphStartIndent="4" paragraphEndIndent="4"
+      paragraphSpaceBefore="2" paragraphSpaceAfter="2" textIndent="3"
+      trackingLeft="1" trackingRight="1" locale="en_US"
+      tabStops="12 24 36" firstBaselineOffset="ascent" baselineShift="-2">
+    <content><div><p>Alternative enum values A</p></div></content>
+  </RichText>
+  <RichText x="0" y="100" width="300" height="80" fontFamily="Arial"
+      fontStyle="italic" fontWeight="bold" textDecoration="underline"
+      textAlign="center" whiteSpaceCollapse="preserve" lineBreak="explicit"
+      kerning="auto" breakOpportunity="all" digitCase="default"
+      digitWidth="default" dominantBaseline="roman" alignmentBaseline="roman"
+      ligatureLevel="minimum" typographicCase="uppercase" textRotation="rotate270"
+      justificationRule="eastAsian" justificationStyle="prioritizeLeastAdjustment"
+      leadingModel="romanUp" verticalAlign="justify"
+      tabStops="20.5 40.5" firstBaselineOffset="0">
+    <content><div><p>Alternative enum values B</p></div></content>
+  </RichText>
+  <RichText x="0" y="200" width="300" height="80"
+      dominantBaseline="ideographicTop" alignmentBaseline="ideographicCenter"
+      ligatureLevel="uncommon" typographicCase="capsToSmallCaps"
+      textRotation="rotate180" justificationStyle="pushOutOnly"
+      leadingModel="approximateTextField" verticalAlign="middle">
+    <content><div><p>Alternative enum values C</p></div></content>
+  </RichText>
+</Graphic>

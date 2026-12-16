@@ -8,9 +8,14 @@ use crate::lexer::{Span, Token, TokenKind};
 /// Maximum live parser recursion (`parse_expr` nesting, blocks, prefix
 /// unary chains, type nesting). Debug-build probes overflow an 8 MiB
 /// main stack at ~150 nested parens / ~300 blocks, and a 2 MiB test
-/// thread well before 64 guarded levels; 32 keeps a wide margin on both
-/// while leaving ordinary generated code (≤ ~20) untouched.
-pub(crate) const MAX_PARSE_DEPTH: u32 = 32;
+/// thread between 37 and 40 guarded paren levels (measured: 36 safe,
+/// 40 aborts). Generated halo descriptor literals nest several
+/// `parse_expr` levels per `UIComponentDescriptor`
+/// (`new …({…, propertiesFactory: function():Object { return {…,
+/// [new …]}; }})`), so six-deep descriptor trees (nested repeaters
+/// under halo containers) need the headroom above the old 32 cap;
+/// 36 is the largest debug-test-thread-safe value measured.
+pub(crate) const MAX_PARSE_DEPTH: u32 = 36;
 /// Maximum steps in one iterative chain (postfix `.a.b…`, binary
 /// `a+b+…`): bounds left-deep AST spines so dropping or walking the tree
 /// cannot overflow either.
@@ -128,6 +133,113 @@ impl Parser {
             }
         }
     }
+
+    /// Missing `>` type-argument close (Java `match(GREATERTHAN_TOKEN)`):
+    /// `kError_Parser_ExpectedToken` ("expecting greaterthan before %s").
+    /// In recovery mode record and skip to the `>` close like `expect`
+    /// does via `skiperror`, so the enclosing construct (parameter list,
+    /// class header, type arguments) reports its own follow-on
+    /// diagnostics instead of aborting the parse.
+    pub(crate) fn missing_gt_close(&mut self, other: &TokenKind) -> PResult<()> {
+        let error = self.err(format!(
+            "Syntax error: expecting {} before {}.",
+            TokenKind::Gt.reference_name(),
+            other.reference_found()
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        self.skip_to_gt_close();
+        Ok(())
+    }
+
+    /// Recovery skip for a missing `>`: consume through the next
+    /// gt-family token (splitting it like a successful close), stop
+    /// unconsumed at `{`/`}`/EOF, consume-and-stop at `;`.
+    fn skip_to_gt_close(&mut self) {
+        loop {
+            match self.peek_kind().clone() {
+                TokenKind::Gt
+                | TokenKind::Shr
+                | TokenKind::ShrU
+                | TokenKind::GtEq
+                | TokenKind::ShrAssign
+                | TokenKind::ShrUAssign => {
+                    // The success path cannot fail on a gt-family token.
+                    let _ = self.expect_gt_close();
+                    return;
+                }
+                TokenKind::Eof | TokenKind::RBrace | TokenKind::LBrace => return,
+                TokenKind::Semi => {
+                    self.bump();
+                    return;
+                }
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+    }
+
+    /// Skip to just before the next `}`/EOF (Java `skiperror(RIGHTBRACE)` + retract).
+    fn skip_before_rbrace(&mut self) {
+        while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+            self.bump();
+        }
+    }
+
+    /// Switch head neither `case` nor `default` (Java `parseCaseLabel`,
+    /// `Parser.java:3673-3678`): CaseLabel error, skiperror, `match(COLON)`.
+    pub(crate) fn bad_case_head(&mut self) -> PResult<()> {
+        let error = self.err("Expecting CaseLabel.");
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        self.skip_before_rbrace();
+        self.expect(&TokenKind::Colon)?;
+        Ok(())
+    }
+
+    /// `include` filespec (Java `parseIncludeDirective`, `Parser.java:4771-4779`):
+    /// string shifts, else `match(STRINGLITERAL_TOKEN)`. No filespec nulls the
+    /// directive; `parseDirectives` breaks (`Parser.java:4573-4576`) and the
+    /// block reports its missing `}` at the next token (mirrored here).
+    pub(crate) fn include_path(&mut self) -> PResult<String> {
+        if let TokenKind::Str(s) = self.peek_kind().clone() {
+            self.bump();
+            return Ok(s);
+        }
+        let error = self.err(format!(
+            "Syntax error: expecting {} before {}.",
+            TokenKind::Str(String::new()).reference_name(),
+            self.peek_kind().reference_found()
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        let path = match self.skip_to_match(&TokenKind::Str(String::new())) {
+            Some(Token {
+                kind: TokenKind::Str(s),
+                ..
+            }) => s,
+            _ => String::new(),
+        };
+        if !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+            self.errors.push(self.err(format!(
+                "Syntax error: expecting {} before {}.",
+                TokenKind::RBrace.reference_name(),
+                self.peek_kind().reference_found()
+            )));
+            self.skip_before_rbrace();
+            if matches!(self.peek_kind(), TokenKind::Eof) {
+                self.inject(TokenKind::RBrace);
+            }
+        }
+        Ok(path)
+    }
 }
 
 impl Parser {
@@ -169,6 +281,20 @@ impl Parser {
     /// skipping to it, re-injecting the close at end of input so the block
     /// end consumes it without a second diagnostic).
     pub(crate) fn finish_expr_stmt(&mut self, e: Expr) -> PResult<Stmt> {
+        // `Parser.java:4324` takes the attribute branch when the parsed
+        // temp `isAttribute()` (IdentifierNode.java:89-92,
+        // QualifiedExpressionNode.java:54-57, MemberExpressionNode.java:100-103).
+        // `{` is not in the definition-keyword switch at `Parser.java:4350-4356`,
+        // so the default branch at `:4378-4389` returns the expression
+        // statement unchanged — no `matchSemicolon` and no diagnostic.
+        // The non-attribute path at `:4395-4398` still matches the semicolon.
+        if matches!(
+            e.kind,
+            ExprKind::Ident(_) | ExprKind::Qualified(_) | ExprKind::Member { .. }
+        ) && matches!(self.peek_kind(), TokenKind::LBrace)
+        {
+            return Ok(Stmt::Expr(e));
+        }
         if !self.errors.is_empty()
             && !matches!(
                 self.peek_kind(),
@@ -197,7 +323,75 @@ impl Parser {
             }
             return Ok(Stmt::Expr(e));
         }
-        self.expect_terminator()?;
+        // Stray closer after a reference-like statement expression: the
+        // reference leaves the directive best-guess-style, so the next
+        // statement parse meets `)`/`]` expecting an identifier (probed:
+        // `co)unt;`, `a.b)unt;`, `ns::co)unt;`, `arr[0])unt;`, `[1,2])unt;`
+        // vs `foo())unt;`, `1)unt;`, `x = co)unt;` — the last two contexts
+        // keep the semicolon wording).
+        if reference_like(&e)
+            && matches!(self.peek_kind(), TokenKind::RParen | TokenKind::RBracket)
+            && !self.peek().newline_before
+        {
+            self.expect_terminator_as("identifier")?;
+        } else {
+            self.expect_terminator()?;
+        }
         Ok(Stmt::Expr(e))
+    }
+
+    /// `try` without catch/finally recovery (Java `parseTryStatement`,
+    /// `macromedia/asc/parser/Parser.java:4083`):
+    /// record the catch/finally error, parse the following statement
+    /// as try-block content, and let a terminating `;` raise the
+    /// rightbrace error the reference cascades. Non-recovery parses
+    /// keep the single fatal error.
+    pub(crate) fn recover_try_cascade(
+        &mut self,
+        first: super::ParseError,
+        body: Box<Stmt>,
+    ) -> PResult<Stmt> {
+        if !self.recover {
+            return Err(first);
+        }
+        self.errors.push(first);
+        match self.peek_kind().clone() {
+            TokenKind::RBrace | TokenKind::Eof => {}
+            TokenKind::Semi => {
+                self.errors
+                    .push(self.err("Syntax error: expecting rightbrace before semicolon."));
+                self.bump();
+            }
+            _ => match self.parse_expr() {
+                Ok(_) => {
+                    if matches!(self.peek_kind(), TokenKind::Semi) {
+                        self.errors
+                            .push(self.err("Syntax error: expecting rightbrace before semicolon."));
+                        self.bump();
+                    }
+                }
+                Err(e) => self.errors.push(e),
+            },
+        }
+        Ok(Stmt::Try {
+            body,
+            catches: Vec::new(),
+            finally: None,
+        })
+    }
+}
+
+/// Reference-like statement expressions (Java `isAttribute()` temps plus
+/// array literals and parenthesized references): a stray `)`/`]` after
+/// one reports `expecting identifier before …`, anything else reports
+/// the semicolon wording. Probed against the reference compiler.
+fn reference_like(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Ident(_)
+        | ExprKind::Qualified(_)
+        | ExprKind::Member { .. }
+        | ExprKind::Array(_) => true,
+        ExprKind::Paren(items) if items.len() == 1 => reference_like(&items[0]),
+        _ => false,
     }
 }

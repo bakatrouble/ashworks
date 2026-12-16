@@ -1,0 +1,6 @@
+{
+  "id": "constructors",
+  "main": "Constructors.as",
+  "extra_args": [],
+  "note": "Constructor signatures, default/rest parameters, super initializer and static/instance slots driving Parser.parseConstructorSignature/parseConstructorInitializer and FlowAnalyzer FunctionDefinitionNode"
+}

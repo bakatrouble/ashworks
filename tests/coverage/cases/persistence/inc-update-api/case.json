@@ -1,0 +1,22 @@
+{
+  "id": "inc-update-api",
+  "note": "public API edit after cache load: unstable signature, dependency invalidation and logReasonAndRemoveCompilationUnit",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ],
+      "write": {
+        "Hello.as": "package {\n  public class Hello {\n    public function hello():String { return \"hi\"; }\n    public function extra():int { return 1; }\n  }\n}\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "taglist-probe",
+  "tool": "javac-probe",
+  "note": "direct AS2 visitor surface: ActionHandler (all no-op visit methods), TagList (all tag collectors, visitTags, equals/toString), ActionFactory (static factories, SkipEntry, createActionList keep/drop offsets)",
+  "helper": "SwfToolsProbe.java",
+  "tool_args": []
+}

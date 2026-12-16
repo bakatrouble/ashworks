@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<componentPackage>
+    <component id="myButton" class="mylib.MyLibClass"/>
+    <component id="another" class="mylib.AnotherClass" lookupOnly="true"/>
+</componentPackage>

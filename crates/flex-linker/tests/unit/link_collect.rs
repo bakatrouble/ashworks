@@ -1,5 +1,5 @@
 //! `[Embed]` staging tests: metadata args → [`EmbedAsset`] routing.
-use flex_linker::link::{collect_embed_assets, prepare_assets, AssetKind, CollectError, EmbedSpec};
+use flex_linker::link::{AssetKind, CollectError, EmbedSpec, collect_embed_assets, prepare_assets};
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
@@ -97,7 +97,9 @@ fn mime_type_overrides_extension() {
         )],
     )
     .unwrap();
-    assert!(matches!(assets[0].kind, AssetKind::Binary));
+    // Whole-SWF branch (`MovieTranscoder`): empty loader sprite, no
+    // symbol extraction.
+    assert!(matches!(assets[0].kind, AssetKind::WholeSwf));
     let with_symbol = spec(
         "Main_S1",
         &[("symbol", "SymOne")],
@@ -146,6 +148,47 @@ fn font_flags_map_to_cff_passthrough() {
 }
 
 #[test]
+fn font_declared_style_parses_weight_and_style_params() {
+    // `FontTranscoder.getFontStyle` parity: the pair is present when
+    // either param appears; numeric weights >= 700 count as bold.
+    let dir = scratch("font-style");
+    let source = write_file(&dir, "f.ttf", b"fake-font-bytes");
+    let styled = |class: &str, args: &[(&str, &str)]| {
+        let assets =
+            collect_embed_assets(&dir, std::slice::from_ref(&spec(class, args, &[&source])))
+                .unwrap();
+        match &assets[0].kind {
+            AssetKind::Font { declared_style, .. } => *declared_style,
+            other => panic!("unexpected font kind: {other:?}"),
+        }
+    };
+    assert_eq!(
+        styled(
+            "Main_S1",
+            &[
+                ("fontName", "Styled"),
+                ("fontWeight", "bold"),
+                ("fontStyle", "italic"),
+            ],
+        ),
+        Some((true, true))
+    );
+    assert_eq!(
+        styled("Main_S2", &[("fontWeight", "700")]),
+        Some((true, false))
+    );
+    assert_eq!(
+        styled("Main_S3", &[("fontStyle", "oblique")]),
+        Some((false, true))
+    );
+    assert_eq!(
+        styled("Main_S4", &[("fontWeight", "normal")]),
+        Some((false, false))
+    );
+    assert_eq!(styled("Main_S5", &[("fontName", "Plain")]), None);
+}
+
+#[test]
 fn data_kinds_route_to_binary_svg_pbj_fxg() {
     let dir = scratch("data");
     for (name, kind_check) in [
@@ -157,13 +200,18 @@ fn data_kinds_route_to_binary_svg_pbj_fxg() {
     ] {
         let source = write_file(&dir, name, b"fake-bytes");
         let assets = collect_embed_assets(&dir, &[spec("Main_A", &[], &[&source])]).unwrap();
+        if kind_check == "xml" {
+            // `XMLTranscoder` (extension-routed `text/xml`) generates a
+            // data-literal class and stages no tag.
+            assert!(assets.is_empty(), "xml stages no asset: {assets:?}");
+            continue;
+        }
         let ok = matches!(
             (kind_check, &assets[0].kind),
             ("mp3", AssetKind::Mp3)
                 | ("svg", AssetKind::Svg)
                 | ("pbj", AssetKind::Pbj)
                 | ("fxg", AssetKind::Fxg { .. })
-                | ("xml", AssetKind::Binary)
         );
         assert!(ok, "{kind_check}: {:?}", assets[0].kind);
     }
@@ -203,20 +251,19 @@ fn hash_symbol_splits_source() {
 
 #[test]
 fn collected_png_prepares_to_lossless() {
-    // End to end through `prepare_assets` on a real corpus PNG.
-    let corpus: PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "tests",
-        "fabricated",
-        "css-media",
-        "cases",
-        "cm-v-img-00",
-    ]
-    .iter()
-    .collect();
-    let assets = collect_embed_assets(&corpus, &[spec("Main_ImgP", &[], &["a.png"])]).unwrap();
+    // Java `LosslessImageTranscoder` turns an uncompressed PNG (no
+    // `compress`/`quality` args) into `DefineBitsLossless`, while
+    // `quality` without `compress` is rejected
+    // (LosslessImageTranscoder.java:125-134). Stage a synthetic
+    // one-pixel PNG through the same collect → prepare path.
+    const PIXEL_PNG: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,
+        0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240,
+        31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+    let dir = scratch("png-lossless");
+    let source = write_file(&dir, "pixel.png", PIXEL_PNG);
+    let assets = collect_embed_assets(&dir, &[spec("Main_ImgP", &[], &[&source])]).unwrap();
     assert_eq!(assets.len(), 1);
     let (prepared, _) = prepare_assets(&assets).unwrap();
     assert_eq!(prepared.len(), 1);
@@ -224,4 +271,39 @@ fn collected_png_prepares_to_lossless() {
         prepared[0],
         flex_linker::link::PreparedAsset::Lossless { .. }
     ));
+}
+
+#[test]
+fn collect_error_display_is_byte_identical_and_has_no_source() {
+    // #58: thiserror derive over `embed_path` (the embed path, never an
+    // error source). Display strings are the former manual impl's text,
+    // and Error::source() stays None for every variant.
+    use std::error::Error as _;
+    let cases = [
+        (
+            CollectError::Unresolved {
+                embed_path: "img/a.png".to_string(),
+            },
+            "unable to resolve 'img/a.png' for transcoding",
+        ),
+        (
+            CollectError::UnknownKind {
+                embed_path: "img/a.xyz".to_string(),
+            },
+            "unable to transcode 'img/a.xyz'",
+        ),
+        (
+            CollectError::InvalidGrid {
+                embed_path: "img/a.png".to_string(),
+            },
+            "the scaling grid for 'img/a.png' must have all four corners defined",
+        ),
+    ];
+    for (error, expected) in cases {
+        assert_eq!(error.to_string(), expected);
+        assert!(
+            error.source().is_none(),
+            "{error} must have no source chain"
+        );
+    }
 }

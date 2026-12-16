@@ -1,0 +1,6 @@
+{
+ "id": "flow-interface-errors",
+ "tool": "mxmlc",
+ "note": "Interface member errors in IBad.as (body/native/static/public/override/namespace/redeclared inherited) and incompatible/missing implementations in own files (FlowAnalyzer FunctionDefinitionNode, ConstantEvaluator checkInterfaceInterfaceMethods).",
+ "main": "FlowIfaceErrors.as"
+}

@@ -14,6 +14,7 @@ pub mod dependencies;
 pub mod embed;
 pub mod host_component;
 pub mod lowering;
+pub(crate) mod lowering_iface;
 pub mod managed;
 pub mod metadata;
 pub mod method_calls;
@@ -159,10 +160,12 @@ fn register_host_bindables(state: &mut PipeState) {
             name: name.clone(),
             ty,
             is_static: false,
+            vis: crate::ast::Visibility::Public,
             prop_level: true,
             is_getter_setter: false,
             user_managed: false,
             backing_name: binding::BindableInfo::backing(&name),
+            definition_is_getter: false,
         });
     }
 }

@@ -145,13 +145,16 @@ fn fill_attrs(stmt: Stmt, attrs: Attrs) -> Stmt {
         }
         Stmt::NamespaceDef {
             name,
+            name_span,
             value,
             is_config,
             span,
             ..
         } => Stmt::NamespaceDef {
             attrs,
+            metadata: Vec::new(),
             name,
+            name_span,
             value,
             is_config,
             span,

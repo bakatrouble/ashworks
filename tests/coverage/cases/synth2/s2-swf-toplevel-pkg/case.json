@@ -1,0 +1,9 @@
+{
+ "id": "s2-swf-toplevel-pkg",
+ "tool": "mxmlc",
+ "note": "Top-level SWF embed from a packaged class: generateTopLevelLoaderSource package branch + HeaderSnarfer full TagDecoder parse of the fonts zoo",
+ "main": "zoo/Main.as",
+ "extra_args": [
+  "-source-path=."
+ ]
+}

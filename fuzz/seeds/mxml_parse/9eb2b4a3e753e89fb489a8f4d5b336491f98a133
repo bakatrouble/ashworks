@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xml﻿fx='http://ns.adobe.com/mxml/2009' xolns:s='library://ns.adobe.com/flex/spa/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fx:Declarations>
+        <fx:Vector id='v'><fx:String>a</fx:String></fx:Vector>
+  s>
+    <s:Button id='b1' label='x'/>:ApplicatshowEfion>

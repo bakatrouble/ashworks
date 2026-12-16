@@ -1,0 +1,7 @@
+{
+  "id": "mc-font-ttf",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "TTF font @Embed with fontFamily/unicodeRange/advancedAntiAliasing/embedAsCFF/flashType and a bold+italic variant -> FontTranscoder.doTranscode(source), getURL, getDefineFont, getFontStyle, isBold/isItalic, useAdvancedAntiAliasing, useCompactFontFormat."
+}

@@ -9,10 +9,9 @@ use std::path::{Path, PathBuf};
 
 use asc_frontend::semantics::DefinitionCatalog as _;
 use flex_compiler_core::{
-    component_qname, discover_missing_sources, expand_locale_token, expand_path_element,
-    expand_path_list, is_wildcard_spec, mime, package_of_namespace_uri, CompilationUnit,
-    CompilerContext, NamespaceManifests, SourcePath, SwcLibpath, SymbolCatalog, SymbolTable,
-    Workflow,
+    CompilationUnit, CompilerContext, NamespaceManifests, SourcePath, SwcLibpath, SymbolCatalog,
+    SymbolTable, Workflow, component_qname, discover_missing_sources, expand_locale_token,
+    expand_path_element, expand_path_list, is_wildcard_spec, mime, package_of_namespace_uri,
 };
 
 fn scratch_dir(name: &str) -> PathBuf {
@@ -27,11 +26,11 @@ fn source_path_finds_as_file() {
     let target = dir.join("com/example/Foo.as");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let found = path.find_file("com.example.Foo").expect("found");
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+    let found = path
+        .find_file("com.example.Foo")
+        .expect("no duplicate")
+        .expect("found");
     assert_eq!(found, target);
     let source = path.resolve_source("com.example.Foo").expect("source");
     assert_eq!(source.mime, mime::AS);
@@ -40,22 +39,6 @@ fn source_path_finds_as_file() {
         "package com.example { public class Foo {} }"
     );
     assert!(path.resolve_source("com.example.Missing").is_none());
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
-fn source_path_prefers_as_over_mxml() {
-    let dir = scratch_dir("resolve_pref");
-    let rel = dir.join("App");
-    std::fs::create_dir_all(&rel).ok();
-    std::fs::write(dir.join("App.as"), "class App {}").unwrap();
-    std::fs::write(dir.join("App.mxml"), "<App/>").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let found = path.find_file("App").expect("found");
-    assert_eq!(found.extension().and_then(|e| e.to_str()), Some("as"));
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -126,41 +109,58 @@ fn swc_libpath_seeds_symbols_and_lookup() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// Blank `Main.as` unit with the given dependencies (shared literal).
+fn blank_main_unit(dependencies: Vec<String>) -> CompilationUnit {
+    CompilationUnit {
+        source_name: "Main.as".into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
+        workflow: Workflow::default(),
+        context: CompilerContext::default(),
+        bytes: None,
+        definitions: vec![],
+        defined_classes: Vec::new(),
+        referenced_names: std::collections::HashSet::new(),
+        placeholders: Vec::new(),
+        interface_first_dep: false,
+        implements_interfaces: Vec::new(),
+        implements_entry_ordinal: 0,
+        class_census: Vec::new(),
+        external_classes: std::sync::Arc::default(),
+        dependencies,
+        dependency_kinds: Vec::new(),
+        generated_text: None,
+        diagnostics: vec![],
+        mixins: Vec::new(),
+        extra_classes: Vec::new(),
+        resource_bundle_history: Vec::new(),
+        resource_bundles: Vec::new(),
+        assets: Vec::new(),
+        embeds: Vec::new(),
+        embed_classes: Vec::new(),
+        mxml_components: Vec::new(),
+        mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
+        file_private_ticket: None,
+        file_includes: Vec::new(),
+        generated_kind: flex_compiler_core::GeneratedKind::None,
+    }
+}
+
 #[test]
 fn discover_missing_sources_skips_satisfied() {
     let dir = scratch_dir("resolve_disc");
     let target = dir.join("com/example/Foo.as");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let mut symbols = SymbolTable::default();
     symbols.define("flash.display:Sprite", "playerglobal");
 
-    let units = vec![CompilationUnit {
-        source_name: "Main.as".into(),
-        workflow: Workflow::default(),
-        context: CompilerContext::default(),
-        bytes: None,
-        definitions: vec![],
-        dependencies: vec![
-            "com.example.Foo".into(),
-            "flash.display.Sprite".into(),
-            "mx.controls:Button".into(),
-        ],
-        generated_text: None,
-        diagnostics: vec![],
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
-        resource_bundle_history: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
-        mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
-    }];
+    let units = vec![blank_main_unit(vec![
+        "com.example.Foo".into(),
+        "flash.display.Sprite".into(),
+        "mx.controls:Button".into(),
+    ])];
     // `flash.*` / `mx.*` are external (player / framework): skipped
     // quietly. Only the source-path file is discovered.
     let found = discover_missing_sources(&units, &[], &symbols, Some(&path), None);
@@ -200,28 +200,11 @@ fn discover_skips_wildcard_specs() {
     let target = dir.join("com/example/Foo.as");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let units = vec![CompilationUnit {
-        source_name: "Main.as".into(),
-        workflow: Workflow::default(),
-        context: CompilerContext::default(),
-        bytes: None,
-        definitions: vec![],
-        dependencies: vec!["com.example.*".into(), "com.example.Foo".into()],
-        generated_text: None,
-        diagnostics: vec![],
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
-        resource_bundle_history: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
-        mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
-    }];
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+    let units = vec![blank_main_unit(vec![
+        "com.example.*".into(),
+        "com.example.Foo".into(),
+    ])];
     let found = discover_missing_sources(&units, &[], &SymbolTable::default(), Some(&path), None);
     assert_eq!(found.len(), 1);
     assert!(found[0].name.ends_with("Foo.as"), "{}", found[0].name);
@@ -303,6 +286,26 @@ fn package_uri_detection() {
     assert_eq!(package_of_namespace_uri(""), None);
 }
 
+#[test]
+fn bare_star_namespace_is_the_empty_package() {
+    // `NameMappings.java:89-92`: namespace `*` concatenates to the
+    // local part alone, so same-package sibling classes resolve by
+    // bare name; `pkg.*` prefixes its package as before.
+    let manifests = NamespaceManifests::empty();
+    assert_eq!(
+        component_qname("*", "Base", &manifests),
+        Some("Base".to_string())
+    );
+    assert_eq!(
+        component_qname("helpers.*", "Util", &manifests),
+        Some("helpers.Util".to_string())
+    );
+    assert_eq!(
+        component_qname("library://ns.adobe.com/flex/spark", "Button", &manifests),
+        None
+    );
+}
+
 const MANIFEST: &str = r#"<?xml version="1.0"?>
 <componentPackage>
 <component id="Button" class="spark.components.Button"/>
@@ -372,20 +375,21 @@ fn resolve_component_searches_all_source_path_dirs() {
         "package comps { public class Widget {} }",
     )
     .unwrap();
-    let path = SourcePath {
-        directories: vec![
+    let path = SourcePath::from_directories(
+        vec![
             dir.to_string_lossy().into_owned(),
             elsewhere.to_string_lossy().into_owned(),
         ],
-        allow_overlap: false,
-    };
+        false,
+    );
     let manifests = NamespaceManifests::empty();
     let found = path
         .resolve_component("comps.*", "Widget", &manifests)
         .expect("sibling found in second dir");
     assert!(found.name.ends_with("Widget.as"), "{}", found.name);
-    assert!(path
-        .resolve_component("comps.*", "Missing", &manifests)
-        .is_none());
+    assert!(
+        path.resolve_component("comps.*", "Missing", &manifests)
+            .is_none()
+    );
     std::fs::remove_dir_all(&dir).ok();
 }

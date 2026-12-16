@@ -1,0 +1,7 @@
+{
+  "id": "sweep-value-probe",
+  "tool": "javac-probe",
+  "helper": "SweepValueProbe.java",
+  "tool_args": [],
+  "note": "equals/hashCode/getters and toString of css.Import, i18n.ClassReference, flash.css.StyleRule/StyleDeclaration/StyleSelector/MediaList; StyleDeclaration declaration-block cache key branches"
+}

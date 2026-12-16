@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+
+    import bp.Inner; import bp.Outer;
+    public var inner:Inner = new Inner();
+    public var outer:Outer = new Outer();
+]]></fx:Script>
+
+  <s:TextInput id="a" text="@{inner.text}"/>
+  <s:TextInput id="b" text="@{outer.inner.text}"/>
+</s:Application>

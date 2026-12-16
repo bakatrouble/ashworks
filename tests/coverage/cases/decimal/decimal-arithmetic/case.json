@@ -1,0 +1,7 @@
+{
+  "id": "decimal-arithmetic",
+  "tool": "javac-probe",
+  "helper": "DecimalArithmeticProbe.java",
+  "tool_args": [],
+  "note": "direct Decimal128 add/subtract/multiply/divide/remainder/abs/compareTo/equals/ordering: normal, signed zero, NaN/sNaN propagation, infinities, divide-by-zero, opNaNs"
+}

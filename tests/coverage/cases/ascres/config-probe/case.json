@@ -1,0 +1,7 @@
+{
+  "id": "config-probe",
+  "tool": "javac-probe",
+  "helper": "AscresConfigProbe.java",
+  "tool_args": [],
+  "note": "CommandLineConfigurator parse --/underflow, usage advanced-only, getSyntaxDescription default-var flags"
+}

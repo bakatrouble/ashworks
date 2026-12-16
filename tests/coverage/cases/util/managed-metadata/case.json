@@ -1,0 +1,7 @@
+{
+  "id": "managed-metadata",
+  "tool": "mxmlc",
+  "main": "ManagedRich.as",
+  "extra_args": ["-source-path=."],
+  "note": "[Managed] class with destination, hierarchical/association/manual/invalid property modes, accessors with conflicting modes and default mode -> ManagedFirstPassEvaluator and GenerativeSecondPassEvaluator"
+}

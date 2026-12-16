@@ -1,0 +1,6 @@
+{
+ "id": "e73-declarations-text",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseDeclarations: CDATA child (InvalidToken)"
+}

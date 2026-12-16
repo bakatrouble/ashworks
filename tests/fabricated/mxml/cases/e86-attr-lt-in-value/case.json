@@ -1,0 +1,6 @@
+{
+ "id": "e86-attr-lt-in-value",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: '<' in attribute value"
+}

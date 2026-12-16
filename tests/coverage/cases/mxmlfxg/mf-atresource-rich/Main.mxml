@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+    xmlns:s="library://ns.adobe.com/flex/spark"
+    xmlns:mx="library://ns.adobe.com/flex/mx"
+    xmlns:h="*">
+  <fx:Declarations>
+    <h:ResHolder str="@Resource(bundle='R', key='S')"
+                 bool="@Resource(key='B')"
+                 num="@Resource(key='N')"
+                 intv="@Resource(key='I')"
+                 uintv="@Resource(key='U')"
+                 arr="@Resource(key='A')"
+                 clazz="@Resource(key='C')"
+                 obj="@Resource(key='O')"/>
+  </fx:Declarations>
+  <s:Label text="@Resource(bundle='R', key='LABEL')"/>
+  <mx:Button label="@Resource(key='BUTTON')"/>
+</s:Application>

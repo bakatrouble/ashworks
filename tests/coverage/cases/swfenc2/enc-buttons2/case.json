@@ -1,0 +1,6 @@
+{
+  "id": "enc-buttons2",
+  "tool": "javac-probe",
+  "helper": "ButtonEncProbe.java",
+  "note": "Direct TagEncoder.visit probes for DefineButton v1/v2, ButtonRecord, ButtonCondAction (last and non-last), DefineButtonSound with four SoundInfo variants, CXFormWithAlpha and filter/blend bits"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "operators-unary",
+  "main": "UnaryOps.as",
+  "extra_args": [],
+  "note": "AS3 unary operators (negate, complement, not, typeof, void, inc/dec, delete) driving ActionBlockEmitter.InvokeUnary/getUnaryName and ConstantEvaluator unary folding"
+}

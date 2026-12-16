@@ -1,0 +1,6 @@
+{
+  "id": "swccontext-probe",
+  "tool": "javac-probe",
+  "helper": "SwcContextProbe.java",
+  "note": "Direct CompilerSwcContext public surface (checksum, getSwc, getChecksum, getDefinitionIterator, getIncludeFiles, getResourceIncludes, getSource, getResourceBundle) plus reflection for cachedSources/getCachedScript. Coverage only."
+}

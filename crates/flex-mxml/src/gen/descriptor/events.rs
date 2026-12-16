@@ -2,10 +2,11 @@
 
 use crate::dom::Attribute;
 
-use super::super::manifest::EVENT_ATTRS;
-use super::super::names::is_style_attr;
-use super::super::values::value_expr;
 use super::super::Codegen;
+use super::super::manifest::EVENT_ATTRS;
+use super::super::model::ComponentInfo;
+use super::super::names::is_style_attr;
+use super::super::values::style_value_expr;
 
 impl Codegen<'_> {
     /// `events: { click: "__id_click" }` (render only; methods are
@@ -18,6 +19,7 @@ impl Codegen<'_> {
         let events: Vec<&Attribute> = attributes
             .iter()
             .filter(|a| EVENT_ATTRS.contains(&a.name.as_str()))
+            .filter(|a| !a.value.trim().is_empty())
             .collect();
         if events.is_empty() {
             return Vec::new();
@@ -35,10 +37,18 @@ impl Codegen<'_> {
     }
 
     /// `stylesFactory: function():void { this.x = v; }`.
-    pub(super) fn descriptor_styles(attributes: &[Attribute], indent: &str) -> Vec<String> {
+    pub(super) fn descriptor_styles(
+        &mut self,
+        attributes: &[Attribute],
+        indent: &str,
+        info: Option<&ComponentInfo>,
+        fxg: bool,
+    ) -> Vec<String> {
         let styles: Vec<&Attribute> = attributes
             .iter()
-            .filter(|a| is_style_attr(&a.name))
+            // State-specific styles render as `SetStyle` overrides
+            // (`Model.setStyle`, Model.java:489), not here.
+            .filter(|a| !self.is_state_specific_attr(&a.name) && is_style_attr(&a.name, info))
             .collect();
         if styles.is_empty() {
             return Vec::new();
@@ -49,10 +59,19 @@ impl Codegen<'_> {
         ];
         let inner = format!("{indent}  ");
         for attr in styles {
+            let ty = info
+                .and_then(|info| info.styles.get(&attr.name))
+                .and_then(|ty| ty.as_deref());
+            if attr.value.trim().starts_with("@Embed(")
+                && let Some(prop) = self.attr_embed_expr(&attr.value, ty)
+            {
+                lines.push(format!("{inner}this.{} = {prop};", attr.name));
+                continue;
+            }
             lines.push(format!(
                 "{inner}this.{} = {};",
                 attr.name,
-                value_expr(&attr.value)
+                style_value_expr(&attr.name, &attr.value, info, fxg)
             ));
         }
         lines.push(format!("{indent}}}"));

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Style source="styles.css"/>
+    <s:Label id="lbl" text="bigres font-face" styleName="bigtest"/>
+</s:Application>

@@ -1,0 +1,6 @@
+{
+ "id": "const-member",
+ "tool": "mxmlc",
+ "note": "Member on conditional base, interface-typed base access, unfound read/set, unfound package property, package-as-value (ConstantEvaluator MemberExpressionNode).",
+ "main": "ConstMember.as"
+}

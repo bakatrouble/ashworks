@@ -1,0 +1,12 @@
+{
+ "id": "s2-swc-zipstored",
+ "tool": "compc",
+ "note": "compc -include-libraries of a STORED-entry SWC zip with directory entry, entry comment and UT extra field: flex swc zip reading (SwcDynamicArchive.load/ZipFile)",
+ "args": [
+  "-source-path=.",
+  "-output=out.swc",
+  "-include-libraries=assets/swcs/zipstored.swc",
+  "-include-classes",
+  "synth2own.Own"
+ ]
+}

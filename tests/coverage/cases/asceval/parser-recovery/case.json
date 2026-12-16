@@ -1,0 +1,6 @@
+{
+  "id": "parser-recovery",
+  "main": "ParseErrors.as",
+  "extra_args": [],
+  "note": "Malformed AS3 that exercises scanner/parser error recovery (Parser.skiperror/errorIfNextTokenIsKeywordInsteadOfTypeExpression/warning) while still producing an exec"
+}

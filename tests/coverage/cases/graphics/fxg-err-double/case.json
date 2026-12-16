@@ -1,0 +1,7 @@
+{
+  "id": "fxg-err-double",
+  "tool": "mxmlc",
+  "note": "FXG parse-failure path: non-numeric double attribute drives DOMParserHelper.parseDouble NumberFormatException branch. Coverage only; expected exit 1.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

@@ -1,0 +1,184 @@
+//! `CompilerAPI.getExtraSources` bundle arm and
+//! `CompilerAPI.checkResourceBundles` resolution pass.
+//!
+//! Registration mirrors `resolveResourceBundleName`
+//! (`CompilerAPI.java:3962-4004`): each `resourceBundleHistory` entry
+//! is split into `(namespaceURI, localPart)` and matched against the
+//! compiled `.properties` units (the port's counterpart of
+//! `findResourceBundle`'s source-list search,
+//! `CompilerAPI.java:3278-3364`); the hit is recorded under the entry
+//! verbatim via `SymbolTable.registerResourceBundle`
+//! (`SymbolTable.java:386-395`, `put`: later registrations overwrite).
+//! Resolution mirrors `checkResourceBundles`
+//! (`CompilerAPI.java:4370-4393`, called from `compile` at `:1664`):
+//! exact `findSourceByResourceBundleName` lookup
+//! (`SymbolTable.java:416-419`), then the provider unit's top-level
+//! definitions join `resource_bundles` (`CULinkable.java:47` unions
+//! them into the script's deps). A unit never resolves a bundle to
+//! itself: the port's I18n adapter records the bundle's own short
+//! name in its history (`adapters/i18n/mod.rs:246`), and the
+//! generated bundle class carries no self edge.
+
+use std::collections::HashSet;
+
+use crate::{CompilationUnit, SymbolTable};
+
+/// Register every unit's `resourceBundleHistory` entries against the
+/// compiled `.properties` units (`getExtraSources` bundle arm,
+/// `CompilerAPI.java:4262-4310`). Entries already registered keep
+/// their first registration within this pass's scan order only when
+/// no later unit re-registers the same name (Java `put` semantics).
+pub(super) fn register_resource_bundles(units: &[CompilationUnit], symbols: &mut SymbolTable) {
+    // Provider units in compile order: `(source_name, dotted path)`.
+    let providers: Vec<(String, String)> = units
+        .iter()
+        .filter_map(|unit| {
+            properties_identity(&unit.source_name).map(|dotted| (unit.source_name.clone(), dotted))
+        })
+        .collect();
+    for unit in units {
+        for name in &unit.resource_bundle_history {
+            if symbols.find_source_by_resource_bundle_name(name).is_some() {
+                continue;
+            }
+            let (namespace, local) = split_bundle_name(name);
+            if let Some((source, _)) = providers
+                .iter()
+                .find(|(_, dotted)| bundle_matches(dotted, &namespace, &local))
+            {
+                symbols.register_resource_bundle(name, source);
+            }
+        }
+    }
+}
+
+/// `CompilerAPI.checkResourceBundles` (`CompilerAPI.java:4370-4393`):
+/// resolve every unit's `resourceBundleHistory` through the
+/// `SymbolTable` bundle registry and record the provider units'
+/// top-level definitions in `resource_bundles`.
+pub(super) fn check_resource_bundles(units: &mut [CompilationUnit], symbols: &SymbolTable) {
+    let mut by_source: std::collections::HashMap<&str, &[String]> =
+        std::collections::HashMap::new();
+    for unit in units.iter() {
+        by_source.insert(unit.source_name.as_str(), &unit.definitions);
+    }
+    let resolved_per_unit: Vec<Vec<String>> = units
+        .iter()
+        .map(|unit| {
+            let mut resolved: Vec<String> = Vec::new();
+            for name in &unit.resource_bundle_history {
+                if let Some(source) = symbols.find_source_by_resource_bundle_name(name)
+                    && source != unit.source_name
+                    && let Some(defs) = by_source.get(source)
+                {
+                    for def in *defs {
+                        if !resolved.contains(def) {
+                            resolved.push((*def).clone());
+                        }
+                    }
+                }
+            }
+            resolved
+        })
+        .collect();
+    for (unit, resolved) in units.iter_mut().zip(resolved_per_unit) {
+        if !unit.resource_bundle_history.is_empty() {
+            unit.resource_bundles = resolved;
+        }
+    }
+}
+
+/// Split a bundle history entry into `(namespaceURI, localPart)` the
+/// way `new QName(rbName)` does (`CompilerAPI.java:3977-3980`): the
+/// last `:` or `.` separates the local part.
+fn split_bundle_name(name: &str) -> (String, String) {
+    match name.rfind([':', '.']) {
+        Some(at) => (name[..at].to_string(), name[at + 1..].to_string()),
+        None => (String::new(), name.to_string()),
+    }
+}
+
+/// Whether the dotted `.properties` path (e.g.
+/// `locale.en_US.MyBundle` for `locale/en_US/MyBundle.properties`)
+/// provides `(namespace, local)`: the local part is the file stem and
+/// the namespace, when present, must be a path suffix — the port's
+/// counterpart of `SourceList.findSource(namespaceURI, localPart)`.
+/// An unqualified entry matches any package, first provider wins.
+fn bundle_matches(dotted_path: &str, namespace: &str, local: &str) -> bool {
+    if namespace.is_empty() {
+        return dotted_path.rsplit('.').next() == Some(local);
+    }
+    dotted_path.ends_with(&format!("{namespace}.{local}"))
+}
+
+/// Dotted path of a `.properties` source (extension stripped,
+/// separators folded), or `None` for any other source.
+fn properties_identity(source_name: &str) -> Option<String> {
+    let trimmed = source_name.replace('\\', "/");
+    let stem = trimmed.strip_suffix(".properties").or_else(|| {
+        trimmed
+            .get(..trimmed.len().saturating_sub(".properties".len()))
+            .filter(|head| trimmed[head.len()..].eq_ignore_ascii_case(".properties"))
+    })?;
+    if stem.is_empty() || stem.rsplit('/').next().is_some_and(str::is_empty) {
+        return None;
+    }
+    Some(stem.replace('/', "."))
+}
+
+/// One `getExtraSources` sweep (`CompilerAPI.java:4208-4368`):
+/// bundle registration plus loader/extra-class presence checks,
+/// each unit visited once behind the `extraSources` workflow bit
+/// (`:4241`, set at `:4367`).
+///
+/// Java graph-adds the defining source of each resolved
+/// `loaderClass` (`:4243-4255`) and `extraClasses` entry
+/// (`:4346-4364`). In the port every hit is already satisfied —
+/// app-defined classes are staged sources (the PreLink dependency
+/// pull) and SWC-defined classes arrive via the linker — so
+/// resolution confirms presence only, and a miss stays quiet
+/// where Java logs `UnableToResolveClass` (`:4257`) /
+/// `UnableToResolveNeededClass` (`:4362`). The licensed arm
+/// (`:4316-4344`) has no port producer; see
+/// `docs/workflow/driver-f74-residue.md`.
+pub(super) fn get_extra_sources(units: &mut [CompilationUnit], symbols: &mut SymbolTable) {
+    register_resource_bundles(units, symbols);
+    // Definition census (both folds) for the presence checks:
+    // resolve phases register top-level definitions into
+    // `symbols` (`driver/resolve.rs:137`), and SWC catalogs seed
+    // both folds (`resolve/sources.rs:141-154`).
+    let mut census: HashSet<String> = HashSet::new();
+    for unit in units.iter() {
+        for def in &unit.definitions {
+            census.insert(def.clone());
+            census.insert(def.replace(':', "."));
+            census.insert(def.replace('.', ":"));
+        }
+    }
+    for unit in units.iter_mut() {
+        if unit.workflow.has_extra_sources() {
+            continue;
+        }
+        let mut names: Vec<String> = Vec::new();
+        if let Some(loader) = unit.context.get("frame.loader_class") {
+            names.push(loader.to_string());
+        }
+        names.extend(unit.extra_classes.iter().cloned());
+        for class in &names {
+            let _resolved = class_resolves(&census, symbols, class);
+        }
+        unit.workflow.set_extra_sources();
+    }
+}
+
+/// Presence check for one `loaderClass`/`extraClasses` name
+/// (`resolveMultiName` hit, `CompilerAPI.java:4245-4255`): the
+/// symbol registry (app registrations, SWC seeds) or the unit
+/// definition census, in either dotted/colon fold.
+fn class_resolves(census: &HashSet<String>, symbols: &SymbolTable, class: &str) -> bool {
+    census.contains(class)
+        || census.contains(&class.replace(':', "."))
+        || symbols.lookup(class).is_some()
+        || symbols.lookup(&class.replace('.', ":")).is_some()
+        || symbols.lookup(&class.replace(':', ".")).is_some()
+}

@@ -1,0 +1,10 @@
+package {
+import f
+var x:XML = <a><b>1       {
+            //then
+           ï»¿ assertFalse(ArrayUtil.ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿarraysMatch(null, null));
+      assertFalse(ArrayUtil.ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿarraysMatch(null, null));
+        }ngt¯h());
+}
+}
+}

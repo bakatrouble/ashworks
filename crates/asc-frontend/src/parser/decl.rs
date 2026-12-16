@@ -2,13 +2,12 @@
 
 use super::{FunctionHead, PResult, Parser};
 use crate::ast::{
-    Attrs, ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, Param, PragmaArg,
-    PragmaItem, Stmt, VarBinding, VarDef,
+    Attrs, ClassDef, FunctionDef, FunctionSig, MetaData, Param, Stmt, VarBinding, VarDef,
 };
 use crate::lexer::{Span, TokenKind};
 
 impl Parser {
-    pub(crate) fn parse_class(&mut self, attrs: Attrs) -> PResult<Stmt> {
+    pub(crate) fn parse_class(&mut self, attrs: Attrs, metadata: Vec<MetaData>) -> PResult<Stmt> {
         let start = self.span();
         self.expect(&TokenKind::KwClass)?;
         let name_span = self.span();
@@ -39,6 +38,7 @@ impl Parser {
         self.expect(&TokenKind::RBrace)?;
         Ok(Stmt::Class(ClassDef {
             attrs,
+            metadata,
             name,
             name_span: Some(name_span),
             base,
@@ -48,59 +48,11 @@ impl Parser {
         }))
     }
 
-    pub(crate) fn parse_interface(&mut self, attrs: Attrs) -> PResult<Stmt> {
-        let start = self.span();
-        self.expect(&TokenKind::KwInterface)?;
-        let name = self.expect_ident()?;
-        let mut bases = Vec::new();
-        if self.eat(&TokenKind::KwExtends) {
-            loop {
-                bases.push(self.parse_type_expression(true)?);
-                if !self.eat(&TokenKind::Comma) {
-                    break;
-                }
-            }
-        }
-        self.expect(&TokenKind::LBrace)?;
-        self.push_block(super::program::BlockKind::Interface);
-        let mut members = Vec::new();
-        while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
-            // Instance-initializer block: the Java body is a general
-            // `parseBlock`, so initializers are accepted, not just sigs.
-            if matches!(self.peek_kind(), TokenKind::LBrace) {
-                members.push(InterfaceMember::Init(self.parse_block_stmts()?));
-                continue;
-            }
-            let mut fattrs = self.parse_attrs()?;
-            self.parse_qualifier_attrs(&mut fattrs);
-            self.expect(&TokenKind::KwFunction)?;
-            let (mname, _, sig, accessor) = self.parse_function_head()?;
-            // Keep accessor flags in attrs (mirrors FunctionDef fields);
-            // the emitter keys getter/setter traits and debug off these.
-            if accessor.0 {
-                fattrs.push("get".to_string());
-            } else if accessor.1 {
-                fattrs.push("set".to_string());
-            }
-            members.push(InterfaceMember::Method {
-                attrs: fattrs,
-                name: mname,
-                sig,
-            });
-            self.expect_terminator()?;
-        }
-        self.pop_block();
-        self.expect(&TokenKind::RBrace)?;
-        Ok(Stmt::Interface(InterfaceDef {
-            attrs,
-            name,
-            bases,
-            members,
-            span: start,
-        }))
-    }
-
-    pub(crate) fn parse_function_decl(&mut self, attrs: Attrs) -> PResult<Stmt> {
+    pub(crate) fn parse_function_decl(
+        &mut self,
+        attrs: Attrs,
+        metadata: Vec<MetaData>,
+    ) -> PResult<Stmt> {
         let start = self.span();
         self.expect(&TokenKind::KwFunction)?;
         // Declarations need a name (anonymous functions are expressions
@@ -133,15 +85,26 @@ impl Parser {
         } else if matches!(self.peek_kind(), TokenKind::Semi) {
             self.bump();
             (None, None)
-        } else if self.peek().newline_before {
+        } else if self.peek().newline_before || matches!(self.peek_kind(), TokenKind::Eof) {
+            // Body-less form; at EOF the reference stays silent here
+            // (only the enclosing unclosed blocks report rightbrace).
             (None, None)
         } else {
-            return Err(self.err(
-                "Syntax error: missing left brace ({) before the function body.".to_string(),
-            ));
+            let error = self.err("Syntax error: missing left brace ({) before the function body.");
+            if !self.recover {
+                return Err(error);
+            }
+            // Recovery: record, skip to the statement terminator, and
+            // continue with a body-less declaration so following members
+            // still parse (the member loop resync would otherwise
+            // re-parse the skipped `var …` and invent a second error).
+            self.errors.push(error);
+            self.skip_to_match(&TokenKind::Semi);
+            (None, None)
         };
         Ok(Stmt::Function(FunctionDef {
             attrs,
+            metadata,
             name,
             name_span,
             sig,
@@ -187,9 +150,28 @@ impl Parser {
                 break;
             }
         }
+        let close_span = self.span();
         self.expect(&TokenKind::RParen)?;
         let return_type = if self.eat(&TokenKind::Colon) {
             Some(self.parse_type_expression(true)?)
+        } else {
+            None
+        };
+        // Lint return-type warning position: signature mark (the
+        // token after `)`) minus two columns
+        // (`LintEvaluator.java:2026`).
+        let no_return_span = if return_type.is_none() {
+            let after = self.span();
+            if after.line == close_span.line && after.column >= 2 {
+                Some(Span {
+                    offset: after.offset.saturating_sub(2),
+                    len: 0,
+                    line: after.line,
+                    column: after.column - 2,
+                })
+            } else {
+                Some(close_span)
+            }
         } else {
             None
         };
@@ -199,6 +181,7 @@ impl Parser {
             FunctionSig {
                 params,
                 return_type,
+                no_return_span,
             },
             (getter, setter),
         ))
@@ -211,7 +194,7 @@ impl Parser {
         let ty = if self.eat(&TokenKind::Colon) {
             // A reserved word in type position is never a valid type
             // (Java `kError_Parser_keywordInsteadOfTypeExpr`). `void` is
-            // left accepted: no fabricated case covers it.
+            // left accepted.
             let found = self.peek_kind().clone();
             if !matches!(found, TokenKind::KwVoid) && found.keyword_text().is_some() {
                 let error = self.err(format!(
@@ -247,7 +230,7 @@ impl Parser {
         })
     }
 
-    pub(crate) fn parse_var(&mut self, attrs: Attrs) -> PResult<Stmt> {
+    pub(crate) fn parse_var(&mut self, attrs: Attrs, metadata: Vec<MetaData>) -> PResult<Stmt> {
         let start = self.span();
         let is_const = matches!(self.peek_kind(), TokenKind::KwConst);
         self.bump();
@@ -275,11 +258,12 @@ impl Parser {
                 break;
             }
         }
-        // Java `parseAnnotatableDirectiveOrPragmaOrInclude` (VAR case):
-        // the definition's `matchSemicolon` is unconditional, never gated.
-        self.expect_terminator()?;
+        // No terminator here: Java `parseVariableDefinition` leaves the
+        // semicolon to the caller (directive `matchSemicolon`, or the
+        // for-header `match(SEMICOLON)` in `parse_for`).
         Ok(Stmt::Var(VarDef {
             attrs,
+            metadata,
             is_const,
             bindings,
             span: start,
@@ -291,8 +275,14 @@ impl Parser {
     /// `namespace N [= v]` / `config namespace N` (mirrors
     /// `Parser.parseNamespaceDefinition`; the `namespace` keyword itself is
     /// consumed by the caller).
-    pub(crate) fn parse_namespace_def(&mut self, attrs: Attrs, is_config: bool) -> PResult<Stmt> {
+    pub(crate) fn parse_namespace_def(
+        &mut self,
+        attrs: Attrs,
+        metadata: Vec<MetaData>,
+        is_config: bool,
+    ) -> PResult<Stmt> {
         let start = self.span();
+        let name_span = self.span();
         let name = self.expect_ident()?;
         if is_config && matches!(self.peek_kind(), TokenKind::Assign) {
             return Err(self.err("`config namespace` takes no value"));
@@ -307,59 +297,13 @@ impl Parser {
         self.expect_terminator()?;
         Ok(Stmt::NamespaceDef {
             attrs,
+            metadata,
             name,
+            name_span: Some(name_span),
             value,
             is_config,
             span: start,
         })
-    }
-
-    /// `default xml namespace = e;` (mirrors `parseDirective`'s
-    /// `DEFAULT_TOKEN` arm; the spike accepts a full expression where Java
-    /// takes a non-assignment one).
-    pub(crate) fn parse_default_xml_namespace(&mut self) -> PResult<Stmt> {
-        self.expect(&TokenKind::KwDefault)?;
-        match self.bump().kind {
-            TokenKind::Ident(s) if s == "xml" => {}
-            other => {
-                return Err(self.err(format!("expected `xml`, found {other}")));
-            }
-        }
-        self.expect(&TokenKind::KwNamespace)?;
-        self.expect(&TokenKind::Assign)?;
-        let ns = self.parse_expr()?;
-        self.expect_terminator()?;
-        Ok(Stmt::DefaultXmlNamespace(ns))
-    }
-
-    /// One pragma item: `id [bool|number|string|identifier]` (mirrors
-    /// `parsePragmaItem`; a following `,`/`;`/newline/EOF means "no argument").
-    pub(crate) fn parse_pragma_item(&mut self) -> PResult<PragmaItem> {
-        let name = self.expect_ident()?;
-        let arg = match self.peek_kind().clone() {
-            TokenKind::KwTrue => {
-                self.bump();
-                Some(PragmaArg::Bool(true))
-            }
-            TokenKind::KwFalse => {
-                self.bump();
-                Some(PragmaArg::Bool(false))
-            }
-            TokenKind::Number(_) => match self.bump().kind {
-                TokenKind::Number(s) => Some(PragmaArg::Number(s)),
-                _ => unreachable!(),
-            },
-            TokenKind::Str(_) => match self.bump().kind {
-                TokenKind::Str(s) => Some(PragmaArg::Str(s)),
-                _ => unreachable!(),
-            },
-            TokenKind::Ident(_) => match self.bump().kind {
-                TokenKind::Ident(s) => Some(PragmaArg::Ident(s)),
-                _ => unreachable!(),
-            },
-            _ => None,
-        };
-        Ok(PragmaItem { name, arg })
     }
 
     // ---------- statements ----------

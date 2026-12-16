@@ -1,0 +1,7 @@
+{
+  "id": "svg-primitives",
+  "tool": "mxmlc",
+  "note": "SVG embedding: rect/circle/ellipse/line/polyline/polygon/path (C,Q,A,H,V), groups, transforms, opacity, stroke caps/joins/dashes/miter, fill-rule, linear/radial gradients with spread methods and pattern fills. Drives flash.svg.SpriteTranscoder + SpriteGraphics2D + SWF shape builders. Coverage only.",
+  "main": "Main.as",
+  "extra_args": []
+}

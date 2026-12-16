@@ -1,6 +1,5 @@
 //! MXML benches: DOM parse, DOM → AS3 codegen, and the combined
-//! parse+generate — through public `flex-mxml` APIs. The generated
-//! `Time:` header is pinned so the clock is not part of the timing.
+//! parse+generate — through public `flex-mxml` APIs.
 
 #![allow(
     clippy::unwrap_used,
@@ -10,10 +9,10 @@
 
 use std::hint::black_box;
 
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 fn test_opts(class: &str) -> flex_mxml::GenOptions {
-    flex_mxml::GenOptions::new("", class).with_timestamp("1970.01.01 00:00:00 UTC")
+    flex_mxml::GenOptions::new("", class)
 }
 
 fn bench_mxml(c: &mut Criterion) {

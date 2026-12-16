@@ -124,7 +124,7 @@ pub(super) fn emit_svg_sprite<'a>(
                 format: swf::BitmapFormat::Rgb32,
                 width: raster.width,
                 height: raster.height,
-                data: raster.argb.as_slice(),
+                data: raster.data.as_slice(),
             }));
         }
         raster_ids.push(id);
@@ -167,9 +167,12 @@ pub(super) fn emit_svg_sprite<'a>(
     *next_id += build.shapes.len() as u16;
     let sprite_id = *next_id;
     *next_id += 1;
+    // Batik's `SpriteTranscoder` tag list carries placements only; the
+    // resulting `DefineSprite` framecount is 0 (unlike FXG's explicit 0
+    // too — both transcoders leave the field unset).
     tags.push(swf::Tag::DefineSprite(swf::Sprite {
         id: sprite_id,
-        num_frames: 1,
+        num_frames: 0,
         tags: inner,
     }));
     sprite_id
@@ -178,12 +181,15 @@ pub(super) fn emit_svg_sprite<'a>(
 /// Emit an FXG asset in the reference transcoder order: each leaf shape
 /// (`DefineShape4`) and each group sprite is defined as it finishes, and the
 /// root `DefineSprite` (framecount 0, placements only) comes last. Returns
-/// the root sprite id.
+/// the root sprite id plus the character ids of the empty groups (the
+/// per-`RichText`/`TextGraphic` placeholder sprites) in group-index
+/// (document) order — the `SymbolClass` binding targets for the
+/// generated wrapper classes (`FlexFXG2SWFTranscoder.flexText`).
 pub(super) fn emit_fxg_sprite<'a>(
     tags: &mut Vec<swf::Tag<'a>>,
     next_id: &mut u16,
     build: &'a flex_media::FxgSwf,
-) -> u16 {
+) -> (u16, Vec<u16>) {
     use flex_media::FxgPiece;
     let main = &build.main;
     let mut shape_ids = vec![0u16; main.shapes.len()];
@@ -217,7 +223,7 @@ pub(super) fn emit_fxg_sprite<'a>(
                         format: swf::BitmapFormat::Rgb32,
                         width: bitmap.width,
                         height: bitmap.height,
-                        data: bitmap.argb.as_slice(),
+                        data: bitmap.data.as_slice(),
                     }));
                 }
             }
@@ -244,7 +250,17 @@ pub(super) fn emit_fxg_sprite<'a>(
         num_frames: 0,
         tags: inner,
     }));
-    sprite_id
+    // Placeholder text sprites are the groups the transcoder leaves
+    // empty (`emit_node` RichText branch); index order is document order.
+    let text_ids: Vec<u16> = main
+        .groups
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| group.placements.is_empty())
+        .filter_map(|(index, _)| group_ids.get(index).copied())
+        .filter(|id| *id != 0)
+        .collect();
+    (sprite_id, text_ids)
 }
 
 /// `PlaceObject` tags for one FXG display list, resolving each target to the
@@ -262,9 +278,11 @@ fn fxg_place_tags<'a>(
                 FxgTarget::Shape(index) => shape_ids.get(index).copied().unwrap_or(0),
                 FxgTarget::Group(index) => group_ids.get(index).copied().unwrap_or(0),
             };
-            let color_transform = place.alpha.map(|a| swf::ColorTransform {
-                a_multiply: swf::Fixed8::from_f32((a * 256.0).round() / 256.0),
-                ..swf::ColorTransform::IDENTITY
+            let color_transform = place.color_transform.or_else(|| {
+                place.alpha.map(|a| swf::ColorTransform {
+                    a_multiply: swf::Fixed8::from_f32((a * 256.0).round() / 256.0),
+                    ..swf::ColorTransform::IDENTITY
+                })
             });
             swf::Tag::PlaceObject(Box::new(swf::PlaceObject {
                 version: 3,
@@ -278,7 +296,18 @@ fn fxg_place_tags<'a>(
                 class_name: None,
                 filters: None,
                 background_color: None,
-                blend_mode: None,
+                // Java `FXG2SWFTranscoder.placeObject` sets the PO3 blend
+                // byte whenever the graphic context carries a blend mode
+                // (`FXG2SWFTranscoder.java:650-661`); shape/group
+                // placements resolve AUTO to NORMAL (default AUTO,
+                // `GraphicContentNode.java:100`; AUTO->NORMAL for leaves
+                // `FXG2SWFTranscoder.java:358-359`, for groups at alpha
+                // 0/1 `:428-431`), while text placements carry none
+                // (`FlexTextGraphicNode.java:119-136` fresh context).
+                // Explicit non-AUTO modes and the Flex PixelBender
+                // shader path stay unimplemented (documented residue;
+                // the emit carries no blend attribute yet).
+                blend_mode: place.blend_mode,
                 clip_actions: None,
                 has_image: false,
                 is_bitmap_cached: None,

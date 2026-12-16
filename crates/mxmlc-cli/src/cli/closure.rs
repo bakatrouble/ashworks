@@ -19,6 +19,9 @@ pub(crate) struct ClosureRequest<'a> {
     pub(crate) target: &'a str,
     /// Configured locales: `[ResourceBundle]` edges fan out per locale.
     pub(crate) locales: &'a [String],
+    /// Configuration externs (`CssCompiler.preprocess` standard set for a
+    /// CSS-module target): classified as externs before the catalog lookup.
+    pub(crate) forced_externs: &'a HashSet<String>,
 }
 
 /// Closure roots: frame classes plus forced roots under
@@ -42,6 +45,17 @@ pub(crate) fn collect_closure_roots(
             }
             if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
                 continue;
+            }
+            // A generated loader subclass implements `ISWFContext`
+            // (`PreLink` codegen); our generated source cannot import
+            // `flashx.*` (analyzer symbol table), so its prerequisite is
+            // seeded here — the reference links that textLayout script.
+            if unit
+                .definitions
+                .iter()
+                .any(|def| crate::movie::settings::is_generated_loader(def))
+            {
+                roots.push("flashx.textLayout.compose.ISWFContext".to_string());
             }
             roots.extend(unit.references.iter().cloned());
         }
@@ -154,6 +168,7 @@ pub(crate) fn resolve_framework_closure(
             // dependency edges never traverse (reference `LinkState`).
             req.inheritance_only,
             req.locales,
+            req.forced_externs,
         ) {
             Ok(closure) => {
                 framework_scripts = closure.scripts;
@@ -164,6 +179,55 @@ pub(crate) fn resolve_framework_closure(
             Err(error) => {
                 let _ = writeln!(stderr, "{}: Error: {error}", req.target);
                 return Err(ExitCode::from(1));
+            }
+        }
+        // `DependencyWalker.traverse` runs once per frame: the generated
+        // loader frame is traversed first with `allowExternal=false`, so a
+        // configuration extern reachable from the loader chain is resolved
+        // (linked), not suppressed. Our single closure pass mirrors that by
+        // walking the loader unit's own edges with no forced externs and
+        // unioning the result (loader-frame scripts).
+        if !req.forced_externs.is_empty() {
+            let mut loader_roots: Vec<String> = Vec::new();
+            for unit in req
+                .units
+                .iter()
+                .filter(|unit| req.reachable.contains(&unit.name))
+            {
+                if !unit
+                    .definitions
+                    .iter()
+                    .any(|def| crate::movie::settings::is_generated_loader(def))
+                {
+                    continue;
+                }
+                loader_roots.extend(unit.inherits.iter().cloned());
+                loader_roots.extend(unit.references.iter().cloned());
+            }
+            if !loader_roots.is_empty() {
+                loader_roots.push("flashx.textLayout.compose.ISWFContext".to_string());
+                let expanded = expand_closure_roots(&loader_roots, inputs);
+                match flex_linker::resolve_framework_closure(
+                    &expanded,
+                    req.local_defs,
+                    &inputs.ctx,
+                    &inputs.cache,
+                    req.inheritance_only,
+                    req.locales,
+                    &HashSet::new(),
+                ) {
+                    Ok(loader) => {
+                        merge_loader_closure(
+                            &mut framework_scripts,
+                            &mut framework_externs,
+                            loader,
+                        );
+                    }
+                    Err(error) => {
+                        let _ = writeln!(stderr, "{}: Error: {error}", req.target);
+                        return Err(ExitCode::from(1));
+                    }
+                }
             }
         }
         // Expanded roots that resolve to a linked (library) script are
@@ -180,6 +244,71 @@ pub(crate) fn resolve_framework_closure(
         framework_externs,
         traversed,
     })
+}
+
+/// Generated classes that Java force-adds to `configuration.getIncludes()`
+/// because no other code references them by name (`PreLink.java:2667-2670`:
+/// "Ensure that this class gets linked in … ResourceManager looks it up by
+/// name"). Return the class definition when a compiled unit actually provides
+/// it, so the assemble phase can promote it to a link root like an explicit
+/// `-includes` entry.
+pub(crate) fn forced_generated_roots(units: &[flex_compiler_core::CompilationUnit]) -> Vec<String> {
+    let def = flex_compiler_core::codegen::BUNDLE_INFO_CLASS;
+    if units.iter().any(|u| u.definitions.iter().any(|d| d == def)) {
+        vec![def.to_string()]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Union a loader-frame closure into the app-frame closure (scripts by
+/// owning SWC + script name). A configuration extern the loader frame
+/// resolved is linked, so it stops being external (`LinkState.resolve`
+/// removes it from `extdefs` when `allowExternal` is false) — drop it from
+/// the app frame's extern set.
+fn merge_loader_closure(
+    scripts: &mut Vec<flex_linker::FrameworkScript>,
+    externs: &mut HashSet<String>,
+    loader: flex_linker::FrameworkClosure,
+) {
+    let mut have: HashSet<(String, String)> = scripts
+        .iter()
+        .map(|script| (script.swc_location.clone(), script.script_name.clone()))
+        .collect();
+    for script in loader.scripts {
+        for def in &script.defs {
+            externs.remove(&flex_linker::fold_qname(def));
+        }
+        if have.insert((script.swc_location.clone(), script.script_name.clone())) {
+            scripts.push(script);
+        }
+    }
+}
+
+/// Link roots for user-defined resource bundles. `CompilerAPI.processResourceBundles`
+/// resolves every name in a compilation unit's `resourceBundleHistory` and
+/// adds a dependency edge to the compiled `.properties` unit providing it
+/// (`CompilerAPI.java:4261-4290`); seed the bundle fixed point from those
+/// names so a bundle named only by an MXML `@Resource` directive (absent
+/// from every framework script's `[ResourceBundle]` edge) still gets linked.
+/// A generated locale bundle unit provides `en_US$B_properties` but never
+/// consumes a bundle, so it is skipped to avoid self-rooting.
+pub(crate) fn user_bundle_roots(driven: &super::drive::Driven) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for unit in &driven.link_input.units {
+        if !unit.definitions.is_empty() && unit.definitions.iter().all(|name| name.contains('$')) {
+            continue;
+        }
+        for name in &unit.resource_bundle_history {
+            for locale in &driven.locales {
+                let id = flex_linker::resource_bundle_id(locale, name);
+                if !out.contains(&id) {
+                    out.push(id);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Resolved framework closure plus the report inputs hanging off it.

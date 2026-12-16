@@ -1,0 +1,7 @@
+{
+  "id": "mg-fx-binding",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Binding one-way + twoWay, fx:Declarations binding source/destination resolution"
+}

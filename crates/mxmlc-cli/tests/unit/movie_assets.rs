@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use mxmlc_cli::movie::link::{link_movie, MovieLinkInputs};
+use mxmlc_cli::movie::link::{MovieLinkInputs, link_movie};
 use mxmlc_cli::staging::FrameEntry;
 
 pub(crate) const MASK_SHADER_CLASS: &str =
@@ -119,7 +119,11 @@ pub(crate) fn framework_with(
         swc_location: dir.join("libs").join(swc).to_string_lossy().into_owned(),
         linkage: flex_swc::Linkage::Library,
         defs: defs.iter().map(ToString::to_string).collect(),
+        deps: Vec::new(),
         abc: flex_linker::minimal_abc_bytes(),
+        pres: Vec::new(),
+        deps_insertion: Vec::new(),
+        library_metadata: Vec::new(),
     }
 }
 
@@ -159,8 +163,14 @@ pub(crate) fn link_inputs_with<'a>(
             ..flex_linker::FlexMovieConfig::default()
         },
         debug: false,
+        optimize: true,
+        optimizer: None,
+        jobs: 1,
         reachable,
         rsl_links: EMPTY_RSLS,
+        keep_metadata: Vec::new(),
+        registration_records: &[],
+        defs_tags: Vec::new(),
     }
 }
 
@@ -249,7 +259,7 @@ fn wanted_binaries_follow_the_linked_closure() {
 }
 
 #[test]
-fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
+fn mask_binary_follows_linked_closure_not_loader_class() {
     let dir = asset_flexlib(&[
         (
             1,
@@ -262,12 +272,6 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
             b"mask",
         ),
     ]);
-    // ant-test-app shape: mask not in the closure (generated `_Styles`
-    // reachability, sibling work) but the SystemManager loader is —
-    // the mask is staged. The FlexModuleFactory loader (css targets)
-    // stages no mask.
-    let linked = linked_set(&["mx.graphics.shaderClasses:LuminosityShader_ShaderClass"]);
-    let defs: Vec<&str> = linked.iter().map(String::as_str).collect();
     let sysmanager =
         flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let factory = flex_linker::FlexBootstrap::preloaded(
@@ -280,8 +284,40 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
         flex_linker::minimal_abc_bytes(),
         true,
     )];
+
+    // General rule: the mask binary is staged iff its class is in the
+    // linked closure, regardless of loader class. Java exports the assets
+    // of linked units only (SimpleMovie.java:258-284), and the mask is
+    // reached through MaskUtil/GroupBase (MaskUtil.as:161-162,
+    // GroupBase.as:1282) — never through the bootstrap loader.
+    let with_mask = linked_set(&[
+        "mx.graphics.shaderClasses:LuminosityShader_ShaderClass",
+        "mx.graphics.shaderClasses:LuminosityMaskShader_ShaderClass",
+    ]);
+    let defs: Vec<&str> = with_mask.iter().map(String::as_str).collect();
     let framework = vec![framework_with(&dir, "assets.swc", &defs)];
-    let with_loader = link_movie(link_inputs_with(
+    for bootstrap in [&sysmanager, &factory] {
+        let bytes = link_movie(link_inputs_with(
+            &units,
+            bootstrap,
+            &framework,
+            &reachable_of(&units),
+        ))
+        .expect("link");
+        assert!(
+            export_assets(&bytes).contains(&MASK_SHADER_CLASS.to_string()),
+            "linked mask staged for {:?}: {:?}",
+            bootstrap.loader_class,
+            export_assets(&bytes)
+        );
+    }
+
+    // Mask not linked: a SystemManager loader plus a sibling theme shader
+    // must NOT conjure it (the removed corpus-keyed heuristic).
+    let without_mask = linked_set(&["mx.graphics.shaderClasses:LuminosityShader_ShaderClass"]);
+    let defs: Vec<&str> = without_mask.iter().map(String::as_str).collect();
+    let framework = vec![framework_with(&dir, "assets.swc", &defs)];
+    let bytes = link_movie(link_inputs_with(
         &units,
         &sysmanager,
         &framework,
@@ -289,19 +325,12 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
     ))
     .expect("link");
     assert!(
-        export_assets(&with_loader).contains(&MASK_SHADER_CLASS.to_string()),
-        "systemmanager loader stages the mask: {:?}",
-        export_assets(&with_loader)
+        !export_assets(&bytes).contains(&MASK_SHADER_CLASS.to_string()),
+        "unlinked mask not staged: {:?}",
+        export_assets(&bytes)
     );
-    let with_factory = link_movie(link_inputs_with(
-        &units,
-        &factory,
-        &framework,
-        &reachable_of(&units),
-    ))
-    .expect("link");
-    assert!(!export_assets(&with_factory).contains(&MASK_SHADER_CLASS.to_string()));
-    // No shaders at all → no mask even with the loader (never invent).
+
+    // Empty closure → no mask even with the loader (never invent).
     let empty: &[flex_linker::FrameworkScript] = &[];
     let bare = link_movie(link_inputs_with(
         &units,
@@ -312,4 +341,56 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
     .expect("link");
     assert!(export_assets(&bare).is_empty());
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// DoABC2 names in emission order.
+fn doabc_names(bytes: &[u8]) -> Vec<String> {
+    let buf = swf::decompress_swf(bytes).expect("decompress");
+    let movie = swf::parse_swf(&buf).expect("parse");
+    let mut out = Vec::new();
+    for tag in &movie.tags {
+        if let swf::Tag::DoAbc2(abc) = tag {
+            out.push(abc.name.to_string_lossy(swf::UTF_8));
+        }
+    }
+    out
+}
+
+/// `-compiler.optimize=false` takes the unmerged per-script branch
+/// (reference PostLink merge skipped); debug does the same; the
+/// default optimized link keeps the single merged `frame1` blob.
+#[test]
+fn optimize_false_emits_per_script_units() {
+    let units = vec![
+        flex_linker::LinkUnit::new("Main", &["Main"], flex_linker::minimal_abc_bytes(), true),
+        flex_linker::LinkUnit::new(
+            "Helper",
+            &["Helper"],
+            flex_linker::minimal_abc_bytes(),
+            false,
+        ),
+    ];
+    let bootstrap = flex_linker::FlexBootstrap::single_frame("Main");
+    let reachable = reachable_of(&units);
+    let empty: &[flex_linker::FrameworkScript] = &[];
+
+    let merged = link_movie(link_inputs_with(&units, &bootstrap, empty, &reachable))
+        .expect("optimized link");
+    assert_eq!(doabc_names(&merged), vec!["frame1".to_string()]);
+
+    let mut no_opt = link_inputs_with(&units, &bootstrap, empty, &reachable);
+    no_opt.optimize = false;
+    let unmerged = link_movie(no_opt).expect("unoptimized link");
+    assert_eq!(
+        doabc_names(&unmerged),
+        vec!["Main".to_string(), "Helper".to_string()]
+    );
+
+    let mut debug_inputs = link_inputs_with(&units, &bootstrap, empty, &reachable);
+    debug_inputs.debug = true;
+    let debug_out = link_movie(debug_inputs).expect("debug link");
+    assert_eq!(
+        doabc_names(&debug_out),
+        vec!["Main".to_string(), "Helper".to_string()]
+    );
 }

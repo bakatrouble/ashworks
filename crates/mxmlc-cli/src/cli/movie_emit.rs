@@ -1,177 +1,105 @@
-//! Movie emit phase: link units, externs and FlexMovie settings into the
-//! output SWF bytes.
-//!
-//! Extracted from [`super::assemble::link_and_write`] along phase seams
-//! so each file stays under the layout cap; behavior is unchanged.
+//! Movie emit phase: link units, externs and FlexMovie settings into
+//! the output SWF bytes (extracted from `assemble::link_and_write`).
 
+use super::movie_progress::{absolute_target, emit_rsl_progress};
+use super::root_class::root_class_of;
 use std::collections::HashSet;
-use std::path::Path;
 use std::process::ExitCode;
 
 use flex_config::FlexConfig;
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 use super::framework;
 use crate::movie;
 
-/// Link units from the driven input: driver units become linker units
-/// (root = the target's own source). Compiled-unit ABCs are the driver's
-/// real `generate`-phase bytes (`CompilationUnit::bytes`); units without
-/// bytes (should not happen — `generate` errors first) fall back to the
-/// minimal stub so one bad unit cannot break the link.
+/// Link units from the driven input (root = the target's own source);
+/// ABCs are the driver's real `generate` bytes (stub fallback).
+/// At `jobs > 1` each unit builds (incl. its `[Embed]` file reads)
+/// concurrently on the shared movie pool cache and collects in
+/// unit order — the first staging error in unit order surfaces
+/// exactly as serial (slice 25). `jobs <= 1`, singletons and
+/// pool-build failures take the exact serial loop.
 pub(crate) fn link_units(
     driven: &Driven,
     target: &str,
     mime: &str,
+    jobs: usize,
 ) -> Result<Vec<flex_linker::LinkUnit>, String> {
-    // Compiled-unit ABC payloads are the driver's real output (the `abc`
-    // encoder plugs into `generate` and the bytes flow here); framework
-    // classes link their real `library.swf` ABCs (dependency closure over
-    // the SWC context, prereq-ordered like the `SimpleMovie`/`FlexMovie`
-    // frame export), merged per frame like `PostLink` (see the `movie`
-    // module).
+    // Compiled-unit ABC payloads are the driver's real `generate` output;
+    // framework classes link their real `library.swf` ABCs (dependency
+    // closure over the SWC context, prereq-ordered like the
+    // `SimpleMovie`/`FlexMovie` frame export), merged per frame like
+    // `PostLink` (see the `movie` module).
     let root_name = flex_compiler_core::Source::file(target, mime).name;
-    driven
-        .link_input
-        .units
+    let units = &driven.link_input.units;
+    if jobs > 1
+        && units.len() > 1
+        && let Some(pool) = crate::movie::frame_abcs::cached_pool(jobs.min(units.len()))
+    {
+        let outcomes: Vec<Result<flex_linker::LinkUnit, String>> = pool.install(|| {
+            use rayon::prelude::*;
+            units
+                .par_iter()
+                .map(|unit| build_link_unit(unit, &root_name))
+                .collect()
+        });
+        let mut out = Vec::with_capacity(units.len());
+        for outcome in outcomes {
+            out.push(outcome?);
+        }
+        return Ok(out);
+    }
+    units
         .iter()
-        .map(|unit| {
-            Ok(flex_linker::LinkUnit {
-                name: unit.source_name.clone(),
-                definitions: unit.definitions.clone(),
-                inherits: Vec::new(),
-                references: unit.dependencies.clone(),
-                abc: unit
-                    .bytes
-                    .clone()
-                    .unwrap_or_else(flex_linker::minimal_abc_bytes),
-                is_root: unit.source_name == root_name,
-                embeds: unit_embeds(unit)?,
-            })
-        })
+        .map(|unit| build_link_unit(unit, &root_name))
         .collect()
 }
 
-/// A unit's movie assets as linker assets: the FXG view it registers
-/// (transcoded in the linker) and its `[Embed]` declarations, routed by MIME
-/// relative to the unit's own source directory (`EmbedUtil.transcode`).
-fn unit_embeds(
+/// One driven unit as a [`flex_linker::LinkUnit`] (pure per unit:
+/// field clones plus that unit's embed file reads).
+fn build_link_unit(
     unit: &flex_compiler_core::CompilationUnit,
-) -> Result<Vec<flex_linker::EmbedAsset>, String> {
-    let mut assets: Vec<flex_linker::EmbedAsset> = unit
-        .assets
-        .iter()
-        .filter(|asset| asset.mime == flex_compiler_core::mime::FXG)
-        .map(|asset| {
-            flex_linker::EmbedAsset::new(
-                &asset.class_name,
-                flex_linker::AssetKind::Fxg {
-                    images: asset
-                        .images
-                        .iter()
-                        .map(|image| (image.source.clone(), image.bytes.clone()))
-                        .collect(),
-                },
-                asset.bytes.clone(),
-            )
-        })
-        .collect();
-    if !unit.embeds.is_empty() {
-        let base = std::path::Path::new(&unit.source_name)
-            .parent()
-            .unwrap_or_else(|| std::path::Path::new("."));
-        let specs: Vec<flex_linker::EmbedSpec> = unit
-            .embeds
+    root_name: &str,
+) -> Result<flex_linker::LinkUnit, String> {
+    Ok(flex_linker::LinkUnit {
+        name: unit.source_name.clone(),
+        definitions: unit.definitions.clone(),
+        // Java `CompilationUnit.inheritance` → `CULinkable` `pre`.
+        inherits: unit
+            .dependencies
             .iter()
-            .map(|embed| flex_linker::EmbedSpec {
-                class_name: embed.class_name.clone(),
-                args: embed.args.clone(),
-                positional: Vec::new(),
-            })
-            .collect();
-        let resolved =
-            flex_linker::collect_embed_assets(base, &specs).map_err(|err| err.to_string())?;
-        // The reference keeps these in a `HashMap` keyed by asset class, so
-        // the tags come out in Java bucket order, not declaration order.
-        let keys: Vec<String> = resolved.iter().map(|a| a.class_name.clone()).collect();
-        assets.extend(
-            flex_linker::symbol_class_order(&keys)
-                .into_iter()
-                .map(|i| resolved[i].clone()),
-        );
-    }
-    Ok(assets)
+            .zip(unit.dependency_kinds.iter())
+            .filter(|(_, kinds)| kinds.contains('i'))
+            .map(|(dep, _)| dep.clone())
+            .collect(),
+        references: unit.dependencies.clone(),
+        dep_kinds: unit.dependency_kinds.clone(),
+        abc: unit
+            .bytes
+            .clone()
+            .unwrap_or_else(flex_linker::minimal_abc_bytes),
+        is_root: unit.source_name == root_name,
+        embeds: super::unit_embeds::unit_embeds(unit)?,
+        extra_classes: unit.extra_classes.clone(),
+        // `CompilationUnit.loaderClass` (`CompilationUnit.java:119`,
+        // `SyntaxTreeEvaluator.java:574-577`): the port records it in
+        // the `mxml.frame_factory` context at parse time
+        // (`adapters/mxml/frame_factory.rs:35`).
+        loader_class: unit
+            .context
+            .get("frame.loader_class")
+            .or_else(|| unit.context.get("mxml.frame_factory"))
+            .filter(|class| !class.is_empty())
+            .map(str::to_string),
+        // `CULinkable.java:47` unions the resolved bundle defs into
+        // each script's deps; `FlexMovie.java:137` seeds them on the
+        // frame. Carried here so both consumers can use them.
+        resource_bundles: unit.resource_bundles.clone(),
+    })
 }
 
-/// RSL progress lines for the movie: `Required RSLs:` plus one line per
-/// used runtime URL when a loader frame exists, else the loader-less
-/// warning. Extracted from [`assemble_movie`] so the emit stays under the
-/// layout cap; behavior is unchanged.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "RSL fork needs framework, links, urls, loader state and both streams; a request struct would churn every caller"
-)]
-fn emit_rsl_progress(
-    framework: &[flex_linker::FrameworkScript],
-    rsl_links: &[flex_linker::RslLink],
-    runtime_urls: &[String],
-    has_loader: bool,
-    target: &str,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) {
-    if !has_loader {
-        let display = absolute_target(target);
-        let _ = writeln!(
-            stderr,
-            "{display}: Warning: {}",
-            crate::staging::validate::MISSING_FACTORY_CLASS_WARNING
-        );
-        return;
-    }
-    let _ = writeln!(stdout, "Required RSLs:");
-    let contributing: std::collections::HashSet<&str> = framework
-        .iter()
-        .map(|script| {
-            std::path::Path::new(&script.swc_location)
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or(&script.swc_location)
-        })
-        .collect();
-    let used: Vec<flex_linker::RslLink> = rsl_links
-        .iter()
-        .filter(|link| {
-            std::path::Path::new(&link.swc)
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|base| contributing.contains(base))
-        })
-        .cloned()
-        .collect();
-    for line in crate::staging::validate::required_rsl_lines(&used) {
-        let _ = writeln!(stdout, "{line}");
-    }
-    for url in runtime_urls {
-        let _ = writeln!(stdout, "    {url}");
-    }
-}
-
-/// Absolute display form of the target (the reference logs per-source
-/// diagnostics against `mainUnit.getSource()`, which is absolute).
-fn absolute_target(target: &str) -> String {
-    let path = Path::new(target);
-    if path.is_absolute() {
-        return target.to_string();
-    }
-    match std::env::current_dir() {
-        Ok(cwd) => cwd.join(path).to_string_lossy().into_owned(),
-        Err(_) => target.to_string(),
-    }
-}
-/// In-set definitions (framework→unit edges resolve like Java's shared
-/// `LinkState`; the version stamp never counts as linkable surface).
+/// In-set definitions (Java shared `LinkState`; no version stamp).
 pub(crate) fn local_definitions(units: &[flex_linker::LinkUnit]) -> HashSet<String> {
     let mut local_defs: HashSet<String> = HashSet::new();
     for unit in units {
@@ -185,16 +113,19 @@ pub(crate) fn local_definitions(units: &[flex_linker::LinkUnit]) -> HashSet<Stri
     local_defs
 }
 
-/// Externs for the link: everything that survived diagnostics is either
-/// in-set, linked from a framework SWC, or an extern the SWC/player
-/// context owns — plus the closure-computed extern-linkage defs.
+/// Externs for the link: in-set/linked defs excluded; SWC/player-owned
+/// externs plus closure-computed extern-linkage defs included.
 pub(crate) fn collect_externs(
     driven: &Driven,
     framework_linked: &HashSet<String>,
     framework_externs: &HashSet<String>,
+    forced_externs: &HashSet<String>,
 ) -> HashSet<String> {
     let mut externs: HashSet<String> = HashSet::new();
     for reference in framework_externs {
+        externs.insert(reference.clone());
+    }
+    for reference in forced_externs {
         externs.insert(reference.clone());
     }
     for input_unit in &driven.link_input.units {
@@ -221,14 +152,13 @@ pub(crate) fn collect_externs(
     externs
 }
 
-/// One movie-assembly request: everything `assemble_movie` needs beyond
-/// the already-resolved units/externs (keeps the parameter list small).
+/// One movie-assembly request (keeps the parameter list small).
 pub(crate) struct MovieRequest<'a> {
     pub units: &'a [flex_linker::LinkUnit],
     pub framework: &'a [flex_linker::FrameworkScript],
     pub externs: &'a HashSet<String>,
     pub extra: &'a crate::staging::ExtraConfig,
-    pub args: &'a Args,
+    pub args: &'a MxmlcArgs,
     pub config: &'a FlexConfig,
     pub target: &'a str,
     pub mime: &'a str,
@@ -245,31 +175,40 @@ pub(crate) struct MovieRequest<'a> {
     pub reachable: &'a HashSet<String>,
 }
 
-/// Assemble the FlexMovie: settings (`[SWF(...)]` source metadata > CLI
-/// flags > config file > baked defaults, mirroring `PreLink.swfmetadata`
-/// + the `SimpleMovie` ctor reads), bootstrap, extra frame shells, then
-///   the merged `frameN` `DoABC2` link. Invalid CLI values are config
-///   errors (exit 2); link failures are exit 1.
-pub(crate) fn assemble_movie(
+/// Output of [`validate_movie`]: the bootstrap frame shape and the
+/// resolved movie config the link consumes.
+pub(crate) struct ValidatedMovie {
+    pub(crate) bootstrap: flex_linker::FlexBootstrap,
+    pub(crate) movie_config: flex_linker::FlexMovieConfig,
+}
+
+/// Pre-link movie validation shared by the full assemble and by
+/// `--check`: CLI movie overrides, `[SWF(...)]` gates
+/// (`PreLink.swfmetadata`, `PreLink.java:743-819`), settings and
+/// bootstrap resolution, then RSL progress (`PreLink.java:2246`,
+/// `:1209`). The movie link itself stays in [`assemble_movie`] only.
+#[allow(
+    clippy::too_many_lines,
+    reason = "linear validation sequence in reference order (overrides → SWF meta → settings → bootstrap → RSL progress)"
+)]
+pub(crate) fn validate_movie(
     request: &MovieRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<Vec<u8>, ExitCode> {
+) -> Result<ValidatedMovie, ExitCode> {
     let &MovieRequest {
         units,
         framework,
-        externs,
         extra,
         args,
         config,
         target,
         mime,
         text,
-        frames,
         rsl_links,
         rsl_configured,
         runtime_urls,
-        reachable,
+        ..
     } = request;
     let cli_movie = match framework::movie_overrides(args) {
         Ok(overrides) => overrides,
@@ -307,38 +246,34 @@ pub(crate) fn assemble_movie(
         &cli_movie,
         extra,
     );
-    let root_class = units
+    let root_class = root_class_of(units, target);
+    // FlexMovie bootstrap (`FlexMovie.buildFrames` loader recursion;
+    // see `infer_bootstrap` for the shape rules).
+    let root_loader = units
         .iter()
         .find(|unit| unit.is_root)
-        .and_then(|unit| unit.definitions.first())
-        .cloned()
-        .unwrap_or_else(|| {
-            Path::new(target)
-                .file_stem()
-                .and_then(|stem| stem.to_str())
-                .unwrap_or("Main")
-                .to_string()
-        });
-    // FlexMovie bootstrap: Flex applications (MXML `Application` roots)
-    // and CSS style modules get the two-frame loader/app layout, like the
-    // `FlexMovie.prelink` loader chain; everything else links single-frame.
-    let bootstrap = movie::settings::infer_bootstrap(mime, text, &root_class, target);
+        .and_then(|unit| unit.loader_class.as_deref())
+        .filter(|value| !value.is_empty());
+    let bootstrap = movie::settings::infer_bootstrap(mime, text, &root_class, target, root_loader);
     // `flex-config.xml` ships swf-version 38; fall back to the spike default.
     let swf_version: u8 = config.swf_version.value.parse().unwrap_or(14);
-    let movie_config =
-        movie::link::movie_config(&settings, swf_version, config.compiler.debug.value, true);
-    // Strict `-frames.frame` shells from staging (config + CLI merged,
-    // label-first, colon-folded): appended after the app frame like the
-    // reference `configFrameInfoList`.
-    let extra_frames: Vec<crate::staging::FrameEntry> = frames.to_vec();
-    // RSL progress (`PreLink.RequiredRsls` + `RequiredRslUrl…` info lines →
-    // stdout) when a loader frame carries the runtime list; without a
-    // loader the list has nowhere to live, so the reference warns
-    // (`MissingFactoryClassInFrameMetadata`, `{target}: Warning: …`) and
-    // links statically. Static RSLs log the header without URL lines.
-    // Unused RSLs are pruned from the runtime list (`remove-unused-rsls`
-    // defaults to true); bare `-runtime-shared-libraries` URLs always
-    // print (no SWC to be unused).
+    // `MetadataConfiguration`: config `<metadata>` defaults overlaid by the
+    // `-metadata.*` / `-raw-metadata` command line (`-raw-metadata` wins).
+    let metadata_payload = movie::metadata::MetadataConfig::resolve_payload(
+        &extra.metadata,
+        &cli_movie.metadata,
+        &flex_linker::current_metadata_date(),
+    );
+    let movie_config = movie::link::movie_config(
+        &settings,
+        metadata_payload,
+        swf_version,
+        config.compiler.debug.value,
+        config.compiler.advanced_telemetry.value,
+        true,
+    );
+    // RSL progress (`PreLink.RequiredRsls` stdout lines, or the
+    // loader-less `MissingFactoryClassInFrameMetadata` warning).
     if rsl_configured {
         emit_rsl_progress(
             framework,
@@ -350,11 +285,52 @@ pub(crate) fn assemble_movie(
             stderr,
         );
     }
-    // Reference PostLink: each frame's ABCs merge into one `frameN`
-    // `DoABC2` (both strip metadata unless kept, and debugging unless
-    // `-compiler.debug`) — the merge runs inside `link_movie`. The
-    // no-optimize per-script naming stays open (see the `movie` module).
-    match movie::link::link_movie(movie::link::MovieLinkInputs {
+    Ok(ValidatedMovie {
+        bootstrap,
+        movie_config,
+    })
+}
+
+/// Assemble the FlexMovie: [`validate_movie`], extra frame shells,
+/// then the merged `frameN` `DoABC2` link (link failures exit 1).
+#[allow(
+    clippy::too_many_lines,
+    reason = "linear assembly pipeline (validate → extra frames → link) with early exits in reference order"
+)]
+pub(crate) fn assemble_movie(
+    request: &MovieRequest<'_>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<Vec<u8>, ExitCode> {
+    let &MovieRequest {
+        units,
+        framework,
+        externs,
+        args,
+        config,
+        target,
+        frames,
+        rsl_links,
+        reachable,
+        ..
+    } = request;
+    let ValidatedMovie {
+        bootstrap,
+        movie_config,
+    } = validate_movie(request, stdout, stderr)?;
+    // Strict `-frames.frame` shells from staging (config + CLI merged,
+    // label-first, colon-folded): appended after the app frame like the
+    // reference `configFrameInfoList`.
+    let extra_frames: Vec<crate::staging::FrameEntry> = frames.to_vec();
+    // Reference PostLink: each frame's ABCs merge into one `frameN` `DoABC2`
+    // inside `link_movie`. Per-script naming stays open (see `movie`).
+    // Stage 4 ABC passes run only on an explicit request (see
+    // `optimizer_flags`): validation already rejected bad selections,
+    // so a resolution error here simply means "not requested".
+    let abc_optimizer = super::optimizer_flags::abc_optimizer_config(args)
+        .ok()
+        .flatten();
+    match movie::link::link_movie_reported(movie::link::MovieLinkInputs {
         units,
         framework,
         externs,
@@ -362,10 +338,26 @@ pub(crate) fn assemble_movie(
         extra_frames: &extra_frames,
         config: movie_config,
         debug: config.compiler.debug.value,
+        optimize: config.compiler.optimize.value,
+        optimizer: abc_optimizer,
+        jobs: args.effective_jobs(),
         reachable,
         rsl_links,
+        keep_metadata: config.compiler.keep_as3_metadata.value.clone(),
+        registration_records: &[],
+        defs_tags: Vec::new(),
     }) {
-        Ok(bytes) => Ok(bytes),
+        Ok((bytes, optimize_reports)) => {
+            for report in &optimize_reports {
+                if let Some(warning) = super::optimizer_flags::unavailable_warning(report) {
+                    let _ = writeln!(stderr, "{}: Warning: {warning}", absolute_target(target));
+                }
+            }
+            Ok(movie::link::prepend_projector(
+                bytes,
+                args.dotted.projector.as_deref(),
+            ))
+        }
         Err(error) => {
             let _ = writeln!(stderr, "{target}: Error: {error}");
             Err(ExitCode::from(1))

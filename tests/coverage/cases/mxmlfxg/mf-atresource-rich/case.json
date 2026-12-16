@@ -1,0 +1,9 @@
+{
+  "id": "mf-atresource-rich",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-source-path+=."
+  ],
+  "note": "@Resource directive type dispatch in AtResource.create: String/Boolean/Number/int/uint/Class/Array/Object targets, explicit bundle/key and key-only syntax on typed custom-component properties. Coverage only."
+}

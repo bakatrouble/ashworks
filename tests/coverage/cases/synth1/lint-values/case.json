@@ -1,0 +1,9 @@
+{
+ "id": "lint-values",
+ "tool": "mxmlc",
+ "note": "Lint warnings with ConstantEvaluator-clean constructs: negative uint literal, bad null/bool assignment, return-type lint checks, undefined/NaN comparisons, instanceof, function-value arithmetic, scoping-change read, literal index, _level, TextField.text += (LintEvaluator).",
+ "main": "LintValues.as",
+ "extra_args": [
+  "-strict=false", "-show-actionscript-warnings=true"
+ ]
+}

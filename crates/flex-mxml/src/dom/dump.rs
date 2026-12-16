@@ -2,7 +2,7 @@
 //!
 //! Split from the `dom` root so the node-type definitions stay under
 //! the layout line cap; the dump is one flat dispatch over the node
-//! kinds used by the golden tests.
+//! kinds in the supported subset.
 
 use super::{Attribute, Node, Tag};
 
@@ -117,8 +117,12 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             dump_tagged(out, "Anonymous", tag, attributes);
             dump_kids(children, indent, out);
         }
-        Node::Script { attributes, text } => dump_leaf(out, "Script", attributes, text),
-        Node::Style { attributes, text } => dump_leaf(out, "Style", attributes, text),
+        Node::Script {
+            attributes, text, ..
+        } => dump_leaf(out, "Script", attributes, text),
+        Node::Style {
+            attributes, text, ..
+        } => dump_leaf(out, "Style", attributes, text),
         Node::Metadata { attributes, text } => dump_leaf(out, "Metadata", attributes, text),
         Node::Declarations { children } => {
             out.push_str("Declarations\n");
@@ -127,6 +131,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::State {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "State", attributes);
             dump_kids(children, indent, out);
@@ -142,18 +147,20 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             kind,
             attributes,
             text,
+            ..
         } => {
             out.push_str(kind.as_str());
             out.push('(');
             dump_leaf_attrs_text(out, attributes, text);
             out.push_str(")\n");
         }
-        Node::Binding { attributes } => {
+        Node::Binding { attributes, .. } => {
             dump_container(out, "Binding", attributes);
         }
         Node::HttpService {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "HttpService", attributes);
             dump_kids(children, indent, out);
@@ -161,6 +168,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::RemoteObject {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "RemoteObject", attributes);
             dump_kids(children, indent, out);
@@ -168,6 +176,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::WebService {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "WebService", attributes);
             dump_kids(children, indent, out);
@@ -189,6 +198,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Arguments {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "Arguments", attributes);
             dump_kids(children, indent, out);
@@ -196,6 +206,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Model {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "Model", attributes);
             dump_kids(children, indent, out);
@@ -223,18 +234,19 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             dump_container(out, "Vector", attributes);
             dump_kids(children, indent, out);
         }
-        Node::Library { children } => {
+        Node::Library { children, .. } => {
             out.push_str("Library\n");
             dump_kids(children, indent, out);
         }
         Node::Definition {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "Definition", attributes);
             dump_kids(children, indent, out);
         }
-        Node::Private { children } => {
+        Node::Private { children, .. } => {
             out.push_str("Private\n");
             dump_kids(children, indent, out);
         }
@@ -256,11 +268,12 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::InlineComponent {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "InlineComponent", attributes);
             dump_kids(children, indent, out);
         }
-        Node::Request { children } => {
+        Node::Request { children, .. } => {
             out.push_str("Request\n");
             dump_kids(children, indent, out);
         }

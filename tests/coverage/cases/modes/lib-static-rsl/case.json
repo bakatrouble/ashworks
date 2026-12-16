@@ -1,0 +1,10 @@
+{
+  "id": "lib-static-rsl",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-runtime-shared-library-path=libRsl.swc,http://example.invalid/libRsl.swf,http://example.invalid/policy.xml",
+    "-static-link-runtime-shared-libraries=true"
+  ],
+  "note": "Application-mode RSL with static-link: RslPathInfo parsing plus PreLink static-link early-return and application-domain config in a full mxmlc build."
+}

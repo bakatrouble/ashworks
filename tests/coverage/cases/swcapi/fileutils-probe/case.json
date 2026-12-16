@@ -1,0 +1,7 @@
+{
+  "id": "fileutils-probe",
+  "tool": "javac-probe",
+  "helper": "FileUtilsProbe.java",
+  "tool_args": [],
+  "note": "direct flash.util.FileUtils: canonical/absolute/predicate helpers, consumeBOM UTF-8/UTF-16/ASCII with alwaysConsumeBOM, toByteArray length variants, writeClassToFile, renameFile missing/target-exists/plain/cross-device-copy/to-directory"
+}

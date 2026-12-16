@@ -1,0 +1,13 @@
+{
+  "id": "compc-embedded-stylesheet",
+  "tool": "compc",
+  "note": "compc -include-stylesheet with an Embed() asset in CSS; drives CssCompiler.parse1 CSS_ARCHIVE_FILES collection and CompilerConfiguration.archiveClassesAndAssets setter.",
+  "args": [
+    "-source-path=.",
+    "-include-classes=Foo",
+    "-include-stylesheet",
+    "CssCovStyle",
+    "embedded.css",
+    "-output=styles.swc"
+  ]
+}

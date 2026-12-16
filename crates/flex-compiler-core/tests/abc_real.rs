@@ -70,7 +70,10 @@ fn compile_one(target: &Path, mime: &str) -> LinkInput {
 
 fn stage_sdk_case(rel: &str) -> PathBuf {
     let from = Path::new(SDK_SRC).join(rel);
+    // nextest runs each test in its own process; the PID component keeps two
+    // tests staging the same SDK basename from truncating each other's file.
     let dir = Path::new("/tmp/opencode/abc_real")
+        .join(std::process::id().to_string())
         .join(from.file_stem().and_then(|s| s.to_str()).unwrap_or("case"));
     std::fs::create_dir_all(&dir).expect("scratch dir");
     let to = dir.join(from.file_name().expect("basename"));
@@ -122,6 +125,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
     // no source), and resolution policy is not what this test measures.
     let asc = AscAdapter::new();
     let mxml = MxmlAdapter::new();
+    let mut symbols = SymbolTable::default();
     let mut ok = 0;
     let mut script_fallbacks = Vec::new();
     for path in &entries {
@@ -146,21 +150,36 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
         let adapter: &dyn SubCompiler = if is_mxml { &mxml } else { &asc };
         let mut unit = flex_compiler_core::CompilationUnit {
             source_name: name.to_string(),
+            resolve_state: flex_compiler_core::UnitResolveState::default(),
             workflow: flex_compiler_core::Workflow::default(),
             context: flex_compiler_core::CompilerContext::default(),
             bytes: None,
             definitions: Vec::new(),
+            defined_classes: Vec::new(),
+            referenced_names: std::collections::HashSet::new(),
+            placeholders: Vec::new(),
+            interface_first_dep: false,
+            implements_interfaces: Vec::new(),
+            implements_entry_ordinal: 0,
+            class_census: Vec::new(),
+            external_classes: std::sync::Arc::default(),
             dependencies: Vec::new(),
+            dependency_kinds: Vec::new(),
             generated_text: None,
             diagnostics: Vec::new(),
             mixins: Vec::new(),
             extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
+            resource_bundles: Vec::new(),
             assets: Vec::new(),
             embeds: Vec::new(),
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            parse_probes: Vec::new(),
+            file_private_ticket: None,
+            file_includes: Vec::new(),
+            generated_kind: flex_compiler_core::GeneratedKind::None,
         };
         // The 4 `.mxml` samples use custom component tags (`<UnitTester>`)
         // that `flex-mxml` codegen cannot resolve yet (sibling gap: no
@@ -168,20 +187,20 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
         // test validates the ABC path over the extracted `<Script>` block —
         // the same content `abc`'s corpus test emits — and records the
         // fallback explicitly instead of failing the sweep.
-        if is_mxml && adapter.generate(&source, &mut unit).is_err() {
+        if is_mxml && adapter.generate(&source, &mut unit, &mut symbols).is_err() {
             let script = extract_mxml_script(&text).unwrap_or_else(|| {
                 panic!("{} has no Script block to fall back to", path.display())
             });
             let script_source =
                 flex_compiler_core::Source::inline(name, flex_compiler_core::mime::AS, script);
-            asc.generate(&script_source, &mut unit)
+            asc.generate(&script_source, &mut unit, &mut symbols)
                 .unwrap_or_else(|err| panic!("script fallback {}: {err}", path.display()));
             script_fallbacks.push(name.to_string());
         } else if is_mxml {
             // `generate` already ran above; nothing to redo.
         } else {
             adapter
-                .generate(&source, &mut unit)
+                .generate(&source, &mut unit, &mut symbols)
                 .unwrap_or_else(|err| panic!("generate {}: {err}", path.display()));
         }
         let bytes = unit.bytes.as_ref().expect("ABC bytes");
@@ -277,9 +296,29 @@ fn basic_loader_pool_strings_subset_of_blessed() {
     }
     blessed_strings.sort();
     println!("ours: {our_strings:?}");
+    // Strings carried only by metadata entries PostLink strips
+    // (anything outside the `DefaultAS3Metadata` keep set, e.g.
+    // `[SWF(...)]`) legitimately appear in our unit but not in the
+    // blessed final SWF — the reference unit carries them too.
+    let structured = abc::structured::decode_abc(ours).expect("structured decode");
+    let pool_text = |idx: u32| -> String {
+        structured
+            .pool
+            .strings
+            .get(idx as usize)
+            .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
+    };
+    let mut stripped_meta_strings: Vec<String> = Vec::new();
+    for entry in &structured.metadata {
+        if !abc::DEFAULT_KEEP_METADATA.contains(&pool_text(entry.name).as_str()) {
+            stripped_meta_strings.push(pool_text(entry.name));
+            stripped_meta_strings.extend(entry.keys.iter().map(|&k| pool_text(k)));
+            stripped_meta_strings.extend(entry.values.iter().map(|&v| pool_text(v)));
+        }
+    }
     let missing: Vec<&String> = our_strings
         .iter()
-        .filter(|s| !blessed_strings.contains(s))
+        .filter(|s| !blessed_strings.contains(s) && !stripped_meta_strings.contains(s))
         .collect();
     assert!(
         missing.is_empty(),

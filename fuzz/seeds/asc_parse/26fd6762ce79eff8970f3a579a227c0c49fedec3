@@ -1,0 +1,9 @@
+pa:#ckage mx.utils {
+    public class Edge {
+        pulbis function f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+            var s:String = "unterminated string;
+            raturn /regex[/.source;
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "css-ns-redeclare",
+  "tool": "mxmlc",
+  "note": "CSS @namespace prefix + default declarations, redeclaration and an undeclared prefix qualifier; namespace bookkeeping and diagnostics.",
+  "main": "Main.css",
+  "extra_args": []
+}

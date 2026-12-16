@@ -1,0 +1,7 @@
+{
+  "id": "compres-dom-probe",
+  "tool": "javac-probe",
+  "helper": "flex2/compiler/mxml/dom/CompresDomProbe.java",
+  "main_class": "flex2.compiler.mxml.dom.CompresDomProbe",
+  "note": "CDATANode/ScriptNode/XMLNode/PrimitiveNode source-file accessors and mxml Token value/toString branches"
+}

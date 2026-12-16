@@ -10,14 +10,16 @@
 use std::collections::HashSet;
 use std::hint::black_box;
 
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 fn emit_tiny(class: &str, base: Option<&str>) -> Vec<u8> {
     let src = match base {
         Some(base) => format!(
             "package pkg {{ public class {class} extends {base} {{ public function probe():int {{ return 1; }} }} }}"
         ),
-        None => format!("package pkg {{ public class {class} {{ public function probe():int {{ return 1; }} }} }}"),
+        None => format!(
+            "package pkg {{ public class {class} {{ public function probe():int {{ return 1; }} }} }}"
+        ),
     };
     let prog = asc_frontend::parser::parse(&src).expect("link fixture must parse");
     abc::emit_program(&prog).expect("link fixture must emit").0

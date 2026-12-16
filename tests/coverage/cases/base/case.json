@@ -1,0 +1,7 @@
+{
+  "id": "coverage-base-hello",
+  "main": "Hello.as",
+  "extra_args": [],
+  "note": "minimal template for pairwise option matrices",
+  "bare": false
+}

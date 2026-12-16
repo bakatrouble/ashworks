@@ -1,0 +1,9 @@
+{
+  "id": "css-unused-selector-warning",
+  "tool": "mxmlc",
+  "note": "MXML inline style with a type selector not used by the document; drives StylesContainer.validate unused-selector warning and getPathForReporting.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compiler.show-unused-type-selector-warnings=true"
+  ]
+}

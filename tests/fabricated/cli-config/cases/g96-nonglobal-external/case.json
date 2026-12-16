@@ -1,0 +1,9 @@
+{
+ "id": "g96-nonglobal-external",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=mini.xml"
+ ],
+ "note": "unrelated SWC declared as external library; Object stays undefined",
+ "bare": false
+}

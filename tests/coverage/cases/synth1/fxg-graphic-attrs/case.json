@@ -1,0 +1,6 @@
+{
+ "id": "fxg-graphic-attrs",
+ "tool": "mxmlc",
+ "note": "Graphic className/baseClass (dotted) attributes, viewWidth/viewHeight, alpha mask on the Graphic root (FlexFXG2SWFTranscoder.transcode, FXGCompiler SkeletonCompiler baseClass handling).",
+ "main": "Host.mxml"
+}

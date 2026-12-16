@@ -1,0 +1,7 @@
+{
+  "id": "mg-model-source",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Model with external source XML file, model property/dynamic property initializers"
+}

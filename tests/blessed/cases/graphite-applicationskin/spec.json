@@ -1,0 +1,26 @@
+{
+  "name": "graphite-applicationskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/ApplicationSkin.mxml",
+  "src_sha256": "a5e1017a6df26a35a688d5390cc9af8d32c9e77b1a43bce2a6f6025ce575d758",
+  "src_bytes": 4260,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "92e15b6ac3f2435a00efc3567dccce3d398242aa0ccfec2fcd4bc7ea8d41b968",
+  "swf_bytes": 224948,
+  "swf_uncompressed_bytes": 479127,
+  "swf_stable": true,
+  "swf_masked_sha256": "8116f8a3461808903e9fa4e0f95cc3f0d11e39d8b4f50cde130fa265b859c7b0",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

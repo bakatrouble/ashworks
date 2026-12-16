@@ -1,16 +1,17 @@
 //! `link::inner`: split from `link.rs`.
 use super::emit::emit_asset_tags;
-use super::finalize::{finalize_asset_tags, symbol_class_order};
-use super::prepare::{prepare_assets, PreparedAsset};
+use super::finalize::{finalize_asset_tags, fxg_top_ids, symbol_class_emit_order};
+use super::prepare::{PreparedAsset, prepare_assets};
 use super::topo::{topo_order, unresolved_symbols_with_framework};
 use super::types::{
-    format_symbol_class_name, minimal_abc_bytes, EmbedAsset, LinkConfig, LinkError, LinkUnit,
-    PostLink,
+    EmbedAsset, LinkConfig, LinkError, LinkUnit, PostLink, format_symbol_class_name,
+    minimal_abc_bytes,
 };
 use std::collections::HashSet;
 
 /// Assembled asset payloads in `MovieEncoder` order: frame defines,
-/// fonts (license included, right after its font), `ExportAssets` entries,
+/// fonts (license included, right after its font; defined in the
+/// references phase, before the exports tag), `ExportAssets` entries,
 /// plus the `SymbolClass` id/name tables.
 pub(super) struct AssetTags<'p> {
     pub(super) defines: Vec<swf::Tag<'p>>,
@@ -21,7 +22,7 @@ pub(super) struct AssetTags<'p> {
 }
 
 /// Emit one asset block: temp-id tags → content-dedup walk → final ids,
-/// `ExportAssets` in insertion order, fonts after (Java frame order).
+/// fonts before `ExportAssets` in insertion order (Java frame order).
 pub(super) fn build_asset_tags<'p>(
     prepared: &'p [PreparedAsset],
     assets: &'p [EmbedAsset],
@@ -37,9 +38,10 @@ pub(super) fn build_asset_tags<'p>(
     let mut grids: Vec<(u16, swf::Rectangle<swf::Twips>)> = Vec::new();
     let mut licenses: Vec<(u16, swf::Tag<'p>)> = Vec::new();
     let mut temp_tags: Vec<swf::Tag<'p>> = Vec::new();
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
     // Dotted class names in asset order; frozen before tag emission so
     // `SymbolClass` borrows stay valid.
-    let symbol_names: Vec<String> = assets
+    let mut symbol_names: Vec<String> = assets
         .iter()
         .map(|a| format_symbol_class_name(&a.class_name))
         .collect();
@@ -52,16 +54,31 @@ pub(super) fn build_asset_tags<'p>(
         &mut export_list,
         &mut grids,
         &mut licenses,
+        &mut extra_symbols,
         &mut next_id,
     )?;
+    // Additional symbol classes (FXG text wrappers) append after the
+    // per-asset main entries in both parallel tables; the finalizer's
+    // id rewrite and the caller's bucket walk treat them uniformly.
+    for (id, name, asset_index) in extra_symbols {
+        symbol_names.push(format_symbol_class_name(&name));
+        export_ids.push((id, Some(asset_index)));
+    }
+    let exempt_tops = fxg_top_ids(&export_ids, prepared);
     let (defines, fonts) = finalize_asset_tags(
         &temp_tags,
         &mut export_ids,
         &mut export_list,
         grids,
         licenses,
+        &exempt_tops,
         frame_tag,
     )?;
+    // Exports form a name-keyed map in the reference (`Frame.exportDefs`):
+    // a symbol staged twice (styles `[Embed]` var plus its generated
+    // embed class) exports once.
+    let mut seen_exports: HashSet<String> = HashSet::new();
+    export_list.retain(|(_, name)| seen_exports.insert(name.clone()));
     Ok(AssetTags {
         defines,
         fonts,
@@ -154,7 +171,7 @@ fn emit_symbol_class<'t>(
     export_ids: &[(u16, Option<usize>)],
     root: &'t str,
 ) {
-    let order = symbol_class_order(symbol_names);
+    let order = symbol_class_emit_order(symbol_names);
     let links: Vec<swf::SymbolClassLink<'_>> = order
         .iter()
         .map(|&slot| {
@@ -237,14 +254,27 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
         compilation_date: 0,
     }));
     if config.debug {
-        tags.push(swf::Tag::EnableDebugger(swf::SwfStr::from_utf8_str(
+        // Java `TagEncoder`: `EnableDebugger2` + a random `DebugId` uuid.
+        tags.push(swf::Tag::EnableDebugger2(swf::SwfStr::from_utf8_str(
             "NO-PASSWORD",
         )));
+        tags.push(swf::Tag::DebugId(crate::debug_id()));
     }
 
     // --- asset Define* tags (temp ids, asset order) → dedup → final ---
-    let asset_tags = build_asset_tags(&prepared, assets, &font_names, "frame1")?;
+    // Single-frame movie: assets stage on frame index 0 (`frame1` by the
+    // `flex2/tools/PostLink.java:123` naming rule).
+    let asset_frame_tag = crate::movie::frame_abc_name(0);
+    let asset_tags = build_asset_tags(&prepared, assets, &font_names, &asset_frame_tag)?;
     for tag in asset_tags.defines {
+        tags.push(tag);
+    }
+
+    // Fonts ride right after the defines, before `ExportAssets`:
+    // symbol-bound fonts are defined during the references walk
+    // (`Frame.getReferences` over `symbolClass.class2tag`), which
+    // precedes the exports tag in `MovieEncoder`.
+    for tag in asset_tags.fonts {
         tags.push(tag);
     }
 
@@ -262,12 +292,6 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
         tags.push(swf::Tag::ExportAssets(assets));
     }
 
-    // Fonts ride after `ExportAssets` like `MovieEncoder` walks
-    // `frame.fontsIterator()` (license included, right after its font).
-    for tag in asset_tags.fonts {
-        tags.push(tag);
-    }
-
     emit_frame_abcs(&mut tags, framework, &ordered, &abc_store, config);
     emit_symbol_class(
         &mut tags,
@@ -278,7 +302,7 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
     tags.push(swf::Tag::ShowFrame);
 
     let mut buf = Vec::new();
-    swf::write_swf(&header, &tags, &mut buf)?;
+    flex_swf::write::write_swf_java(&header, &tags, &mut buf)?;
     if let Some(post) = post_link {
         post.run(&mut buf);
     }

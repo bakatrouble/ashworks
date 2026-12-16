@@ -1,0 +1,6 @@
+{
+  "id": "closures-arguments",
+  "main": "ClosuresArguments.as",
+  "extra_args": [],
+  "note": "Nested closures, arguments object, rest and default parameters, recursion driving CodeGenerator.FunctionCommonNode/doCtorSetup/StoreDefaultValue"
+}

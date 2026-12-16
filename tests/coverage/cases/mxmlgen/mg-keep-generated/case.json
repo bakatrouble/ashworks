@@ -1,0 +1,9 @@
+{
+  "id": "mg-keep-generated",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "generated ActionScript output keeps generated implementation + pretty printer paths alive"
+}

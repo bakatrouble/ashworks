@@ -4,9 +4,9 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{is_newer_lib_version, parse_catalog_xml, validate_extra, ArchiveError, SwcArchive};
+use flex_swc::{ArchiveError, SwcArchive, is_newer_lib_version, parse_catalog_xml, validate_extra};
 
-use super::support::{fixture_swc, SAMPLE};
+use super::support::{SAMPLE, fixture_swc};
 
 /// Zip an entry carrying a raw ASI extra block (`0x756e` tag, local only).
 fn swc_with_extra(catalog: &str, asi_body: &[u8]) -> Vec<u8> {
@@ -14,7 +14,7 @@ fn swc_with_extra(catalog: &str, asi_body: &[u8]) -> Vec<u8> {
     let mut buf = Cursor::new(Vec::new());
     {
         let mut opts = FullFileOptions::default();
-        opts.add_extra_data(0x756e, asi_body.to_vec().into_boxed_slice(), false)
+        opts.add_extra_field(0x756e, asi_body.to_vec().into_boxed_slice(), false)
             .unwrap();
         let mut writer = zip::ZipWriter::new(&mut buf);
         writer.start_file("catalog.xml", opts).unwrap();

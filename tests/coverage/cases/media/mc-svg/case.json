@@ -1,0 +1,7 @@
+{
+  "id": "mc-svg",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "SVG @Embed -> SVGTranscoder.doTranscode/svg, Batik transcode and scale9 support attributes."
+}

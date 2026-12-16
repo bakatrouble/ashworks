@@ -1,0 +1,7 @@
+{
+  "id": "swftag-probe",
+  "tool": "javac-probe",
+  "helper": "SwfTagProbe.java",
+  "tool_args": [],
+  "note": "direct flash.swf.tags residual model paths: DefineFont1/DefineFont4 getFontName/bold/italic/visit/getReferences/clone/equals branches, DefineText visit/getReferences/equals/hashCode branches, PlaceObject constructors/has*/set*/visit/equals/hashCode branches"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "g35-bench-filter-bad-file",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=mini.xml"
+ ],
+ "note": "bad long in file -> TypeMismatch LONG",
+ "bare": false
+}

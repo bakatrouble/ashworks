@@ -1,22 +1,47 @@
-//! File-spec rule: the file stem must match the class defined inside.
+//! File-spec rules: the externally-visible-definition census and the
+//! file-stem match.
 //!
 //! Java map: the `SourcePath`/`SourceList` single-public-definition check
 //! (`modules/compiler/src/java/flex2/compiler/...`). Runs after a clean
 //! parse, so syntax-broken files keep their syntax diagnostics; reported
 //! file-wide without a line. Only on-disk sources carry a file name to
 //! compare.
+//!
+//! Census (measured against the binary SDK): every definition declared
+//! inside a package block counts — classes, interfaces, functions,
+//! namespace definitions, and each `var`/`const` binding. Definitions
+//! outside any package block are file-private and never count. Zero
+//! visible definitions and more than one are both errors; exactly one
+//! must bear the file stem's name.
 
 use super::super::embed;
 use crate::{CompileError, Source};
 
-/// The file stem must match the class defined inside (`A file found in a
-/// source-path 'X' must have the same name as the class definition inside
-/// the file 'Y'`). Skips inline sources, stem-less paths, class-less
-/// programs, and exact matches.
+/// The externally-visible-definition census plus the file-stem match
+/// (`A file found in a source-path 'X' must have the same name as the
+/// class definition inside the file 'Y'`). Skips inline sources and
+/// stem-less paths.
 pub(crate) fn check_class_filename(
     source: &Source,
     program: &asc_frontend::ast::Program,
 ) -> Result<(), CompileError> {
+    fn push_visible<'a>(
+        visible: &mut Vec<&'a str>,
+        display: &mut Vec<String>,
+        package: &str,
+        name: &'a str,
+    ) {
+        if !visible.contains(&name) {
+            visible.push(name);
+            // `MoreThanOneDefinition` prints the top-level QNames:
+            // `pkg:name` inside a named package, bare name at root.
+            display.push(if package.is_empty() {
+                name.to_string()
+            } else {
+                format!("{package}:{name}")
+            });
+        }
+    }
     let Some(path) = source.file_path.as_deref() else {
         return Ok(());
     };
@@ -26,40 +51,76 @@ pub(crate) fn check_class_filename(
     if stem.is_empty() {
         return Ok(());
     }
-    let mut class: Option<&str> = None;
+    // Distinct names in source order: same-name definition pairs are
+    // the semantic duplicate-definition diagnostics' territory, not
+    // the census's (the reference reports those, positioned, instead).
+    let mut visible: Vec<&str> = Vec::new();
+    let mut visible_display: Vec<String> = Vec::new();
+    let mut total_defs: usize = 0;
     for pkg in &program.packages {
+        let package = pkg.name.as_deref().unwrap_or_default();
         for item in &pkg.items {
-            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
-                if let asc_frontend::ast::Stmt::Class(decl) = stmt.as_ref() {
-                    class = Some(&decl.name);
-                    break;
+            let asc_frontend::ast::PackageItem::Stmt(stmt) = item else {
+                continue;
+            };
+            match stmt.as_ref() {
+                asc_frontend::ast::Stmt::Class(decl) => {
+                    total_defs += 1;
+                    push_visible(&mut visible, &mut visible_display, package, &decl.name);
                 }
+                asc_frontend::ast::Stmt::Interface(decl) => {
+                    total_defs += 1;
+                    push_visible(&mut visible, &mut visible_display, package, &decl.name);
+                }
+                asc_frontend::ast::Stmt::Function(def) => {
+                    if let Some(name) = &def.name {
+                        total_defs += 1;
+                        push_visible(&mut visible, &mut visible_display, package, name);
+                    }
+                }
+                asc_frontend::ast::Stmt::NamespaceDef { name, .. } => {
+                    total_defs += 1;
+                    push_visible(&mut visible, &mut visible_display, package, name);
+                }
+                asc_frontend::ast::Stmt::Var(def) => {
+                    for binding in &def.bindings {
+                        total_defs += 1;
+                        push_visible(&mut visible, &mut visible_display, package, &binding.name);
+                    }
+                }
+                _ => {}
             }
         }
-        if class.is_some() {
-            break;
-        }
-    }
-    if class.is_none() {
-        for stmt in &program.statements {
-            if let asc_frontend::ast::Stmt::Class(decl) = stmt {
-                class = Some(&decl.name);
-                break;
-            }
-        }
-    }
-    let Some(class) = class else {
-        return Ok(());
-    };
-    if stem == class {
-        return Ok(());
     }
     let display = embed::display_path(source);
-    Err(CompileError::ReportedDiagnostics {
+    let fail = |message: String| CompileError::ReportedDiagnostics {
         source: source.name.clone(),
-        body: format!(
-            "{display}: Error: A file found in a source-path '{stem}' must have the same name as the class definition inside the file '{class}'.\n"
-        ),
+        body: format!("{display}: Error: {message}\n"),
         errors: 1,
-    })
+    };
+    // Any duplicated name defers the whole file-spec check to the
+    // semantic duplicate-definition diagnostics (they win over both
+    // the census and the stem match in the reference).
+    if total_defs > visible.len() {
+        return Ok(());
+    }
+    match visible.len() {
+        0 => Err(fail(
+            "A file found in a source-path must have an externally visible definition. \
+             If a definition in the file is meant to be externally visible, please put \
+             the definition in a package."
+                .to_string(),
+        )),
+        1 if stem == visible[0] => Ok(()),
+        1 => Err(fail(format!(
+            "A file found in a source-path '{stem}' must have the same name as the class \
+             definition inside the file '{}'.",
+            visible[0]
+        ))),
+        _ => Err(fail(format!(
+            "A file found in a source-path can not have more than one externally visible \
+             definition. {}",
+            visible_display.join(";")
+        ))),
+    }
 }

@@ -127,12 +127,12 @@ pub fn validate_swf_numbers(meta: &super::SwfMeta) -> Option<String> {
         ("frameRate", &meta.frame_rate),
     ];
     for (key, value) in keys {
-        if let Some(text) = value {
-            if text.parse::<i32>().is_err() {
-                return Some(format!(
-                    "Error: Could not parse '{text}' as a number for {key}."
-                ));
-            }
+        if let Some(text) = value
+            && text.parse::<i32>().is_err()
+        {
+            return Some(format!(
+                "Error: Could not parse '{text}' as a number for {key}."
+            ));
         }
     }
     None
@@ -169,8 +169,7 @@ fn unquote(value: &str) -> String {
 /// if any. Skips the XML prolog, comments, doctype and processing
 /// instructions (the reference reads the same root attributes for style
 /// lookup; `width`/`height` root attributes are component bounds, NOT stage
-/// size — `RectBasic3` proves it: 200×200 root on a 500×375 stage — so only
-/// `backgroundColor` is honored here).
+/// size, so only `backgroundColor` is honored here).
 #[must_use]
 pub fn probe_mxml_root(text: &str) -> Option<(String, Option<String>)> {
     let bytes = text.as_bytes();

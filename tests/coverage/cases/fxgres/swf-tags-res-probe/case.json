@@ -1,0 +1,7 @@
+{
+  "id": "swf-tags-res-probe",
+  "tool": "javac-probe",
+  "note": "SetTabIndex equals equal/differing-depth/differing-index/null/other; DefineScalingGrid equals same/differing target+rect arms, ctor with DefineSprite target, getSimpleReference via getReferences, visit; PlaceObject hashCode name null/non-null arms, setRef null NPE + valid arms; DefineFont3 equals tail, DefineFontName equals null-field arms, Metadata equals arms; GradRecord/Gradient/FocalGradient equals incl. Arrays.equals records arms; ArrayLists.equals same/null/size/element arms + ctor; TagList.visitTags empty+loop arms; DefineShape.visit all codes incl. default; DefineButton references iterator; CXForm/CXFormWithAlpha/CurvedEdgeRecord/StraightEdgeRecord/Rect/GradRecord toString",
+  "helper": "SwfTagsResProbe.java",
+  "tool_args": []
+}

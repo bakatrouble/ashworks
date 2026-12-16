@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<externs>
+  <def id="com.example.Foo"/>
+  <pre id="bar"/>
+  <ext id="baz"/>
+  <other id="ignored"/>
+</externs>

@@ -1,0 +1,11 @@
+{
+  "id": "mf-legacy-descriptor",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compatibility-version=3.0",
+    "-generate-abstract-syntax-tree=false",
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "Legacy Halo text-generation path (descriptor generator): mx:Repeater visual children, nested repeaters, states and transitions; exercises DescriptorGenerator and the descriptor-init branches. Coverage only."
+}

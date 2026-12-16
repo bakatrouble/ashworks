@@ -2,9 +2,9 @@
 //! color/dimension parsing and settings precedence — all through the public
 //! `movie::meta`/`movie::settings` functions.
 
+use mxmlc_cli::movie::DEFAULT_BACKGROUND;
 use mxmlc_cli::movie::meta::{parse_color, probe_mxml_root, probe_swf_meta};
 use mxmlc_cli::movie::settings::resolve_movie_settings;
-use mxmlc_cli::movie::DEFAULT_BACKGROUND;
 use mxmlc_cli::movie::{MovieOverrides, MovieSettings, SwfMeta};
 use mxmlc_cli::staging::ExtraConfig;
 

@@ -20,36 +20,43 @@ pub mod resource_bundles;
 pub mod swf_parity;
 
 pub use abc::default_keep_metadata;
-pub use define_dedup::dedup_defines;
+pub use define_dedup::{dedup_defines, dedup_defines_by_frame};
+pub use flex_media::{DocumentRegistration, RegistrationRecord, SymbolRegistration};
+pub use framework::movie_keep_metadata;
 pub use framework::{
-    is_version_stamp, resolve_framework_closure, FrameworkClosure, FrameworkError, FrameworkScript,
-    VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,
+    FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,
+    is_version_stamp, loader_closure_scripts, loader_frame_claims, referenced_qnames,
+    resolve_framework_closure, unit_defines,
 };
 pub use inheritance::{abc_reference_names, unit_inheritance};
 pub use link::{
-    collect_embed_assets, cursor_embed_class_name, emit_asset_tags, finalize_asset_tags,
-    format_symbol_class_name, link, link_console, link_flex_movie, link_with_assets,
-    link_with_framework, minimal_abc_bytes, prepare_assets, render_rsls_xml, rsl_abc_bytes,
-    rsl_links_for, splice_rsls_into_report, swc_binary_asset_map, symbol_class_order, AssetError,
-    AssetKind, CollectError, EmbedAsset, EmbedSpec, FlexBootstrap, LinkConfig, LinkError, LinkUnit,
-    NoopPostLink, PostLink, PreparedAsset, RslLink,
+    AssetError, AssetKind, CollectError, EmbedAsset, EmbedSpec, EmitNode, FlexBootstrap,
+    JavaHashSet, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink, PreparedAsset, RslLink,
+    append_pool_strings, collect_embed_assets, css_embed_asset_order, cursor_embed_class_name,
+    emission_order, emit_asset_tags, emit_asset_tags_with_jobs, finalize_asset_tags,
+    finalize_asset_tags_partitioned, format_symbol_class_name, fxg_text_wrapper_names, fxg_top_ids,
+    java_bucket_emission_order, link, link_console, link_flex_movie, link_with_assets,
+    link_with_framework, minimal_abc_bytes, prepare_assets, prepare_assets_with_jobs,
+    render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report, swc_binary_asset_map,
+    swc_contains_entry, symbol_class_order,
 };
 pub use link_report::{
-    canonicalize_link_report, escape_xml, first_divergence, fold_qname, framework_script_report,
-    is_link_id, is_reportable_dep, normalize_link_report, qualify_bare_id, render_link_report,
-    report_def_name, resolve_bare_pair, simple_name, split_inheritance, unit_script_report,
-    LinkReport, ReportFidelity, ReportScript, REPORT_ALLOW_LIST,
+    LinkReport, REPORT_ALLOW_LIST, ReportFidelity, ReportScript, canonicalize_link_report,
+    escape_xml, first_divergence, fold_qname, framework_script_report, is_link_id,
+    is_reportable_dep, normalize_link_report, qualify_bare_id, render_link_report, report_def_name,
+    resolve_bare_pair, simple_name, split_inheritance, unit_script_report,
 };
+pub use movie::registration::RegistrationOutputs;
 pub use movie::{
-    current_metadata_date, current_product_date, emit_movie, frame_label_for_class,
-    frame_label_for_dotted, metadata_xml, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec,
-    FlexSymbol, DEFAULT_SCRIPT_RECURSION_LIMIT, DEFAULT_SCRIPT_TIME_LIMIT, DEFAULT_SWF_VERSION,
+    DEFAULT_SCRIPT_RECURSION_LIMIT, DEFAULT_SCRIPT_TIME_LIMIT, DEFAULT_SWF_VERSION,
     FLEX_BUILD_NUMBER, FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION,
-    FLEX_PRODUCT_ID, NO_PASSWORD,
+    FLEX_PRODUCT_ID, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol,
+    NO_PASSWORD, current_metadata_date, current_product_date, debug_id, emit_movie, frame_abc_name,
+    frame_label_for_class, frame_label_for_dotted, metadata_xml,
 };
 pub use postlink::AbcMergePostLink;
 pub use resource_bundles::{is_resource_bundle_id, resource_bundle_id, resource_bundle_names};
-pub use swf_parity::{compare_swf, ParityAllowEntry, SwfParity, SWF_PARITY_ALLOW_LIST};
+pub use swf_parity::{ParityAllowEntry, SWF_PARITY_ALLOW_LIST, SwfParity, compare_swf};
 
 /// Placeholder entry point for the future linker.
 #[must_use]

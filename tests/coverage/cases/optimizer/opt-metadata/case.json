@@ -1,0 +1,13 @@
+{
+  "id": "opt-metadata",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-compiler.accessible=true",
+    "-debug=true"
+  ],
+  "jvm_properties": [
+    "trace.accessible=true"
+  ],
+  "note": "[RemoteClass]/[Effect]/[Mixin]/[AccessibilityClass] metadata on a linked class: PreLink.codegenRemoteClassAliases, codegenEffectTriggerRegistration, codegenAccessibilityList. -Dtrace.accessible=true reaches the Trace arms."
+}

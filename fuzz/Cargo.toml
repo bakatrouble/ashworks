@@ -11,18 +11,56 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-# Wired when the scanner APIs land (both crates are workspace members):
-# flex-mxml = { path = "../crates/flex-mxml" }
-# asc-frontend = { path = "../crates/asc-frontend" }
+asc-frontend = { path = "../crates/asc-frontend" }
+flex-swf = { path = "../crates/flex-swf" }
+flex-swc = { path = "../crates/flex-swc" }
+flex-mxml = { path = "../crates/flex-mxml" }
+swf = "0.5"
 
 [[bin]]
-name = "fuzz_mxml_scan"
-path = "fuzz_targets/fuzz_mxml_scan.rs"
+name = "asc_tokenize"
+path = "fuzz_targets/asc_tokenize.rs"
 test = false
 doc = false
 
 [[bin]]
-name = "fuzz_asc_scan"
-path = "fuzz_targets/fuzz_asc_scan.rs"
+name = "asc_parse"
+path = "fuzz_targets/asc_parse.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "asc_xml"
+path = "fuzz_targets/asc_xml.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "swf_decompress"
+path = "fuzz_targets/swf_decompress.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "swc_archive"
+path = "fuzz_targets/swc_archive.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "swc_catalog"
+path = "fuzz_targets/swc_catalog.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "abc_read"
+path = "fuzz_targets/abc_read.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "mxml_parse"
+path = "fuzz_targets/mxml_parse.rs"
 test = false
 doc = false

@@ -1,0 +1,6 @@
+{
+ "id": "e79-request-string-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseRequest: primitive child (InvalidToken)"
+}

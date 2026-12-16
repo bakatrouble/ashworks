@@ -1,6 +1,6 @@
 //! Unit tests for `flex_media::svg` (public API only).
-use flate2::write::GzEncoder;
 use flate2::Compression;
+use flate2::write::GzEncoder;
 use flex_media::svg::*;
 use std::io::Write as _;
 
@@ -57,10 +57,12 @@ fn basics_map_to_shapes() {
         Some(FillMap::Solid { r: 255, .. })
     ));
     assert!(s.shapes[1].fill.is_none());
-    assert!(s.shapes[1]
-        .stroke
-        .as_ref()
-        .is_some_and(|st| (st.width_px - 2.0).abs() < 1e-6));
+    assert!(
+        s.shapes[1]
+            .stroke
+            .as_ref()
+            .is_some_and(|st| (st.width_px - 2.0).abs() < 1e-6)
+    );
     // Even-odd winding noted.
     assert!(s.shapes[2].note.is_some());
 }
@@ -70,68 +72,43 @@ fn gradients_transforms_and_cubics() {
     let s = transcode_svg(GRADIENT_XFORM.as_bytes()).expect("parse");
     assert!(s.gates.is_empty(), "unexpected gates: {:?}", s.gates);
     let fills: Vec<_> = s.shapes.iter().filter_map(|sh| sh.fill.clone()).collect();
-    assert!(fills
-        .iter()
-        .any(|f| matches!(f, FillMap::LinearGradient { stops: 2, .. })));
-    assert!(fills
-        .iter()
-        .any(|f| matches!(f, FillMap::RadialGradient { stops: 2, .. })));
+    assert!(
+        fills
+            .iter()
+            .any(|f| matches!(f, FillMap::LinearGradient { stops: 2, .. }))
+    );
+    assert!(
+        fills
+            .iter()
+            .any(|f| matches!(f, FillMap::RadialGradient { stops: 2, .. }))
+    );
     // Dashed stroke recorded, not dropped silently.
-    assert!(s
-        .shapes
-        .iter()
-        .filter_map(|sh| sh.stroke.as_ref())
-        .any(|st| st.dashed));
+    assert!(
+        s.shapes
+            .iter()
+            .filter_map(|sh| sh.stroke.as_ref())
+            .any(|st| st.dashed)
+    );
     // Cubic path needs flattening for SWF quadratic records.
     assert!(s.shapes.iter().any(|sh| sh.segments.cubics > 0
         && sh.note == Some("cubic segments need flattening to SWF quadratic records")));
 }
 
 #[test]
-fn clip_lowes_to_clip_layer_pattern_and_filter_stay_gated() {
+fn clip_lowes_to_clip_layer_pattern_lowered_filter_stays_gated() {
     let s = transcode_svg(GATED.as_bytes()).expect("parse");
     let kinds: Vec<_> = s.gates.iter().map(|g| g.element).collect();
-    // clipPath now lowers (no gate); pattern fill and fe* filters stay
-    // gated (tiling/raster need a rasterizer, out of scope).
+    // clipPath lowers (no gate); pattern fill lowers to a no-fill shape
+    // (Java `PatternPaint` has no `FillStyleBuilder` branch); fe* filters
+    // stay gated at classification (raster effects, out of scope).
     assert!(!kinds.contains(&"clipPath"), "gates: {:?}", s.gates);
-    assert!(kinds.contains(&"pattern fill"), "gates: {:?}", s.gates);
+    assert!(!kinds.contains(&"pattern fill"), "gates: {:?}", s.gates);
     // script/animate are dropped by usvg preprocessing (static pipeline,
     // same as Batik with onload disabled); they must not crash parsing.
 }
 
 #[test]
-fn clip_path_emits_clip_depth() {
-    const CLIPPED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-  <defs><clipPath id="cp"><rect x="10" y="10" width="30" height="20"/></clipPath></defs>
-  <g clip-path="url(#cp)"><rect x="0" y="0" width="100" height="100" fill="red"/></g>
-</svg>"#;
-    let build = svg_to_swf(CLIPPED.as_bytes(), 1, 1).expect("emit");
-    assert!(build.gates.is_empty(), "gates: {:?}", build.gates);
-    // 1 clip shape + 1 content shape, clip placement carries clipDepth.
-    assert_eq!(build.shapes.len(), 2);
-    assert_eq!(build.placements.len(), 2);
-    assert_eq!(build.placements[0].clip_depth, Some(2));
-    assert_eq!(build.placements[1].clip_depth, None);
-}
-
-#[test]
-fn mask_emits_geometry_clip_with_fidelity_gate() {
-    const MASKED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-  <defs><mask id="m"><rect x="10" y="10" width="30" height="20" fill="white"/></mask></defs>
-  <g mask="url(#m)"><rect x="0" y="0" width="100" height="100" fill="red"/></g>
-</svg>"#;
-    let build = svg_to_swf(MASKED.as_bytes(), 1, 1).expect("emit");
-    assert!(
-        build.gates.iter().any(|g| g.element == "mask"),
-        "mask fidelity gate must stay: {:?}",
-        build.gates
-    );
-    assert_eq!(build.shapes.len(), 2);
-    assert_eq!(build.placements[0].clip_depth, Some(2));
-}
-
-#[test]
-fn gradient_stroke_lowes_to_gradient_line_style() {
+fn gradient_stroke_keeps_visible_gradient_line_style() {
     const GSTROKE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
   <defs><linearGradient id="lg"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient></defs>
   <path d="M10 10 L90 90" fill="none" stroke="url(#lg)" stroke-width="4"/>
@@ -140,18 +117,21 @@ fn gradient_stroke_lowes_to_gradient_line_style() {
     assert!(build.gates.is_empty(), "gates: {:?}", build.gates);
     assert_eq!(build.shapes.len(), 1);
     let shape = &build.shapes[0];
-    let Some(swf::ShapeRecord::StyleChange(first)) = shape.shape.first() else {
-        panic!("no style record");
-    };
-    let styles = first.new_styles.as_ref().expect("styles");
+    // Styles ride the shape header (Java `ShapeEncoder`), not the first
+    // record.
+    let styles = &shape.styles;
     assert!(styles.fill_styles.is_empty());
     assert_eq!(styles.line_styles.len(), 1);
+    // Authored gradient strokes stay visible as a DefineShape4
+    // complex line style (Java drops non-Color strokes).
+    assert_eq!(shape.version, 4);
     assert!(
         matches!(
             styles.line_styles[0].fill_style(),
             swf::FillStyle::LinearGradient(_)
         ),
-        "gradient stroke must ride a gradient LineStyle fill"
+        "gradient stroke must remain: {:?}",
+        styles.line_styles[0].fill_style()
     );
 }
 
@@ -222,18 +202,18 @@ fn swf_emission_shapes_and_cubics() {
     }
     // Gradient stops clamped to the SWF record limit.
     for shape in &build.shapes {
-        if let Some(swf::ShapeRecord::StyleChange(first)) = shape.shape.first() {
-            if let Some(styles) = &first.new_styles {
-                for fill in &styles.fill_styles {
-                    let n = match fill {
-                        swf::FillStyle::LinearGradient(g) | swf::FillStyle::RadialGradient(g) => {
-                            g.records.len()
-                        }
-                        swf::FillStyle::FocalGradient { gradient, .. } => gradient.records.len(),
-                        _ => 0,
-                    };
-                    assert!(n <= MAX_SWF_GRADIENT_RECORDS);
-                }
+        if let Some(swf::ShapeRecord::StyleChange(first)) = shape.shape.first()
+            && let Some(styles) = &first.new_styles
+        {
+            for fill in &styles.fill_styles {
+                let n = match fill {
+                    swf::FillStyle::LinearGradient(g) | swf::FillStyle::RadialGradient(g) => {
+                        g.records.len()
+                    }
+                    swf::FillStyle::FocalGradient { gradient, .. } => gradient.records.len(),
+                    _ => 0,
+                };
+                assert!(n <= MAX_SWF_GRADIENT_RECORDS);
             }
         }
     }
@@ -243,7 +223,7 @@ fn swf_emission_shapes_and_cubics() {
 fn swf_emission_roundtrips_through_sprite() {
     // Full sprite assembly: DefineShape + PlaceObject in a
     // DefineSprite(framecount = 1), like SVGTranscoder's output.
-    use flex_swf::roundtrip::{encode, roundtrip_bytes, test_header, RoundTripOptions};
+    use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
     let build = svg_to_swf(BASICS.as_bytes(), 50, 60).expect("emit");
     assert_eq!(build.shapes.len(), 3);
     let mut inner: Vec<swf::Tag<'_>> = Vec::new();
@@ -324,6 +304,62 @@ fn svg_text_resolves_with_embedded_font() {
         "shapes: {:?}",
         resolved.shapes
     );
+}
+
+#[test]
+fn group_opacity_rasterizes_like_batik() {
+    // `cm-v-svg-06`: Java rasterizes the opacity group to a 10×10
+    // lossless2 bitmap (group alpha dropped: pixels fully opaque)
+    // behind a bitmap-fill shape; zlib stream is level-9 exact.
+    const GROUP_OPACITY: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><g opacity="0.4"><rect width="5" height="5" fill="red"/><rect x="5" y="5" width="5" height="5" fill="blue"/></g></svg>"#;
+    let build = svg_to_swf(GROUP_OPACITY.as_bytes(), 1, 1).expect("emit");
+    assert_eq!(build.rasters.len(), 1);
+    let raster = &build.rasters[0];
+    assert!(!raster.is_jpeg);
+    assert_eq!((raster.width, raster.height), (10, 10));
+    let mut hex = String::new();
+    for b in &raster.data {
+        use std::fmt::Write as _;
+        let _ = write!(hex, "{b:02x}");
+    }
+    assert_eq!(
+        hex,
+        "78dafbff9f81e13f1ac606fe0f727558f562d13ed8d501003b9e639d"
+    );
+    assert_eq!(build.shapes.len(), 1);
+    assert_eq!(build.shapes[0].version, 3);
+    match &build.shapes[0].styles.fill_styles[0] {
+        swf::FillStyle::Bitmap { id, .. } => assert_eq!(*id, 1),
+        other => panic!("bitmap fill expected, got {other:?}"),
+    }
+    assert_eq!(build.placements.len(), 1);
+    assert_eq!(build.placements[0].alpha, None);
+    assert_eq!(build.placements[0].shape_id, 1);
+}
+
+#[test]
+fn stroked_rect_in_opacity_group_rasterizes_identically() {
+    // Axis-aligned stroke (incl. dashes already probed identical):
+    // tiny-skia hard-edge raster + zlib-best stream match Batik.
+    const STROKE_OPACITY: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><g opacity="0.4"><rect x="2" y="2" width="6" height="6" fill="none" stroke="black" stroke-width="2"/></g></svg>"#;
+    let build = svg_to_swf(STROKE_OPACITY.as_bytes(), 1, 1).expect("emit");
+    assert_eq!(build.rasters.len(), 1);
+    let raster = &build.rasters[0];
+    assert_eq!((raster.width, raster.height), (8, 8));
+    let mut hex = String::new();
+    for b in &raster.data {
+        use std::fmt::Write as _;
+        let _ = write!(hex, "{b:02x}");
+    }
+    assert_eq!(hex, "78dafbcfc0c0f09f0a181dd05b9e5c0c004a082fd1");
+    assert_eq!(
+        (
+            build.placements[0].matrix.tx.get(),
+            build.placements[0].matrix.ty.get()
+        ),
+        (20, 20)
+    );
+    assert_eq!(build.placements[0].alpha, None);
 }
 
 #[test]

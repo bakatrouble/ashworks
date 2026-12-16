@@ -1,0 +1,7 @@
+{
+  "id": "asc-embed-probe",
+  "tool": "javac-probe",
+  "helper": "AscEmbedProbe.java",
+  "tool_args": [],
+  "note": "direct AS3 embedding/parser paths: RuntimeConstants type/unary/binary mapping switches, CompilerHandler warning/error/package/write paths, ObjectValueWrapper delegates and UseRoundingNode rounding-mode constructor branches"
+}

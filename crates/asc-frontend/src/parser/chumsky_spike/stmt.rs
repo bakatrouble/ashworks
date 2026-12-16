@@ -344,6 +344,7 @@ fn var_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
         .map(|(tok, bindings)| {
             Stmt::Var(VarDef {
                 attrs: Vec::new(),
+                metadata: Vec::new(),
                 is_const: matches!(tok.kind, TokenKind::KwConst),
                 bindings,
                 span: tok.span,
@@ -419,6 +420,7 @@ fn function_decl_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -
         .map(|((tok, head), (body, close_span))| {
             Stmt::Function(FunctionDef {
                 attrs: Vec::new(),
+                metadata: Vec::new(),
                 name: head.name,
                 name_span: head.name_span,
                 sig: head.sig,
@@ -452,6 +454,7 @@ fn class_stmt<'a>(ctx: &Ctx, _expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a
             |(((((tok, name_tok), base), interfaces), members), _close)| {
                 Stmt::Class(ClassDef {
                     attrs: Vec::new(),
+                    metadata: Vec::new(),
                     name: ident_text(&name_tok),
                     name_span: Some(name_tok.span),
                     base,
@@ -484,8 +487,10 @@ fn interface_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP
             }
             InterfaceMember::Method {
                 attrs: combined,
+                metadata: Vec::new(),
                 name: head.name,
-                sig: head.sig,
+                name_span: head.name_span,
+                sig: Box::new(head.sig),
             }
         });
     let member = choice_bp![init_block.map(Some).boxed(), method.map(Some).boxed(),];
@@ -518,7 +523,9 @@ fn interface_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP
             let ((((tok, name_tok), bases), members), _close) = parts;
             Stmt::Interface(InterfaceDef {
                 attrs: Vec::new(),
+                metadata: Vec::new(),
                 name: ident_text(&name_tok),
+                name_span: Some(name_tok.span),
                 bases: bases.unwrap_or_default(),
                 members,
                 span: tok.span,

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Constant-pool merge with cross-ABC dedup.
-use super::poolkeys::{
-    canon_double, map_get, map_get_multiname, map_get_namespace, map_get_string, mn_key,
-    ns_kind_tag, ns_name, MNKey,
-};
 use super::MergeMaps;
+use super::poolkeys::{
+    MNKey, canon_double, map_get, map_get_multiname, map_get_namespace, map_get_string, mn_key,
+    ns_kind_tag, ns_name,
+};
 use crate::axis::{MultinameIx, NamespaceIx, StringIx};
 use crate::cast;
 use crate::delete::Valve;

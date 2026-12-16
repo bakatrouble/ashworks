@@ -1,0 +1,13 @@
+{
+  "id": "plain-conservative",
+  "note": "isolate -compiler.conservative=true without -incremental",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-compiler.conservative=true"
+      ]
+    }
+  ]
+}

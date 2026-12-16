@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<messages locale="en_US" idbase="com.example">
+  <message id="greet" text="Hello ${name}" locale="en_US"/>
+  <message id="greet" text="Bonjour ${name}" locale="fr_FR"/>
+  <message id="plural">
+    <target locale="en_US">You have <variable name="count"/> item<match variable="count" pattern="^(0|1)$">s</match>.</target>
+    <target locale="fr_FR">Vous avez <variable name="count"/> elements.</target>
+  </message>
+  <message id="choose">
+    <target locale="en_US"><select><match variable="flag" text="yes">enabled</match><match variable="flag" text="no">disabled</match></select></target>
+  </message>
+  <message id="cdata">
+    <target locale="en_US"><text value="prefix"/><![CDATA[  cdata-body  ]]><text value="suffix"/></target>
+  </message>
+</messages>

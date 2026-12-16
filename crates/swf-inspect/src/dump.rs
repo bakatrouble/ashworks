@@ -65,11 +65,11 @@ pub fn render(swf: &ParsedSwf, label: &str, options: DumpOptions) -> String {
     }
 }
 
-fn header_lines(swf: &ParsedSwf, label: &str) -> String {
+pub(crate) fn header_lines(swf: &ParsedSwf, label: &str) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "swf: {label}");
-    let _ =
-        writeln!(out,
+    let _ = writeln!(
+        out,
         "version: {} compression: {} file_length: {} uncompressed_length: {} tag_stream_length: {}",
         swf.version,
         swf.compression,
@@ -108,7 +108,8 @@ fn abc_lines(swf: &ParsedSwf) -> String {
     for (_, reference) in units {
         out.push_str(&abc_header_line(reference));
         for body in &reference.summary.bodies {
-            let _ = writeln!(out,
+            let _ = writeln!(
+                out,
                 "  {} method={} name={} code_len={} code_offset={} total_len={} offset={} max_stack={} max_regs={}",
                 body.key(reference.unit),
                 body.method_index,
@@ -128,7 +129,7 @@ fn abc_lines(swf: &ParsedSwf) -> String {
     out
 }
 
-fn abc_header_line(reference: &AbcRef) -> String {
+pub(crate) fn abc_header_line(reference: &AbcRef) -> String {
     let s = &reference.summary;
     let flags = reference
         .flags
@@ -200,7 +201,7 @@ fn abc_symbolic_lines(swf: &ParsedSwf) -> String {
     out
 }
 
-fn dump_json(swf: &ParsedSwf, label: &str) -> Value {
+pub(crate) fn dump_json(swf: &ParsedSwf, label: &str) -> Value {
     let mut root: Vec<(String, Value)> = vec![
         ("file".to_owned(), Value::text(label)),
         ("version".to_owned(), Value::uint(u64::from(swf.version))),

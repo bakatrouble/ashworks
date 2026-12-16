@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml(4): Error: Attempting to initialize inherited property 'x' of type 'Number' with value of incompatible type 'XML'.\n\n        <fx:XML id='x'></fx:XML>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

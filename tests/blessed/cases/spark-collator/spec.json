@@ -1,0 +1,26 @@
+{
+  "name": "spark-collator",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/CollatorTests.mxml",
+  "src_sha256": "0bc53b13d835224c772ebf909372a03fa4a695380ec4fb2736496359033b9c14",
+  "src_bytes": 1478,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "bd142022839413058c61c425ed4ad0e0c89a8adb823e4440ee07ebdcd0eb47d0",
+  "swf_bytes": 183071,
+  "swf_uncompressed_bytes": 384099,
+  "swf_stable": true,
+  "swf_masked_sha256": "c448dc0f87fe3bf64faa9d6f92deb645add13675bde00fee80fb28f1193af2fd",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

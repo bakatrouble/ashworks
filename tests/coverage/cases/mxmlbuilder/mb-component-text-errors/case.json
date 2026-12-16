@@ -1,0 +1,7 @@
+{
+  "id": "mb-component-text-errors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "ComponentBuilder.processTextInitializer error branches: mixed initializers and text binding"
+}

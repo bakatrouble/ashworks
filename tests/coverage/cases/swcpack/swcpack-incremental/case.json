@@ -1,0 +1,41 @@
+{
+  "id": "swcpack-incremental",
+  "tool": "compc-seq",
+  "note": "-incremental three-pass: cache miss (saveChecksums), unchanged (isRecompilationNeeded/isRelinkNeeded false), changed source (relink)",
+  "assets": [
+    "mylib"
+  ],
+  "steps": [
+    {
+      "args": [
+        "-incremental",
+        "-source-path=.",
+        "-output=inc.swc",
+        "-include-classes",
+        "mylib.MyLibClass",
+        "mylib.AnotherClass"
+      ]
+    },
+    {
+      "args": [
+        "-incremental",
+        "-source-path=.",
+        "-output=inc.swc",
+        "-include-classes",
+        "mylib.MyLibClass",
+        "mylib.AnotherClass"
+      ]
+    },
+    {
+      "args": [
+        "-incremental",
+        "-source-path=.",
+        "-output=inc.swc",
+        "-include-classes",
+        "mylib.MyLibClass",
+        "mylib.AnotherClass"
+      ],
+      "before": "echo // changed >> mylib/MyLibClass.as"
+    }
+  ]
+}

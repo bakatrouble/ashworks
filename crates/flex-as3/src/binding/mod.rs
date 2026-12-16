@@ -1,25 +1,15 @@
 //! Bindable passes — the biggest code-shape changer.
 //!
-//! Java: `BindableFirstPassEvaluator` (collect: which classes/members
-//! need wrappers, in `GenerativeExtension.parse1`) then
-//! `BindableSecondPassEvaluator` (rewrite via `BindableProperty.vm`
-//! template, in `parse2` after `TypeAnalyzer` reflection is ready).
-//!
-//! Rewrite summary per codegen'd accessor `p` of type `T`:
-//! - instance `var p` → renamed backing `var _p` (static: same, plus
-//!   static dispatcher); generated `get p():T { return this._p; }` and
-//!   `set p(value:T):void { var oldValue:Object = this._p; if
-//!   (oldValue !== value) { this._p = value;
-//!   if (hasEventListener("propertyChange"))
-//!   dispatchEvent(PropertyChangeEvent.createUpdateEvent(...)); } }`
-//! - user getter/setter pair → keep getter, wrap setter body with the
-//!   same oldValue/dispatch tail.
-//! - class gains `implements IEventDispatcher` + private
-//!   `_bindingEventDispatcher` + 5 delegating methods (or the static
-//!   `_staticBindingEventDispatcher` + `staticEventDispatcher` getter
-//!   when any accessor is static).
+//! Java: `BindableFirstPassEvaluator` (collect, in `parse1`) then
+//! `BindableSecondPassEvaluator` (`BindableProperty.vm` template
+//! spliced into the class in `parse2`). Per accessor: var → backing
+//! slot (mangled `_hashname`) plus generated get/set; getter/setter
+//! pair → user setter renamed to the mangled name (kept, invoked by
+//! the generated setter), user getter kept. Classes gaining
+//! accessors implement `IEventDispatcher` (unless already) with the
+//! `_bindingEventDispatcher` delegation (plus static dispatcher).
 
-use crate::ast::{ClassDef, GetterDef, Member, Metadata, Program, VarDef};
+use crate::ast::{ClassDef, GetterDef, Member, Metadata, Program, VarDef, Visibility};
 use crate::passes::{ClassInfo, Diag};
 use std::collections::HashMap;
 
@@ -35,6 +25,7 @@ pub struct Accessor {
     pub name: String,
     pub ty: String,
     pub is_static: bool,
+    pub vis: Visibility,
     /// `true` when `[Bindable]` sat on the member itself.
     pub prop_level: bool,
     /// `true` when the user wrote their own getter/setter pair.
@@ -42,23 +33,57 @@ pub struct Accessor {
     /// `true` when `[Bindable(event="…")]`: user-managed, no wrapper.
     pub user_managed: bool,
     pub backing_name: String,
+    /// Getter/setter pairs: the first-registered node (`definitionNode`
+    /// in Java) whose `[Bindable]` the second pass strips.
+    pub definition_is_getter: bool,
 }
 
 /// Per-class collection result. Mirrors `BindableInfo` (+
 /// `GenerativeClassInfo` accessor map).
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "mirrors the Java BindableInfo flags: class-level, static-required, and the two second-pass need bits are independent"
+)]
 #[derive(Debug, Clone, Default)]
 pub struct BindableInfo {
     pub class_name: String,
     pub accessors: Vec<Accessor>,
+    /// Class-level empty `[Bindable]`: infrastructure is generated
+    /// even with zero codegen accessors (Java creates `bindableInfo`
+    /// unconditionally for such classes).
+    pub class_level: bool,
     pub requires_static_dispatcher: bool,
     pub needs_iedispatcher: bool,
     pub needs_static_dispatcher: bool,
+    /// Java's ASC graph carries an `IEventDispatcher` inheritance edge
+    /// for this class (its shallow implements check fails) even though
+    /// flattened reflection already sees the interface and no trait is
+    /// emitted — recorded for report pres synthesis, never added to
+    /// `class.interfaces`.
+    pub pres_iedispatcher: bool,
 }
 
 impl BindableInfo {
+    /// Mangled backing-field prefix: `"_" + Math.abs(name.hashCode())
+    /// + name` (`GenerativeClassInfo.mangledPrefix`,
+    /// `GenerativeClassInfo.java:450`, used for both
+    /// `AccessorInfo.getBackingPropertyName` and the static
+    /// `mangledName`, `:458`).
+    ///
+    /// The hash is the Java `String.hashCode()` over UTF-16 code
+    /// units with wrapping `i32` arithmetic, rendered via Java
+    /// `Math.abs` semantics (`i32::MIN` maps to itself, so that one
+    /// name keeps the `-` sign Java would emit). Reproducing the
+    /// exact digits — not just the shape — keeps generated ABC
+    /// string-pool entries byte-length-identical to the reference,
+    /// so link-report script sizes match without masking. The
+    /// property suffix keeps backing names distinct even if two
+    /// hashes collide, and the leading `_` + digits keeps the name
+    /// from colliding with the property itself.
     #[must_use]
     pub fn backing(name: &str) -> String {
-        format!("_{name}")
+        let hash = flex_css::java_hash::java_string_hash(name);
+        format!("_{}{name}", flex_css::java_hash::java_abs(hash))
     }
 }
 
@@ -92,6 +117,7 @@ pub fn first_pass(program: &Program) -> (HashMap<String, BindableInfo>, Vec<Diag
 
         let mut info = BindableInfo {
             class_name: class.name.clone(),
+            class_level: class_bindable.is_some(),
             ..Default::default()
         };
 
@@ -108,8 +134,10 @@ pub fn first_pass(program: &Program) -> (HashMap<String, BindableInfo>, Vec<Diag
                 Member::Getter(g) => {
                     collect_getter(&mut info, &mut diags, class, class_bindable.is_some(), g);
                 }
-                // Setters register via the Getter arm; methods are never bindable.
-                Member::Setter(_) | Member::Method(_) => {}
+                Member::Setter(s) => {
+                    collect_setter(&mut info, class, class_bindable.is_some(), s);
+                }
+                Member::Method(_) => {}
             }
         }
 
@@ -177,7 +205,7 @@ fn collect_var(
     }
     let prop = dispatch::bindable_meta(&v.metadata);
     let selected = if class_level {
-        prop.is_none_or(|m| m.event_name().is_none()) && v.is_public && !v.is_const
+        prop.is_none_or(|m| m.event_name().is_none()) && v.is_public() && !v.is_const
     } else {
         prop.is_some_and(|m| m.event_name().is_none())
     };
@@ -187,10 +215,12 @@ fn collect_var(
             name: v.name.clone(),
             ty: v.ty.clone(),
             is_static: v.is_static,
+            vis: v.vis,
             prop_level: true,
             is_getter_setter: false,
             user_managed: true,
             backing_name: v.name.clone(),
+            definition_is_getter: false,
         });
     } else if selected {
         if managed {
@@ -207,16 +237,20 @@ fn collect_var(
             name: v.name.clone(),
             ty: v.ty.clone(),
             is_static: v.is_static,
+            vis: v.vis,
             prop_level: prop.is_some(),
             is_getter_setter: false,
             user_managed: false,
             backing_name: BindableInfo::backing(&v.name),
+            definition_is_getter: false,
         });
     }
 }
 
-/// One getter member: a selected getter with a setter registers the pair
-/// (once); a lone `[Bindable]` getter warns.
+/// Getter/setter pair registration, driven from either arm (Java
+/// registers on whichever of getter/setter is seen first). A lone
+/// explicit `[Bindable]` getter warns; user-managed pairs record
+/// once so the rewrite can strip their metadata.
 fn collect_getter(
     info: &mut BindableInfo,
     diags: &mut Vec<Diag>,
@@ -224,43 +258,65 @@ fn collect_getter(
     class_level: bool,
     g: &GetterDef,
 ) {
-    let has_setter = class
+    let Some(spos) = class
         .members
         .iter()
-        .any(|m| matches!(m, Member::Setter(s) if s.name == g.name));
-    let prop = dispatch::bindable_meta(&g.metadata);
-    let selected = class_level || prop.is_some();
-    if selected && has_setter {
-        let user_managed = prop.is_some_and(|m| m.event_name().is_some());
-        if !user_managed {
-            if g.is_static {
-                info.requires_static_dispatcher = true;
-            }
-            // avoid double-register when setter visited later
-            if !info.accessors.iter().any(|a| a.name == g.name) {
-                info.accessors.push(Accessor {
-                    name: g.name.clone(),
-                    ty: g.ty.clone(),
-                    is_static: g.is_static,
-                    prop_level: prop.is_some(),
-                    is_getter_setter: true,
-                    user_managed: false,
-                    backing_name: BindableInfo::backing(&g.name),
-                });
-            }
+        .position(|m| matches!(m, Member::Setter(s) if s.name == g.name))
+    else {
+        if dispatch::bindable_meta(&g.metadata).is_some() {
+            diags.push(Diag::warn(format!(
+                "{}::{}: [Bindable] getter without setter ignored",
+                class.name, g.name
+            )));
         }
-    } else if prop.is_some() && !has_setter {
-        diags.push(Diag::warn(format!(
-            "{}::{}: [Bindable] getter without setter ignored",
-            class.name, g.name
-        )));
-    }
+        return;
+    };
+    collect_pair(info, class, class_level, g, spos);
 }
 
-/// Keep classes that gained at least one codegen accessor, plus
-/// class-level (possibly user-managed) markers.
+fn collect_setter(
+    info: &mut BindableInfo,
+    class: &ClassDef,
+    class_level: bool,
+    s: &crate::ast::SetterDef,
+) {
+    let Some(gpos) = class
+        .members
+        .iter()
+        .position(|m| matches!(m, Member::Getter(g) if g.name == s.name))
+    else {
+        return;
+    };
+    let Member::Getter(g) = &class.members[gpos] else {
+        return;
+    };
+    let spos = class
+        .members
+        .iter()
+        .position(|m| matches!(m, Member::Setter(x) if x.name == s.name))
+        .unwrap_or(usize::MAX);
+    dispatch::collect_pair_at(info, class, class_level, g, gpos, spos);
+}
+
+fn collect_pair(
+    info: &mut BindableInfo,
+    class: &ClassDef,
+    class_level: bool,
+    g: &GetterDef,
+    spos: usize,
+) {
+    let gpos = class
+        .members
+        .iter()
+        .position(|m| matches!(m, Member::Getter(x) if x.name == g.name))
+        .unwrap_or(0);
+    dispatch::collect_pair_at(info, class, class_level, g, gpos, spos);
+}
+
+/// Keep classes with any recorded accessor (user-managed included:
+/// the rewrite strips their Bindable metadata) or a class marker.
 fn keep_class(class_bindable: Option<&Metadata>, info: &BindableInfo) -> bool {
-    class_bindable.is_some() || info.accessors.iter().any(|a| !a.user_managed)
+    class_bindable.is_some() || !info.accessors.is_empty()
 }
 
 /// Class-level `[Bindable]` guarantees infrastructure even with zero
@@ -275,6 +331,11 @@ fn ensure_class_entries(map: &mut HashMap<String, BindableInfo>, program: &Progr
                 class.name.clone(),
                 BindableInfo {
                     class_name: class.name.clone(),
+                    class_level: class
+                        .metadata
+                        .iter()
+                        .find(|m| m.id == "Bindable")
+                        .is_some_and(|m| m.event_name().is_none()),
                     ..Default::default()
                 },
             );
@@ -282,78 +343,8 @@ fn ensure_class_entries(map: &mut HashMap<String, BindableInfo>, program: &Progr
     }
 }
 
-/// Second pass: rewrite the tree from the first-pass plan. Mirrors
-/// `BindableSecondPassEvaluator.evaluate(ClassDefinitionNode)` +
-/// `GenerativeSecondPassEvaluator.modifySyntaxTree` (minus the
-/// Velocity render: generated bodies are `body_summary` strings).
-#[allow(
-    clippy::implicit_hasher,
-    reason = "driver-side reflection tables keyed by class name; the standard hasher is fixed"
-)]
-pub fn second_pass(
-    program: &mut Program,
-    plan: &HashMap<String, BindableInfo>,
-    types: &HashMap<String, ClassInfo>,
-) -> Vec<Diag> {
-    let mut diags = vec![];
-    for class in &mut program.classes {
-        let Some(info) = plan.get(&class.name) else {
-            continue;
-        };
-        let codegen: Vec<&Accessor> = info.accessors.iter().filter(|a| !a.user_managed).collect();
-        if codegen.is_empty() {
-            continue; // user-managed only: no tree change
-        }
-
-        let reflected = types.get(&class.name).cloned().unwrap_or_default();
-        let already = reflected.implements("flash.events.IEventDispatcher")
-            || class
-                .interfaces
-                .iter()
-                .any(|i| i.contains("IEventDispatcher"));
-        if !already {
-            class
-                .interfaces
-                .push("flash.events.IEventDispatcher".into());
-            for i in [
-                "flash.events.Event",
-                "flash.events.EventDispatcher",
-                "flash.events.IEventDispatcher",
-                "mx.events.PropertyChangeEvent",
-            ] {
-                if !class.imports.iter().any(|e| e == i) {
-                    class.imports.push(i.into());
-                }
-            }
-        }
-
-        if info.requires_static_dispatcher {
-            dispatch::ensure_static_dispatcher(class);
-        } else {
-            dispatch::ensure_instance_dispatcher(class);
-        }
-
-        for acc in codegen {
-            dispatch::wrap_accessor(class, acc);
-        }
-
-        // warn on pre-existing IEventDispatcher methods we would clash with
-        for m in ["addEventListener", "dispatchEvent"] {
-            if reflected.defines_method(m)
-                && !class
-                    .members
-                    .iter()
-                    .any(|x| matches!(x, Member::Method(d) if d.name == m && d.generated))
-            {
-                diags.push(Diag::warn(format!(
-                    "{}: existing {m} kept; dispatcher delegation skipped",
-                    class.name
-                )));
-            }
-        }
-    }
-    diags
-}
+/// Second pass: see `dispatch::second_pass` (template order).
+pub use dispatch::second_pass;
 
 /// Extension wiring: first pass on `parse1`, second on `parse2`
 /// (needs `types` reflection, like Java's `TypeAnalyzer` step inside
@@ -387,6 +378,6 @@ impl crate::passes::Extension for BindableExtension {
         diags
     }
     fn parse2(&mut self, program: &mut Program, types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
-        second_pass(program, &self.plan, types)
+        second_pass(program, &mut self.plan, types)
     }
 }

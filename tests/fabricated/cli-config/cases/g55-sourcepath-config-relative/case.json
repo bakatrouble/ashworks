@@ -1,0 +1,10 @@
+{
+ "id": "g55-sourcepath-config-relative",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=cfg/mini.xml"
+ ],
+ "note": "source-path resolves beside the config file",
+ "bare": false
+}

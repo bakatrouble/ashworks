@@ -18,13 +18,14 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (FLEX_HOME, JACOCO_AGENT, JAVA_COV, REPO, canon_catalog,  # noqa: E402
-                    canon_lines, canon_link, swf_tags)
+                    canon_lines, canon_link, masked_swf_digest, swf_abc_sha256,
+                    swf_tags)
 
 MWRAP = REPO / "tests" / "coverage" / "mxmlc-jacoco.sh"
 CWRAP = pathlib.Path(__file__).resolve().parent / "compc-jacoco.sh"
 
 
-def swc_info(out: pathlib.Path) -> tuple[list, str | None, int | None]:
+def swc_info(out: pathlib.Path, sort_scripts: bool = False) -> tuple[list, str | None, int | None]:
     if out.is_dir():
         cat = out / "catalog.xml"
         entries = sorted([{"name": str(p.relative_to(out)),
@@ -33,7 +34,7 @@ def swc_info(out: pathlib.Path) -> tuple[list, str | None, int | None]:
                          key=lambda e: e["name"])
         total = sum(e["size"] for e in entries)
         sha = (hashlib.sha256(canon_catalog(
-            cat.read_text(errors="replace")).encode()).hexdigest()
+            cat.read_text(errors="replace"), sort_scripts).encode()).hexdigest()
             if cat.exists() else None)
         return (entries, sha, total)
     try:
@@ -48,8 +49,31 @@ def swc_info(out: pathlib.Path) -> tuple[list, str | None, int | None]:
             "catalog.xml" in zin.namelist() else None
     except zipfile.BadZipFile:
         return ([{"name": "BadZip", "size": len(raw)}], None, len(raw))
-    sha = hashlib.sha256(canon_catalog(cat).encode()).hexdigest() if cat else None
+    sha = hashlib.sha256(canon_catalog(cat, sort_scripts).encode()).hexdigest() if cat else None
     return (entries, sha, len(raw))
+
+
+def swc_masked_digests(out: pathlib.Path) -> dict:
+    """Masked decompressed-body digests (SWC-MASKED-BODY) per `.swf`
+    entry of a compc output (directory tree or packaged archive).
+    Unparseable entries are omitted (comparator falls back to size)."""
+    digests = {}
+    if out.is_dir():
+        for p in sorted(out.rglob("*.swf")):
+            d = masked_swf_digest(p.read_bytes())
+            if d:
+                digests[str(p.relative_to(out)).replace("\\", "/")] = d
+        return digests
+    try:
+        zin = zipfile.ZipFile(out)
+    except (zipfile.BadZipFile, FileNotFoundError):
+        return {}
+    for n in zin.namelist():
+        if n.endswith(".swf"):
+            d = masked_swf_digest(zin.read(n))
+            if d:
+                digests[n] = d
+    return digests
 
 
 def one(cid: str, cand: dict, cand_dir: pathlib.Path, work_root: pathlib.Path,
@@ -101,7 +125,8 @@ def one(cid: str, cand: dict, cand_dir: pathlib.Path, work_root: pathlib.Path,
                                              str(work), FLEX_HOME, ws).encode()).hexdigest()
         else:
             lsha = None
-        fp.update({"swf_tags": tags, "swf_bytes": nbytes,
+        fp.update({"swf_tags": tags, "swf_abc_sha256": swf_abc_sha256(work / "output.swf"),
+                   "swf_bytes": nbytes,
                    "link_report_sha256": lsha})
     return fp
 
@@ -134,7 +159,7 @@ def main() -> int:
                 fps.append({"id": cid, "tool": by_id[cid]["tool"],
                             "command": [], "exit": 125, "stdout_norm": "",
                             "stderr_norm": f"harness error: {ex}\n",
-                            "swf_tags": [], "swf_bytes": None,
+                            "swf_tags": [], "swf_abc_sha256": [], "swf_bytes": None,
                             "link_report_sha256": None,
                             "swc_entries": [], "catalog_sha256": None,
                             "swc_bytes": None,

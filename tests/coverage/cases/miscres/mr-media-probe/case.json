@@ -1,0 +1,7 @@
+{
+  "id": "mr-media-probe",
+  "tool": "javac-probe",
+  "note": "PBJTranscoder.isSupportedAttribute; JPEGImage.dispose IOException catch via close-throwing stream (synthetic ctor); JPEGTranscoder finally Throwable catch via stream whose second close throws RuntimeException; LosslessImageTranscoder quality=abc NumberFormatException->InvalidQuality; XMLTranscoder generateSource unreadable-source and close-throws arms; DataTranscoder.loadData unreadable-source and close-throws arms",
+  "helper": "MrMediaProbe.java",
+  "tool_args": []
+}

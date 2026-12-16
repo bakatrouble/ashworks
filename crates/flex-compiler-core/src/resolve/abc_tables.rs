@@ -1,36 +1,27 @@
 //! Player/framework member tables from SWC `library.swf` ABC traits.
 //!
 //! Java counterpart: the `CompilerSwcContext`/ABC side of
-//! `resolveInheritance` — the reference resolves inherited player members
-//! (`message` on an `Error` subclass, `dispatchEvent` on an
-//! `EventDispatcher` subclass) through the real player/framework class
-//! tables, while the port only seeds SWC *definitions* (names). This table
-//! parses the defining SWC's `library.swf` on demand (Ruffle ABC read over
-//! `Instance`/`Class` traits) and answers member/base queries from real
-//! traits, so cross-file member checks match instead of erroring on valid
-//! inputs or silencing invalid ones. Anything unparseable, off-SWC, or
-//! nameless answers `None` (today's conservative silence stands).
-//!
-//! Reads are lazy per defining archive and cached in the owning adapter:
-//! only archives that actually define a queried base are opened, and each
-//! archive's scripts parse once per compile.
+//! `resolveInheritance`. Lazy per-archive trait tables (parsed once per
+//! compile, `Sync`); unparseable/off-SWC/nameless answers `None`.
 
-use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::{Arc, Mutex, RwLock};
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
-use super::abc_parse::{parse_abc_into, StoredClass};
+use super::abc_parse::{StoredClass, package_functions_into, parse_abc_into};
 use crate::SymbolTable;
 
-/// Class table for one source unit: parse the file, resolve it alone, and
-/// view its classes and interfaces (names and bases as written). An
-/// interface's `extends` list answers as its `interfaces`, the same slot
-/// the member walk follows for `implements`. `None` when the file cannot be
-/// read or does not parse.
-fn parse_source_tables(location: &str) -> Option<SharedTables> {
-    let text = std::fs::read_to_string(location).ok()?;
+/// Parse + resolve one source unit alone and view its classes/interfaces
+/// (interface `extends` answers as `interfaces`); `.mxml` resolves from
+/// synthesized class text. `None` when unreadable or unparseable.
+fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> {
+    let text = if location.to_ascii_lowercase().ends_with(".mxml") {
+        super::mxml_class::mxml_superclass(location, canonical)?.text
+    } else {
+        std::fs::read_to_string(location).ok()?
+    };
     let program = asc_frontend::parser::parse(&text).ok()?;
     let mut resolver = asc_frontend::semantics::Resolver::new();
     resolver.add_source(location, &program);
@@ -43,6 +34,9 @@ fn parse_source_tables(location: &str) -> Option<SharedTables> {
                 base: info.base.clone(),
                 interfaces: info.interfaces.clone(),
                 members: info.members.keys().cloned().collect(),
+                member_details: info.member_details.clone(),
+                is_interface: false,
+                is_final: info.is_final,
             });
         }
         for info in symbols.interfaces.values() {
@@ -51,6 +45,9 @@ fn parse_source_tables(location: &str) -> Option<SharedTables> {
                 base: None,
                 interfaces: info.bases.clone(),
                 members: info.members.keys().cloned().collect(),
+                member_details: info.member_details.clone(),
+                is_interface: true,
+                is_final: info.is_final,
             });
         }
     }
@@ -58,15 +55,17 @@ fn parse_source_tables(location: &str) -> Option<SharedTables> {
 }
 
 /// Per-compile ABC cache: the SWC reader plus one parsed class map per
-/// defining archive. Lives in the ASC adapter; tables borrow it per pass.
+/// defining archive. `Sync` for parallel stages (slice 2): no lock across a
+/// parse, misses parse unlocked, first insert wins (duplicate parses are
+/// pure); a poisoned lock degrades to "always miss", never wrong.
 #[derive(Debug, Default)]
 pub struct AbcCache {
-    swc: RefCell<flex_swc::SwcCache>,
-    parsed: RefCell<HashMap<String, HashMap<String, StoredClass>>>,
-    /// Source-defined sibling units (`.as` files on the source path), parsed
-    /// and resolved once per compile. `None` marks an unreadable or
-    /// unparseable file so it is not retried.
-    sources: RefCell<HashMap<String, Option<SharedTables>>>,
+    swc: Mutex<flex_swc::SwcCache>,
+    parsed: RwLock<HashMap<String, Arc<HashMap<String, StoredClass>>>>,
+    /// Package-level function QNames per SWC (see [`AbcCache::is_package_function`]).
+    package_functions: RwLock<HashMap<String, HashSet<String>>>,
+    /// Sibling `.as` units parsed once per compile; `None` = unparseable (not retried).
+    sources: RwLock<HashMap<String, Option<SharedTables>>>,
 }
 
 impl AbcCache {
@@ -80,56 +79,73 @@ impl AbcCache {
     fn with_source<T>(
         &self,
         location: &str,
+        canonical: &str,
         read: impl FnOnce(&SharedTables) -> Option<T>,
     ) -> Option<T> {
-        if !self.sources.borrow().contains_key(location) {
-            let tables = parse_source_tables(location);
-            self.sources
-                .borrow_mut()
-                .insert(location.to_string(), tables);
+        if let Ok(sources) = self.sources.read() {
+            match sources.get(location) {
+                Some(Some(tables)) => return read(tables),
+                Some(None) => return None,
+                None => {}
+            }
         }
-        let sources = self.sources.borrow();
-        sources.get(location)?.as_ref().and_then(read)
+        let tables = parse_source_tables(location, canonical);
+        if let Ok(mut sources) = self.sources.write() {
+            sources
+                .entry(location.to_string())
+                .or_insert_with(|| tables.clone());
+        }
+        match self.sources.read() {
+            Ok(sources) => sources
+                .get(location)
+                .and_then(|stored| stored.as_ref())
+                .and_then(read),
+            Err(_) => tables.as_ref().and_then(read),
+        }
     }
 
-    /// Parsed class map for the SWC at `location` (empty when the archive
-    /// cannot be read or carries no parseable ABC). Parses once; later
-    /// touches reuse the map.
-    pub(crate) fn classes_for(&self, location: &str) -> HashMap<String, StoredClass> {
-        if let Some(cached) = self.parsed.borrow().get(location) {
-            return cached.clone();
+    /// Parsed class map for the SWC at `location` (empty when unreadable).
+    /// Shared `Arc`: callers must not clone the whole map per lookup (32).
+    pub(crate) fn classes_for(&self, location: &str) -> Arc<HashMap<String, StoredClass>> {
+        if let Ok(g) = self.parsed.read()
+            && let Some(v) = g.get(location)
+        {
+            return Arc::clone(v);
         }
-        let classes = self.parse_library(location);
-        self.parsed
-            .borrow_mut()
-            .insert(location.to_string(), classes.clone());
-        classes
+        let value = Arc::new(self.parse_library(location));
+        if let Ok(mut w) = self.parsed.write() {
+            return Arc::clone(
+                w.entry(location.to_string())
+                    .or_insert_with(|| Arc::clone(&value)),
+            );
+        }
+        value
     }
 
-    /// Parsed class map for one archive: every `Instance` (+ paired `Class`
-    /// statics) in every script's ABC, keyed by dotted QName. Any
-    /// unreadable step yields an empty map (callers fall back to the
-    /// strict unknown-name diagnostics).
-    fn parse_library(&self, location: &str) -> HashMap<String, StoredClass> {
-        let mut out = HashMap::new();
+    /// `library.swf` bytes for the SWC at `location` (`None` for non-SWC
+    /// locations and any unreadable step).
+    fn library_bytes(&self, location: &str) -> Option<Vec<u8>> {
         let path = Path::new(location);
         if path
             .extension()
             .and_then(|ext| ext.to_str())
             .is_none_or(|ext| !ext.eq_ignore_ascii_case("swc"))
         {
-            return out;
+            return None;
         }
-        let Ok(archive_location) = self.swc.borrow_mut().load(path) else {
-            return out;
-        };
-        let Some(bytes) = self
-            .swc
-            .borrow()
-            .get(&archive_location)
+        // One lock hold for load+read: concurrent loads of the same
+        // archive serialize here (the second then hits the cache).
+        let mut swc = self.swc.lock().ok()?;
+        let archive_location = swc.load(path).ok()?;
+        swc.get(&archive_location)
             .and_then(|cached| cached.archive.library_bytes(flex_swc::LIBRARY_SWF))
             .map(Vec::from)
-        else {
+    }
+
+    /// Parsed class map for one archive (empty on any unreadable step).
+    fn parse_library(&self, location: &str) -> HashMap<String, StoredClass> {
+        let mut out = HashMap::new();
+        let Some(bytes) = self.library_bytes(location) else {
             return out;
         };
         let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes) else {
@@ -145,18 +161,76 @@ impl AbcCache {
         fold_vector_specializations(&mut out);
         out
     }
+
+    /// Package-level function QNames declared by the SWC at `location`.
+    pub(crate) fn package_functions_for(&self, location: &str) -> HashSet<String> {
+        cached_or_parse(&self.package_functions, location, || {
+            let mut out = HashSet::new();
+            if let Some(bytes) = self.library_bytes(location)
+                && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
+            {
+                for abc in index
+                    .abc_by_script
+                    .values()
+                    .chain(index.unnamed_abcs.iter())
+                {
+                    package_functions_into(abc, &mut out);
+                }
+            }
+            out
+        })
+    }
+
+    /// `true` when `qname` resolves via `symbols` to an SWC package-level
+    /// function (`flash.utils.getTimer`): Java records no dep for resolved
+    /// free-function calls, so the harvest drops those. Own-source (`.as`)
+    /// definitions never answer `true` (dropping them could break closure).
+    #[must_use]
+    pub fn is_package_function(&self, symbols: &SymbolTable, qname: &str) -> bool {
+        let dotted = qname.replace(':', ".");
+        let Some((location, canonical)) = AbcMemberTables::new(symbols, self).owner_def(&dotted)
+        else {
+            return false;
+        };
+        let path = Path::new(&location);
+        if path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_none_or(|ext| !ext.eq_ignore_ascii_case("swc"))
+        {
+            return false;
+        }
+        self.package_functions_for(&location).contains(&canonical)
+    }
 }
 
-/// Player-generic fold: `playerglobal` declares `__AS3__.vec.Vector` with
-/// no traits — every real member (`push`, `length`, …) lives on the
-/// `Vector$int`/`$uint`/`$double`/`$object` specializations (verified by
-/// dumping the player ABC trait tables: the generic instance carries 0
-/// traits, each specialization 32). The reference resolves `Vector.<T>`
-/// calls against the full member set, so merge the specialization members
-/// into the generic entry. Without this, every `Vector`-typed call in
-/// generated code (SystemManager, loader) is a false `possibly undefined
-/// method` error. `Vector` is the only `$`-split player generic, so the
-/// fold is scoped to it.
+/// Read-through memo behind `RwLock`: hit → clone; miss → parse
+/// unlocked, first insert wins, stored value returned (see the
+/// duplicate-parse policy on [`AbcCache`]).
+fn cached_or_parse<T: Clone>(
+    map: &RwLock<HashMap<String, T>>,
+    location: &str,
+    parse: impl FnOnce() -> T,
+) -> T {
+    if let Ok(g) = map.read()
+        && let Some(v) = g.get(location)
+    {
+        return v.clone();
+    }
+    let value = parse();
+    if let Ok(mut w) = map.write() {
+        w.entry(location.to_string())
+            .or_insert_with(|| value.clone());
+    }
+    match map.read() {
+        Ok(g) => g.get(location).cloned().unwrap_or(value),
+        Err(_) => value,
+    }
+}
+
+/// Player-generic fold: merge `playerglobal`'s `Vector$*` specialization
+/// members into `__AS3__.vec.Vector` (which carries no traits) so
+/// `Vector.<T>` calls do not error as possibly-undefined.
 fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
     use super::abc_parse::MemberInfo;
     const GENERIC: &str = "__AS3__.vec.Vector";
@@ -174,6 +248,22 @@ fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
             }
         }
     }
+    let mut extra_details = Vec::new();
+    for suffix in ["$int", "$uint", "$double", "$object"] {
+        let key = format!("{GENERIC}{suffix}");
+        if let Some(spec) = out.get(&key) {
+            for detail in &spec.member_details {
+                if !extra_details
+                    .iter()
+                    .any(|known: &asc_frontend::typed::MemberDetail| {
+                        known.name == detail.name && known.is_static == detail.is_static
+                    })
+                {
+                    extra_details.push(detail.clone());
+                }
+            }
+        }
+    }
     if let Some(generic) = out.get_mut(GENERIC) {
         for member in extra {
             if !generic
@@ -184,12 +274,19 @@ fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
                 generic.members.push(member);
             }
         }
+        for detail in extra_details {
+            if !generic
+                .member_details
+                .iter()
+                .any(|known| known.name == detail.name && known.is_static == detail.is_static)
+            {
+                generic.member_details.push(detail);
+            }
+        }
     }
 }
 
-/// `ClassCatalog` over SWC ABC traits, located through the driver symbol
-/// table (which already holds every SWC definition plus every unit
-/// definition after `resolveInheritance`).
+/// `ClassCatalog` over SWC ABC traits, located through the driver symbol table.
 #[derive(Debug)]
 pub struct AbcMemberTables<'a> {
     symbols: &'a SymbolTable,
@@ -210,7 +307,12 @@ impl<'a> AbcMemberTables<'a> {
         for fold in [qname.to_string(), dotted.clone(), Self::colon_fold(&dotted)] {
             if self.symbols.lookup(&fold).is_some() {
                 let location = self.symbols.lookup(&fold).map(str::to_string)?;
-                return Some((location, fold.replace(':', ".")));
+                // Empty-package definitions (`:String`) canonicalize
+                // without the leading dot the ABC class keys omit.
+                return Some((
+                    location,
+                    fold.replace(':', ".").trim_start_matches('.').to_string(),
+                ));
             }
         }
         let (dot_suffix, colon_suffix) = (format!(".{dotted}"), format!(":{dotted}"));
@@ -224,8 +326,12 @@ impl<'a> AbcMemberTables<'a> {
             .map(|(def, location)| (def.as_str(), location.as_str()))
             .collect();
         hits.sort_unstable();
-        hits.first()
-            .map(|(def, location)| ((*location).to_string(), def.replace(':', ".")))
+        hits.first().map(|(def, location)| {
+            (
+                (*location).to_string(),
+                def.replace(':', ".").trim_start_matches('.').to_string(),
+            )
+        })
     }
 
     /// `a.b.C` → `a.b:C` when dotted (unchanged otherwise).
@@ -249,23 +355,18 @@ impl ClassCatalog for AbcMemberTables<'_> {
         if !path.is_file() {
             return None;
         }
-        // Sibling source units (`extends S3` with `S3.as` on the source
-        // path) carry their own members, bases and interfaces: resolve the
-        // file once and answer from its class table.
-        if path
+        // Sibling source units (`.as` or `.mxml` document classes)
+        // carry their own members/bases/interfaces from their tables.
+        let extension = path
             .extension()
             .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("as"))
-        {
-            return self
-                .cache
-                .with_source(&location, |tables| tables.class_view(&canonical));
+            .map(str::to_ascii_lowercase);
+        if matches!(extension.as_deref(), Some("as" | "mxml")) {
+            return self.cache.with_source(&location, &canonical, |tables| {
+                tables.class_view(&canonical)
+            });
         }
-        let is_swc = path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"));
-        if !is_swc {
+        if extension.as_deref() != Some("swc") {
             return None;
         }
         let classes = self.cache.classes_for(&location);
@@ -279,6 +380,9 @@ impl ClassCatalog for AbcMemberTables<'_> {
                 .iter()
                 .map(|member| member.name.clone())
                 .collect(),
+            member_details: stored.member_details.clone(),
+            is_interface: stored.is_interface,
+            is_final: stored.is_final,
         })
     }
 
@@ -286,10 +390,10 @@ impl ClassCatalog for AbcMemberTables<'_> {
         // Hint-qualified first (the chain head may already be qualified),
         // then the bare short name (the any-package scan in `class_view`
         // covers top-level player classes like `Error`).
-        if let Some(package) = package_hint.filter(|package| !package.is_empty()) {
-            if let Some(view) = self.class_view(&format!("{package}.{short}")) {
-                return Some(view);
-            }
+        if let Some(package) = package_hint.filter(|package| !package.is_empty())
+            && let Some(view) = self.class_view(&format!("{package}.{short}"))
+        {
+            return Some(view);
         }
         self.class_view(short)
     }

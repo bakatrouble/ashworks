@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use flex_compiler_core::{is_external_qname, SwcLibpath, SymbolTable};
+use flex_compiler_core::{SwcLibpath, SymbolTable, is_external_qname};
 use flex_config::TokenContext;
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use crate::movie::{self, meta};
 use crate::staging;
 
@@ -61,23 +61,14 @@ pub(crate) fn dep_satisfied(
 /// [`flex_swc::SwcGroup`] handle.
 ///
 /// Mirrors the `CompilerSwcContext.load` slice the linker needs:
-/// `library-path` SWCs link, player/air globals are type-check-only
-/// (extern). RSL SWCs link statically (`static-link-runtime-shared-libraries`
-/// defaults to true in `flex-config.xml`), so they keep `Library` linkage.
+/// `library-path` SWCs link; `external-library-path` globals (player/air)
+/// are type-check-only (extern). RSL SWCs link statically
+/// (`static-link-runtime-shared-libraries` defaults to true in
+/// `flex-config.xml`), so they keep `Library` linkage.
 pub(crate) struct FrameworkInputs {
     pub(crate) cache: flex_swc::SwcCache,
     pub(crate) ctx: flex_swc::SwcContext,
     pub(crate) group: flex_swc::SwcGroup,
-}
-
-/// `true` for the type-check-only globals (player/air), by SWC file name.
-fn is_extern_swc(location: &str) -> bool {
-    let file = location
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(location)
-        .to_ascii_lowercase();
-    file.contains("playerglobal") || file.contains("airglobal")
 }
 
 /// Parse CLI `-runtime-shared-library-path` values (`swc,rsl-url[,failover…]`)
@@ -106,12 +97,12 @@ pub(crate) fn parse_cli_rsls(values: &[String]) -> Vec<staging::RslEntry> {
 /// are config errors — `error:` + exit 2 — like the other CLI/config
 /// rejections; `[SWF(...)]` and config-file layers apply later in
 /// [`movie::resolve_movie_settings`]).
-pub(crate) fn movie_overrides(args: &Args) -> Result<movie::MovieOverrides, String> {
+pub(crate) fn movie_overrides(args: &MxmlcArgs) -> Result<movie::MovieOverrides, String> {
     let mut overrides = movie::MovieOverrides::default();
-    if let Some(network) = args.use_network {
+    if let Some(network) = args.defaults.use_network {
         overrides.use_network = Some(network);
     }
-    if let Some(pair) = &args.default_size {
+    if let Some(pair) = &args.defaults.default_size {
         let pieces = split_pair(pair);
         let (Some(raw_w), Some(raw_h)) = (pieces.first(), pieces.get(1)) else {
             return Err("invalid -default-size: expected <width> <height>".to_string());
@@ -122,13 +113,13 @@ pub(crate) fn movie_overrides(args: &Args) -> Result<movie::MovieOverrides, Stri
             .ok_or_else(|| format!("invalid -default-size height '{raw_h}': expected 1..=4096"))?;
         overrides.size = Some((width, height));
     }
-    if let Some(raw) = &args.default_background_color {
+    if let Some(raw) = &args.defaults.default_background_color {
         overrides.background = Some(
             meta::parse_color(raw)
                 .ok_or_else(|| format!("invalid -default-background-color '{raw}'"))?,
         );
     }
-    if let Some(pair) = &args.default_script_limits {
+    if let Some(pair) = &args.defaults.default_script_limits {
         let pieces = split_pair(pair);
         let (Some(raw_depth), Some(raw_time)) = (pieces.first(), pieces.get(1)) else {
             return Err(
@@ -148,12 +139,13 @@ pub(crate) fn movie_overrides(args: &Args) -> Result<movie::MovieOverrides, Stri
             })?;
         overrides.script_limits = Some((depth, time));
     }
-    if let Some(raw) = &args.default_frame_rate {
+    if let Some(raw) = &args.defaults.default_frame_rate {
         overrides.frame_rate = Some(
             meta::parse_positive(raw)
                 .ok_or_else(|| format!("invalid -default-frame-rate '{raw}'"))?,
         );
     }
+    overrides.metadata = super::meta_flags::metadata_overrides(args);
     Ok(overrides)
 }
 
@@ -193,7 +185,7 @@ pub(crate) fn rsl_swc_paths(entries: &[staging::RslEntry], flexlib: &str) -> Vec
 /// Dynamic RSL SWCs (`extern_swcs`, from `getRslExcludedLibraries`) enter
 /// with `External` linkage: type-check-only, never linked (the runtime
 /// loads them instead). Everything else links with `Library` linkage;
-/// player/air globals are always extern.
+/// player/air globals from `external-library-path` are always extern.
 ///
 /// Missing/unreadable lib dirs are not fatal (hermetic runs): `None` keeps
 /// the old placeholder-only link. Symbol seeding walks the first-wins
@@ -202,6 +194,7 @@ pub(crate) fn load_framework_inputs(
     tokens: &TokenContext,
     extra_swc_paths: &[PathBuf],
     extern_swc_paths: &[PathBuf],
+    jobs: usize,
 ) -> Option<FrameworkInputs> {
     let libs = Path::new(&tokens.flexlib).join("libs");
     let has_libs = libs.is_dir();
@@ -212,6 +205,9 @@ pub(crate) fn load_framework_inputs(
     // The whole-tree scan holds hundreds of SWCs; the 66-entry LRU would
     // evict mid-scan and force re-reads during closure resolution.
     cache.max_entries = None;
+    // Directory scans read archives concurrently when jobs > 1;
+    // insertion order (and thus locations order) is input-ordered.
+    cache.set_jobs(jobs);
     let mut locations: Vec<String> = Vec::new();
     // Locations that came from dynamic RSL SWCs (extern linkage).
     let mut extern_locations: Vec<String> = Vec::new();
@@ -237,22 +233,23 @@ pub(crate) fn load_framework_inputs(
             }
             return;
         }
-        // Locale dirs (`locale/<loc>`) skip AIR-only bundle SWCs.
+        // Locale dirs (`locale/<loc>`) load every SWC on the library path
+        // (CompilerSwcContext.java:89-94) — no filename-based exclusion.
         if is_locale_dir(extra) {
             load_locale_dir(&mut cache, extra, &mut locations);
             return;
         }
         // One level for plain dirs (`SwcCache.load_path` scans a dir or
         // loads a single archive); exploded dirs took the branch above.
-        if extra.is_dir() || extra.is_file() {
-            if let Ok(locs) = cache.load_path(extra) {
-                for loc in locs {
-                    if !locations.contains(&loc) {
-                        locations.push(loc.clone());
-                    }
-                    if is_extern && !extern_locations.contains(&loc) {
-                        extern_locations.push(loc);
-                    }
+        if (extra.is_dir() || extra.is_file())
+            && let Ok(locs) = cache.load_path(extra)
+        {
+            for loc in locs {
+                if !locations.contains(&loc) {
+                    locations.push(loc.clone());
+                }
+                if is_extern && !extern_locations.contains(&loc) {
+                    extern_locations.push(loc);
                 }
             }
         }
@@ -270,7 +267,10 @@ pub(crate) fn load_framework_inputs(
     let assignments: Vec<(String, flex_swc::Linkage)> = locations
         .iter()
         .map(|loc| {
-            let linkage = if is_extern_swc(loc) || extern_locations.contains(loc) {
+            // Extern linkage comes from the config's `external-library-path`
+            // (flex-config.xml:63-65) and dynamic RSL exclusions, tracked in
+            // `extern_locations` — never from the SWC's file name.
+            let linkage = if extern_locations.contains(loc) {
                 flex_swc::Linkage::External
             } else {
                 flex_swc::Linkage::Library
@@ -306,12 +306,13 @@ pub(crate) fn seed_symbols_from_group(
 pub(crate) fn seed_framework_symbols(
     symbols: &mut SymbolTable,
     tokens: &TokenContext,
+    jobs: usize,
 ) -> Option<SwcLibpath> {
     let libs = Path::new(&tokens.flexlib).join("libs");
     if !libs.is_dir() {
         return None;
     }
-    match SwcLibpath::load_flat(std::slice::from_ref(&libs)) {
+    match SwcLibpath::load_flat_with_jobs(std::slice::from_ref(&libs), jobs) {
         Ok(libpath) => {
             libpath.seed_symbols(symbols);
             Some(libpath)
@@ -320,7 +321,7 @@ pub(crate) fn seed_framework_symbols(
     }
 }
 
-/// A `locale/<loc>` library directory (its SWCs skip AIR-only bundles).
+/// A `locale/<loc>` library directory.
 fn is_locale_dir(dir: &Path) -> bool {
     dir.is_dir()
         && dir
@@ -329,27 +330,56 @@ fn is_locale_dir(dir: &Path) -> bool {
             .is_some_and(|name| name == "locale")
 }
 
-/// Load the non-AIR SWCs of one locale directory, one level, sorted.
+/// Flush one bulk run of locale files into `locations` (deduped,
+/// input order; failures skipped per file, as the former loop did).
+fn push_bulk_locale(
+    cache: &mut flex_swc::SwcCache,
+    run: &mut Vec<PathBuf>,
+    locations: &mut Vec<String>,
+) {
+    for result in cache.load_many(run) {
+        if let Ok(loc) = result
+            && !locations.contains(&loc)
+        {
+            locations.push(loc);
+        }
+    }
+    run.clear();
+}
+
+/// Load every SWC of one locale directory, one level, sorted.
+/// File entries bulk-load through the jobs-aware
+/// [`flex_swc::SwcCache::load_many`] (slice 3a); directory entries
+/// keep the serial `load_path` scan at their position. Insertion
+/// (and thus eviction/`locations` order) is input-ordered and
+/// identical for every `jobs` value; unreadable files are skipped.
 fn load_locale_dir(cache: &mut flex_swc::SwcCache, dir: &Path, locations: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
     paths.sort();
+    let mut run: Vec<PathBuf> = Vec::new();
     for path in paths {
         let is_swc = path
             .extension()
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"));
-        if !is_swc || crate::staging::locale::is_air_only_swc(&path) {
+        if !is_swc {
             continue;
         }
-        if let Ok(locs) = cache.load_path(&path) {
-            for loc in locs {
-                if !locations.contains(&loc) {
-                    locations.push(loc);
+        if path.is_dir() {
+            push_bulk_locale(cache, &mut run, locations);
+            if let Ok(locs) = cache.load_path(&path) {
+                for loc in locs {
+                    if !locations.contains(&loc) {
+                        locations.push(loc);
+                    }
                 }
             }
+        } else {
+            run.push(path);
         }
     }
+    push_bulk_locale(cache, &mut run, locations);
 }

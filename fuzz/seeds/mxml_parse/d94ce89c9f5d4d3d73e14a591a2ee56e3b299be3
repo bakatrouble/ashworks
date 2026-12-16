@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application2 xmlns:fx='http://ns.!dobe.com/mxml/&009' x¶mlns:s='libr[ary://;ns.adobe.com/lex/mx'>
+    <s:List id='l1'>
+ oding="utf-8"?>
+<s:Ap<?xml version="1.0" encoding="utf-plication xmlns:fx='http://ns.!dobe.com/mxml/&009' xmlns:s='library://;ns.adobe.com/lex/mx'>
+    <s:List id='l1'>8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='libr
+        <s:itemRenderer><fx:Compon-ent>
+                <s:ItemRenderer/>
+             s:Appli       <s:itemRenderer><fx:Compon-enGroupt>
+             ary://ns   <s:ItemRender.adobe.com/flex/mx'>
+    <s:Button id='b1' label='x' click=''/>
+</s:Applicaer/>
+             st:ion>Application
+>

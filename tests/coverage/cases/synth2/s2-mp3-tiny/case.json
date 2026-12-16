@@ -1,0 +1,7 @@
+{
+ "id": "s2-mp3-tiny",
+ "tool": "mxmlc",
+ "note": "3-byte MP3 with no frame sync: NotInMP3Format - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

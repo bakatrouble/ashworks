@@ -11,7 +11,7 @@ use crate::{Source, SourcePath};
 /// uri → manifest file). Only the stable `<component id class>` attributes
 /// are read; `lookupOnly` and friends are ignored (resolution only needs
 /// the mapping, not linkage roles).
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct NamespaceManifests {
     /// `(namespace-uri, component-id)` → fully-qualified class name.
     map: HashMap<(String, String), String>,
@@ -40,11 +40,50 @@ impl NamespaceManifests {
         count
     }
 
+    /// Stable fingerprint of the whole mapping table (sorted,
+    /// FNV-1a via `cache_hash::Hash64`), for caller-built cache-key
+    /// material: CSS qualified-type resolution reads this table at
+    /// `generate` (`CssAdapter`), so a manifest edit that remaps a
+    /// component must miss the cache (slice 3).
+    #[must_use]
+    pub fn fingerprint(&self) -> String {
+        let mut rows: Vec<(&String, &String, &String)> = self
+            .map
+            .iter()
+            .map(|((uri, id), class)| (uri, id, class))
+            .collect();
+        rows.sort();
+        let mut hash = crate::cache_hash::Hash64::new("flex-namespace-manifests-v1");
+        hash.count(u64::try_from(rows.len()).unwrap_or(u64::MAX));
+        for (uri, id, class) in rows {
+            hash.text(uri);
+            hash.text(id);
+            hash.text(class);
+        }
+        format!("{:016x}", hash.finish())
+    }
+
     /// Look up `local` under an explicit namespace URI.
     pub fn lookup(&self, uri: &str, local: &str) -> Option<&str> {
         self.map
             .get(&(uri.to_string(), local.to_string()))
             .map(String::as_str)
+    }
+
+    /// Java `NameMappings.resolveClassName` (+ `StyleModule`'s
+    /// `getQualifiedClassName` `:`→`.` rewrite): manifest hit first;
+    /// `"*"` resolves to the local name; a package-form URI ending
+    /// `.*` concatenates. Used for CSS qualified type selectors.
+    #[must_use]
+    pub fn resolve_class_name(&self, uri: &str, local: &str) -> Option<String> {
+        if let Some(class) = self.lookup(uri, local) {
+            return Some(class.replace(':', "."));
+        }
+        if uri == "*" {
+            return Some(local.to_string());
+        }
+        uri.strip_suffix(".*")
+            .map(|package| format!("{package}.{local}"))
     }
 
     #[must_use]
@@ -122,11 +161,17 @@ fn quoted_attr(tag: &str, name: &str) -> Option<String> {
 }
 
 /// Map one MXML component use (`prefix:local` under namespace `uri`) to its
-/// ActionScript QName: package-form URIs concatenate (`comps:RectBasic3`
-/// under `graphics.views.comps.*` → `graphics.views.comps.RectBasic3`);
-/// otherwise the manifest table is consulted. `None` means unresolvable
+/// ActionScript QName: package-form URIs concatenate the namespace package
+/// with the local name; otherwise the manifest table is consulted.
+/// `None` means unresolvable
 /// here (the CLI keeps the reference-shaped diagnostic).
 pub fn component_qname(uri: &str, local: &str, manifests: &NamespaceManifests) -> Option<String> {
+    // Bare `*` namespace = the empty package (`NameMappings.java:89-92`):
+    // the local name alone names the class, staged from the source
+    // path's parent directory like any same-package sibling.
+    if uri == "*" {
+        return Some(local.to_string());
+    }
     if let Some(package) = package_of_namespace_uri(uri) {
         return Some(format!("{package}.{local}"));
     }

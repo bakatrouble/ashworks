@@ -3,7 +3,8 @@
     reason = "sprite canvas size in twips; document sizes are canvas-bounded so the i32 cast cannot overflow"
 )]
 use super::classify::walk_group;
-use super::emit::{emit_group, EmitCx, SvgSwfSprite};
+use super::emit::{EmitCx, SvgSwfSprite, emit_group};
+use super::refs::{check_transcode_refs, strip_empty_mask_refs};
 use std::borrow::Cow;
 use std::io::Read as _;
 use usvg::Tree;
@@ -17,7 +18,7 @@ use usvg::Tree;
 /// Hermetic: no system fonts (see [`transcode_svg_with_system_fonts`]).
 pub fn transcode_svg_with_fonts(bytes: &[u8], fonts: &[Vec<u8>]) -> Result<SvgSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = svg_tree_with_fonts(&xml, fonts, false)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, false, None)?;
     let size = tree.size();
     let mut sprite = SvgSprite {
         width: size.width(),
@@ -25,6 +26,7 @@ pub fn transcode_svg_with_fonts(bytes: &[u8], fonts: &[Vec<u8>]) -> Result<SvgSp
         ..SvgSprite::default()
     };
     walk_group(tree.root(), &mut sprite);
+    gate_dropped_text(&xml, &tree, &mut sprite);
     Ok(sprite)
 }
 
@@ -39,7 +41,7 @@ pub fn transcode_svg_with_system_fonts(
     fonts: &[Vec<u8>],
 ) -> Result<SvgSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = svg_tree_with_fonts(&xml, fonts, true)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, true, None)?;
     let size = tree.size();
     let mut sprite = SvgSprite {
         width: size.width(),
@@ -47,6 +49,7 @@ pub fn transcode_svg_with_system_fonts(
         ..SvgSprite::default()
     };
     walk_group(tree.root(), &mut sprite);
+    gate_dropped_text(&xml, &tree, &mut sprite);
     Ok(sprite)
 }
 
@@ -60,7 +63,8 @@ pub fn svg_to_swf_with_fonts(
     system_fonts: bool,
 ) -> Result<SvgSwfSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = svg_tree_with_fonts(&xml, fonts, system_fonts)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, system_fonts, None)?;
+    check_transcode_refs(&xml, &tree)?;
     let mut out = SvgSwfSprite {
         width_twips: (tree.size().width() * 20.0).round() as i32,
         height_twips: (tree.size().height() * 20.0).round() as i32,
@@ -72,36 +76,113 @@ pub fn svg_to_swf_with_fonts(
         raster_base: raster_id_base,
     };
     emit_group(tree.root(), 1.0, &mut cx, &mut out);
+    // Same explicit gate as the classify path: usvg preprocessing
+    // drops text subtrees no supplied font resolves, and Java never
+    // drops text (`drawStringAsShape` vectorizes it,
+    // `AbstractGraphics2D.java:117-126`).
+    if has_text_elements(&xml) && !tree.has_text_nodes() {
+        out.gates.push(Gate {
+            id: String::new(),
+            element: "text",
+            reason: "text elements dropped by usvg preprocessing: no supplied \
+             font resolves this text; wire fontdb/system-fonts, then \
+             vectorize via flattened paths like drawStringAsShape",
+        });
+    }
     Ok(out)
 }
 
-fn svg_tree_with_fonts(xml: &[u8], fonts: &[Vec<u8>], system_fonts: bool) -> Result<Tree, String> {
+/// A loaded system font database ([`load_system_font_database`]), so
+/// batch callers (the linker's parallel SVG prepare, slice 23) load
+/// the system fonts once and share the clone across assets instead
+/// of rescanning every installed face per asset. Cloning is the
+/// `fontdb` Arc-shared handle clone.
+pub type FontDatabase = usvg::fontdb::Database;
+
+/// Load the host system font database once (see [`FontDatabase`]).
+#[must_use]
+pub fn load_system_font_database() -> FontDatabase {
     let mut db = usvg::fontdb::Database::new();
-    if system_fonts {
-        db.load_system_fonts();
+    db.load_system_fonts();
+    db
+}
+
+/// [`svg_to_swf_with_fonts`] over a preloaded system database
+/// (`db` is cloned per call; embedded `fonts` load on top of the
+/// clone exactly as the per-call loader does).
+pub fn svg_to_swf_with_fonts_db(
+    bytes: &[u8],
+    shape_id_base: u16,
+    raster_id_base: u16,
+    fonts: &[Vec<u8>],
+    db: &FontDatabase,
+) -> Result<SvgSwfSprite, String> {
+    let xml = maybe_decompress(bytes)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, false, Some(db))?;
+    check_transcode_refs(&xml, &tree)?;
+    let mut out = SvgSwfSprite {
+        width_twips: (tree.size().width() * 20.0).round() as i32,
+        height_twips: (tree.size().height() * 20.0).round() as i32,
+        ..SvgSwfSprite::default()
+    };
+    let mut cx = EmitCx {
+        shape_id: shape_id_base,
+        depth: 1,
+        raster_base: raster_id_base,
+    };
+    emit_group(tree.root(), 1.0, &mut cx, &mut out);
+    if has_text_elements(&xml) && !tree.has_text_nodes() {
+        out.gates.push(Gate {
+            id: String::new(),
+            element: "text",
+            reason: "text elements dropped by usvg preprocessing: no supplied \
+             font resolves this text; wire fontdb/system-fonts, then \
+             vectorize via flattened paths like drawStringAsShape",
+        });
     }
+    Ok(out)
+}
+
+fn svg_tree_with_fonts(
+    xml: &[u8],
+    fonts: &[Vec<u8>],
+    system_fonts: bool,
+    shared_db: Option<&FontDatabase>,
+) -> Result<Tree, String> {
+    let mut db = if let Some(db) = shared_db {
+        db.clone()
+    } else {
+        let mut db = usvg::fontdb::Database::new();
+        if system_fonts {
+            db.load_system_fonts();
+        }
+        db
+    };
     for f in fonts {
         db.load_font_data(f.clone());
     }
-    // Default the UA font family to the first embedded face so bare
-    // `<text>` (no font-family) resolves without system fonts; with no
-    // embedded faces the default resolves through the system database.
+    // Batik's UA default font family is "Arial"
+    // (`SpriteTranscoder.java:467`), used for bare `<text>` with no
+    // font-family. usvg defaults to "Times New Roman", which renders
+    // different glyph outlines, so mirror the Java UA default. An embedded
+    // face still wins (the per-Embed font path).
     let mut options = usvg::Options::default();
-    if let Some(family) = db
-        .faces()
-        .next()
-        .and_then(|face| face.families.first().map(|f| f.0.clone()))
-    {
-        if !fonts.is_empty() {
-            options.font_family = family;
-        }
-    }
+    let family = if fonts.is_empty() {
+        "Arial".to_string()
+    } else {
+        db.faces()
+            .next()
+            .and_then(|face| face.families.first().map(|f| f.0.clone()))
+            .unwrap_or_else(|| "Arial".to_string())
+    };
+    options.font_family = family;
     let resolver = usvg::FontdbResolver::new(move || db);
     let resolvers = usvg::Resolvers {
         font: &resolver,
         ..usvg::Resolvers::default()
     };
-    Tree::from_data(xml, &options, &resolvers).map_err(|e| e.to_string())
+    let stripped = strip_empty_mask_refs(xml);
+    Tree::from_data(&stripped, &options, &resolvers).map_err(|e| e.to_string())
 }
 
 /// Largest gradient stop list a SWF fill carries (Flash authoring limit;
@@ -161,9 +242,23 @@ pub struct SegmentCounts {
 /// Fill classification for one path.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FillMap {
-    Solid { r: u8, g: u8, b: u8, opacity: f32 },
-    LinearGradient { stops: usize, opacity: f32 },
-    RadialGradient { stops: usize, opacity: f32 },
+    Solid {
+        r: u8,
+        g: u8,
+        b: u8,
+        opacity: f32,
+    },
+    LinearGradient {
+        stops: usize,
+        opacity: f32,
+    },
+    RadialGradient {
+        stops: usize,
+        opacity: f32,
+    },
+    /// Pattern paint: Java emits the shape with no fill style
+    /// (`FillStyleBuilder.java:60-181` has no `PatternPaint` branch).
+    Pattern,
 }
 
 /// Stroke classification for one path.
@@ -208,8 +303,13 @@ pub struct SvgSprite {
 /// callers map `shapes` onto `DefineShape3` emission later.
 pub fn transcode_svg(bytes: &[u8]) -> Result<SvgSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = Tree::from_data(&xml, &usvg::Options::default(), &usvg::Resolvers::default())
-        .map_err(|e| e.to_string())?;
+    let stripped = strip_empty_mask_refs(&xml);
+    let tree = Tree::from_data(
+        &stripped,
+        &usvg::Options::default(),
+        &usvg::Resolvers::default(),
+    )
+    .map_err(|e| e.to_string())?;
     let size = tree.size();
     let mut sprite = SvgSprite {
         width: size.width(),
@@ -217,21 +317,28 @@ pub fn transcode_svg(bytes: &[u8]) -> Result<SvgSprite, String> {
         ..SvgSprite::default()
     };
     walk_group(tree.root(), &mut sprite);
-    // usvg preprocessing drops text subtrees outright when no font
-    // resolver is configured (default Resolvers use NoFonts) — the walk
-    // above never sees them, so detect the loss from the source XML.
-    if has_text_elements(&xml) && !tree.has_text_nodes() {
+    gate_dropped_text(&xml, &tree, &mut sprite);
+    Ok(sprite)
+}
+
+/// `usvg` preprocessing drops text subtrees outright when no font
+/// resolver covers them (default `Resolvers` use `NoFonts`) — the walk
+/// never sees them, so detect the loss from the source XML and gate
+/// it explicitly instead of emitting an empty sprite. Java's Batik
+/// path vectorizes every `<text>` (`drawStringAsShape`,
+/// `AbstractGraphics2D.java:117-126`), so a dropped subtree is a gate,
+/// never silent.
+fn gate_dropped_text(xml: &[u8], tree: &Tree, sprite: &mut SvgSprite) {
+    if has_text_elements(xml) && !tree.has_text_nodes() {
         gate(
-            &mut sprite,
+            sprite,
             "",
             "text",
             "text elements dropped by usvg preprocessing: no font \
-             resolution with default Resolvers (NoFonts); wire \
-             fontdb/system-fonts, then vectorize via flattened paths \
-             like drawStringAsShape",
+             resolution covers this text; wire fontdb/system-fonts, \
+             then vectorize via flattened paths like drawStringAsShape",
         );
     }
-    Ok(sprite)
 }
 
 /// Gzip sniff mirroring `SVGTranscoder.isGZIPCompressed`: magic `1f 8b`

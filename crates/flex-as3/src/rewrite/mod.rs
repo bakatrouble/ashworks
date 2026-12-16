@@ -22,6 +22,7 @@ use asc_frontend::ast as A;
 
 use crate::ast::{Member, Program};
 
+mod managed;
 mod tree;
 
 /// A rewrite failure: declaration text that does not parse, or a
@@ -58,9 +59,9 @@ pub fn apply(
     mini: &Program,
     plans: &Plans<'_>,
 ) -> Result<(), RewriteError> {
-    insert_generated(program, mini)?;
+    insert_generated(program, mini, plans)?;
     apply_bindable(program, plans.bindable)?;
-    apply_managed(program, plans.managed)?;
+    managed::apply_managed(program, plans.managed)?;
     apply_embed_initializers(program, mini, plans.embed)?;
     // Synthetic classes: parse full sources and merge.
     if let Some(embed) = plans.embed {
@@ -72,9 +73,16 @@ pub fn apply(
     Ok(())
 }
 
-/// Bindable/Managed accessor renames onto the real tree: generated
-/// getter/setter decls are already inserted, so wrapped vars rename to
-/// their backings (user setters drop for re-emit).
+/// Bindable accessor renames onto the real tree: generated
+/// getter/setter decls are already inserted, so wrapped vars rename
+/// to their backings and user setters rename to theirs (kept, body
+/// intact). Bare user-written `[Bindable]` is consumed (only the
+/// synthesized form on generated accessors reaches ABC), while
+/// user-managed `[Bindable(event="…")]` — member or class level —
+/// is retained verbatim on the original traits: the reference keeps
+/// it at unit level and strips it only at PostLink. A class gaining
+/// the dispatcher implementation also gains the interface + imports
+/// Java adds.
 fn apply_bindable(
     program: &mut A::Program,
     bindable: Option<&crate::binding::BindableExtension>,
@@ -83,45 +91,105 @@ fn apply_bindable(
         return Ok(());
     };
     for (class_name, info) in &bindable.plan {
+        if info.needs_iedispatcher {
+            ensure_package_imports(program, class_name, &BINDABLE_IMPORTS);
+        }
         let target = find_class_mut(program, class_name).ok_or_else(|| {
             RewriteError(format!("class {class_name} not found for Bindable rewrite"))
         })?;
+        // Class-level [Bindable(event="…")] is retained (whole class
+        // user-managed, no codegen); only bare class-level is consumed.
+        target.metadata.retain(|m| {
+            m.id != "Bindable"
+                || m.items
+                    .iter()
+                    .any(|item| item.key.as_deref() == Some("event"))
+        });
+        if info.needs_iedispatcher
+            && !target
+                .interfaces
+                .iter()
+                .any(|i| i.qualified() == "flash.events.IEventDispatcher")
+        {
+            let span = target.span;
+            target.interfaces.push(A::TypeExpression::simple(
+                "flash.events.IEventDispatcher",
+                span,
+            ));
+        }
         for acc in &info.accessors {
             if acc.user_managed {
+                // [Bindable(event="…")] on the member itself: retained
+                // verbatim at unit level (one deduped metadata info
+                // shared by every such trait); PostLink strips it.
                 continue;
             }
             if acc.is_getter_setter {
-                tree::drop_setter(target, &acc.name);
+                tree::rename_setter(target, &acc.name, &acc.backing_name)?;
+                if acc.definition_is_getter {
+                    tree::strip_bindable(
+                        target,
+                        &tree::MemberKey::Getter(acc.name.clone()),
+                        &acc.name,
+                    );
+                } else {
+                    tree::strip_bindable(
+                        target,
+                        &tree::MemberKey::Setter(acc.backing_name.clone()),
+                        &acc.backing_name,
+                    );
+                }
             } else {
                 tree::rename_binding(target, &acc.name, &acc.backing_name)?;
+                tree::move_var_metadata_to_getter(target, &acc.backing_name, &acc.name)?;
             }
         }
     }
     Ok(())
 }
 
-/// Managed wraps mirror the Bindable shape without the user-managed arm
-/// (manual-mode accessors never reach the plan).
-fn apply_managed(
-    program: &mut A::Program,
-    managed: Option<&crate::managed::ManagedExtension>,
-) -> Result<(), RewriteError> {
-    let Some(managed) = managed else {
-        return Ok(());
-    };
-    for (class_name, info) in &managed.plan {
-        let target = find_class_mut(program, class_name).ok_or_else(|| {
-            RewriteError(format!("class {class_name} not found for Managed rewrite"))
-        })?;
-        for acc in &info.accessors {
-            if acc.is_getter_setter {
-                tree::drop_setter(target, &acc.name);
-            } else {
-                tree::rename_binding(target, &acc.name, &acc.backing_name)?;
+const BINDABLE_IMPORTS: [&str; 4] = [
+    "flash.events.Event",
+    "flash.events.EventDispatcher",
+    "flash.events.IEventDispatcher",
+    "mx.events.PropertyChangeEvent",
+];
+
+const MANAGED_IMPORTS: [&str; 8] = [
+    "flash.events.Event",
+    "flash.events.EventDispatcher",
+    "flash.events.IEventDispatcher",
+    "mx.events.PropertyChangeEvent",
+    "mx.data.IManaged",
+    "mx.data.utils.Managed",
+    "mx.utils.UIDUtil",
+    "mx.core.mx_internal",
+];
+
+/// Add imports a generative pass adds for a class gaining generated
+/// machinery to its package (Bindable/Managed first passes).
+fn ensure_package_imports(program: &mut A::Program, class_name: &str, paths: &[&str]) {
+    for pkg in &mut program.packages {
+        let has_class = pkg.items.iter().any(|item| {
+            matches!(item, A::PackageItem::Stmt(stmt) if matches!(stmt.as_ref(), A::Stmt::Class(c) if c.name == class_name))
+        });
+        if !has_class {
+            continue;
+        }
+        for path in paths {
+            let present = pkg
+                .items
+                .iter()
+                .any(|item| matches!(item, A::PackageItem::Import(i) if i.path == *path));
+            if !present {
+                pkg.items.push(A::PackageItem::Import(A::Import {
+                    path: path.to_string(),
+                    span: pkg.span,
+                    last_dot: None,
+                }));
             }
         }
     }
-    Ok(())
 }
 
 /// Embed initializers: mirror the mini rewrite onto asc bindings.
@@ -182,12 +250,49 @@ fn apply_databinding(
     Ok(())
 }
 
+/// Member keys whose generated declaration replaces a renamed
+/// original, so insertion is unconditional: Bindable pair setters
+/// (generated setter invokes the renamed original) and Managed
+/// pair accessors on both sides (uid pair included when the
+/// IManaged section emits it — needs_imanaged).
+fn forced_generated_keys(plans: &Plans<'_>) -> Vec<tree::MemberKey> {
+    let mut force: Vec<tree::MemberKey> = Vec::new();
+    if let Some(b) = plans.bindable {
+        for info in b.plan.values() {
+            for acc in &info.accessors {
+                if acc.is_getter_setter && !acc.user_managed {
+                    force.push(tree::MemberKey::Setter(acc.name.clone()));
+                }
+            }
+        }
+    }
+    if let Some(m) = plans.managed {
+        for info in m.plan.values() {
+            for acc in &info.accessors {
+                if acc.is_getter_setter {
+                    force.push(tree::MemberKey::Getter(acc.name.clone()));
+                    force.push(tree::MemberKey::Setter(acc.name.clone()));
+                }
+            }
+        }
+    }
+    force
+}
+
 /// Insert generated declarations wherever the real class lacks the
-/// same member. Decls batch per class so one wrapper parse covers them
-/// all. Runs before renames: injected vars (HostComponent) land first
-/// so the accessor rename finds them; renamed backings carry no decl
-/// so they never double-insert.
-fn insert_generated(program: &mut A::Program, mini: &Program) -> Result<(), RewriteError> {
+/// same member — except Bindable getter/setter wrappers, whose
+/// generated setter *replaces* the user setter (renamed to its
+/// backing by [`apply_bindable`]): those insert unconditionally.
+/// Decls batch per class so one wrapper parse covers them all. Runs
+/// before renames: injected vars (HostComponent) land first so the
+/// accessor rename finds them; renamed backings carry no decl so
+/// they never double-insert.
+fn insert_generated(
+    program: &mut A::Program,
+    mini: &Program,
+    plans: &Plans<'_>,
+) -> Result<(), RewriteError> {
+    let force = forced_generated_keys(plans);
     for class in &mini.classes {
         let mut pending: Vec<(tree::MemberKey, String)> = Vec::new();
         for member in &class.members {
@@ -216,7 +321,7 @@ fn insert_generated(program: &mut A::Program, mini: &Program) -> Result<(), Rewr
         };
         let missing: Vec<String> = pending
             .iter()
-            .filter(|(key, _)| !tree::has_member(target, key))
+            .filter(|(key, _)| !tree::has_member(target, key) || force.contains(key))
             .map(|(_, decl)| decl.clone())
             .collect();
         if missing.is_empty() {
@@ -232,12 +337,11 @@ fn insert_generated(program: &mut A::Program, mini: &Program) -> Result<(), Rewr
 fn find_class_mut<'a>(program: &'a mut A::Program, name: &str) -> Option<&'a mut A::ClassDef> {
     for pkg in &mut program.packages {
         for item in &mut pkg.items {
-            if let A::PackageItem::Stmt(stmt) = item {
-                if let A::Stmt::Class(class) = stmt.as_mut() {
-                    if class.name == *name {
-                        return Some(class);
-                    }
-                }
+            if let A::PackageItem::Stmt(stmt) = item
+                && let A::Stmt::Class(class) = stmt.as_mut()
+                && class.name == *name
+            {
+                return Some(class);
             }
         }
     }
@@ -267,6 +371,7 @@ fn parse_member_decls(decls: &[String]) -> Result<Vec<A::Stmt>, RewriteError> {
             A::PackageItem::Import(_) => {}
         }
     }
+    tree::zero_synthetic_lines(&mut out);
     if out.is_empty() {
         return Err(RewriteError("empty decls".into()));
     }

@@ -1,0 +1,7 @@
+{
+  "id": "fxg-dom-probe",
+  "tool": "javac-probe",
+  "note": "FXG DOM setAttribute/addChild/getters/clone over gradient strokes, radial gradient fill, color transform, drop shadow, CDATA and Number/NumberPercentAuto value types",
+  "helper": "FxgDomProbe.java",
+  "tool_args": []
+}

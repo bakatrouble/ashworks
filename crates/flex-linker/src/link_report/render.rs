@@ -1,10 +1,10 @@
 //! `link_report::render`: split from `link_report.rs`.
-use super::{ordered_unique, sorted_unique, LinkReport, ReportScript};
+use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
 use std::fmt::Write as _;
 
 /// Minimal XML attribute/element escaping for report ids and paths
-/// (`&`, `<`, `>`, `"`, `'`; blessed ids otherwise use only `[A-Za-z0-9_$.:]`
+/// (`&`, `<`, `>`, `"`, `'`; report ids otherwise use only `[A-Za-z0-9_$.:]`
 /// but paths and generated names must survive verbatim).
 #[must_use]
 pub fn escape_xml(s: &str) -> String {
@@ -42,10 +42,10 @@ pub fn render_link_report(report: &LinkReport) -> String {
         for def in sorted_unique(script.defs.iter().cloned()) {
             let _ = writeln!(out, "      <def id=\"{}\" />", escape_xml(&def));
         }
-        // `pre` keeps catalog/traversal order (never sorted): the reference
-        // dumps prerequisites in SWC catalog order and the harness only
-        // normalizes `<dep/>` runs.
-        for pre in ordered_unique(script.pres.iter().cloned()) {
+        // Every element kind renders sorted: the reference order is
+        // incidental hash iteration, not a report contract (batch 1 of
+        // `plan-parity-phaseout.md`); the harness sorts runs both sides.
+        for pre in sorted_unique(script.pres.iter().cloned()) {
             let _ = writeln!(out, "      <pre id=\"{}\" />", escape_xml(&pre));
         }
         for dep in sorted_unique(script.deps.iter().cloned()) {
@@ -54,17 +54,20 @@ pub fn render_link_report(report: &LinkReport) -> String {
         out.push_str("    </script>\n");
     }
     out.push_str("  </scripts>\n  <external-defs>\n");
-    // Insertion order, not sorted: the reference dumps `extdefs` in
-    // insertion order (load-time RSL externs first, then traverse), and
-    // the harness does not normalize these lists.
-    for ext in ordered_unique(report.externals.iter().cloned()) {
+    for ext in sorted_unique(report.externals.iter().cloned()) {
         let _ = writeln!(out, "    <ext id=\"{}\" />", escape_xml(&ext));
     }
-    for id in ordered_unique(report.missing.iter().cloned()) {
+    for id in sorted_unique(report.missing.iter().cloned()) {
         let _ = writeln!(out, "    <missing id=\"{}\" />", escape_xml(&id));
     }
     out.push_str("  </external-defs>\n</report>\n");
     out
+}
+
+/// Prerequisites in catalog (recorded) order, deduped. Rendering sorts
+/// them; the stored order only needs to be deterministic.
+fn pres_order(prereqs: &[String]) -> Vec<String> {
+    ordered_unique(prereqs.iter().cloned())
 }
 
 /// Build a [`ReportScript`] for a linked framework script from the SWC
@@ -80,6 +83,7 @@ pub fn render_link_report(report: &LinkReport) -> String {
 /// class→symbol→class hop) are a gap: [`flex_swc::SwcContext::symbol_closure_for_def`]
 /// only offers the library-wide SymbolClass superset, which would flood
 /// every script's deps, so it is not unioned here.
+#[must_use]
 pub fn framework_script_report(
     script: &FrameworkScript,
     ctx: &flex_swc::SwcContext,
@@ -112,13 +116,14 @@ pub fn framework_script_report(
         }
     }
     let size = script.abc.len() as u64;
+    let pres = pres_order(&prereqs);
     ReportScript {
         name,
         modtime,
         size,
         optimized_size: size,
         defs,
-        pres: prereqs,
+        pres,
         deps: dependencies,
     }
 }

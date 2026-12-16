@@ -1,0 +1,7 @@
+{
+  "id": "compiler-path-probe",
+  "tool": "javac-probe",
+  "helper": "CompilerPathProbe.java",
+  "tool_args": [],
+  "note": "direct flex2.compiler path/resource/benchmark helpers: FileSpec and SourceList init/retrieve/find/error paths, ResourceContainer add/find/refresh/cache paths, ResourceBundlePath config/locale resolution, CompilerBenchmarkHelper phase/log/subtract paths"
+}

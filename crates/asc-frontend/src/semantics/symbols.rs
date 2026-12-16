@@ -1,5 +1,6 @@
 //! Semantics: Symbol tables and diagnostics.
 
+use crate::diag::AscCode;
 use crate::lexer::Span;
 use std::collections::HashMap;
 
@@ -18,6 +19,27 @@ pub struct Diagnostic {
     pub message: String,
     pub span: Span,
     pub severity: Severity,
+    /// ASC code stamped at the emission site. Which warning family a
+    /// diagnostic belongs to is decided by this code, never by `message`.
+    pub code: AscCode,
+}
+
+impl Diagnostic {
+    /// Message with the ` [at L:C]` trailer the CLI's block renderer
+    /// requires (positioned blocks). Messages that already carry one
+    /// (flow checks) are returned unchanged.
+    #[must_use]
+    pub fn message_with_position(&self) -> String {
+        if self.message.contains(" [at ") {
+            self.message.clone()
+        } else {
+            format!(
+                "{}{}",
+                self.message,
+                super::util::position_trailer(&self.span)
+            )
+        }
+    }
 }
 
 /// What a scope binding means.
@@ -65,6 +87,10 @@ pub enum ScopeKind {
 pub(crate) struct Scope {
     pub(crate) kind: ScopeKind,
     pub(crate) parent: Option<ScopeId>,
+    /// Index into [`super::core::Resolver::files`] of the source that
+    /// created this scope (`None` for the global scope). Lets
+    /// `symbol_at` attribute a binding span to its own file.
+    pub(crate) file: Option<usize>,
     /// Nearest enclosing package name (inherited at creation).
     pub(crate) package: Option<String>,
     pub(crate) names: HashMap<String, Binding>,
@@ -100,8 +126,15 @@ pub struct ItemInfo {
     pub bases: Vec<String>,
     /// Method/field names (classes) or method names (interfaces).
     pub members: HashMap<String, Span>,
+    /// Per-trait namespace/access detail (inherited-slot matching).
+    pub member_details: Vec<crate::typed::MemberDetail>,
     /// `true` for namespace entries (value/config live on the side table).
     pub is_namespace: bool,
+    /// `true` for `dynamic public class …`: unknown members are silently
+    /// accepted by the reference, so strict this-member checks skip it.
+    pub is_dynamic: bool,
+    /// `final class` (extending it is `Base class is final.`).
+    pub is_final: bool,
     pub span: Span,
 }
 

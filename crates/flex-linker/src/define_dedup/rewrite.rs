@@ -42,6 +42,10 @@ fn rewrite_sprite<'a>(
                     amf_data: place.amf_data,
                 })));
             }
+            // Structural tags copy through verbatim (the key ignores
+            // them; emission keeps the sprite shape Java wrote).
+            swf::Tag::ShowFrame => inner.push(swf::Tag::ShowFrame),
+            swf::Tag::End => inner.push(swf::Tag::End),
             _ => return Err("non-place tag inside symbol sprite".to_string()),
         }
     }
@@ -70,10 +74,10 @@ pub(super) fn rewrite_tag<'a>(
             out.id = final_id;
             rewrite_shape_fills(&mut out.styles.fill_styles, &final_of)?;
             for rec in &mut out.shape {
-                if let swf::ShapeRecord::StyleChange(s) = rec {
-                    if let Some(styles) = &mut s.new_styles {
-                        rewrite_shape_fills(&mut styles.fill_styles, &final_of)?;
-                    }
+                if let swf::ShapeRecord::StyleChange(s) = rec
+                    && let Some(styles) = &mut s.new_styles
+                {
+                    rewrite_shape_fills(&mut styles.fill_styles, &final_of)?;
                 }
             }
             Ok(swf::Tag::DefineShape(Box::new(out)))

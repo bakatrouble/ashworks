@@ -1,0 +1,25 @@
+{
+  "id": "compc-archive-files",
+  "tool": "compc",
+  "note": "compc with -include-file x2, -size-report and -link-report: SwcAPI.addArchiveFiles, SwcFile.createVirtualFile, CatalogWriter.writeFiles, Swc.generateSizeReport, FileUtil.writeFile",
+  "assets": [
+    "mylib",
+    "data.txt",
+    "meta.xml"
+  ],
+  "args": [
+    "-source-path=.",
+    "-output=archive-files.swc",
+    "-include-classes",
+    "mylib.MyLibClass",
+    "mylib.AnotherClass",
+    "-include-file",
+    "assets/data.txt",
+    "data.txt",
+    "-include-file",
+    "meta/meta.xml",
+    "meta.xml",
+    "-size-report=size-report.xml",
+    "-link-report=link-report.xml"
+  ]
+}

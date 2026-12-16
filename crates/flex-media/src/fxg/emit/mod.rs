@@ -4,11 +4,11 @@
 )]
 
 mod node;
-mod state;
+pub(crate) mod state;
 mod transform;
 
 use super::classify::FxgGate;
-use super::tree::{parse_fxg_tree, FxgNode};
+use super::tree::{FxgNode, parse_fxg_tree};
 use std::collections::HashMap;
 
 use node::emit_node;
@@ -24,7 +24,17 @@ pub(crate) use transform::Transform;
 pub struct FxgPlacement {
     pub depth: u16,
     pub matrix: swf::Matrix,
+    /// Alpha-only placement tint (`alpha < 1.0`); superseded by
+    /// `color_transform` when the node carries a full transform.
     pub alpha: Option<f32>,
+    /// Full placement color transform from a leaf's `<colorTransform>`
+    /// child or `alpha` attribute (Java `GraphicContext.colorTransform`
+    /// for the node). `None` falls back to the alpha-only tint.
+    pub color_transform: Option<swf::ColorTransform>,
+    /// `PlaceObject3` blend mode (`Some(Normal)` for shape/group
+    /// placements after AUTO resolution, `None` for text placements
+    /// whose Flex graphic context carries no blend mode).
+    pub blend_mode: Option<swf::BlendMode>,
     pub target: FxgTarget,
 }
 
@@ -53,14 +63,15 @@ pub enum FxgPiece {
     Bitmap(usize),
 }
 
-/// A decoded `BitmapFill` image: the `DefineBitsLossless2` body (ARGB,
-/// premultiplied, `transcode_png` layout). Bitmap fills reference it by its
-/// index in the owning sprite's `bitmaps` (a slot the linker remaps).
+/// A decoded `BitmapFill` image: the `DefineBitsLossless2` body
+/// (premultiplied ARGB rows, zlib-wrapped at level 9 like the Java tag
+/// encoder's `markComp()`). Bitmap fills reference it by its index in
+/// the owning sprite's `bitmaps` (a slot the linker remaps).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FxgBitmap {
     pub width: u16,
     pub height: u16,
-    pub argb: Vec<u8>,
+    pub data: Vec<u8>,
 }
 
 /// Owned SWF-side sprite build for one graphic/definition.
@@ -80,6 +91,10 @@ pub struct FxgSwfSprite {
 pub struct FxgSwf {
     pub main: FxgSwfSprite,
     pub definitions: Vec<(String, FxgSwfSprite)>,
+    /// Generated RichText wrapper classes for the main graphic
+    /// (populated by [`fxg_to_swf_with_class`]; compiling and
+    /// registering them is the caller's ASC/linker plumbing).
+    pub text_wrappers: Vec<super::text::FxgTextWrapper>,
 }
 
 /// Lower one FXG document to SWF shapes (mirrors `svg_to_swf`).
@@ -89,6 +104,23 @@ pub struct FxgSwf {
 /// transform.
 pub fn fxg_to_swf(bytes: &[u8], shape_id_base: u16) -> Result<FxgSwf, String> {
     fxg_to_swf_with_images(bytes, shape_id_base, &[])
+}
+
+/// [`fxg_to_swf_with_images`] plus generated RichText wrapper
+/// classes named from the graphic's `package`/`class_name`
+/// (the Java `graphicClass` identity its `flexText` derives
+/// suffixes from). Wrapper sprites stay the empty frameless
+/// groups `emit_node` places for text elements.
+pub fn fxg_to_swf_with_class(
+    bytes: &[u8],
+    shape_id_base: u16,
+    images: &[(String, Vec<u8>)],
+    package: &str,
+    class_name: &str,
+) -> Result<FxgSwf, String> {
+    let mut out = fxg_to_swf_with_images(bytes, shape_id_base, images)?;
+    out.text_wrappers = super::text::fxg_text_wrappers(bytes, package, class_name);
+    Ok(out)
 }
 
 /// [`fxg_to_swf`] with the image payloads the document's `BitmapFill`
@@ -107,16 +139,18 @@ pub fn fxg_to_swf_with_images(
     for child in &root.children {
         if child.name == "Library" {
             for def in &child.children {
-                if def.name == "Definition" {
-                    if let Some(name) = def.attr("name") {
-                        defs.insert(name.to_string(), def.children.clone());
-                    }
+                if def.name == "Definition"
+                    && let Some(name) = def.attr("name")
+                {
+                    defs.insert(name.to_string(), def.children.clone());
                 }
             }
         }
     }
     let identity = Transform::default();
+    let file_version_v1 = root.attr("version") == Some("1.0");
     let mut cx = FxgCx::new(shape_id_base, images);
+    cx.file_version_v1 = file_version_v1;
     let mut stage = Stage::default();
     for child in &root.children {
         if child.name == "Library" || child.name == "Private" || child.name == "metadata" {
@@ -127,6 +161,7 @@ pub fn fxg_to_swf_with_images(
     let mut out = FxgSwf {
         main: cx.finish(std::mem::take(&mut stage.placements)),
         definitions: Vec::new(),
+        text_wrappers: Vec::new(),
     };
     // Definitions lower in sorted-name order (deterministic).
     let mut shape_id = out.main.shapes.len() as u16 + shape_id_base;
@@ -134,6 +169,7 @@ pub fn fxg_to_swf_with_images(
     names.sort();
     for name in names {
         let mut dcx = FxgCx::new(shape_id, images);
+        dcx.file_version_v1 = file_version_v1;
         let mut dstage = Stage::default();
         if let Some(children) = defs.get(&name) {
             for child in children {

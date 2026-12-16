@@ -1,27 +1,76 @@
 //! `link::finalize`: split from `link.rs`.
+use super::prepare::PreparedAsset;
 use super::types::{AssetError, LinkError};
-use flex_media::{class_embed_css_name, hashmap_iteration_order};
+use flex_media::class_embed_css_name;
 use std::collections::HashMap;
 
-/// `SymbolClass` link order: the reference walks
-/// `SymbolClass.class2tag`, a `HashMap`, so links follow the JDK bucket
-/// order over the asset class names in insertion order (root appended
-/// separately by the caller, like `MovieEncoder` writes `topLevelClass`
-/// after the entries).
+/// `SymbolClass` link order: input (asset) order. Entries bind by
+/// class name / character id, so entry order is not behavioral
+/// (root appended separately by the caller, like `MovieEncoder`
+/// writes `topLevelClass` after the entries); this replaces the
+/// reference `SymbolClass.class2tag` `HashMap` bucket walk.
 #[must_use]
 pub fn symbol_class_order(class_names: &[String]) -> Vec<usize> {
-    hashmap_iteration_order(class_names)
+    (0..class_names.len()).collect()
+}
+
+/// Emit-stage walk: input order (see [`symbol_class_order`]).
+/// Indices into `frame_walked_names` (already in
+/// [`symbol_class_order`] order).
+#[must_use]
+pub fn symbol_class_emit_walk(frame_walked_names: &[String]) -> Vec<usize> {
+    (0..frame_walked_names.len()).collect()
+}
+
+/// Full `SymbolClass` emission order from asset-order class names:
+/// input order (see [`symbol_class_order`]).
+#[must_use]
+pub fn symbol_class_emit_order(class_names: &[String]) -> Vec<usize> {
+    symbol_class_order(class_names)
+}
+
+/// Per-unit `Assets` order for CSS embeds (`_class_embed_css_*`
+/// class names in generated-var order): input order. The caller
+/// applies [`symbol_class_order`] afterwards; both are now input
+/// order, replacing the reference `EmbedData.class2params` /
+/// `Assets` `HashMap` walks (name binding makes the order
+/// non-behavioral).
+#[must_use]
+pub fn css_embed_asset_order(class_names: &[String]) -> Vec<usize> {
+    (0..class_names.len()).collect()
 }
 
 /// `SymbolClass`-bound class name for an `Assets.swf` cursor/symbol
-/// export (mirrors the generated `_class_embed_*` names the reference
-/// `SymbolClass` binds: `flex_media::class_embed_css_name`).
+/// export (mirrors the generated `_class_embed_css_*` names the
+/// reference `SymbolClass` binds: `flex_media::class_embed_css_name`).
+///
+/// `resolved_source` is the `AtEmbed` resolved name for the
+/// `Assets.swf` embed (`resolvedFile.getName()` with `'\'` -> `'/'`,
+/// `AtEmbed.java:484-488`): for the stock SDK the `VirtualZipFile` name
+/// `<framework.swc path>$Assets.swf` (`VirtualZipFile.java:187-188`).
+/// The hash segment is `java_string_hash(resolved_source)`
+/// (`AtEmbed.java:210-213`), never a pinned constant.
 ///
 /// `pub` so the CLI movie path can stage cursor symbols without depending
 /// on `flex-media` directly.
 #[must_use]
-pub fn cursor_embed_class_name(symbol: &str) -> String {
-    class_embed_css_name(symbol)
+pub fn cursor_embed_class_name(symbol: &str, resolved_source: &str) -> String {
+    class_embed_css_name("Assets.swf", symbol, resolved_source)
+}
+
+/// Whether the SWC zip at `path` carries `entry`. Unreadable archives
+/// carry nothing: callers probing for a resolved asset never fail for
+/// a missing entry (`pub` for the CLI movie path, which mirrors the
+/// Java `PathResolver` archive search for `Assets.swf`).
+#[must_use]
+pub fn swc_contains_entry(path: &str, entry: &str) -> bool {
+    let Ok(file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let Ok(mut zip) = zip::ZipArchive::new(file) else {
+        return false;
+    };
+    zip.by_name(entry).is_ok()
 }
 
 /// Binary-asset payloads carried by one SWC's `library.swf`: class name →
@@ -69,6 +118,22 @@ pub fn swc_binary_asset_map(
     Ok(out)
 }
 
+/// Temp ids of FXG-origin bindings (binding asset index selects a
+/// [`PreparedAsset::Fxg`]), for the dedup exemption in [`dedup_defines`]
+/// callers pass to [`finalize_asset_tags`].
+#[must_use]
+pub fn fxg_top_ids(bindings: &[(u16, Option<usize>)], prepared: &[PreparedAsset]) -> Vec<u16> {
+    bindings
+        .iter()
+        .filter_map(|(id, index)| {
+            let fxg = index
+                .and_then(|i| prepared.get(i))
+                .is_some_and(|asset| matches!(asset, PreparedAsset::Fxg { .. }));
+            fxg.then_some(*id)
+        })
+        .collect()
+}
+
 /// Finalize temp asset tags: content-dedup walk ([`crate::define_dedup`]),
 /// id rewrite, grid/license placement.
 ///
@@ -88,17 +153,86 @@ pub fn finalize_asset_tags<'a>(
     exports: &mut [(u16, String)],
     grids: Vec<(u16, swf::Rectangle<swf::Twips>)>,
     licenses: Vec<(u16, swf::Tag<'a>)>,
+    exempt_tops: &[u16],
     frame: &str,
 ) -> Result<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>), LinkError> {
+    let n_assets = bindings
+        .iter()
+        .filter_map(|(_, index)| *index)
+        .max()
+        .map_or(0, |max| max + 1);
+    let frame_of_asset = vec![0; n_assets];
+    let (mut frames, _) = finalize_asset_tags_partitioned(
+        temp_tags,
+        bindings,
+        exports,
+        grids,
+        licenses,
+        exempt_tops,
+        &frame_of_asset,
+        1,
+        frame,
+    )?;
+    Ok(frames.pop().unwrap_or_default())
+}
+
+/// Character id of a finalized define tag (temp or final numbering).
+fn finalized_tag_id(tag: &swf::Tag<'_>) -> Option<u16> {
+    match tag {
+        swf::Tag::DefineShape(s) => Some(s.id),
+        swf::Tag::DefineSprite(s) => Some(s.id),
+        swf::Tag::DefineBitsJpeg2 { id, .. } | swf::Tag::DefineFontName { id, .. } => Some(*id),
+        swf::Tag::DefineBitsJpeg3(bits) => Some(bits.id),
+        swf::Tag::DefineBitsLossless(b) => Some(b.id),
+        swf::Tag::DefineBinaryData(d) => Some(d.id),
+        swf::Tag::DefineSound(s) => Some(s.id),
+        swf::Tag::DefineFont2(f) => Some(f.id),
+        swf::Tag::DefineFont4(f) => Some(f.id),
+        _ => None,
+    }
+}
+
+/// Frame-partitioned finalize: `frame_of_asset[i]` is the frame slot
+/// owning asset `i` (the reference exports each unit's assets on its
+/// frame, `SimpleMovie.exportUnitOnFrame` reached per frame from
+/// `FlexMovie.java:219-229`). Final ids stay global (the `done` set
+/// spans the movie); each frame's bucket holds the defines first
+/// defined while walking that frame's tops. Returns per-frame
+/// `(defines, fonts)` plus the owning frame of every `ExportAssets`
+/// entry (parallel to `exports` after id rewriting).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+    reason = "mirrors finalize_asset_tags plus the frame partition inputs"
+)]
+pub fn finalize_asset_tags_partitioned<'a>(
+    temp_tags: &[swf::Tag<'a>],
+    bindings: &mut [(u16, Option<usize>)],
+    exports: &mut [(u16, String)],
+    grids: Vec<(u16, swf::Rectangle<swf::Twips>)>,
+    licenses: Vec<(u16, swf::Tag<'a>)>,
+    exempt_tops: &[u16],
+    frame_of_asset: &[usize],
+    num_frames: usize,
+    frame: &str,
+) -> Result<(Vec<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>)>, Vec<usize>), LinkError> {
     let frame_err = |message: String| {
         LinkError::Asset(AssetError::Transcode {
             class_name: frame.to_string(),
             message,
         })
     };
-    let tops: Vec<u16> = bindings.iter().map(|(id, _)| *id).collect();
-    let (final_tags, temp2final) =
-        crate::define_dedup::dedup_defines(temp_tags, &tops).map_err(frame_err)?;
+    let mut frame_tops: Vec<Vec<u16>> = vec![Vec::new(); num_frames.max(1)];
+    for (id, index) in bindings.iter() {
+        let slot = index
+            .and_then(|i| frame_of_asset.get(i).copied())
+            .unwrap_or(0)
+            .min(num_frames.saturating_sub(1));
+        frame_tops[slot].push(*id);
+    }
+    let (final_frames, temp2final) =
+        crate::define_dedup::dedup_defines_by_frame(temp_tags, &frame_tops, exempt_tops)
+            .map_err(frame_err)?;
     for (id, _) in bindings.iter_mut() {
         *id = *temp2final
             .get(id)
@@ -137,39 +271,69 @@ pub fn finalize_asset_tags<'a>(
             grid_by_sprite.entry(sprite_final).or_insert(rect);
         }
     }
-    let mut defines = Vec::new();
-    let mut fonts = Vec::new();
-    for tag in final_tags {
-        let is_font = matches!(
-            tag,
-            swf::Tag::DefineFont(_)
-                | swf::Tag::DefineFont2(_)
-                | swf::Tag::DefineFont4(_)
-                | swf::Tag::DefineFontInfo(_)
-                | swf::Tag::DefineFontAlignZones { .. }
-                | swf::Tag::DefineFontName { .. }
-        );
-        let bucket = if is_font { &mut fonts } else { &mut defines };
-        // Grid/license anchors: the final id of the just-pushed tag.
-        let anchor = match &tag {
-            swf::Tag::DefineShape(s) => Some(s.id),
-            swf::Tag::DefineSprite(s) => Some(s.id),
-            swf::Tag::DefineFont2(f) => Some(f.id),
-            swf::Tag::DefineFont4(f) => Some(f.id),
-            _ => None,
-        };
-        bucket.push(tag);
-        if let Some(id) = anchor {
-            if let Some(rect) = grid_by_sprite.remove(&id) {
-                defines.push(swf::Tag::DefineScalingGrid {
-                    id,
-                    splitter_rect: rect,
-                });
-            }
-            if let Some(licenses) = license_by_font.remove(&id) {
-                fonts.extend(licenses);
+    // Owning frame per final id (for `ExportAssets` attribution).
+    let mut frame_of_final: HashMap<u16, usize> = HashMap::new();
+    for (slot, frame_tags) in final_frames.iter().enumerate() {
+        for tag in frame_tags {
+            if let Some(id) = finalized_tag_id(tag) {
+                frame_of_final.insert(id, slot);
             }
         }
     }
-    Ok((defines, fonts))
+    let export_frames: Vec<usize> = exports
+        .iter()
+        .map(|(id, _)| frame_of_final.get(id).copied().unwrap_or(0))
+        .collect();
+    Ok((
+        bucket_final_frames(final_frames, &mut license_by_font, &mut grid_by_sprite),
+        export_frames,
+    ))
+}
+
+/// Split one frame's final-id tags into `(defines, fonts)` (visitAfter
+/// order: `DefineScalingGrid` right after its sprite, font licenses
+/// right after their font) and append per frame.
+fn bucket_final_frames<'a>(
+    final_frames: Vec<Vec<swf::Tag<'a>>>,
+    license_by_font: &mut HashMap<u16, Vec<swf::Tag<'a>>>,
+    grid_by_sprite: &mut HashMap<u16, swf::Rectangle<swf::Twips>>,
+) -> Vec<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>)> {
+    let mut out = Vec::with_capacity(final_frames.len());
+    for final_tags in final_frames {
+        let mut defines = Vec::new();
+        let mut fonts = Vec::new();
+        for tag in final_tags {
+            let is_font = matches!(
+                tag,
+                swf::Tag::DefineFont(_)
+                    | swf::Tag::DefineFont2(_)
+                    | swf::Tag::DefineFont4(_)
+                    | swf::Tag::DefineFontInfo(_)
+                    | swf::Tag::DefineFontAlignZones { .. }
+                    | swf::Tag::DefineFontName { .. }
+            );
+            let bucket = if is_font { &mut fonts } else { &mut defines };
+            let anchor = match &tag {
+                swf::Tag::DefineShape(s) => Some(s.id),
+                swf::Tag::DefineSprite(s) => Some(s.id),
+                swf::Tag::DefineFont2(f) => Some(f.id),
+                swf::Tag::DefineFont4(f) => Some(f.id),
+                _ => None,
+            };
+            bucket.push(tag);
+            if let Some(id) = anchor {
+                if let Some(rect) = grid_by_sprite.remove(&id) {
+                    defines.push(swf::Tag::DefineScalingGrid {
+                        id,
+                        splitter_rect: rect,
+                    });
+                }
+                if let Some(licenses) = license_by_font.remove(&id) {
+                    fonts.extend(licenses);
+                }
+            }
+        }
+        out.push((defines, fonts));
+    }
+    out
 }

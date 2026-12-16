@@ -9,7 +9,7 @@
 //! ride `unit.diagnostics`, and `generate` emits the skeleton AS3 through
 //! the shared ASC → ABC path.
 
-use super::asc_lower::finish_generate;
+use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::{fail, sanitize_ident};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
@@ -18,6 +18,10 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
 #[derive(Debug, Default)]
 pub struct FxgAdapter {
     source_path: Option<crate::SourcePath>,
+    /// `-compiler.keep-as3-metadata` names `Embed` for generated units.
+    pub(super) keep_embed_metadata: bool,
+    /// `-compiler.keep-generated-actionscript` config.
+    pub(super) keep_generated: Option<crate::codegen::PreLinkConfig>,
 }
 
 impl FxgAdapter {
@@ -27,20 +31,33 @@ impl FxgAdapter {
     }
 
     /// Adapter that names each view relative to the source-path directory
-    /// holding it (`/abs/app/fxg/views/x0.fxg` under `/abs/app` →
-    /// `fxg.views.x0`), so absolute paths resolve like relative ones.
     #[must_use]
     pub fn with_source_path(source_path: crate::SourcePath) -> Self {
         FxgAdapter {
             source_path: Some(source_path),
+            keep_embed_metadata: false,
+            keep_generated: None,
         }
+    }
+
+    /// Set the keep-generated config (skeleton/interface write sites).
+    #[must_use]
+    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
+        self.keep_generated = Some(config);
+        self
+    }
+
+    /// Set the `Embed` keep gate for generated-unit emission.
+    #[must_use]
+    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
+        self.keep_embed_metadata = keep;
+        self
     }
 }
 
 impl FxgAdapter {
-    /// `(package, class)` of a view: from the source-path-relative name when
-    /// the adapter has a source path, else from the source name as given.
-    fn class_for(&self, source: &Source) -> (String, String) {
+    /// `(package, class)` of a view (source-path-relative or raw name).
+    pub(super) fn class_for(&self, source: &Source) -> (String, String) {
         let relative = self
             .source_path
             .as_ref()
@@ -50,8 +67,6 @@ impl FxgAdapter {
 }
 
 /// Source name relative to the first source-path directory that contains
-/// it (both sides canonicalized when possible); `None` when no directory
-/// contains the file.
 fn relative_to_source_path(source_name: &str, source_path: &crate::SourcePath) -> Option<String> {
     use std::path::Path;
     let file = std::fs::canonicalize(source_name).unwrap_or_else(|_| Path::new(source_name).into());
@@ -65,13 +80,10 @@ fn relative_to_source_path(source_name: &str, source_path: &crate::SourcePath) -
 }
 
 /// Skeleton superclass (`StandardDefs.CLASS_SPARK_SPRITEVISUALELEMENT`).
-const SPRITE_VISUAL_ELEMENT: &str = "spark.core.SpriteVisualElement";
+pub(super) const SPRITE_VISUAL_ELEMENT: &str = "spark.core.SpriteVisualElement";
 
 /// Derive `(package, ClassName)` from an FXG source path (`fxg/views/x0.fxg`
 /// → `fxg.views` + `x0`), mirroring `DocumentInfo` (package from relative
-/// path, class from short name) like the MXML adapter. Staged sources carry
-/// a `./` prefix (source-path join); absolute paths degrade the same way
-/// the MXML adapter does (out of scope: source-path relativization).
 fn derive_fxg_class(source_name: &str) -> (String, String) {
     let normalized = source_name.replace('\\', "/");
     let trimmed = normalized.strip_prefix("./").unwrap_or(&normalized);
@@ -89,8 +101,6 @@ fn derive_fxg_class(source_name: &str) -> (String, String) {
 }
 
 /// Images the document names through `@Embed('…')` (bitmap fill sources),
-/// read beside the FXG file. Unreadable files are left out: the transcoder
-/// gates the leaf that needs them.
 fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage> {
     let Some(dir) = source
         .file_path
@@ -120,6 +130,12 @@ fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage> {
 impl SubCompiler for FxgAdapter {
     fn name(&self) -> &'static str {
         "fxg"
+    }
+
+    // `parse1` is text + beside-file `@Embed` images only (both
+    // content-framed); no symbol reads or writes.
+    fn parse_caching_eligible(&self) -> bool {
+        true
     }
 
     fn slot(&self) -> CompilerSlot {
@@ -196,6 +212,19 @@ impl SubCompiler for FxgAdapter {
         Ok(())
     }
 
+    // Slice 11 rung (b): catalog-free parse1 (own unit only).
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+        self.two_phase_parse1_prepare(items, symbols, jobs)
+    }
+
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         source
             .load_text()
@@ -217,21 +246,101 @@ impl SubCompiler for FxgAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
-        let (package, class) = self.class_for(source);
-        let package_decl = if package.is_empty() {
-            String::new()
-        } else {
-            format!("package {package} {{\n")
-        };
-        let package_close = if package.is_empty() { "" } else { "}" };
-        let code = format!(
-            "{package_decl}import {SPRITE_VISUAL_ELEMENT};\npublic class {class} extends SpriteVisualElement {{\n    public function {class}() {{\n        super();\n    }}\n}}\n{package_close}\n"
-        );
-        let program = asc_frontend::parser::parse(&code)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
-        unit.generated_text = Some(code.clone());
-        finish_generate(source, unit, &program, &code)
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        let (program, code, package, class, text) = self.generate_prologue(source, unit)?;
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &code,
+            crate::abc_emit::EmitOptions {
+                keep_embed_metadata: self.keep_embed_metadata,
+                ..Default::default()
+            },
+        )?;
+        let (deps, classes) = Self::wrapper_outputs(&text, &package, &class);
+        self.write_wrapper_files(&package, &class, &code, &classes);
+        for dep in deps {
+            unit.add_dependency(dep);
+        }
+        unit.embed_classes.extend(classes);
+        Ok(())
+    }
+
+    fn supports_generate_batch(&self) -> bool {
+        true
+    }
+
+    fn generate_prepare_one(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+        self.prepare_generate(source, unit)
+    }
+
+    fn generate_emit_one(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, prepared)
+    }
+
+    fn generate_emit(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, &prepared)
+    }
+
+    fn generate_prepare_batch(
+        &self,
+        items: &[(&Source, &CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        crate::api::rayon_batch(items, jobs, |item| {
+            self.generate_prepare_one(item.0, item.1, symbols)
+        })
+    }
+
+    fn generate_emit_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_zip_mut(items, prepared, jobs, |item, prepared| {
+            match prepared.as_ref() {
+                Some(prepared) => self.generate_emit_one(item.0, item.1, prepared, symbols),
+                None => Err(fail(
+                    item.0,
+                    Stage::Generate,
+                    "missing prepared generate".to_string(),
+                )),
+            }
+        })
+    }
+
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| self.postprocess(item.0, item.1))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -246,7 +355,39 @@ impl SubCompiler for FxgAdapter {
     }
 }
 
-/// Excerpt line for a block (`FileUtil.readLine` semantics).
+/// The `-interface.as` stub for a text-bearing view.
+pub(super) fn interface_source(package: &str, class: &str) -> String {
+    let package_decl = if package.is_empty() {
+        "package \n{\n\n".to_string()
+    } else {
+        format!("package {package}\n{{\n\n")
+    };
+    format!(
+        "{package_decl}import flashx.textLayout.elements.*;\nimport flashx.textLayout.formats.TextLayoutFormat;\nimport spark.components.RichText;\nimport spark.core.SpriteVisualElement;\n\npublic class {class} extends SpriteVisualElement\n{{\n    public function {class}()\n    {{\n        super();\n    }}\n\n    private static var _temp0:ParagraphElement;\n    private static var _temp1:SpanElement;\n    private static var _temp2:RichText;\n    private static var _temp3:DivElement;\n    private static var _temp4:InlineGraphicElement;\n    private static var _temp5:LinkElement;\n    private static var _temp6:TabElement;\n    private static var _temp7:TCYElement;\n    private static var _temp8:TextLayoutFormat;\n}}\n}}\n"
+    )
+}
+
+/// First `name="value"` attribute (Java-`double` style, `100` → `100.0`).
+pub(super) fn graphic_dim(text: &str, name: &str) -> Option<String> {
+    let at = text.find(name)?;
+    let rest = text[at + name.len()..].trim_start();
+    let rest = rest.strip_prefix('=')?.trim_start();
+    let quote = rest.chars().next()?;
+    if quote != '"' && quote != '\'' {
+        return None;
+    }
+    let value = &rest[1..];
+    let end = value.find(quote)?;
+    let parsed: f64 = value[..end].parse().ok()?;
+    let rendered = parsed.to_string();
+    if rendered.contains(['.', 'e', 'E']) || !parsed.is_finite() {
+        Some(rendered)
+    } else {
+        Some(format!("{rendered}.0"))
+    }
+}
+
+/// Excerpt line for a block.
 fn excerpt_for(lines: &[&str], line: u32) -> String {
     if line < 1 {
         return lines.first().copied().unwrap_or("").to_string();

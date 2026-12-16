@@ -80,7 +80,7 @@ Garbage already present in the input is tolerated.
 | `src/axis.rs` | typed indices and the `Remap` type used by delete and merge |
 | `src/delete/` | doomed-set computation and index compaction |
 | `src/merge/` | pool merge, table merge, class reorder, batch entry point |
-| `src/verify.rs` | verifier-lite |
+| `src/verify.rs` | verifier-lite (deliberately local, see note) |
 | `src/dump.rs` | thin adapter over Apache `swf_inspect::abc_symbolic` (symbolic ABC dump, order-independent) |
 | `src/walk.rs` | operand scanner built on `decode` |
 | `src/bits.rs`, `src/cast.rs` | byte writer and checked narrowing conversions |
@@ -154,3 +154,13 @@ owner/content order.
   (`src/dump.rs` adapter) and blessed-SWF summary cross-checks
 - `flex-swf` (workspace, Apache-2.0): borrowed raw-tag
   container passthrough (`src/doabc.rs`, `src/plan.rs`)
+
+## Verifier note
+
+`src/verify.rs` stays separate from the Apache `abc::verify` on purpose.
+The transplant needs a *tolerant* verifier: it walks unknown opcodes as
+bare bytes and compares failures against the input ABC, so damage that
+already existed is tolerated and only newly created damage fails. `abc::verify`
+is strict by design (AVM2 structural and stack checks, no input delta).
+Folding them would mean adding a delta mode to the Apache verifier for one
+LGPL caller; the split is intentional, not missing integration.

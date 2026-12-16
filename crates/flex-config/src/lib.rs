@@ -23,12 +23,25 @@
 //! where each value came from, mirroring how Java reports the source
 //! location of conflicting values (`ConfigurationBuffer`).
 
+mod cli_layer;
+#[path = "dump_template.generated.rs"]
+mod dump_template;
+mod error;
 mod file;
 pub mod strict;
 
-use std::fmt::Write;
+pub use cli_layer::CliOverrides;
+pub use error::ConfigError;
 
 pub mod compat;
+pub mod defs;
+pub mod group;
+pub mod normalize;
+
+// The `FlexConfig` derive generates code naming `::flex_config`
+// (see `group`); inside this crate that path must resolve to
+// ourselves for the shared `defs` groups.
+extern crate self as flex_config;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-config";
@@ -58,14 +71,6 @@ impl<T> Tracked<T> {
     }
 }
 
-/// Errors for config loading / resolution.
-#[derive(Debug)]
-pub enum ConfigError {
-    Io(String),
-    Xml(String),
-    Bool(String),
-}
-
 /// Covered `compiler` section of `flex-config.xml`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompilerSection {
@@ -76,7 +81,21 @@ pub struct CompilerSection {
     pub optimize: Tracked<bool>,
     pub omit_trace_statements: Tracked<bool>,
     pub debug: Tracked<bool>,
+    pub advanced_telemetry: Tracked<bool>,
     pub show_actionscript_warnings: Tracked<bool>,
+    /// `compiler.show-binding-warnings` (default true:
+    /// `flex2/compiler/common/CompilerConfiguration.java:1610`; gates the
+    /// `BindableFirstPassEvaluator` warnings).
+    pub show_binding_warnings: Tracked<bool>,
+    /// `compiler.show-deprecation-warnings` (field default false).
+    pub show_deprecation_warnings: Tracked<bool>,
+    /// `-warnings` master switch (`ToolsConfiguration.getWarnings`), the
+    /// `ConsoleLogger` warning level: false hides every warning block.
+    pub warnings: Tracked<bool>,
+    pub keep_generated_actionscript: Tracked<bool>,
+    /// `-compiler.keep-as3-metadata` names (Java `as3metadata`; empty
+    /// when unset). Layers union rather than replace.
+    pub keep_as3_metadata: Tracked<Vec<String>>,
     pub locale: Tracked<Vec<String>>,
     pub library_path: Tracked<Vec<String>>,
 }
@@ -92,21 +111,6 @@ pub struct FlexConfig {
     pub compiler: CompilerSection,
 }
 
-/// CLI overrides for the covered subset. `None` = flag absent = keep lower
-/// layer, mirroring the CLI-on-top re-parse in `Mxmlc.processConfiguration`.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct CliOverrides {
-    pub target_player: Option<String>,
-    pub swf_version: Option<String>,
-    pub output: Option<String>,
-    pub debug: Option<bool>,
-    pub optimize: Option<bool>,
-    pub strict: Option<bool>,
-    pub accessible: Option<bool>,
-    pub locale: Option<Vec<String>>,
-    pub library_path: Option<Vec<String>>,
-}
-
 /// Token context: `-flexlib` (defaults to `application.home/frameworks` or
 /// `"."` in Java; here `--flexlib` / `FLEX_HOME` / `"."`) and `-configname`
 /// (default `"flex"`).
@@ -114,6 +118,10 @@ pub struct CliOverrides {
 pub struct TokenContext {
     pub flexlib: String,
     pub configname: String,
+    /// Custom `+name=value` command-line tokens
+    /// (`CommandLineConfigurator` START mode, `setToken`): user-defined
+    /// `${name}` substitutions layered over the built-ins.
+    pub custom_tokens: Vec<(String, String)>,
 }
 
 impl TokenContext {
@@ -121,6 +129,39 @@ impl TokenContext {
         Self {
             flexlib: flexlib.into(),
             configname: configname.into(),
+            custom_tokens: Vec::new(),
+        }
+    }
+
+    /// Attach custom `+name=value` tokens (later definitions win, like
+    /// repeated `setToken` calls on the Java buffer).
+    #[must_use]
+    pub fn with_custom_tokens(mut self, custom: Vec<(String, String)>) -> Self {
+        self.custom_tokens = custom;
+        self
+    }
+
+    /// Token value lookup mirroring `ConfigurationBuffer.getToken`
+    /// (`ConfigurationBuffer.java:274-289`): buffer tokens first
+    /// (`flexlib`/`configname`/custom), then the `System.getProperty`
+    /// fallback — modeled here by the well-known properties the JVM
+    /// always sets. `None` means the reference throws `UNKNOWN_TOKEN`.
+    #[must_use]
+    pub fn token_value(&self, token: &str) -> Option<String> {
+        match token {
+            "flexlib" => Some(self.flexlib.clone()),
+            "configname" => Some(self.configname.clone()),
+            _ => {
+                if let Some((_, value)) = self
+                    .custom_tokens
+                    .iter()
+                    .rev()
+                    .find(|(name, _)| name == token)
+                {
+                    return Some(value.clone());
+                }
+                system_property(token)
+            }
         }
     }
 
@@ -134,6 +175,18 @@ impl TokenContext {
 
 fn tracked<T>(value: T) -> Tracked<T> {
     Tracked::new(value, Source::Defaults)
+}
+
+/// One `compiler.*` bool element from a config file (missing = keep).
+fn apply_file_bool(
+    slot: &mut Tracked<bool>,
+    value: Option<&str>,
+    name: &str,
+) -> Result<(), ConfigError> {
+    if let Some(v) = value {
+        *slot = Tracked::new(file::parse_bool(name, v)?, Source::File);
+    }
+    Ok(())
 }
 
 impl FlexConfig {
@@ -158,7 +211,18 @@ impl FlexConfig {
                 optimize: tracked(true),
                 omit_trace_statements: tracked(true),
                 debug: tracked(false),
+                advanced_telemetry: tracked(false),
                 show_actionscript_warnings: tracked(true),
+                show_binding_warnings: tracked(true),
+                // `CompilerConfiguration.showDeprecationWarnings` field
+                // default is false.
+                show_deprecation_warnings: tracked(false),
+                warnings: tracked(true),
+                // Java's field default is true, but the shipped
+                // `flex-config.xml` pins it false (the effective
+                // reference behavior); hermetic default follows suit.
+                keep_generated_actionscript: tracked(false),
+                keep_as3_metadata: tracked(Vec::new()),
                 locale: tracked(vec!["en_US".to_string()]),
                 library_path: tracked(Vec::new()),
             },
@@ -180,37 +244,50 @@ impl FlexConfig {
         }
         if let Some(compiler) = parsed.compiler {
             let c = &mut self.compiler;
-            if let Some(v) = compiler.accessible {
-                c.accessible =
-                    Tracked::new(file::parse_bool("compiler.accessible", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.strict {
-                c.strict = Tracked::new(file::parse_bool("compiler.strict", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.as3 {
-                c.as3 = Tracked::new(file::parse_bool("compiler.as3", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.es {
-                c.es = Tracked::new(file::parse_bool("compiler.es", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.optimize {
-                c.optimize = Tracked::new(file::parse_bool("compiler.optimize", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.omit_trace_statements {
-                c.omit_trace_statements = Tracked::new(
-                    file::parse_bool("compiler.omit-trace-statements", &v)?,
-                    Source::File,
-                );
-            }
-            if let Some(v) = compiler.debug {
-                c.debug = Tracked::new(file::parse_bool("compiler.debug", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.show_actionscript_warnings {
-                c.show_actionscript_warnings = Tracked::new(
-                    file::parse_bool("compiler.show-actionscript-warnings", &v)?,
-                    Source::File,
-                );
-            }
+            apply_file_bool(
+                &mut c.accessible,
+                compiler.accessible.as_deref(),
+                "compiler.accessible",
+            )?;
+            apply_file_bool(&mut c.strict, compiler.strict.as_deref(), "compiler.strict")?;
+            apply_file_bool(&mut c.as3, compiler.as3.as_deref(), "compiler.as3")?;
+            apply_file_bool(&mut c.es, compiler.es.as_deref(), "compiler.es")?;
+            apply_file_bool(
+                &mut c.optimize,
+                compiler.optimize.as_deref(),
+                "compiler.optimize",
+            )?;
+            apply_file_bool(
+                &mut c.omit_trace_statements,
+                compiler.omit_trace_statements.as_deref(),
+                "compiler.omit-trace-statements",
+            )?;
+            apply_file_bool(&mut c.debug, compiler.debug.as_deref(), "compiler.debug")?;
+            apply_file_bool(
+                &mut c.advanced_telemetry,
+                compiler.advanced_telemetry.as_deref(),
+                "compiler.advanced-telemetry",
+            )?;
+            apply_file_bool(
+                &mut c.show_actionscript_warnings,
+                compiler.show_actionscript_warnings.as_deref(),
+                "compiler.show-actionscript-warnings",
+            )?;
+            apply_file_bool(
+                &mut c.show_binding_warnings,
+                compiler.show_binding_warnings.as_deref(),
+                "compiler.show-binding-warnings",
+            )?;
+            apply_file_bool(
+                &mut c.show_deprecation_warnings,
+                compiler.show_deprecation_warnings.as_deref(),
+                "compiler.show-deprecation-warnings",
+            )?;
+            apply_file_bool(
+                &mut c.keep_generated_actionscript,
+                compiler.keep_generated_actionscript.as_deref(),
+                "compiler.keep-generated-actionscript",
+            )?;
             if let Some(locale) = compiler.locale {
                 c.locale = Tracked::new(locale.file_elements(), Source::File);
             }
@@ -225,41 +302,19 @@ impl FlexConfig {
                 );
             }
         }
+        // `<keep-as3-metadata>` names union in (`cfgKeepAs3Metadata`);
+        // scanned by hand (see `file::scan_keep_as3_names`).
+        let scanned = file::scan_keep_as3_names(xml);
+        if !scanned.is_empty() {
+            let mut merged = self.compiler.keep_as3_metadata.value.clone();
+            for name in scanned {
+                if !merged.contains(&name) {
+                    merged.push(name);
+                }
+            }
+            self.compiler.keep_as3_metadata = Tracked::new(merged, Source::File);
+        }
         Ok(())
-    }
-
-    /// Layer CLI flags on top (`CommandLineConfigurator` second pass).
-    /// Path lists from the CLI are used verbatim (Java resolves them
-    /// against the working directory; no token expansion on this pass).
-    pub fn apply_cli(&mut self, cli: &CliOverrides) {
-        if let Some(v) = &cli.target_player {
-            self.target_player = Tracked::new(v.clone(), Source::Cli);
-        }
-        if let Some(v) = &cli.swf_version {
-            self.swf_version = Tracked::new(v.clone(), Source::Cli);
-        }
-        if let Some(v) = &cli.output {
-            self.output = Some(Tracked::new(v.clone(), Source::Cli));
-        }
-        let c = &mut self.compiler;
-        if let Some(v) = cli.debug {
-            c.debug = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = cli.optimize {
-            c.optimize = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = cli.strict {
-            c.strict = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = cli.accessible {
-            c.accessible = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = &cli.locale {
-            c.locale = Tracked::new(v.clone(), Source::Cli);
-        }
-        if let Some(v) = &cli.library_path {
-            c.library_path = Tracked::new(v.clone(), Source::Cli);
-        }
     }
 
     /// Full resolution: defaults < each `files` entry in order < `cli`.
@@ -283,93 +338,34 @@ impl FlexConfig {
     /// Each value carries an XML comment naming its [`Source`].
     #[must_use]
     pub fn dump_xml(&self) -> String {
-        let c = &self.compiler;
-        let mut out = String::from("<?xml version=\"1.0\"?>\n<flex-config>\n");
-        let _ = write!(
-            out,
-            "   <!-- {} -->\n   <target-player>{}</target-player>\n",
-            self.target_player.source, self.target_player.value
-        );
-        let _ = write!(
-            out,
-            "   <!-- {} -->\n   <swf-version>{}</swf-version>\n",
-            self.swf_version.source, self.swf_version.value
-        );
-        if let Some(output) = &self.output {
-            let _ = write!(
-                out,
-                "   <!-- {} -->\n   <output>{}</output>\n",
-                output.source, output.value
-            );
-        }
-        out.push_str("   <compiler>\n");
-        out.push_str(&file::dump_bool(
-            "accessible",
-            &c.accessible,
-            "Turn on generation of accessible SWFs.",
-        ));
-        out.push_str(&file::dump_bool(
-            "strict",
-            &c.strict,
-            "Run the AS3 compiler in strict error checking mode.",
-        ));
-        out.push_str(&file::dump_bool(
-            "as3",
-            &c.as3,
-            "Use the ActionScript 3 class based object model.",
-        ));
-        out.push_str(&file::dump_bool(
-            "es",
-            &c.es,
-            "Use the ECMAScript edition 3 prototype based object model.",
-        ));
-        out.push_str(&file::dump_bool(
-            "optimize",
-            &c.optimize,
-            "Enable post-link SWF optimization.",
-        ));
-        out.push_str(&file::dump_bool(
-            "omit-trace-statements",
-            &c.omit_trace_statements,
-            "Enable trace statement omission.",
-        ));
-        out.push_str(&file::dump_bool(
-            "debug",
-            &c.debug,
-            "Turn on generation of debuggable SWFs.",
-        ));
-        out.push_str(&file::dump_bool(
-            "show-actionscript-warnings",
-            &c.show_actionscript_warnings,
-            "Detect legal but potentially incorrect code.",
-        ));
-        let _ = write!(out, "      <!-- {} -->\n      <locale>\n", c.locale.source);
-        for element in &c.locale.value {
-            let _ = writeln!(out, "         <locale-element>{element}</locale-element>");
-        }
-        out.push_str("      </locale>\n");
-        let _ = write!(
-            out,
-            "      <!-- {} -->\n      <library-path>\n",
-            c.library_path.source
-        );
-        for element in &c.library_path.value {
-            let _ = writeln!(out, "         <path-element>{element}</path-element>");
-        }
-        out.push_str("      </library-path>\n");
-        out.push_str("   </compiler>\n</flex-config>\n");
-        out
+        file::dump_xml(self)
     }
 }
 
-/// Expand `${flexlib}` / `${configname}` tokens (the two tokens the spike
-/// resolves; `{locale}`-style single-brace tokens stay verbatim — see
-/// deviations doc).
+/// Expand `${…}` tokens iteratively (mirrors the substitute loop in
+/// `ConfigurationBuffer.processValues:200-266`): built-in and custom
+/// tokens resolve; unknown tokens and unclosed sequences stay verbatim
+/// here (the strict walker rejects them with the reference errors
+/// before this model runs). `{…}` single-brace tokens stay verbatim.
 #[must_use]
 pub fn expand_tokens(text: &str, tokens: &TokenContext) -> String {
-    text.replace("${flexlib}", &tokens.flexlib)
-        .replace("${configname}", &tokens.configname)
+    let mut out = text.to_string();
+    for _ in 0..100 {
+        let Some(open) = out.find("${") else { break };
+        let Some(close_rel) = out[open + 2..].find('}') else {
+            break;
+        };
+        let close = open + 2 + close_rel;
+        let Some(value) = tokens.token_value(&out[open + 2..close]) else {
+            break;
+        };
+        out.replace_range(open..=close, &value);
+    }
+    out
 }
+
+mod system;
+pub use system::{system_property, system_property_from_options};
 
 // ---------------------------------------------------------------------------
 /// Placeholder entry point kept from the Phase 0 skeleton.

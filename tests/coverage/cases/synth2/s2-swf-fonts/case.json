@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-fonts",
+ "tool": "mxmlc",
+ "note": "SWF fonts/text zoo (DefineFont/2/3/4, FontInfo/2, FontName, AlignZones, DefineText/2, EditText, CSMTextSettings) via symbol embed",
+ "main": "Main.as",
+ "extra_args": []
+}

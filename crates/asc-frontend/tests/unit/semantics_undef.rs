@@ -8,6 +8,16 @@ use std::collections::HashSet;
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
+    resolver.add_source("test.as", &program);
+    resolver.finish()
+}
+
+/// Non-strict resolution (`-strict=false`): undefined-load/call
+/// errors stay silent (dynamic lookup).
+fn resolve_one_open(src: &str) -> Resolution {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
     resolver.finish()
 }
@@ -74,8 +84,14 @@ fn new_of_known_interface_errors() {
 }
 
 #[test]
-fn staged_sibling_package_head_resolves_via_catalog() {
-    /// Driver-like catalog: known QNames plus a package-prefix query.
+fn known_package_used_as_value_is_an_error() {
+    // Reference `kError_IllegalPackageReference` (id 1182, "Package cannot
+    // be used as a value: %s." — `ConstantEvaluator.java:1329-1331`, id and
+    // text in `ErrorConstants.java:169,374`) fires on top of the usual
+    // `kError_UndefinedProperty` when a bare known-package name sits in a
+    // value position with no slot. A dotted qualifier head stays silent:
+    // Java folds it into a qualified identifier
+    // (`NodeFactory.java:1328-1387`).
     struct PkgCatalog(HashSet<String>);
     impl DefinitionCatalog for PkgCatalog {
         fn has_definition(&self, qname: &str) -> bool {
@@ -86,34 +102,184 @@ fn staged_sibling_package_head_resolves_via_catalog() {
             self.0.iter().any(|q| q.starts_with(&prefix))
         }
     }
-    fn resolve_with(src: &str, catalog: Option<&dyn DefinitionCatalog>) -> Resolution {
+    let mut staged = HashSet::new();
+    staged.insert("helpers.Util".to_string());
+    let catalog = PkgCatalog(staged);
+    let resolve = |src: &str| {
         let program = parse(src).expect("fixture parses");
         let mut resolver = Resolver::new();
+        resolver.set_strict(true);
         resolver.add_source("Main.as", &program);
-        resolver.finish_with_catalog(catalog, None)
-    }
-    let src = r"
+        resolver.finish_with_catalog(Some(&catalog), None)
+    };
+
+    let value = resolve(
+        r"
+        package {
+            public class T {
+                public function run():void {
+                    var x = helpers;
+                }
+            }
+        }
+        ",
+    );
+    let errors: Vec<_> = value.errors().collect();
+    assert_eq!(errors.len(), 2, "errors: {errors:?}");
+    assert_eq!(errors[0].message, "Access of undefined property helpers.");
+    assert_eq!(
+        errors[1].message,
+        "Package cannot be used as a value: helpers."
+    );
+
+    // A dotted qualifier head is not silent either without an import
+    // (catalog knowledge alone never puts the package in scope);
+    // importing the definition puts the chain in scope.
+    let qualifier = resolve(
+        r"
         package {
             public class T {
                 public function run():void {
                     helpers.Util.run();
-                    var u:helpers.Util;
+                }
+            }
+        }
+        ",
+    );
+    let errors: Vec<_> = qualifier.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert_eq!(errors[0].message, "Access of undefined property helpers.");
+
+    let imported = resolve(
+        r"
+        package {
+            import helpers.Util;
+            public class T {
+                public function run():void {
+                    helpers.Util.run();
+                }
+            }
+        }
+        ",
+    );
+    assert!(
+        imported.errors().next().is_none(),
+        "errors: {:?}",
+        imported.errors().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn non_strict_suppresses_coercion_load_and_call_errors() {
+    // `-strict=false` (`useStaticSemantics()` off, probed against the
+    // reference): implicit-coercion errors, lowercase undefined
+    // loads, and plain undefined-method calls stay silent, while
+    // Lint warnings (BadBool) still fire.
+    let resolution = resolve_one_open(
+        r"
+        package {
+            public class T {
+                public function run():void {
+                    var s:String = 1;
+                    var b:Boolean = 1;
+                    trace(nope);
+                    nopeFn();
+                }
+            }
+        }
+        ",
+    );
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    assert!(
+        resolution.warnings().any(|d| d
+            .message
+            .contains("used where a Boolean value was expected")),
+        "warnings: {:?}",
+        resolution.warnings().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn unknown_type_open_world_warns_closed_world_errors() {
+    // No catalog (open world): unknown type/`new` names warn only — an
+    // off-path sibling may define them. With a driver catalog (closed
+    // world) the unknown type is the reference `kError_UnknownType`
+    // (1046) error even off-strict, while `new` stays a warning.
+    let resolution = resolve_one_open("var t:JSONTokenizer = new JSONTokenizer();");
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    let warnings: Vec<_> = resolution.warnings().collect();
+    assert!(
+        warnings.iter().any(|d| d.message.contains("JSONTokenizer")),
+        "warnings: {warnings:?}"
+    );
+
+    let program = parse("var t:JSONTokenizer = new JSONTokenizer();").expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    let empty: HashSet<String> = HashSet::new();
+    let resolution = resolver.finish_with_catalog(Some(&empty), None);
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert!(
+        errors[0]
+            .message
+            .starts_with("Type was not found or was not a compile-time constant: JSONTokenizer."),
+        "{}",
+        errors[0].message
+    );
+}
+
+#[test]
+fn wildcard_imported_type_resolves_via_catalog() {
+    /// Driver-like catalog (staged sibling kept as `pkg.Name`).
+    struct PkgCatalog(HashSet<String>);
+    impl DefinitionCatalog for PkgCatalog {
+        fn has_definition(&self, qname: &str) -> bool {
+            self.0.contains(qname)
+        }
+        fn has_package(&self, package: &str) -> bool {
+            let prefix = format!("{package}.");
+            self.0.iter().any(|q| q.starts_with(&prefix))
+        }
+    }
+    fn resolve_with(src: &str, catalog: &PkgCatalog) -> Resolution {
+        let program = parse(src).expect("fixture parses");
+        let mut resolver = Resolver::new();
+        resolver.set_strict(true);
+        resolver.add_source("Main.as", &program);
+        resolver.finish_with_catalog(Some(catalog), None)
+    }
+    let src = r"
+        package {
+            import helpers.*;
+            public class T {
+                public function run():void {
+                    var u:Util = new Util();
                 }
             }
         }
     ";
-    // Without staged siblings: the package head errors, the dotted type
-    // warns (open-world rule for type positions).
-    let isolated = resolve_with(src, None);
-    let errors: Vec<_> = isolated.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert_eq!(errors[0].message, "Access of undefined property helpers.");
-    // With the sibling staged: silent (the `as3-v-closures-00` shape —
-    // `helpers.Util` from the `helpers/` source path).
+    // Closed world, sibling not staged: the wildcard type errors.
+    let missing = resolve_with(src, &PkgCatalog(HashSet::new()));
+    let errors: Vec<_> = missing.errors().collect();
+    assert!(
+        errors.iter().any(|d| d
+            .message
+            .starts_with("Type was not found or was not a compile-time constant: Util.")),
+        "errors: {errors:?}"
+    );
+    // Sibling staged in the catalog: type and `new` resolve silently.
     let mut staged = HashSet::new();
     staged.insert("helpers.Util".to_string());
-    let catalog = PkgCatalog(staged);
-    let joined = resolve_with(src, Some(&catalog));
+    let joined = resolve_with(src, &PkgCatalog(staged));
     assert!(
         joined.errors().next().is_none(),
         "errors: {:?}",
@@ -123,5 +289,83 @@ fn staged_sibling_package_head_resolves_via_catalog() {
         joined.warnings().next().is_none(),
         "warnings: {:?}",
         joined.warnings().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn object_typed_receiver_calls_are_dynamic() {
+    // Method calls on `Object`-typed receivers are dynamic in the
+    // reference: unknown members, `push`, even `Object.prototype`
+    // members the local tables lack (`toString`, `valueOf`) compile
+    // silently. Known-class receivers stay strict.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function run(o:Object):void {
+                        o.zzzUnknown();
+                        o.push([1]);
+                        var s:String = o.toString();
+                        var v:Object = o.valueOf();
+                    }
+                }
+            }
+        ",
+    );
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    let resolution = resolve_one(
+        r"
+            package {
+                public class C {}
+                public class T {
+                    public function run(c:C):void {
+                        c.zzzUnknown();
+                    }
+                }
+            }
+        ",
+    );
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert!(
+        errors[0].message.starts_with(
+            "Call to a possibly undefined method zzzUnknown through a reference with static type C."
+        ),
+        "{}",
+        errors[0].message
+    );
+}
+
+#[test]
+fn untyped_parameter_warns() {
+    // Reference: untyped function/catch parameters warn
+    // (`parameter 'o' has no type declaration.`); rest parameters
+    // and `*` annotations stay quiet.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function run(a, b:int, ...rest):void {
+                        try {} catch (e) {}
+                    }
+                }
+            }
+        ",
+    );
+    let warnings: Vec<_> = resolution.warnings().collect();
+    assert_eq!(
+        warnings
+            .iter()
+            .filter(|d| d.message.contains("has no type declaration"))
+            .map(|d| d.message.as_str())
+            .collect::<Vec<_>>(),
+        vec![
+            "parameter 'a' has no type declaration.",
+            "parameter 'e' has no type declaration."
+        ]
     );
 }

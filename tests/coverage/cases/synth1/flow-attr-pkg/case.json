@@ -1,0 +1,6 @@
+{
+ "id": "flow-attr-pkg",
+ "tool": "mxmlc",
+ "note": "User-defined namespace attribute on a package-level variable (FlowAnalyzer AttributeListNode InvalidNamespace).",
+ "main": "FlowAttrPkg.as"
+}

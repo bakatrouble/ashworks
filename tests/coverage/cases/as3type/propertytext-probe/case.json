@@ -1,0 +1,6 @@
+{
+  "id": "propertytext-probe",
+  "tool": "javac-probe",
+  "helper": "PropertyTextProbe.java",
+  "note": "Direct PropertyText legacy path: a CompilerConfiguration stub returns a flex2 compatibility version, then load() with quotes and ClassReference()/Embed() values reaches removeBadChars/getTerminators/processEmbed/processClassReference. Coverage only."
+}

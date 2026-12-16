@@ -23,13 +23,14 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import FLEX_HOME  # noqa: E402
-from common import canon_catalog, canon_lines, canon_link, swf_tags  # noqa: E402
-from compile_all import swc_info  # noqa: E402
+from common import canon_catalog, canon_lines, canon_link, swf_abc_sha256, swf_tags  # noqa: E402
+from compile_all import swc_info, swc_masked_digests  # noqa: E402
 import generate  # noqa: E402
 
 
 def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
-                   work: pathlib.Path, noreport: bool = False) -> dict:
+                   work: pathlib.Path, noreport: bool = False,
+                   mask_sizes: bool = False) -> dict:
     if work.exists():
         shutil.rmtree(work)
     shutil.copytree(src, work, ignore=shutil.ignore_patterns("fingerprint.json"))
@@ -47,10 +48,11 @@ def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
     tags, nbytes = swf_tags(work / "output.swf")
+    hashes = swf_abc_sha256(work / "output.swf")
     link = work / "link-report.xml"
     if link.exists():
         link_text = canon_link(link.read_text(errors="replace"),
-                               str(work), flex, ws)
+                               str(work), flex, ws, mask_sizes)
         lsha = hashlib.sha256(link_text.encode()).hexdigest()
     else:
         lsha = None
@@ -58,12 +60,12 @@ def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
             "stdout_norm": so, "stderr_norm": se,
             "stdout_norm_sha256": hashlib.sha256(so.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se.encode()).hexdigest(),
-            "swf_tags": tags, "swf_bytes": nbytes,
+            "swf_tags": tags, "swf_abc_sha256": hashes, "swf_bytes": nbytes,
             "swf_volatile": False, "link_report_sha256": lsha}
 
 
 def run_case_compc(src: pathlib.Path, argv: list, out_name: str,
-                   work: pathlib.Path) -> dict:
+                   work: pathlib.Path, sort_scripts: bool = False) -> dict:
     if work.exists():
         shutil.rmtree(work)
     shutil.copytree(src, work, ignore=shutil.ignore_patterns("fingerprint.json"))
@@ -82,12 +84,14 @@ def run_case_compc(src: pathlib.Path, argv: list, out_name: str,
                         capture_output=True, text=True, timeout=300, env=env)
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
-    entries, sha, total = swc_info(work / out_name)
+    entries, sha, total = swc_info(work / out_name, sort_scripts)
+    digests = swc_masked_digests(work / out_name)
     return {"command": ["compc", *argv], "exit": pr.returncode,
             "stdout_norm": so, "stderr_norm": se,
             "stdout_norm_sha256": hashlib.sha256(so.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se.encode()).hexdigest(),
             "swc_entries": entries, "swc_bytes": total,
+            "swf_masked_sha256": digests,
             "swc_volatile": False, "catalog_sha256": sha}
 
 
@@ -97,24 +101,53 @@ def tags_equal(a: list, b: list, names_only: bool = False) -> bool:
     return a == b
 
 
+def frame_hash_segments(tags: list, hashes: list) -> list:
+    """DoABC hashes grouped by frame segment (split at `ShowFrame`),
+    each segment sorted: the FRAME-DOABC-ORDER multiset view the Rust
+    runner compares (producer order inside a frame is incidental)."""
+    segs, cur, ordinal = [], [], 0
+    for t in tags:
+        if t[0] == "ShowFrame":
+            segs.append(sorted(cur))
+            cur = []
+        elif t[0] == "DoABC":
+            cur.append(hashes[ordinal] if ordinal < len(hashes) else None)
+            ordinal += 1
+    segs.append(sorted(cur, key=lambda x: (x is None, x or "")))
+    return segs
+
+
 def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
               root: pathlib.Path, check: bool) -> tuple | int:
     """Bless or check one case. Returns the cases.tsv row, or 1/0 in check mode."""
     m = manifest[cid]
     tool, argv = m["tool"], m["argv"]
+    # Per-case canon flags declared in the stored fingerprint survive a
+    # re-bless (they select the masked/sorted digest variants).
+    old_fp = {}
+    fp_existing = root / "cases" / cid / "fingerprint.json"
+    if fp_existing.exists():
+        old_fp = json.loads(fp_existing.read_text())
+    mask_sizes = bool(old_fp.get("link_sizes_masked"))
+    sort_scripts = bool(old_fp.get("catalog_scripts_sorted"))
     if tool == "compc":
         out_name = m["opts"].get("out", "out.swc")
         runs = [run_case_compc(
             manifest["_root"] / cid, argv, out_name,
-            tmp / f"{cid}-r{i}") for i in range(3)]
+            tmp / f"{cid}-r{i}", sort_scripts) for i in range(3)]
         key = lambda r: (r["exit"], r["stdout_norm"],
                          r["stderr_norm"], r["catalog_sha256"])
-        vol_key = lambda r: r["swc_entries"]
+        # SWC-MASKED-BODY: entries carrying a masked digest are judged
+        # by the digest, not the compressed size (deflate/timestamp
+        # jitter), so masked entries do not flip `swc_volatile`.
+        vol_key = lambda r: [(e["name"],
+                              r["swf_masked_sha256"].get(e["name"], e["size"]))
+                             for e in r["swc_entries"]]
     else:
         norep = bool(m.get("opts", {}).get("noreport"))
         runs = [run_case_mxmlc(
             manifest["_root"] / cid, argv, m["main"],
-            tmp / f"{cid}-r{i}", norep) for i in range(3)]
+            tmp / f"{cid}-r{i}", norep, mask_sizes) for i in range(3)]
         key = lambda r: (r["exit"], r["stdout_norm"],
                          r["stderr_norm"],
                          r["link_report_sha256"])
@@ -127,12 +160,12 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
         if tool == "compc":
             runs += [run_case_compc(
                 manifest["_root"] / cid, argv, out_name,
-                tmp / f"{cid}-r{i}") for i in range(3, 5)]
+                tmp / f"{cid}-r{i}", sort_scripts) for i in range(3, 5)]
         else:
             norep = bool(m.get("opts", {}).get("noreport"))
             runs += [run_case_mxmlc(
                 manifest["_root"] / cid, argv, m["main"],
-                tmp / f"{cid}-r{i}", norep) for i in range(3, 5)]
+                tmp / f"{cid}-r{i}", norep, mask_sizes) for i in range(3, 5)]
         groups = {}
         for r in runs:
             groups.setdefault(key(r), []).append(r)
@@ -147,6 +180,8 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
     new = {"id": cid, **{kk: vv for kk, vv in got.items()
                          if kk not in ("swf_volatile", "swc_volatile")},
            ("swc_volatile" if tool == "compc" else "swf_volatile"): volatile,
+           **({"link_sizes_masked": True} if mask_sizes else {}),
+           **({"catalog_scripts_sorted": True} if sort_scripts else {}),
            "bless_runs": len(runs),
            "coverage_new_lines": k["new_lines"],
            "coverage_new_branches": k["new_branches"],
@@ -154,12 +189,26 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
     if check:
         fp_path = root / "cases" / cid / "fingerprint.json"
         old = json.loads(fp_path.read_text())
+        check_ok = True
         if tool == "compc":
             names_only = bool(old.get("swc_volatile")) or volatile
             check_new = dict(new, swc_bytes=None, bless_runs=None,
                              swc_volatile=None)
             check_old = dict(old, swc_bytes=None, bless_runs=None,
                              swc_volatile=None)
+            # SWC-MASKED-BODY mirror (Rust `compare_swc`): a stored
+            # masked digest replaces the entry-size compare for that
+            # entry; volatile cases compare entry names only (sizes
+            # and digests ignored); an absent masked field reads as
+            # an empty map. Fresh-only digests are not judged (the
+            # comparator reads only the stored field).
+            old_masked = old.get("swf_masked_sha256") or {}
+            new_masked = new.get("swf_masked_sha256") or {}
+            check_ok = names_only or all(
+                new_masked.get(name) == digest
+                for name, digest in old_masked.items())
+            check_new.pop("swf_masked_sha256", None)
+            check_old.pop("swf_masked_sha256", None)
             if names_only:
                 check_new["swc_entries"] = [
                     {"name": e["name"], "size": 0}
@@ -167,6 +216,12 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
                 check_old["swc_entries"] = [
                     {"name": e["name"], "size": 0}
                     for e in check_old["swc_entries"]]
+            else:
+                for check in (check_new, check_old):
+                    check["swc_entries"] = [
+                        {"name": e["name"],
+                         "size": 0 if e["name"] in old_masked else e["size"]}
+                        for e in check["swc_entries"]]
         else:
             names_only = bool(old.get("swf_volatile")) or volatile
             check_new = dict(new, swf_bytes=None, bless_runs=None,
@@ -176,7 +231,22 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
             if names_only:
                 check_new["swf_tags"] = [[t[0], 0] for t in check_new["swf_tags"]]
                 check_old["swf_tags"] = [[t[0], 0] for t in check_old["swf_tags"]]
-        if check_new != check_old:
+                check_new["swf_abc_sha256"] = None
+                check_old["swf_abc_sha256"] = None
+            elif isinstance(old.get("swf_abc_sha256"), list):
+                # Tier A mirror (Rust runner): with hashes present,
+                # DoABC tag sizes are not compared, and hash order
+                # inside a frame segment is producer-incidental
+                # (FRAME-DOABC-ORDER multiset view).
+                for check in (check_new, check_old):
+                    check["swf_tags"] = [
+                        [t[0], 0 if t[0] == "DoABC" else t[1]]
+                        for t in check["swf_tags"]]
+                check_new["swf_abc_sha256"] = frame_hash_segments(
+                    check_new["swf_tags"], check_new["swf_abc_sha256"] or [])
+                check_old["swf_abc_sha256"] = frame_hash_segments(
+                    check_old["swf_tags"], check_old["swf_abc_sha256"] or [])
+        if check_new != check_old or not check_ok:
             print(f"MISMATCH {cid}", flush=True)
             return 1
         print(f"ok {cid}", flush=True)

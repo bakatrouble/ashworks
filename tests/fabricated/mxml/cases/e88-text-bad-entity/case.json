@@ -1,0 +1,6 @@
+{
+ "id": "e88-text-bad-entity",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: EntityNotDeclared in text"
+}

@@ -80,10 +80,7 @@ fn mxml_staging_pulls_package_sibling() {
         "package comps { public class Widget {} }",
     )
     .unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let text = "<s:Group xmlns:s=\"library://ns.adobe.com/flex/spark\" \
             xmlns:comps=\"comps.*\"><comps:Widget/><comps:Missing/></s:Group>";
     let staged = paths::stage_mxml_components(text, &path, &NamespaceManifests::empty());
@@ -106,10 +103,7 @@ fn mxml_staging_uses_manifest_mapping() {
             "<componentPackage><component id=\"Button\" class=\"spark.components.Button\"/></componentPackage>",
         )
         .unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let mut manifests = NamespaceManifests::empty();
     manifests.load(&[(
         "library://custom".to_string(),
@@ -197,8 +191,10 @@ fn properties_bundles_stage_locale_dirs_only() {
         pairs,
         vec![("title".to_string(), "Hello World".to_string())]
     );
-    assert!(mxmlc_cli::staging::env::NoPropertiesBundles
-        .bundle_for("a", "b", "en_US")
-        .is_none());
+    assert!(
+        mxmlc_cli::staging::env::NoPropertiesBundles
+            .bundle_for("a", "b", "en_US")
+            .is_none()
+    );
     std::fs::remove_dir_all(&dir).ok();
 }

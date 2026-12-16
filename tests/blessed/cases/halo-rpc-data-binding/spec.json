@@ -1,0 +1,26 @@
+{
+  "name": "halo-rpc-data-binding",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/RPCDataBindingTests.mxml",
+  "src_sha256": "db2f0afe3def3968163ef50611bef64e0ff7e938fec04367f3b702c5a8902501",
+  "src_bytes": 1459,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "6d243a6e3708743b4c4f6b797943c586548531234c928c978c7981eea493f18e",
+  "swf_bytes": 309293,
+  "swf_uncompressed_bytes": 649061,
+  "swf_stable": true,
+  "swf_masked_sha256": "435472877d704ed42409f3229ea9056326b84f647342e0cd82b87604697da7d1",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

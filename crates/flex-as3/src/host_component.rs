@@ -85,14 +85,14 @@ impl Extension for HostComponentExtension {
     }
     fn parse1(&mut self, program: &mut Program, _types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
         for class in &program.classes {
-            if let Some(meta) = Self::host_meta(class) {
-                if meta.positional.len() == 1 {
-                    self.host_types
-                        .insert(class.name.clone(), meta.positional[0].clone());
-                    let dep = "flash.events:IEventDispatcher".to_string();
-                    if !self.dependencies.contains(&dep) {
-                        self.dependencies.push(dep);
-                    }
+            if let Some(meta) = Self::host_meta(class)
+                && meta.positional.len() == 1
+            {
+                self.host_types
+                    .insert(class.name.clone(), meta.positional[0].clone());
+                let dep = "flash.events:IEventDispatcher".to_string();
+                if !self.dependencies.contains(&dep) {
+                    self.dependencies.push(dep);
                 }
             }
         }
@@ -117,7 +117,7 @@ impl Extension for HostComponentExtension {
                 name: HOST_VAR.into(),
                 ty: host_ty.clone(),
                 is_static: false,
-                is_public: true,
+                vis: crate::ast::Visibility::Public,
                 is_const: false,
                 metadata: vec![Metadata::plain("Bindable")],
                 initializer: None,
@@ -134,16 +134,17 @@ impl Extension for HostComponentExtension {
             let Some(host_ty) = self.host_types.get(&class.name) else {
                 continue;
             };
-            // Host class must resolve (Java: `typeTable.getClass`).
+            // Host class must resolve (Java: `typeTable.getClass`). The
+            // per-unit pass only sees this unit's tree, while the
+            // reference table spans every source and SWC in the batch
+            // (sibling `.as` files included), so an absent class here is
+            // an open-world miss, not a real `HostComponentClassNotFound`
+            // — stay silent and skip the host-derived skin checks.
             let Some(host) = program.classes.iter().find(|c| {
                 c.name == *host_ty
                     || format!("{}.{}", c.package, c.name) == *host_ty
                     || host_ty.ends_with(&format!(".{}", c.name))
             }) else {
-                diags.push(Diag::error(format!(
-                    "{}: host component class {host_ty} not found",
-                    class.name
-                )));
                 continue;
             };
             let _ = types;

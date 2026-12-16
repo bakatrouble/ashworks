@@ -1,0 +1,7 @@
+{
+ "id": "cli-noflexlib-nohome",
+ "tool": "mxmlc-noflexlib",
+ "note": "Direct mxmlc.jar launch without +flexlib and without application.home; flexlib defaults to ./frameworks (Mxmlc.processConfiguration appHome-null branch).",
+ "main": "Main2.mxml",
+ "app_home": false
+}

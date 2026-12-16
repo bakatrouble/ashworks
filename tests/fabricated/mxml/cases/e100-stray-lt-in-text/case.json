@@ -1,0 +1,6 @@
+{
+ "id": "e100-stray-lt-in-text",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: stray '<' in content (InvalidCharacterOrMarkup)"
+}

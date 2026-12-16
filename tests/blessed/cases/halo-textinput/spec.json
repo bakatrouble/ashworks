@@ -1,0 +1,26 @@
+{
+  "name": "halo-textinput",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/TextInputTests.mxml",
+  "src_sha256": "500ed70e5fd5be7b4d03d7498cf7fc4d22fb86430895cea947a66b37e32ebb6a",
+  "src_bytes": 1243,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "4c61e2ab5883ec311133acc93a90bc2b6ff76928662322900fbf6dd822ae1045",
+  "swf_bytes": 182006,
+  "swf_uncompressed_bytes": 383984,
+  "swf_stable": true,
+  "swf_masked_sha256": "afcf3d5422a43881dd1e098377accaf314ad73b24312ff2e002fa83dfcf79e94",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

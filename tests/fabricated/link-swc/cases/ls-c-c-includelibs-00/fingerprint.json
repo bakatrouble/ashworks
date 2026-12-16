@@ -18,14 +18,15 @@
   },
   {
    "name": "library.swf",
-   "size": 1444
+   "size": 1443
   }
  ],
- "swc_bytes": 2334,
- "catalog_sha256": "7bb0bde6d50e320a427c16aeab20c888690b2f27706b96fcf0cfd720e9176156",
+ "swc_bytes": 2333,
+ "catalog_sha256": "30c21feee29578b2d84f80461d261d44a45faeca86da403d65cef977f358c440",
  "swc_volatile": true,
  "bless_runs": 3,
  "coverage_new_lines": 8,
  "coverage_new_branches": 3,
- "forced_diagnostic": false
+ "forced_diagnostic": false,
+ "catalog_scripts_sorted": true
 }

@@ -1,0 +1,11 @@
+{
+ "id": "cfg-rsl-force",
+ "tool": "mxmlc",
+ "note": "force-rsls and application-domain for an RSL-configured SWC (RuntimeSharedLibrarySettingsConfiguration cfgForceRsls/cfgApplicationDomain, getApplicationDomain).",
+ "main": "Main.mxml",
+ "extra_args": [
+  "-runtime-shared-library-path+=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/spark.swc,http://example.com/spark.swf,http://example.com/policy.xml",
+  "-force-rsls=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/spark.swc",
+  "-application-domain=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/spark.swc,parent"
+ ]
+}

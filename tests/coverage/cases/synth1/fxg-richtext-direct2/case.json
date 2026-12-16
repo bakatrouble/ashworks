@@ -1,0 +1,6 @@
+{
+ "id": "fxg-richtext-direct2",
+ "tool": "mxmlc",
+ "note": "Remaining RichTextNode/GraphicContentNode branches in separate FXG units: duplicate hover/normal link formats, normal-only format, unknown/non-TLF format children, missing-href link, invalid content child, span br children, alpha+colorTransform conflict, numeric/percent lineHeight, RichText colorTransform/filters/maskType context.",
+ "main": "Host.mxml"
+}

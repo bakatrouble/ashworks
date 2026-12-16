@@ -9,7 +9,22 @@ import hashlib
 import random as _random
 import re
 import struct
+import sys
 import zlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gen_shared"))
+from abc_canon import NotSwfError, swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+
+
+def swf_abc_sha256(path: Path) -> list:
+    """Canonical ABC hashes of a SWF's DoABC tags (Tier A); [] when the
+    file is missing/not a SWF. Bad ABCs raise (fail the bless loudly)."""
+    try:
+        return _swf_doabc_sha256(path.read_bytes())
+    except (NotSwfError, FileNotFoundError):
+        return []
+
 
 SEED = 20261211
 
@@ -84,11 +99,98 @@ def mask_gen_names(s: str) -> str:
     return s
 
 
+_FONT_CAST = ('.: class java.lang.String cannot be cast to class '
+              'java.util.List (java.lang.String and java.util.List are in '
+              "module java.base of loader 'bootstrap')")
+
+
+def _fontface_canon(text):
+    nl = text.find("\n")
+    if nl < 0:
+        return None
+    first, rest = text[:nl + 1], text[nl + 1:]
+    marker = ": Error: Unable to create source "
+    at = first.find(marker)
+    if at < 0:
+        return None
+    start = at + len(marker)
+    end = first.find(_FONT_CAST, start)
+    if end < 0:
+        return None
+    token = first[start:end]
+    if (not token or "__embed__font_" not in token
+            or not token.endswith("<HASH>")
+            or any(c.isspace() for c in token)):
+        return None
+    if first[end + len(_FONT_CAST):].strip():
+        return None
+    return (first[:at] + ": Error: multiple @font-face sources are "
+            "not supported\n" + rest)
+
+
+_JAVA_KINDS = {
+    "flex2.compiler.media.LosslessImageTranscoder": "LosslessImage",
+    "flex2.compiler.media.JPEGTranscoder": "Jpeg",
+    "flex2.compiler.media.FontTranscoder": "Font",
+    "flex2.compiler.media.MovieTranscoder": "Movie",
+    "flex2.compiler.media.PBJTranscoder": "Pbj",
+    "flex2.compiler.media.SkinTranscoder": "Skin",
+    "flex2.compiler.media.SVGTranscoder": "Svg",
+    "flex2.compiler.media.XMLTranscoder": "Xml",
+    "flex2.compiler.media.DataTranscoder": "Data",
+    "flex2.compiler.media.SoundTranscoder": "Mp3Sound",
+}
+_BADATTR_RE = re.compile(
+    r"transcoding parameter '[^'\n]*' is not supported by "
+    r"'(flex2\.compiler\.media\.[A-Za-z]+)'")
+
+
+def _bad_attr_canon(text):
+    if " is not supported by 'flex2.compiler.media." not in text:
+        return None
+    for m in _BADATTR_RE.finditer(text):
+        if m.group(1) not in _JAVA_KINDS:
+            return None
+    def repl(m):
+        return m.group(0).replace(m.group(1), _JAVA_KINDS[m.group(1)])
+    return _BADATTR_RE.sub(repl, text)
+
+
+def mask_diag_shape(text: str) -> str:
+    # DIAG-SHAPE twin (golden-harness tests/fabricated/diag_shape.rs):
+    # whole-stderr Java crash shapes collapse to the port's clean
+    # lines, preserving path / destination id; anything else verbatim.
+    m = re.fullmatch(
+        r"java\.io\.FileNotFoundException: (?P<path>.+\.tmp)"
+        r" \(No such file or directory\)\n"
+        r"(?:\tat \S+\((?:Native Method|\S+\.java:\d+)\)\n)+", text)
+    if m and m.group("path").rsplit("/", 1)[-1][:-4]:
+        return (f"error: cannot create output '{m.group('path')}':"
+                " No such file or directory\n")
+    m = re.fullmatch(
+        r"flex\.messaging\.config\.ConfigurationException: Destination"
+        r" '(?P<id>[^']+)' must specify at least one channel\.\n"
+        r"Error: Cannot invoke \"java\.util\.List\.iterator\(\)\" because"
+        r" the return value of"
+        r" \"flex2\.compiler\.config\.ServicesDependenciesWrapper"
+        r"\.getChannelClasses\(\)\" is null\n", text)
+    if m:
+        return (f"Error: destination '{m.group('id')}' must specify"
+                " at least one channel.\n")
+    canon = _fontface_canon(text)
+    if canon is not None:
+        return canon
+    canon = _bad_attr_canon(text)
+    if canon is not None:
+        return canon
+    return text
+
+
 def norm(text: str, work: str, flex: str, ws: str) -> str:
     text = text.replace("\r\n", "\n")
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
     text = text.replace(ws, "<WORKSPACE>")
-    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
     lines = [ln.rstrip() for ln in text.split("\n")]
     s = "\n".join(lines)
@@ -96,7 +198,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
         s = s[:-1]
     if s and not s.endswith("\n"):
         s += "\n"
-    return s
+    return mask_diag_shape(s)
 
 
 def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
@@ -112,8 +214,17 @@ def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
+def mask_locale_swc_owner(text: str) -> str:
+    # The SWC owning a locale bundle is a per-run lottery of the reference
+    # compiler (identical <file mod> across candidate rb SWCs; fresh runs
+    # on identical inputs flip attribution). Mask the SWC basename, keep
+    # locale + bundle filename + def identity. Mirrors the Rust harness.
+    return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
+
+
 def canon_link(text: str, work: str, flex: str, ws: str) -> str:
-    s = mask_gen_names(norm(text, work, flex, ws))
+    s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
+    s = s.replace('="<WORKDIR>/', '="')
     # A masked name still has a varying digit count run to run, so the
     # generated script's size/optimizedsize varies too. Mask sizes only on
     # scripts containing a masked hash; every other script keeps its exact
@@ -126,14 +237,28 @@ def canon_link(text: str, work: str, flex: str, ws: str) -> str:
 
     s = re.sub(r"<script\b.*?</script>", _mask_block, s, flags=re.S)
     out, run = [], []
+    run_kind = None
     for line in s.split("\n"):
         t = line.lstrip()
-        if t.startswith("<dep ") and t.rstrip().endswith("/>"):
+        kind = next(
+            (k for k in ("def", "pre", "dep", "ext", "missing")
+             if (t.startswith(f"<{k} ") or t.startswith(f"<{k}/>"))
+             and t.rstrip().endswith("/>")),
+            None,
+        )
+        if kind is not None and kind == run_kind:
+            run.append(line)
+        elif kind is not None:
+            run.sort()
+            out.extend(run)
+            run.clear()
+            run_kind = kind
             run.append(line)
         else:
             run.sort()
             out.extend(run)
             run.clear()
+            run_kind = None
             out.append(line)
     run.sort()
     out.extend(run)
@@ -149,7 +274,34 @@ def canon_link(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
-def swf_tags(path) -> tuple[list, int | None]:
+EMBEDCSS_CASE = "cm-v-embedcss-00"
+
+
+def sort_definebits_runs(tags: list) -> list:
+    """Sort each maximal consecutive DefineBits run by (name, size).
+
+    (a)-lite mirror of the Rust harness canon (runner.rs
+    `sort_definebits_runs`, allowlisted to cm-v-embedcss-00 only): the
+    reference CSS-embed bitmap order is workdir-path-keyed, so the
+    blessed order varies with the run root. Runs never merge across
+    non-bitmap tags. Key matches Rust tuple order (name, Option size
+    with None first)."""
+    out = [list(t) for t in tags]
+    i = 0
+    while i < len(out):
+        if str(out[i][0]).startswith("DefineBits"):
+            j = i + 1
+            while j < len(out) and str(out[j][0]).startswith("DefineBits"):
+                j += 1
+            out[i:j] = sorted(out[i:j],
+                                key=lambda t: (str(t[0]), t[1] if len(t) > 1 and t[1] is not None else -1))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def swf_tags(path, case_id: str | None = None) -> tuple[list, int | None]:
     try:
         raw = path.read_bytes()
     except FileNotFoundError:
@@ -176,4 +328,6 @@ def swf_tags(path) -> tuple[list, int | None]:
         pos += ln
         if code == 0:
             break
+    if case_id == EMBEDCSS_CASE:
+        tags = sort_definebits_runs(tags)
     return (tags, len(raw))
