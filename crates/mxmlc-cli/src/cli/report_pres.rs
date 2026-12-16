@@ -42,4 +42,3 @@ pub(crate) fn finish_pres(defs: &[String], pres: Vec<String>) -> Vec<String> {
         .filter(|id| flex_linker::is_link_id(id))
         .collect()
 }
-
