@@ -3,6 +3,7 @@
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
 
+mod leaf;
 mod node;
 pub(crate) mod state;
 mod transform;
@@ -35,6 +36,11 @@ pub struct FxgPlacement {
     /// placements after AUTO resolution, `None` for text placements
     /// whose Flex graphic context carries no blend mode).
     pub blend_mode: Option<swf::BlendMode>,
+    /// `PlaceObject3` clip depth: this placement masks everything at
+    /// depths up to and including it (the `BitmapFill` clip structure,
+    /// Java `FXG2SWFTranscoder.placeDefineShape`:
+    /// `po3clip.setClipDepth(po3clip.depth+1)`).
+    pub clip_depth: Option<u16>,
     pub target: FxgTarget,
 }
 
@@ -124,8 +130,9 @@ pub fn fxg_to_swf_with_class(
 }
 
 /// [`fxg_to_swf`] with the image payloads the document's `BitmapFill`
-/// sources name (`@Embed('a.png')` → key `a.png`, raw PNG bytes). A fill
-/// whose image is absent gates its leaf instead of failing the view.
+/// sources name (Java `parseSource`: `@Embed('a.png')` or a raw path →
+/// key `a.png`, raw PNG bytes). A fill whose image is absent gates its
+/// leaf instead of failing the view.
 pub fn fxg_to_swf_with_images(
     bytes: &[u8],
     shape_id_base: u16,

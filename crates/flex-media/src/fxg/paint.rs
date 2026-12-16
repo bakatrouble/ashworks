@@ -139,6 +139,38 @@ pub(crate) fn bitmap_image_fill(
     bitmap_fill(slot, repeating, matrix)
 }
 
+/// Java `ImageHelper.isBitmapFillWithClip` (`ImageHelper.java:197-228`):
+/// a non-repeating `BitmapFill` takes the clip-sprite path, except a
+/// v2 scale fill with no transform attributes at all (no
+/// scaleX/scaleY/x/y, rotation absent or below `EPSILON`, no `Matrix`
+/// child), which fills flat. Repeat detection mirrors
+/// `bitmapFillModeIsRepeat` (`ImageHelper.java:178-188`; the v1
+/// `repeat` attribute defaults true, `BitmapFillNode.java:49`, and
+/// v2 `fillMode` defaults to scale, `:68`).
+pub(crate) fn bitmap_fill_needs_clip(node: &FxgNode, v1: bool) -> bool {
+    // Effective fillMode: a v1 document ignores the attribute at
+    // parse (`BitmapFillNode.java:156-157`), staying at the SCALE
+    // default, so repeat comes only from the v1 `repeat` attribute.
+    let repeating = (v1 && node.attr("repeat") != Some("false"))
+        || (!v1 && node.attr("fillMode") == Some("repeat"));
+    if repeating {
+        return false;
+    }
+    let fill_mode = node.attr("fillMode").unwrap_or("scale");
+    if !v1 && fill_mode == "scale" {
+        let opt = |k: &str| node.attr(k).and_then(|v| v.parse::<f64>().ok());
+        let plain_rotation = opt("rotation").is_none_or(|r| r.abs() < 0.00001);
+        let untransformed = opt("scaleX").is_none()
+            && opt("scaleY").is_none()
+            && opt("x").is_none()
+            && opt("y").is_none()
+            && plain_rotation
+            && !node.children.iter().any(|c| c.name == "Matrix");
+        return !untransformed;
+    }
+    true
+}
+
 /// Bitmap fill of a defined image slot; `matrix` is the Java
 /// fill matrix (`bitmapFillMatrix` / `createShapeForImage`).
 pub(crate) fn bitmap_fill(slot: u16, repeating: bool, matrix: swf::Matrix) -> swf::FillStyle {
@@ -169,8 +201,10 @@ fn fill_node(
         // id; the matrix is Java's `bitmapFillMatrix` over this fill.
         "BitmapFill" => match bitmap {
             Some((slot, img_w, img_h)) => {
+                // `bitmapFillModeIsRepeat` (`ImageHelper.java:178-188`)
+                // over the effective (v1-ignored) fillMode.
                 let repeating = (v1 && node.attr("repeat") != Some("false"))
-                    || node.attr("fillMode") == Some("repeat");
+                    || (!v1 && node.attr("fillMode") == Some("repeat"));
                 Ok(Some(bitmap_fill(
                     slot,
                     repeating,

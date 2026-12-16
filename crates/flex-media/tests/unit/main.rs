@@ -12,6 +12,7 @@ mod embed_resolve;
 mod font;
 mod font_predicates;
 mod fxg;
+mod fxg_bitmap_clip;
 mod fxg_emit;
 mod fxg_private;
 mod fxg_probe;

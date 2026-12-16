@@ -100,33 +100,6 @@ fn derive_fxg_class(source_name: &str) -> (String, String) {
     (package, class)
 }
 
-/// Images the document names through `@Embed('…')` (bitmap fill sources),
-fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage> {
-    let Some(dir) = source
-        .file_path
-        .as_deref()
-        .and_then(std::path::Path::parent)
-    else {
-        return Vec::new();
-    };
-    let mut images: Vec<crate::UnitImage> = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find("@Embed(") {
-        let tail = &rest[at + "@Embed(".len()..];
-        let inner = &tail[..tail.find(')').unwrap_or(tail.len())];
-        let inner = inner.rsplit_once('=').map_or(inner, |(_, value)| value);
-        let key = inner.trim().trim_matches(['\'', '"']).to_string();
-        rest = tail;
-        if key.is_empty() || images.iter().any(|image| image.source == key) {
-            continue;
-        }
-        if let Ok(bytes) = std::fs::read(dir.join(&key)) {
-            images.push(crate::UnitImage { source: key, bytes });
-        }
-    }
-    images
-}
-
 impl SubCompiler for FxgAdapter {
     fn name(&self) -> &'static str {
         "fxg"
@@ -204,7 +177,7 @@ impl SubCompiler for FxgAdapter {
             class_name: qname.clone(),
             mime: crate::mime::FXG.to_string(),
             bytes: text.as_bytes().to_vec(),
-            images: bitmap_images(&text, source),
+            images: super::fxg_images::bitmap_images(&text, source),
         });
         unit.add_definition(qname);
         unit.add_dependency(SPRITE_VISUAL_ELEMENT.to_string());

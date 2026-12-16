@@ -81,13 +81,22 @@ impl FxgMatrix {
         self.ty += dy;
     }
 
-    /// Java `toSWFMatrix`: `(int)` truncation on every component.
+    /// Java `toSWFMatrix` (`FXGMatrix.java:195-218`): `(int)`
+    /// truncation on every component, and the scale section is
+    /// omitted when `a == 0 && d == 0` (`hasScale = a != 0 || d != 0`),
+    /// which readers decode as the identity scale — emulated here by
+    /// emitting `1.0` for a fully zero scale pair.
     fn to_swf(self) -> swf::Matrix {
+        let (a, d) = if self.a == 0.0 && self.d == 0.0 {
+            (1.0, 1.0)
+        } else {
+            (self.a, self.d)
+        };
         swf::Matrix {
-            a: swf::Fixed16::from_f64(self.a),
+            a: swf::Fixed16::from_f64(a),
             b: swf::Fixed16::from_f64(self.b),
             c: swf::Fixed16::from_f64(self.c),
-            d: swf::Fixed16::from_f64(self.d),
+            d: swf::Fixed16::from_f64(d),
             tx: swf::Twips::new((self.tx * TWIPS_PER_PIXEL) as i32),
             ty: swf::Twips::new((self.ty * TWIPS_PER_PIXEL) as i32),
         }
@@ -244,6 +253,18 @@ pub(crate) fn bitmap_fill_matrix(
     bounds: &TwipBounds,
     v1: bool,
 ) -> swf::Matrix {
+    bitmap_fill_fxg(node, img_w, img_h, bounds, v1).to_swf()
+}
+
+/// FXG-space `bitmapFillMatrix` (the clip-mask derivation below
+/// consumes the unquantized components).
+fn bitmap_fill_fxg(
+    node: &FxgNode,
+    img_w: u32,
+    img_h: u32,
+    bounds: &TwipBounds,
+    v1: bool,
+) -> FxgMatrix {
     if let Some(m) = matrix_node(node) {
         let mut fxg = FxgMatrix {
             tx: 0.0,
@@ -252,10 +273,18 @@ pub(crate) fn bitmap_fill_matrix(
         };
         fxg.scale(TWIPS_PER_PIXEL, TWIPS_PER_PIXEL);
         fxg.translate(m.tx, m.ty);
-        return fxg.to_swf();
+        return fxg;
     }
     let (x_min, x_max, y_min, y_max) = *bounds;
-    let scale_mode = !v1 && node.attr("fillMode").unwrap_or("scale") == "scale";
+    // Java: the scale branch condition is an identity comparison
+    // (`fill.getFileVersion() != FXGVersion.v1_0`,
+    // `TypeHelper.java:266`); parsed versions are fresh
+    // `FXGVersion.newInstance` allocations (`FXGVersion.java:71-74`),
+    // never the `v1_0` singleton, and a v1 document's `fillMode`
+    // attribute is ignored at parse (`BitmapFillNode.java:156-157`),
+    // leaving the SCALE default. Effectively the scale branch runs
+    // for every v1 fill and for v2 scale fills.
+    let scale_mode = v1 || node.attr("fillMode").unwrap_or("scale") == "scale";
     let tx = opt(node, "x").unwrap_or(f64::from(x_min) / TWIPS_PER_PIXEL);
     let ty = opt(node, "y").unwrap_or(f64::from(y_min) / TWIPS_PER_PIXEL);
     let scale = |attr: &str, span_twips: i32, img_px: u32| match opt(node, attr) {
@@ -275,5 +304,28 @@ pub(crate) fn bitmap_fill_matrix(
     angle %= 360.0;
     matrix.rotate(angle);
     matrix.translate(tx, ty);
-    matrix.to_swf()
+    matrix
+}
+
+/// Java clip-mask matrix for a clipped bitmap fill
+/// (`FXG2SWFTranscoder.java:925-928`): the `bitmapFillMatrix` linear
+/// part scaled by `1/TWIPS_PER_PIXEL`, translation reset to the fill
+/// matrix's own. The clip shape (the image-sized rect) is placed with
+/// it inside the `BitmapFill_Clip` sprite.
+pub(crate) fn bitmap_clip_matrix(
+    node: &FxgNode,
+    img_w: u32,
+    img_h: u32,
+    bounds: &TwipBounds,
+    v1: bool,
+) -> swf::Matrix {
+    let bm = bitmap_fill_fxg(node, img_w, img_h, bounds, v1);
+    let mut clip = FxgMatrix {
+        tx: 0.0,
+        ty: 0.0,
+        ..bm
+    };
+    clip.scale(1.0 / TWIPS_PER_PIXEL, 1.0 / TWIPS_PER_PIXEL);
+    clip.translate(bm.tx, bm.ty);
+    clip.to_swf()
 }

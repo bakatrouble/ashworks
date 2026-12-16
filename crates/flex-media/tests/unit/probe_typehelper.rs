@@ -52,10 +52,19 @@ fn bitmap_matrix(version: &str, fill: &str) -> swf::Matrix {
     let images = vec![("a.png".to_string(), png_20x20())];
     let swf =
         fxg_to_swf_with_images(doc(version, fill).as_bytes(), 1, &images).expect("bitmap view");
-    match &swf.main.shapes[0].styles.fill_styles[0] {
-        swf::FillStyle::Bitmap { matrix, .. } => *matrix,
-        other => panic!("bitmap fill expected, got {other:?}"),
+    // Clipped fills split ahead of the image shape (clip shape first),
+    // so find the bitmap fill wherever the image shape landed.
+    for shape in &swf.main.shapes {
+        for style in &shape.styles.fill_styles {
+            if let swf::FillStyle::Bitmap { matrix, .. } = style {
+                return *matrix;
+            }
+        }
     }
+    panic!(
+        "bitmap fill expected, got {:?}",
+        swf.main.shapes[0].styles.fill_styles[0]
+    );
 }
 
 /// SWF matrix components as raw fixed/twips integers (a, b, c, d, tx, ty).
@@ -185,16 +194,22 @@ fn bitmap_fill_scale_mode_normalizes_negative_rotation() {
 }
 
 #[test]
-fn bitmap_fill_v1_uses_pixel_scale_and_offsets() {
-    // v1 document: the SCALE branch is gated on the file version
-    // (`fill.getFileVersion() != FXGVersion.v1_0`, TypeHelper.java:266),
-    // so unset scale falls back to 20 (TypeHelper.java:279-280) and
-    // explicit x/y translate (fillMode="clip" is a v2 attribute).
+fn bitmap_fill_v1_scales_to_path_despite_version_gate() {
+    // v1 document: the SCALE branch gate is an identity comparison
+    // (`fill.getFileVersion() != FXGVersion.v1_0`, TypeHelper.java:266)
+    // that never matches a parsed version (`FXGVersion.newInstance`
+    // always allocates, FXGVersion.java:71-74), and the v1-ignored
+    // fillMode attribute leaves the SCALE default
+    // (BitmapFillNode.java:156-157) — so unset scale is
+    // pathBounds(twips)/image(px) per axis (2000/20, 1000/20) and
+    // explicit x/y translate. Verified against the reference
+    // compiler (v1 `BitmapFill` matrix 1200/49, 1000/50 in
+    // `mf-fxg-gradient-matrices` variants).
     let m = bitmap_matrix(
         "1.0",
         "<BitmapFill source=\"@Embed('a.png')\" fillMode=\"clip\" x=\"1\" y=\"2\"/>",
     );
-    assert_eq!(raw(&m), (1_310_720, 0, 0, 1_310_720, 20, 40));
+    assert_eq!(raw(&m), (6_553_600, 0, 0, 3_276_800, 20, 40));
 }
 
 #[test]

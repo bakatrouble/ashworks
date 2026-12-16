@@ -254,11 +254,15 @@ fn bitmap_fill_v1_repeat_defaults_to_tiling() {
     );
     let no_repeat = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"1.0\"><Rect width=\"30\" height=\"30\"><fill><BitmapFill source=\"@Embed('a.png')\" repeat=\"false\"/></fill></Rect></Graphic>";
     let swf = fxg_to_swf_with_images(no_repeat.as_bytes(), 1, &images).expect("v1 no-repeat");
-    let fill = swf.main.shapes[0]
-        .styles
-        .fill_styles
-        .first()
-        .expect("one fill");
+    // `repeat="false"` takes the clip path, so the bitmap fill rides
+    // the image shape behind the clip shape.
+    let fill = swf
+        .main
+        .shapes
+        .iter()
+        .flat_map(|s| &s.styles.fill_styles)
+        .find(|f| matches!(f, swf::FillStyle::Bitmap { .. }))
+        .expect("one bitmap fill");
     assert!(
         matches!(
             fill,

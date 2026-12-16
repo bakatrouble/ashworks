@@ -8,12 +8,27 @@ use super::super::tree::FxgNode;
 use super::transform::Transform;
 use super::{FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwfSprite, FxgTarget};
 
+/// One defined bitmap image: its slot index in the owning sprite's
+/// `bitmaps`, pixel size, and whether this call defined it (the
+/// caller emits the `DefineBitsLossless2` piece at the Java position).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct BitmapSlot {
+    pub(super) index: u16,
+    pub(super) width: u32,
+    pub(super) height: u32,
+    pub(super) created: bool,
+}
+
 /// Per-sprite lowering state: shape ids, groups, definition order and gates.
 pub(super) struct FxgCx {
     pub(super) shape_id: u16,
     pub(super) shapes: Vec<swf::Shape>,
     pub(super) groups: Vec<FxgGroup>,
     pub(super) bitmaps: Vec<FxgBitmap>,
+    /// Source key of each bitmap in `bitmaps` (parallel vec): the same
+    /// source defined twice emits one image (Java defines one
+    /// `DefineBits` per source).
+    pub(super) bitmap_keys: Vec<String>,
     pub(super) order: Vec<FxgPiece>,
     pub(super) gates: Vec<FxgGate>,
     pub(super) images: Vec<(String, Vec<u8>)>,
@@ -29,6 +44,7 @@ impl FxgCx {
             shapes: Vec::new(),
             groups: Vec::new(),
             bitmaps: Vec::new(),
+            bitmap_keys: Vec::new(),
             order: Vec::new(),
             gates: Vec::new(),
             images: images.to_vec(),
@@ -48,23 +64,34 @@ impl FxgCx {
     }
 
     /// Decode the `BitmapFill` image of a leaf (`fill > BitmapFill`) and
-    /// define it ahead of the leaf's shape. A leaf without a bitmap fill is
+    /// define it (once per source). A leaf without a bitmap fill is
     /// `Ok(None)`; an unavailable or undecodable image is `Err(())` so the
-    /// caller gates the leaf.
-    pub(super) fn bitmap_slot(&mut self, node: &FxgNode) -> Result<Option<u16>, ()> {
+    /// caller gates the leaf. The `DefineBitsLossless2` piece itself is
+    /// emitted by the caller at the Java position (after the clip sprite
+    /// on the clip path, before the shape otherwise).
+    pub(super) fn bitmap_slot(&mut self, node: &FxgNode) -> Result<Option<BitmapSlot>, ()> {
         let Some(fill) = node.children.iter().find(|c| c.name == "fill") else {
             return Ok(None);
         };
         let Some(bitmap) = fill.children.iter().find(|c| c.name == "BitmapFill") else {
             return Ok(None);
         };
-        let key = bitmap.attr("source").and_then(embed_key).ok_or(())?;
+        let key = bitmap.attr("source").and_then(source_key).ok_or(())?;
         self.define_bitmap(&key).map(Some)
     }
 
-    /// Define the image `key` names (its PNG bytes from the unit's images)
-    /// as the next bitmap piece; returns its slot.
-    pub(super) fn define_bitmap(&mut self, key: &str) -> Result<u16, ()> {
+    /// Define the image `key` names (its PNG bytes from the unit's images);
+    /// a source already defined reuses its slot. Does not emit the piece.
+    pub(super) fn define_bitmap(&mut self, key: &str) -> Result<BitmapSlot, ()> {
+        if let Some(index) = self.bitmap_keys.iter().position(|k| k == key) {
+            let bitmap = &self.bitmaps[index];
+            return Ok(BitmapSlot {
+                index: u16::try_from(index).map_err(|_| ())?,
+                width: u32::from(bitmap.width),
+                height: u32::from(bitmap.height),
+                created: false,
+            });
+        }
         let bytes = self
             .images
             .iter()
@@ -72,23 +99,43 @@ impl FxgCx {
             .map(|(_, bytes)| bytes.as_slice())
             .ok_or(())?;
         let asset = crate::image::transcode_png(bytes).map_err(|_| ())?;
-        let index = self.bitmaps.len();
+        let slot = BitmapSlot {
+            index: u16::try_from(self.bitmaps.len()).map_err(|_| ())?,
+            width: u32::from(asset.width),
+            height: u32::from(asset.height),
+            created: true,
+        };
+        self.bitmap_keys.push(key.to_string());
         self.bitmaps.push(FxgBitmap {
             width: asset.width,
             height: asset.height,
             data: crate::zlib::zlib_compress_best(&asset.argb),
         });
-        self.order.push(FxgPiece::Bitmap(index));
-        u16::try_from(index).map_err(|_| ())
+        Ok(slot)
+    }
+
+    /// Emit the `DefineBitsLossless2` piece for a newly defined bitmap.
+    pub(super) fn note_bitmap(&mut self, slot: &BitmapSlot) {
+        if slot.created {
+            self.order.push(FxgPiece::Bitmap(usize::from(slot.index)));
+        }
     }
 }
 
-/// `@Embed('a.png')` (or `@Embed(source='a.png')`) → `a.png`.
-pub(crate) fn embed_key(source: &str) -> Option<String> {
-    let inner = source.trim().strip_prefix("@Embed(")?.strip_suffix(')')?;
-    let inner = inner.rsplit_once('=').map_or(inner, |(_, value)| value);
-    let key = inner.trim().trim_matches(['\'', '"']);
-    (!key.is_empty()).then(|| key.to_string())
+/// Java `parseSource` (`FXG2SWFTranscoder.java:1494-1518`): trim;
+/// `@Embed('a.png')` (or `@Embed(source='a.png')`) unwraps to the
+/// inner path, any other value is the raw relative path itself.
+pub(crate) fn source_key(source: &str) -> Option<String> {
+    let trimmed = source.trim();
+    if let Some(inner) = trimmed
+        .strip_prefix("@Embed(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        let inner = inner.rsplit_once('=').map_or(inner, |(_, value)| value);
+        let key = inner.trim().trim_matches(['\'', '"']);
+        return (!key.is_empty()).then(|| key.to_string());
+    }
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
 /// One container's display list: placements plus the next free depth.
@@ -132,6 +179,28 @@ impl Stage {
             // normal (`BlendMode.java:26-45`), so the spelling carries
             // no behavioral difference.
             blend_mode: Some(swf::BlendMode::Normal),
+            clip_depth: None,
+            target,
+        });
+    }
+
+    /// Push with an explicit matrix and blend mode (the `BitmapFill`
+    /// image sprite rides a fresh graphic context in Java: identity
+    /// matrix, no blend byte, no tint).
+    pub(super) fn push_placed(
+        &mut self,
+        target: FxgTarget,
+        matrix: swf::Matrix,
+        blend_mode: Option<swf::BlendMode>,
+    ) {
+        self.depth += 1;
+        self.placements.push(FxgPlacement {
+            depth: self.depth,
+            matrix,
+            alpha: None,
+            color_transform: None,
+            blend_mode,
+            clip_depth: None,
             target,
         });
     }
@@ -162,6 +231,7 @@ impl Stage {
             alpha: None,
             color_transform,
             blend_mode: None,
+            clip_depth: None,
             target,
         });
     }

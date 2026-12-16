@@ -3,13 +3,13 @@
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
 
-use super::super::bounds::{edge_bounds, shape_bounds};
 use super::super::classify::{FxgGate, parse_f32};
-use super::super::lower::{LowerMode, lower_records};
-use super::super::paint::{SwfPaint, bitmap_image_fill, paint_for};
+use super::super::lower::LowerMode;
+use super::super::paint::{SwfPaint, bitmap_fill_needs_clip, bitmap_image_fill};
 use super::super::path::geometry_for;
 use super::super::tree::FxgNode;
-use super::state::{FxgCx, Stage, embed_key};
+use super::leaf::{build_shape, emit_bitmap_clip_leaf, push_shape};
+use super::state::{FxgCx, Stage, source_key};
 use super::transform::Transform;
 use super::{FxgGroup, FxgPiece, FxgTarget};
 use std::collections::HashMap;
@@ -94,10 +94,10 @@ fn emit_leaf(
         attrs: node.attrs.clone(),
         children: Vec::new(),
     };
-    let (geometry_node, image_paint, bitmap) = if is_image {
+    let (geometry_node, image_paint, bitmap, slot, clip_fill) = if is_image {
         let slot = node
             .attr("source")
-            .and_then(embed_key)
+            .and_then(source_key)
             .and_then(|key| cx.define_bitmap(&key).ok());
         let Some(slot) = slot else {
             cx.gates.push(FxgGate {
@@ -106,21 +106,17 @@ fn emit_leaf(
             });
             return Ok(());
         };
-        let (img_w, img_h) = cx
-            .bitmaps
-            .get(usize::from(slot))
-            .map_or((0, 0), |b| (u32::from(b.width), u32::from(b.height)));
         let paint = SwfPaint {
             fill: Some(bitmap_image_fill(
                 node,
-                slot,
-                img_w,
-                img_h,
+                slot.index,
+                slot.width,
+                slot.height,
                 cx.file_version_v1,
             )),
             line_styles: Vec::new(),
         };
-        (&image_rect, Some(paint), None)
+        (&image_rect, Some(paint), None, Some(slot), None)
     } else if invisible {
         (
             node,
@@ -128,6 +124,8 @@ fn emit_leaf(
                 fill: None,
                 line_styles: Vec::new(),
             }),
+            None,
+            None,
             None,
         )
     } else {
@@ -138,14 +136,17 @@ fn emit_leaf(
         });
             return Ok(());
         };
-        let bitmap = slot.map(|s| {
-            let (w, h) = cx
-                .bitmaps
-                .get(usize::from(s))
-                .map_or((0, 0), |b| (u32::from(b.width), u32::from(b.height)));
-            (s, w, h)
-        });
-        (node, None, bitmap)
+        let fill_node = node
+            .children
+            .iter()
+            .find(|c| c.name == "fill")
+            .and_then(|f| f.children.iter().find(|c| c.name == "BitmapFill"));
+        // Java `placeDefineShape` clip path (`FXG2SWFTranscoder.java:880`):
+        // non-repeating bitmap fills (clip mode, transformed scale)
+        // split into clip sprite + image shape (+ stroke shape).
+        let clip_fill = fill_node.filter(|f| bitmap_fill_needs_clip(f, cx.file_version_v1));
+        let bitmap = slot.map(|s| (s.index, s.width, s.height));
+        (node, None, bitmap, slot, clip_fill)
     };
     let segs = geometry_for(geometry_node)?;
     let mode = match geometry_node.name.as_str() {
@@ -153,6 +154,24 @@ fn emit_leaf(
         "Path" => LowerMode::Path,
         _ => LowerMode::Helper,
     };
+    let color_transform = leaf_color_transform(node, parent_alpha, invisible);
+    if let (Some(fill_node), Some(slot)) = (clip_fill, &slot) {
+        return emit_bitmap_clip_leaf(
+            node,
+            fill_node,
+            slot,
+            &t,
+            parent_alpha,
+            color_transform,
+            &segs,
+            mode,
+            cx,
+            stage,
+        );
+    }
+    if let Some(slot) = &slot {
+        cx.note_bitmap(slot);
+    }
     let shape = build_shape(
         geometry_node,
         node,
@@ -163,74 +182,9 @@ fn emit_leaf(
         cx.file_version_v1,
         cx.shape_id,
     )?;
-    let index = cx.shapes.len();
-    cx.shapes.push(shape);
-    cx.order.push(FxgPiece::Shape(index));
-    cx.shape_id += 1;
-    let color_transform = leaf_color_transform(node, parent_alpha, invisible);
+    let index = push_shape(cx, shape);
     stage.push_cx(FxgTarget::Shape(index), &t, parent_alpha, color_transform);
     Ok(())
-}
-
-/// Build the leaf `DefineShape`: Java computes bounds from the record
-/// stream before building paints (gradient matrices consume them), so
-/// lower once style-free for the bounds, then again with real styles.
-/// Shape records stay in the element's own space; position, scale and
-/// rotation live in the placement matrix.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "leaf construction inputs (geometry, paint source, ids) mirror emit_leaf's context"
-)]
-fn build_shape(
-    geometry_node: &FxgNode,
-    node: &FxgNode,
-    segs: &[super::super::path::Seg],
-    mode: LowerMode,
-    image_paint: Option<SwfPaint>,
-    bitmap: Option<(u16, u32, u32)>,
-    v1: bool,
-    shape_id: u16,
-) -> Result<swf::Shape, String> {
-    let prelim = lower_records(segs, &Transform::default(), mode, false, false);
-    let edge = edge_bounds(geometry_node, &prelim);
-    let shape_b = shape_bounds(geometry_node, &prelim, edge);
-    let paint = match image_paint {
-        Some(p) => p,
-        None => paint_for(node, bitmap, &edge, &shape_b, v1)?,
-    };
-    let records = lower_records(
-        segs,
-        &Transform::default(),
-        mode,
-        paint.fill.is_some(),
-        !paint.line_styles.is_empty(),
-    );
-    let flags = if geometry_node.name == "Path"
-        && paint.fill.is_some()
-        && node.attr("winding") == Some("nonZero")
-    {
-        swf::ShapeFlag::NON_ZERO_WINDING_RULE
-    } else {
-        swf::ShapeFlag::empty()
-    };
-    let rect = |b: (i32, i32, i32, i32)| swf::Rectangle {
-        x_min: swf::Twips::new(b.0),
-        x_max: swf::Twips::new(b.1),
-        y_min: swf::Twips::new(b.2),
-        y_max: swf::Twips::new(b.3),
-    };
-    Ok(swf::Shape {
-        version: 4,
-        id: shape_id,
-        shape_bounds: rect(shape_b),
-        edge_bounds: rect(edge),
-        flags,
-        styles: swf::ShapeStyles {
-            fill_styles: paint.fill.into_iter().collect(),
-            line_styles: paint.line_styles,
-        },
-        shape: records,
-    })
 }
 
 pub(super) fn emit_node(

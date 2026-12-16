@@ -46,6 +46,7 @@ mod external_chains;
 mod external_xml;
 mod fxg;
 mod fxg_generate;
+mod fxg_images;
 mod gen_errors;
 mod gen_imports;
 mod gen_includes;

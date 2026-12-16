@@ -292,7 +292,7 @@ fn fxg_place_tags<'a>(
                 color_transform,
                 ratio: None,
                 name: None,
-                clip_depth: None,
+                clip_depth: place.clip_depth,
                 class_name: None,
                 filters: None,
                 background_color: None,

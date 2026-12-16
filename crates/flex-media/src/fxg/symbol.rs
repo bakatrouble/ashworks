@@ -15,7 +15,7 @@
 //! module is the symbol-class-shaped transcode the FXGCompiler path
 //! consumes.
 
-use super::emit::state::embed_key;
+use super::emit::state::source_key;
 use super::emit::{FxgSwf, fxg_to_swf_with_images};
 use super::text::fxg_text_wrappers;
 use super::tree::{FxgNode, parse_fxg_tree};
@@ -108,11 +108,11 @@ impl FlexResourceResolver {
 /// (`FlexFXG2SWFTranscoder.transcode`, `FlexFXG2SWFTranscoder.java:121-186`).
 ///
 /// `package`/`class_name` name the generated wrapper class. External
-/// `BitmapImage`/`BitmapFill` `@Embed(...)` sources resolve through
-/// `resolver` (`FlexResourceResolver.java:55-71`) into the image
-/// payloads the emitter consumes; unresolved sources gate their leaf
-/// in the build, exactly as a missing image does in
-/// [`fxg_to_swf_with_images`].
+/// `BitmapImage`/`BitmapFill` sources (Java `parseSource`: `@Embed(...)`
+/// or a raw relative path) resolve through `resolver`
+/// (`FlexResourceResolver.java:55-71`) into the image payloads the
+/// emitter consumes; unresolved sources gate their leaf in the build,
+/// exactly as a missing image does in [`fxg_to_swf_with_images`].
 ///
 /// The root generated source mirrors the reference template body
 /// (`FlexFXG2SWFTranscoder.java:140-180`): `SpriteVisualElement`
@@ -182,7 +182,7 @@ fn collect_embed_images(
     images: &mut Vec<(String, Vec<u8>)>,
 ) {
     if (matches!(node.name.as_str(), "BitmapImage" | "BitmapGraphic") || node.name == "BitmapFill")
-        && let Some(key) = node.attr("source").and_then(embed_key)
+        && let Some(key) = node.attr("source").and_then(source_key)
         && !images.iter().any(|(k, _)| k == &key)
         && let Some(bytes) = resolver
             .resolve(&key)
