@@ -9,7 +9,7 @@
 //! driver knobs, adapter options). Verdicts mirror
 //! `validateCompilationUnits` (`CompilerAPI.java:1851`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::cache::Freshness;
@@ -41,10 +41,10 @@ pub struct CacheStats {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct IndexEntry {
+pub(crate) struct IndexEntry {
     pub(crate) key: u64,
     pub(crate) content_hash: u64,
-    signature_hash: u64,
+    pub(crate) signature_hash: u64,
 }
 
 /// Pre-`generate` fingerprint, carried across the call for storing.
@@ -66,6 +66,12 @@ pub struct PersistentCache {
     /// Source-path probe surface for `generate` (slice 3), from config.
     pub(crate) probe_path: SourcePath,
     index: HashMap<String, IndexEntry>,
+    /// Names whose in-memory index entry changed since the last
+    /// successful save (store or hit-restore): the locked merge
+    /// in `save_index` applies only these over the on-disk index,
+    /// so a stale in-memory line never overwrites a fresher one
+    /// another process saved after this cache opened.
+    index_dirty: HashSet<String>,
     pub(crate) stats: CacheStats,
     /// Per-compile parse-gate state by source name (slice 4).
     pub(crate) parse_pending: HashMap<String, ParsePending>,
@@ -143,6 +149,7 @@ impl PersistentCache {
             config_hash,
             probe_path,
             index: HashMap::new(),
+            index_dirty: HashSet::new(),
             stats: CacheStats::default(),
             parse_pending: HashMap::new(),
             analyze_pending: HashMap::new(),
@@ -176,47 +183,43 @@ impl PersistentCache {
     }
 
     fn load_index(&mut self) {
-        let Ok(text) = std::fs::read_to_string(self.index_path()) else {
-            return;
-        };
-        for line in text.lines() {
-            let fields: Vec<&str> = line.split('\t').collect();
-            if fields.len() != 4 {
-                continue;
-            }
-            let parse = |raw: &str| u64::from_str_radix(raw, 16).ok();
-            if let (Some(key), Some(content_hash), Some(signature)) =
-                (parse(fields[1]), parse(fields[2]), parse(fields[3]))
-            {
-                self.index.insert(
-                    unescape_name(fields[0]),
-                    IndexEntry {
-                        key,
-                        content_hash,
-                        signature_hash: signature,
-                    },
-                );
-            }
-        }
+        self.index = crate::cache_ops::read_index(&self.index_path());
     }
 
-    fn save_index(&self) {
-        let mut lines: Vec<String> = self
-            .index
-            .iter()
-            .map(|(name, entry)| {
-                format!(
-                    "{}\t{:016x}\t{:016x}\t{:016x}",
-                    escape_name(name),
-                    entry.key,
-                    entry.content_hash,
-                    entry.signature_hash
-                )
-            })
-            .collect();
-        lines.sort();
-        let body = lines.join("\n");
-        write_atomic(&self.index_path(), body.as_bytes());
+    /// Persist the verdict index under the cache-dir lock as a
+    /// merge, never a whole-snapshot overwrite: re-read the
+    /// on-disk index, apply this process's dirty entries (stored
+    /// or hit-restored since the last save) over it, and write
+    /// the union back. Concurrent compilers therefore cannot
+    /// lose each other's lines (the pre-lock behavior — each
+    /// process saved the snapshot it loaded at open — dropped
+    /// every line another process stored after that open). A
+    /// dirty name both processes updated resolves last-save-wins
+    /// for that name only, matching sequential semantics. If the
+    /// lock cannot be acquired, the save is skipped and the dirty
+    /// set kept for the next store; the entry payloads are
+    /// already durable via tmp+rename, and hits never consult
+    /// the index, so nothing observable is lost beyond verdict
+    /// freshness.
+    fn save_index(&mut self) {
+        if self.index_dirty.is_empty() {
+            return;
+        }
+        let Some(_lock) = crate::cache_lock::DirLock::acquire(&self.dir) else {
+            return;
+        };
+        let mut merged = crate::cache_ops::read_index(&self.index_path());
+        for name in &self.index_dirty {
+            if let Some(entry) = self.index.get(name) {
+                merged.insert(name.clone(), *entry);
+            }
+        }
+        write_atomic(
+            &self.index_path(),
+            crate::cache_ops::index_body(&merged).as_bytes(),
+        );
+        self.index = merged;
+        self.index_dirty.clear();
     }
 
     /// Fingerprint one unit at `generate` entry. `None` when the
@@ -308,6 +311,7 @@ impl PersistentCache {
                     signature_hash: pending.signature_hash,
                 },
             );
+            self.index_dirty.insert(pending.source_name.clone());
             return true;
         }
         match pending.verdict {
@@ -337,6 +341,7 @@ impl PersistentCache {
                 signature_hash: pending.signature_hash,
             },
         );
+        self.index_dirty.insert(pending.source_name.clone());
         self.save_index();
     }
 }
@@ -363,8 +368,12 @@ pub(crate) fn source_identity(
 }
 
 /// Atomic write: tmp sibling + rename, so a killed compile never
-/// leaves a half-written entry behind. The tmp name carries the
-/// thread id (slice 40), so concurrent Drivers share no tmp path.
+/// leaves a half-written entry behind — readers only ever open
+/// the old or the new complete file. The tmp name carries pid +
+/// thread id (slice 40), so concurrent processes and threads
+/// share no tmp path. No `fsync`: a power loss can still leave
+/// an empty/corrupt entry, which the decode+hash gates treat as
+/// a miss and heal — never a stale hit.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> bool {
     let thread = std::thread::current().id();
     let tmp = path.with_extension(format!("tmp-{}-{thread:?}", std::process::id()));
@@ -372,28 +381,4 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> bool {
         return false;
     }
     std::fs::rename(&tmp, path).is_ok()
-}
-
-fn escape_name(name: &str) -> String {
-    name.replace('\\', "\\\\")
-        .replace('\t', "\\t")
-        .replace('\n', "\\n")
-}
-
-fn unescape_name(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    let mut chars = raw.chars();
-    while let Some(ch) = chars.next() {
-        if ch == '\\' {
-            match chars.next() {
-                Some('t') => out.push('\t'),
-                Some('n') => out.push('\n'),
-                Some(other) => out.push(other),
-                None => out.push('\\'),
-            }
-        } else {
-            out.push(ch);
-        }
-    }
-    out
 }

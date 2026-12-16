@@ -20,6 +20,7 @@ mod cache;
 mod cache_codec;
 mod cache_external;
 mod cache_hash;
+mod cache_lock;
 mod cache_mxml_codec;
 mod cache_ops;
 mod cache_parse;

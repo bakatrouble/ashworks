@@ -1,18 +1,21 @@
 //! Cache-directory operations (slice 13, incremental.md gap 5):
 //! on-disk size accounting and bounded eviction over the existing
 //! layout (`entries/` generate payloads, `parsed/` parse payloads,
-//! `analyzed/` analyze payloads, `index.v1` verdict index). Pure
-//! functions of the directory contents: no new persisted state,
-//! no format or key changes. See `docs/workflow/incremental.md`
-//! gap 5 for the concurrency contract (atomic rename +
-//! last-write-wins; no advisory lock — the index only feeds
-//! verdicts, entry hits never consult it, and a lockfile without
-//! an flock syscall would risk stale-lock liveness failures).
+//! `analyzed/` analyze payloads, `index.v1` verdict index), plus
+//! the shared `index.v1` read/format helpers the store's locked
+//! merge (`cache_store::save_index`) uses. No new persisted
+//! state, no format or key changes. Concurrency (FLEX-4 locking
+//! slice): `prune` holds the cache-dir lock (`cache_lock`) for
+//! its whole scan+delete+index-rewrite; entry payload writes
+//! stay lock-free tmp+rename (atomic per entry). See
+//! `docs/workflow/incremental.md` "Concurrent writers".
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use crate::cache_store::PersistentCache;
+use crate::cache_lock::DirLock;
+use crate::cache_store::{IndexEntry, PersistentCache};
 
 /// Entry subdirectories scanned by size accounting and pruning.
 /// `index.v1` sits beside them and is accounted separately.
@@ -135,26 +138,95 @@ fn size_of(dir: &Path, files: &[EntryFile]) -> CacheDirSize {
     size
 }
 
-/// Drop `index.v1` lines whose generate entry no longer exists
-/// (same line format `save_index` writes; entries are keyed by
-/// the `{key:016x}.bin` filename). No-op when the index is absent.
-fn rewrite_index(dir: &Path) {
-    let index_path = dir.join("index.v1");
-    let Ok(text) = std::fs::read_to_string(&index_path) else {
-        return;
+/// Parse `index.v1` at `path` into the verdict map (missing or
+/// malformed lines are skipped, as at `PersistentCache::open`).
+/// Shared by the open-time load and the locked merge-save.
+pub(crate) fn read_index(path: &Path) -> HashMap<String, IndexEntry> {
+    let mut index = HashMap::new();
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return index;
     };
-    let mut lines: Vec<String> = text
-        .lines()
-        .filter(|line| {
-            let fields: Vec<&str> = line.split('\t').collect();
-            fields.len() == 4
-                && u64::from_str_radix(fields[1], 16)
-                    .is_ok_and(|key| dir.join("entries").join(format!("{key:016x}.bin")).exists())
+    for line in text.lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        if fields.len() != 4 {
+            continue;
+        }
+        let parse = |raw: &str| u64::from_str_radix(raw, 16).ok();
+        if let (Some(key), Some(content_hash), Some(signature)) =
+            (parse(fields[1]), parse(fields[2]), parse(fields[3]))
+        {
+            index.insert(
+                unescape_name(fields[0]),
+                IndexEntry {
+                    key,
+                    content_hash,
+                    signature_hash: signature,
+                },
+            );
+        }
+    }
+    index
+}
+
+/// Serialize a verdict map back to `index.v1` body bytes (sorted
+/// lines, trailing newline omitted — the historical format).
+pub(crate) fn index_body(index: &HashMap<String, IndexEntry>) -> String {
+    let mut lines: Vec<String> = index
+        .iter()
+        .map(|(name, entry)| {
+            format!(
+                "{}\t{:016x}\t{:016x}\t{:016x}",
+                escape_name(name),
+                entry.key,
+                entry.content_hash,
+                entry.signature_hash
+            )
         })
-        .map(str::to_string)
         .collect();
     lines.sort();
-    crate::cache_store::write_atomic(&index_path, lines.join("\n").as_bytes());
+    lines.join("\n")
+}
+
+fn escape_name(name: &str) -> String {
+    name.replace('\\', "\\\\")
+        .replace('\t', "\\t")
+        .replace('\n', "\\n")
+}
+
+fn unescape_name(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            match chars.next() {
+                Some('t') => out.push('\t'),
+                Some('n') => out.push('\n'),
+                Some(other) => out.push(other),
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// Drop `index.v1` lines whose generate entry no longer exists
+/// (entries are keyed by the `{key:016x}.bin` filename). No-op
+/// when the index is absent. Caller must hold the cache-dir lock
+/// (see `prune`): no concurrent index writer can interleave.
+fn rewrite_index(dir: &Path) {
+    let index_path = dir.join("index.v1");
+    if !index_path.exists() {
+        return;
+    }
+    let mut index = read_index(&index_path);
+    index.retain(|_, entry| {
+        dir.join("entries")
+            .join(format!("{:016x}.bin", entry.key))
+            .exists()
+    });
+    crate::cache_store::write_atomic(&index_path, index_body(&index).as_bytes());
 }
 
 impl PersistentCache {
@@ -170,13 +242,29 @@ impl PersistentCache {
     /// `CachePrunePolicy` for the order). Removed generate entries
     /// are dropped from `index.v1` in the same call; surviving
     /// entries keep hitting exactly as before, removed ones miss
-    /// and heal on the next compile. Safe to run while another
-    /// process compiles against the same directory: worst case a
-    /// concurrent store re-creates pruned files or its index
-    /// snapshot wins the last rename (verdict lines only — entry
-    /// hits never consult the index).
+    /// and heal on the next compile. The whole scan+delete+
+    /// rewrite runs under the cache-dir lock (`cache_lock`), so
+    /// it serializes against concurrent compiles' index merges
+    /// and other prunes; entry payloads are still written by
+    /// compiles lock-free (tmp+rename), so a compile that renames
+    /// an entry just before a prune scan may see that entry
+    /// deleted and its later index line dangle — verdict-only,
+    /// healed as a miss next run (entry hits never consult the
+    /// index). If the lock cannot be acquired (timeout, or the
+    /// directory does not exist), nothing is removed.
     #[must_use]
     pub fn prune(dir: &Path, policy: &CachePrunePolicy) -> PruneReport {
+        let size_before = size_of(dir, &scan_entries(dir));
+        let Some(_lock) = DirLock::acquire(dir) else {
+            return PruneReport {
+                size_after: size_before,
+                size_before,
+                files_removed: 0,
+                removed_bytes: 0,
+            };
+        };
+        // Re-scan under the lock: entries may have landed while
+        // waiting for a concurrent holder.
         let mut files = scan_entries(dir);
         let size_before = size_of(dir, &files);
         files.sort_by(|a, b| (a.modified, &a.path).cmp(&(b.modified, &b.path)));

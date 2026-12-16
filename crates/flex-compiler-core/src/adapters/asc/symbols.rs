@@ -131,8 +131,13 @@ pub fn seed_factory_stubs(symbols: &mut crate::SymbolTable) -> bool {
     for (qname, file, text) in needed {
         let path = dir.join(file);
         // Atomic publish: the stable dir is shared across
-        // processes, so stage beside it and rename into place.
-        let staged = dir.join(format!("{file}.tmp-{}", std::process::id()));
+        // processes (and threads — concurrent Drivers in one
+        // process must not share a staging path, or the loser's
+        // rename fails and its stub define is skipped, moving
+        // every later symbol-keyed cache key), so stage beside
+        // it under a pid+thread-unique name and rename into place.
+        let thread = std::thread::current().id();
+        let staged = dir.join(format!("{file}.tmp-{}-{thread:?}", std::process::id()));
         let written = std::fs::write(&staged, text)
             .ok()
             .and_then(|()| std::fs::rename(&staged, &path).ok());
