@@ -3,6 +3,8 @@
 //! Vocabulary (all keys optional except where noted):
 //! - `compat = "..."`: primary long spelling (omit for short-only).
 //! - `gnu = "..."`: additional alias long (emitted when != compat).
+//! - `aliases = ["...", ...]`: further alias longs (each emitted as
+//!   a clap `.alias` when != compat; for 3+-spelling variables).
 //! - `canonical = "..."`: Java config-variable name (default compat).
 //! - `toml = "..."`: serde/TOML key (default compat).
 //! - `env = "..."`, `env_suffix = "..."`: env-layer fallback
@@ -99,6 +101,8 @@ pub struct FieldSpec {
     pub compat: String,
     /// Alias long spelling (empty = none beyond compat).
     pub gnu: String,
+    /// Further alias long spellings (excluding compat/gnu).
+    pub aliases: Vec<String>,
     /// Java config-variable name.
     pub canonical: String,
     /// Serde/TOML key.
@@ -134,6 +138,7 @@ pub struct FieldSpec {
 struct FlexArgs {
     compat: Option<String>,
     gnu: Option<String>,
+    aliases: Vec<String>,
     canonical: Option<String>,
     toml: Option<String>,
     env: Option<String>,
@@ -161,12 +166,12 @@ impl Parse for FlexArgs {
                     "short" => {
                         args.short = Some(input.parse::<syn::LitChar>()?.value());
                     }
-                    "value_names" | "possible" => {
+                    "value_names" | "possible" | "aliases" => {
                         let values = parse_string_list(input)?;
-                        if name == "value_names" {
-                            args.value_names = values;
-                        } else {
-                            args.possible = values;
+                        match name.as_str() {
+                            "value_names" => args.value_names = values,
+                            "aliases" => args.aliases = values,
+                            _ => args.possible = values,
                         }
                     }
                     "compat" | "gnu" | "canonical" | "toml" | "env" | "env_suffix"
@@ -333,6 +338,7 @@ pub fn parse_input(input: &syn::DeriveInput) -> syn::Result<Vec<FieldSpec>> {
             kind,
             compat,
             gnu,
+            aliases: args.aliases,
             canonical,
             toml,
             env: args.env,

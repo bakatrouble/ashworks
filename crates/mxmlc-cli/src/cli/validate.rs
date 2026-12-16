@@ -147,12 +147,7 @@ fn check_as3_es(args: &MxmlcArgs, config: &flex_config::FlexConfig) -> Option<Cl
 
 /// `-define` / `-compiler.define`: `NAMESPACE::name,value` shape.
 fn check_define(args: &MxmlcArgs) -> Option<CliError> {
-    for value in args
-        .compiler
-        .define
-        .iter()
-        .chain(args.compiler.compiler_define.iter())
-    {
+    for value in &args.compiler.define_values() {
         let parts: Vec<String> = value
             .split(',')
             .map(str::trim)
@@ -177,12 +172,7 @@ fn check_define(args: &MxmlcArgs) -> Option<CliError> {
 
 /// `-namespace` / `-compiler.namespaces.namespace`: URI plus manifest.
 fn check_namespace(args: &MxmlcArgs) -> Option<CliError> {
-    for value in args
-        .paths
-        .namespace
-        .iter()
-        .chain(args.paths.compiler_namespaces_namespace.iter())
-    {
+    for value in &args.paths.namespace {
         let parts: Vec<&str> = value
             .split(',')
             .map(str::trim)
