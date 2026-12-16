@@ -5,10 +5,11 @@
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
 //! Static text lowering: static text -> embedded-glyph
-//! `DefineFont2` + `DefineText2` (per-run records, sequential pen).
+//! `DefineFont2` + `DefineText2` (per-run records; explicit
+//! newlines lay out lines in `xfl_static_layout`).
 //! Fonts resolve from system fonts (Flash generics via fontdb,
-//! named faces case-insensitively); unresolved faces, newlines,
-//! non-left alignment and missing glyphs gate before emission.
+//! named faces case-insensitively); unresolved faces, justify,
+//! nonzero indent, and missing glyphs gate before emission.
 //! Record advance = font-tag advance scaled by `height / 1024`.
 
 use crate::xfl_sprite::Lowerer;
@@ -23,10 +24,10 @@ type GlyphMap = HashMap<char, (u32, u16)>;
 
 /// Layout data extracted from one resolved font face.
 #[derive(Clone)]
-struct FontData {
-    glyphs: GlyphMap,
-    ascent: u16,
-    descent: u16,
+pub(crate) struct FontData {
+    pub(crate) glyphs: GlyphMap,
+    pub(crate) ascent: u16,
+    pub(crate) descent: u16,
 }
 
 /// One embedded static font as cached on the `Lowerer`.
@@ -38,18 +39,30 @@ pub(crate) struct EmbeddedFont {
 
 /// A font planned for emission: allocated id + layout data.
 #[derive(Clone)]
-struct FontEntry {
-    id: u16,
-    data: FontData,
+pub(crate) struct FontEntry {
+    pub(crate) id: u16,
+    pub(crate) data: FontData,
 }
 
-/// One validated static run awaiting its records.
-struct Plan<'a> {
-    face: &'a str,
-    key: StaticFontKey,
-    height: i32,
-    color: swf::Color,
-    chars: Vec<char>,
+/// Paragraph alignment for one planned run segment.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum StaticAlign {
+    Left,
+    Center,
+    Right,
+}
+
+/// One validated static run segment awaiting its records.
+pub(crate) struct Plan<'a> {
+    pub(crate) face: &'a str,
+    pub(crate) key: StaticFontKey,
+    pub(crate) height: i32,
+    pub(crate) color: swf::Color,
+    pub(crate) chars: Vec<char>,
+    pub(crate) align: StaticAlign,
+    pub(crate) leading_twips: i32,
+    pub(crate) left_margin: i32,
+    pub(crate) right_margin: i32,
 }
 
 /// Round a font-unit metric to `DefineFont2` tag units
@@ -132,76 +145,14 @@ fn face_bytes(db: &usvg::fontdb::Database, id: usvg::fontdb::ID) -> Option<Vec<u
     }
 }
 
-/// Run height (twips): `size`*20, else `bitmapSize`, else 240.
-fn run_height(run: &flex_xfl::TextRun) -> Option<i32> {
-    let height = match (run.size, run.bitmap_size) {
-        (Some(size), _) => (size * 20.0).round(),
-        (None, Some(bitmap)) => bitmap.round(),
-        (None, None) => 240.0,
-    };
-    (height > 0.0 && height <= f64::from(u16::MAX)).then_some(height as i32)
-}
-
-fn run_color(run: &flex_xfl::TextRun) -> swf::Color {
-    run.fill_color
-        .as_deref()
-        .and_then(crate::xfl::parse_color)
-        .map_or(swf::Color::BLACK, |(r, g, b)| swf::Color {
-            r,
-            g,
-            b,
-            a: 255,
-        })
-}
-
 pub(crate) fn run_flag(run: &flex_xfl::TextRun, name: &str) -> bool {
     run.raw_attrs.get(name).is_some_and(|v| v == "true")
 }
 
-/// One run's gate conditions: no newlines, left alignment only.
-fn validate_run(run: &flex_xfl::TextRun) -> Option<()> {
-    if run.characters.contains(['\n', '\r']) {
-        return None;
-    }
-    matches!(run.alignment.as_deref(), None | Some("left")).then_some(())
-}
-
-/// Validate runs and plan records (empty runs skipped).
-fn plan_runs(data: &flex_xfl::TextData) -> Option<Vec<Plan<'_>>> {
-    let mut plans = Vec::new();
-    for run in &data.runs {
-        if run.characters.is_empty() {
-            continue;
-        }
-        validate_run(run)?;
-        let face = run.face.as_deref()?;
-        let chars: Vec<char> = run.characters.chars().collect();
-        let charset: Vec<char> = chars
-            .iter()
-            .copied()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect();
-        plans.push(Plan {
-            face,
-            key: (
-                face.to_string(),
-                run_flag(run, "bold"),
-                run_flag(run, "italic"),
-                charset,
-            ),
-            height: run_height(run)?,
-            color: run_color(run),
-            chars,
-        });
-    }
-    (!plans.is_empty()).then_some(plans)
-}
-
 /// Merge run charsets per (face, style) into embed keys.
-fn merged_keys(plans: &[Plan<'_>]) -> Vec<StaticFontKey> {
+fn merged_keys(lines: &[crate::xfl_static_layout::LinePlan<'_>]) -> Vec<StaticFontKey> {
     let mut keys: Vec<StaticFontKey> = Vec::new();
-    for plan in plans {
+    for plan in lines.iter().flat_map(|l| &l.plans) {
         let found = keys
             .iter_mut()
             .find(|k| k.0 == plan.key.0 && k.1 == plan.key.1 && k.2 == plan.key.2);
@@ -217,8 +168,11 @@ fn merged_keys(plans: &[Plan<'_>]) -> Vec<StaticFontKey> {
 }
 
 /// Rewrite each run's key to its merged-charset key.
-fn remap_keys(plans: &mut [Plan<'_>], keys: &[StaticFontKey]) -> Option<()> {
-    for plan in plans {
+fn remap_keys(
+    lines: &mut [crate::xfl_static_layout::LinePlan<'_>],
+    keys: &[StaticFontKey],
+) -> Option<()> {
+    for plan in lines.iter_mut().flat_map(|l| &mut l.plans) {
         let merged = keys
             .iter()
             .find(|k| k.0 == plan.key.0 && k.1 == plan.key.1 && k.2 == plan.key.2)?
@@ -283,47 +237,9 @@ fn font_data(
 }
 
 /// Scaled (ascent, descent) for bounds at one run's height.
-fn scaled_metrics(data: &FontData, height: i32) -> (i32, i32) {
+pub(crate) fn scaled_metrics(data: &FontData, height: i32) -> (i32, i32) {
     let scale = |value: u16| (f64::from(value) * f64::from(height) / 1024.0).round() as i32;
     (scale(data.ascent), scale(data.descent))
-}
-
-/// Build the glyph records (chunks of at most 255 glyphs) and
-/// the total pen width; `baseline` is the y offset from the
-/// bounds top shared by every record.
-fn build_records(
-    plans: &[Plan<'_>],
-    fonts: &HashMap<StaticFontKey, FontEntry>,
-    baseline: i32,
-) -> Option<(Vec<swf::TextRecord>, i32)> {
-    let mut records = Vec::new();
-    let mut pen: i32 = 0;
-    for plan in plans {
-        let entry = fonts.get(&plan.key)?;
-        let mut entries: Vec<swf::GlyphEntry> = Vec::with_capacity(plan.chars.len());
-        for ch in &plan.chars {
-            let (index, advance_tag) = entry.data.glyphs.get(ch)?;
-            let advance =
-                (f64::from(*advance_tag) * f64::from(plan.height) / 1024.0).round() as i32;
-            entries.push(swf::GlyphEntry {
-                index: *index,
-                advance,
-            });
-        }
-        for chunk in entries.chunks(255) {
-            let chunk_advance: i32 = chunk.iter().map(|g| g.advance).sum();
-            records.push(swf::TextRecord {
-                font_id: Some(entry.id),
-                color: Some(plan.color),
-                x_offset: Some(swf::Twips::new(pen)),
-                y_offset: Some(swf::Twips::new(baseline)),
-                height: Some(swf::Twips::new(plan.height)),
-                glyphs: chunk.to_vec(),
-            });
-            pen = pen.checked_add(chunk_advance)?;
-        }
-    }
-    Some((records, pen))
 }
 
 impl<'a> Lowerer<'a> {
@@ -331,9 +247,9 @@ impl<'a> Lowerer<'a> {
     /// `DefineFont2` glyphs (see module doc). Fonts embed before
     /// the text tag; every gate fires before any tag is emitted.
     pub(crate) fn static_text_char(&mut self, data: &'a flex_xfl::TextData) -> Option<u16> {
-        let mut plans = plan_runs(data)?;
-        let keys = merged_keys(&plans);
-        remap_keys(&mut plans, &keys)?;
+        let mut lines = crate::xfl_static_layout::plan_lines(data)?;
+        let keys = merged_keys(&lines);
+        remap_keys(&mut lines, &keys)?;
         let fresh = transcode_fresh(&keys, &self.static_fonts)?;
         let mut fonts: HashMap<StaticFontKey, FontEntry> = keys
             .iter()
@@ -361,16 +277,22 @@ impl<'a> Lowerer<'a> {
         let text_id = base.checked_add(total - 1)?;
         let mut max_ascent: i32 = 0;
         let mut max_descent: i32 = 0;
-        for plan in &plans {
+        for plan in lines.iter().flat_map(|l| &l.plans) {
             let (ascent, descent) = scaled_metrics(&fonts.get(&plan.key)?.data, plan.height);
             max_ascent = max_ascent.max(ascent);
             max_descent = max_descent.max(descent);
         }
-        let (records, pen) = build_records(&plans, &fonts, max_ascent)?;
+        let box_width = (data.width * 20.0).round() as i32;
+        let (records, x_min, x_max, y_extent) =
+            crate::xfl_static_layout::build_line_records(&lines, &fonts, max_ascent, box_width)?;
         for key in &keys {
             if let Some(set) = fresh.get(key) {
                 let entry = fonts.get(key)?.clone();
-                let name = plans.iter().find(|p| p.key == *key).map(|p| p.face)?;
+                let name = lines
+                    .iter()
+                    .flat_map(|l| &l.plans)
+                    .find(|p| p.key == *key)
+                    .map(|p| p.face)?;
                 let mut font = crate::font::to_swf_font(set, swf::SwfStr::from_utf8_str(name), 2);
                 font.id = entry.id;
                 self.defs.push(swf::Tag::DefineFont2(Box::new(font)));
@@ -386,10 +308,10 @@ impl<'a> Lowerer<'a> {
         self.defs.push(swf::Tag::DefineText2(Box::new(swf::Text {
             id: text_id,
             bounds: swf::Rectangle {
-                x_min: swf::Twips::ZERO,
-                x_max: swf::Twips::new(pen),
+                x_min: swf::Twips::new(x_min),
+                x_max: swf::Twips::new(x_max),
                 y_min: swf::Twips::new(-max_ascent),
-                y_max: swf::Twips::new(max_descent),
+                y_max: swf::Twips::new(max_descent.checked_add(y_extent)?),
             },
             matrix: swf::Matrix::default(),
             records,

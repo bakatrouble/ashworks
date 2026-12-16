@@ -1,8 +1,13 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "test expectations round before casting; tag metrics are small"
+)]
 //! Static-text lowering tests (FLEX-64 follow-up 11): static text
 //! publishes as embedded-glyph `DefineText2` (per-run records),
 //! while dynamic text stays `DefineEditText` (covered in
-//! `xfl_text`). Unresolved faces, newlines, non-left alignment,
-//! missing glyphs and empty text gate loudly (no tags emitted).
+//! `xfl_text`). Unresolved faces, justify, missing glyphs and
+//! empty text gate loudly (no tags emitted).
 //! Font-dependent cases skip-green on font-less boxes, following
 //! the `font.rs` system-font precedent.
 
@@ -160,18 +165,15 @@ fn static_named_face_resolves_system_font() {
 }
 
 #[test]
-fn static_unresolved_newline_and_nonleft_alignment_gate() {
+fn static_unresolved_and_justify_alignment_gate() {
     let unresolved = symbol_with_text(
         "StaticUnresolved",
         text_element(false, "hi", "No Such Font Family XYZ", 10.0, 10.0),
     );
-    let mut newline = text_element(false, "a\nb", "_sans", 10.0, 20.0);
-    newline.text.as_mut().unwrap().runs[0].alignment = Some("left".to_string());
-    let newline = symbol_with_text("StaticNewline", newline);
-    let mut centered = text_element(false, "hi", "_sans", 10.0, 10.0);
-    centered.text.as_mut().unwrap().runs[0].alignment = Some("center".to_string());
-    let centered = symbol_with_text("StaticCentered", centered);
-    let symbols = vec![unresolved, newline, centered];
+    let mut justified = text_element(false, "hi", "_sans", 10.0, 10.0);
+    justified.text.as_mut().unwrap().runs[0].alignment = Some("justify".to_string());
+    let justified = symbol_with_text("StaticJustified", justified);
+    let symbols = vec![unresolved, justified];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     for symbol in &symbols {
         assert!(lowerer.symbol_sprite(symbol).is_none());
@@ -209,4 +211,157 @@ fn static_missing_glyph_and_empty_text_gate() {
             .any(|t| matches!(t, swf::Tag::DefineText2(_))),
         "gated static text emits no DefineText2"
     );
+}
+
+/// Scaled (ascent, descent) at the record height (240 twips
+/// from the fixture's bitmapSize), read from the emitted
+/// font tag layout so expectations track the resolved font.
+fn scaled_font_metrics(lowerer: &flex_media::Lowerer<'_>) -> (i32, i32) {
+    let font = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineFont2(font) => Some(font.as_ref()),
+            _ => None,
+        })
+        .expect("embedded font tag");
+    let layout = font.layout.as_ref().expect("font layout");
+    let scale = |value: u16| (f64::from(value) * 240.0 / 1024.0).round() as i32;
+    (scale(layout.ascent), scale(layout.descent))
+}
+
+fn y_offsets(text: &swf::Text) -> Vec<i32> {
+    text.records
+        .iter()
+        .map(|r| r.y_offset.expect("y offset").get())
+        .collect()
+}
+
+#[test]
+fn static_multiline_explicit_newlines_layout() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    let element = text_element(false, "AB\r\nCD\nEF", "_sans", 60.0, 20.0);
+    let symbol = symbol_with_text("StaticLines", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    let (ascent, descent) = scaled_font_metrics(&lowerer);
+    // Default leading 40 twips (lineSpacing absent = 2px).
+    let advance = ascent + descent + 40;
+    assert_eq!(text.records.len(), 3, "one record per line");
+    assert_eq!(
+        y_offsets(&text),
+        vec![ascent, ascent + advance, ascent + 2 * advance]
+    );
+    for record in &text.records {
+        assert_eq!(record.glyphs.len(), 2);
+        assert_eq!(record.x_offset, Some(swf::Twips::ZERO));
+    }
+    assert_eq!(text.bounds.y_min, swf::Twips::new(-ascent));
+    assert_eq!(text.bounds.y_max, swf::Twips::new(descent + 2 * advance));
+    let widths: Vec<i32> = text
+        .records
+        .iter()
+        .map(|r| r.glyphs.iter().map(|g| g.advance).sum())
+        .collect();
+    assert_eq!(
+        text.bounds.x_max,
+        swf::Twips::new(*widths.iter().max().unwrap())
+    );
+}
+
+#[test]
+fn static_blank_lines_advance_without_records() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    let element = text_element(false, "\rA\n\nB", "_sans", 60.0, 20.0);
+    let symbol = symbol_with_text("StaticBlank", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    let (ascent, descent) = scaled_font_metrics(&lowerer);
+    let advance = ascent + descent + 40;
+    assert_eq!(text.records.len(), 2, "only content lines emit records");
+    assert_eq!(
+        y_offsets(&text),
+        vec![ascent + advance, ascent + 3 * advance]
+    );
+}
+
+#[test]
+fn static_run_starting_with_cr_breaks_line() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    let mut element = text_element(false, "AB", "_sans", 60.0, 20.0);
+    let mut second = element.text.as_ref().unwrap().runs[0].clone();
+    second.characters = "\rCD".to_string();
+    element.text.as_mut().unwrap().runs.push(second);
+    let symbol = symbol_with_text("StaticRunBreak", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let text = define_text2(&lowerer);
+    let (ascent, descent) = scaled_font_metrics(&lowerer);
+    assert_eq!(text.records.len(), 2);
+    assert_eq!(y_offsets(&text), vec![ascent, 2 * ascent + descent + 40]);
+    assert_eq!(text.records[1].x_offset, Some(swf::Twips::ZERO));
+}
+
+#[test]
+fn static_center_and_right_alignment_offset_by_box() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    for (align, expected) in [("center", Offset::Center), ("right", Offset::Right)] {
+        let mut element = text_element(false, "AB", "_sans", 40.0, 20.0);
+        element.text.as_mut().unwrap().runs[0].alignment = Some(align.to_string());
+        let symbol = symbol_with_text("StaticAlign", element);
+        let symbols = vec![symbol];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(
+            lowerer.symbol_sprite(&symbols[0]).is_some(),
+            "{align} lowers"
+        );
+        let text = define_text2(&lowerer);
+        assert_eq!(text.records.len(), 1);
+        let line_width: i32 = text.records[0].glyphs.iter().map(|g| g.advance).sum();
+        let box_twips = 40 * 20;
+        let want = match expected {
+            Offset::Center => (box_twips - line_width) / 2,
+            Offset::Right => box_twips - line_width,
+        };
+        assert_eq!(
+            text.records[0].x_offset,
+            Some(swf::Twips::new(want)),
+            "{align} offset = f(box 800, line width {line_width})"
+        );
+        assert_eq!(text.bounds.x_min, swf::Twips::new(want.min(0)));
+        assert_eq!(text.bounds.x_max, swf::Twips::new(want + line_width));
+    }
+}
+
+enum Offset {
+    Center,
+    Right,
+}
+
+#[test]
+fn static_center_without_box_width_gates() {
+    let mut element = text_element(false, "hi", "_sans", 0.0, 10.0);
+    element.text.as_mut().unwrap().runs[0].alignment = Some("center".to_string());
+    let symbol = symbol_with_text("StaticNoBox", element);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty());
 }
