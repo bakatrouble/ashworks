@@ -1486,6 +1486,7 @@ dependencies = [
  "flex-media",
  "flex-swc",
  "golden-harness",
+ "rayon",
  "serde",
  "swf",
  "toml",
