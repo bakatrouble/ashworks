@@ -154,9 +154,13 @@ fn missing_library_path_entry_is_skipped() {
         "-keep-xml=true",
         "-skip-xsl=true",
     ]);
-    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
-    let xml = std::fs::read_to_string(out.join("toplevel.xml")).unwrap();
-    // Unresolved base keeps source spelling (no SWC catalog hit).
-    assert!(xml.contains("baseclass='UIComponent'"));
+    // The missing entry is skipped at load time (no load error),
+    // but compilation then aborts: the base class resolves nowhere.
+    assert_eq!(code, ExitCode::from(1), "stderr: {stderr}");
+    assert!(
+        stderr.contains("Error: The definition of base class UIComponent was not found."),
+        "stderr: {stderr}"
+    );
+    assert!(!out.join("toplevel.xml").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }

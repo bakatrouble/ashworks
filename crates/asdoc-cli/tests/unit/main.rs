@@ -6,11 +6,23 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod ancestry;
+mod ancestry2;
+mod body;
+mod body2;
+mod body_mxml;
+mod builtins;
+mod builtins2;
 mod cli;
+mod compile;
+mod compile_new;
 mod e2e;
 mod emit;
 mod extract;
 mod inherit;
+mod lint;
+mod lint2;
+mod lint3;
 mod pipeline;
 mod shapes;
 mod swc;

@@ -135,6 +135,37 @@ impl<'a> RefContext<'a> {
     }
 }
 
+/// Candidate dotted names for a reference token under `package`
+/// with the file's `imports` in scope: qualified tokens stand
+/// alone, unqualified tokens try the same package, exact imports
+/// and wildcard imports. Shared by dependency discovery, SWC
+/// lookup and missing-reference diagnostics (`surface`).
+#[must_use]
+pub fn candidates_for(package: &str, imports: &[String], raw: &str) -> Vec<String> {
+    let cleaned = raw.replace("::", ".").replace(':', ".");
+    let cleaned = cleaned.trim_matches('.');
+    if cleaned.is_empty() {
+        return Vec::new();
+    }
+    if cleaned.contains('.') {
+        return vec![cleaned.to_string()];
+    }
+    let mut out = Vec::new();
+    if package.is_empty() {
+        out.push(cleaned.to_string());
+    } else {
+        out.push(format!("{package}.{cleaned}"));
+    }
+    for import in imports {
+        if let Some(prefix) = import.strip_suffix(".*") {
+            out.push(format!("{prefix}.{cleaned}"));
+        } else if import.rsplit('.').next() == Some(cleaned) {
+            out.push(import.clone());
+        }
+    }
+    out
+}
+
 fn swc_candidates(owner: &TypeDef, cleaned: &str) -> Vec<String> {
     let mut out = Vec::new();
     if cleaned.is_empty() {
