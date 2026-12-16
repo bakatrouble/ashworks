@@ -177,30 +177,29 @@ impl TranscoderKind {
         }
     }
 
-    /// Java transcoder class name for `mime` (`UnsupportedAttribute`
-    /// messages carry `getClass().getName()`,
-    /// `AbstractTranscoder.java:110`). The `Data` kind splits into
-    /// `XMLTranscoder` (`text/xml`) and `DataTranscoder`
-    /// (`application/octet-stream`), its two Java registrations.
+    /// Rust transcoder kind name for `mime` (the name
+    /// `UnsupportedAttribute` messages carry). The `Data` kind splits
+    /// into `Xml` (`text/xml`) and `Data` (`application/octet-stream`)
+    /// labels, matching its two supported-attribute registrations.
     #[must_use]
-    pub fn java_class_name(&self, mime: &str) -> &'static str {
+    pub fn kind_name(&self, mime: &str) -> &'static str {
         match self {
-            Self::Font => "flex2.compiler.media.FontTranscoder",
-            Self::Jpeg => "flex2.compiler.media.JPEGTranscoder",
-            Self::LosslessImage => "flex2.compiler.media.LosslessImageTranscoder",
-            Self::Mp3Sound => "flex2.compiler.media.SoundTranscoder",
-            Self::Svg => "flex2.compiler.media.SVGTranscoder",
-            Self::Fxg => "flex2.compiler.fxg.FlexFXG2SWFTranscoder",
-            Self::Movie => "flex2.compiler.media.MovieTranscoder",
+            Self::Font => "Font",
+            Self::Jpeg => "Jpeg",
+            Self::LosslessImage => "LosslessImage",
+            Self::Mp3Sound => "Mp3Sound",
+            Self::Svg => "Svg",
+            Self::Fxg => "Fxg",
+            Self::Movie => "Movie",
             Self::Data => {
                 if mime.eq_ignore_ascii_case("text/xml") {
-                    "flex2.compiler.media.XMLTranscoder"
+                    "Xml"
                 } else {
-                    "flex2.compiler.media.DataTranscoder"
+                    "Data"
                 }
             }
-            Self::Pbj => "flex2.compiler.media.PBJTranscoder",
-            Self::Skin => "flex2.compiler.media.SkinTranscoder",
+            Self::Pbj => "Pbj",
+            Self::Skin => "Skin",
         }
     }
 

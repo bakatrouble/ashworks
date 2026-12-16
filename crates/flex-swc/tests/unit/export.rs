@@ -4,7 +4,8 @@
 use flex_swc::write::dostime::{dos_to_epoch_millis, epoch_millis_to_dos};
 use flex_swc::write::javahash::{hashset_order, hashtable_enumeration, java_string_hash};
 use flex_swc::{
-    Digest, OrderedCatalog, parse_catalog_ordered, render_export_catalog, set_library_digest,
+    Digest, ExportArchive, ExportError, OrderedCatalog, parse_catalog_ordered, persist_export,
+    render_export_catalog, set_library_digest,
 };
 
 const MINI: &str = include_str!("export_fixture.xml");
@@ -147,6 +148,28 @@ fn strict_unknown_and_feature_errors() {
     let bad_long = MINI.replace("mod=\"1700000000000\"", "mod=\"abc\"");
     let err = parse_catalog_ordered(&bad_long).unwrap_err();
     assert_eq!("For input string: \"abc\"", err.to_string());
+}
+
+#[test]
+fn zip_save_failure_is_one_clean_line_naming_the_tmp_path() {
+    // The reachable IO fault on the digest path (tmp open under a
+    // missing parent) surfaces as one clean diagnostic line: the
+    // failing tmp path plus the OS error, no stack frames.
+    let location = std::path::Path::new("/nonexistent/jevs1-dir/out.swc");
+    let archive = ExportArchive::Zip {
+        order: Vec::new(),
+        dos_times: std::collections::HashMap::new(),
+        entries: std::collections::HashMap::new(),
+    };
+    let err = persist_export(location, &archive, b"<swc/>", &[]).unwrap_err();
+    assert_eq!(
+        err,
+        ExportError::ZipSaveFailed(
+            "error: cannot create output '/nonexistent/jevs1-dir/out.swc.tmp': \
+             No such file or directory\n"
+                .to_string()
+        )
+    );
 }
 
 #[test]

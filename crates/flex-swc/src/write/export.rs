@@ -27,15 +27,15 @@ use crate::types::Digest;
 /// Save-stage failure kinds, keyed to the DigestTool catch sites:
 /// script-name duplication and exploded-write failures are
 /// `SwcException`s the tool swallows silently (exit 0, no
-/// message); ZIP save failures print a stack trace inside
-/// `SwcDynamicArchive.save` and then continue as success.
+/// message); ZIP save failures print a one-line IO diagnostic
+/// and then continue as success.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExportError {
     /// `SwcException.ScriptUsedMultipleTimes` from the writer.
     ScriptUsedMultipleTimes(String),
     /// `SwcException.FileNotWritten` from the directory archive.
     FileNotWritten { file: String, message: String },
-    /// Stack-trace text the Java save prints to stderr before the
+    /// One-line IO diagnostic the save prints to stderr before the
     /// tool continues to its success path.
     ZipSaveFailed(String),
 }

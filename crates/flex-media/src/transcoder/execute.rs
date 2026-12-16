@@ -58,7 +58,7 @@ fn check_attributes(
         if !supported.contains(&attr.as_str()) {
             return Err(EmbedTranscodeError::UnsupportedAttribute {
                 attribute: attr.clone(),
-                class_name: kind.java_class_name(mime).to_string(),
+                kind_name: kind.kind_name(mime).to_string(),
             });
         }
     }

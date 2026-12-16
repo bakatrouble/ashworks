@@ -175,6 +175,25 @@ fn leading_slash_searches_path_root_then_source_dirs() {
     );
 }
 
+/// `cm-i-bad-attr-00` shape through the embed-check path: the
+/// unsupported-attribute diagnostic names the Rust kind, not a
+/// Java transcoder class.
+#[test]
+fn bad_attribute_names_the_rust_kind() {
+    let dir = Dir::new();
+    let meta = png_meta(vec![
+        ("source".to_string(), "a.png".to_string()),
+        ("bogusAttr".to_string(), "1".to_string()),
+    ]);
+    let diags = check_embed(&dir.0, &meta, &|_| false);
+    assert_eq!(diags.len(), 2, "{diags:?}");
+    assert_eq!(
+        diags[0].message,
+        "transcoding parameter 'bogusAttr' is not supported by 'LosslessImage'"
+    );
+    assert_eq!(diags[1].message, "Unable to transcode a.png.");
+}
+
 /// A network source never resolves to a local file
 /// (`AbstractTranscoder.java:167-170`, `NetworkTranscodingSource`):
 /// the embed reports the same unable-to-resolve diagnostic.

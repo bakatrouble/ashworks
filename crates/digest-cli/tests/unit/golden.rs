@@ -231,7 +231,7 @@ fn golden_catalog_variants() {
 }
 
 #[test]
-fn golden_readonly_zip_stack_trace() {
+fn golden_readonly_zip_clean_diagnostic() {
     use std::os::unix::fs::PermissionsExt as _;
 
     // Wrapper: the compare harness rebuilds fixtures per tool;
@@ -265,7 +265,30 @@ fn golden_readonly_zip_stack_trace() {
     }
     assert_eq!(outcomes[0].code, outcomes[1].code);
     assert_eq!(outcomes[0].stdout, outcomes[1].stdout);
-    assert_eq!(outcomes[0].stderr, outcomes[1].stderr);
+    // Intentional divergence (FLEX-107 S1): the reference prints a
+    // JDK stack trace for the tmp-open failure; ours prints one
+    // clean line naming the tmp path. Exit code and stdout stay
+    // identical; only the stderr text shape changed.
+    assert!(
+        outcomes[0].stderr.contains("java.io.FileNotFoundException"),
+        "reference trace expected: {}",
+        outcomes[0].stderr
+    );
+    let tmp = ro.join("a.swc.tmp");
+    assert_eq!(
+        outcomes[1].stderr,
+        format!(
+            "error: cannot create output '{}': Permission denied\n",
+            tmp.display()
+        )
+    );
+    for forbidden in ["java.", "FileNotFoundException", "\tat ", ".java:"] {
+        assert!(
+            !outcomes[1].stderr.contains(forbidden),
+            "diagnostic must not contain Java frame text {forbidden:?}: {}",
+            outcomes[1].stderr
+        );
+    }
     cleanup(&dir);
 }
 

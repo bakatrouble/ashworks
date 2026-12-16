@@ -109,7 +109,7 @@ fn dispatch_rejects_unsupported_attribute_but_skips_reserved() {
     let err = run(&req, &files, false).unwrap_err();
     assert_eq!(
         err.to_string(),
-        "transcoding parameter 'bogus' is not supported by 'flex2.compiler.media.LosslessImageTranscoder'"
+        "transcoding parameter 'bogus' is not supported by 'LosslessImage'"
     );
     let req = EmbedRequest::from_attributes(
         "pkg.Img",

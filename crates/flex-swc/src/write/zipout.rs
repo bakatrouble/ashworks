@@ -68,26 +68,18 @@ fn persist_zip(
     })();
     match write {
         Ok(()) => Ok(()),
-        Err(e) => Err(ExportError::ZipSaveFailed(zip_save_stack_trace(tmp, &e))),
+        Err(e) => Err(ExportError::ZipSaveFailed(zip_save_diagnostic(tmp, &e))),
     }
 }
 
-/// The stack trace `SwcDynamicArchive.save` prints for the
-/// tmp-open failure (the reachable IO fault on the digest path),
-/// JDK-frame-for-frame as the reference prints it.
+/// One-line IO diagnostic for a failed tmp write/rename on the
+/// digest path, naming the failing tmp path (the same clean shape
+/// compc's bad-output line uses). The returned text ends with a
+/// newline: callers print it verbatim.
 #[must_use]
-pub fn zip_save_stack_trace(tmp_path: &str, err: &std::io::Error) -> String {
+pub fn zip_save_diagnostic(tmp_path: &str, err: &std::io::Error) -> String {
     format!(
-        "java.io.FileNotFoundException: {tmp_path} ({})\n\
-         \tat java.base/java.io.FileOutputStream.open0(Native Method)\n\
-         \tat java.base/java.io.FileOutputStream.open(FileOutputStream.java:255)\n\
-         \tat java.base/java.io.FileOutputStream.<init>(FileOutputStream.java:210)\n\
-         \tat java.base/java.io.FileOutputStream.<init>(FileOutputStream.java:171)\n\
-         \tat flex2.compiler.swc.SwcDynamicArchive.save(SwcDynamicArchive.java:143)\n\
-         \tat flex2.compiler.swc.Swc.save(Swc.java:435)\n\
-         \tat flex2.compiler.swc.SwcCache.export(SwcCache.java:149)\n\
-         \tat flex2.tools.DigestTool.digestTool(DigestTool.java:136)\n\
-         \tat flex2.tools.DigestTool.main(DigestTool.java:67)\n",
+        "error: cannot create output '{tmp_path}': {}\n",
         io_message(err)
     )
 }

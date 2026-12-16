@@ -51,16 +51,13 @@ fn pbj_supported_attributes_is_empty() {
     // attribute (`PBJTranscoder.java:73-76`); the probe calls it
     // with "source". At the dispatch layer that is the empty
     // supported set: any non-reserved attribute is rejected naming
-    // the Java transcoder class (`AbstractTranscoder.java:101-112`).
+    // the transcoder kind (`AbstractTranscoder.java:101-112`).
     assert!(
         TranscoderKind::Pbj
             .supported_attributes("application/x-pbj")
             .is_empty()
     );
-    assert_eq!(
-        TranscoderKind::Pbj.java_class_name("application/x-pbj"),
-        "flex2.compiler.media.PBJTranscoder"
-    );
+    assert_eq!(TranscoderKind::Pbj.kind_name("application/x-pbj"), "Pbj");
     let req = EmbedRequest::from_attributes(
         "com.foo.Shader",
         vec![
@@ -72,7 +69,7 @@ fn pbj_supported_attributes_is_empty() {
     let err = run(&req, &HashMap::new()).unwrap_err();
     assert_eq!(
         err.to_string(),
-        "transcoding parameter 'bogus' is not supported by 'flex2.compiler.media.PBJTranscoder'"
+        "transcoding parameter 'bogus' is not supported by 'Pbj'"
     );
 }
 

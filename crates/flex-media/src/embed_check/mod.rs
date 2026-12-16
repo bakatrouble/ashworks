@@ -208,19 +208,14 @@ pub fn check_embed_with_context(
     }
 
     // Transcoder-specific checks (`doTranscode` order).
-    let kind = transcoder.class;
-    if kind.ends_with("FontTranscoder") {
-        check_font(ctx, &source, &mut checker);
-    } else if kind.ends_with("MovieTranscoder") {
-        check_movie(ctx, &source, symbol.as_deref(), &mut checker);
-    } else if kind.ends_with("SoundTranscoder") {
-        check_sound(ctx, &source, &mut checker);
-    } else if kind.ends_with("LosslessImageTranscoder") || kind.ends_with("JPEGTranscoder") {
-        check_image(ctx, &source, &mut checker);
-    } else if kind.ends_with("SVGTranscoder") {
-        check_svg(ctx, &source, &mut checker);
-    } else if kind.ends_with("FlexFXG2SWFTranscoder") {
-        check_fxg(ctx, &source, &mut checker);
+    match transcoder.kind {
+        "Font" => check_font(ctx, &source, &mut checker),
+        "Movie" => check_movie(ctx, &source, symbol.as_deref(), &mut checker),
+        "Mp3Sound" => check_sound(ctx, &source, &mut checker),
+        "LosslessImage" | "Jpeg" => check_image(ctx, &source, &mut checker),
+        "Svg" => check_svg(ctx, &source, &mut checker),
+        "Fxg" => check_fxg(ctx, &source, &mut checker),
+        _ => {}
     }
     checker.diags
 }
@@ -253,7 +248,7 @@ fn attribute_gate(
             checker.fail(
                 format!(
                     "transcoding parameter '{attr}' is not supported by '{}'",
-                    transcoder.class
+                    transcoder.kind
                 ),
                 false,
                 Some(col),

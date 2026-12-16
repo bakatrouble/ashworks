@@ -14,13 +14,13 @@ pub(crate) fn is_font_source(name: &str, value: &str) -> bool {
 
 /// Validate one `@font-face` block's descriptors for the missing-source
 /// errors (`FontTranscoder` with a synthesized `systemFont == alias`).
-/// A multi-entry `src:` list dies in Java with a `String`→`List` cast
-/// inside `EmbedEvaluator` (`UnableToCreateSource`), reproduced here.
+/// A multi-entry `src:` list is rejected with one clean diagnostic.
+/// `stem` (the document class stem) no longer appears in any message.
 pub(crate) fn check_font_face(
     out: &mut CssCheck,
     decls: &[(i32, String, String)],
     is_document: bool,
-    stem: &str,
+    _stem: &str,
 ) {
     let _ = is_document;
     let mut family: Option<(&str, i32)> = None;
@@ -53,19 +53,11 @@ pub(crate) fn check_font_face(
     if let Some((src_line, src_value)) = src_decl
         && count_src_entries(src_value) > 1
     {
-        let weight = if bold { "bold" } else { "medium" };
-        let style = if italic { "italic" } else { "normal" };
-        let base = format!("{stem}__embed__font_{alias}_{weight}_{style}");
         out.diags.push(CssDiag {
             line: src_line,
             level: CheckLevel::Error,
             sac: false,
-            message: format!(
-                "Unable to create source {base}_{:09}.: class java.lang.String cannot be \
-                 cast to class java.util.List (java.lang.String and java.util.List are in \
-                 module java.base of loader 'bootstrap')",
-                java_hash(&base)
-            ),
+            message: "multiple @font-face sources are not supported".to_string(),
         });
         return;
     }
@@ -123,15 +115,4 @@ fn count_src_entries(value: &str) -> usize {
         }
     }
     entries
-}
-
-/// Java `String.hashCode` (wrapping `i32`), widened to a 9-digit
-/// run-varying suffix stand-in (the harness masks it like the JVM
-/// identity hash it replaces).
-fn java_hash(text: &str) -> u32 {
-    let mut hash: i32 = 0;
-    for unit in text.encode_utf16() {
-        hash = hash.wrapping_mul(31).wrapping_add(i32::from(unit));
-    }
-    hash.unsigned_abs() % 1_000_000_000
 }

@@ -204,8 +204,8 @@ fn run_body(
             0
         }
         Err(ExportError::ZipSaveFailed(trace)) => {
-            // The archive save printed the trace and swallowed
-            // the fault; the tool still reports success.
+            // The archive save printed its one-line diagnostic and
+            // swallowed the fault; the tool still reports success.
             let _ = write!(err, "{trace}");
             let _ = writeln!(out, "Digest information was updated in {}", swc.location);
             0

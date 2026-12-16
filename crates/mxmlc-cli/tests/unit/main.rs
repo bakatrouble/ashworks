@@ -28,6 +28,7 @@ mod incremental_cache;
 mod jobs_equivalence;
 mod keep_generated;
 mod link_external_config;
+mod link_report_names;
 mod link_swc;
 mod movie_asset_order;
 mod movie_assets;

@@ -52,13 +52,10 @@ fn skin_xml_data_supported_attribute_gates() {
             .supported_attributes("application/octet-stream")
             .is_empty()
     );
+    assert_eq!(TranscoderKind::Data.kind_name("text/xml"), "Xml");
     assert_eq!(
-        TranscoderKind::Data.java_class_name("text/xml"),
-        "flex2.compiler.media.XMLTranscoder"
-    );
-    assert_eq!(
-        TranscoderKind::Data.java_class_name("application/octet-stream"),
-        "flex2.compiler.media.DataTranscoder"
+        TranscoderKind::Data.kind_name("application/octet-stream"),
+        "Data"
     );
 }
 
@@ -107,7 +104,7 @@ fn xml_and_data_embeds_carry_bytes_verbatim() {
     );
 
     // An unsupported attribute on the XML registration is rejected
-    // with the transcoder class named (`AbstractTranscoder.java:101-112`).
+    // with the transcoder kind named (`AbstractTranscoder.java:101-112`).
     let req = EmbedRequest::from_attributes(
         "com.foo.XmlData",
         vec![
@@ -119,7 +116,7 @@ fn xml_and_data_embeds_carry_bytes_verbatim() {
     let err = run(&req, &xml_files).unwrap_err();
     assert_eq!(
         err.to_string(),
-        "transcoding parameter 'bogus' is not supported by 'flex2.compiler.media.XMLTranscoder'"
+        "transcoding parameter 'bogus' is not supported by 'Xml'"
     );
 }
 

@@ -57,8 +57,8 @@ use util::{at_rule_header, strip_comments};
 
 /// Validate a stylesheet. `is_document` is true for MXML `<fx:Style>`
 /// (where `PropertyReference` is legal); `stem` is the document class
-/// stem used in generated `@font-face` embed class names; the text is
-/// the raw style source.
+/// stem (kept for call-site compatibility; no diagnostic names it);
+/// the text is the raw style source.
 #[must_use]
 pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32, stem: &str) -> CssCheck {
     check_stylesheet_compat(text, is_document, line_offset, stem, false)

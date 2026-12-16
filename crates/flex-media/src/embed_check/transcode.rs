@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-/// Transcoder identity: Java class name (for `UnsupportedAttribute`) plus
-/// the supported attribute set.
+/// Transcoder identity: Rust kind name (for `UnsupportedAttribute`)
+/// plus the supported attribute set.
 pub(crate) struct Transcoder {
-    pub(crate) class: &'static str,
+    pub(crate) kind: &'static str,
     pub(crate) attrs: &'static [&'static str],
 }
 
@@ -14,7 +14,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
     let lower = mime.to_ascii_lowercase();
     let t = match lower.as_str() {
         "image/png" | "image/gif" => Transcoder {
-            class: "flex2.compiler.media.LosslessImageTranscoder",
+            kind: "LosslessImage",
             attrs: &[
                 "compression",
                 "quality",
@@ -26,7 +26,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
             ],
         },
         "image/jpg" | "image/jpeg" => Transcoder {
-            class: "flex2.compiler.media.JPEGTranscoder",
+            kind: "Jpeg",
             attrs: &[
                 "scaleGridTop",
                 "scaleGridLeft",
@@ -36,7 +36,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
             ],
         },
         "audio/mpeg" => Transcoder {
-            class: "flex2.compiler.media.SoundTranscoder",
+            kind: "Mp3Sound",
             attrs: &[],
         },
         "application/x-font-truetype"
@@ -45,7 +45,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
         | "application/x-font-truetype-collection"
         | "application/x-font-ttc"
         | "application/x-dfont" => Transcoder {
-            class: "flex2.compiler.media.FontTranscoder",
+            kind: "Font",
             attrs: &[
                 "fontName",
                 "fontStyle",
@@ -60,7 +60,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
             ],
         },
         "image/svg" | "image/svg-xml" => Transcoder {
-            class: "flex2.compiler.media.SVGTranscoder",
+            kind: "Svg",
             attrs: &[
                 "scaleGridTop",
                 "scaleGridLeft",
@@ -69,7 +69,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
             ],
         },
         "application/x-shockwave-flash" => Transcoder {
-            class: "flex2.compiler.media.MovieTranscoder",
+            kind: "Movie",
             attrs: &[
                 "symbol",
                 "scaleGridTop",
@@ -83,19 +83,19 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
             ],
         },
         "application/x-pbj" => Transcoder {
-            class: "flex2.compiler.media.PBJTranscoder",
+            kind: "Pbj",
             attrs: &[],
         },
         "text/xml" => Transcoder {
-            class: "flex2.compiler.media.XMLTranscoder",
+            kind: "Xml",
             attrs: &["encoding"],
         },
         "application/octet-stream" => Transcoder {
-            class: "flex2.compiler.media.DataTranscoder",
+            kind: "Data",
             attrs: &[],
         },
         "text/fxg" => Transcoder {
-            class: "flex2.compiler.fxg.FlexFXG2SWFTranscoder",
+            kind: "Fxg",
             attrs: &[
                 "scaleGridTop",
                 "scaleGridLeft",
@@ -104,7 +104,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
             ],
         },
         "skin" => Transcoder {
-            class: "flex2.compiler.media.SkinTranscoder",
+            kind: "Skin",
             attrs: &["skinClass"],
         },
         _ => return None,

@@ -127,12 +127,12 @@ pub enum EmbedTranscodeError {
         mime: Option<String>,
     },
     /// `AbstractTranscoder.UnsupportedAttribute` (`:49`).
-    #[error("transcoding parameter '{attribute}' is not supported by '{class_name}'")]
+    #[error("transcoding parameter '{attribute}' is not supported by '{kind_name}'")]
     UnsupportedAttribute {
         /// Offending attribute name.
         attribute: String,
-        /// Java transcoder class name.
-        class_name: String,
+        /// Rust transcoder kind name.
+        kind_name: String,
     },
     /// `AbstractTranscoder.UnableToResolve` (`:50`).
     #[error("unable to resolve '{path}' for transcoding")]

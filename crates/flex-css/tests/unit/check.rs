@@ -82,6 +82,27 @@ fn font_face_without_source_warns_then_errors_in_order() {
 }
 
 #[test]
+fn font_face_multi_src_rejected_with_clean_text() {
+    // `cm-i-fontface-multisrc-00` shape: a multi-entry `src:` list is
+    // one error at the `src:` line with clean text (no generated
+    // embed name, hash suffix, or cast text).
+    let check = check_stylesheet(
+        "@font-face {\n  src: local(\"Arial\"), url(\"f.ttf\");\n  fontFamily: \"MultiFace\";\n}\n",
+        false,
+        0,
+        "Main",
+    );
+    assert_eq!(check.diags.len(), 1, "{:?}", check.diags);
+    let diag = &check.diags[0];
+    assert_eq!(diag.level, CheckLevel::Error);
+    assert_eq!(diag.line, 2);
+    assert_eq!(
+        diag.message,
+        "multiple @font-face sources are not supported"
+    );
+}
+
+#[test]
 fn bogus_at_rule_without_terminator_reports_expected_brace() {
     let check = check_stylesheet("@bogus foo;\nButton { color: red; }\n", false, 0, "Main");
     assert!(

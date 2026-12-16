@@ -57,10 +57,7 @@ fn sound_transcoder_registration_surface() {
             .supported_attributes("audio/mpeg")
             .is_empty()
     );
-    assert_eq!(
-        TranscoderKind::Mp3Sound.java_class_name("audio/mpeg"),
-        "flex2.compiler.media.SoundTranscoder"
-    );
+    assert_eq!(TranscoderKind::Mp3Sound.kind_name("audio/mpeg"), "Mp3Sound");
     assert_eq!(
         TranscoderKind::Mp3Sound.associated_class(),
         "mx.core.SoundAsset"
@@ -103,7 +100,7 @@ fn sound_attribute_gate_rejects_bogus_but_skips_source() {
     // `AbstractTranscoder.transcode` attribute gate
     // (`AbstractTranscoder.java:101-112`): reserved keys pass,
     // anything else must be supported — sound supports none, so
-    // `bogus` is rejected naming the Java class, while a plain
+    // `bogus` is rejected naming the kind, while a plain
     // `source` embed transcodes.
     let files: HashMap<String, Vec<u8>> = HashMap::from([("a.mp3".to_string(), three_frames())]);
     let resolve = |path: &str| files.get(path).cloned();
@@ -123,7 +120,7 @@ fn sound_attribute_gate_rejects_bogus_but_skips_source() {
     let err = transcode_embed(&bogus, &ctx).unwrap_err();
     assert_eq!(
         err.to_string(),
-        "transcoding parameter 'bogus' is not supported by 'flex2.compiler.media.SoundTranscoder'"
+        "transcoding parameter 'bogus' is not supported by 'Mp3Sound'"
     );
     let plain = EmbedRequest::from_attributes("pkg.Snd", vec![("source".into(), "a.mp3".into())]);
     let outcome = transcode_embed(&plain, &ctx).expect("plain mp3 embed");
