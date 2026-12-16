@@ -1,5 +1,9 @@
 //! AST-shape rules: `no-duplicate-keys`, `no-if-boolean`,
-//! `unsafe-negation`, and `valid-typeof`.
+//! `unsafe-negation`, `valid-typeof`, and (FLEX-21 follow-up)
+//! `no-trace`, `no-void-operator`, `no-wildcard-import`,
+//! `no-boolean-equality`, `strict-equality`,
+//! `switch-default`, plus the naming-pattern rules in
+//! `lint_naming` (hooked from the walker below).
 //!
 //! Each mirrors the corresponding Royale node visitor
 //! (`NoDuplicateObjectKeysRule`, `NoIfBooleanLiteralRule`,
@@ -16,11 +20,10 @@
 //! the object literal's span as fallback.
 
 use crate::lint::{Diagnostic, LintOptions};
-use crate::lint_checks;
+use crate::lint_naming;
 use crate::lint_suppress::Suppressions;
 use asc_frontend::ast::{
-    Case, ClassDef, Expr, ExprKind, ForInBinding, ForInit, FunctionDef, InterfaceDef,
-    InterfaceMember, Param, Program, Qualified, Selector, SelectorKind, Stmt, VarDef,
+    ClassDef, FunctionDef, InterfaceDef, InterfaceMember, Param, Program, Stmt, VarDef,
 };
 use asc_frontend::lexer::Token;
 
@@ -33,11 +36,15 @@ pub(crate) fn lint_ast(
     suppressions: &Suppressions,
     out: &mut Vec<Diagnostic>,
 ) {
+    // Package/import hooks run before the walker borrows `out`.
+    lint_naming::check_package_head(program, toks, opts, out, suppressions);
     let mut linter = AstLinter {
         toks,
         opts,
         suppressions,
         out,
+        in_class: false,
+        class_name: None,
     };
     for package in &program.packages {
         for item in &package.items {
@@ -51,48 +58,76 @@ pub(crate) fn lint_ast(
     }
 }
 
-struct AstLinter<'a> {
-    toks: &'a [Token],
-    opts: &'a LintOptions,
-    suppressions: &'a Suppressions,
-    out: &'a mut Vec<Diagnostic>,
+pub(crate) struct AstLinter<'a> {
+    pub(crate) toks: &'a [Token],
+    pub(crate) opts: &'a LintOptions,
+    pub(crate) suppressions: &'a Suppressions,
+    pub(crate) out: &'a mut Vec<Diagnostic>,
+    /// Directly inside a class body (field-name scope test).
+    in_class: bool,
+    /// Lexically enclosing class name (constructor detection
+    /// for function-name).
+    class_name: Option<String>,
 }
 
 impl AstLinter<'_> {
-    fn many(&mut self, stmts: &[Stmt]) {
+    pub(crate) fn many(&mut self, stmts: &[Stmt]) {
         for stmt in stmts {
             self.stmt(stmt);
         }
     }
 
-    fn param(&mut self, param: &Param) {
+    pub(crate) fn param(&mut self, param: &Param) {
         if let Some(default) = &param.default {
             self.expr(default);
         }
     }
 
-    fn var_def(&mut self, def: &VarDef) {
+    pub(crate) fn var_def(&mut self, def: &VarDef) {
         for binding in &def.bindings {
+            if def.is_const {
+                lint_naming::check_constant_name(self.opts, self.out, self.suppressions, binding);
+            } else if self.in_class {
+                lint_naming::check_field_name(self.opts, self.out, self.suppressions, binding);
+            }
             if let Some(init) = &binding.init {
                 self.expr(init);
             }
         }
     }
 
-    fn function(&mut self, def: &FunctionDef) {
+    pub(crate) fn function(&mut self, def: &FunctionDef) {
+        lint_naming::check_function_name(
+            self.opts,
+            self.out,
+            self.suppressions,
+            def,
+            self.class_name.as_deref(),
+        );
+        let was_in_class = self.in_class;
+        self.in_class = false;
         for param in &def.sig.params {
             self.param(param);
         }
         if let Some(body) = &def.body {
             self.many(body);
         }
+        self.in_class = was_in_class;
     }
 
-    fn class(&mut self, def: &ClassDef) {
+    pub(crate) fn class(&mut self, def: &ClassDef) {
+        lint_naming::check_class_name(self.opts, self.out, self.suppressions, def);
+        let was_in_class = self.in_class;
+        let was_class_name = self.class_name.take();
+        self.in_class = true;
+        self.class_name = Some(def.name.clone());
         self.many(&def.members);
+        self.in_class = was_in_class;
+        self.class_name = was_class_name;
     }
 
-    fn interface(&mut self, def: &InterfaceDef) {
+    pub(crate) fn interface(&mut self, def: &InterfaceDef) {
+        lint_naming::check_interface_name(self.opts, self.out, self.suppressions, def);
         for member in &def.members {
             match member {
                 InterfaceMember::Method { sig, .. } => {
@@ -101,269 +136,6 @@ impl AstLinter<'_> {
                     }
                 }
                 InterfaceMember::Init(stmts) => self.many(stmts),
-            }
-        }
-    }
-
-    fn qualified(&mut self, q: &Qualified) {
-        if let Some(qualifier) = &q.qualifier {
-            self.expr(qualifier);
-        }
-        if let Some(computed) = &q.computed {
-            self.expr(computed);
-        }
-    }
-
-    fn selector(&mut self, selector: &Selector) {
-        self.selector_kind(&selector.kind);
-    }
-
-    fn selector_kind(&mut self, kind: &SelectorKind) {
-        match kind {
-            SelectorKind::Computed(expr) => self.expr(expr),
-            SelectorKind::Qualified(q) => self.qualified(q),
-            SelectorKind::Descendants(inner) => self.selector_kind(inner),
-            SelectorKind::Filter(exprs) => {
-                for expr in exprs {
-                    self.expr(expr);
-                }
-            }
-            SelectorKind::Name(_) | SelectorKind::ApplyType(_) => {}
-        }
-    }
-
-    fn cases(&mut self, cases: &[Case]) {
-        for case in cases {
-            if let Some(value) = &case.value {
-                self.expr(value);
-            }
-            self.many(&case.body);
-        }
-    }
-
-    fn for_loop(
-        &mut self,
-        init: Option<&ForInit>,
-        cond: Option<&Expr>,
-        step: Option<&Expr>,
-        body: &Stmt,
-    ) {
-        match init {
-            Some(ForInit::Var(def)) => self.var_def(def),
-            Some(ForInit::Expr(expr)) => self.expr(expr),
-            None => {}
-        }
-        if let Some(cond) = cond {
-            self.expr(cond);
-        }
-        if let Some(step) = step {
-            self.expr(step);
-        }
-        self.stmt(body);
-    }
-
-    fn try_stmt(
-        &mut self,
-        body: &Stmt,
-        catches: &[asc_frontend::ast::Catch],
-        finally: Option<&Stmt>,
-    ) {
-        self.stmt(body);
-        for catch in catches {
-            self.param(&catch.param);
-            self.stmt(&catch.body);
-        }
-        if let Some(finally) = finally {
-            self.stmt(finally);
-        }
-    }
-
-    fn stmt(&mut self, stmt: &Stmt) {
-        match stmt {
-            Stmt::Block(stmts) => self.many(stmts),
-            Stmt::Empty
-            | Stmt::Import(_)
-            | Stmt::Include(_)
-            | Stmt::UseNamespace { .. }
-            | Stmt::UsePragma(_)
-            | Stmt::BinaryDef(_)
-            | Stmt::Error(_)
-            | Stmt::Break { .. }
-            | Stmt::Continue { .. } => {}
-            Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
-                self.expr(expr);
-            }
-            Stmt::Var(def) => self.var_def(def),
-            Stmt::Function(def) => self.function(def),
-            Stmt::Class(def) => self.class(def),
-            Stmt::Interface(def) => self.interface(def),
-            Stmt::If {
-                cond,
-                then_branch,
-                else_branch,
-            } => {
-                lint_checks::check_if_boolean(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    self.toks,
-                    cond,
-                );
-                self.expr(cond);
-                self.stmt(then_branch);
-                if let Some(else_branch) = else_branch {
-                    self.stmt(else_branch);
-                }
-            }
-            Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
-                self.expr(cond);
-                self.stmt(body);
-            }
-            Stmt::For {
-                init,
-                cond,
-                step,
-                body,
-            } => self.for_loop(init.as_ref(), cond.as_ref(), step.as_ref(), body),
-            Stmt::ForIn {
-                binding,
-                target,
-                body,
-                ..
-            } => {
-                match binding {
-                    ForInBinding::Var(def) => self.var_def(def),
-                    ForInBinding::Expr(expr) => self.expr(expr),
-                }
-                self.expr(target);
-                self.stmt(body);
-            }
-            Stmt::Switch { scrutinee, cases } => {
-                self.expr(scrutinee);
-                self.cases(cases);
-            }
-            Stmt::Try {
-                body,
-                catches,
-                finally,
-            } => self.try_stmt(body, catches, finally.as_deref()),
-            Stmt::Return { expr, .. } => {
-                if let Some(expr) = expr {
-                    self.expr(expr);
-                }
-            }
-            Stmt::Labeled { body, .. } => self.stmt(body),
-            Stmt::SuperCall { args, .. } => {
-                for arg in args {
-                    self.expr(arg);
-                }
-            }
-            Stmt::With { target, body } => {
-                self.expr(target);
-                self.stmt(body);
-            }
-            Stmt::NamespaceDef { value, .. } => {
-                if let Some(value) = value {
-                    self.expr(value);
-                }
-            }
-        }
-    }
-
-    fn expr(&mut self, expr: &Expr) {
-        match &expr.kind {
-            ExprKind::Null
-            | ExprKind::Bool(_)
-            | ExprKind::Number(_)
-            | ExprKind::Str(_)
-            | ExprKind::Regex { .. }
-            | ExprKind::Ident(_)
-            | ExprKind::This
-            | ExprKind::Super
-            | ExprKind::Error(_) => {}
-            ExprKind::Xml { parts, .. } => {
-                for part in parts {
-                    if let asc_frontend::ast::XmlPart::Expr(inner) = part {
-                        self.expr(inner);
-                    }
-                }
-            }
-            ExprKind::Vector { items, .. } | ExprKind::Array(items) | ExprKind::Paren(items) => {
-                for item in items {
-                    self.expr(item);
-                }
-            }
-            ExprKind::Box(inner)
-            | ExprKind::ToObject(inner)
-            | ExprKind::Delete(inner)
-            | ExprKind::Void(inner)
-            | ExprKind::Coerce { expr: inner, .. } => self.expr(inner),
-            ExprKind::Iterator(iter) => {
-                self.expr(&iter.object);
-                self.expr(&iter.index);
-            }
-            ExprKind::Object(fields) => {
-                lint_checks::check_object(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    self.toks,
-                    expr,
-                    fields,
-                );
-                for (_, value) in fields {
-                    self.expr(value);
-                }
-            }
-            ExprKind::Function(def) => self.function(def),
-            ExprKind::Member { base, selector } => {
-                self.expr(base);
-                self.selector(selector);
-            }
-            ExprKind::Qualified(q) => self.qualified(q),
-            ExprKind::Call { callee, args } | ExprKind::New { callee, args } => {
-                self.expr(callee);
-                for arg in args {
-                    self.expr(arg);
-                }
-            }
-            ExprKind::Assign { target, value, .. } => {
-                self.expr(target);
-                self.expr(value);
-            }
-            ExprKind::Binary { op, left, right } => {
-                lint_checks::check_binary(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    expr,
-                    *op,
-                    left,
-                    right,
-                );
-                self.expr(left);
-                self.expr(right);
-            }
-            ExprKind::Unary { operand, .. } => self.expr(operand),
-            ExprKind::Conditional {
-                cond,
-                then_branch,
-                else_branch,
-            } => {
-                self.expr(cond);
-                self.expr(then_branch);
-                self.expr(else_branch);
-            }
-            ExprKind::As { value, .. } => self.expr(value),
-            ExprKind::Is { value, .. } | ExprKind::InstanceOf { value, .. } => {
-                lint_checks::check_unsafe_negation(
-                    self.opts,
-                    self.out,
-                    self.suppressions,
-                    expr.span,
-                    value,
-                );
-                self.expr(value);
             }
         }
     }

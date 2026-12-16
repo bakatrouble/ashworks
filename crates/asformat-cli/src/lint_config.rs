@@ -24,7 +24,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// Royale rule elements `aslint` does not implement (space-separated).
-pub(crate) const UNSUPPORTED_RULES: &str = "class-name constant-name empty-comment empty-function-body empty-nested-block field-name function-name interface-name line-comment-position local-var-param-name local-var-shadows-field max-block-depth max-params missing-asdoc missing-constructor-super missing-namespace missing-semicolon missing-type mxml-empty-attr mxml-id no-any-type no-boolean-equality no-constructor-dispatch no-constructor-return-type no-dynamic-class no-string-event no-this-closure no-trace no-void-operator no-wildcard-import override-super package-name static-constants strict-equality switch-default vars-on-top";
+pub(crate) const UNSUPPORTED_RULES: &str = "empty-comment empty-function-body empty-nested-block line-comment-position local-var-param-name local-var-shadows-field max-block-depth max-params missing-asdoc missing-constructor-super missing-namespace missing-semicolon missing-type mxml-empty-attr mxml-id no-any-type no-constructor-dispatch no-constructor-return-type no-dynamic-class no-string-event no-this-closure override-super static-constants vars-on-top";
 
 /// Royale non-rule variables deferred by this slice.
 pub(crate) const DEFERRED_VARS: &str = "help version";
@@ -134,7 +134,7 @@ pub(crate) fn load_layered(
     skip_local_cli: bool,
 ) -> Result<LayeredConfig, ConfigError> {
     let mut layered = LayeredConfig {
-        enabled: RuleId::ALL.into_iter().collect(),
+        enabled: crate::lint::LintOptions::default().enabled,
         ignore_parsing_problems: None,
         files: Vec::new(),
     };

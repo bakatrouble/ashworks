@@ -233,8 +233,24 @@ fn parse_failures_are_errors_not_diagnostics() {
 
 #[test]
 fn rule_selection_and_defaults() {
+    // Defaults are exactly the eight Royale default-on rules;
+    // the twelve non-default syntactic rules are opt-in.
+    let defaults = [
+        RuleId::EmptyStatement,
+        RuleId::NoDuplicateKeys,
+        RuleId::NoIfBoolean,
+        RuleId::NoLeadingZero,
+        RuleId::NoSparseArray,
+        RuleId::NoWith,
+        RuleId::UnsafeNegation,
+        RuleId::ValidTypeof,
+    ];
     for rule in RuleId::ALL {
-        assert!(LintOptions::default().is_enabled(rule), "{rule:?}");
+        assert_eq!(
+            LintOptions::default().is_enabled(rule),
+            defaults.contains(&rule),
+            "{rule:?}"
+        );
         assert_eq!(RuleId::from_name(rule.name()), Some(rule));
     }
     assert_eq!(RuleId::from_name("no-such-rule"), None);

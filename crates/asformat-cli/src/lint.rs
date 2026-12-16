@@ -28,8 +28,23 @@ use std::collections::BTreeSet;
 /// One linter rule. The names are Royale's `aslint` option names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RuleId {
+    /// `class-name`: class names match `^[A-Z][a-zA-Z0-9]*$`.
+    ClassName,
+    /// `constant-name`: constant names match
+    /// `^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`.
+    ConstantName,
     /// `empty-statement`: a `;` statement.
     EmptyStatement,
+    /// `field-name`: field names match `^_?[a-z][a-zA-Z0-9]*$`.
+    FieldName,
+    /// `function-name`: function names match
+    /// `^[a-z][a-zA-Z0-9]*$`.
+    FunctionName,
+    /// `interface-name`: interface names match
+    /// `^I[A-Z][a-zA-Z0-9]*$`.
+    InterfaceName,
+    /// `no-boolean-equality`: `==`/`!=` against `true`/`false`.
+    NoBooleanEquality,
     /// `no-duplicate-keys`: duplicate object-literal keys.
     NoDuplicateKeys,
     /// `no-if-boolean`: `if (true)` / `if (false)`.
@@ -38,8 +53,21 @@ pub enum RuleId {
     NoLeadingZero,
     /// `no-sparse-array`: empty slots in array literals.
     NoSparseArray,
+    /// `no-trace`: bare `trace()` calls.
+    NoTrace,
+    /// `no-void-operator`: the `void` operator.
+    NoVoidOperator,
+    /// `no-wildcard-import`: wildcard imports.
+    NoWildcardImport,
     /// `no-with`: `with` statements.
     NoWith,
+    /// `package-name`: package names match
+    /// `^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$`.
+    PackageName,
+    /// `strict-equality`: require `===`/`!==`.
+    StrictEquality,
+    /// `switch-default`: switch statements need `default`.
+    SwitchDefault,
     /// `unsafe-negation`: `!x in y` / `is` / `instanceof` hazards.
     UnsafeNegation,
     /// `valid-typeof`: invalid strings compared with `typeof`.
@@ -48,13 +76,25 @@ pub enum RuleId {
 
 impl RuleId {
     /// Every rule, in the appendix (alphabetical) order.
-    pub const ALL: [RuleId; 8] = [
+    pub const ALL: [RuleId; 20] = [
+        RuleId::ClassName,
+        RuleId::ConstantName,
         RuleId::EmptyStatement,
+        RuleId::FieldName,
+        RuleId::FunctionName,
+        RuleId::InterfaceName,
+        RuleId::NoBooleanEquality,
         RuleId::NoDuplicateKeys,
         RuleId::NoIfBoolean,
         RuleId::NoLeadingZero,
         RuleId::NoSparseArray,
+        RuleId::NoTrace,
+        RuleId::NoVoidOperator,
+        RuleId::NoWildcardImport,
         RuleId::NoWith,
+        RuleId::PackageName,
+        RuleId::StrictEquality,
+        RuleId::SwitchDefault,
         RuleId::UnsafeNegation,
         RuleId::ValidTypeof,
     ];
@@ -63,12 +103,24 @@ impl RuleId {
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
+            RuleId::ClassName => "class-name",
+            RuleId::ConstantName => "constant-name",
             RuleId::EmptyStatement => "empty-statement",
+            RuleId::FieldName => "field-name",
+            RuleId::FunctionName => "function-name",
+            RuleId::InterfaceName => "interface-name",
+            RuleId::NoBooleanEquality => "no-boolean-equality",
             RuleId::NoDuplicateKeys => "no-duplicate-keys",
             RuleId::NoIfBoolean => "no-if-boolean",
             RuleId::NoLeadingZero => "no-leading-zero",
             RuleId::NoSparseArray => "no-sparse-array",
+            RuleId::NoTrace => "no-trace",
+            RuleId::NoVoidOperator => "no-void-operator",
+            RuleId::NoWildcardImport => "no-wildcard-import",
             RuleId::NoWith => "no-with",
+            RuleId::PackageName => "package-name",
+            RuleId::StrictEquality => "strict-equality",
+            RuleId::SwitchDefault => "switch-default",
             RuleId::UnsafeNegation => "unsafe-negation",
             RuleId::ValidTypeof => "valid-typeof",
         }
@@ -82,9 +134,11 @@ impl RuleId {
 }
 
 /// Which rules are on, and how parse failures are handled. The
-/// default rule set is Royale's default-enabled set: all eight
-/// [`RuleId::ALL`] rules (Royale enables exactly these out of
-/// the box; see the doc appendix).
+/// default is Royale's default-enabled set: exactly the eight
+/// default-on rules (Royale enables exactly these out of the
+/// box; see the doc appendix). The non-default rules
+/// (`RuleId::ALL` minus those eight) are off until `--enable`
+/// or a config file turns them on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LintOptions {
     /// The active rule set.
@@ -101,7 +155,18 @@ pub struct LintOptions {
 impl Default for LintOptions {
     fn default() -> Self {
         Self {
-            enabled: RuleId::ALL.into_iter().collect(),
+            enabled: [
+                RuleId::EmptyStatement,
+                RuleId::NoDuplicateKeys,
+                RuleId::NoIfBoolean,
+                RuleId::NoLeadingZero,
+                RuleId::NoSparseArray,
+                RuleId::NoWith,
+                RuleId::UnsafeNegation,
+                RuleId::ValidTypeof,
+            ]
+            .into_iter()
+            .collect(),
             ignore_parsing_problems: false,
         }
     }

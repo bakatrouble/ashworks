@@ -1,13 +1,12 @@
-//! The four AST-shape rule checks, as free functions over the
-//! options/diagnostic sink so the walker in `lint_ast` stays a
-//! pure traversal. Each mirrors the Royale node visitor of the
-//! same name (see `lint_ast` module docs for the directness
-//! semantics that fall out of mirroring).
+//! AST-shape rule checks (Royale visitor mirrors; see
+//! `lint_ast` module docs) as free functions over the
+//! options/diagnostic sink. Naming-pattern checks live in
+//! `lint_naming`.
 
 use crate::lint::{Diagnostic, LintOptions, RuleId};
 use crate::lint_suppress::Suppressions;
 use crate::lint_tokens::object_key_span;
-use asc_frontend::ast::{BinOp, Expr, ExprKind, ObjectKey, UnOp};
+use asc_frontend::ast::{BinOp, Case, Expr, ExprKind, Import, ObjectKey, UnOp};
 use asc_frontend::lexer::{Span, Token, TokenKind};
 use std::collections::HashMap;
 
@@ -29,7 +28,7 @@ const VALID_TYPEOF: [&str; 7] = [
 /// suppression point differ for `no-duplicate-keys` (key token vs
 /// object literal) and `valid-typeof` (string literal vs the
 /// equality expression).
-fn push_diag(
+pub(crate) fn push_diag(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
     suppressions: &Suppressions,
@@ -83,15 +82,208 @@ pub(crate) fn check_binary(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
     suppressions: &Suppressions,
-    expr: &Expr,
+    toks: &[Token],
     op: BinOp,
     left: &Expr,
     right: &Expr,
 ) {
+    // The binary node's span starts at its left operand, so the
+    // left span stands in for the (unpassed) node span.
     if op == BinOp::In {
-        check_unsafe_negation(opts, out, suppressions, expr.span, left);
+        check_unsafe_negation(opts, out, suppressions, left.span, left);
     }
-    check_valid_typeof(opts, out, suppressions, expr.span, op, left, right);
+    check_valid_typeof(opts, out, suppressions, left.span, op, left, right);
+    check_boolean_equality(opts, out, suppressions, left.span, op, left, right);
+    check_strict_equality(opts, out, suppressions, toks, op, left, right);
+}
+
+/// `no-boolean-equality`: `==`/`!=` (never `===`/`!==`) against a
+/// directly-boolean literal operand, either side — Royale flags
+/// each boolean operand separately, at the operand.
+fn check_boolean_equality(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    node_span: Span,
+    op: BinOp,
+    left: &Expr,
+    right: &Expr,
+) {
+    if !matches!(op, BinOp::EqEq | BinOp::BangEq) {
+        return;
+    }
+    for side in [left, right] {
+        if matches!(side.kind, ExprKind::Bool(_)) {
+            push_diag(
+                opts,
+                out,
+                suppressions,
+                RuleId::NoBooleanEquality,
+                side.span,
+                node_span.offset,
+                "Must simplify statement to remove redundant comparison with true or false"
+                    .to_string(),
+            );
+        }
+    }
+}
+
+/// `strict-equality`: every loose `==`/`!=` (Royale's token
+/// visitor fires per operator token; here the binary node's
+/// operator token span is recovered from the token stream, and
+/// the suppression point is the token, as for token rules).
+fn check_strict_equality(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    toks: &[Token],
+    op: BinOp,
+    left: &Expr,
+    right: &Expr,
+) {
+    let (kind, required) = match op {
+        BinOp::EqEq => (TokenKind::EqEq, "==="),
+        BinOp::BangEq => (TokenKind::BangEq, "!=="),
+        _ => return,
+    };
+    let Some(span) = equality_operator_span(toks, left, right, &kind) else {
+        return;
+    };
+    let found = match kind {
+        TokenKind::EqEq => "==",
+        _ => "!=",
+    };
+    push_diag(
+        opts,
+        out,
+        suppressions,
+        RuleId::StrictEquality,
+        span,
+        span.offset,
+        format!("Must use {required} instead of {found}"),
+    );
+}
+
+fn equality_operator_span(
+    toks: &[Token],
+    left: &Expr,
+    right: &Expr,
+    kind: &TokenKind,
+) -> Option<Span> {
+    toks.iter()
+        .find(|tok| {
+            &tok.kind == kind
+                && tok.span.offset >= left.span.end()
+                && tok.span.offset < right.span.offset
+        })
+        .map(|tok| tok.span)
+}
+
+/// `no-trace`: a bare `trace(...)` call — the callee is directly
+/// the identifier `trace` (member calls like `obj.trace()` have
+/// a member callee and are not flagged, mirroring Royale's
+/// parent-is-member-access exclusion).
+pub(crate) fn check_trace(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    callee: &Expr,
+) {
+    if let ExprKind::Ident(name) = &callee.kind
+        && name == "trace"
+    {
+        push_diag(
+            opts,
+            out,
+            suppressions,
+            RuleId::NoTrace,
+            callee.span,
+            callee.span.offset,
+            "Must not call trace() function".to_string(),
+        );
+    }
+}
+
+/// `no-void-operator`: a `void` unary expression (the `void`
+/// return *type* is a type expression, never this node, so it
+/// stays allowed as in Royale).
+pub(crate) fn check_void(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    expr: &Expr,
+) {
+    push_diag(
+        opts,
+        out,
+        suppressions,
+        RuleId::NoVoidOperator,
+        expr.span,
+        expr.span.offset,
+        "Must not use 'void' operator".to_string(),
+    );
+}
+
+/// `no-wildcard-import`: an import whose path ends in `.*`.
+pub(crate) fn check_wildcard_import(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    toks: &[Token],
+    import: &Import,
+) {
+    if import.path.ends_with(".*") {
+        // Import.span starts at the path; Royale reports at the
+        // import node, whose first token is the  keyword —
+        // recovered as the nearest import token before the path.
+        let span = toks
+            .iter()
+            .rev()
+            .find(|tok| {
+                tok.span.offset < import.span.offset && matches!(tok.kind, TokenKind::KwImport)
+            })
+            .map_or(import.span, |tok| tok.span);
+        push_diag(
+            opts,
+            out,
+            suppressions,
+            RuleId::NoWildcardImport,
+            span,
+            span.offset,
+            "Must not use wildcard import".to_string(),
+        );
+    }
+}
+
+/// `switch-default`: no `default` case. Position is the
+/// `switch` keyword token (the statement carries no span),
+/// recovered nearest-before-scrutinee as in `no-if-boolean`.
+pub(crate) fn check_switch_default(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    toks: &[Token],
+    scrutinee: &Expr,
+    cases: &[Case],
+) {
+    if cases.iter().all(|case| case.value.is_some()) {
+        let span = toks
+            .iter()
+            .rev()
+            .find(|tok| {
+                tok.span.offset < scrutinee.span.offset && matches!(tok.kind, TokenKind::KwSwitch)
+            })
+            .map_or(scrutinee.span, |tok| tok.span);
+        push_diag(
+            opts,
+            out,
+            suppressions,
+            RuleId::SwitchDefault,
+            span,
+            span.offset,
+            "Missing 'default' clause in 'switch' statement".to_string(),
+        );
+    }
 }
 
 /// `!x in y` / `!x is T` / `!x instanceof T`: the operator's left

@@ -19,8 +19,10 @@ pub(crate) mod lint_ast;
 pub(crate) mod lint_checks;
 pub mod lint_cli;
 pub(crate) mod lint_config;
+pub(crate) mod lint_naming;
 pub(crate) mod lint_suppress;
 pub(crate) mod lint_tokens;
+pub(crate) mod lint_walk;
 pub mod spacing;
 pub mod trivia;
 

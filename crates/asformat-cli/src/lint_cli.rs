@@ -130,8 +130,9 @@ fn build_options(
         })?
         .into_iter()
         .collect();
-    // Defaults < explicit files < local file (see `load_layered`
-    // in `lint_config`); the command line applies on top below.
+    // Defaults (the 8-rule library default) < explicit files <
+    // local file (see `load_layered` in `lint_config`); the
+    // command line applies on top below.
     let mut layered = load_layered(&cli.load_config, config_dir, cli.skip_local_config_file)
         .map_err(|e| {
             config_problem(&e, stderr);

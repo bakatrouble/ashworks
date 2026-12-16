@@ -39,6 +39,28 @@ fn write(dir: &Path, name: &str, text: &str) -> String {
 
 const DIRTY: &str = "with (o) {}\nvar a = 0123;\n";
 
+/// A non-default syntactic rule (FLEX-21 follow-up) is off by
+/// default through the CLI and on when a config file enables
+/// it — the slice-4 semantics apply unchanged to the new
+/// rules.
+#[test]
+fn config_enables_nondefault_rule() {
+    let dir = scratch("nondefault");
+    let dirty = "trace(x);\n";
+    let (code, out, err) = run(&dir, &["-"], dirty);
+    assert_eq!(code, ExitCode::from(0), "{err}");
+    assert_eq!(out, "");
+    let on = write(
+        &dir,
+        "on.xml",
+        "<aslint-config><no-trace>true</no-trace></aslint-config>\n",
+    );
+    let (code, out, err) = run(&dir, &["--load-config", &on, "-"], dirty);
+    assert_eq!(code, ExitCode::from(1), "{err} {out}");
+    assert!(out.contains("no-trace"), "{out}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn explicit_config_disables_and_later_file_reenables() {
     let dir = scratch("explicit");
@@ -198,11 +220,6 @@ fn config_problems_are_fatal_exit_2() {
             "unknown.xml",
             "<aslint-config><bogus>true</bogus></aslint-config>\n",
             "unknown element 'bogus'",
-        ),
-        (
-            "unsupported-rule.xml",
-            "<aslint-config><no-trace>true</no-trace></aslint-config>\n",
-            "unsupported rule 'no-trace'",
         ),
         (
             "unsupported-rule.xml",
