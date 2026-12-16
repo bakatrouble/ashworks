@@ -20,6 +20,8 @@ pub mod define_parse;
 pub mod depth;
 pub mod e4x;
 pub mod expr;
+pub mod iface;
+pub mod label;
 pub mod member;
 pub mod postfix;
 pub mod primary;

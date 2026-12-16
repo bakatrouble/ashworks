@@ -17,6 +17,10 @@ fn keyword_end(start: Span, keyword: &str) -> Span {
 }
 
 impl Parser {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per statement keyword, mirroring Parser.parseStatement"
+    )]
     pub(crate) fn parse_stmt(&mut self) -> PResult<Stmt> {
         // `CONFIG::name { … }` conditional block: spliced only when the
         // `-define` value is truthy; excluded bodies still parse (syntax
@@ -121,7 +125,11 @@ impl Parser {
                     let body = Box::new(self.parse_stmt_or_decl()?);
                     return Ok(Stmt::Labeled { label, body });
                 }
+                let err_mark = self.errors.len();
                 let e = self.parse_expr()?;
+                if let Some(stmt) = self.try_label_stmt(&e, err_mark)? {
+                    return Ok(stmt);
+                }
                 self.finish_expr_stmt(e)
             }
         }

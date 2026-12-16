@@ -13,6 +13,7 @@ mod diag_code;
 mod e4x_recovery;
 mod for_recovery;
 mod gt_close_recovery;
+mod interface_recovery;
 mod lexer;
 mod limits;
 mod parser_errors;
