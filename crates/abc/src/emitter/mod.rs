@@ -310,12 +310,12 @@ pub struct Emitter<'a> {
     /// parser's `omit-trace-statements` handling).
     omit_trace: bool,
     /// Strict member resolution (`-compiler.strict`, default on): with
-    /// strict off the reference leaves member references unresolved,
-    /// so own/inherited/other-receiver/`super` accesses and the
-    /// script-init doubled base resolution take scope-set
-    /// `Multiname` operands over the enclosing `used_namespaces`
-    /// set instead of resolved `QName`s (see
-    /// [`Emitter::set_strict`]).
+    /// strict off the reference leaves references unresolved, so
+    /// member accesses, bare identifiers (`new`, late `is`/`as` types)
+    /// and the script-init doubled base resolution take scope-set
+    /// `Multiname` operands over `used_namespaces` (identifiers adding
+    /// their explicit import's package, `FlowAnalyzer.java:193-221`)
+    /// instead of `QName`s (see [`Emitter::set_strict`]).
     strict: bool,
     /// Package-level `namespace X;` names from every indexed unit (a member
     /// with attribute `X` is qualified by that namespace constant).
