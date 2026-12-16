@@ -10,6 +10,7 @@
 
 mod api;
 mod chumsky_default;
+mod chumsky_defines;
 mod chumsky_members;
 mod chumsky_spike;
 mod chumsky_spike_more;

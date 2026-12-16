@@ -79,6 +79,7 @@ fn run<'a, O: Clone + Send>(
     parser: tokens::BP<'a, O>,
     ctx: &'a Ctx,
     seed_class_block: bool,
+    defines: &[(String, String)],
 ) -> (Option<O>, Vec<ParseError>) {
     let feeding: &[Token] = if matches!(ctx.last().map(|t| &t.kind), Some(TokenKind::Eof)) {
         &ctx[..ctx.len() - 1]
@@ -87,6 +88,9 @@ fn run<'a, O: Clone + Send>(
     };
     let mut state = tokens::SpikeState {
         ctx: Some(ctx.clone()),
+        // Later pairs override earlier ones (mirrors the hand parser's
+        // sequential `HashMap::insert`).
+        defines: defines.iter().cloned().collect(),
         ..tokens::SpikeState::default()
     };
     // MXML `<Script>` bodies are copied into a class by the reference, so
@@ -102,6 +106,14 @@ fn run<'a, O: Clone + Send>(
         .into_iter()
         .map(|e| e.to_parse_error(ctx))
         .collect();
+    // Undefined `CONFIG::name` reads recorded during the fold (see
+    // `postfix::apply_steps`); the stack pops newest-first.
+    let mut config_errors = Vec::new();
+    while let Some(error) = state.config_errors.pop() {
+        config_errors.push(error.to_parse_error(ctx));
+    }
+    config_errors.reverse();
+    errors.extend(config_errors);
     // Surface the depth diagnostic when bracket nesting tripped
     // the guard: guard failures inside choice alternatives are
     // merged/rewound away during cascading insert-recovery, so
@@ -248,7 +260,7 @@ fn depth_check(prog: crate::ast::Program) -> (Option<crate::ast::Program>, Optio
 /// and every diagnostic, lexical first by position.
 fn parse_expr_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Expr>, Vec<ParseError>) {
     let parser = GRAMMARS.with(|grammars| grammars.get().expr.clone());
-    let (output, mut errors) = run(parser, &ctx, false);
+    let (output, mut errors) = run(parser, &ctx, false, &[]);
     let output = match output {
         Some(expr) => {
             let prog = crate::ast::Program {
@@ -279,9 +291,10 @@ pub(crate) fn parse_unit_inner(
     ctx: Ctx,
     lex: Vec<ParseError>,
     seed_class_block: bool,
+    defines: &[(String, String)],
 ) -> (Option<crate::ast::Program>, Vec<ParseError>) {
     let parser = GRAMMARS.with(|grammars| grammars.get().unit.clone());
-    let (output, mut errors) = run(parser, &ctx, seed_class_block);
+    let (output, mut errors) = run(parser, &ctx, seed_class_block, defines);
     let output = match output {
         Some(prog) => {
             let (checked, depth_error) = depth_check(prog);
@@ -297,7 +310,7 @@ pub(crate) fn parse_unit_inner(
 
 fn parse_program_inner(ctx: Ctx, lex: Vec<ParseError>) -> (Option<Vec<Stmt>>, Vec<ParseError>) {
     let parser = GRAMMARS.with(|grammars| grammars.get().program.clone());
-    let (output, mut errors) = run(parser, &ctx, false);
+    let (output, mut errors) = run(parser, &ctx, false, &[]);
     let output = match output {
         Some(stmts) => {
             let prog = crate::ast::Program {
@@ -329,7 +342,7 @@ pub fn parse_expr(src: &str) -> (Option<Expr>, Vec<ParseError>) {
 #[must_use]
 pub fn parse_unit(src: &str) -> (Option<crate::ast::Program>, Vec<ParseError>) {
     let (ctx, lex) = setup(src);
-    on_worker(move || parse_unit_inner(ctx, lex, false))
+    on_worker(move || parse_unit_inner(ctx, lex, false, &[]))
 }
 
 /// Parse a script-level statement sequence with the spike grammar.
