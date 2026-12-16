@@ -183,6 +183,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             timeline_generator: None,
             document_package: None,
             generated_classes: Vec::new(),
+            library_font_names: HashSet::new(),
             registration_gates: Vec::new(),
         }
     }

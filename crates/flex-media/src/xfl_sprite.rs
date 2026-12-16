@@ -18,8 +18,7 @@ use crate::xfl_place::{
 use flex_xfl::{ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline};
 use std::collections::{HashMap, HashSet};
 
-/// Package-relative file resolver for bitmap instances:
-/// source name → file bytes (`None` = missing, gates).
+/// Package-relative file resolver for bitmap instances: name → bytes (`None` gates).
 pub type FileResolver<'a> = Box<dyn Fn(&str) -> Option<Vec<u8>> + 'a>;
 
 /// payload, sprite dedup by symbol name.
@@ -50,9 +49,7 @@ pub struct Lowerer<'a> {
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
-    /// Package-relative file resolver for bitmap instances
-    /// (`DOMBitmapInstance` sources); `None` gates them exactly
-    /// as before (the symbols-only default).
+    /// Package-relative file resolver for bitmap instances; `None` gates as before.
     pub(crate) file_resolver: Option<FileResolver<'a>>,
     /// Injected timeline-class generator (see `xfl_scripts`);
     /// `None` gates scripted symbols exactly as before.
@@ -60,9 +57,12 @@ pub struct Lowerer<'a> {
     /// Document package name (`<pkg>_fla`) for document-timeline
     /// generation; `None` gates scripted documents as before.
     pub(crate) document_package: Option<String>,
-    /// (simple class name, sprite character id, ABC bytes)
-    /// generated during lowering.
+    /// (simple class name, sprite character id, ABC bytes) generated during lowering.
     pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
+    /// Document library font names (from `DOMFontItem`s at
+    /// publish-gate time): dynamic faces matching one are
+    /// embedded-font references, not device names, and gate.
+    pub(crate) library_font_names: HashSet<String>,
     /// Machine-readable gate reasons recorded when a scripted
     /// timeline is declined (additive; generator API unchanged).
     pub(crate) registration_gates: Vec<crate::xfl_registration::RegistrationGate>,
@@ -105,9 +105,8 @@ impl<'a> Lowerer<'a> {
         self.symbol_sprite_at(symbol, 0)
     }
 
-    /// `symbol_sprite` with the current instance-nesting depth:
-    /// cycles gate via `in_progress`, but a long chain of distinct
-    /// symbols recurses unboundedly without the depth cap.
+    /// `symbol_sprite` with the current instance-nesting depth: cycles
+    /// gate via `in_progress`; distinct-symbol chains cap here.
     pub(crate) fn symbol_sprite_at(
         &mut self,
         symbol: &'a SymbolItem,

@@ -131,7 +131,15 @@ impl Lowerer<'_> {
     /// proven-global statement `trace(...)` calls), so authored
     /// `OmitTraceActions=1` does not gate here; malformed
     /// authored text still gates.
-    pub(crate) fn publish_gate(&self, document: &flex_xfl::DomDocument) -> Option<()> {
+    pub(crate) fn publish_gate(&mut self, document: &flex_xfl::DomDocument) -> Option<()> {
+        // Register document library fonts: dynamic text
+        // faces matching one are embedded-font references
+        // (gate in text lowering), not device names.
+        self.library_font_names = document
+            .fonts
+            .iter()
+            .filter_map(|font| font.name.clone())
+            .collect();
         // Stage/document-level scale grids have no character
         // to bind to (see xfl_scale_grid).
         if crate::xfl_scale_grid::document_scale_grid_gated(document) {

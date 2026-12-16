@@ -1,8 +1,8 @@
 //! Text lowering tests (`flex_media::xfl_sprite` text path):
-//! generic-face dynamic text -> empty `DefineFont3` +
-//! `DefineEditText`; static text -> `DefineText2` (see
-//! `xfl_static_text`); named-face and multi-run dynamic text
-//! gate precisely.
+//! generic- and named-device-face dynamic text -> empty
+//! `DefineFont3` + `DefineEditText`; static text ->
+//! `DefineText2` (see `xfl_static_text`); multi-run rich
+//! dynamic text and unevidenced dynamic forms gate precisely.
 
 use super::xfl::{frame_with, layer_with, shape_element, symbol_with, timeline_with};
 
@@ -58,7 +58,7 @@ pub(super) fn symbol_with_text(
     )
 }
 
-fn edit_text<'a>(lowerer: &flex_media::Lowerer<'a>) -> swf::EditText<'a> {
+pub(super) fn edit_text<'a>(lowerer: &flex_media::Lowerer<'a>) -> swf::EditText<'a> {
     lowerer
         .defs()
         .iter()
@@ -201,27 +201,6 @@ fn dynamic_nonempty_run_emits_paragraph_html_and_size_height() {
     assert!(edit.is_selectable());
     assert!(!edit.is_multiline());
     assert!(!edit.is_word_wrap());
-}
-
-#[test]
-fn named_and_multi_run_dynamic_text_gate_precisely() {
-    // Static text now lowers (see `xfl_static_text`); dynamic
-    // named faces and multi-run rich text still gate.
-    let named = symbol_with_text(
-        "Named",
-        text_element(true, "\rvars", "TimesNewRomanPSMT", 41.0, 21.8),
-    );
-    let mut multi = text_element(true, "", "_sans", 10.0, 10.0);
-    let extra = multi.text.as_ref().unwrap().runs[0].clone();
-    multi.text.as_mut().unwrap().runs.push(extra);
-    let multi = symbol_with_text("Multi", multi);
-    let symbols = vec![named, multi];
-    let mut lowerer = flex_media::Lowerer::new(&symbols);
-    for symbol in &symbols {
-        assert!(lowerer.symbol_sprite(symbol).is_none());
-    }
-    // Gates fire before any font allocation: no orphan defs.
-    assert!(lowerer.defs().is_empty());
 }
 
 #[test]

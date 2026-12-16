@@ -5,10 +5,12 @@
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
 //! Dynamic text-element lowering for the XFL `Lowerer` (slice D):
-//! generic-face dynamic text -> empty device-font
-//! `DefineFont2`+`DefineEditText`. Static text lowers in
-//! `xfl_static_text`; named faces and multi-run rich dynamic
-//! text gate precisely.
+//! generic- and named-device-face dynamic text -> empty
+//! device-font `DefineFont2`+`DefineEditText` (player
+//! substitution by authored name). Static text lowers in
+//! `xfl_static_text`; multi-run rich dynamic text and
+//! unevidenced forms (bold/italic named faces, `*` library
+//! markers, library-font faces, empty faces) gate precisely.
 
 use crate::xfl_sprite::Lowerer;
 
@@ -77,8 +79,9 @@ impl<'a> Lowerer<'a> {
 
     /// Lower a text element: static text -> `DefineText2` with
     /// embedded glyphs (`static_text_char`); dynamic text ->
-    /// `DefineEditText` (single generic-face run only; named
-    /// faces and multi-run rich text gate precisely).
+    /// `DefineEditText` (single run; generic or named device
+    /// face; multi-run rich text gates — the field-format
+    /// source run is unevidenced).
     pub(crate) fn text_char(&mut self, element: &'a flex_xfl::TimelineElement) -> Option<u16> {
         let data = element.text.as_ref()?;
         if !data.dynamic {
@@ -89,7 +92,20 @@ impl<'a> Lowerer<'a> {
         }
         let run = &data.runs[0];
         let face = run.face.as_deref()?;
-        if !matches!(face, "_sans" | "_serif" | "_typewriter") {
+        // Device-face discipline: empty faces, `*`-suffixed
+        // library imports (FFDec marker), and faces naming a
+        // document library font are embedded references, not
+        // device names. Bold/italic on NAMED faces gate (the
+        // device-name variant mapping is unevidenced; the
+        // generic path keeps its landed behavior).
+        let generic = matches!(face, "_sans" | "_serif" | "_typewriter");
+        if face.is_empty()
+            || face.ends_with('*')
+            || self.library_font_names.contains(face)
+            || (!generic
+                && (run.raw_attrs.get("bold").is_some_and(|v| v == "true")
+                    || run.raw_attrs.get("italic").is_some_and(|v| v == "true")))
+        {
             return None;
         }
         let font_id = self.font_char(face)?;
