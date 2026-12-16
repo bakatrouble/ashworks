@@ -71,7 +71,7 @@ impl Codegen<'_> {
                     }
                     let mut lines = Vec::new();
                     let root_class = self.root_class.clone();
-                    self.emit_named_into(&mut lines, "this", child, &root_class)?;
+                    self.emit_named_into(&mut lines, "this", child, &root_class, None)?;
                     named.extend(lines);
                 }
                 _ => {}

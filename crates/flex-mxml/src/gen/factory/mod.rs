@@ -77,7 +77,9 @@ impl Codegen<'_> {
         // promoted to a member even without an `id`.
         let filtered_child = super::flatten(children).iter().any(|c| {
             matches!(c.node, Node::Component { tag, attributes, children: kids }
-                if self.is_state_filtered(tag, attributes, kids))
+                if self.is_state_filtered(tag, attributes, kids)
+                    || (Self::is_named_property(c.node)
+                        && self.is_state_specific_attr(&tag.local)))
         });
         let explicit_id = id.clone();
         // A direct repeater child ensures this node's declaration
@@ -351,7 +353,7 @@ impl Codegen<'_> {
         // SyntaxAnalyzer.java:497-518) with their layer chain.
         for fc in &flat {
             if Self::is_named_property(fc.node) {
-                self.emit_named_into(&mut lines, "temp", fc.node, class)?;
+                self.emit_named_into(&mut lines, "temp", fc.node, class, member)?;
             }
         }
         let defaults: Vec<super::FlatChild<'_>> = flat
