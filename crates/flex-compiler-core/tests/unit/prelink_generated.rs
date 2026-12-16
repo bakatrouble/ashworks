@@ -4,45 +4,41 @@ use flex_compiler_core::{DependencyPreLink, PreLink, Source, SourcePath, mime};
 
 use super::prelink::unit_for;
 
-#[test]
-fn generated_batch_as_module_base_gets_factory() {
-    // AS root with an `i`-kind ModuleBase dep: factory loader only
-    // (no Styles/FlexInit), named `<Window>_mx_core_FlexModuleFactory`.
-    let mut sources = vec![Source::inline(
-        "MyModule.as",
-        mime::AS,
-        "package { public class MyModule extends ModuleBase {} }",
-    )];
+/// Run generated-batch injection for an AS module root whose
+/// `ModuleBase` dependency carries `kind`; returns the `run`
+/// verdict and the (possibly extended) sources.
+fn run_module_base(kind: &str, class_text: &str) -> (bool, Vec<Source>) {
+    let mut sources = vec![Source::inline("MyModule.as", mime::AS, class_text)];
     let mut unit = unit_for("MyModule.as", "as", "", false);
     unit.definitions = vec!["MyModule".into()];
     unit.dependencies = vec!["mx.modules.ModuleBase".into()];
-    unit.dependency_kinds = vec!["i".into()];
+    unit.dependency_kinds = vec![kind.into()];
     let mut units = vec![unit];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(pre.run(&mut sources, &mut units));
+    let ran = pre.run(&mut sources, &mut units);
+    (ran, sources)
+}
+
+#[test]
+fn generated_batch_as_module_base_gets_factory_only_with_inheritance_kind() {
+    // AS root with an `i`-kind ModuleBase dep: factory loader only
+    // (no Styles/FlexInit), named `<Window>_mx_core_FlexModuleFactory`.
+    let (ran, sources) = run_module_base(
+        "i",
+        "package { public class MyModule extends ModuleBase {} }",
+    );
+    assert!(ran);
     let names: Vec<&str> = sources[1..].iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, vec!["MyModule_mx_core_FlexModuleFactory.as"]);
     let code = sources[1].load_text().expect("factory text");
     assert!(code.contains("extends mx.core.FlexModuleFactory"), "{code}");
     assert!(code.contains("mainClassName: \"MyModule\""), "{code}");
     assert!(!code.contains("mixins:"), "{code}");
-}
 
-#[test]
-fn generated_batch_as_module_base_needs_inheritance_kind() {
-    // A bare expression-kind reference is not a loader-aware base.
-    let mut sources = vec![Source::inline(
-        "MyModule.as",
-        mime::AS,
-        "package { public class MyModule {} }",
-    )];
-    let mut unit = unit_for("MyModule.as", "as", "", false);
-    unit.definitions = vec!["MyModule".into()];
-    unit.dependencies = vec!["mx.modules.ModuleBase".into()];
-    unit.dependency_kinds = vec!["e".into()];
-    let mut units = vec![unit];
-    let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(!pre.run(&mut sources, &mut units));
+    // A bare expression-kind reference is not a loader-aware base:
+    // nothing is injected.
+    let (ran, sources) = run_module_base("e", "package { public class MyModule {} }");
+    assert!(!ran);
     assert_eq!(sources.len(), 1);
 }
 

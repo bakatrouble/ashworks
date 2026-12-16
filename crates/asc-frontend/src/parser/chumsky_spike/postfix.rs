@@ -109,32 +109,40 @@ pub(crate) fn apply_steps<'a>(
             if !starter {
                 break;
             }
-            // `CONFIG::name` define splicing (mirrors the hand parser's
-            // `postfix_step` ColonColon arm): a literal define replaces
-            // the `CONFIG` identifier, a defined non-literal keeps the
-            // qualified form (normal step below), and an undefined name
-            // records `Access of undefined property {name}.` at the name
+            // `ns::name` define splicing in a config namespace
+            // (mirrors the hand parser's `postfix_step` ColonColon
+            // arm): a folded define replaces the qualified name,
+            // and an undefined name records
+            // `Access of undefined property {name}.` at the name
             // in parser state (an `Err` here would be rewound away by
-            // committed-position `.or_not()` recovery) and also keeps
+            // committed-position `.or_not()` recovery) and keeps
             // the qualified form.
-            if matches!(&lhs.kind, ExprKind::Ident(n) if n == "CONFIG")
+            let config_ns_name = match &lhs.kind {
+                ExprKind::Ident(ns) if super::config_stmt::is_config_ns(inp.state(), ns) => {
+                    Some(ns.clone())
+                }
+                _ => None,
+            };
+            if let Some(ns) = config_ns_name
                 && inp.state().pending.is_empty()
                 && peek_map(inp, |t| matches!(t.kind, TokenKind::ColonColon)).unwrap_or(false)
             {
                 let idx = cursor_index(inp);
                 if let TokenKind::Ident(name) = &tok_at(&ctx, idx + 1).kind {
                     let name = name.clone();
-                    let value = inp.state().defines.get(&name).cloned();
-                    match value {
-                        Some(value) => {
-                            if let Some(kind) = crate::parser::define_parse::define_literal(&value)
-                            {
-                                super::tokens::take_next(inp);
-                                super::tokens::take_next(inp);
-                                let end = cursor_index(inp);
-                                lhs = Expr::new(kind, thru(&ctx, lhs.span, end));
-                                continue;
-                            }
+                    let splice = inp
+                        .state()
+                        .defines
+                        .splices
+                        .get(&(ns, name.clone()))
+                        .cloned();
+                    match splice {
+                        Some(splice) => {
+                            super::tokens::take_next(inp);
+                            super::tokens::take_next(inp);
+                            let end = cursor_index(inp);
+                            lhs = splice.at(thru(&ctx, lhs.span, end));
+                            continue;
                         }
                         None => {
                             inp.state().config_errors.push(SpikeError::at(

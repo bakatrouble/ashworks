@@ -31,9 +31,8 @@ impl Parser {
         }
         while !matches!(self.peek_kind(), TokenKind::Eof) {
             // A stray `}` at top level is extra program text, not an empty
-            // statement (Java `kError_Parser_ExtraCharsAfterEndOfProgram`).
-            // Java only reports it when no error was recorded yet; with
-            // prior errors the tokens are skipped instead.
+            // statement (Java `kError_Parser_ExtraCharsAfterEndOfProgram`);
+            // reported only when no error was recorded yet.
             if matches!(self.peek_kind(), TokenKind::RBrace) {
                 if self.errors.is_empty() {
                     return Err(
@@ -160,9 +159,8 @@ impl Parser {
 
     /// Attribute keywords + `[...]` metadata. Metadata is an array literal
     /// (mirrors `parseMetaData` → `parseArrayLiteral`, recovery included);
-    /// evaluable shapes are kept in source order on the definition the
-    /// attributes precede (mirrors `MetaDataNode` on `DefinitionNode`),
-    /// invalid shapes are dropped (the diagnostics passes report them).
+    /// evaluable shapes are kept in source order on the definition, invalid
+    /// shapes dropped (the diagnostics passes report them).
     pub(crate) fn parse_attrs(&mut self) -> PResult<(Attrs, Vec<MetaData>)> {
         let mut attrs = Vec::new();
         let mut metadata = Vec::new();
@@ -247,6 +245,10 @@ impl Parser {
     }
 
     pub(crate) fn parse_stmt_or_decl(&mut self) -> PResult<Stmt> {
+        // `ns::name <definition>` config directive attribute.
+        if let Some(stmt) = self.parse_config_directive_stmt()? {
+            return Ok(stmt);
+        }
         self.user_ns_directive = None;
         let (mut attrs, metadata) = self.parse_attrs()?;
         // Java captures `directiveString` as the token right after the

@@ -17,20 +17,31 @@ fn extra_with(size: Option<(&str, &str)>, bg: Option<&str>) -> ExtraConfig {
 }
 
 #[test]
-fn swf_meta_parses_quoted_pairs() {
-    let meta = probe_swf_meta("[SWF(backgroundColor=\"0x0000FF\", width=\"176\", height=\"81\")]");
-    assert_eq!(meta.background_color.as_deref(), Some("0x0000FF"));
-    assert_eq!(meta.width.as_deref(), Some("176"));
-    assert_eq!(meta.height.as_deref(), Some("81"));
-    assert!(meta.page_title.is_none());
-}
-
-#[test]
-fn swf_meta_parses_bare_and_single_quoted_values() {
-    let meta = probe_swf_meta("[SWF(width=800, pageTitle='My App', frameRate='30')]");
-    assert_eq!(meta.width.as_deref(), Some("800"));
-    assert_eq!(meta.page_title.as_deref(), Some("My App"));
-    assert_eq!(meta.frame_rate.as_deref(), Some("30"));
+fn swf_meta_parses_quoted_bare_and_single_quoted_pairs() {
+    for (label, text, expected) in [
+        (
+            "double-quoted",
+            "[SWF(backgroundColor=\"0x0000FF\", width=\"176\", height=\"81\")]",
+            SwfMeta {
+                background_color: Some("0x0000FF".to_string()),
+                width: Some("176".to_string()),
+                height: Some("81".to_string()),
+                ..SwfMeta::default()
+            },
+        ),
+        (
+            "bare and single-quoted",
+            "[SWF(width=800, pageTitle='My App', frameRate='30')]",
+            SwfMeta {
+                width: Some("800".to_string()),
+                page_title: Some("My App".to_string()),
+                frame_rate: Some("30".to_string()),
+                ..SwfMeta::default()
+            },
+        ),
+    ] {
+        assert_eq!(probe_swf_meta(text), expected, "{label}");
+    }
 }
 
 #[test]
@@ -52,22 +63,24 @@ fn colors_parse_hex_hash_and_decimal() {
 }
 
 #[test]
-fn mxml_root_reports_local_name_and_background() {
-    let text = "<?xml version=\"1.0\"?>\n<!-- comment -->\n<mx:Canvas \
+fn mxml_root_reports_local_name_and_background_skipping_prolog() {
+    for (label, text, expected) in [
+        (
+            "canvas with background",
+            "<?xml version=\"1.0\"?>\n<!-- comment -->\n<mx:Canvas \
             xmlns:mx=\"library://ns.adobe.com/flex/mx\" backgroundColor=\"#EEEEEE\" \
-            width=\"200\" height=\"200\">";
-    let (local, bg) = probe_mxml_root(text).expect("root");
-    assert_eq!(local, "Canvas");
-    assert_eq!(bg.as_deref(), Some("#EEEEEE"));
-}
-
-#[test]
-fn mxml_root_skips_prolog_and_pi() {
-    let text = "<?xml version=\"1.0\"?>\n<s:Application xmlns:s=\"x\">\n</s:Application>";
-    let (local, bg) = probe_mxml_root(text).expect("root");
-    assert_eq!(local, "Application");
-    assert!(bg.is_none());
-    assert!(probe_mxml_root("   \n   ").is_none());
+            width=\"200\" height=\"200\">",
+            Some(("Canvas".to_string(), Some("#EEEEEE".to_string()))),
+        ),
+        (
+            "application without background",
+            "<?xml version=\"1.0\"?>\n<s:Application xmlns:s=\"x\">\n</s:Application>",
+            Some(("Application".to_string(), None)),
+        ),
+        ("blank text", "   \n   ", None),
+    ] {
+        assert_eq!(probe_mxml_root(text), expected, "{label}");
+    }
 }
 
 #[test]

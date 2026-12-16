@@ -50,6 +50,9 @@ pub struct MxmlAdapter {
     /// In-compile MXML parse memo (slice 6): shared by
     /// parse1/parse2/generate.
     parse_memo: super::ParseMemo<flex_mxml::dom::Document>,
+    /// `-define=NS::name,value` pairs: generated-code and script-body
+    /// parses run under the same config vars as plain `.as` units.
+    defines: Vec<(String, String)>,
 }
 
 pub(super) mod component_tags;

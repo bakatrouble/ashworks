@@ -118,11 +118,17 @@ impl Resolver {
                 self.collect_expr(file, scope, then_branch);
                 self.collect_expr(file, scope, else_branch);
             }
-            ExprKind::As { value, ty }
-            | ExprKind::Is { value, ty }
-            | ExprKind::InstanceOf { value, ty } => {
+            ExprKind::As { value, ty } => {
                 self.collect_expr(file, scope, value);
-                self.collect_type(file, scope, ty, UseKind::Type);
+                self.collect_cast_type(file, scope, ty, UseKind::CastAs);
+            }
+            ExprKind::Is { value, ty } => {
+                self.collect_expr(file, scope, value);
+                self.collect_cast_type(file, scope, ty, UseKind::CastIs);
+            }
+            ExprKind::InstanceOf { value, ty } => {
+                self.collect_expr(file, scope, value);
+                self.collect_cast_type(file, scope, ty, UseKind::CastInstanceOf);
             }
         }
     }

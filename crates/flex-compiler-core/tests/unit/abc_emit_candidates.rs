@@ -11,17 +11,19 @@ fn player(version: &str) -> PathBuf {
 }
 
 #[test]
-fn configured_target_sorts_first() {
-    let mut paths = vec![player("10.2"), player("27.0"), player("11.0")];
-    order_player_versions(&mut paths, Some("11.0"));
-    assert_eq!(paths[0], player("11.0"));
-}
-
-#[test]
-fn remaining_versions_descend_without_a_target() {
-    let mut paths = vec![player("10.2"), player("27.0"), player("11.0")];
-    order_player_versions(&mut paths, None);
-    assert_eq!(paths, vec![player("27.0"), player("11.0"), player("10.2")]);
+fn player_version_ordering_with_and_without_target() {
+    let run = |target: Option<&str>| {
+        let mut paths = vec![player("10.2"), player("27.0"), player("11.0")];
+        order_player_versions(&mut paths, target);
+        paths
+    };
+    // With a configured target, that player sorts first.
+    assert_eq!(run(Some("11.0"))[0], player("11.0"));
+    // Without a target, all remaining versions descend.
+    assert_eq!(
+        run(None),
+        vec![player("27.0"), player("11.0"), player("10.2")]
+    );
 }
 
 #[test]

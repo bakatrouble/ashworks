@@ -42,6 +42,7 @@ pub mod coerce_infer;
 pub mod coerce_stmt;
 pub mod coerce_walk;
 pub mod collect_assign;
+pub mod collect_cast;
 pub mod collect_ctrl;
 pub mod collect_decl;
 pub mod collect_expr;

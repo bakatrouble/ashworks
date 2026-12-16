@@ -4,7 +4,9 @@
 //! (it lives here because a proc-macro crate cannot export
 //! runtime items; see `src/group.rs`).
 
-use flex_config::normalize::{ambiguous_list_var, normalize_java_flags, split_multi};
+use flex_config::normalize::{
+    ambiguous_list_var, normalize_java_flags, scan_locale_occurrences, split_multi,
+};
 
 fn argv(raw: &[&str]) -> Vec<String> {
     raw.iter().map(std::string::ToString::to_string).collect()
@@ -41,6 +43,46 @@ fn append_markers_stripped() {
         normalize_java_flags(&argv(&["-l+=libs"])),
         vec!["-l=libs".to_string()]
     );
+    // Double-dash append spelling (Java accepts either dash form).
+    assert_eq!(
+        normalize_java_flags(&argv(&["--locale+=ja_JP"])),
+        vec!["--locale=ja_JP".to_string()]
+    );
+}
+
+#[test]
+fn scan_locale_occurrences_preserves_order_and_append() {
+    use flex_config::LocaleOccurrence as Occ;
+    let found = scan_locale_occurrences(&argv(&[
+        "-locale=fr_FR,de_DE",
+        "--compiler.locale+=ja_JP",
+        "-locale",
+        "es_ES",
+        "--locale=",
+        "-output=x.swf",
+        "--",
+        "-locale=ko_KR",
+    ]));
+    assert_eq!(
+        found,
+        vec![
+            Occ::plain(vec!["fr_FR".to_string(), "de_DE".to_string()]),
+            Occ::appended(vec!["ja_JP".to_string()]),
+            Occ::plain(vec!["es_ES".to_string()]),
+            Occ::plain(vec![]),
+        ]
+    );
+    // Bare flag (next token is another option) -> empty occurrence.
+    assert_eq!(
+        scan_locale_occurrences(&argv(&["-locale", "-output=x.swf"])),
+        vec![Occ::plain(vec![])]
+    );
+    // `+token` space form consumes its value; unrelated flags ignored.
+    assert_eq!(
+        scan_locale_occurrences(&argv(&["+flexlib", "/sdk", "-output=x.swf"])),
+        vec![]
+    );
+    assert_eq!(scan_locale_occurrences(&argv(&[])), vec![]);
 }
 
 #[test]
@@ -80,6 +122,29 @@ fn ambiguous_parse_triggers() {
         let normalized = normalize_java_flags(&argv(raw));
         assert_eq!(ambiguous_list_var(&normalized), want, "for {raw:?}");
     }
+}
+
+#[test]
+fn dotted_single_and_double_dash_agree() {
+    // FLEX-161: `-compiler.x` and `--compiler.x` normalize to the
+    // same token (Java `CommandLineConfigurator.java:143` treats
+    // one/two dashes alike); the derive's clap alias then resolves
+    // leaf and dotted spellings onto one field. The leaf
+    // `library-path` token (a real mxmlc alias since FLEX-161)
+    // keeps its `LIST_VARS` ambiguity verdict.
+    for dotted in ["compiler.debug", "compiler.source-path", "compiler.locale"] {
+        let single = format!("-{dotted}");
+        let double = format!("--{dotted}");
+        assert_eq!(
+            normalize_java_flags(&argv(&[&single])),
+            normalize_java_flags(&argv(&[&double])),
+            "{dotted}"
+        );
+    }
+    assert_eq!(
+        ambiguous_list_var(&normalize_java_flags(&argv(&["-library-path", "a", "b"]))),
+        Some("compiler.library-path")
+    );
 }
 
 #[test]
