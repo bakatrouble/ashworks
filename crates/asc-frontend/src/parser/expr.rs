@@ -4,19 +4,6 @@ use super::{PResult, Parser};
 use crate::ast::{AssignOp, BinOp, Expr, ExprKind};
 use crate::lexer::TokenKind;
 
-/// A `super`-rooted member chain. The reference grammar treats a
-/// compound assignment operator after such a base as a stray token
-/// (`matchSemicolon` → "expecting semicolon before plusassign"),
-/// not as an assignment — `super.x = …` stays valid.
-fn super_rooted(expr: &Expr) -> bool {
-    match &expr.kind {
-        ExprKind::Super => true,
-        ExprKind::Member { base, .. } => super_rooted(base),
-        ExprKind::Paren(exprs) => exprs.len() == 1 && super_rooted(&exprs[0]),
-        _ => false,
-    }
-}
-
 impl Parser {
     // ---------- expressions (precedence climbing) ----------
 
@@ -45,15 +32,12 @@ impl Parser {
             _ => None,
         };
         if let Some(op) = op {
-            if op != AssignOp::Eq && super_rooted(&lhs) {
-                // ASC's grammar only allows `=` on a `super` base; a
-                // compound operator there is reported by the
-                // terminator match (`kError_Parser_ExpectedSemicolon`,
-                // "expecting semicolon before plusassign") at the
-                // operator token.
-                self.expect_terminator()?;
-                return Ok(lhs);
-            }
+            // Compound assignment on a `super`-rooted target forms an
+            // ordinary assignment here (user direction 2026-12-16):
+            // the reference grammar rejects it ("expecting semicolon
+            // before plusassign"), a documented superset deviation —
+            // both parsers accept, and the store diagnoses through
+            // the shared AssignMember walk like any member compound.
             self.bump();
             let start = lhs.span;
             self.enter_depth()?;

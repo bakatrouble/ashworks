@@ -11,7 +11,7 @@
 //! `:6451-6468`, `ObjectValue.java:338-339,438-444`) — a supertype-
 //! typed receiver is inaccessible even inside a subclass.
 
-use asc_frontend::parser::{parse, parse_script_body};
+use asc_frontend::parser::{parse, parse_handwritten};
 use asc_frontend::semantics::{Resolution, Resolver};
 
 fn resolve_one(src: &str) -> Resolution {
@@ -133,19 +133,89 @@ fn super_statics_stay_invisible_while_super_loads_and_nested_stores_are_clean() 
 }
 
 #[test]
-fn compound_super_store_is_a_syntax_error() {
-    let src = "package helpers { public class Base { public var field:int; } \
-               public class Sub extends Base { public function f():void { super.field += 1; } } }";
-    let err = parse(src).expect_err("super compound is not an assignment in the reference");
-    assert_eq!(
-        err.message,
-        "Syntax error: expecting semicolon before plusassign."
+fn compound_super_stores_accepted_and_diagnose_like_member_compounds() {
+    // User direction 2026-12-16: compound assignment on a `super`
+    // target is ALLOWED in the port (the reference grammar rejects
+    // it — documented superset deviation). The store diagnoses
+    // through the shared AssignMember walk exactly like a non-super
+    // member compound target.
+    let resolution = resolve_one(
+        r"
+            package helpers {
+                public class Base {
+                    public var field:int;
+                    public const K:int = 1;
+                    public function get ro():String { return 'r'; }
+                    private var priv:int;
+                    protected var prot:int;
+                    public static const SK:int = 2;
+                }
+                public class Sub extends Base {
+                    public function run():void {
+                        super.field += 1;
+                        super.prot += 1;
+                        super.SK += 1;
+                        super.K += 1;
+                        super.ro += 'x';
+                        super.priv += 1;
+                        super.nosuch += 1;
+                    }
+                }
+            }
+        ",
     );
-    assert_eq!(err.column, 134);
-    // Plain `=` through `super` still parses.
-    let plain = "package helpers { public class Base { public var field:int; } \
-                 public class Sub extends Base { public function f():void { super.field = 1; } } }";
-    assert!(parse_script_body(plain).is_ok());
+    assert_eq!(
+        errors(&resolution),
+        vec![
+            (15, undefined("SK", "helpers:Base")),
+            (16, CONST.to_string()),
+            (17, READ_ONLY.to_string()),
+            (18, inaccessible("priv", "helpers:Base")),
+            (19, undefined("nosuch", "helpers:Base")),
+        ],
+        "{:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
+fn super_compound_and_increment_parse_identically_in_both_parsers() {
+    // Both parsers (Chumsky default + handwritten oracle) accept
+    // compound assignment and increments on `super`-rooted targets
+    // with identical ASTs (user ALLOW decision; the reference
+    // grammar rejects the compound forms).
+    let bodies = [
+        "super.f += 1",
+        "super.f -= 1",
+        "super.f *= 1",
+        "super.f /= 1",
+        "super.f %= 1",
+        "super.f &= 1",
+        "super.f |= 1",
+        "super.f ^= 1",
+        "super.f <<= 1",
+        "super.f >>= 1",
+        "super.f >>>= 1",
+        "super.f++",
+        "super.f--",
+        "++super.f",
+        "--super.f",
+        "super.f = 1",
+        "this.f += 1",
+        "super.inner.f += 1",
+        "(super.f) += 1",
+    ];
+    for body in bodies {
+        let src = format!(
+            "package {{ public class Base {{ public var f:int; public var inner:Base; }} \
+             public class Sub extends Base {{ public function g():void {{ {body}; }} }} }}"
+        );
+        assert_eq!(
+            parse(&src),
+            parse_handwritten(&src),
+            "parser parity for `{body}`"
+        );
+    }
 }
 
 #[test]
