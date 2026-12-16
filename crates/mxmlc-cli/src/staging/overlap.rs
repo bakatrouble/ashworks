@@ -21,20 +21,46 @@ use std::path::{Path, PathBuf};
 /// First source-path overlap warning, if any (`SourcePathBase.ClasspathOverlap`:
 /// `Source path entry, '${cpath}', is a subdirectory of source path entry,
 /// '${directory}'.`, a warning — exit 0).
+///
+/// `dirs[0]` is the auto-added application parent
+/// (`staging::paths::source_path_dirs` puts it first). Java adds it
+/// *unchecked* — and only when it is not already a subdirectory of a
+/// declared entry (`addApplicationParentToSourcePath`,
+/// `SourcePath.java:277-288`, `isSubdirectoryOf(String, …)` one-way
+/// check) — then checks each declared entry against the accumulated
+/// list (`addPathElements`, `:290-323`). Mirroring that sequence
+/// keeps an explicit ancestor entry (e.g. `-source-path+=.`) from
+/// warning against the parent it already covers.
 #[must_use]
 pub fn source_path_overlap_warning(dirs: &[String]) -> Option<String> {
     let mut seen: Vec<String> = Vec::new();
-    for dir in dirs {
+    for (index, dir) in dirs.iter().enumerate() {
         if !Path::new(dir).is_dir() {
             continue;
         }
         let canon = canonical_display(dir);
-        if let Some(index) = flex_compiler_core::is_subdirectory_of_index(&canon, &seen)
-            && valid_package_remainder(&canon, &seen[index])
+        if index == 0 {
+            // Application parent: added unchecked unless a declared
+            // entry already covers it.
+            let covered = flex_compiler_core::is_subdirectory_of_str_index(
+                &canon,
+                &dirs[1..]
+                    .iter()
+                    .map(|d| canonical_display(d))
+                    .collect::<Vec<_>>(),
+            )
+            .is_some();
+            if !covered {
+                seen.push(canon);
+            }
+            continue;
+        }
+        if let Some(found) = flex_compiler_core::is_subdirectory_of_index(&canon, &seen)
+            && valid_package_remainder(&canon, &seen[found])
         {
             return Some(format!(
                 "Warning: Source path entry, '{canon}', is a subdirectory of source path entry, '{}'.",
-                seen[index]
+                seen[found]
             ));
         }
         seen.push(canon);

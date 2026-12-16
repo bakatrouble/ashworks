@@ -138,10 +138,12 @@ while IFS=$'\t' read -r name tier kind src flags; do
   # must stay inside the workdir and every sib glob must match.
   staged_rel="$base"
   root_prefix=""
+  sp_args=()
   oldifs="$IFS"; IFS=','
   for flag in $flags; do
     case "$flag" in
       root:*) root_prefix="${flag#root:}" ;;
+      sourcepath:*) sp_args+=("-source-path+=${flag#sourcepath:}") ;;
     esac
   done
   IFS="$oldifs"
@@ -208,7 +210,7 @@ print(joined)' "$staged_dir" "$rel_from" "$destov" "$(basename "$f")")" \
   ATTEMPTS=0
   for run in $(seq 1 12); do
     rm -f "$w/link-report.xml" "$w/output.swf"
-    ( cd "$w" && "$MXMLC" "-link-report=$w/link-report.xml" "-output=$w/output.swf" "$staged_rel" \
+    ( cd "$w" && "$MXMLC" "${sp_args[@]}" "-link-report=$w/link-report.xml" "-output=$w/output.swf" "$staged_rel" \
         >"$w/stdout.$run" 2>"$w/stderr.$run" < /dev/null )
     echo "$?" >"$w/exit.$run"
     [ -f "$w/output.swf" ] && cp "$w/output.swf" "$w/output.$run.swf"

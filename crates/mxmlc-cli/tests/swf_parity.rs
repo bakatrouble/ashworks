@@ -188,13 +188,20 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
             return missing(format!("{case}: STAGING-ERROR {e}"));
         }
     };
+    let mut pargs = vec![format!("-output={}", dir.join("output.swf").display())];
+    if let Some(case) = &corpus_case {
+        for entry in case.source_path_entries() {
+            pargs.push(format!(
+                "-source-path+={}",
+                dir.join(entry).display()
+            ));
+        }
+    }
+    pargs.push(staged_rel);
     let out = Command::new(exe())
         .current_dir(&dir)
         .env("FLEX_HOME", flex_home)
-        .args([
-            format!("-output={}", dir.join("output.swf").display()),
-            staged_rel,
-        ])
+        .args(pargs)
         .output()
         .expect("run mxmlc-cli");
     if !out.status.success() {

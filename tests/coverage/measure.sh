@@ -117,11 +117,11 @@ stage_sample() {
 }
 
 run_mxmlc() {
-  tag="$1"; base="$2"
+  tag="$1"; base="$2"; shift 2
   dest="$EXEC_DIR/$tag.exec"
   rm -f "$dest"
   ( cd "$WORK/$tag" && timeout 600 bash "$WRAP" "$dest" \
-      "-link-report=$WORK/$tag/link-report.xml" \
+      "$@" "-link-report=$WORK/$tag/link-report.xml" \
       "-output=$WORK/$tag/output.swf" "$base" \
       >"$WORK/$tag/stdout.txt" 2>"$WORK/$tag/stderr.txt" </dev/null )
   rc=$?
@@ -146,10 +146,12 @@ if [ -n "$CORPUS_FILE" ]; then
     # stay inside the workdir, every sib glob must match).
     staged_rel="$(basename "$src")"
     root_prefix=""
+    sp_args=()
     oldifs="$IFS"; IFS=','
     for flag in $flags; do
       case "$flag" in
         root:*) root_prefix="${flag#root:}" ;;
+        sourcepath:*) sp_args+=("-source-path+=${flag#sourcepath:}") ;;
       esac
     done
     IFS="$oldifs"
@@ -199,7 +201,7 @@ print(joined)' "$staged_dir" "$rel_from" "$destov" "$(basename "$f")")" \
       mkdir -p "$WORK/corpus-$name/$(dirname "$p_dest")"
       cp "$p_src" "$WORK/corpus-$name/$p_dest"
     done < "$plan"
-    run_mxmlc "corpus-$name" "$staged_rel"
+    run_mxmlc "corpus-$name" "$staged_rel" "${sp_args[@]}"
     count=$((count + 1))
   done <"$CORPUS_FILE"
 fi

@@ -18,7 +18,8 @@ pub struct Case {
     /// Path relative to the SDK source checkout.
     pub src: &'static str,
     /// Optional comma-separated flags (`swf-order-unstable`, `pkg:<dir>`,
-    /// `root:<sdk-rel-prefix>`, `sib:<glob>[=<dest-dir>]`).
+    /// `root:<sdk-rel-prefix>`, `sib:<glob>[=<dest-dir>]`,
+    /// `sourcepath:<workdir-rel-entry>`).
     pub flags: &'static str,
 }
 
@@ -33,6 +34,20 @@ impl Case {
         self.flags
             .split(',')
             .filter_map(|flag| flag.strip_prefix("pkg:"))
+            .collect()
+    }
+
+    /// Extra `-source-path` entries from `sourcepath:<entry>` flags
+    /// (workdir-relative, repeatable): appended as
+    /// `-source-path+=<entry>` compiler args by every corpus runner
+    /// (reference, port parity, bless/coverage shells). Leading-slash
+    /// embed sources resolve against these roots
+    /// (`EmbedUtil.java:60-72`).
+    #[must_use]
+    pub fn source_path_entries(&self) -> Vec<&'static str> {
+        self.flags
+            .split(',')
+            .filter_map(|flag| flag.strip_prefix("sourcepath:"))
             .collect()
     }
 }

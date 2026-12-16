@@ -203,6 +203,29 @@ fn empty_zip_reports_missing_catalog() {
 }
 
 #[test]
+fn source_path_ancestor_entry_does_not_warn() {
+    // Java adds the application parent unchecked, and only when no
+    // declared entry already covers it (`SourcePath.java:277-288`):
+    // an explicit ancestor entry (`-source-path+=<root>` for a
+    // target under `<root>/skins/`) must not warn against the
+    // parent it covers.
+    let dir = scratch("overlap-ancestor");
+    std::fs::create_dir_all(dir.join("skins")).unwrap();
+    std::fs::write(
+        dir.join("skins/Solo.as"),
+        "package { public class Solo {} }\n",
+    )
+    .unwrap();
+    let root = dir.to_string_lossy().into_owned();
+    let (code, _, err) = compile(&dir, "skins/Solo.as", &[&format!("-source-path+={root}")]);
+    assert_eq!(code, 0, "stderr was: {err}");
+    assert!(
+        !err.contains("is a subdirectory of source path entry"),
+        "stderr was: {err}"
+    );
+}
+
+#[test]
 fn source_path_overlap_warns_once() {
     let dir = scratch("overlap");
     std::fs::write(dir.join("Solo.as"), "package { public class Solo {} }\n").unwrap();
