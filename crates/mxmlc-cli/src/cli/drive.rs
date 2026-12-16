@@ -20,7 +20,7 @@ pub(crate) struct Driven {
     pub(crate) extra: crate::staging::ExtraConfig,
     pub(crate) locales: Vec<String>,
     pub(crate) theme_files: Vec<std::path::PathBuf>,
-    pub(crate) framework_inputs: Option<std::rc::Rc<framework::FrameworkInputs>>,
+    pub(crate) framework_inputs: Option<std::sync::Arc<framework::FrameworkInputs>>,
     /// Strict `-frames.frame` entries (config + CLI merged).
     pub(crate) frames: Vec<crate::staging::FrameEntry>,
     /// Dynamic RSL link entries (empty when statically linked).

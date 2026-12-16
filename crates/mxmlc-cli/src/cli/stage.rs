@@ -59,7 +59,7 @@ pub(crate) fn stage_inputs(
         )
     };
     let extra = match &request.shared {
-        Some(shared) => shared.borrow_mut().extra_config(parse_extra),
+        Some(shared) => super::shared_loads::lock_shared(shared).extra_config(parse_extra),
         None => parse_extra(),
     };
     // Effective locales: CLI `-locale` wins, else config `<locale>`.
@@ -194,7 +194,7 @@ pub(crate) fn stage_inputs(
     // Namespace manifests via `flex-config` accumulation; unreadable
     // manifests are `CannotOpen` errors.
     let (manifests, ns_errors) = match &request.shared {
-        Some(shared) => shared.borrow_mut().manifests(|| {
+        Some(shared) => super::shared_loads::lock_shared(shared).manifests(|| {
             staging::paths::load_manifests_strict(&text_refs, &paths.namespace, &tokens.flexlib)
         }),
         None => {
@@ -234,7 +234,7 @@ pub(crate) fn stage_inputs(
         Vec::new()
     };
     let (theme_files, missing_themes) = match &request.shared {
-        Some(shared) => shared.borrow_mut().themes(|| {
+        Some(shared) => super::shared_loads::lock_shared(shared).themes(|| {
             staging::paths::resolve_themes(&paths.theme, &extra.themes, &tokens.flexlib)
         }),
         None => staging::paths::resolve_themes(&paths.theme, &extra.themes, &tokens.flexlib),
@@ -259,7 +259,7 @@ pub(crate) fn stage_inputs(
     let (css_roots, theme_swcs) = sort_theme_roots(&theme_files, stderr);
     roots.extend(css_roots);
     let flexlib_bundles = match &request.shared {
-        Some(shared) => shared.borrow_mut().flexlib_properties(|| {
+        Some(shared) => super::shared_loads::lock_shared(shared).flexlib_properties(|| {
             staging::env::stage_properties_bundles(&tokens.flexlib, &locales)
         }),
         None => staging::env::stage_properties_bundles(&tokens.flexlib, &locales),

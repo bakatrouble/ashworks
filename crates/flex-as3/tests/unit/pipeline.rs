@@ -14,11 +14,10 @@ fn stub_returns_crate_name() {
 
 #[test]
 fn pipeline_runs_in_canonical_order() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
+    use std::sync::{Arc, Mutex};
     struct Rec {
         slot: Slot,
-        log: Rc<RefCell<Vec<u8>>>,
+        log: Arc<Mutex<Vec<u8>>>,
     }
     impl Extension for Rec {
         fn slot(&self) -> Slot {
@@ -29,17 +28,20 @@ fn pipeline_runs_in_canonical_order() {
             _p: &mut Program,
             _t: &HashMap<String, ClassInfo>,
         ) -> Vec<flex_as3::passes::Diag> {
-            self.log.borrow_mut().push(self.slot.order());
+            self.log
+                .lock()
+                .expect("test log lock")
+                .push(self.slot.order());
             vec![]
         }
     }
-    let log: Rc<RefCell<Vec<u8>>> = Rc::new(RefCell::new(vec![]));
+    let log: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(vec![]));
     let mut records: Vec<Rec> = canonical_order()
         .into_iter()
         .rev() // register deliberately out of order
         .map(|s| Rec {
             slot: s,
-            log: Rc::clone(&log),
+            log: Arc::clone(&log),
         })
         .collect();
     let mut refs: Vec<&mut dyn Extension> = records
@@ -49,7 +51,19 @@ fn pipeline_runs_in_canonical_order() {
     let mut program = Program::default();
     let types = HashMap::new();
     run_phase(&mut refs, Phase::Parse1, &mut program, &types);
-    assert_eq!(*log.borrow(), vec![0, 1, 2, 3, 4, 5, 6, 7]);
+    assert_eq!(
+        *log.lock().expect("test log lock"),
+        vec![0, 1, 2, 3, 4, 5, 6, 7]
+    );
+}
+
+#[test]
+fn pipe_state_is_send_sync() {
+    // `PipeState` is the shared extension state the parallel
+    // pipeline hands across workers (FLEX-1): no extension may
+    // grow an `Rc`/`RefCell` field without failing here.
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<flex_as3::PipeState>();
 }
 
 #[test]

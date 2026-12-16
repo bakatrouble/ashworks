@@ -36,7 +36,7 @@ pub(crate) struct CompileRequest<'a> {
     pub(crate) ignore_shared_output: bool,
     /// Per-invocation shared immutable loads (multi-target mode);
     /// `None` keeps the legacy per-compile loads untouched.
-    pub(crate) shared: Option<&'a std::cell::RefCell<super::shared_loads::SharedLoads>>,
+    pub(crate) shared: Option<&'a std::sync::Mutex<super::shared_loads::SharedLoads>>,
 }
 
 pub(crate) fn compile_target(

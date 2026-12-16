@@ -335,9 +335,10 @@ fn load_many_jobs1_and_jobs4_are_identical() {
 
 #[test]
 fn jobs_zero_normalizes_to_serial_and_context_is_sync() {
-    fn assert_sync<T: Sync>() {}
-    assert_sync::<SwcContext>();
-    assert_sync::<SwcCache>();
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<SwcContext>();
+    assert_send_sync::<SwcCache>();
+    assert_send_sync::<flex_swc::SwcGroup>();
     let mut cache = SwcCache::new();
     assert_eq!(cache.jobs(), 1);
     cache.set_jobs(0);

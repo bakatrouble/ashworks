@@ -4,6 +4,16 @@
 //! stack. The MXML adapter wraps `parse1` in a session; the
 //! records ride the FLXPARSE delta and warm restores re-probe
 //! exactly them instead of framing the whole probe tree.
+//!
+//! The `thread_local!` stack is deliberate and must stay
+//! (FLEX-1 audit): sessions are per-thread stacks, and a
+//! parallel parse unit runs its whole `parse1` (session
+//! start/finish included) on one rayon worker. A process-wide
+//! stack would interleave concurrent units' records into one
+//! sequence — completion-order-dependent, breaking the
+//! deterministic-output rule. [`ProbeSession`] therefore
+//! records its owning thread and debug-asserts `finish`/drop
+//! run on it.
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -39,21 +49,32 @@ thread_local! {
 
 /// Active recording session on this thread: `finish` pops and
 /// returns the records; dropping without `finish` pops and
-/// discards. Nested sessions stack.
+/// discards. Nested sessions stack. The session must be
+/// finished/dropped on the thread that started it (it pops
+/// that thread's stack); debug builds assert this.
 #[derive(Debug)]
 pub struct ProbeSession {
     active: bool,
+    thread: std::thread::ThreadId,
 }
 
 impl ProbeSession {
     #[must_use]
     pub fn start() -> Self {
         RECORDING.with(|stack| stack.borrow_mut().push(Vec::new()));
-        Self { active: true }
+        Self {
+            active: true,
+            thread: std::thread::current().id(),
+        }
     }
 
     #[must_use]
     pub fn finish(mut self) -> Vec<ProbeRecord> {
+        debug_assert_eq!(
+            self.thread,
+            std::thread::current().id(),
+            "ProbeSession finished on a different thread than it started on"
+        );
         self.active = false;
         RECORDING.with(|stack| stack.borrow_mut().pop().unwrap_or_default())
     }
@@ -62,6 +83,11 @@ impl ProbeSession {
 impl Drop for ProbeSession {
     fn drop(&mut self) {
         if self.active {
+            debug_assert_eq!(
+                self.thread,
+                std::thread::current().id(),
+                "ProbeSession dropped on a different thread than it started on"
+            );
             RECORDING.with(|stack| {
                 stack.borrow_mut().pop();
             });

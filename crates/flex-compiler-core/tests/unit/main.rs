@@ -112,6 +112,7 @@ mod resolve_phases_chain;
 mod resolve_phases_harness;
 mod resolve_pull;
 mod resolve_sibling;
+mod send_sync;
 mod sibling_meta;
 mod sibling_resolution;
 mod skin_embed;
