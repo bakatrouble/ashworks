@@ -1,6 +1,7 @@
-//! `--watch` composition tests (slice 1): every rejected pairing
-//! exits 1 before compiling, discovered project mode is rejected,
-//! and `--watch=false` is a normal compile. Contract:
+//! `--watch` composition tests (slice 1; project pairings moved
+//! to `watch_project` in slice 3): every rejected pairing exits
+//! 1 before compiling, watch with neither target nor project is
+//! rejected, and `--watch=false` is a normal compile. Contract:
 //! `docs/workflow/incremental.md`, "Watch mode".
 
 use std::process::Command;
@@ -44,15 +45,8 @@ fn composition_rejections_exit_before_compiling() {
             "--watch requires exactly one file-spec",
             false,
         ),
-        (
-            vec![
-                "--watch".into(),
-                "--project".into(),
-                dir.join("flex.toml").to_string_lossy().into_owned(),
-            ],
-            "--watch may not be combined with --project",
-            false,
-        ),
+        // `--watch` + `--project` is supported since slice 3 (see
+        // `watch_project`); its composition rejections live there.
         (
             vec!["--watch".into(), "--diagnostics-format=json".into()],
             "--watch may not be used with structured diagnostics",
@@ -79,10 +73,12 @@ fn composition_rejections_exit_before_compiling() {
 }
 
 #[test]
-fn discovered_project_mode_is_rejected() {
-    let dir = scratch("discover");
-    write_fixture(&dir, "hello-v1");
-    std::fs::write(dir.join("flex.toml"), "[project]\n").unwrap();
+fn watch_without_target_or_discovered_project_is_rejected() {
+    // No file-spec and no discoverable flex.toml: the single-target
+    // watch validation rejects before any config load (slice 1
+    // shape, unchanged by slice 3 project support).
+    let dir = scratch("notarget");
+    std::fs::create_dir_all(dir.join("frameworks")).ok();
     let args = vec![
         "--flexlib".to_string(),
         dir.join("frameworks").to_string_lossy().into_owned(),
@@ -94,9 +90,10 @@ fn discovered_project_mode_is_rejected() {
     let (status, out, err) = child.finish(WAIT);
     assert_eq!(status.code(), Some(1), "stdout={out} stderr={err}");
     assert!(
-        err.contains("--watch may not be combined with --project"),
+        err.contains("--watch requires exactly one file-spec"),
         "stderr={err}"
     );
+    assert!(out.contains("Apache Flex Compiler (mxmlc)"), "stdout={out}");
 }
 
 #[test]

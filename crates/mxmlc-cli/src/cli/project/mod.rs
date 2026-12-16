@@ -18,6 +18,7 @@ pub mod compc;
 pub mod resolve;
 pub mod schema;
 pub mod types;
+pub mod watch_proj;
 
 pub use argv::compile_one_argv;
 pub use compc::compc_argv;
@@ -186,22 +187,6 @@ pub fn maybe_run_project(
         return None;
     }
     let cwd = std::env::current_dir().ok()?;
-    // Watch mode is single-target CLI only (slice 1): project mode —
-    // explicit `--project` or an auto-discovered `flex.toml` — is
-    // rejected before any project file is read or target compiled.
-    if parsed.is_watch_mode() {
-        let explicit = parsed.invocation.project.is_some();
-        let discovered = parsed.file_specs.is_empty()
-            && parsed.swc_rsl.include_resource_bundles.is_empty()
-            && discover(&cwd).is_some();
-        if explicit || discovered {
-            return Some(super::watch::reject(
-                stdout,
-                stderr,
-                "--watch may not be combined with --project",
-            ));
-        }
-    }
     // Auto-discovery only when no source file was given (and not the
     // targetless resource-module shape): explicit `--project` always
     // activates project mode.
@@ -217,66 +202,133 @@ pub fn maybe_run_project(
         .parent()
         .map_or_else(|| cwd.clone(), Path::to_path_buf);
     let shown = project_path.to_string_lossy().into_owned();
-    let Ok(text) = std::fs::read_to_string(&project_path) else {
+    let explicit = explicit_scalars(&normalized);
+    let base = strip_project_flag(&normalized);
+    let tokens = reconstruct_tokens(custom_tokens);
+    // Watch mode (slice 3): loop the whole project body over the
+    // shared polling engine. Each iteration re-reads the project
+    // file and re-runs every selected target through the ordinary
+    // runner (with `--watch` stripped from the recursive argv, so
+    // per-target compiles stay one-shot); the exit code is the
+    // last iteration's aggregate, by the runner's own semantics.
+    // Project open/parse failures are iteration failures here:
+    // they print like non-watch, keep the process watching the
+    // project path, and succeed on the fixing edit.
+    if parsed.is_watch_mode() {
+        if let Err(code) = super::watch::validate_project_watch_composition(&parsed, stdout, stderr)
+        {
+            return Some(code);
+        }
+        let spec = watch_proj::project_watch_spec(
+            &parsed,
+            custom_tokens,
+            &project_path,
+            &project_dir,
+            &cwd,
+        );
+        let iter_base = watch_proj::strip_watch_flag(&base);
+        return Some(flex_compiler_core::watch::run_watch(&spec, || {
+            run_project_body(
+                &project_path,
+                &project_dir,
+                &shown,
+                &cwd,
+                &parsed,
+                &explicit,
+                iter_base.clone(),
+                tokens.clone(),
+                stdout,
+                stderr,
+            )
+        }));
+    }
+    Some(run_project_body(
+        &project_path,
+        &project_dir,
+        &shown,
+        &cwd,
+        &parsed,
+        &explicit,
+        base,
+        tokens,
+        stdout,
+        stderr,
+    ))
+}
+
+/// One project iteration: read + parse the project file, then run
+/// the file-spec or all-targets path. Shared by the one-shot
+/// entry and every watch iteration (re-entrant: argv- and
+/// file-derived only, no process-global state).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one context bundle, few call sites"
+)]
+fn run_project_body(
+    project_path: &Path,
+    project_dir: &Path,
+    shown: &str,
+    cwd: &Path,
+    parsed: &MxmlcArgs,
+    explicit: &HashSet<String>,
+    base: Vec<String>,
+    tokens: Vec<String>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let Ok(text) = std::fs::read_to_string(project_path) else {
         let given = parsed
             .invocation
             .project
             .as_deref()
-            .unwrap_or(shown.as_str())
+            .unwrap_or(shown)
             .to_string();
-        return Some(open_error(&given, stdout, stderr));
+        return open_error(&given, stdout, stderr);
     };
     let project = match parse_project_str(&text) {
         Ok(project) => project,
         Err(error) => {
-            return Some(project_error(
-                &shown,
-                &error.message,
-                error.line,
-                stdout,
-                stderr,
-            ));
+            return project_error(shown, &error.message, error.line, stdout, stderr);
         }
     };
-    let explicit = explicit_scalars(&normalized);
-    let base = strip_project_flag(&normalized);
-    let tokens = reconstruct_tokens(custom_tokens);
     // `--target` selections already parsed by `MxmlcArgs` (the legacy
     // multi-target field): in project mode they name targets.
+    // (`explicit`/`base`/`tokens` arrive as parameters, computed by
+    // the entry from the normalized argv.)
     let selection = parsed.output_extras.target.clone();
     if !selection.is_empty() && !parsed.file_specs.is_empty() {
-        return Some(project_error(
+        return project_error(
             &shown,
             "--target may not be combined with file-spec arguments",
             None,
             stdout,
             stderr,
-        ));
+        );
     }
     if !parsed.file_specs.is_empty() {
-        return Some(run_filespec(
+        return run_filespec(
             &project,
-            &project_dir,
-            &cwd,
-            &parsed,
-            &explicit,
+            project_dir,
+            cwd,
+            parsed,
+            explicit,
             base,
             tokens,
             stdout,
             stderr,
-        ));
+        );
     }
-    Some(run_targets(
+    run_targets(
         &project,
-        &project_dir,
-        &shown,
-        &explicit,
+        project_dir,
+        shown,
+        explicit,
         &base,
         &tokens,
         &selection,
         stdout,
         stderr,
-    ))
+    )
 }
 
 /// CLI file-specs win as the target source: one driver run with the

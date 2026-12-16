@@ -55,23 +55,51 @@ pub(crate) fn validate_watch_composition(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
+    match composition_message(parsed, true) {
+        Some(message) => Err(reject(stdout, stderr, message)),
+        None => Ok(()),
+    }
+}
+
+/// Composition rules for project-mode `--watch` (slice 3): same
+/// rejections as single-target watch, except the file-spec count
+/// rule flips — project mode legitimately runs with zero CLI
+/// file-specs (every `[[target]]`) or one (its target inherits
+/// project options); more than one stays a usage error because
+/// the project runner's file-spec path compiles only the first.
+pub(crate) fn validate_project_watch_composition(
+    parsed: &MxmlcArgs,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<(), ExitCode> {
+    match composition_message(parsed, false) {
+        Some(message) => Err(reject(stdout, stderr, message)),
+        None => Ok(()),
+    }
+}
+
+/// First composition violation, if any. `exactly_one_file_spec`
+/// selects the single-target count rule (`!= 1` rejected) over
+/// the project rule (`> 1` rejected, zero allowed).
+fn composition_message(parsed: &MxmlcArgs, exactly_one_file_spec: bool) -> Option<&'static str> {
     let format = DiagnosticsFormat::from_flag(parsed.diagnostics.diagnostics_format.as_deref());
-    let message = if parsed.is_check_mode() {
+    let bad_count = if exactly_one_file_spec {
+        parsed.file_specs.len() != 1
+    } else {
+        parsed.file_specs.len() > 1
+    };
+    if parsed.is_check_mode() {
         Some("--watch may not be combined with --check")
     } else if parsed.output_extras.dump_config.is_some() {
         Some("--watch may not be combined with -dump-config")
     } else if !parsed.output_extras.target.is_empty() {
         Some("--watch may not be combined with --target")
-    } else if parsed.file_specs.len() != 1 {
+    } else if bad_count {
         Some("--watch requires exactly one file-spec")
     } else if format.is_structured() {
         Some("--watch may not be used with structured diagnostics (-diagnostics-format json/sarif)")
     } else {
         None
-    };
-    match message {
-        Some(message) => Err(reject(stdout, stderr, message)),
-        None => Ok(()),
     }
 }
 
