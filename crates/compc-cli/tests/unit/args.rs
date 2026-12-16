@@ -45,6 +45,43 @@ fn namespace_pair_is_not_split() {
 }
 
 #[test]
+fn locale_occurrences_preserve_alias_interleave_and_append() {
+    // Reference `compc -dump-config` (4.16.1): buffer order is argv
+    // order across both spellings; `+=` marks append. The parsed
+    // flat list keeps argv order too, but only the scan keeps the
+    // append flags the shared fold needs.
+    let parsed = parse(&[
+        "-locale=fr_FR,de_DE",
+        "-compiler.locale+=ja_JP",
+        "-locale",
+        "es_ES",
+    ]);
+    assert_eq!(parsed.cli_locales(), ["fr_FR", "de_DE", "ja_JP", "es_ES"]);
+    let occurrences = parsed.locale_occurrences().expect("occurrences");
+    assert_eq!(
+        occurrences,
+        vec![
+            flex_config::LocaleOccurrence::plain(vec!["fr_FR".to_string(), "de_DE".to_string()]),
+            flex_config::LocaleOccurrence::appended(vec!["ja_JP".to_string()]),
+            flex_config::LocaleOccurrence::plain(vec!["es_ES".to_string()]),
+        ]
+    );
+    // Fold over a file layer [en_US]: the first plain occurrence
+    // discards it; later occurrences prepend in commit order.
+    assert_eq!(
+        flex_config::fold_locale_layer(&["en_US".to_string()], &occurrences),
+        ["es_ES", "ja_JP", "fr_FR", "de_DE"]
+    );
+    // Bare `-locale` scans as one empty (reset) occurrence, the
+    // reference clear behavior.
+    let bare = parse(&["-locale", "-output=o.swc"]);
+    assert_eq!(
+        bare.locale_occurrences(),
+        Some(vec![flex_config::LocaleOccurrence::plain(vec![])])
+    );
+}
+
+#[test]
 fn unknown_variable_is_an_error() {
     let owned: Vec<String> = vec!["-nope=1".to_string()];
     let error = CompcArgs::parse(&owned).expect_err("unknown");

@@ -14,9 +14,10 @@ use flex_config::group::FlexConfigGroup;
 use super::mxmlc_args::MxmlcArgs;
 
 /// Layer `upper` over `base` in place, group by group (each group's
-/// merge is derive-generated: lists concatenate/unions, scalars
-/// replace when set, bool flags OR; `file_specs` replaces when the
-/// upper layer names any).
+/// merge is derive-generated: lists concatenate/unions — except the
+/// `locale` fields, which replace like Java plain layers, FLEX-163 —
+/// scalars replace when set, bool flags OR; `file_specs` replaces
+/// when the upper layer names any).
 pub fn merge_over(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
     base.invocation.merge_over(&upper.invocation);
     base.tokens.merge_over(&upper.tokens);

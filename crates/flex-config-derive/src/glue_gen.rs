@@ -37,7 +37,13 @@ fn merge_stmt(spec: &FieldSpec) -> TokenStream {
     match spec.kind {
         Kind::FlagBool => quote!(self.#ident |= upper.#ident;),
         Kind::VecString => {
-            if spec.union {
+            if spec.replace {
+                quote! {
+                    if !upper.#ident.is_empty() {
+                        self.#ident.clone_from(&upper.#ident);
+                    }
+                }
+            } else if spec.union {
                 quote! {
                     for __value in &upper.#ident {
                         if !self.#ident.contains(__value) {

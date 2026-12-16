@@ -214,6 +214,29 @@ fn toml_round_trip_and_keys() {
     assert_eq!(back.items, Vec::<String>::new());
 }
 
+/// Replace-merged group (FLEX-163 locale semantics at the group
+/// layer): a non-empty upper layer replaces instead of extending.
+#[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
+struct ReplaceDummy {
+    /// Replace-merged locales.
+    #[flex(compat = "loc", value_name = "locale", list, replace)]
+    pub locales: Vec<String>,
+}
+
+#[test]
+fn replace_merge_replaces_when_upper_nonempty() {
+    let mut base = ReplaceDummy {
+        locales: vec!["en_US".to_string()],
+    };
+    base.merge_over(&ReplaceDummy {
+        locales: vec!["ja_JP".to_string()],
+    });
+    assert_eq!(base.locales, ["ja_JP"]);
+    // Empty upper layer keeps the base.
+    base.merge_over(&ReplaceDummy::default());
+    assert_eq!(base.locales, ["ja_JP"]);
+}
+
 #[test]
 fn metadata_merge_and_env_glue() {
     let meta = Dummy::field_meta();

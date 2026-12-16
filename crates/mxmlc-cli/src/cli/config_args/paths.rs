@@ -27,13 +27,15 @@ pub struct Paths {
 
     /// Locales (repeatable, comma-separated); expands `{locale}` in
     /// paths and loads `locale/<locale>` RB SWCs.
-    /// Java `-compiler.locale`, alias `-locale`.
+    /// Java `-compiler.locale`, alias `-locale`. Layer merge
+    /// replaces (Java plain-layer rule, FLEX-163).
     #[flex(
         compat = "compiler.locale",
         gnu = "locale",
         toml = "locale",
         value_name = "locale",
-        list
+        list,
+        replace
     )]
     pub locale: Vec<String>,
 
@@ -112,5 +114,16 @@ impl Paths {
     #[must_use]
     pub fn locale_values(&self) -> Option<Vec<String>> {
         flex_config::normalize::split_multi(&self.locale)
+    }
+
+    /// Locale occurrences from the parsed field; `None` when unset.
+    /// The driver normally overrides this fallback with the raw-argv
+    /// scan (`scan_locale_occurrences`, which preserves argv
+    /// interleave and `+=` flags the fields lose); see
+    /// `cli_overrides`.
+    #[must_use]
+    pub fn locale_occurrences(&self) -> Option<Vec<flex_config::LocaleOccurrence>> {
+        let occurrences = flex_config::locale_occurrences_from_raw(&self.locale);
+        (!occurrences.is_empty()).then_some(occurrences)
     }
 }
