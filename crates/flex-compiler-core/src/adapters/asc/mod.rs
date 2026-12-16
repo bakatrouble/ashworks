@@ -57,6 +57,14 @@ pub struct AscAdapter {
     /// `-define=CONFIG::name,value` pairs: `CONFIG::name { … }` blocks
     /// splice only when truthy, undefined names error at parse.
     pub defines: Vec<(String, String)>,
+    /// In-compile parse memo switch (slice 6; memo is an
+    /// optimization only — off = today's fresh parse per site).
+    pub parse_memo_enabled: bool,
+    /// Shared parsed trees keyed by expanded-text + defines
+    /// (slice 6). Adapter-lived; both CLIs build a fresh adapter
+    /// per compile and keys are content hashes, so reuse across
+    /// compiles can only hit identical trees.
+    parse_memo: super::ParseMemo<asc_frontend::ast::Program>,
     /// Player/framework ABC member tables (lazily parsed per defining
     /// SWC, cached per compile): inherited player members (`message`,
     /// `dispatchEvent`) resolve instead of erroring, while genuinely
@@ -80,9 +88,23 @@ impl Default for AscAdapter {
             keep_embed_metadata: false,
             keep_generated_actionscript: false,
             defines: Vec::new(),
+            parse_memo_enabled: true,
+            parse_memo: super::ParseMemo::new(),
             abc: crate::resolve::AbcCache::new(),
             source_path: None,
         }
+    }
+}
+
+impl AscAdapter {
+    fn memo(&self) -> Option<&super::ParseMemo<asc_frontend::ast::Program>> {
+        self.parse_memo_enabled.then_some(&self.parse_memo)
+    }
+
+    /// `(hits, misses)` of the in-compile parse memo (slice 6).
+    #[must_use]
+    pub fn parse_memo_stats(&self) -> (u64, u64) {
+        self.parse_memo.stats()
     }
 }
 
@@ -113,7 +135,7 @@ impl SubCompiler for AscAdapter {
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
-        parse_asc_with(source, Stage::Preprocess, &self.defines).map(|_| ())
+        parse_asc_with(source, Stage::Preprocess, &self.defines, self.memo()).map(|_| ())
     }
 
     fn preprocess_batch(
@@ -184,7 +206,7 @@ impl SubCompiler for AscAdapter {
         // `parse2` in Java re-enters the ASC parser for the second half;
         // the spike re-parses to validate (trees are released between
         // phases in `batch2`, same as Java's early tree release).
-        parse_asc_with(source, Stage::Parse2, &self.defines).map(|_| {
+        parse_asc_with(source, Stage::Parse2, &self.defines, self.memo()).map(|_| {
             unit.context.set("asc.parse2", "ok");
         })
     }

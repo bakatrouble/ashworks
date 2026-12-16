@@ -47,6 +47,9 @@ pub struct MxmlAdapter {
     show_binding_warnings: bool,
     /// `-compiler.warnings` master switch (binding warnings too).
     warnings: bool,
+    /// In-compile MXML parse memo (slice 6): `parse_all_mxml`
+    /// results by text hash, shared by parse1/parse2/generate.
+    parse_memo: super::ParseMemo<flex_mxml::dom::Document>,
 }
 
 pub(super) mod component_tags;
@@ -63,7 +66,6 @@ use super::embed;
 use super::mxml_model;
 use super::{dotted, fail};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use parse::parse_all_mxml;
 
 impl SubCompiler for MxmlAdapter {
     fn name(&self) -> &'static str {
@@ -96,7 +98,7 @@ impl SubCompiler for MxmlAdapter {
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
         super::mxml_styles::check_mxml_styles(source, &text)?;
-        let doc = parse_all_mxml(source, &text)?;
+        let doc = self.parse_memoized(source, &text)?;
         // `MxmlScanner.processingInstruction` warnings ride the unit
         // diagnostics (file-level shape, printed in driver order).
         for data in &doc.pi_warnings {
@@ -170,7 +172,7 @@ impl SubCompiler for MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse2, message))?;
-        parse_all_mxml(source, &text).map(|_| {
+        self.parse_memoized(source, &text).map(|_| {
             unit.context.set("mxml.parse2", "ok");
         })
     }
@@ -243,7 +245,7 @@ impl SubCompiler for MxmlAdapter {
         // Element-level recovery (`parse_all_mxml`, the parse1/parse2
         // shape): a direct `generate` call on a malformed document
         // reports every sibling error instead of bailing on the first.
-        let mut doc = parse_all_mxml(source, &text)?;
+        let mut doc = (*self.parse_memoized(source, &text)?).clone();
         super::external_xml::substitute_model_sources(source, &mut doc);
         let generated = match flex_mxml::r#gen::generate(&doc, &opts) {
             Ok(generated) => generated,

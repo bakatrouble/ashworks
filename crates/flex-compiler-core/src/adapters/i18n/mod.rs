@@ -48,6 +48,9 @@ pub struct I18nAdapter {
     /// removal, unescaped codegen. Unreachable via `bin/mxmlc` (the
     /// accepted major range is 3..=4, `MxmlConfiguration.java:69-70`).
     flex2_compatible: bool,
+    /// In-compile properties-parse memo (slice 6), shared across
+    /// clones (`Arc`): parse1/analyze1/generate parse identically.
+    parse_memo: std::sync::Arc<super::ParseMemo<props::ParsedProperties>>,
 }
 
 impl Default for I18nAdapter {
@@ -58,6 +61,7 @@ impl Default for I18nAdapter {
             keep_embed_metadata: false,
             resource_hack: false,
             flex2_compatible: false,
+            parse_memo: std::sync::Arc::new(super::ParseMemo::new()),
         }
     }
 }
@@ -79,6 +83,7 @@ impl I18nAdapter {
                 keep_embed_metadata: false,
                 resource_hack: false,
                 flex2_compatible: false,
+                parse_memo: std::sync::Arc::new(super::ParseMemo::new()),
             }
         }
     }
@@ -123,6 +128,30 @@ impl I18nAdapter {
             packed != 0 && packed < 0x0300_0000
         });
         self
+    }
+}
+
+impl I18nAdapter {
+    /// Memoized properties parse (slice 6): parse1/analyze1/
+    /// generate parse the identical text under the same
+    /// flex2-compatibility flag (keyed here).
+    fn memoized_parse(&self, text: &str) -> std::sync::Arc<props::ParsedProperties> {
+        let key = super::memo_text_key(text, &[u8::from(self.flex2_compatible)]);
+        if let Some(hit) = self.parse_memo.get(key) {
+            return hit;
+        }
+        let rc = std::sync::Arc::new(props::parse_properties_detailed(
+            text,
+            self.flex2_compatible,
+        ));
+        self.parse_memo.insert(key, std::sync::Arc::clone(&rc));
+        rc
+    }
+
+    /// `(hits, misses)` of the in-compile parse memo (slice 6).
+    #[must_use]
+    pub fn parse_memo_stats(&self) -> (u64, u64) {
+        self.parse_memo.stats()
     }
 }
 
@@ -233,7 +262,7 @@ impl SubCompiler for I18nAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
-        let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+        let parsed = self.memoized_parse(&text);
         let warnings = prop_diagnostics(source, &text, &parsed)?;
         unit.diagnostics.extend(warnings);
         let short = bundle_short_name(&source.name);
@@ -271,7 +300,7 @@ impl SubCompiler for I18nAdapter {
             let text = source
                 .load_text()
                 .map_err(|message| fail(source, Stage::Analyze1, message))?;
-            let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+            let parsed = self.memoized_parse(&text);
             let short = bundle_short_name(&source.name);
             let package = bundle_package(&source.name);
             let per_locale: Vec<(String, Vec<PropEntry>)> = self
@@ -309,7 +338,7 @@ impl SubCompiler for I18nAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
-        let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+        let parsed = self.memoized_parse(&text);
         let _ = prop_diagnostics(source, &text, &parsed)?;
         let short = bundle_short_name(&source.name);
         let package = bundle_package(&source.name);

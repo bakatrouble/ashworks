@@ -20,7 +20,8 @@ impl AscAdapter {
         unit: &mut CompilationUnit,
         symbols: &crate::SymbolTable,
     ) -> Result<(), crate::CompileError> {
-        let program = crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines)?;
+        let program =
+            crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines, self.memo())?;
         check_class_filename(source, &program)?;
         // QNames + per-use dependencies straight from the real tree (mirrors
         // `resolveInheritance` input: `findInheritance` over parse1 output).
@@ -49,11 +50,16 @@ impl AscAdapter {
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
         // references record no dependency edge here either.
-        let mut dep_program = program.clone();
-        if self.omit_trace_statements && !self.debug {
-            strip_trace_statements(&mut dep_program);
-        }
-        for dep in asc_dependency_qnames(&dep_program, &source.name, Some(&catalog)) {
+        let mut stripped;
+        let dep_program: &asc_frontend::ast::Program = if self.omit_trace_statements && !self.debug
+        {
+            stripped = (*program).clone();
+            strip_trace_statements(&mut stripped);
+            &stripped
+        } else {
+            &program
+        };
+        for dep in asc_dependency_qnames(dep_program, &source.name, Some(&catalog)) {
             if !self.is_package_function_dep(&dep, symbols) {
                 unit.add_dependency_kinded(dep.qname, dep.kind.code());
             }

@@ -45,22 +45,28 @@ impl AscAdapter {
         // the same multi-error recovery: a direct `generate` call on a
         // broken unit reports every syntax diagnostic, exactly like
         // preprocess/parse1/analyze (`parse_asc_with`).
-        let (mut program, text) = parse_asc_with_expanded(source, Stage::Generate, &self.defines)?;
+        let (rc, text) =
+            parse_asc_with_expanded(source, Stage::Generate, &self.defines, self.memo())?;
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements
         // (reference `NodeFactory.callExpression`).
-        if self.omit_trace_statements && !self.debug {
-            strip_trace_statements(&mut program);
-        }
+        let mut stripped;
+        let program: &asc_frontend::ast::Program = if self.omit_trace_statements && !self.debug {
+            stripped = (*rc).clone();
+            strip_trace_statements(&mut stripped);
+            &stripped
+        } else {
+            &rc
+        };
         // Diagnostic render of the pass-rewritten program; link input is the
         // real ABC emitted below.
-        let code = flex_as3::ast::render(&lower_asc_program(&program));
+        let code = flex_as3::ast::render(&lower_asc_program(program));
         unit.record_frame_metadata(&text);
         unit.generated_text = Some(code);
         finish_generate_with(
             source,
             unit,
-            &program,
+            program,
             &text,
             crate::abc_emit::EmitOptions {
                 strict: self.strict,
