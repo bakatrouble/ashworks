@@ -19,6 +19,12 @@
 //! - `completions` has no pipeline argv: [`crate::run`] generates
 //!   the script from the live clap `Command` and this module never
 //!   delegates it;
+//! - `convert-config` delegates to the pipeline's port-only
+//!   `--convert-config` mode (its argv trigger), emitting only
+//!   the flags that mode accepts;
+//! - `--no-project` is a `flex`-layer flag and is never emitted
+//!   (project handling lives in [`crate::project`], which uses
+//!   [`segment_argv`] for its CLI segment);
 //! - a positional target starting with `-` is shielded behind `--`.
 
 use super::args::{Command, CommonArgs};
@@ -44,7 +50,70 @@ pub fn command_argv(command: &Command) -> Vec<String> {
         // `crate::run`; it never reaches the pipeline, so it has
         // no argv here (`crate::translate` rejects it instead).
         Command::Completions(_) => Vec::new(),
+        Command::ConvertConfig(cfg) => {
+            let mut argv: Vec<String> = Vec::new();
+            for value in &cfg.convert_config {
+                argv.push(format!("--convert-config={value}"));
+            }
+            if let Some(output) = &cfg.output {
+                argv.push(format!("--output={output}"));
+            }
+            if let Some(main) = &cfg.convert_main {
+                argv.push(format!("--convert-main={main}"));
+            }
+            if let Some(kind) = &cfg.convert_kind {
+                argv.push(format!("--convert-kind={kind}"));
+            }
+            if let Some(flexlib) = &cfg.flexlib {
+                argv.push(format!("--flexlib={flexlib}"));
+            }
+            argv
+        }
     }
+}
+
+/// The CLI segment of a pipeline subcommand: every flag token
+/// except `--project`, `--target` specs and positional targets
+/// (the project layer in [`crate::project`] consumes those
+/// itself and appends this segment per target). Order matches
+/// [`command_argv`]'s flag prefix exactly, output/dump slot and
+/// `--check` included.
+pub(crate) fn segment_argv(command: &Command) -> Vec<String> {
+    match command {
+        Command::Build(args) => segment_for(
+            &args.common,
+            args.output.output.as_deref(),
+            None,
+            false,
+            false,
+        ),
+        Command::Check(args) => segment_for(&args.common, None, None, true, false),
+        Command::DumpConfig(args) => {
+            segment_for(&args.common, None, Some(&args.output), false, false)
+        }
+        Command::Completions(_) | Command::ConvertConfig(_) => Vec::new(),
+    }
+}
+
+fn segment_for(
+    common: &CommonArgs,
+    output: Option<&str>,
+    dump_config: Option<&str>,
+    check: bool,
+    include_project: bool,
+) -> Vec<String> {
+    let mut argv = head_argv(common, include_project);
+    if let Some(output) = output {
+        argv.push(format!("--output={output}"));
+    }
+    if let Some(dump_config) = dump_config {
+        argv.push(format!("--dump-config={dump_config}"));
+    }
+    argv.extend(tail_argv(common));
+    if check {
+        argv.push("--check".to_string());
+    }
+    argv
 }
 
 /// Build the pipeline argv for one subcommand shape. `output` is
@@ -57,11 +126,26 @@ fn argv_for(
     check: bool,
     targets: &[String],
 ) -> Vec<String> {
+    let mut argv = segment_for(common, output, dump_config, check, true);
+    for value in &common.remainder.target {
+        argv.push(format!("--target={value}"));
+    }
+    if targets.iter().any(|t| t.starts_with('-')) {
+        argv.push("--".to_string());
+    }
+    argv.extend(targets.iter().cloned());
+    argv
+}
+
+/// Invocation head in canonical order: `--load-config` tokens,
+/// then `--project` (only when `include_project`), then the
+/// flexlib/configname tokens.
+fn head_argv(common: &CommonArgs, include_project: bool) -> Vec<String> {
     let mut argv: Vec<String> = Vec::new();
     for value in &common.invocation.load_config {
         argv.push(format!("--load-config={value}"));
     }
-    if let Some(project) = &common.invocation.project {
+    if include_project && let Some(project) = &common.invocation.project {
         argv.push(format!("--project={project}"));
     }
     if let Some(flexlib) = &common.tokens.flexlib {
@@ -70,12 +154,14 @@ fn argv_for(
     if let Some(configname) = &common.tokens.configname {
         argv.push(format!("--configname={configname}"));
     }
-    if let Some(output) = output {
-        argv.push(format!("--output={output}"));
-    }
-    if let Some(dump_config) = dump_config {
-        argv.push(format!("--dump-config={dump_config}"));
-    }
+    argv
+}
+
+/// Everything after the output/dump slot in canonical order:
+/// target-player, booleans, paths, SWC lists, movie defaults,
+/// output scalars and the diagnostics flags.
+fn tail_argv(common: &CommonArgs) -> Vec<String> {
+    let mut argv: Vec<String> = Vec::new();
     if let Some(version) = &common.target_player.target_player {
         argv.push(format!("--target-player={version}"));
     }
@@ -91,16 +177,6 @@ fn argv_for(
     if let Some(path) = &common.remainder.diagnostics_output {
         argv.push(format!("--diagnostics-output={path}"));
     }
-    if check {
-        argv.push("--check".to_string());
-    }
-    for value in &common.remainder.target {
-        argv.push(format!("--target={value}"));
-    }
-    if targets.iter().any(|t| t.starts_with('-')) {
-        argv.push("--".to_string());
-    }
-    argv.extend(targets.iter().cloned());
     argv
 }
 

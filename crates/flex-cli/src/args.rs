@@ -47,6 +47,9 @@ pub enum Command {
     /// (the `mxmlc --dump-config` path; the forwarded invocation
     /// then proceeds exactly as `mxmlc` does after dumping).
     DumpConfig(DumpConfigArgs),
+    /// Convert layered `flex-config.xml` file(s) to `flex.toml`
+    /// (delegates to the pipeline's `--convert-config` mode).
+    ConvertConfig(ConvertConfigArgs),
     /// Print shell completions for `flex` to stdout.
     Completions(CompletionsArgs),
 }
@@ -161,6 +164,40 @@ pub struct DumpConfigArgs {
     /// several targets.
     #[arg(value_name = "TARGET")]
     pub targets: Vec<String>,
+}
+
+/// `flex convert-config` arguments: the pipeline converter's
+/// accepted flag set only (`--convert-config` inputs layered in
+/// order, `--output` destination or stdout, `--convert-main`,
+/// `--convert-kind`, `--flexlib`), translated verbatim to the
+/// pipeline argv that triggers its convert mode. Project
+/// discovery never applies to this subcommand.
+#[derive(Debug, ClapArgs)]
+pub struct ConvertConfigArgs {
+    /// Config file(s) to convert, layered in order like
+    /// `-load-config` files without `+=`
+    #[arg(long = "convert-config", value_name = "filename", required = true)]
+    pub convert_config: Vec<String>,
+
+    /// `flex.toml` destination (stdout when absent). Overwrites
+    /// silently.
+    #[arg(short = 'o', long = "output", value_name = "filename")]
+    pub output: Option<String>,
+
+    /// Main source for the single emitted `[[target]]`. Without
+    /// it, a single XML `file-specs` entry supplies `main`, else
+    /// the output is defaults-only.
+    #[arg(long = "convert-main", value_name = "filename")]
+    pub convert_main: Option<String>,
+
+    /// Target `kind` for the converted target (requires a
+    /// determined main).
+    #[arg(long = "convert-kind", value_name = "kind", value_parser = ["application", "library"])]
+    pub convert_kind: Option<String>,
+
+    /// Becomes `[project] flexlib` in the output when given.
+    #[arg(long = "flexlib", value_name = "path")]
+    pub flexlib: Option<String>,
 }
 
 /// `flex completions` arguments. The script is generated from the
