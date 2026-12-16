@@ -64,8 +64,14 @@ pub(crate) fn lerp(start: f64, end: f64, p: f64) -> f64 {
     start + (end - start) * p
 }
 
+/// Whether a matrix takes part in decomposed blending
+/// (gradient matrices reuse the classic-tween decompose).
+pub(crate) fn matrix_blendable(m: &Matrix2d) -> bool {
+    decompose(m).is_some()
+}
+
 /// Interpolated matrix at progress `p` (both keys validated).
-fn interpolate_matrix(start: &Matrix2d, end: &Matrix2d, p: f64) -> Option<Matrix2d> {
+pub(crate) fn interpolate_matrix(start: &Matrix2d, end: &Matrix2d, p: f64) -> Option<Matrix2d> {
     let s = decompose(start)?;
     let e = decompose(end)?;
     let sx = lerp(s.sx, e.sx, p);

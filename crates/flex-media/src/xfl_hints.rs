@@ -362,7 +362,7 @@ pub(crate) fn hinted_element(
     // Styles blend per leaf (Phoenix `morphedShape`); segment
     // mutation above left each leaf's start styles intact.
     for (leaf, e_leaf) in leaves.iter_mut().zip(&e_leaves) {
-        let (fills, strokes) = crate::xfl_morph::blend_styles(leaf, e_leaf, progress)?;
+        let (fills, strokes) = crate::xfl_paint::blend_styles(leaf, e_leaf, progress)?;
         leaf.fills = fills;
         leaf.strokes = strokes;
     }
