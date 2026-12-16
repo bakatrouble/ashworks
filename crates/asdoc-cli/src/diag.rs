@@ -42,6 +42,15 @@ fn error_block_line(
     line: u32,
     label: &str,
 ) -> String {
+    // A leading `\u{1}` selects the colon-suffixed header
+    // (`col: {col}: Error:`, SyntaxTreeEvaluator positions —
+    // probed for multiple-constructor definitions).
+    if let Some(rest) = body.strip_prefix('\u{1}') {
+        return format!(
+            "{path}({line}): col: {col}: {label}: {rest}\n\n{excerpt}\n{}",
+            line_pointer(excerpt, col)
+        );
+    }
     format!(
         "{path}({line}): col: {col} {label}: {body}\n\n{excerpt}\n{}",
         line_pointer(excerpt, col)
@@ -72,6 +81,7 @@ pub fn error_block_colon_at(path: &str, src: &str, line: u32, col: u32, body: &s
 pub fn error_block_mxml(path: &str, src: &str, offset: usize, body: &str) -> String {
     let offset = offset.min(src.len());
     let (line, _col, excerpt) = locate(src, offset);
+    let body = body.strip_prefix('\u{1}').unwrap_or(body);
     format!("{path}({line}):  Error: {body}\n\n{excerpt}")
 }
 

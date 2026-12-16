@@ -220,6 +220,13 @@ fn ident_root(
     scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
+    if scope
+        .rest_collided
+        .is_some_and(|collided| collided.contains(name))
+    {
+        crate::conflict::ambig_ref(surface, name, root.span.offset);
+        return;
+    }
     if let Some(ty) = scope.local_types.get(name) {
         push_typed(surface, ctx, chain, typed_candidates(pkg, imports, ty));
         return;

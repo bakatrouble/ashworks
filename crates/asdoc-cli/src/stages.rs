@@ -1,10 +1,12 @@
 //! Staged compilation checks over the parsed closure, split
 //! out of `select` for file size: parse blocks, then the
 //! externally-visible-definition count rule, then unresolved
-//! references in header/signature/literal-signature (barriers),
-//! field and body order. The first failing barrier stage aborts
-//! with no lint warnings; field/body errors still emit lint
-//! warnings for error-free units. See `select` module docs and
+//! references in header (barrier), definition conflicts
+//! (reported alongside header errors, then aborting), and
+//! signature/literal-signature (barriers), field and body
+//! order. The first failing barrier stage aborts with no lint
+//! warnings; field/body errors still emit lint warnings for
+//! error-free units. See `select` module docs and
 //! `docs/workflow/asdoc.md` §7 for the probed rules.
 
 use std::collections::HashSet;
@@ -88,9 +90,27 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
         .collect();
     let mut universe =
         crate::universe::Universe::build(&documents, swc_classes, &args.source_path, swc_tables);
+    // Header errors do not suppress definition conflicts
+    // (probed: both report, header blocks first), but header
+    // plus conflict blocks abort before every later stage and
+    // emit no lint (barrier semantics).
+    let mut ignored = HashSet::new();
+    let mut blocks = collect_stage(RefStage::Header, results, &mut universe, &mut ignored);
+    blocks.extend(collect_stage(
+        RefStage::Conflict,
+        results,
+        &mut universe,
+        &mut ignored,
+    ));
+    if !blocks.is_empty() {
+        return Err(SelectFailure::CompileAborted {
+            blocks,
+            warnings: Vec::new(),
+        });
+    }
     // Barrier-stage aborts emit no lint warnings (probed:
-    // header/signature errors suppress lint in every unit).
-    for stage in [RefStage::Header, RefStage::Signature, RefStage::LiteralSig] {
+    // signature errors suppress lint in every unit).
+    for stage in [RefStage::Signature, RefStage::LiteralSig] {
         let mut ignored = HashSet::new();
         let blocks = collect_stage(stage, results, &mut universe, &mut ignored);
         if !blocks.is_empty() {

@@ -4,11 +4,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use asc_frontend::ast::{ForInBinding, ForInit, Stmt, VarDef};
+use asc_frontend::ast::{Case, Expr, ForInBinding, ForInit, Stmt, VarDef};
 
 use crate::body::{walk_expr, walk_stmt, walk_stmts, walk_var};
 use crate::news::ExprScope;
-use crate::surface::{ClassInfo, RefKind, RefStage, Surface, SurfaceRef, type_refs};
+use crate::surface::{ClassInfo, RefStage, Surface, SurfaceRef};
 
 /// Function-scoped hoisted names: `var` bindings and nested
 /// function declarations anywhere in the body (not descending
@@ -143,6 +143,12 @@ pub(crate) struct WalkState<'a> {
     /// Declared return type token of the enclosing function
     /// (`NegativeUintLiteral` return checks).
     pub(crate) return_ty: Option<String>,
+    /// Function-scope original slots for definition-conflict
+    /// checks (parameters seed it; see `conflict`).
+    pub(crate) slots: std::rc::Rc<std::cell::RefCell<HashMap<String, crate::conflict::SlotInfo>>>,
+    /// Rest-parameter collision names visible here (own
+    /// function's plus enclosing functions').
+    pub(crate) rest_collided: HashSet<String>,
 }
 
 impl WalkState<'_> {
@@ -152,6 +158,7 @@ impl WalkState<'_> {
             local_types: &self.local_types,
             class: self.class,
             suppress_values,
+            rest_collided: Some(&self.rest_collided),
         }
     }
 }
@@ -205,22 +212,19 @@ pub(crate) fn walk_control(
             step,
             body,
         } => {
-            match init {
-                Some(ForInit::Var(var)) => {
-                    walk_var(src, pkg, imports, var, &scope, &state.declared, surface);
-                }
-                Some(ForInit::Expr(expr)) => {
-                    walk_expr(src, pkg, imports, expr, &scope, surface);
-                }
-                None => {}
-            }
-            if let Some(cond) = cond {
-                walk_expr(src, pkg, imports, cond, &scope, surface);
-            }
-            if let Some(step) = step {
-                walk_expr(src, pkg, imports, step, &scope, surface);
-            }
-            walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
+            walk_for(
+                src,
+                pkg,
+                imports,
+                init.as_ref(),
+                cond.as_ref(),
+                step.as_ref(),
+                body,
+                state,
+                &scope,
+                suppress_values,
+                surface,
+            );
         }
         Stmt::ForIn {
             binding,
@@ -230,7 +234,16 @@ pub(crate) fn walk_control(
         } => {
             match binding {
                 ForInBinding::Var(var) => {
-                    walk_var(src, pkg, imports, var, &scope, &state.declared, surface);
+                    walk_var(
+                        src,
+                        pkg,
+                        imports,
+                        var,
+                        &scope,
+                        &state.declared,
+                        &state.slots,
+                        surface,
+                    );
                 }
                 ForInBinding::Expr(expr) => walk_expr(src, pkg, imports, expr, &scope, surface),
             }
@@ -238,21 +251,17 @@ pub(crate) fn walk_control(
             walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
         }
         Stmt::Switch { scrutinee, cases } => {
-            walk_expr(src, pkg, imports, scrutinee, &scope, surface);
-            for case in cases {
-                if let Some(value) = &case.value {
-                    walk_expr(src, pkg, imports, value, &scope, surface);
-                }
-                walk_stmts(
-                    src,
-                    pkg,
-                    imports,
-                    &case.body,
-                    state,
-                    suppress_values,
-                    surface,
-                );
-            }
+            walk_switch(
+                src,
+                pkg,
+                imports,
+                scrutinee,
+                cases,
+                state,
+                &scope,
+                suppress_values,
+                surface,
+            );
         }
         _ => {}
     }
@@ -260,65 +269,76 @@ pub(crate) fn walk_control(
 
 #[allow(
     clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
+    reason = "shared walk context (src/pkg/imports/state/scope) threaded explicitly"
 )]
-pub(crate) fn walk_try_stmt(
+fn walk_for(
     src: &str,
     pkg: &str,
     imports: &[String],
-    stmt: &Stmt,
+    init: Option<&ForInit>,
+    cond: Option<&Expr>,
+    step: Option<&Expr>,
+    body: &Stmt,
     state: &WalkState<'_>,
+    scope: &ExprScope<'_>,
     suppress_values: bool,
     surface: &mut Surface,
 ) {
-    let Stmt::Try {
-        body,
-        catches,
-        finally,
-        ..
-    } = stmt
-    else {
-        return;
-    };
-    walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
-    for catch in catches {
-        crate::lint::param_warning(surface, &catch.param);
-        if let Some(ty) = &catch.param.ty {
-            type_refs(
+    match init {
+        Some(ForInit::Var(var)) => {
+            walk_var(
                 src,
                 pkg,
                 imports,
-                ty,
-                RefStage::Body,
-                RefKind::Type,
+                var,
+                scope,
+                &state.declared,
+                &state.slots,
                 surface,
             );
         }
-        let mut catch_state = WalkState {
-            locals: state.locals.clone(),
-            local_types: state.local_types.clone(),
-            class: state.class,
-            labels: state.labels.clone(),
-            declared: state.declared.clone(),
-            return_ty: state.return_ty.clone(),
-        };
-        catch_state.locals.insert(catch.param.name.clone());
-        if let Some(ty) = &catch.param.ty {
-            catch_state
-                .local_types
-                .insert(catch.param.name.clone(), ty.qualified());
+        Some(ForInit::Expr(expr)) => {
+            walk_expr(src, pkg, imports, expr, scope, surface);
         }
-        walk_stmt(
+        None => {}
+    }
+    if let Some(cond) = cond {
+        walk_expr(src, pkg, imports, cond, scope, surface);
+    }
+    if let Some(step) = step {
+        walk_expr(src, pkg, imports, step, scope, surface);
+    }
+    walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/state/scope) threaded explicitly"
+)]
+fn walk_switch(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    scrutinee: &Expr,
+    cases: &[Case],
+    state: &WalkState<'_>,
+    scope: &ExprScope<'_>,
+    suppress_values: bool,
+    surface: &mut Surface,
+) {
+    walk_expr(src, pkg, imports, scrutinee, scope, surface);
+    for case in cases {
+        if let Some(value) = &case.value {
+            walk_expr(src, pkg, imports, value, scope, surface);
+        }
+        walk_stmts(
             src,
             pkg,
             imports,
-            &catch.body,
-            &catch_state,
+            &case.body,
+            state,
             suppress_values,
             surface,
         );
-    }
-    if let Some(fin) = finally {
-        walk_stmt(src, pkg, imports, fin, state, suppress_values, surface);
     }
 }

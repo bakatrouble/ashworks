@@ -40,6 +40,12 @@ pub(crate) use crate::sigrefs::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RefStage {
     Header,
+    /// Definition-conflict errors (duplicate definitions,
+    /// const conflicts, interface var declarations, ctor-name
+    /// misuse): reported after header errors but not
+    /// suppressed by them, and suppressing every later stage
+    /// in every unit when any unit reports one (probed).
+    Conflict,
     Signature,
     LiteralSig,
     Field,
@@ -300,6 +306,28 @@ pub enum NegUintKind {
     Arg(NegUintCallee, usize),
 }
 
+/// Top-level (package-scope) definition kinds bound for one
+/// name in a unit, for duplicate-definition checks (see
+/// `conflict`).
+#[derive(Clone, Debug, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent top-level definition-kind flags"
+)]
+pub(crate) struct TopKinds {
+    pub class: bool,
+    pub interface: bool,
+    pub function: bool,
+    pub var_: bool,
+}
+
+impl TopKinds {
+    #[must_use]
+    pub(crate) fn any(&self) -> bool {
+        self.class || self.interface || self.function || self.var_
+    }
+}
+
 /// Surface facts for one parsed unit.
 #[derive(Clone, Debug, Default)]
 pub struct Surface {
@@ -315,4 +343,10 @@ pub struct Surface {
     /// Deferred `NegativeUintLiteral` checks resolved at the
     /// stage gate against the parsed documents.
     pub neg_uint: Vec<NegUintCandidate>,
+    /// Package-scope definition kinds by name (transient
+    /// during the walk; duplicate-definition checks).
+    pub(crate) top_frame: HashMap<String, TopKinds>,
+    /// Rest-parameter collision use counts by name, recorded
+    /// during the walk (see `conflict`).
+    pub(crate) rest_uses: HashMap<String, usize>,
 }

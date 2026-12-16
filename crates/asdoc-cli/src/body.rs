@@ -31,6 +31,7 @@ pub(crate) fn walk_function_body(
     class: Option<&ClassInfo>,
     outer_locals: &HashSet<String>,
     outer_types: &HashMap<String, String>,
+    outer_collided: &HashSet<String>,
     surface: &mut Surface,
 ) {
     let Some(body) = &fun.body else {
@@ -45,6 +46,22 @@ pub(crate) fn walk_function_body(
         }
     }
     crate::precollect::precollect(body, &mut locals, &mut local_types);
+    let mut slot_map: HashMap<String, crate::conflict::SlotInfo> = HashMap::new();
+    crate::conflict::seed_param_slots(&fun.sig.params, &mut slot_map);
+    let own_collisions = crate::conflict::rest_collisions(&fun.sig.params);
+    let mut rest_collided = outer_collided.clone();
+    for (name, _, _) in &own_collisions {
+        rest_collided.insert(name.clone());
+    }
+    let uses_before: Vec<(String, usize)> = own_collisions
+        .iter()
+        .map(|(name, _, _)| {
+            (
+                name.clone(),
+                surface.rest_uses.get(name).copied().unwrap_or(0),
+            )
+        })
+        .collect();
     let state = WalkState {
         locals,
         local_types,
@@ -56,8 +73,23 @@ pub(crate) fn walk_function_body(
             .return_type
             .as_ref()
             .map(asc_frontend::ast::TypeExpression::qualified),
+        slots: std::rc::Rc::new(std::cell::RefCell::new(slot_map)),
+        rest_collided,
     };
     walk_stmts(src, pkg, imports, body, &state, false, surface);
+    // A rest-collided name with no recorded use in this body
+    // (nested closures included) reports at both parameters
+    // (probed); recorded uses already reported at their sites.
+    for (name, named_span, rest_span) in &own_collisions {
+        let before = uses_before
+            .iter()
+            .find(|(n, _)| n == name)
+            .map_or(0, |(_, count)| *count);
+        if surface.rest_uses.get(name).copied().unwrap_or(0) == before {
+            crate::conflict::ambig_ref(surface, name, named_span.offset);
+            crate::conflict::ambig_ref(surface, name, rest_span.offset);
+        }
+    }
 }
 
 /// Walk a class initializer block in the class scope.
@@ -79,6 +111,8 @@ pub(crate) fn walk_initializer_block(
         labels: Vec::new(),
         declared: crate::lint::new_declared_map(),
         return_ty: None,
+        slots: std::rc::Rc::new(std::cell::RefCell::new(HashMap::new())),
+        rest_collided: HashSet::new(),
     };
     walk_stmts(src, pkg, imports, stmts, &state, false, surface);
 }
@@ -117,9 +151,28 @@ pub(crate) fn walk_stmt(
     let scope = state.scope(suppress_values);
     match stmt {
         Stmt::Block(inner) => walk_stmts(src, pkg, imports, inner, state, suppress_values, surface),
-        Stmt::Var(var) => walk_var(src, pkg, imports, var, &scope, &state.declared, surface),
+        Stmt::Var(var) => {
+            walk_var(
+                src,
+                pkg,
+                imports,
+                var,
+                &scope,
+                &state.declared,
+                &state.slots,
+                surface,
+            );
+        }
         Stmt::Function(fun) => {
-            walk_nested_function(src, pkg, imports, fun, state, suppress_values, surface);
+            crate::nested::walk_nested_function(
+                src,
+                pkg,
+                imports,
+                fun,
+                state,
+                suppress_values,
+                surface,
+            );
         }
         Stmt::Expr(expr) => collect_news(src, pkg, imports, expr, NewCtx::Body, &scope, surface),
         Stmt::If { .. }
@@ -138,15 +191,9 @@ pub(crate) fn walk_stmt(
                 surface,
             );
         }
-        Stmt::Try { .. } => crate::precollect::walk_try_stmt(
-            src,
-            pkg,
-            imports,
-            stmt,
-            state,
-            suppress_values,
-            surface,
-        ),
+        Stmt::Try { .. } => {
+            crate::nested::walk_try_stmt(src, pkg, imports, stmt, state, suppress_values, surface);
+        }
         Stmt::Return {
             expr: Some(expr), ..
         } => {
@@ -175,41 +222,85 @@ pub(crate) fn walk_stmt(
             );
         }
         Stmt::Labeled { label, body } => {
-            let labeled = WalkState {
-                locals: state.locals.clone(),
-                local_types: state.local_types.clone(),
-                class: state.class,
-                declared: state.declared.clone(),
-                return_ty: state.return_ty.clone(),
-                labels: {
-                    let mut labels = state.labels.clone();
-                    labels.push(label.clone());
-                    labels
-                },
-            };
-            walk_stmt(src, pkg, imports, body, &labeled, suppress_values, surface);
+            walk_labeled(
+                src,
+                pkg,
+                imports,
+                label,
+                body,
+                state,
+                suppress_values,
+                surface,
+            );
         }
         Stmt::With { target, body } => {
             walk_expr(src, pkg, imports, target, &scope, surface);
             walk_stmt(src, pkg, imports, body, state, true, surface);
         }
         Stmt::SuperCall { args, .. } => {
-            for (index, arg) in args.iter().enumerate() {
-                if let Some(offset) = crate::lint::negative_literal(arg)
-                    && let Some(class) = state.class
-                {
-                    surface.neg_uint.push(crate::surface::NegUintCandidate {
-                        offset,
-                        kind: crate::surface::NegUintKind::Arg(
-                            crate::surface::NegUintCallee::Super(class.owner.clone()),
-                            index,
-                        ),
-                    });
-                }
-                walk_expr(src, pkg, imports, arg, &scope, surface);
-            }
+            walk_super_call(src, pkg, imports, args, state, &scope, surface);
         }
         _ => {}
+    }
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
+)]
+fn walk_labeled(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    label: &str,
+    body: &Stmt,
+    state: &WalkState<'_>,
+    suppress_values: bool,
+    surface: &mut Surface,
+) {
+    let labeled = WalkState {
+        locals: state.locals.clone(),
+        local_types: state.local_types.clone(),
+        class: state.class,
+        declared: state.declared.clone(),
+        return_ty: state.return_ty.clone(),
+        slots: state.slots.clone(),
+        rest_collided: state.rest_collided.clone(),
+        labels: {
+            let mut labels = state.labels.clone();
+            labels.push(label.to_string());
+            labels
+        },
+    };
+    walk_stmt(src, pkg, imports, body, &labeled, suppress_values, surface);
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/state/scope) threaded explicitly"
+)]
+fn walk_super_call(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    args: &[Expr],
+    state: &WalkState<'_>,
+    scope: &ExprScope<'_>,
+    surface: &mut Surface,
+) {
+    for (index, arg) in args.iter().enumerate() {
+        if let Some(offset) = crate::lint::negative_literal(arg)
+            && let Some(class) = state.class
+        {
+            surface.neg_uint.push(crate::surface::NegUintCandidate {
+                offset,
+                kind: crate::surface::NegUintKind::Arg(
+                    crate::surface::NegUintCallee::Super(class.owner.clone()),
+                    index,
+                ),
+            });
+        }
+        walk_expr(src, pkg, imports, arg, scope, surface);
     }
 }
 
@@ -224,11 +315,13 @@ pub(crate) fn walk_var(
     var: &VarDef,
     scope: &ExprScope<'_>,
     declared: &crate::lint::DeclaredMap,
+    slots: &std::rc::Rc<std::cell::RefCell<HashMap<String, crate::conflict::SlotInfo>>>,
     surface: &mut Surface,
 ) {
     for binding in &var.bindings {
         crate::lint::binding_warnings(surface, var.is_const, binding);
         crate::lint::dup_var_warning(surface, var.is_const, binding, declared);
+        crate::conflict::local_conflict_check(surface, var.is_const, binding, slots);
         if let Some(ty) = &binding.ty {
             type_refs(
                 src,
@@ -259,110 +352,4 @@ pub(crate) fn walk_expr(
     surface: &mut Surface,
 ) {
     collect_news(src, pkg, imports, expr, NewCtx::Body, scope, surface);
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
-fn walk_nested_function(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    fun: &FunctionDef,
-    state: &WalkState<'_>,
-    suppress_values: bool,
-    surface: &mut Surface,
-) {
-    crate::surface::literal_sig_refs_fun(src, pkg, imports, fun, surface);
-    for param in &fun.sig.params {
-        if let Some(default) = &param.default {
-            let mut locals = state.locals.clone();
-            locals.insert(param.name.clone());
-            let inner = ExprScope {
-                locals: &locals,
-                local_types: &state.local_types,
-                class: state.class,
-                suppress_values,
-            };
-            collect_news(
-                src,
-                pkg,
-                imports,
-                default,
-                NewCtx::ParamDefault {
-                    start: default.span.offset,
-                    stage: RefStage::Body,
-                },
-                &inner,
-                surface,
-            );
-        }
-    }
-    walk_function_body(
-        src,
-        pkg,
-        imports,
-        fun,
-        state.class,
-        &state.locals,
-        &state.local_types,
-        surface,
-    );
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
-pub(crate) fn walk_literal(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    fun: &asc_frontend::ast::FunctionDef,
-    ctx: NewCtx,
-    scope: &ExprScope<'_>,
-    surface: &mut Surface,
-) {
-    crate::surface::literal_sig_refs_fun(src, pkg, imports, fun, surface);
-    let mut locals = scope.locals.clone();
-    let mut local_types = scope.local_types.clone();
-    for param in &fun.sig.params {
-        locals.insert(param.name.clone());
-        if let Some(ty) = &param.ty {
-            local_types.insert(param.name.clone(), ty.qualified());
-        }
-    }
-    let inner = ExprScope {
-        locals: &locals,
-        local_types: &local_types,
-        class: scope.class,
-        suppress_values: scope.suppress_values,
-    };
-    for param in &fun.sig.params {
-        if let Some(default) = &param.default {
-            crate::news::walk_expr(
-                src,
-                pkg,
-                imports,
-                default,
-                NewCtx::ParamDefault {
-                    start: default.span.offset,
-                    stage: ctx.stage(),
-                },
-                &inner,
-                surface,
-            );
-        }
-    }
-    crate::body::walk_function_body(
-        src,
-        pkg,
-        imports,
-        fun,
-        scope.class,
-        scope.locals,
-        scope.local_types,
-        surface,
-    );
 }
