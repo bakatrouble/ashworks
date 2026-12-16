@@ -1,0 +1,165 @@
+//! Modern motion-object spans (`<motionObjectXML>` +
+//! `AnimationCore` property curves): typed parse of the
+//! properties/bezier keyframes/TimeMaps/Settings a
+//! `tweenType="motion object"` frame carries. Malformed
+//! authored forms parse to `None` (lowering gates loudly
+//! for motion-object spans without a payload).
+//!
+//! Shapes follow FFDec's `MotionTweenDetector` writer and
+//! the JPEXS schema: `Property` elements (nested in
+//! `PropertyContainer`s) with `Keyframe` children whose
+//! `anchor`/`previous`/`next` are `"time,value"` points
+//! (handles are offsets from the keyframe). Property ids
+//! in authored files: Motion_X/Y, Rotation_Z, Skew_X/Y,
+//! Scale_X/Y, AdvClr_* color channels, Alpha_Amount,
+//! filter properties.
+
+use crate::model::RawAttrs;
+use crate::timeline::{attr, child, local};
+use roxmltree::Node;
+
+/// One `TimeMap` easing definition (`strength` -100..=100
+/// in authored range; `type` names follow FFDec
+/// `NativeTimeMap` xml names).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimeMap {
+    pub strength: i32,
+    pub type_name: String,
+}
+
+/// `AnimationCore` settings affecting evaluation.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct MotionSettings {
+    pub orient_to_path: f64,
+    pub xform_pt_x_offset_pct: f64,
+    pub xform_pt_y_offset_pct: f64,
+    pub xform_pt_z_offset_px: f64,
+}
+
+/// One property keyframe: `time` in AnimationCore time
+/// units, `anchor` value, and `previous`/`next` handle
+/// points as (time-offset, value) from this keyframe.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MotionKeyframe {
+    pub time: f64,
+    pub anchor: f64,
+    pub previous: (f64, f64),
+    pub next: (f64, f64),
+}
+
+/// One animated property (`Motion_X`, `Scale_Y`, ...).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MotionProperty {
+    pub id: String,
+    pub enabled: bool,
+    pub ignore_time_map: Option<bool>,
+    pub time_map_index: Option<usize>,
+    pub keyframes: Vec<MotionKeyframe>,
+    pub raw_attrs: RawAttrs,
+}
+
+/// Parsed `<AnimationCore>` for one motion-object span.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MotionObject {
+    pub time_scale: f64,
+    pub duration: f64,
+    pub time_maps: Vec<TimeMap>,
+    pub settings: MotionSettings,
+    pub properties: Vec<MotionProperty>,
+}
+
+fn num(node: Node, name: &str) -> Option<f64> {
+    attr(node, name)?
+        .trim()
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())
+}
+
+fn point(raw: &str) -> Option<(f64, f64)> {
+    let (time, value) = raw.split_once(',')?;
+    Some((
+        time.trim().parse::<f64>().ok().filter(|v| v.is_finite())?,
+        value.trim().parse::<f64>().ok().filter(|v| v.is_finite())?,
+    ))
+}
+
+fn parse_keyframe(node: Node) -> Option<MotionKeyframe> {
+    Some(MotionKeyframe {
+        time: num(node, "timevalue")?,
+        anchor: point(attr(node, "anchor")?)?.1,
+        previous: point(attr(node, "previous")?)?,
+        next: point(attr(node, "next")?)?,
+    })
+}
+
+fn parse_property(node: Node) -> Option<MotionProperty> {
+    let ignore_time_map = match attr(node, "ignoreTimeMap") {
+        None => None,
+        Some("1") => Some(true),
+        Some("0") => Some(false),
+        Some(_) => return None,
+    };
+    let time_map_index = match attr(node, "TimeMapIndex") {
+        None => None,
+        Some(raw) => Some(raw.trim().parse::<usize>().ok()?),
+    };
+    let mut keyframes = Vec::new();
+    for child_node in node.children().filter(|c| local(*c) == "Keyframe") {
+        keyframes.push(parse_keyframe(child_node)?);
+    }
+    Some(MotionProperty {
+        id: attr(node, "id")?.to_string(),
+        enabled: attr(node, "enabled") != Some("0"),
+        ignore_time_map,
+        time_map_index,
+        keyframes,
+        raw_attrs: crate::timeline::raw_attrs(node),
+    })
+}
+
+/// Parse the frame's `<motionObjectXML><AnimationCore>`
+/// payload; `None` when absent or malformed.
+pub(crate) fn parse_motion_object(frame: Node) -> Option<MotionObject> {
+    let core = child(frame, "motionObjectXML")?;
+    let core = child(core, "AnimationCore")?;
+    let time_scale = num(core, "TimeScale")?;
+    if time_scale <= 0.0 {
+        return None;
+    }
+    let duration = num(core, "duration")?;
+    let mut time_maps = Vec::new();
+    for node in core.children().filter(|c| local(*c) == "TimeMap") {
+        time_maps.push(TimeMap {
+            strength: attr(node, "strength")?.trim().parse::<i32>().ok()?,
+            type_name: attr(node, "type")?.to_string(),
+        });
+    }
+    let mut settings = MotionSettings::default();
+    if let Some(meta) = child(core, "metadata")
+        && let Some(node) = child(meta, "Settings")
+    {
+        // Missing attrs default to 0; present-but-unparseable gates.
+        let opt = |name: &str| match attr(node, name) {
+            None => Some(0.0),
+            Some(_) => num(node, name),
+        };
+        settings = MotionSettings {
+            orient_to_path: opt("orientToPath")?,
+            xform_pt_x_offset_pct: opt("xformPtXOffsetPct")?,
+            xform_pt_y_offset_pct: opt("xformPtYOffsetPct")?,
+            xform_pt_z_offset_px: opt("xformPtZOffsetPixels")?,
+        };
+    }
+    let mut properties = Vec::new();
+    for node in core.descendants().filter(|n| local(*n) == "Property") {
+        properties.push(parse_property(node)?);
+    }
+    Some(MotionObject {
+        time_scale,
+        duration,
+        time_maps,
+        settings,
+        properties,
+    })
+}

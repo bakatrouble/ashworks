@@ -18,6 +18,7 @@ mod error;
 mod filters;
 mod interior;
 mod model;
+mod motion_object;
 mod package;
 mod parse;
 mod primitive;
@@ -37,6 +38,7 @@ pub use model::{
     MorphHint, RawAttrs, ShapeEdge, ShapeInterior, Stage, StrokeStyleEntry, SymbolItem, SymbolType,
     TextData, TextRun, Timeline, TimelineElement,
 };
+pub use motion_object::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, TimeMap};
 pub use package::{PackageEntry, XflPackage};
 pub use parse::{parse_document, parse_symbol};
 pub use publish::{

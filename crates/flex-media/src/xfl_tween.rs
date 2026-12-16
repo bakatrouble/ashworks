@@ -116,7 +116,17 @@ pub(crate) fn placed_element<'x>(
     frame_index: usize,
     element_index: usize,
     element: &'x TimelineElement,
+    fps: f64,
 ) -> Option<&'x TimelineElement> {
+    // Motion-object spans evaluate property curves, not a
+    // shared classic progress; boundaries place authored.
+    if frame.tween_type.as_deref() == Some("motion object") {
+        let end_index = frame.index + frame.duration as usize;
+        if frame_index <= frame.index || frame_index >= end_index {
+            return Some(element);
+        }
+        return crate::xfl_motion_object::motion_object_element(frame, element, frame_index, fps);
+    }
     match tween_interpolation(layer, frame, frame_index) {
         Some((end, progress)) if frame.has_morph_hints => crate::xfl_hints::hinted_element(
             element,
@@ -174,7 +184,7 @@ pub(crate) fn interpolated_element(
     )?)))
 }
 
-fn validate_pair(
+pub(crate) fn validate_pair(
     start: &TimelineElement,
     end: &TimelineElement,
     scale_attr: Option<&str>,
@@ -268,6 +278,9 @@ pub(crate) fn validate_tweens(layers: &[&Layer]) -> Option<()> {
             match frame.tween_type.as_deref() {
                 None | Some("none") => {}
                 Some("motion" | "shape" | "classic") => validate_span(layer, frame)?,
+                Some("motion object") => {
+                    crate::xfl_motion_object::validate_motion_object_span(layer, frame)?;
+                }
                 Some(_) => return None,
             }
         }

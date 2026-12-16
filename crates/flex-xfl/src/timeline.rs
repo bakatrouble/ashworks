@@ -284,6 +284,7 @@ fn parse_frame(node: Node, position: usize) -> Result<Frame, XflError> {
         has_morph_hints: child(node, "morphHintsList").is_some(),
         morph_hints: parse_morph_hints(node),
         stored_morph: crate::stored_morph::parse_stored_morph(node),
+        motion_object: crate::motion_object::parse_motion_object(node),
         elements,
         raw_attrs: raw_attrs(node),
     })

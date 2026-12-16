@@ -237,6 +237,7 @@ pub(super) fn frame_with(
         has_morph_hints: false,
         morph_hints: Vec::new(),
         stored_morph: None,
+        motion_object: None,
         elements,
         raw_attrs: std::collections::BTreeMap::new(),
     }

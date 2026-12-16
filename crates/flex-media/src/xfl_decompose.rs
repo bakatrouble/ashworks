@@ -95,7 +95,7 @@ pub(crate) fn parts_of(m: &Matrix2d) -> Option<Parts> {
 }
 
 /// Recompose parts (Phoenix `putTogether`).
-fn recompose(p: &Parts) -> Matrix2d {
+pub(crate) fn recompose(p: &Parts) -> Matrix2d {
     Matrix2d {
         a: p.sx * p.skew_y.cos(),
         b: p.sx * p.skew_y.sin(),

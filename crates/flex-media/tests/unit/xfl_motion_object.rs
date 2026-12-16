@@ -1,0 +1,246 @@
+//! Motion-object span lowering pins: AnimationCore
+//! property curves evaluated per frame (bezier keyframe
+//! handles in time/value plane, TimeMap progress) into
+//! per-frame placements. Expected values are hand-computed
+//! from the FFDec `MotionTweenDetector`/`NativeTimeMap`
+//! formulas, independently of the implementation.
+
+use super::xfl_tween::{ball_symbol, instance, mover_symbol, placements_by_frame};
+use flex_xfl::{MotionKeyframe, MotionObject, MotionProperty, MotionSettings, TimeMap};
+
+fn key(time: f64, anchor: f64, prev: (f64, f64), next: (f64, f64)) -> MotionKeyframe {
+    MotionKeyframe {
+        time,
+        anchor,
+        previous: prev,
+        next,
+    }
+}
+
+/// Two-key property at times 0..4000 (span 4 frames at
+/// TimeScale 24000) with linear third-handles.
+fn linear_prop(id: &str, start: f64, end: f64) -> MotionProperty {
+    MotionProperty {
+        id: id.to_string(),
+        enabled: true,
+        ignore_time_map: Some(true),
+        time_map_index: None,
+        keyframes: vec![
+            key(
+                0.0,
+                start,
+                (0.0, start),
+                (4000.0 / 3.0, start + (end - start) / 3.0),
+            ),
+            key(
+                4000.0,
+                end,
+                (-4000.0 / 3.0, end - (end - start) / 3.0),
+                (0.0, end),
+            ),
+        ],
+        raw_attrs: std::collections::BTreeMap::new(),
+    }
+}
+
+fn motion_object(properties: Vec<MotionProperty>) -> MotionObject {
+    MotionObject {
+        time_scale: 24000.0,
+        duration: 4000.0,
+        time_maps: vec![],
+        settings: MotionSettings::default(),
+        properties,
+    }
+}
+
+fn mover_with(mo: MotionObject, end_tx: f64) -> Vec<flex_xfl::SymbolItem> {
+    let start_m = flex_xfl::Matrix2d {
+        tx: 100.0,
+        ty: 50.0,
+        ..Default::default()
+    };
+    let end_m = flex_xfl::Matrix2d {
+        tx: end_tx,
+        ty: 50.0,
+        ..Default::default()
+    };
+    let mut mover = mover_symbol(
+        instance(start_m, 1.0),
+        instance(end_m, 1.0),
+        4,
+        "motion object",
+        None,
+    );
+    mover.timeline.as_mut().unwrap().layers[0].frames[0].motion_object = Some(mo);
+    vec![ball_symbol(), mover]
+}
+
+fn lowers(mo: MotionObject, end_tx: f64) -> Vec<Vec<super::xfl_tween::OwnedPlace>> {
+    // Leak symbols: the Lowerer borrows them; tests are
+    // short-lived and the placement snapshot is owned.
+    let symbols: &'static [flex_xfl::SymbolItem] =
+        Box::leak(mover_with(mo, end_tx).into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(symbols);
+    let sprite_id = lowerer.symbol_sprite(&symbols[1]).expect("mover lowers");
+    placements_by_frame(&lowerer, sprite_id)
+}
+
+#[test]
+fn motion_object_position_evaluates_linear_and_boundaries() {
+    // Motion_X 0->40, Motion_Y 0->-20 over span 4. Frame 2
+    // is the bezier midpoint (linear handles): +20/-10 px.
+    // Boundary frames place authored elements as-is.
+    let frames = lowers(
+        motion_object(vec![
+            linear_prop("Motion_X", 0.0, 40.0),
+            linear_prop("Motion_Y", 0.0, -20.0),
+        ]),
+        999.0,
+    );
+    assert_eq!(frames.len(), 5, "span frames plus the end keyframe");
+    let tx = |f: usize| frames[f][0].matrix.expect("matrix").tx.get();
+    assert_eq!(tx(0), 2000, "authored start");
+    assert_eq!(tx(2), 2400, "midpoint 120px");
+    assert_eq!(tx(4), 999 * 20, "authored end");
+    assert_eq!(
+        frames[2][0].matrix.expect("matrix").ty,
+        swf::Twips::new(800)
+    );
+}
+
+#[test]
+fn motion_object_bezier_handles_ease_by_time_plane() {
+    // Segment controls (time,value): (0,0) (3000,0)
+    // (3000,40) (4000,40). At t=2000 (frame 2) the bezier
+    // x(u)=2000 solves u~0.3005 (x(0.3)=1998), and
+    // y = 120*(1-u)*u^2 + 40*u^3 ~ 8.65 (hand-computed):
+    // tx = (100+8.65)*20 ~ 2173 twips.
+    let prop = MotionProperty {
+        id: "Motion_X".to_string(),
+        enabled: true,
+        ignore_time_map: Some(true),
+        time_map_index: None,
+        keyframes: vec![
+            key(0.0, 0.0, (0.0, 0.0), (3000.0, 0.0)),
+            key(4000.0, 40.0, (-1000.0, 40.0), (0.0, 40.0)),
+        ],
+        raw_attrs: std::collections::BTreeMap::new(),
+    };
+    let frames = lowers(motion_object(vec![prop]), 140.0);
+    let tx = frames[2][0].matrix.expect("matrix").tx.get();
+    assert!(
+        (f64::from(tx) - 2173.0).abs() < 3.0,
+        "bezier midpoint tx twips: {tx}"
+    );
+}
+
+#[test]
+fn motion_object_scale_and_rotation_compose() {
+    // Scale_X 100->200 (%), Rotation_Z 0->90deg. Frame 2:
+    // sx=1.5, theta=45deg -> a=b=1.5*cos45=1.06066.
+    // Frame 1: sx=1.25, theta=22.5deg -> a=1.15478.
+    let frames = lowers(
+        motion_object(vec![
+            linear_prop("Scale_X", 100.0, 200.0),
+            linear_prop("Rotation_Z", 0.0, 90.0),
+        ]),
+        100.0,
+    );
+    let m2 = frames[2][0].matrix.expect("matrix");
+    assert!(
+        (m2.a.to_f32() - 1.06066).abs() < 0.001,
+        "frame2 a {}",
+        m2.a.to_f32()
+    );
+    assert!(
+        (m2.b.to_f32() - 1.06066).abs() < 0.001,
+        "frame2 b {}",
+        m2.b.to_f32()
+    );
+    let m1 = frames[1][0].matrix.expect("matrix");
+    assert!(
+        (m1.a.to_f32() - 1.15478).abs() < 0.002,
+        "frame1 a {}",
+        m1.a.to_f32()
+    );
+}
+
+#[test]
+fn motion_object_skew_x_property_composes() {
+    // Skew_X 0->90deg with no rotation: theta_y follows
+    // theta_x + skew. Frame 2: theta_y=45deg ->
+    // c=-sin45=-0.7071, d=cos45=0.7071, a=1, b=0.
+    let frames = lowers(motion_object(vec![linear_prop("Skew_X", 0.0, 90.0)]), 100.0);
+    let m = frames[2][0].matrix.expect("matrix");
+    assert!((m.a.to_f32() - 1.0).abs() < 0.001, "a {}", m.a.to_f32());
+    assert!(m.b.to_f32().abs() < 0.001, "b {}", m.b.to_f32());
+    assert!(
+        (m.c.to_f32() + std::f32::consts::FRAC_1_SQRT_2).abs() < 0.001,
+        "c {}",
+        m.c.to_f32()
+    );
+    assert!(
+        (m.d.to_f32() - std::f32::consts::FRAC_1_SQRT_2).abs() < 0.001,
+        "d {}",
+        m.d.to_f32()
+    );
+}
+
+#[test]
+fn motion_object_timemap_quadratic_progress() {
+    // TimeMap Quadratic strength 50: at t=0.25 progress =
+    // 0.25 + 0.5*0.25*0.75 = 0.34375 -> Motion_X 13.75px
+    // at frame 1 -> tx (100+13.75)*20 = 2275 twips.
+    let mut prop = linear_prop("Motion_X", 0.0, 40.0);
+    prop.ignore_time_map = Some(false);
+    prop.time_map_index = Some(0);
+    let mut mo = motion_object(vec![prop]);
+    mo.time_maps = vec![TimeMap {
+        strength: 50,
+        type_name: "Quadratic".to_string(),
+    }];
+    let frames = lowers(mo, 140.0);
+    assert_eq!(frames[1][0].matrix.expect("matrix").tx.get(), 2275);
+}
+
+#[test]
+fn motion_object_gated_forms_gate() {
+    let mut spring_prop = linear_prop("Motion_X", 0.0, 40.0);
+    spring_prop.ignore_time_map = Some(false);
+    spring_prop.time_map_index = Some(0);
+    let mut spring_mo = motion_object(vec![spring_prop]);
+    spring_mo.time_maps = vec![TimeMap {
+        strength: 50,
+        type_name: "Spring".to_string(),
+    }];
+    let mut oriented_mo = motion_object(vec![linear_prop("Motion_X", 0.0, 40.0)]);
+    oriented_mo.settings.orient_to_path = 1.0;
+    for (name, mo) in [
+        (
+            "colors",
+            motion_object(vec![linear_prop("AdvClr_R_Pct", 100.0, 50.0)]),
+        ),
+        (
+            "skew-y-nonzero",
+            motion_object(vec![
+                linear_prop("Motion_X", 0.0, 40.0),
+                linear_prop("Skew_Y", 0.0, 30.0),
+            ]),
+        ),
+        ("spring-timemap", spring_mo),
+        ("orient-to-path", oriented_mo),
+    ] {
+        let symbols = mover_with(mo, 140.0);
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[1]).is_none(), "{name} gates");
+    }
+    // No motion object payload at all gates (the classic
+    // path does not apply to this tween type).
+    let mut symbols = mover_with(motion_object(vec![]), 140.0);
+    symbols[1].timeline.as_mut().unwrap().layers[0].frames[0].motion_object = None;
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[1]).is_none(),
+        "absent payload gates"
+    );
+}

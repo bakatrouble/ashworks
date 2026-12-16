@@ -18,7 +18,7 @@ use super::xfl::{
 };
 use flex_xfl::Matrix2d;
 
-fn ball_symbol() -> flex_xfl::SymbolItem {
+pub(super) fn ball_symbol() -> flex_xfl::SymbolItem {
     symbol_with(
         "Ball",
         timeline_with(vec![layer_with(
@@ -29,7 +29,7 @@ fn ball_symbol() -> flex_xfl::SymbolItem {
     )
 }
 
-fn instance(matrix: Matrix2d, alpha: f64) -> flex_xfl::TimelineElement {
+pub(super) fn instance(matrix: Matrix2d, alpha: f64) -> flex_xfl::TimelineElement {
     let mut el = instance_element("Ball", matrix);
     el.color = Some(flex_xfl::InstanceColor {
         alpha_multiplier: Some(alpha),
@@ -40,7 +40,7 @@ fn instance(matrix: Matrix2d, alpha: f64) -> flex_xfl::TimelineElement {
 
 /// Outer symbol whose single layer carries one motion span:
 /// start key at 0 (duration = span), end key at `span`.
-fn mover_symbol(
+pub(super) fn mover_symbol(
     start: flex_xfl::TimelineElement,
     end: flex_xfl::TimelineElement,
     span: usize,
@@ -66,13 +66,16 @@ fn mover_symbol(
 }
 
 /// Owned placement snapshot (`PlaceObject` itself is not `Clone`).
-struct OwnedPlace {
-    matrix: Option<swf::Matrix>,
-    alpha: Option<f32>,
+pub(super) struct OwnedPlace {
+    pub(super) matrix: Option<swf::Matrix>,
+    pub(super) alpha: Option<f32>,
 }
 
 /// Placements grouped by frame (split at each `ShowFrame`).
-fn placements_by_frame(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<Vec<OwnedPlace>> {
+pub(super) fn placements_by_frame(
+    lowerer: &flex_media::Lowerer<'_>,
+    sprite_id: u16,
+) -> Vec<Vec<OwnedPlace>> {
     let sprite = lowerer
         .defs()
         .iter()

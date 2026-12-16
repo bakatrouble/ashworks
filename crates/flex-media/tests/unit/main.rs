@@ -69,6 +69,7 @@ mod xfl_hint_morph;
 mod xfl_hint_multi;
 mod xfl_matrix_morph;
 mod xfl_merge;
+mod xfl_motion_object;
 mod xfl_prim_pkg;
 mod xfl_publish;
 mod xfl_registration;

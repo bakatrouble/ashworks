@@ -135,8 +135,7 @@ pub struct DomDocument {
 pub struct SymbolItem {
     pub name: Option<String>,
     pub symbol_type: SymbolType,
-    /// `linkage*` attributes kept raw (`linkageClassName`,
-    /// `linkageExportForAS`, …).
+    /// `linkage*` attributes kept raw (`linkageClassName`, `linkageExportForAS`, …).
     pub linkage_attrs: RawAttrs,
     /// 9-slice corners (left, right, top, bottom) in px when all four `scaleGrid*` attrs parse.
     pub scale_grid_corners: Option<(f64, f64, f64, f64)>,
@@ -211,6 +210,8 @@ pub struct Frame {
     pub morph_hints: Vec<MorphHint>,
     /// Stored `<MorphShape>` computed tween, when present.
     pub stored_morph: Option<crate::stored_morph::StoredMorph>,
+    /// Parsed `<motionObjectXML>` AnimationCore, when present.
+    pub motion_object: Option<crate::motion_object::MotionObject>,
     pub elements: Vec<TimelineElement>,
     /// All frame attributes raw (sound attrs included).
     pub raw_attrs: RawAttrs,
@@ -372,8 +373,7 @@ pub struct TextData {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimelineElement {
     pub kind: ElementKind,
-    /// `libraryItemRef` (newer exports) or `libraryItemName` (older
-    /// exports) for symbol instances.
+    /// `libraryItemRef` (newer) or `libraryItemName` (older) for symbol instances.
     pub library_item_ref: Option<String>,
     /// Instance `name` attribute (placement name at publish).
     pub name: Option<String>,

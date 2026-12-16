@@ -31,14 +31,11 @@ pub struct Lowerer<'a> {
     pub(crate) sprite_ids: HashMap<String, u16>,
     pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
     pub(crate) jpeg_ids: HashMap<(u16, u16, Vec<u8>, Vec<u8>), u16>,
-    /// Per-item bitmap encoding choice from `MediaItem` attrs,
-    /// keyed by item name/href; absent keys default to lossless.
+    /// Per-item bitmap encoding choice by item name/href; absent keys default lossless.
     pub(crate) bitmap_media: HashMap<String, crate::xfl_bitmap::BitmapChoice>,
-    /// Media item name → href for file resolution when an
-    /// instance references the item by name (`name != href`).
+    /// Media item name → href when an instance references it by name.
     pub(crate) bitmap_hrefs: HashMap<String, String>,
-    /// Sound characters by library item name:
-    /// (character id, sample rate Hz for point conversion).
+    /// Sound characters by name: (character id, sample rate Hz).
     pub(crate) sound_chars: HashMap<String, (u16, u32)>,
     /// Registered `DOMSoundItem` sources by item name.
     pub(crate) sound_sources: HashMap<String, crate::xfl_sound::SoundSource>,
@@ -51,11 +48,9 @@ pub struct Lowerer<'a> {
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
     /// Package-relative file resolver for bitmap instances; `None` gates as before.
     pub(crate) file_resolver: Option<FileResolver<'a>>,
-    /// Injected timeline-class generator (see `xfl_scripts`);
-    /// `None` gates scripted symbols exactly as before.
+    /// Injected timeline-class generator; `None` gates scripted symbols as before.
     pub(crate) timeline_generator: Option<crate::xfl_scripts::TimelineGenerator<'a>>,
-    /// Document package name (`<pkg>_fla`) for document-timeline
-    /// generation; `None` gates scripted documents as before.
+    /// Document package name (`<pkg>_fla`); `None` gates scripted documents as before.
     pub(crate) document_package: Option<String>,
     /// (simple class name, sprite character id, ABC bytes) generated during lowering.
     pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
@@ -63,8 +58,7 @@ pub struct Lowerer<'a> {
     /// publish-gate time): dynamic faces matching one are
     /// embedded-font references, not device names, and gate.
     pub(crate) library_font_names: HashSet<String>,
-    /// Machine-readable gate reasons recorded when a scripted
-    /// timeline is declined (additive; generator API unchanged).
+    /// Machine-readable gate reasons for declined scripted timelines.
     pub(crate) registration_gates: Vec<crate::xfl_registration::RegistrationGate>,
 }
 
@@ -215,7 +209,14 @@ impl<'a> Lowerer<'a> {
                 };
                 let merge_ok = !plan.no_merge.contains(&fi);
                 for (ei, element) in frame.elements.iter().enumerate() {
-                    let placed = crate::xfl_tween::placed_element(layer, frame, f, ei, element)?;
+                    let placed = crate::xfl_tween::placed_element(
+                        layer,
+                        frame,
+                        f,
+                        ei,
+                        element,
+                        self.frame_rate,
+                    )?;
                     self.place_element(
                         placed,
                         &Matrix2d::default(),
