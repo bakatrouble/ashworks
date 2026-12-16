@@ -24,7 +24,7 @@ impl Workflow {
 
     fn bit(stage: Stage) -> u32 {
         // Driver-side resolve steps ride on the preceding sub-compiler
-        // stage's bit; they leave no separate mark in Java either.
+        // stage's bit and leave no separate mark.
         match stage {
             Stage::Preprocess => Self::PREPROCESS,
             Stage::Parse1 | Stage::ResolveInheritance => Self::PARSE1,
