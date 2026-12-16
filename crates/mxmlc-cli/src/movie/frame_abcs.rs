@@ -198,7 +198,7 @@ fn apply_outcomes(
 /// slices 15/17): one pool per thread count for the movie
 /// unit-level fan-out; build failures stay uncached and the
 /// caller keeps the serial path.
-fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
+pub(crate) fn cached_pool(threads: usize) -> Option<std::sync::Arc<rayon::ThreadPool>> {
     use std::sync::{Arc, LazyLock, Mutex};
     static POOLS: LazyLock<Mutex<std::collections::HashMap<usize, Arc<rayon::ThreadPool>>>> =
         LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
