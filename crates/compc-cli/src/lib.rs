@@ -127,12 +127,17 @@ fn run_parsed(
     if let Err(error) = roots::check_resource_bundles(args, &config.locales) {
         return error.emit(stdout, stderr);
     }
+    // Write-failure probes are check-mode exceptions (no writes are
+    // attempted, mirroring `mxmlc-cli` check mode): skipped entirely
+    // when checking.
     let output_raw = args.output.as_deref().unwrap_or_default();
-    if let Some(report) = output::bad_link_report(args) {
+    if !args.is_check_mode()
+        && let Some(report) = output::bad_link_report(args)
+    {
         output::emit_link_report_failure(output_raw, &report, stderr);
         return ExitCode::from(1);
     }
-    if output::output_tmp_unwritable(args) {
+    if !args.is_check_mode() && output::output_tmp_unwritable(args) {
         output::emit_bad_output(args, stderr);
         return ExitCode::SUCCESS;
     }
