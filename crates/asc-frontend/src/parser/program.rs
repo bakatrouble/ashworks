@@ -279,7 +279,12 @@ impl Parser {
             TokenKind::KwClass => self.parse_class(attrs, metadata),
             TokenKind::KwInterface => self.parse_interface(attrs, metadata),
             TokenKind::KwFunction => self.parse_function_decl(attrs, metadata),
-            TokenKind::KwVar | TokenKind::KwConst => self.parse_var(attrs, metadata),
+            TokenKind::KwVar | TokenKind::KwConst => {
+                let stmt = self.parse_var(attrs, metadata)?;
+                // Java VAR-case `matchSemicolon` (unconditional, never gated).
+                self.expect_terminator()?;
+                Ok(stmt)
+            }
             TokenKind::KwNamespace => {
                 self.bump();
                 self.parse_namespace_def(attrs, metadata, false)
@@ -288,12 +293,7 @@ impl Parser {
             TokenKind::KwImport => Ok(Stmt::Import(self.parse_import()?)),
             TokenKind::KwInclude => {
                 self.bump();
-                let path = match self.bump().kind {
-                    TokenKind::Str(s) => s,
-                    other => {
-                        return Err(self.err(format!("expected string, found {other}")));
-                    }
-                };
+                let path = self.include_path()?;
                 self.expect_terminator()?;
                 Ok(Stmt::Include(path))
             }
@@ -347,11 +347,17 @@ impl Parser {
     /// takes a non-assignment one).
     pub(crate) fn parse_default_xml_namespace(&mut self) -> PResult<Stmt> {
         self.expect(&TokenKind::KwDefault)?;
-        match self.bump().kind {
-            TokenKind::Ident(s) if s == "xml" => {}
-            other => {
-                return Err(self.err(format!("expected `xml`, found {other}")));
+        // Java (`Parser.java:4229-4238`): `match(IDENTIFIER)` inside
+        // the branch test; the xml error fires only when the word is
+        // not `xml` AND the next token is `namespace`. The namespace
+        // and assign matches (and the value) cascade from there.
+        let word = self.expect_ident()?;
+        if word != "xml" && matches!(self.peek_kind(), TokenKind::KwNamespace) {
+            let error = self.err("Syntax error: expecting xml before namespace.");
+            if !self.recover {
+                return Err(error);
             }
+            self.errors.push(error);
         }
         self.expect(&TokenKind::KwNamespace)?;
         self.expect(&TokenKind::Assign)?;

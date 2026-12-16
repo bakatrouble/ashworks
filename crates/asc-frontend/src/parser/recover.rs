@@ -133,6 +133,113 @@ impl Parser {
             }
         }
     }
+
+    /// Missing `>` type-argument close (Java `match(GREATERTHAN_TOKEN)`):
+    /// `kError_Parser_ExpectedToken` ("expecting greaterthan before %s").
+    /// In recovery mode record and skip to the `>` close like `expect`
+    /// does via `skiperror`, so the enclosing construct (parameter list,
+    /// class header, type arguments) reports its own follow-on
+    /// diagnostics instead of aborting the parse.
+    pub(crate) fn missing_gt_close(&mut self, other: &TokenKind) -> PResult<()> {
+        let error = self.err(format!(
+            "Syntax error: expecting {} before {}.",
+            TokenKind::Gt.reference_name(),
+            other.reference_found()
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        self.skip_to_gt_close();
+        Ok(())
+    }
+
+    /// Recovery skip for a missing `>`: consume through the next
+    /// gt-family token (splitting it like a successful close), stop
+    /// unconsumed at `{`/`}`/EOF, consume-and-stop at `;`.
+    fn skip_to_gt_close(&mut self) {
+        loop {
+            match self.peek_kind().clone() {
+                TokenKind::Gt
+                | TokenKind::Shr
+                | TokenKind::ShrU
+                | TokenKind::GtEq
+                | TokenKind::ShrAssign
+                | TokenKind::ShrUAssign => {
+                    // The success path cannot fail on a gt-family token.
+                    let _ = self.expect_gt_close();
+                    return;
+                }
+                TokenKind::Eof | TokenKind::RBrace | TokenKind::LBrace => return,
+                TokenKind::Semi => {
+                    self.bump();
+                    return;
+                }
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+    }
+
+    /// Skip to just before the next `}`/EOF (Java `skiperror(RIGHTBRACE)` + retract).
+    fn skip_before_rbrace(&mut self) {
+        while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+            self.bump();
+        }
+    }
+
+    /// Switch head neither `case` nor `default` (Java `parseCaseLabel`,
+    /// `Parser.java:3673-3678`): CaseLabel error, skiperror, `match(COLON)`.
+    pub(crate) fn bad_case_head(&mut self) -> PResult<()> {
+        let error = self.err("Expecting CaseLabel.");
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        self.skip_before_rbrace();
+        self.expect(&TokenKind::Colon)?;
+        Ok(())
+    }
+
+    /// `include` filespec (Java `parseIncludeDirective`, `Parser.java:4771-4779`):
+    /// string shifts, else `match(STRINGLITERAL_TOKEN)`. No filespec nulls the
+    /// directive; `parseDirectives` breaks (`Parser.java:4573-4576`) and the
+    /// block reports its missing `}` at the next token (mirrored here).
+    pub(crate) fn include_path(&mut self) -> PResult<String> {
+        if let TokenKind::Str(s) = self.peek_kind().clone() {
+            self.bump();
+            return Ok(s);
+        }
+        let error = self.err(format!(
+            "Syntax error: expecting {} before {}.",
+            TokenKind::Str(String::new()).reference_name(),
+            self.peek_kind().reference_found()
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        let path = match self.skip_to_match(&TokenKind::Str(String::new())) {
+            Some(Token {
+                kind: TokenKind::Str(s),
+                ..
+            }) => s,
+            _ => String::new(),
+        };
+        if !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+            self.errors.push(self.err(format!(
+                "Syntax error: expecting {} before {}.",
+                TokenKind::RBrace.reference_name(),
+                self.peek_kind().reference_found()
+            )));
+            self.skip_before_rbrace();
+            if matches!(self.peek_kind(), TokenKind::Eof) {
+                self.inject(TokenKind::RBrace);
+            }
+        }
+        Ok(path)
+    }
 }
 
 impl Parser {

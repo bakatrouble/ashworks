@@ -2,8 +2,6 @@
 //! fingerprints (signature, pre-`generate` state, symbols) the
 //! persistent cache keys are built from; see `cache_store`.
 
-use std::collections::HashSet;
-
 use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 use crate::{CompilationUnit, SymbolTable};
@@ -103,35 +101,6 @@ pub(crate) fn signature_hash(unit: &CompilationUnit) -> u64 {
     census_hash(&mut hash, unit);
     hash.texts(unit.implements_interfaces.iter().map(String::as_str));
     hash.finish()
-}
-
-fn external_hash(hash: &mut Hash64, unit: &CompilationUnit) {
-    let ext = &unit.external_classes;
-    hash.texts(ext.dynamic.iter().map(String::as_str));
-    hash.texts(ext.interfaces.iter().map(String::as_str));
-    let mut member_rows: Vec<(&String, &HashSet<String>)> = ext.members.iter().collect();
-    member_rows.sort_by(|a, b| a.0.cmp(b.0));
-    hash.count(u64::try_from(member_rows.len()).unwrap_or(u64::MAX));
-    for (name, members) in member_rows {
-        hash.text(name);
-        hash.texts(members.iter().map(String::as_str));
-    }
-    let mut base_rows: Vec<(&String, &Option<String>)> = ext.bases.iter().collect();
-    base_rows.sort_by(|a, b| a.0.cmp(b.0));
-    hash.count(u64::try_from(base_rows.len()).unwrap_or(u64::MAX));
-    for (name, base) in base_rows {
-        hash.text(name);
-        hash.opt_text(base.as_ref());
-    }
-    let mut iface_rows: Vec<(&String, &Vec<String>)> = ext.iface_bases.iter().collect();
-    iface_rows.sort_by(|a, b| a.0.cmp(b.0));
-    hash.count(u64::try_from(iface_rows.len()).unwrap_or(u64::MAX));
-    for (name, bases) in iface_rows {
-        hash.text(name);
-        for base in bases {
-            hash.text(base);
-        }
-    }
 }
 
 fn resolve_hash(hash: &mut Hash64, unit: &CompilationUnit) {
@@ -294,7 +263,10 @@ fn components_hash(hash: &mut Hash64, unit: &CompilationUnit) {
 /// context attributes, and dependency registrations. Cross-unit
 /// inputs enter through `external_classes` and the symbol table
 /// (hashed by the caller), so a changed signature changes it.
-pub(crate) fn unit_state_hash(unit: &CompilationUnit) -> u64 {
+pub(crate) fn unit_state_hash(
+    unit: &CompilationUnit,
+    external: &crate::cache_external::SortedExternal,
+) -> u64 {
     let mut hash = Hash64::new("flex-unit-state-v1");
     hash.texts(unit.definitions.iter().map(String::as_str));
     hash.texts(unit.placeholders.iter().map(String::as_str));
@@ -357,7 +329,7 @@ pub(crate) fn unit_state_hash(unit: &CompilationUnit) -> u64 {
         }
     }
     census_hash(&mut hash, unit);
-    external_hash(&mut hash, unit);
+    crate::cache_external::feed_external(&mut hash, external);
     resolve_hash(&mut hash, unit);
     hash.finish()
 }

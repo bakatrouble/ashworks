@@ -15,8 +15,10 @@
 //! validations (jobs value, required `output`, bad link-report
 //! parent, unwritable output tmp) stay pre-loop, exactly as in
 //! `run_parsed`; composition rejections likewise fire pre-compile.
-//! `compc` has no `--check`, `--project`, or `-dump-config`
-//! variable (they stay unknown-variable parse errors, as today),
+//! `compc` has no `--project` or `-dump-config` variable (they
+//! stay unknown-variable parse errors, as today); `--check` is
+//! defined (port-only, as in `mxmlc-cli`) and rejected in
+//! combination with `--watch`, mirroring `mxmlc-cli`,
 //! and no multi-target mode (bare tokens keep today's ignored
 //! behavior); structured diagnostics are rejected because the
 //! one-shot capture renders a single document at process end.
@@ -60,14 +62,22 @@ pub(crate) fn reject(
 
 /// Composition rules for compc `--watch` (checked before any
 /// config load; see the doc's composition table). The flags compc
-/// does not define (`--check`, `--project`, `-dump-config`) never
-/// reach here — they are unknown-variable parse errors upstream,
-/// exactly as in a non-watch run.
+/// does not define (`--project`, `-dump-config`) never reach here
+/// — they are unknown-variable parse errors upstream, exactly as
+/// in a non-watch run. `--check` is defined and rejected here,
+/// mirroring `mxmlc-cli`'s watch composition.
 pub(crate) fn validate_watch_composition(
     args: &CompcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
+    if args.is_check_mode() {
+        return Err(reject(
+            stdout,
+            stderr,
+            "--watch may not be combined with --check",
+        ));
+    }
     let format = DiagnosticsFormat::from_flag(args.diagnostics_format.as_deref());
     if format.is_structured() {
         return Err(reject(

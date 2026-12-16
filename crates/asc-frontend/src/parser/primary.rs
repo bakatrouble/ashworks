@@ -347,13 +347,19 @@ impl Parser {
         self.expect(&TokenKind::LBrace)?;
         let mut fields = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
-            let key = match self.bump().kind {
-                TokenKind::Ident(s) => ObjectKey::Ident(s),
-                TokenKind::Str(s) => ObjectKey::Str(s),
-                TokenKind::Number(s) => ObjectKey::Num(s),
-                other => {
-                    return Err(self.err(format!("expected object key, found {other}")));
+            // Java `parseFieldOrConfigName` (`Parser.java:1845-1863`):
+            // string/number shift, else `parseIdentifier` — i.e.
+            // `match(IDENTIFIER)` with skiperror-adopt in recovery.
+            let key = match self.peek_kind().clone() {
+                TokenKind::Str(s) => {
+                    self.bump();
+                    ObjectKey::Str(s)
                 }
+                TokenKind::Number(s) => {
+                    self.bump();
+                    ObjectKey::Num(s)
+                }
+                _ => ObjectKey::Ident(self.expect_ident()?),
             };
             self.expect(&TokenKind::Colon)?;
             let value = self.parse_expr()?;
