@@ -123,9 +123,10 @@ fn covered_application_parent_does_not_warn() {
     let _ = std::fs::remove_dir_all(&base);
 }
 
-/// Uncovered application parent joins unchecked: a declared
-/// descendant ingested first does not warn against the later
-/// parent, and the parent heads resolution order.
+/// Uncovered application parent joins unchecked and FIRST
+/// (`SourcePath.java:277-288` then `:290-323`): the declared
+/// descendant warns against the parent, never the reverse, and
+/// the parent heads resolution order.
 #[test]
 fn uncovered_application_parent_joins_unchecked() {
     let base = scratch("uncovered-parent");
@@ -136,7 +137,13 @@ fn uncovered_application_parent_joins_unchecked() {
         strings(&[skins.clone()]),
         false,
     );
-    assert!(path.warnings.is_empty(), "{:?}", path.warnings);
+    assert_eq!(
+        path.warnings,
+        vec![ClasspathOverlap {
+            cpath: canon(&skins),
+            directory: canon(&base),
+        }]
+    );
     assert_eq!(path.directories[0], base.to_string_lossy().into_owned());
     let _ = std::fs::remove_dir_all(&base);
 }

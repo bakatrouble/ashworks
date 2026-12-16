@@ -178,31 +178,53 @@ impl SourcePath {
     }
 
     /// `addApplicationParentToSourcePath` (`SourcePath.java:277-288`):
-    /// the parent joins `directories` unchecked (no warning for or
-    /// against it); when an existing declared entry already covers
-    /// it (either-direction subdirectory match), it is recorded in
-    /// `covered_parent` so later batches never warn against it.
-    pub(crate) fn ingest_application_parent(&mut self, parent: String) {
+    /// runs BEFORE the declared batch is ingested: the parent joins
+    /// `directories` unchecked (no warning for it), and declared
+    /// entries then check against it — unless an existing declared
+    /// entry already covers it (one-way subdirectory match), in
+    /// which case it is recorded in `covered_parent` so no batch
+    /// ever warns against it.
+    pub(crate) fn ingest_application_parent(&mut self, parent: String, declared: &[String]) {
         if Path::new(&parent).is_dir() {
             let canon = canonical_or_absolute(&parent);
             // One-way covered check (`FileUtil.isSubdirectoryOf`
             // `:544-558` via the str variant, as ef68bbc2 staged):
             // parent strictly under an existing declared entry.
-            let declared: Vec<String> = self
-                .directories
+            let declared: Vec<String> = declared
                 .iter()
                 .filter(|dir| Path::new(dir).is_dir())
                 .map(|dir| canonical_or_absolute(dir))
                 .collect();
-            let covered = super::sourcepath::is_subdirectory_of_str_index(&canon, &declared).is_some();
+            let covered =
+                super::sourcepath::is_subdirectory_of_str_index(&canon, &declared).is_some();
             if covered {
                 self.covered_parent = Some(canon);
             }
         }
         // Front-insert preserves the port's landed resolution
-        // order (staging put the parent first); warning intake
-        // above already ran declared-first like Java.
+        // order (staging put the parent first); because this runs
+        // before the declared batch, later `seen` derivation sees
+        // the parent first, exactly like Java's accumulated list.
         self.directories.insert(0, parent);
+    }
+
+    /// Declared directories plus the application parent
+    /// (`addApplicationParentToSourcePath`, `SourcePath.java:277-288`):
+    /// parent intake runs first (unchecked-or-covered), then the
+    /// declared batch ingests against the accumulated list.
+    #[must_use]
+    pub fn from_directories_and_parent(
+        parent: String,
+        directories: Vec<String>,
+        allow_overlap: bool,
+    ) -> Self {
+        let mut path = SourcePath {
+            allow_overlap,
+            ..Self::default()
+        };
+        path.ingest_application_parent(parent, &directories);
+        path.ingest_directories(directories);
+        path
     }
 
     /// `SourcePath.displayWarnings` (`SourcePath.java:601-605`):

@@ -4,14 +4,11 @@ use std::path::{Path, PathBuf};
 
 use crate::mime;
 
-/// Creation-site role of a generated unit, mirroring the Java sites
-/// that construct its `Source` (`flex2.compiler.Source` ctor overloads:
-/// the 7-arg ctor with explicit `isDebuggable`, and the
-/// `(file, original, shortName, …)` ctor used for loader classes,
-/// which hardcodes debuggable and leaves the owner null so
+/// Creation-site role of a generated unit, mirroring the Java
+/// `flex2.compiler.Source` ctor overloads (7-arg explicit-debuggable;
+/// loader ctor hardcodes debuggable, owner null, so
 /// `BytecodeEmitter.DebugFile` keeps the bare TextFile name).
-/// Set only where the unit is created (PreLink batch / embed
-/// generators); consumers branch on this, never on the source name.
+/// Set only at creation (PreLink batch / embed generators).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GeneratedKind {
     /// Hand-written or otherwise unclassified source.
@@ -283,11 +280,8 @@ pub struct SourcePath {
     pub mime_types: Vec<String>,
     /// Collected `ClasspathOverlap` warnings (`SourcePath.java:351,360`).
     pub warnings: Vec<crate::ClasspathOverlap>,
-    /// Canonical application parent skipped at ingest because a
-    /// declared entry already covers it (`SourcePath.java:277-288`;
-    /// rebase resolution for former `staging/overlap.rs` ef68bbc2):
-    /// kept in `directories` for resolution order, excluded from
-    /// overlap-warning `seen` sets.
+    /// Covered application parent (`SourcePath.java:277-288`):
+    /// in `directories`, excluded from warning `seen` sets.
     pub(crate) covered_parent: Option<String>,
     pub(crate) sources: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Source>>>,
     pub(crate) hits: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
@@ -312,8 +306,7 @@ impl Default for SourcePath {
 }
 
 impl SourcePath {
-    /// `SourcePathBase.NO_DIR` (`SourcePath.java:275`): the `dirs` cache
-    /// sentinel for a known-missing directory.
+    /// `SourcePathBase.NO_DIR` (`SourcePath.java:275`): known-missing sentinel.
     pub const NO_DIR: &str = "";
 
     /// `WebTierAPI.getSourcePathMimeTypes()` (`WebTierAPI.java:346-349`).
@@ -326,9 +319,8 @@ impl SourcePath {
         ]
     }
 
-    /// `SourcePath(String[] mimeTypes, boolean allowSourcePathOverlap)`
-    /// (`SourcePath.java:55-59`) — mime types first, directories added
-    /// later via [`SourcePath::add_directories`].
+    /// `SourcePath(String[], boolean)` (`SourcePath.java:55-59`);
+    /// directories added later via [`SourcePath::add_directories`].
     #[must_use]
     pub fn new(mime_types: Vec<String>, allow_overlap: bool) -> Self {
         SourcePath {
@@ -347,24 +339,6 @@ impl SourcePath {
             ..Self::default()
         }
         .ingest_all(directories)
-    }
-
-    /// Declared directories plus the application parent
-    /// (`addApplicationParentToSourcePath`, `SourcePath.java:277-288`):
-    /// declared entries ingest first; the parent then joins
-    /// unchecked unless an existing declared entry already covers
-    /// it (either-direction subdirectory match), in which case it
-    /// stays in `directories` for resolution but out of warning
-    /// computation.
-    #[must_use]
-    pub fn from_directories_and_parent(
-        parent: String,
-        directories: Vec<String>,
-        allow_overlap: bool,
-    ) -> Self {
-        let mut path = Self::from_directories(directories, allow_overlap);
-        path.ingest_application_parent(parent);
-        path
     }
 
     /// Directories + overlap flag + explicit mime types.
