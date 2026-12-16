@@ -24,7 +24,8 @@ fn unhex(s: &str) -> Vec<u8> {
 }
 
 /// FWS: ProductInfo(date=1_111_111_111_111), EnableDebugger2(reserved
-/// 0x1975), Metadata(dc:date 2026-01-01), DoABC(PATH_A), End.
+/// 0x1975, as Java TagEncoder.java:1950 emits), Metadata(dc:date
+/// 2026-01-01), DoABC(PATH_A), End.
 const SWF_A: &str = "46575309b1000000000c0000005a0a0300000006000000041015cd5b0700000000c71162b3020100000e1075194e4f2d50415353574f52440062133c64633a646174653e323032362d30312d30313c2f64633a646174653e68656c6c6fbf144c00000000000000746573740010002e0000000004122f746d702f6161613b3b4170702e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c01294700000000";
 /// The same body as a CWS (zlib stored blocks): compressed-only change.
 const SWF_A_CWS: &str = "43575309b1000000780101a90056ff000c0000005a0a0300000006000000041015cd5b0700000000c71162b3020100000e1075194e4f2d50415353574f52440062133c64633a646174653e323032362d30312d30313c2f64633a646174653e68656c6c6fbf144c00000000000000746573740010002e0000000004122f746d702f6161613b3b4170702e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c012947000000000dbd1f70";
@@ -94,7 +95,8 @@ fn masked_digest_masks_date_reserved_and_debug_dir() {
     // ProductInfo compilation date (last 8 payload bytes of tag 41).
     let date_at = find_subslice(&variant, &1_111_111_111_111u64.to_le_bytes());
     variant[date_at..date_at + 8].copy_from_slice(&2_222_222_222_222u64.to_le_bytes());
-    // EnableDebugger2 reserved u16: Java 0x1975 -> fork 0.
+    // EnableDebugger2 reserved u16 (TagEncoder.java:1950): non-behavioral,
+    // any value accepted — mask must ignore it.
     let reserved_at = find_subslice(&variant, &[0x75, 0x19]);
     variant[reserved_at..reserved_at + 2].copy_from_slice(&[0, 0]);
     // Metadata dc:date text.

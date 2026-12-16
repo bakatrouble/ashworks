@@ -375,9 +375,10 @@ def masked_swf_digest(data: bytes) -> str | None:
     payload, then per tag `u16le code || u32le len || normalized` fed to
     SHA-256 where normalized is: DoABC (82) -> canonical ABC hash bytes,
     ProductInfo (41) -> compilation-date last 8 bytes zeroed,
-    EnableDebugger2 (64) -> reserved first 2 bytes zeroed, else the
-    dc-masked payload verbatim. Consecutive DoABC entries within one
-    frame segment are sorted by hash (cross-ShowFrame moves still
+    EnableDebugger2 (64) -> reserved first 2 bytes zeroed
+    (TagEncoder.java:1950; non-behavioral, any value accepted), else
+    the dc-masked payload verbatim. Consecutive DoABC entries within
+    one frame segment are sorted by hash (cross-ShowFrame moves still
     diverge). None when unparseable."""
     if data[:3] == b"CWS":
         try:

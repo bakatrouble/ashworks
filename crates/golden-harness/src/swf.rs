@@ -116,9 +116,12 @@ pub fn tag_payloads(body: &[u8]) -> Option<Vec<(u16, Vec<u8>)>> {
 
 /// Masked per-tag payloads of a decompressed SWF body: split on the
 /// RAW body first (whole-body `mask_swf` replacement would shift every
-/// later offset), then apply the `<dc:date>` mask per payload and zero
-/// the volatile windows (absolute offsets in the masked body) that fall
-/// inside each tag. Returns `(code, masked payload)` in tag order.
+/// later offset), then apply the `<dc:date>` mask per payload, zero
+/// the volatile windows (absolute offsets in the masked body) that
+/// fall inside each tag, and zero the non-behavioral EnableDebugger2
+/// (64) reserved `u16` (`TagEncoder.java:1950` writes a fixed constant;
+/// the field has no interoperability effect, so any value is accepted).
+/// Returns `(code, masked payload)` in tag order.
 #[must_use]
 pub fn masked_tag_payloads(body: &[u8], windows: &[(usize, usize)]) -> Option<Vec<(u16, Vec<u8>)>> {
     if body.is_empty() {
@@ -153,6 +156,9 @@ pub fn masked_tag_payloads(body: &[u8], windows: &[(usize, usize)]) -> Option<Ve
                 masked[lo - start..hi - start].fill(0);
             }
         }
+        if code == 64 && masked.len() >= 2 {
+            masked[..2].fill(0);
+        }
         masked_pos = start + masked.len();
         out.push((code, masked));
         pos += len;
@@ -170,9 +176,8 @@ pub fn masked_tag_payloads(body: &[u8], windows: &[(usize, usize)]) -> Option<Ve
 /// debug-path masked, `ABC-DEBUG-PATH`); ProductInfo (41) → last 8
 /// bytes (compilation-date `u64`, fork `read_product_info` layout:
 /// u32,u32,u8,u8,u64,u64) zeroed; EnableDebugger2 (64) → first 2 bytes
-/// (reserved `u16`, `EnableDebugger.java:48` `reserved` field; Java
-/// writes `0x1975`, stock `swf` writes 0 with no behavioral side
-/// effect, masked here) zeroed; every other payload gets the
+/// (reserved `u16`, `TagEncoder.java:1950`; non-behavioral, any value
+/// accepted, zeroed here) zeroed; every other payload gets the
 /// `<dc:date>` mask only. Consecutive DoABC entries within one frame
 /// segment (a maximal run not separated by a non-DoABC tag, in
 /// particular `ShowFrame`) are sorted by canonical hash before
