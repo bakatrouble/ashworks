@@ -102,6 +102,7 @@ pub mod emit;
 pub mod file;
 pub mod ir;
 pub mod passes;
+pub(crate) mod pipeline;
 pub mod pool;
 pub mod pool_apply;
 pub mod pool_live;
@@ -132,6 +133,11 @@ pub struct OptimizeConfig {
     pub enabled: bool,
     /// Passes to run when enabled (default: all stage 3 passes).
     pub passes: PassSelection,
+    /// Worker cap for parallel per-body pipeline work (slice 17,
+    /// `run_pipeline` only — decode, tree-shaking reachability and
+    /// pool cleanup stay serial); `1` (default) keeps the exact
+    /// serial order/code path, mirroring `MergeOptions::jobs`.
+    pub jobs: usize,
 }
 
 impl Default for OptimizeConfig {
@@ -139,6 +145,7 @@ impl Default for OptimizeConfig {
         Self {
             enabled: false,
             passes: PassSelection::ALL,
+            jobs: 1,
         }
     }
 }
@@ -150,6 +157,7 @@ impl OptimizeConfig {
         Self {
             enabled,
             passes: PassSelection::ALL,
+            jobs: 1,
         }
     }
 
@@ -161,6 +169,7 @@ impl OptimizeConfig {
         Self {
             enabled: true,
             passes: selection,
+            jobs: 1,
         }
     }
 
@@ -312,19 +321,20 @@ impl OptimizeConfig {
             report.skipped.push(OptimizeSkip::NoPassesSelected);
             return Ok((abc.to_vec(), report));
         }
-        let (bytes, stats) = match file::optimize_abc_with_root_set(abc, self.passes, roots) {
-            Ok(pair) => pair,
-            Err(error) => {
-                // Unsupported-input policy (stage 4): fall back to the
-                // unoptimized input with an explicit reason. The
-                // plain `optimize()` above turns this outcome back
-                // into a loud error.
-                report.skipped.push(OptimizeSkip::UnsupportedInput {
-                    reason: error.to_string(),
-                });
-                return Ok((abc.to_vec(), report));
-            }
-        };
+        let (bytes, stats) =
+            match file::optimize_abc_with_root_set_jobs(abc, self.passes, roots, self.jobs) {
+                Ok(pair) => pair,
+                Err(error) => {
+                    // Unsupported-input policy (stage 4): fall back to the
+                    // unoptimized input with an explicit reason. The
+                    // plain `optimize()` above turns this outcome back
+                    // into a loud error.
+                    report.skipped.push(OptimizeSkip::UnsupportedInput {
+                        reason: error.to_string(),
+                    });
+                    return Ok((abc.to_vec(), report));
+                }
+            };
         let changed = stats.any_change();
         report.executed_passes = stats.ran_passes.names();
         report.skipped = stats.skips;

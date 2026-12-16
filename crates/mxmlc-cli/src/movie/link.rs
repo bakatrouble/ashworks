@@ -34,7 +34,8 @@ pub struct MovieLinkInputs<'a> {
     /// base; linked libraries' catalog lists union onto it).
     pub keep_metadata: Vec<String>,
     /// `-jobs` worker cap for parallel merge remapping
-    /// (slice 15); `1` keeps the serial merge.
+    /// (slice 15) and the optimizer per-body pipeline
+    /// (slice 17); `1` keeps both serial.
     pub jobs: usize,
     /// XFL §3 timeline registration records (from lowering).
     /// Empty for every non-XFL compile — the emitter behavior is
@@ -173,6 +174,7 @@ pub fn link_movie_reported(
             &mut merged,
             &mut extra_abcs,
             config,
+            jobs,
             &shake_roots,
             &mut optimize_reports,
         );
@@ -280,14 +282,20 @@ fn movie_shake_roots(
 
 /// Run the stage 4/5b optimizer over every frame ABC in
 /// loader/app/extra order, collecting one report per ABC.
+/// Slice 17: `-jobs` (already on `MovieLinkInputs`) caps the
+/// ABC optimizer's parallel per-body pipeline; frame order and
+/// reports are unchanged at every jobs value.
 fn optimize_frames(
     loader: &mut Option<super::frame_abcs::FrameAbcs>,
     merged: &mut super::frame_abcs::FrameAbcs,
     extras: &mut [Option<super::frame_abcs::FrameAbcs>],
     config: abc::OptimizeConfig,
+    jobs: usize,
     shake_roots: &abc::TreeShakeRoots,
     reports: &mut Vec<abc::OptimizeReport>,
 ) {
+    let mut config = config;
+    config.jobs = jobs;
     if let Some(loader) = loader {
         super::frame_abcs::optimize_frame_abcs(loader, config, shake_roots, reports);
     }

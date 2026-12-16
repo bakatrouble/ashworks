@@ -289,6 +289,45 @@ fn pool_cleanup_selection_runs_and_verifies() {
     assert_all_verify(&bytes.expect("pool swf"));
 }
 
+/// Slice 17: `-jobs` threaded through `MovieLinkInputs` into the
+/// optimizer's per-body pipeline must not change the SWF ABC
+/// payloads or the optimizer reports (optimizer on, dead-code
+/// transformation exercised).
+#[test]
+fn link_optimizer_jobs_parallel_matches_serial() {
+    let units = vec![flex_linker::LinkUnit::new(
+        "OptDoc.as",
+        &["OptDoc"],
+        dead_code_abc(),
+        true,
+    )];
+    let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
+    let bootstrap = flex_linker::FlexBootstrap::single_frame("OptDoc");
+    let config = Some(abc::OptimizeConfig::new(true));
+    let mut serial_inputs = dead_inputs(&units, &bootstrap, &reachable, config);
+    serial_inputs.jobs = 1;
+    let (serial, serial_reports) = link_movie_reported(serial_inputs).expect("link jobs=1");
+    let mut parallel_inputs = dead_inputs(&units, &bootstrap, &reachable, config);
+    parallel_inputs.jobs = 8;
+    let (parallel, parallel_reports) = link_movie_reported(parallel_inputs).expect("link jobs=8");
+    assert_all_verify(&parallel);
+    assert_eq!(
+        doabcs(&serial),
+        doabcs(&parallel),
+        "optimizer-on ABC payloads differ jobs=1 vs 8"
+    );
+    assert_eq!(
+        serial_reports, parallel_reports,
+        "optimizer reports differ jobs=1 vs 8"
+    );
+    assert!(
+        parallel_reports
+            .iter()
+            .any(|r| r.applied_transforms && r.dead_removed > 0),
+        "fixture must exercise the transformation: {parallel_reports:?}"
+    );
+}
+
 /// Link-level: dead-code removal orphans the dead `trace` string;
 /// pool cleanup selected after it removes that entry (report
 /// counts only verified/emitted removals).

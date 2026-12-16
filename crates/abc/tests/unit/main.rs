@@ -53,6 +53,7 @@ mod operands;
 mod optimizer;
 mod optimizer_ir;
 mod optimizer_ir_file;
+mod optimizer_parallel;
 mod optimizer_passes;
 mod optimizer_pool;
 mod optimizer_pool_more;
