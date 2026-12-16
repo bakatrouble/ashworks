@@ -31,7 +31,7 @@ pub use framework::{
 pub use inheritance::{abc_reference_names, unit_inheritance};
 pub use link::{
     AssetError, AssetKind, CollectError, EmbedAsset, EmbedSpec, EmitNode, FlexBootstrap,
-    LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink, PreparedAsset, RslLink,
+    JavaHashSet, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink, PreparedAsset, RslLink,
     append_pool_strings, collect_embed_assets, css_embed_asset_order, cursor_embed_class_name,
     emission_order, emit_asset_tags, finalize_asset_tags, finalize_asset_tags_partitioned,
     format_symbol_class_name, fxg_text_wrapper_names, fxg_top_ids, java_bucket_emission_order,
