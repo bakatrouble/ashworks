@@ -7,7 +7,9 @@ use logos::Logos;
 pub(crate) enum RawToken {
     #[regex(r"[_$\p{Alphabetic}][_$\p{Alphabetic}0-9]*")]
     Identifier,
-    #[regex(r"0[xX][0-9a-fA-F]+")]
+    // Optional trailing `i`/`u` suffix on hex integers (Java
+    // `Scanner.java:861-866` hexinteger_state), lowercase only.
+    #[regex(r"0[xX][0-9a-fA-F]+[iu]?")]
     // Optional trailing `m` (decimal) / `d` (double) suffix,
     // mirroring the Java scanner's numeric states
     // (`Scanner.java:835-841` zero state, `:917-921` integer,
@@ -16,7 +18,12 @@ pub(crate) enum RawToken {
     // `es4_numerics` (default off; `-m` in `ScriptCompiler.java:183,269`);
     // the port exposes no such switch (see `type_lattice.rs`
     // `is_numeric`) and accepts them unconditionally.
-    #[regex(r"[0-9]+(\.[0-9]*)?([eE][+-]?[0-9]+)?[dm]?")]
+    // The `[iu]` alternative is integer-only (Java zero_state
+    // `:834-841` and decimalinteger_state `:916-923`; fraction/
+    // exponent states take no `i`/`u`, so `1.5i`/`1e3i` split
+    // into number + identifier exactly as Java). One merged
+    // pattern: Logos rejects overlapping same-priority regexes.
+    #[regex(r"[0-9]+(?:[iu]|\.[0-9]*(?:[eE][+-]?[0-9]+)?[dm]?|(?:[eE][+-]?[0-9]+)?[dm]?)")]
     #[regex(r"\.[0-9]+([eE][+-]?[0-9]+)?[dm]?")]
     Number,
     #[regex(r"0[xX]", priority = 10)]

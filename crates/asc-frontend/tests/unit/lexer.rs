@@ -271,7 +271,9 @@ fn number_edge_forms() {
         ("1_000", vec![num("1"), ident("_000")]),
         ("123abc", vec![num("123"), ident("abc")]),
         ("1f", vec![num("1"), ident("f")]),
-        ("0x1Fu", vec![num("0x1F"), ident("u")]),
+        // Slice 37: hexinteger_state takes `i`/`u`
+        // (`Scanner.java:861-866`), so `0x1Fu` is one literal.
+        ("0x1Fu", vec![num("0x1Fu")]),
         ("0XdeadBEEF", vec![num("0XdeadBEEF")]),
         // Hex digits stop at the dot; the fraction is a new number.
         // No hex-float `p` exponent and no suffix letters either.

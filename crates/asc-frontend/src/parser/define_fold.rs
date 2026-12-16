@@ -194,6 +194,16 @@ fn format_number(n: f64) -> String {
 #[must_use]
 pub(crate) fn literal_type_name(text: &str) -> &'static str {
     let t = text.trim();
+    // Suffix forcing (`ActionBlockEmitter.java:1766,1770-1778`):
+    // `i`/`u` on integer literals set the literal type directly.
+    // (`parse_number_text` keeps its Java string-coercion meaning
+    // and does not strip suffixes — same stance as `m`/`d`.)
+    if t.ends_with('u') {
+        return "uint";
+    }
+    if t.ends_with('i') {
+        return "int";
+    }
     if t.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'))
         && !t.starts_with("0x")
         && !t.starts_with("0X")

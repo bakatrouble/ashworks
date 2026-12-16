@@ -297,3 +297,92 @@ fn eof_span_quirks() {
     assert_eq!(eof("a\n"), (2, 2, 1));
     assert_eq!(eof("a\n\n"), (3, 3, 1));
 }
+
+#[test]
+fn int_and_uint_suffixes_tokenize_as_numbers() {
+    // Slice 37: `i`/`u` suffixes on integer forms only (Java
+    // `Scanner.java` zero_state `:834-841`, decimalinteger_state
+    // `:916-923`, hexinteger_state `:861-866`; fraction and
+    // exponent states take only `d`/`m`), lowercase only,
+    // accepted unconditionally (port has no `es4_numerics` switch).
+    let toks = tokenize("5u 5i 0u 0i 123u 0123i 0x10u 0x10i 0XFFu 4294967295u").unwrap();
+    let numbers: Vec<String> = toks
+        .iter()
+        .filter_map(|t| match &t.kind {
+            TokenKind::Number(s) => Some(s.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        numbers,
+        [
+            "5u",
+            "5i",
+            "0u",
+            "0i",
+            "123u",
+            "0123i",
+            "0x10u",
+            "0x10i",
+            "0XFFu",
+            "4294967295u"
+        ]
+    );
+    // Fraction/exponent/`f`/uppercase forms split: number, then identifier.
+    for (src, num, ident) in [
+        ("1.5i", "1.5", "i"),
+        ("1.5u", "1.5", "u"),
+        ("1e3i", "1e3", "i"),
+        ("1e3u", "1e3", "u"),
+        ("5f", "5", "f"),
+        ("5U", "5", "U"),
+        ("5I", "5", "I"),
+    ] {
+        let toks = tokenize(src).unwrap();
+        assert_eq!(
+            toks[0].kind,
+            TokenKind::Number(num.to_string()),
+            "{src}: {toks:?}"
+        );
+        assert_eq!(toks[1].kind, TokenKind::Ident(ident.to_string()), "{src}");
+    }
+}
+
+#[test]
+fn int_uint_suffix_parses_and_reject_forms_fail() {
+    let wrap = |e: &str| {
+        format!("package {{ public class C {{ public function f():Object {{ return {e}; }} }} }}")
+    };
+    for ok in [
+        "5u",
+        "5i",
+        "0u",
+        "123i",
+        "0x10u",
+        "0x10i",
+        "-5u",
+        "-5i",
+        "4294967295u",
+    ] {
+        let src = wrap(ok);
+        let prog = asc_frontend::parser::parse(&src).expect("chumsky parse");
+        assert!(
+            format!("{prog:?}").contains("Number"),
+            "accepted form {ok} parses to a number node"
+        );
+        asc_frontend::parser::parse_handwritten(&src).expect("handwritten parse");
+    }
+    for bad in [
+        "1.5i", "1.5u", "1e3u", "5f", "1.5f", "5U", "5I", "5uu", "5ui",
+    ] {
+        let src = wrap(bad);
+        assert!(
+            asc_frontend::parser::parse(&src).is_err(),
+            "{bad} must reject (chumsky)"
+        );
+        assert!(
+            asc_frontend::parser::parse_handwritten(&src).is_err(),
+            "{bad} must reject (handwritten)"
+        );
+    }
+}

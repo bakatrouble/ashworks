@@ -51,16 +51,30 @@ impl super::super::Emitter<'_> {
         )
     }
     pub(super) fn gen_number(&mut self, fr: &mut Frame, raw: &str) -> Result<()> {
-        let r = raw.trim();
+        let raw = raw.trim();
+        // `i`/`u` integer suffix forcing (`ActionBlockEmitter.java
+        // :1733-1737` strip + `:1766-1778` coercion).
+        let (r, force) = crate::emitter::decimal128::strip_int_suffix(raw);
         // Hex integers (`0x…`).
         if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X"))
             && let Ok(v) = u32::from_str_radix(hex, 16)
         {
-            if let Ok(signed) = i32::try_from(v) {
-                self.gen_int_value(fr, signed);
-            } else {
-                let i = self.pool.uint(v);
-                fr.op1(OP_PUSHUINT, i, 1);
+            match force {
+                Some(crate::emitter::decimal128::IntForce::Uint) => {
+                    let i = self.pool.uint(v);
+                    fr.op1(OP_PUSHUINT, i, 1);
+                }
+                Some(crate::emitter::decimal128::IntForce::Int) => {
+                    self.gen_int_value(fr, crate::emitter::decimal128::forced_int(u128::from(v)));
+                }
+                None => {
+                    if let Ok(signed) = i32::try_from(v) {
+                        self.gen_int_value(fr, signed);
+                    } else {
+                        let i = self.pool.uint(v);
+                        fr.op1(OP_PUSHUINT, i, 1);
+                    }
+                }
             }
             return Ok(());
         }
@@ -74,15 +88,38 @@ impl super::super::Emitter<'_> {
         let r = crate::emitter::decimal128::strip_double_suffix(r);
         let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
         if !is_float {
-            if let Ok(v) = r.parse::<i32>() {
-                self.gen_int_value(fr, v);
-                return Ok(());
+            match force {
+                Some(crate::emitter::decimal128::IntForce::Uint) => {
+                    let mag: u128 = r
+                        .parse()
+                        .map_err(|_| err(format!("bad numeric literal `{raw}`")))?;
+                    let i = self.pool.uint(crate::emitter::decimal128::forced_uint(mag));
+                    fr.op1(OP_PUSHUINT, i, 1);
+                    return Ok(());
+                }
+                Some(crate::emitter::decimal128::IntForce::Int) => {
+                    let mag: u128 = r
+                        .parse()
+                        .map_err(|_| err(format!("bad numeric literal `{raw}`")))?;
+                    self.gen_int_value(fr, crate::emitter::decimal128::forced_int(mag));
+                    return Ok(());
+                }
+                None => {
+                    if let Ok(v) = r.parse::<i32>() {
+                        self.gen_int_value(fr, v);
+                        return Ok(());
+                    }
+                    if let Ok(v) = r.parse::<u32>() {
+                        let i = self.pool.uint(v);
+                        fr.op1(OP_PUSHUINT, i, 1);
+                        return Ok(());
+                    }
+                }
             }
-            if let Ok(v) = r.parse::<u32>() {
-                let i = self.pool.uint(v);
-                fr.op1(OP_PUSHUINT, i, 1);
-                return Ok(());
-            }
+        } else if force.is_some() {
+            // Unreachable from the lexer (suffixes are integer-only
+            // there); refuse rather than silently drop the force.
+            return Err(err(format!("bad numeric literal `{raw}`")));
         }
         match r.parse::<f64>() {
             Ok(v) => {
@@ -116,7 +153,11 @@ impl super::super::Emitter<'_> {
     /// integral values in `i32` range take the int path (wrapping),
     /// anything else the double path. `true` when folded.
     pub(in crate::emitter) fn gen_negated_number(&mut self, fr: &mut Frame, raw: &str) -> bool {
-        let r = raw.trim();
+        // `i`/`u` suffixes force the magnitude kind first; the
+        // fold then negates like a plain literal (documented
+        // port folding choice, slice 37).
+        let raw = raw.trim();
+        let (r, _force) = crate::emitter::decimal128::strip_int_suffix(raw);
         if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X")) {
             if let Ok(v) = u32::from_str_radix(hex, 16) {
                 let neg = -(i64::from(v));

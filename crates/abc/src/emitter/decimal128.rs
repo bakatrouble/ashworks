@@ -41,6 +41,56 @@ pub(super) fn strip_double_suffix(raw: &str) -> &str {
     raw.strip_suffix('d').unwrap_or(raw)
 }
 
+/// Forced kind of an integer literal suffix (`ActionBlockEmitter
+/// .java:1733-1737`: `i` → int, `u` → uint; scanner gates them to
+/// integer forms only).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum IntForce {
+    Int,
+    Uint,
+}
+
+/// Strip a trailing `i`/`u` integer suffix, reporting the forced
+/// kind. Hex digits never include `i`/`u`, so a trailing one is
+/// always the suffix.
+pub(super) fn strip_int_suffix(raw: &str) -> (&str, Option<IntForce>) {
+    if let Some(core) = raw.strip_suffix('i') {
+        (core, Some(IntForce::Int))
+    } else if let Some(core) = raw.strip_suffix('u') {
+        (core, Some(IntForce::Uint))
+    } else {
+        (raw, None)
+    }
+}
+
+/// Forced-uint value of an unsigned magnitude: low 32 bits
+/// (`DoubleNumberConstant.uintValue` launders through long then
+/// wraps, `ActionBlockEmitter.java:1772-1778`).
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "uint forcing keeps the low 32 bits by construction"
+)]
+pub(super) fn forced_uint(magnitude: u128) -> u32 {
+    magnitude as u32
+}
+
+/// Forced-int value of an unsigned magnitude: wrap inside the
+/// u32 range (`UintNumberConstant.intValue` `(int)val`), saturate
+/// above it (`DoubleNumberConstant.intValue` `(int)val`).
+pub(super) fn forced_int(magnitude: u128) -> i32 {
+    if magnitude <= u128::from(u32::MAX) {
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "u32-range magnitudes wrap to i32 bits by construction"
+        )]
+        let wrapped = magnitude as u32 as i32;
+        wrapped
+    } else {
+        i32::MAX
+    }
+}
+
 /// Encode one decimal literal core to its IEEE-128 bytes.
 /// `negative` folds a unary minus into the sign bit (zero
 /// keeps its magnitude, becoming negative zero).

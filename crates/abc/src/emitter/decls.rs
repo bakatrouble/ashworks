@@ -150,12 +150,23 @@ pub(super) fn method_trait_flags(attrs: &[String]) -> u8 {
 
 pub(super) fn number_const(em: &mut Emitter<'_>, raw: &str) -> Option<(u32, u8)> {
     let r = raw.trim();
+    // `i`/`u` suffix forcing (see `gen_number`).
+    let (r, force) = super::decimal128::strip_int_suffix(r);
     if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X")) {
         if let Ok(v) = u32::from_str_radix(hex, 16) {
-            return if i32::try_from(v).is_ok() {
-                Some((em.pool.int(v as i32), 0x03))
-            } else {
-                Some((em.pool.uint(v), 0x04))
+            return match force {
+                Some(super::decimal128::IntForce::Uint) => Some((em.pool.uint(v), 0x04)),
+                Some(super::decimal128::IntForce::Int) => Some((
+                    em.pool.int(super::decimal128::forced_int(u128::from(v))),
+                    0x03,
+                )),
+                None => {
+                    if i32::try_from(v).is_ok() {
+                        Some((em.pool.int(v as i32), 0x03))
+                    } else {
+                        Some((em.pool.uint(v), 0x04))
+                    }
+                }
             };
         }
         return None;
@@ -167,13 +178,25 @@ pub(super) fn number_const(em: &mut Emitter<'_>, raw: &str) -> Option<(u32, u8)>
     let r = super::decimal128::strip_double_suffix(r);
     let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
     if !is_float {
-        if let Ok(v) = r.parse::<i32>() {
-            return Some((em.pool.int(v), 0x03));
+        match force {
+            Some(super::decimal128::IntForce::Uint) => {
+                let mag: u128 = r.parse().ok()?;
+                return Some((em.pool.uint(super::decimal128::forced_uint(mag)), 0x04));
+            }
+            Some(super::decimal128::IntForce::Int) => {
+                let mag: u128 = r.parse().ok()?;
+                return Some((em.pool.int(super::decimal128::forced_int(mag)), 0x03));
+            }
+            None => {
+                if let Ok(v) = r.parse::<i32>() {
+                    return Some((em.pool.int(v), 0x03));
+                }
+                if let Ok(v) = r.parse::<u32>() {
+                    return Some((em.pool.uint(v), 0x04));
+                }
+                return None;
+            }
         }
-        if let Ok(v) = r.parse::<u32>() {
-            return Some((em.pool.uint(v), 0x04));
-        }
-        return None;
     }
     r.parse::<f64>()
         .ok()

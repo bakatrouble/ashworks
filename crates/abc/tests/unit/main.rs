@@ -25,6 +25,7 @@ mod emitter_helpers;
 mod emitter_implements_ordinal;
 mod emitter_incr;
 mod emitter_init_order;
+mod emitter_intsuffix;
 mod emitter_library_dynamic;
 mod emitter_library_members;
 mod emitter_literal_ns;
