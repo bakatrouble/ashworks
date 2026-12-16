@@ -4,10 +4,8 @@
 //!
 //! [`DependencyPreLink`] covers the dependency-injection core over [`crate::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
-//! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
-//! embedding, style/deps loops, license classes, `displayWarnings`.
-//! Embed classes need transcoder hash names; the stamp stands in for
-//! `PreLink`'s remaining synthetic units.
+//! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font embedding,
+//! style/deps loops, license classes, `displayWarnings`, embed-class hashes.
 
 use std::collections::{HashMap, HashSet};
 
@@ -54,11 +52,12 @@ pub struct DependencyPreLink {
     stamped: bool,
     /// Generated embed classes the styles bodies bind (`e` deps).
     embed_classes: Vec<String>,
-    /// Rendered SWC-stylesheet warnings (compat < 4.0 conditions),
-    /// attached to the main unit's diagnostics by `inject_generated`.
+    /// Rendered SWC-stylesheet warnings attached by `inject_generated`.
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
     initial_sources: Vec<String>,
+    /// Slice-14 ticket-simulation memo (see `tickets::TicketMemo`).
+    ticket_memo: Option<tickets::TicketMemo>,
 }
 
 impl DependencyPreLink {
@@ -76,6 +75,7 @@ impl DependencyPreLink {
             styles_warnings: Vec::new(),
             styles_warnings_attached: false,
             initial_sources: Vec::new(),
+            ticket_memo: None,
         }
     }
 
