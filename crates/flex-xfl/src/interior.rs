@@ -7,10 +7,12 @@
 //! morph (`[`) segments may be `#` hex fixed-point tokens
 //! (24-bit sign-extended integer part plus hex fraction, e.g.
 //! `#FFFFE3.95` = -29 + 149/256), decoded here. Edges carrying
-//! only a `cubics` attribute stay raw with `decodable=false`,
-//! except in shapes that also carry an `edges` edge, where the
-//! cubics edges are the alternate outline (`alternate=true`).
+//! only a `cubics` attribute decode via cubic-to-quadratic
+//! conversion (`cubics` module), except in shapes that also
+//! carry an `edges` edge, where cubics edges are the alternate
+//! outline (`alternate=true`, not published segments).
 
+use crate::cubics::read_edge_number;
 use crate::model::{
     EdgeSegment, FillKind, FillStyleEntry, GradientEntry, Matrix2d, ShapeEdge, ShapeInterior,
     StrokeStyleEntry,
@@ -82,77 +84,19 @@ fn first_element_child<'a>(node: Node<'a, '_>) -> Option<Node<'a, 'a>> {
     node.children().find(Node::is_element)
 }
 
-/// Morph token `#<hex>[.<hexfraction>]`: the integer part is a
-/// 24-bit sign-extended hex value and the fraction adds
-/// `hexfraction / 16^digits` (standard fixed point).
-fn morph_value(token: &str) -> Option<f64> {
-    let body = token.strip_prefix('#')?;
-    let (int_part, frac_part) = match body.split_once('.') {
-        Some((i, f)) => (i, f),
-        None => (body, ""),
-    };
-    if int_part.is_empty() || !int_part.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    if !frac_part.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    let raw = i32::from_str_radix(int_part, 16).ok()?;
-    let signed = if raw >= (1 << 23) {
-        raw - (1 << 24)
-    } else {
-        raw
-    };
-    let mut frac = 0.0f64;
-    let mut scale = 1.0f64;
-    for b in frac_part.bytes() {
-        let digit = f64::from((b as char).to_digit(16)?);
-        frac = frac * 16.0 + digit;
-        scale *= 16.0;
-    }
-    Some(f64::from(signed) + frac / scale)
-}
-
 /// Decode the compact `edges` DSL into absolute segments.
 fn decode_edges(raw: &str) -> Option<Vec<EdgeSegment>> {
     let bytes = raw.as_bytes();
     let mut pos = 0usize;
     let mut segments: Vec<EdgeSegment> = Vec::new();
     let mut pen: Option<(f64, f64)> = None;
-    let read_number = |bytes: &[u8], pos: &mut usize| -> Option<f64> {
-        while *pos < bytes.len() && bytes[*pos] == b' ' {
-            *pos += 1;
-        }
-        if bytes.get(*pos) == Some(&b'#') {
-            let start = *pos;
-            *pos += 1;
-            while *pos < bytes.len() && bytes[*pos].is_ascii_hexdigit() {
-                *pos += 1;
-            }
-            if bytes.get(*pos) == Some(&b'.') {
-                *pos += 1;
-                while *pos < bytes.len() && bytes[*pos].is_ascii_hexdigit() {
-                    *pos += 1;
-                }
-            }
-            return morph_value(std::str::from_utf8(&bytes[start..*pos]).ok()?);
-        }
-        let start = *pos;
-        while *pos < bytes.len() && matches!(bytes[*pos], b'0'..=b'9' | b'.' | b'-') {
-            *pos += 1;
-        }
-        if start == *pos {
-            return None;
-        }
-        std::str::from_utf8(&bytes[start..*pos]).ok()?.parse().ok()
-    };
     while pos < bytes.len() {
         match bytes[pos] {
             b' ' => pos += 1,
             b'!' => {
                 pos += 1;
-                let x = read_number(bytes, &mut pos)?;
-                let y = read_number(bytes, &mut pos)?;
+                let x = read_edge_number(bytes, &mut pos)?;
+                let y = read_edge_number(bytes, &mut pos)?;
                 if pen != Some((x, y)) {
                     segments.push(EdgeSegment::MoveTo(x, y));
                 }
@@ -160,17 +104,17 @@ fn decode_edges(raw: &str) -> Option<Vec<EdgeSegment>> {
             }
             b'[' => {
                 pos += 1;
-                let cx = read_number(bytes, &mut pos)?;
-                let cy = read_number(bytes, &mut pos)?;
-                let x = read_number(bytes, &mut pos)?;
-                let y = read_number(bytes, &mut pos)?;
+                let cx = read_edge_number(bytes, &mut pos)?;
+                let cy = read_edge_number(bytes, &mut pos)?;
+                let x = read_edge_number(bytes, &mut pos)?;
+                let y = read_edge_number(bytes, &mut pos)?;
                 segments.push(EdgeSegment::CurveTo(cx, cy, x, y));
                 pen = Some((x, y));
             }
             b'|' | b'/' => {
                 pos += 1;
-                let x = read_number(bytes, &mut pos)?;
-                let y = read_number(bytes, &mut pos)?;
+                let x = read_edge_number(bytes, &mut pos)?;
+                let y = read_edge_number(bytes, &mut pos)?;
                 segments.push(EdgeSegment::LineTo(x, y));
                 pen = Some((x, y));
             }
@@ -200,6 +144,7 @@ fn parse_edge(node: Node) -> ShapeEdge {
     let cubics_raw = attr(node, "cubics").map(str::to_string);
     let segments = match (&edges_raw, &cubics_raw) {
         (Some(raw), None) => decode_edges(raw),
+        (None, Some(raw)) => crate::cubics::decode_cubics(raw),
         _ => None,
     };
     ShapeEdge {

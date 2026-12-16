@@ -47,6 +47,7 @@ mod xfl_button;
 mod xfl_button_filter;
 mod xfl_button_sound_pkg;
 mod xfl_cache;
+mod xfl_cubics_pkg;
 mod xfl_depth;
 mod xfl_document_timeline;
 mod xfl_filter;
