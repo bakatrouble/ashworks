@@ -10,6 +10,7 @@ use crate::model::{
     ElementKind, Frame, InstanceColor, Layer, LayerType, MAX_PARSE_NESTING_DEPTH, Matrix2d,
     RawAttrs, TextData, TextRun, Timeline, TimelineElement,
 };
+use crate::sound::SoundEnvelopePoint;
 use roxmltree::Node;
 
 pub(crate) fn local<'a>(node: Node<'a, '_>) -> &'a str {
@@ -242,6 +243,17 @@ fn parse_frame(node: Node, position: usize) -> Result<Frame, XflError> {
             } else {
                 Some(texts.join(""))
             }
+        }),
+        sound_envelope: child(node, "SoundEnvelope").map_or_default(|envelope| {
+            children_named(envelope, "SoundEnvelopePoint")
+                .iter()
+                .map(|point| SoundEnvelopePoint {
+                    mark44: parse_f64(attr(*point, "mark44")),
+                    level0: parse_f64(attr(*point, "level0")),
+                    level1: parse_f64(attr(*point, "level1")),
+                    raw_attrs: raw_attrs(*point),
+                })
+                .collect()
         }),
         elements,
         raw_attrs: raw_attrs(node),

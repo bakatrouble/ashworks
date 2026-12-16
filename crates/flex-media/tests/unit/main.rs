@@ -54,6 +54,7 @@ mod xfl_merge;
 mod xfl_registration;
 mod xfl_robust;
 mod xfl_scripts;
+mod xfl_sound_pkg;
 mod xfl_span;
 mod xfl_text;
 mod xfl_timeline;

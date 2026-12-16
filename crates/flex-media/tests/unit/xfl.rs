@@ -233,6 +233,7 @@ pub(super) fn frame_with(
         tween_type: tween_type.map(str::to_string),
         label: None,
         script: None,
+        sound_envelope: Vec::new(),
         elements,
         raw_attrs: std::collections::BTreeMap::new(),
     }

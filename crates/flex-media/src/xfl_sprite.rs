@@ -11,8 +11,7 @@
 //! shapes active in one frame publish as one `DefineShape` at the
 //! last shape's depth). Gated (`None`): tweened/scripted frames,
 //! mask layers, components, static/named-face/multi-run text,
-//! bitmap/unknown elements,
-//! blend modes without a SWF byte or on groups, unknown filter kinds.
+//! bitmap/unknown elements, no-byte blends/group attrs, unknown filters.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
@@ -42,6 +41,11 @@ pub struct Lowerer<'a> {
     /// Media item name → href for file resolution when an
     /// instance references the item by name (`name != href`).
     pub(crate) bitmap_hrefs: HashMap<String, String>,
+    /// Sound characters by library item name:
+    /// (character id, sample rate Hz for point conversion).
+    pub(crate) sound_chars: HashMap<String, (u16, u32)>,
+    /// Registered `DOMSoundItem` sources by item name.
+    pub(crate) sound_sources: HashMap<String, crate::xfl_sound::SoundSource>,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
@@ -194,6 +198,8 @@ impl<'a> Lowerer<'a> {
         if total_frames > usize::from(u16::MAX) {
             return None;
         }
+        // Frame sounds -> StartSound at span-start (xfl_sound).
+        let mut sounds_by_frame = self.prepare_sounds(&timeline.layers, &layers)?;
         let labels = crate::xfl_mask::frame_labels(&layers)?;
         // Depth/clip planning (slice M mask model in
         // `xfl_mask`); slot keys use bottom-up positions.
@@ -232,6 +238,9 @@ impl<'a> Lowerer<'a> {
                 }
             }
             emit_transition(&previous, &active, &mut tags, labels.get(&f).copied());
+            if let Some(sounds) = sounds_by_frame.remove(&f) {
+                tags.extend(sounds);
+            }
             tags.push(swf::Tag::ShowFrame);
             previous = active;
         }
@@ -258,33 +267,25 @@ impl<'a> Lowerer<'a> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
         }
-        // Blend modes: shared table (`xfl_blend`); every
-        // PlaceObject route below (symbol/text/bitmap/shape)
-        // carries the byte on its placement. Groups gate (no
-        // placement of their own, see below).
+        // Blend/cache via shared tables (`xfl_blend`) on every placement route below.
         let blend_mode = match crate::xfl_blend::authored_blend_mode(element) {
             crate::xfl_blend::AuthoredBlend::Gated => return None,
             crate::xfl_blend::AuthoredBlend::Absent => None,
             crate::xfl_blend::AuthoredBlend::Blend(mode) => Some(mode),
         };
-        // cacheAsBitmap: "true" -> PO3 flag; false/absent -> no
-        // field; other spellings gate (never silently ignored).
-        let is_bitmap_cached = match element.raw_attrs.get("cacheAsBitmap").map(String::as_str) {
-            None | Some("false") => None,
-            Some("true") => Some(true),
-            Some(_) => return None,
+        // cacheAsBitmap via shared table; unknown spellings gate.
+        let is_bitmap_cached = match crate::xfl_blend::authored_cache_as_bitmap(element) {
+            crate::xfl_blend::AuthoredCache::Gated => return None,
+            crate::xfl_blend::AuthoredCache::Absent => None,
+            crate::xfl_blend::AuthoredCache::Cached => Some(true),
         };
-        // Graphic loopMode/firstFrame gate: no placement field
-        // encodes per-instance playback; the shared sprite cannot
-        // either (recorded gap). Absent = default loop, honored.
-        if element.kind == ElementKind::SymbolInstance
-            && (element.raw_attrs.contains_key("loopMode")
-                || element.raw_attrs.contains_key("firstFrame"))
-        {
-            return None;
-        }
-        if element.kind == ElementKind::Group
-            && (blend_mode.is_some() || is_bitmap_cached.is_some())
+        // Gates: group blend/cache (no placement of its own) and
+        // graphic loop attrs on symbol instances (no field encodes
+        // per-instance playback; absent = default loop, honored).
+        if (element.kind == ElementKind::Group
+            && (blend_mode.is_some() || is_bitmap_cached.is_some()))
+            || (element.kind == ElementKind::SymbolInstance
+                && crate::xfl_blend::has_graphic_loop_attrs(element))
         {
             return None;
         }

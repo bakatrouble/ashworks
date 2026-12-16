@@ -56,6 +56,18 @@ impl<'a> Lowerer<'a> {
     ) -> Option<Vec<swf::ButtonRecord>> {
         let mut layers: Vec<&Layer> = Vec::new();
         flatten_layers(&timeline.layers, &mut layers, 0)?;
+        // Button-frame sounds publish as a DefineButtonSound
+        // tag (per-state transition sounds), a separate
+        // construct from timeline StartSound placements:
+        // gated here (guide-layer sounds included).
+        if crate::xfl_sound::guide_layer_has_sound(&timeline.layers)
+            || layers
+                .iter()
+                .flat_map(|l| &l.frames)
+                .any(|f| f.raw_attrs.contains_key("soundName"))
+        {
+            return None;
+        }
         for layer in &layers {
             for frame in &layer.frames {
                 if frame.tween_type.is_some() || frame.script.is_some() {
@@ -173,16 +185,15 @@ impl<'a> Lowerer<'a> {
         // cacheAsBitmap: ButtonRecord has no cache field, so
         // authored "true" (and unknown spellings) gate the
         // button; "false"/absent are the default and lower.
-        match element.raw_attrs.get("cacheAsBitmap").map(String::as_str) {
-            None | Some("false") => {}
-            Some(_) => return None,
+        // Graphic loop attrs gate too (see place_element).
+        if !matches!(
+            crate::xfl_blend::authored_cache_as_bitmap(element),
+            crate::xfl_blend::AuthoredCache::Absent
+        ) {
+            return None;
         }
-        // Graphic loopMode/firstFrame on symbol instances gate
-        // here too (no record/placement field encodes
-        // per-instance playback; see place_element).
         if element.kind == ElementKind::SymbolInstance
-            && (element.raw_attrs.contains_key("loopMode")
-                || element.raw_attrs.contains_key("firstFrame"))
+            && crate::xfl_blend::has_graphic_loop_attrs(element)
         {
             return None;
         }
