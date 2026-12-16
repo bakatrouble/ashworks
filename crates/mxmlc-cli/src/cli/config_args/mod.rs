@@ -34,9 +34,9 @@ pub mod swc_rsl;
 
 use flex_config::group::{FieldMeta, FlexConfigGroup};
 
-/// Metadata for every field of every group, in group order
-/// (shared `flex_config::defs` groups first-class here so the
-/// coherence test sees the whole `mxmlc` surface exactly once).
+/// Metadata for every field of every group (`flex_config::defs`
+/// groups included here so the coherence test sees the whole
+/// `mxmlc` surface exactly once).
 #[must_use]
 pub fn all_metadata() -> Vec<FieldMeta> {
     let mut out = Vec::new();

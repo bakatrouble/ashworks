@@ -16,8 +16,8 @@ use crate::staging;
 
 /// Externally-visible-definition census of `text`, mirroring the
 /// flex-compiler-core `class_file` rules: `(total definitions including
-/// duplicates, distinct names in source order)`. `None` when the text
-/// does not parse (syntax diagnostics own that file).
+/// duplicates, distinct names, first occurrence kept)`. `None` when
+/// the text does not parse (syntax diagnostics own that file).
 fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
     use asc_frontend::ast::{PackageItem, Stmt};
     fn push_visible(visible: &mut Vec<String>, name: &str) {
