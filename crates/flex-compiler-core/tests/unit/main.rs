@@ -28,6 +28,7 @@ mod cache_external_reuse;
 mod cache_gen_probes;
 mod cache_hash_memo;
 mod cache_inputs;
+mod cache_key_stability;
 mod cache_memo;
 mod cache_mxml_parse;
 mod cache_mxml_probes;
