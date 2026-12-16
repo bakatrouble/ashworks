@@ -7,9 +7,10 @@
 //! content in a sprite for these forms (inline lowering has
 //! no single placement); both-compiler decoded structures
 //! match modulo per-instance sprite duplication (Java reuses
-//! one definition sprite across instances).
+//! one definition sprite across instances; the port memoizes
+//! the wrapped sprite per definition + ambient context, fu14/15).
 
-use flex_media::fxg::{FxgPiece, FxgTarget, fxg_to_swf};
+use flex_media::fxg::{FxgPiece, FxgTarget, fxg_to_swf, fxg_to_swf_with_images};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
 const MASK: &str = "<mask><Group><Ellipse width=\"120\" height=\"90\"><fill><SolidColor color=\"#000000\"/></fill></Ellipse></Group></mask>";
@@ -18,6 +19,32 @@ const DEF: &str = "<Library><Definition name=\"MyDef\"><Group><Rect x=\"0\" y=\"
 
 fn doc(body: &str) -> String {
     format!("<Graphic xmlns=\"{NS}\" version=\"2.0\">{body}</Graphic>")
+}
+
+/// Collect fill-style kinds under a group sprite (test helper).
+fn fill_kinds(
+    swf: &flex_media::fxg::FxgSwf,
+    group_idx: usize,
+    depth: usize,
+    out: &mut Vec<&'static str>,
+) {
+    if depth > 4 {
+        return;
+    }
+    for place in &swf.main.groups[group_idx].placements {
+        match place.target {
+            FxgTarget::Shape(i) => {
+                for fill in &swf.main.shapes[i].styles.fill_styles {
+                    out.push(match fill {
+                        swf::FillStyle::Bitmap { .. } => "bitmap",
+                        swf::FillStyle::Color(_) => "color",
+                        _ => "other",
+                    });
+                }
+            }
+            FxgTarget::Group(g) => fill_kinds(swf, g, depth + 1, out),
+        }
+    }
 }
 
 fn has_blur(place: &flex_media::fxg::FxgPlacement) -> bool {
@@ -202,6 +229,78 @@ fn inline_definition_group_carries_scale_grid_too() {
     let view = doc(&format!("{def}<GridDef/>"));
     let swf = fxg_to_swf(view.as_bytes(), 1).expect("inline grid instance");
     assert_eq!(swf.main.groups[0].scaling_grid, Some((10.0, 5.0, 0.0, 0.0)));
+}
+
+fn png_2x2() -> Vec<u8> {
+    let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([255, 0, 0, 255]));
+    let mut out = Vec::new();
+    image
+        .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+        .expect("encode png");
+    out
+}
+
+#[test]
+fn same_definition_across_mask_contexts_builds_separate_sprites() {
+    // Fu15 corrective: wrapped content depends on ambient
+    // `in_mask` (bitmap leaves degrade to solid rects inside
+    // mask content). The same definition first wrapped
+    // OUTSIDE a mask (real bitmap) must not be reused INSIDE
+    // mask content (solid degradation), and vice versa.
+    let def = "<Library><Definition name=\"BmpDef\"><Group><BitmapImage source=\"a.png\" fillMode=\"clip\" width=\"80\" height=\"90\"/></Group></Definition></Library>";
+    let view = doc(&format!(
+        "{def}<BmpDef>{MASK}</BmpDef><Group><mask><BmpDef/></mask><Rect width=\"40\" height=\"30\"><fill><SolidColor color=\"#FF0000\"/></fill></Rect></Group>"
+    ));
+    let images = vec![("a.png".to_string(), png_2x2())];
+    let swf = fxg_to_swf_with_images(view.as_bytes(), 1, &images).expect("cross-context instances");
+    // Root: [mask sprite (clip), outside instance sprite, outer group]
+    let FxgTarget::Group(outside_idx) = swf.main.placements[1].target else {
+        panic!("outside instance is a group sprite");
+    };
+    let FxgTarget::Group(outer_idx) = swf.main.placements[2].target else {
+        panic!("outer group placement");
+    };
+    let FxgTarget::Group(inside_idx) = swf.main.groups[outer_idx].placements[0].target else {
+        panic!("mask-content instance is a group sprite");
+    };
+    assert_ne!(
+        outside_idx, inside_idx,
+        "mask-context content must not reuse the outside sprite"
+    );
+    // Outside sprite carries the real bitmap fill; inside sprite
+    // carries the solid-rect degradation (isPartofClipMask).
+    let mut outside_fills = Vec::new();
+    fill_kinds(&swf, outside_idx, 0, &mut outside_fills);
+    assert!(
+        outside_fills.contains(&"bitmap"),
+        "outside sprite carries real bitmap fill: {outside_fills:?}"
+    );
+    let mut inside_fills = Vec::new();
+    fill_kinds(&swf, inside_idx, 0, &mut inside_fills);
+    assert!(
+        !inside_fills.is_empty() && inside_fills.iter().all(|k| *k == "color"),
+        "inside-mask sprite carries only solid degradation: {inside_fills:?}"
+    );
+}
+
+#[test]
+fn definitions_sprite_carries_scale_grid() {
+    // Java `definition()` (`:773-777`) sets the definition
+    // sprite's scaling grid from the groupDefinition.
+    let def = "<Library><Definition name=\"GridDef\"><Group scaleGridLeft=\"10\" scaleGridTop=\"5\"><Rect width=\"40\" height=\"30\"/></Group></Definition><Definition name=\"PlainDef\"><Group><Rect width=\"40\" height=\"30\"/></Group></Definition></Library>";
+    let swf = fxg_to_swf(doc(def).as_bytes(), 1).expect("definitions");
+    let grid_def = swf
+        .definitions
+        .iter()
+        .find(|(name, _)| name == "GridDef")
+        .expect("GridDef sprite");
+    assert_eq!(grid_def.1.scaling_grid, Some((10.0, 5.0, 0.0, 0.0)));
+    let plain_def = swf
+        .definitions
+        .iter()
+        .find(|(name, _)| name == "PlainDef")
+        .expect("PlainDef sprite");
+    assert_eq!(plain_def.1.scaling_grid, None);
 }
 
 #[test]
