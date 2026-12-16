@@ -4,6 +4,7 @@
 )]
 
 mod image;
+mod instmask;
 mod leaf;
 mod mask;
 mod node;

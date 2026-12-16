@@ -4,7 +4,7 @@
 )]
 
 use super::super::classify::{FxgGate, parse_f32};
-use super::super::filters::{has_filters, leaf_filters};
+use super::super::filters::leaf_filters;
 use super::super::lower::LowerMode;
 use super::super::paint::{SwfPaint, bitmap_fill_needs_clip, bitmap_image_fill};
 use super::super::path::geometry_for;
@@ -353,42 +353,31 @@ pub(super) fn emit_node(
         }
         other => {
             if let Some(children) = defs.get(other) {
-                // Instance filters have no placement when inlined.
-                if has_filters(node) {
-                    cx.gates.push(FxgGate {
-                        element: "filters",
-                        reason: "filters on a definition instance are not emitted",
-                    });
-                }
-                if node.attr("blendMode").is_some() {
-                    cx.gates.push(FxgGate {
-                        element: "blendMode",
-                        reason: "blendMode on a definition instance is not emitted",
-                    });
-                }
-                let local = Transform::from_attrs(&node.attrs);
-                let t = parent.then(&local);
-                let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
-                // Inline definition content is `GroupDefinitionNode`
-                // content: no scale-grid context reaches children.
-                for child in children {
-                    emit_node(child, &t, alpha, defs, cx, stage, nest + 1, grid, true)?;
-                }
-            } else {
-                // Unknown element: walk children so sibling art survives.
-                for child in &node.children {
-                    emit_node(
-                        child,
-                        parent,
-                        parent_alpha,
-                        defs,
-                        cx,
-                        stage,
-                        nest + 1,
-                        grid,
-                        false,
-                    )?;
-                }
+                return super::instmask::emit_definition_instance(
+                    node,
+                    children,
+                    parent,
+                    parent_alpha,
+                    defs,
+                    cx,
+                    stage,
+                    nest,
+                    grid,
+                );
+            }
+            // Unknown element: walk children so sibling art survives.
+            for child in &node.children {
+                emit_node(
+                    child,
+                    parent,
+                    parent_alpha,
+                    defs,
+                    cx,
+                    stage,
+                    nest + 1,
+                    grid,
+                    false,
+                )?;
             }
         }
     }
