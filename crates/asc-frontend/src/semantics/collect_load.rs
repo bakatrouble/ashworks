@@ -61,16 +61,22 @@ impl Resolver {
         }
     }
 
-    /// Receiver chain for a load/call base: like
-    /// [`Resolver::assign_receiver_static`], plus `super` (the
-    /// enclosing class's base instance). Plain member segments and
-    /// casts type the final segment from the declared member type.
+    /// Receiver chain for a load/call base. `super` (the enclosing
+    /// class's base instance) is recorded here and on the store
+    /// path alike. Plain member segments and casts type the final
+    /// segment from the declared member type.
     pub(crate) fn load_receiver_static(&self, scope: ScopeId, base: &Expr) -> Option<Receiver> {
         self.member_receiver_static(scope, base, true)
     }
 
     pub(crate) fn assign_receiver_static(&self, scope: ScopeId, base: &Expr) -> Option<Receiver> {
-        self.member_receiver_static(scope, base, false)
+        // `super.prop = …` is an ordinary member store through the
+        // enclosing class's base instance (`ConstantEvaluator.java:
+        // 841-1018` looks up the SET slot on `super`'s base); record
+        // the same `Receiver::Super` the load/call path records so
+        // the shared slot check diagnoses it. A static-method `super`
+        // stays silent via `receiver_base_type`'s depth gate.
+        self.member_receiver_static(scope, base, true)
     }
 
     fn member_receiver_static(

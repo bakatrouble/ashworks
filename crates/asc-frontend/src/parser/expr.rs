@@ -32,6 +32,12 @@ impl Parser {
             _ => None,
         };
         if let Some(op) = op {
+            // Compound assignment on a `super`-rooted target forms an
+            // ordinary assignment here (user direction 2026-12-16):
+            // the reference grammar rejects it ("expecting semicolon
+            // before plusassign"), a documented superset deviation —
+            // both parsers accept, and the store diagnoses through
+            // the shared AssignMember walk like any member compound.
             self.bump();
             let start = lhs.span;
             self.enter_depth()?;

@@ -16,6 +16,9 @@
 
 pub mod argv;
 pub mod compc;
+pub mod convert;
+pub mod convert_render;
+pub mod convert_xml;
 mod helpers;
 pub mod resolve;
 pub mod schema;

@@ -51,6 +51,8 @@ mod optimizer_cli_ruffle;
 mod optimizer_jobs;
 mod probe_webtier;
 mod project_check;
+mod project_convert;
+mod project_convert_run;
 mod project_toml;
 mod project_toml_run;
 mod project_toml_slice2;
