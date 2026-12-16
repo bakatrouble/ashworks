@@ -15,17 +15,19 @@ use crate::xfl_place::{
     FrameShape, MAX_NESTING_DEPTH, Placement, compose, covering_frame, cxform, emit_transition,
     swf_matrix,
 };
-use flex_xfl::{ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline};
+use flex_xfl::{
+    ElementKind, FontItem, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
+};
 use std::collections::{HashMap, HashSet};
 
 /// Package-relative file resolver for bitmap instances: name → bytes (`None` gates).
 pub type FileResolver<'a> = Box<dyn Fn(&str) -> Option<Vec<u8>> + 'a>;
 
-/// payload, sprite dedup by symbol name.
+/// Lowerer state: char allocation, dedup caches, defs.
 pub struct Lowerer<'a> {
     pub(crate) next_id: u16,
     pub(crate) shape_ids: HashMap<Vec<u8>, u16>,
-    pub(crate) font_ids: HashMap<String, u16>,
+    pub(crate) font_ids: HashMap<(String, bool, bool), u16>,
     pub(crate) static_fonts:
         HashMap<crate::xfl_static_text::StaticFontKey, crate::xfl_static_text::EmbeddedFont>,
     pub(crate) sprite_ids: HashMap<String, u16>,
@@ -46,7 +48,7 @@ pub struct Lowerer<'a> {
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
-    /// Package-relative file resolver for bitmap instances; `None` gates as before.
+    /// File resolver for bitmap instances; `None` gates.
     pub(crate) file_resolver: Option<FileResolver<'a>>,
     /// Injected timeline-class generator; `None` gates scripted symbols as before.
     pub(crate) timeline_generator: Option<crate::xfl_scripts::TimelineGenerator<'a>>,
@@ -54,10 +56,8 @@ pub struct Lowerer<'a> {
     pub(crate) document_package: Option<String>,
     /// (simple class name, sprite character id, ABC bytes) generated during lowering.
     pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
-    /// Document library font names (from `DOMFontItem`s at
-    /// publish-gate time): dynamic faces matching one are
-    /// embedded-font references, not device names, and gate.
-    pub(crate) library_font_names: HashSet<String>,
+    /// Library fonts by name (publish-gate); matching faces embed.
+    pub(crate) library_fonts: HashMap<String, &'a FontItem>,
     /// Machine-readable gate reasons for declined scripted timelines.
     pub(crate) registration_gates: Vec<crate::xfl_registration::RegistrationGate>,
 }

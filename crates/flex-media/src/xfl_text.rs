@@ -7,10 +7,11 @@
 //! Dynamic text-element lowering for the XFL `Lowerer` (slice D):
 //! generic- and named-device-face dynamic text -> empty
 //! device-font `DefineFont2`+`DefineEditText` (player
-//! substitution by authored name). Static text lowers in
-//! `xfl_static_text`; multi-run rich dynamic text and
-//! unevidenced forms (bold/italic named faces, `*` library
-//! markers, library-font faces, empty faces) gate precisely.
+//! substitution by authored name; named bold/italic runs
+//! set the tag style flags). Faces matching a document
+//! library font embed (`xfl_font_embed`). Static text
+//! lowers in `xfl_static_text`; multi-run rich dynamic
+//! text, unknown `*` markers, and empty faces gate.
 
 use crate::xfl_sprite::Lowerer;
 
@@ -25,7 +26,7 @@ fn escape_xml(text: &str) -> String {
 /// `<p align="…"></p>`, content paragraphs wrap a `<font>` with
 /// letterSpacing/kerning defaults. A CR at the start of a run yields
 /// an empty centered paragraph before the text paragraph.
-fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun) -> &'a str {
+fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun, face: &str) -> &'a str {
     let size = run
         .size
         .or_else(|| run.bitmap_size.map(|bitmap| bitmap / 20.0))
@@ -37,7 +38,6 @@ fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun) -> &'a str {
             }
         });
     let color = run.fill_color.as_deref().unwrap_or("#000000");
-    let face = run.face.as_deref().unwrap_or("_sans");
     let normalized = run.characters.replace("\r\n", "\n").replace('\r', "\n");
     let paragraphs: Vec<String> = normalized
         .split('\n')
@@ -56,15 +56,24 @@ fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun) -> &'a str {
 }
 
 impl<'a> Lowerer<'a> {
-    /// Empty device-font character for a generic face (`_sans` etc.):
-    /// Flash publishes these with no glyphs (player substitution),
-    /// deduped by face name.
-    fn font_char(&mut self, face: &'a str) -> Option<u16> {
-        if let Some(id) = self.font_ids.get(face) {
+    /// Empty device-font character for a generic or named
+    /// face: Flash publishes these with no glyphs (player
+    /// substitution by name + style flags), deduped by
+    /// (face, bold, italic).
+    fn font_char(&mut self, face: &'a str, bold: bool, italic: bool) -> Option<u16> {
+        let key = (face.to_string(), bold, italic);
+        if let Some(id) = self.font_ids.get(&key) {
             return Some(*id);
         }
         let id = self.alloc()?;
-        self.font_ids.insert(face.to_string(), id);
+        self.font_ids.insert(key, id);
+        let mut flags = swf::FontFlag::HAS_WIDE_CODES;
+        if bold {
+            flags |= swf::FontFlag::IS_BOLD;
+        }
+        if italic {
+            flags |= swf::FontFlag::IS_ITALIC;
+        }
         self.defs.push(swf::Tag::DefineFont2(Box::new(swf::Font {
             version: 3,
             id,
@@ -72,16 +81,17 @@ impl<'a> Lowerer<'a> {
             language: swf::Language::Latin,
             layout: None,
             glyphs: Vec::new(),
-            flags: swf::FontFlag::HAS_WIDE_CODES,
+            flags,
         })));
         Some(id)
     }
 
     /// Lower a text element: static text -> `DefineText2` with
     /// embedded glyphs (`static_text_char`); dynamic text ->
-    /// `DefineEditText` (single run; generic or named device
-    /// face; multi-run rich text gates — the field-format
-    /// source run is unevidenced).
+    /// `DefineEditText` (single run; generic/named device
+    /// face, library face embedded — see `xfl_font_embed`;
+    /// multi-run rich text gates — the field-format source
+    /// run is unevidenced).
     pub(crate) fn text_char(&mut self, element: &'a flex_xfl::TimelineElement) -> Option<u16> {
         let data = element.text.as_ref()?;
         if !data.dynamic {
@@ -92,23 +102,34 @@ impl<'a> Lowerer<'a> {
         }
         let run = &data.runs[0];
         let face = run.face.as_deref()?;
-        // Device-face discipline: empty faces, `*`-suffixed
-        // library imports (FFDec marker), and faces naming a
-        // document library font are embedded references, not
-        // device names. Bold/italic on NAMED faces gate (the
-        // device-name variant mapping is unevidenced; the
-        // generic path keeps its landed behavior).
-        let generic = matches!(face, "_sans" | "_serif" | "_typewriter");
-        if face.is_empty()
-            || face.ends_with('*')
-            || self.library_font_names.contains(face)
-            || (!generic
-                && (run.raw_attrs.get("bold").is_some_and(|v| v == "true")
-                    || run.raw_attrs.get("italic").is_some_and(|v| v == "true")))
-        {
+        if face.is_empty() {
             return None;
         }
-        let font_id = self.font_char(face)?;
+        let bold = crate::xfl_static_text::run_flag(run, "bold");
+        let italic = crate::xfl_static_text::run_flag(run, "italic");
+        let generic = matches!(face, "_sans" | "_serif" | "_typewriter");
+        // Library-font faces (exact name, or FFDec `*` import
+        // marker resolved by stripped name) embed; a `*`
+        // marker with no matching item gates. Device faces
+        // publish empty fonts keyed by name+style; generics
+        // keep their landed style-ignoring shape.
+        let stripped = face.strip_suffix('*').unwrap_or(face);
+        let library_item = self.library_fonts.get(stripped).copied();
+        let (font_id, display_face) = if let Some(item) = library_item {
+            (
+                self.library_font_char(item, stripped, bold, italic)?,
+                stripped,
+            )
+        } else if face.ends_with('*') {
+            return None;
+        } else {
+            let (style_bold, style_italic) = if generic {
+                (false, false)
+            } else {
+                (bold, italic)
+            };
+            (self.font_char(face, style_bold, style_italic)?, face)
+        };
         let id = self.alloc()?;
         let height = match (run.size, run.bitmap_size) {
             (Some(size), _) => swf::Twips::new((size * 20.0).round() as i32),
@@ -138,7 +159,7 @@ impl<'a> Lowerer<'a> {
             indent: swf::Twips::ZERO,
             leading: swf::Twips::new(run.line_spacing.map_or(40, |v| (v * 20.0).round() as i32)),
         };
-        let initial = initial_text(align, run);
+        let initial = initial_text(align, run, display_face);
         let bounds = swf::Rectangle {
             x_min: swf::Twips::new(-40),
             y_min: swf::Twips::new(-40),

@@ -62,7 +62,7 @@ fn scaled_tag(value: i16, units_per_em: u16) -> u16 {
 /// Raw font bytes: Flash generics resolve via fontdb generic
 /// families (`FLEX_SYSTEM_FONT_DIRS` honored) with common family
 /// names as fallback; named faces match case-insensitively.
-fn resolve_font_bytes(face: &str, bold: bool, italic: bool) -> Option<Vec<u8>> {
+pub(crate) fn resolve_font_bytes(face: &str, bold: bool, italic: bool) -> Option<Vec<u8>> {
     if !matches!(face, "_sans" | "_serif" | "_typewriter") {
         return crate::font::find_system_font(face, bold, italic).map(|hit| hit.bytes);
     }
@@ -154,7 +154,7 @@ fn run_color(run: &flex_xfl::TextRun) -> swf::Color {
         })
 }
 
-fn run_flag(run: &flex_xfl::TextRun, name: &str) -> bool {
+pub(crate) fn run_flag(run: &flex_xfl::TextRun, name: &str) -> bool {
     run.raw_attrs.get(name).is_some_and(|v| v == "true")
 }
 
