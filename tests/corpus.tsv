@@ -225,3 +225,4 @@ cobalt-videoplayerplaypausebuttonskin-normal	0	mxml	samples/themes/cobalt/src/co
 cobalt-videoplayerscrubbarthumbskin-normal	0	mxml	samples/themes/cobalt/src/cobalt/skins/mediaClasses/normal/VideoPlayerScrubBarThumbSkin.mxml	root:samples/themes/cobalt/src
 cobalt-videoplayerscrubbartrackskin-normal	0	mxml	samples/themes/cobalt/src/cobalt/skins/mediaClasses/normal/VideoPlayerScrubBarTrackSkin.mxml	root:samples/themes/cobalt/src
 cobalt-videoplayervolumebartrackskin-normal	0	mxml	samples/themes/cobalt/src/cobalt/skins/mediaClasses/normal/VideoPlayerVolumeBarTrackSkin.mxml	root:samples/themes/cobalt/src
+cobalt-panelborderskin	0	mxml	samples/themes/cobalt/src/cobalt/skins/PanelBorderSkin.mxml	root:samples/themes/cobalt/src
