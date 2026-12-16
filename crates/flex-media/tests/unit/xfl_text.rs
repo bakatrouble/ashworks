@@ -35,6 +35,7 @@ pub(super) fn text_element(
             fill_color: Some("#FFFFFF".to_string()),
             alignment: None,
             line_spacing: None,
+            paragraph_start: false,
             raw_attrs: std::collections::BTreeMap::new(),
         }],
         // The parser sets element attrs on both the element and

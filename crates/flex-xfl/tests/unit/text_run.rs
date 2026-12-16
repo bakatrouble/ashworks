@@ -161,33 +161,99 @@ fn static_text_run_roundtrips_declared_attrs() {
     assert_eq!(run.line_spacing, input.line_spacing.map(number));
 }
 
-/// Rule: TLF text objects (`DOMTLFText` with TextFlow
-/// markup paragraphs) have no classic text-run parse in
-/// flex-xfl: they surface as the preserved unknown kind
-/// with no text payload, so downstream lowering gates
-/// them loudly instead of guessing a layout.
-#[test]
-fn tlf_text_parses_as_preserved_unknown() {
-    let doc = r#"<?xml version="1.0" encoding="utf-8"?>
+fn tlf_element(name: &str, object_attrs: &str, flow: &str) -> flex_xfl::TimelineElement {
+    let doc = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
  <timelines><DOMTimeline name="Main Timeline"><layers>
   <DOMLayer name="Art"><frames>
    <DOMFrame index="0"><elements>
-    <DOMTLFText width="80" height="20">
-     <tlfFonts/>
-     <markup><tlfTextObject type="Point" editPolicy="readOnly">
-     <TextFlow xmlns="http://ns.adobe.com/textLayout/2008">
-      <p textAlign="justify"><span fontFamily="_sans" fontSize="12">Hi</span></p>
-     </TextFlow></tlfTextObject></markup>
+    <DOMTLFText left="0" top="0" right="1600" bottom="400">
+     <tlfFonts><TLFFont platformName="Times New Roman" psName="TimesNewRoman"/></tlfFonts>
+     <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="Times New Roman" fontSize="12">{flow}</TextFlow></tlfTextObject></markup>
     </DOMTLFText>
    </elements></DOMFrame></frames></DOMLayer>
   </layers></DOMTimeline></timelines>
- </DOMDocument>"#;
-    let dir = scratch("tlf-text-unknown");
+ </DOMDocument>"#
+    );
+    let dir = scratch(name);
     let path = write_zip(&dir, &[("DOMDocument.xml", doc.as_bytes())]);
     let pkg = XflPackage::open(&path).unwrap();
     let parsed = pkg.parse_document().unwrap();
-    let element = &parsed.timelines[0].layers[0].frames[0].elements[0];
-    assert_eq!(element.kind, ElementKind::Unknown("DOMTLFText".to_string()));
-    assert!(element.text.is_none(), "no classic text payload guessed");
+    parsed.timelines[0].layers[0].frames[0].elements[0].clone()
+}
+
+/// Rule: the evidenced static TLF subset (Point,
+/// readOnly, plain p/span) converts to classic runs:
+/// cascade-resolved attrs, paragraph_start on each
+/// paragraph's first run, twip bounds to px size.
+#[test]
+fn tlf_text_parses_static_subset() {
+    let element = tlf_element(
+        "tlf-subset",
+        r#"type="Point" editPolicy="readOnly""#,
+        r##"<p textAlign="justify" textIndent="10"><span>AB</span><span fontWeight="bold" color="#FF0000">CD</span></p>"##,
+    );
+    assert_eq!(element.kind, ElementKind::Text);
+    let text = element.text.expect("subset converts");
+    assert!(!text.dynamic);
+    assert_eq!((text.width, text.height), (80.0, 20.0));
+    assert_eq!(text.runs.len(), 2);
+    let (first, second) = (&text.runs[0], &text.runs[1]);
+    assert_eq!(first.characters, "AB");
+    assert_eq!(first.face.as_deref(), Some("Times New Roman"));
+    assert_eq!(first.size, Some(12.0));
+    assert_eq!(first.alignment.as_deref(), Some("justify"));
+    assert!(first.paragraph_start);
+    assert_eq!(
+        first.raw_attrs.get("indent").map(String::as_str),
+        Some("10")
+    );
+    assert_eq!(second.characters, "CD");
+    assert_eq!(second.fill_color.as_deref(), Some("#FF0000"));
+    assert_eq!(
+        second.raw_attrs.get("bold").map(String::as_str),
+        Some("true")
+    );
+    assert!(!second.paragraph_start);
+}
+
+/// Rule: TLF forms outside the evidenced subset gate at
+/// parse (no text payload): Paragraph-type wrapping,
+/// editable policy, non-span/br elements, unresolved
+/// font families, unsupported span attributes.
+#[test]
+fn tlf_text_outside_subset_gates() {
+    let cases: [(&str, &str, &str); 5] = [
+        (
+            "tlf-gate-para",
+            r#"type="Paragraph""#,
+            r"<p><span>Hi</span></p>",
+        ),
+        (
+            "tlf-gate-policy",
+            r#"type="Point" editPolicy="readWrite""#,
+            r"<p><span>Hi</span></p>",
+        ),
+        (
+            "tlf-gate-link",
+            r#"type="Point""#,
+            r#"<p><link href="http://x"><span>Hi</span></link></p>"#,
+        ),
+        (
+            "tlf-gate-family",
+            r#"type="Point""#,
+            r#"<p><span fontFamily="Missing">Hi</span></p>"#,
+        ),
+        (
+            "tlf-gate-attr",
+            r#"type="Point""#,
+            r#"<p><span letterSpacing="2">Hi</span></p>"#,
+        ),
+    ];
+    for (name, object_attrs, flow) in cases {
+        let element = tlf_element(name, object_attrs, flow);
+        assert_eq!(element.kind, ElementKind::Text, "{name}");
+        assert!(element.text.is_none(), "{name} gates at parse");
+    }
 }

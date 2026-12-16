@@ -115,7 +115,7 @@ fn element_kind(name: &str) -> ElementKind {
         "DOMGroup" => ElementKind::Group,
         "DOMSymbolInstance" => ElementKind::SymbolInstance,
         "DOMBitmapInstance" => ElementKind::BitmapInstance,
-        "DOMText" | "DOMDynamicText" | "DOMStaticText" => ElementKind::Text,
+        "DOMText" | "DOMDynamicText" | "DOMStaticText" | "DOMTLFText" => ElementKind::Text,
         "DOMRectangleObject" | "DOMOvalObject" => ElementKind::Primitive,
         other => ElementKind::Unknown(other.to_string()),
     }
@@ -172,7 +172,11 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
             .map(|c| local(c).to_string())
             .collect(),
         text_content,
-        text: is_text.then(|| parse_text(node, kind_name == "DOMDynamicText")),
+        text: if kind_name == "DOMTLFText" {
+            crate::tlf_text::parse_tlf_text(node)
+        } else {
+            is_text.then(|| parse_text(node, kind_name == "DOMDynamicText"))
+        },
         shape: if is_shape {
             Some(Box::new(crate::interior::parse_interior(node)))
         } else if is_primitive {
@@ -222,6 +226,7 @@ fn parse_text(node: Node, dynamic: bool) -> TextData {
                     fill_color: get("fillColor").map(str::to_string),
                     alignment: get("alignment").map(str::to_string),
                     line_spacing: parse_f64(get("lineSpacing")),
+                    paragraph_start: false,
                     raw_attrs: attrs_node.map_or_default(raw_attrs),
                 }
             })

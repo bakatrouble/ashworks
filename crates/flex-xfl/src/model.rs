@@ -348,13 +348,13 @@ pub struct InstanceColor {
 pub struct TextRun {
     pub characters: String,
     pub face: Option<String>,
-    /// `size` attribute (points).
+    /// `size` (points) / `bitmapSize` (twips) when size absent.
     pub size: Option<f64>,
-    /// `bitmapSize` attribute (twips) when `size` is absent.
     pub bitmap_size: Option<f64>,
     pub fill_color: Option<String>,
     pub alignment: Option<String>,
     pub line_spacing: Option<f64>,
+    pub paragraph_start: bool, // TLF paragraph-opening run
     pub raw_attrs: RawAttrs,
 }
 

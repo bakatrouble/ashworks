@@ -10,9 +10,8 @@
 //! rule; TLF `BaseCompose` extraSpace offsets minus
 //! margins). Justified lines widen internal spaces
 //! (FFDec `TextTag.alignText` integerization) except the
-//! paragraph-last line (textAlignLast START); first
-//! lines take the run indent. Paragraphs are
-//! blank-line-delimited content-line runs.
+//! paragraph-last line (textAlignLast START); first lines
+//! take the run indent. Paragraphs are blank-line-delimited.
 
 use crate::xfl_static_runs::{margin_twips, split_segments, validate_run};
 use crate::xfl_static_text::{
@@ -49,16 +48,37 @@ fn run_color(run: &flex_xfl::TextRun) -> swf::Color {
         })
 }
 
-/// Validate runs and plan lines: each run splits on explicit
-/// breaks into segments flowing on successive lines.
-pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePlan<'a>>> {
-    let blank = || LinePlan {
+fn blank_line<'a>() -> LinePlan<'a> {
+    LinePlan {
         plans: Vec::new(),
         para_first: false,
         para_last: false,
-    };
-    let mut lines: Vec<LinePlan<'a>> = vec![blank()];
+    }
+}
+
+/// Explicit paragraph boundary: close previous line, open fresh when mid-line.
+fn stamp_boundary(lines: &mut Vec<LinePlan<'_>>, prev: Option<usize>) {
+    if let Some(prev) = prev {
+        lines[prev].para_last = true;
+    }
+    if lines.last().is_some_and(|l| !l.plans.is_empty()) {
+        lines.push(blank_line());
+    }
+}
+
+/// Validate runs and plan lines: each run splits on explicit breaks
+/// into segments on successive lines. `paragraph_start` runs
+/// (TLF-origin) stamp explicit boundaries; classic uses post-pass.
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "single planning loop over runs/segments; boundary stamping is inseparable state"
+)]
+pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePlan<'a>>> {
+    let mut lines: Vec<LinePlan<'a>> = vec![blank_line()];
     let mut any_plan = false;
+    let explicit = data.runs.iter().any(|run| run.paragraph_start);
+    let mut pending_first = true;
+    let mut last_content_li: Option<usize> = None;
     for run in &data.runs {
         if run.characters.is_empty() {
             continue;
@@ -75,10 +95,14 @@ pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePla
         let left_margin = margin_twips(run, "leftMargin")?;
         let right_margin = margin_twips(run, "rightMargin")?;
         let indent_twips = margin_twips(run, "indent")?;
+        if explicit && run.paragraph_start && any_plan {
+            stamp_boundary(&mut lines, last_content_li);
+            pending_first = true;
+        }
         let chars: Vec<char> = run.characters.chars().collect();
         for (i, segment) in split_segments(&chars).iter().enumerate() {
             if i > 0 {
-                lines.push(blank());
+                lines.push(blank_line());
             }
             if segment.is_empty() {
                 continue;
@@ -95,7 +119,12 @@ pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePla
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();
+            let li = lines.len() - 1;
             if let Some(line) = lines.last_mut() {
+                if explicit && pending_first {
+                    line.para_first = true;
+                    pending_first = false;
+                }
                 line.plans.push(Plan {
                     face,
                     key: (
@@ -114,10 +143,15 @@ pub(crate) fn plan_lines<'a>(data: &'a flex_xfl::TextData) -> Option<Vec<LinePla
                     indent_twips,
                 });
                 any_plan = true;
+                last_content_li = Some(li);
             }
         }
     }
-    if any_plan && let Some(last) = lines.iter().rposition(|line| !line.plans.is_empty()) {
+    if explicit {
+        if let Some(prev) = last_content_li {
+            lines[prev].para_last = true;
+        }
+    } else if any_plan && let Some(last) = lines.iter().rposition(|line| !line.plans.is_empty()) {
         for li in 0..lines.len() {
             let first = li == 0 || lines[li - 1].plans.is_empty();
             let last_flag =
