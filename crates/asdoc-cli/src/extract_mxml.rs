@@ -20,11 +20,18 @@ use crate::model::{
     Access, DocComment, Document, Member, MemberKind, Metadata, PackageDef, TypeDef, TypeKind,
 };
 
-/// Extract one `.mxml` source. `Err` carries a `path: message` line.
-pub fn extract_mxml(src: &str, source_file: &str) -> Result<Document, String> {
-    let document = flex_mxml::parse(src).map_err(|e| format!("{source_file}: {e}"))?;
+/// Extract one `.mxml` source. `Err` carries one formatted
+/// diagnostic block per parse error (`flex_mxml::parse_all`
+/// mirrors the reference collecting sibling errors).
+pub fn extract_mxml(src: &str, source_file: &str) -> Result<Document, Vec<String>> {
+    let document = flex_mxml::parse_all(src).map_err(|errors| {
+        errors
+            .iter()
+            .map(|error| mxml_block(src, source_file, error))
+            .collect::<Vec<String>>()
+    })?;
     let Some(tag) = root_tag(&document.root) else {
-        return Err(format!("{source_file}: no root component element"));
+        return Err(vec![format!("{source_file}: no root component element")]);
     };
     let name = Path::new(source_file).file_stem().map_or_else(
         || tag.local.clone(),
@@ -47,7 +54,7 @@ pub fn extract_mxml(src: &str, source_file: &str) -> Result<Document, String> {
     let mut scripts = Vec::new();
     collect_scripts(&document.root, &mut scripts);
     for script in &scripts {
-        members.extend(script_members(script, source_file)?);
+        members.extend(script_members(script, source_file).map_err(|line| vec![line])?);
     }
     let mut ids = Vec::new();
     collect_ids(&document.root, &mut ids);
@@ -94,6 +101,39 @@ pub fn extract_mxml(src: &str, source_file: &str) -> Result<Document, String> {
     Ok(Document {
         packages: vec![pkg],
     })
+}
+
+/// One `flex-mxml` parse error as a `ConsoleLogger` block when the
+/// variant carries a line/column (the reference locator shape).
+fn mxml_block(src: &str, path: &str, error: &flex_mxml::ParseError) -> String {
+    use flex_mxml::ParseError;
+    let body = error.to_string();
+    match error {
+        ParseError::EmptyDocument { line, col }
+        | ParseError::MismatchedEnd { line, col, .. }
+        | ParseError::InvalidToken { line, col, .. }
+        | ParseError::UnexpectedElementAt { line, col, .. }
+        | ParseError::TrailingContent { line, col, .. }
+        | ParseError::TrailingText { line, col, .. }
+        | ParseError::WhitespaceBeforePi { line, col }
+        | ParseError::ConflictingLanguageNamespace { line, col, .. }
+        | ParseError::InlineSecondRoot { line, col, .. } => {
+            crate::diag::error_block_at(path, src, *line, *col, &body)
+        }
+        ParseError::ScannerError {
+            line,
+            col,
+            colon: true,
+            ..
+        } => crate::diag::error_block_colon_at(path, src, *line, *col, &body),
+        ParseError::ScannerError {
+            line,
+            col,
+            colon: false,
+            ..
+        } => crate::diag::error_block_at(path, src, *line, *col, &body),
+        _ => format!("{path}: {body}"),
+    }
 }
 
 fn script_members(script: &str, source_file: &str) -> Result<Vec<Member>, String> {

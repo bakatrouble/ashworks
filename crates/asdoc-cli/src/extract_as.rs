@@ -129,7 +129,7 @@ pub fn extract_source(src: &str, source_file: &str, program: &Program) -> Docume
 }
 
 /// Import paths in a package (`a.b.C`, `a.b.*`) in source order.
-fn collect_imports(package: &asc_frontend::ast::Package) -> Vec<String> {
+pub(crate) fn collect_imports(package: &asc_frontend::ast::Package) -> Vec<String> {
     package
         .items
         .iter()

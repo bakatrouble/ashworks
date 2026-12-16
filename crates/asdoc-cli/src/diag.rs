@@ -1,0 +1,83 @@
+//! `ConsoleLogger`-shaped diagnostic blocks
+//! (`ConsoleLogger.java:179-186,284-294`, pointer `:378-401`):
+//! `{path}({line}): col: {col} Error: {msg}` + blank + excerpt +
+//! caret line; file-level errors are `{path}: Error: {msg}`.
+//! Callers append the trailing blank line the reference prints
+//! after every error (`printError`, `:362-370`).
+
+/// Reference block for a positioned error (`ConsoleLogger.java:284-294`).
+#[must_use]
+pub fn error_block(path: &str, src: &str, offset: usize, body: &str) -> String {
+    let offset = offset.min(src.len());
+    let (line, col, excerpt) = locate(src, offset);
+    error_block_line(path, &excerpt, col, body, line)
+}
+
+/// Same block from an already-known 1-based line/column (parse errors).
+#[must_use]
+pub fn error_block_at(path: &str, src: &str, line: u32, col: u32, body: &str) -> String {
+    let excerpt = src
+        .lines()
+        .nth(usize::try_from(line.saturating_sub(1)).unwrap_or(0))
+        .unwrap_or_default()
+        .trim_end_matches('\r')
+        .to_string();
+    error_block_line(path, &excerpt, col, body, line)
+}
+
+fn error_block_line(path: &str, excerpt: &str, col: u32, body: &str, line: u32) -> String {
+    format!(
+        "{path}({line}): col: {col} Error: {body}\n\n{excerpt}\n{}",
+        line_pointer(excerpt, col)
+    )
+}
+
+/// Colon variant (`{path}({line}): col: {col}: Error: {body}`):
+/// the `CompilerMessage` log shape when a column is present
+/// (`AbstractLogger.formatPrefix`, `AbstractLogger.java:103-116`).
+#[must_use]
+pub fn error_block_colon_at(path: &str, src: &str, line: u32, col: u32, body: &str) -> String {
+    let excerpt = src
+        .lines()
+        .nth(usize::try_from(line.saturating_sub(1)).unwrap_or(0))
+        .unwrap_or_default()
+        .trim_end_matches('\r')
+        .to_string();
+    format!(
+        "{path}({line}): col: {col}: Error: {body}\n\n{excerpt}\n{}",
+        line_pointer(&excerpt, col)
+    )
+}
+
+/// File-level error block (`{path}: Error: {body}`, no position).
+#[must_use]
+pub fn file_error_block(path: &str, body: &str) -> String {
+    format!("{path}: Error: {body}")
+}
+
+fn locate(src: &str, offset: usize) -> (u32, u32, String) {
+    let before = &src[..offset];
+    let line = u32::try_from(before.matches('\n').count()).unwrap_or(u32::MAX) + 1;
+    let line_start = before.rfind('\n').map_or(0, |pos| pos + 1);
+    let col = u32::try_from(src[line_start..offset].chars().count()).unwrap_or(u32::MAX) + 1;
+    let excerpt = src[offset.saturating_sub(offset - line_start)..]
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('\r')
+        .to_string();
+    (line, col, excerpt)
+}
+
+/// `ConsoleLogger.getLinePointer` (`:378-401`): tabs preserved.
+fn line_pointer(excerpt: &str, col: u32) -> String {
+    if col == 0 {
+        return "^".to_string();
+    }
+    let mut pointer = String::new();
+    for ch in excerpt.chars().take(usize::try_from(col - 1).unwrap_or(0)) {
+        pointer.push(if ch == '\t' { '\t' } else { ' ' });
+    }
+    pointer.push('^');
+    pointer
+}

@@ -107,7 +107,7 @@ fn doc_classes_select_via_source_path_and_aliases() {
     let src_dir = crate::fixture("widget");
     let (code, _stdout, stderr) = run_cli(&[
         "-dc",
-        "com.example.Widget",
+        "com.example.Base",
         "-source-path",
         src_dir.to_str().unwrap(),
         "-o",
@@ -115,12 +115,8 @@ fn doc_classes_select_via_source_path_and_aliases() {
     ]);
     assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
     let xml = std::fs::read_to_string(out.join("toplevel.xml")).unwrap();
-    assert!(xml.contains("<classRec name='Widget'"));
-    // The selected source file holds both definitions; this port
-    // documents every type in a selected unit (the reference rejects
-    // multiple externally visible definitions in a source-path file;
-    // documented divergence).
-    assert!(xml.contains("<interfaceRec name='Widgetable'"));
+    assert!(xml.contains("<classRec name='Base'"));
+    assert!(!xml.contains("<classRec name='Widget'"));
     let _ = std::fs::remove_dir_all(&out);
 }
 
@@ -152,7 +148,7 @@ fn exclude_classes_and_dependencies_validation() {
 }
 
 #[test]
-fn parse_failure_skips_file_but_writes_outputs_and_fails() {
+fn parse_failure_aborts_before_output_and_fails_with_error_count() {
     let src = crate::scratch("cli-bad-src");
     std::fs::write(
         src.join("Broken.as"),
@@ -160,15 +156,25 @@ fn parse_failure_skips_file_but_writes_outputs_and_fails() {
     )
     .unwrap();
     let out = crate::scratch("cli-bad-out");
-    let (code, _stdout, stderr) = run_cli(&[
+    let (code, stdout, stderr) = run_cli(&[
         "-doc-sources",
         src.to_str().unwrap(),
         "-output",
         out.to_str().unwrap(),
     ]);
-    assert_eq!(code, ExitCode::from(1));
-    assert!(stderr.contains("Broken.as"), "stderr: {stderr}");
-    assert!(out.join("toplevel.xml").exists());
+    // Reference: every syntax error is reported and compilation
+    // aborts before output; exit code is the error count (3 here).
+    assert_eq!(code, ExitCode::from(3), "stderr: {stderr}");
+    assert!(
+        stderr.contains("expecting identifier before colon."),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains("expecting rightbrace before end of program."),
+        "stderr: {stderr}"
+    );
+    assert!(!out.join("toplevel.xml").exists());
+    assert!(!stdout.contains("Documentation was created in"));
     let _ = std::fs::remove_dir_all(&src);
     let _ = std::fs::remove_dir_all(&out);
 }

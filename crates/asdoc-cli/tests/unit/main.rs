@@ -7,6 +7,8 @@
 )]
 
 mod cli;
+mod compile;
+mod compile_new;
 mod e2e;
 mod emit;
 mod extract;

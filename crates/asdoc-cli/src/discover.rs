@@ -4,10 +4,22 @@
 
 use std::path::{Path, PathBuf};
 
+/// A `-doc-sources` root that cannot be compiled: the reference
+/// aborts on the first such root (`getVirtualFileList`,
+/// `CompilerAPI.java:4463-4499`): a missing root is a
+/// configuration error (`unable to open`), an explicit
+/// non-source file is a compile error (`UnsupportedFileType`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DiscoverError {
+    Missing(PathBuf),
+    Unsupported(PathBuf),
+}
+
 /// Collect `.as`/`.mxml` files under each root (a root may itself be
-/// a file), skipping `-exclude-sources` paths. Missing roots are
-/// reported as errors; other files are ignored.
-pub fn collect_files(roots: &[String], excludes: &[String]) -> (Vec<PathBuf>, Vec<String>) {
+/// a file), skipping `-exclude-sources` paths. Directory roots are
+/// scanned for source files only; explicit file roots must be
+/// `.as`/`.mxml`.
+pub fn collect_files(roots: &[String], excludes: &[String]) -> (Vec<PathBuf>, Vec<DiscoverError>) {
     let exclude_paths: Vec<PathBuf> = excludes.iter().map(PathBuf::from).collect();
     let mut files = Vec::new();
     let mut errors = Vec::new();
@@ -21,9 +33,11 @@ pub fn collect_files(roots: &[String], excludes: &[String]) -> (Vec<PathBuf>, Ve
             Ok(_) => {
                 if is_source(&path) {
                     files.push(path);
+                } else {
+                    errors.push(DiscoverError::Unsupported(path));
                 }
             }
-            Err(e) => errors.push(format!("{}: {e}", path.display())),
+            Err(_) => errors.push(DiscoverError::Missing(path)),
         }
     }
     files.sort();

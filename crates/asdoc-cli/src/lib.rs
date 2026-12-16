@@ -15,16 +15,19 @@
 //! no XSLT/template/CSS/JS rendering (plain derived HTML instead),
 //! no metadata-specialized XML attributes, source-comment whitespace
 //! is normalized, `Vector.<T>` keeps source form, SWC catalog has no
-//! doc comments (never fabricated), dependency closure only follows
-//! declaration-surface type references, `-package-description-file`
-//! and `-examples-path` contents are validated but not consumed, and
-//! source parse errors skip that file (exit 1) instead of aborting
-//! before output.
+//! doc comments (never fabricated), dependency closure and
+//! missing-reference diagnostics only follow declaration-surface
+//! type references (method bodies/casts remain unchecked),
+//! `-package-description-file` and `-examples-path` contents are
+//! validated but not consumed. Compilation aborts before output on
+//! the first failing stage (parse, definition count, header,
+//! signature, field references), exiting with the error count.
 
 pub mod args;
 pub(crate) mod clap_args;
 pub mod comment;
 pub mod config;
+pub mod diag;
 pub mod discover;
 pub mod extract_as;
 pub mod extract_mxml;
@@ -35,8 +38,10 @@ pub mod inherit;
 pub mod json;
 pub mod manifest;
 pub mod model;
+pub mod news;
 pub mod resolve;
 pub mod select;
+pub mod surface;
 pub mod swcinput;
 pub mod validate;
 pub mod xml;
@@ -142,7 +147,7 @@ fn run_pipeline(
             return ExitCode::from(1);
         }
     };
-    let selection = match select::collect(args, namespace_map) {
+    let selection = match select::collect(args, namespace_map, &swc_inputs.class_names) {
         Ok(selection) => selection,
         Err(select::SelectFailure::Config(line)) => {
             return config_error_exit(&line, stdout, stderr);
@@ -151,6 +156,15 @@ fn run_pipeline(
             let _ = writeln!(stderr, "{line}");
             let _ = writeln!(stderr);
             return ExitCode::from(1);
+        }
+        Err(select::SelectFailure::CompileAborted(blocks)) => {
+            // Reference: compilation aborts before any output and
+            // `main` exits with the error count (`ASDoc.java:52-56`).
+            for block in &blocks {
+                let _ = writeln!(stderr, "{block}");
+                let _ = writeln!(stderr);
+            }
+            return ExitCode::from(u8::try_from(blocks.len()).unwrap_or(u8::MAX));
         }
     };
     let output = Path::new(args.output_dir());
@@ -170,14 +184,11 @@ fn run_pipeline(
         let _ = writeln!(stderr, "Error: {error}");
         failed = true;
     }
-    for line in &selection.diagnostics {
-        let _ = writeln!(stderr, "{line}");
-    }
     for warning in &selection.warnings {
         let _ = writeln!(stderr, "Warning: {warning}");
         let _ = writeln!(stderr);
     }
-    if failed || !selection.diagnostics.is_empty() {
+    if failed {
         return ExitCode::from(1);
     }
     if !args.skip_xsl {
@@ -227,18 +238,66 @@ fn write_outputs(
     Ok(())
 }
 
-/// Parse and extract one source file; `Err` is one diagnostic line.
-pub(crate) fn parse_file(path: &Path) -> Result<model::Document, String> {
+/// One parsed unit: the extracted document part (when the parse
+/// succeeded), its compile surface, and any parse error blocks.
+pub(crate) struct ParsedFile {
+    pub document: Option<model::Document>,
+    pub surface: Option<surface::Surface>,
+    pub src: String,
+    pub blocks: Vec<String>,
+}
+
+/// Parse and extract one source file, collecting every syntax
+/// diagnostic (`asc-frontend::parser::parse_all`, mirroring the
+/// reference parser recovery) as `ConsoleLogger`-shaped blocks.
+pub(crate) fn parse_file(path: &Path) -> ParsedFile {
     let displayed = path.display().to_string();
-    let src = std::fs::read_to_string(path).map_err(|e| format!("{displayed}: {e}"))?;
+    let src = match std::fs::read_to_string(path) {
+        Ok(src) => src,
+        Err(e) => {
+            return ParsedFile {
+                document: None,
+                surface: None,
+                src: String::new(),
+                blocks: vec![format!("{displayed}: {e}")],
+            };
+        }
+    };
     let is_mxml = path
         .extension()
         .and_then(|ext| ext.to_str())
         .is_some_and(|ext| ext.eq_ignore_ascii_case("mxml"));
     if is_mxml {
-        return extract_mxml::extract_mxml(&src, &displayed);
+        return match extract_mxml::extract_mxml(&src, &displayed) {
+            Ok(document) => ParsedFile {
+                document: Some(document),
+                surface: None,
+                src,
+                blocks: Vec::new(),
+            },
+            Err(blocks) => ParsedFile {
+                document: None,
+                surface: None,
+                src,
+                blocks,
+            },
+        };
     }
-    let program = asc_frontend::parser::parse(&src)
-        .map_err(|e| format!("{displayed}:{}:{}: {}", e.line, e.column, e.message))?;
-    Ok(extract_as::extract_source(&src, &displayed, &program))
+    match asc_frontend::parser::parse_all(&src) {
+        Ok(program) => ParsedFile {
+            document: Some(extract_as::extract_source(&src, &displayed, &program)),
+            surface: Some(surface::analyze_surface(&src, &program)),
+            src,
+            blocks: Vec::new(),
+        },
+        Err(errors) => ParsedFile {
+            document: None,
+            surface: None,
+            blocks: errors
+                .iter()
+                .map(|e| diag::error_block_at(&displayed, &src, e.line, e.column, &e.message))
+                .collect(),
+            src,
+        },
+    }
 }

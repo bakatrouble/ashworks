@@ -12,26 +12,35 @@
 //! `-source-path` are pulled in and documented too (probe: only
 //! `Sub.as` + source-path documents `Base`).
 //!
-//! The closure is a bounded approximation of ASC's compile unit set:
-//! it follows extends/implements, member/parameter types and `new`
-//! initializers through same-package, explicit-import and wildcard
-//! import lookups; casts, method-body references and player/SWC
-//! types are not followed (documented gaps).
+//! Compilation is staged like the reference batch workflow
+//! (`CompilerAPI.java:252-359,3044-3055`, probed): every reachable
+//! unit is parsed first; then the externally-visible-definition
+//! count check runs for source-path/`SourceList`-owned files; then
+//! unresolved surface references abort in header, signature and
+//! field/initializer order. Any stage with errors aborts before
+//! output and the exit code is the error count
+//! (`ASDoc.main`, `ASDoc.java:52-56`); later stages never report.
+//! The closure is always parsed for compilation —
+//! `-exclude-dependencies` only limits which units are documented
+//! (probed: a missing type inside an undocumented dependency still
+//! aborts). The closure follows extends/implements,
+//! member/parameter types and `new` initializers through same-package,
+//! explicit-import and wildcard import lookups; casts and
+//! method-body references are not followed (documented gaps).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::args::AsdocArgs;
-use crate::discover;
+use crate::discover::{self, DiscoverError};
 use crate::model::{Document, TypeDef};
 use crate::resolve::referenced_names;
+use crate::surface::{self, RefStage};
 
 /// Successful selection/extraction result.
 #[derive(Debug, Default)]
 pub struct Selection {
     pub document: Document,
-    /// Source parse diagnostics (skipped file, exit 1).
-    pub diagnostics: Vec<String>,
     /// Reference `NotFound` warnings (`Warning: The following …`).
     pub warnings: Vec<String>,
 }
@@ -43,17 +52,40 @@ pub enum SelectFailure {
     Compile(String),
     /// Configuration-shaped error (banner + suffix).
     Config(String),
+    /// Staged compilation errors (formatted `ConsoleLogger` blocks,
+    /// no trailing blank line per block); exit code is the count.
+    CompileAborted(Vec<String>),
+}
+
+/// One parsed unit in the compilation closure.
+struct FileResult {
+    path: PathBuf,
+    part: Option<Document>,
+    surface: Option<surface::Surface>,
+    src: String,
+    /// Parse/read error blocks (stage 1).
+    blocks: Vec<String>,
+    root: bool,
 }
 
 /// Select and extract every documented source for `args`.
-pub fn collect(
+pub fn collect<S: std::hash::BuildHasher>(
     args: &AsdocArgs,
     namespace_map: &BTreeMap<String, String>,
+    swc_classes: &HashSet<String, S>,
 ) -> Result<Selection, SelectFailure> {
-    let mut selection = Selection::default();
     let (explicit_files, io_errors) =
         discover::collect_files(&args.doc_sources, &args.exclude_sources);
-    selection.diagnostics.extend(io_errors);
+    if let Some(error) = io_errors.first() {
+        return Err(match error {
+            DiscoverError::Missing(path) => {
+                SelectFailure::Config(format!("Error: unable to open '{}'", path.display()))
+            }
+            DiscoverError::Unsupported(path) => {
+                SelectFailure::Compile(format!("Error: Unsupported file type: {}", path.display()))
+            }
+        });
+    }
     let mut selected: Vec<PathBuf> = Vec::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     for file in &explicit_files {
@@ -85,31 +117,157 @@ pub fn collect(
             }
         }
     }
-    // `doc-sources` explicit files + resolved class files are all
-    // initial roots; the dependency closure follows unless excluded.
-    let mut queue: Vec<PathBuf> = selected.clone();
-    let mut parsed: HashSet<PathBuf> = HashSet::new();
-    let mut parts: Vec<Document> = Vec::new();
-    while let Some(path) = queue.pop() {
-        if !parsed.insert(path.clone()) {
-            continue;
+    // Parse the full closure in discovery order (roots first, then
+    // dependencies as discovered). Dependencies are parsed even
+    // under `-exclude-dependencies` (compilation still needs them);
+    // that flag only limits documentation below.
+    let mut queue: Vec<(PathBuf, bool)> =
+        selected.iter().map(|path| (path.clone(), true)).collect();
+    let mut results: Vec<FileResult> = Vec::new();
+    let mut cursor = 0;
+    while cursor < queue.len() {
+        let (path, root) = queue[cursor].clone();
+        cursor += 1;
+        let parsed = crate::parse_file(&path);
+        let mut deps = Vec::new();
+        if parsed.blocks.is_empty()
+            && let Some(part) = &parsed.document
+        {
+            deps = dependency_paths(part, &args.source_path);
         }
-        match crate::parse_file(&path) {
-            Ok(part) => {
-                if !args.exclude_dependencies {
-                    enqueue_dependencies(&part, &args.source_path, &mut parsed, &mut queue);
-                }
-                parts.push(part);
+        results.push(FileResult {
+            path: path.clone(),
+            part: parsed.document,
+            surface: parsed.surface,
+            src: parsed.src,
+            blocks: parsed.blocks,
+            root,
+        });
+        for dep in deps {
+            if seen.insert(dep.clone()) {
+                queue.push((dep, false));
             }
-            Err(line) => selection.diagnostics.push(line),
         }
     }
-    for part in parts {
-        selection.document.absorb(part);
+    check_stages(args, &results, swc_classes)?;
+    let mut selection = Selection::default();
+    for result in &results {
+        if args.exclude_dependencies && !result.root {
+            continue;
+        }
+        if let Some(part) = &result.part {
+            selection.document.absorb(part.clone());
+        }
     }
     crate::inherit::resolve_all(&mut selection.document);
     apply_exclusions_and_descriptions(args, &mut selection);
     Ok(selection)
+}
+
+/// Staged compile checks (see module docs): parse blocks, then the
+/// definition-count rule, then unresolved surface references in
+/// header/signature/field order. The first failing stage aborts.
+fn check_stages<S: std::hash::BuildHasher>(
+    args: &AsdocArgs,
+    results: &[FileResult],
+    swc_classes: &HashSet<String, S>,
+) -> Result<(), SelectFailure> {
+    let parse_blocks: Vec<String> = results
+        .iter()
+        .flat_map(|result| result.blocks.iter().cloned())
+        .collect();
+    if !parse_blocks.is_empty() {
+        return Err(SelectFailure::CompileAborted(parse_blocks));
+    }
+    let mut blocks = Vec::new();
+    for result in results {
+        let Some(surface) = &result.surface else {
+            continue;
+        };
+        if !is_source_owned(&result.path, &args.source_path) {
+            continue;
+        }
+        let path = result.path.display().to_string();
+        match surface.definitions.len() {
+            0 => blocks.push(crate::diag::file_error_block(
+                &path,
+                "A file found in a source-path must have an externally visible definition. \
+                 If a definition in the file is meant to be externally visible, \
+                 please put the definition in a package.",
+            )),
+            1 => {}
+            _ => blocks.push(crate::diag::file_error_block(
+                &path,
+                &format!(
+                    "A file found in a source-path can not have more than one externally \
+                     visible definition. {}",
+                    surface.definitions.join(";")
+                ),
+            )),
+        }
+    }
+    if !blocks.is_empty() {
+        return Err(SelectFailure::CompileAborted(blocks));
+    }
+    let universe: HashSet<String> = results
+        .iter()
+        .filter_map(|result| result.part.as_ref())
+        .flat_map(|doc| {
+            doc.packages
+                .iter()
+                .flat_map(|pkg| pkg.types.iter().map(TypeDef::dotted))
+        })
+        .collect();
+    let resolved = |candidates: &[String]| {
+        candidates.iter().any(|candidate| {
+            universe.contains(candidate)
+                || swc_classes.contains(candidate)
+                || discover::find_type_file(candidate, &args.source_path).is_some()
+        })
+    };
+    for stage in [RefStage::Header, RefStage::Signature, RefStage::Field] {
+        let mut blocks = Vec::new();
+        for result in results {
+            let Some(surface) = &result.surface else {
+                continue;
+            };
+            for reference in surface.refs.iter().filter(|r| r.stage == stage) {
+                if resolved(&reference.candidates) {
+                    continue;
+                }
+                let path = result.path.display().to_string();
+                for (offset, body) in &reference.diagnostics {
+                    blocks.push(crate::diag::error_block(&path, &result.src, *offset, body));
+                }
+            }
+        }
+        if !blocks.is_empty() {
+            return Err(SelectFailure::CompileAborted(blocks));
+        }
+    }
+    Ok(())
+}
+
+/// Whether `path` sits under a `-source-path` root: the reference
+/// `SourcePath`/`SourceList` ownership behind the definition-count
+/// check (`Source.java:246-254`, split by
+/// `SourceList.calculatePathRoot`, `SourceList.java:107-120`).
+/// Files outside every root are `FileSpec`-owned and exempt.
+fn is_source_owned(path: &Path, source_roots: &[String]) -> bool {
+    let absolute = absolutize(path);
+    source_roots
+        .iter()
+        .any(|root| absolute.starts_with(absolutize(Path::new(root))))
+}
+
+fn absolutize(path: &Path) -> PathBuf {
+    std::fs::canonicalize(path).unwrap_or_else(|_| {
+        if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            std::env::current_dir().unwrap_or_default().join(path)
+        }
+    })
 }
 
 fn push_file(selected: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>, file: &Path) {
@@ -129,53 +287,30 @@ fn missing_class_error(raw: &str) -> SelectFailure {
     }
 }
 
-fn enqueue_dependencies(
-    part: &Document,
-    source_roots: &[String],
-    parsed: &mut HashSet<PathBuf>,
-    queue: &mut Vec<PathBuf>,
-) {
+/// Source files referenced by `part`'s declaration surface that
+/// exist under the `-source-path` roots.
+fn dependency_paths(part: &Document, source_roots: &[String]) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
     for pkg in &part.packages {
         for ty in &pkg.types {
             for ref_name in referenced_names(ty) {
                 for candidate in reference_candidates(ty, &ref_name) {
                     if let Some(path) = discover::find_type_file(&candidate, source_roots)
-                        && !parsed.contains(&path)
+                        && !paths.contains(&path)
                     {
-                        queue.push(path);
+                        paths.push(path);
                     }
                 }
             }
         }
     }
+    paths
 }
 
 /// Candidate dotted names for a reference token under `owner`'s
 /// package and imports.
 fn reference_candidates(owner: &TypeDef, token: &str) -> Vec<String> {
-    let cleaned = token.replace(':', ".");
-    let cleaned = cleaned.trim_matches('.');
-    if cleaned.is_empty() {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    if cleaned.contains('.') {
-        out.push(cleaned.to_string());
-        return out;
-    }
-    if owner.package.is_empty() {
-        out.push(cleaned.to_string());
-    } else {
-        out.push(format!("{}.{}", owner.package, cleaned));
-    }
-    for import in &owner.imports {
-        if let Some(prefix) = import.strip_suffix(".*") {
-            out.push(format!("{prefix}.{cleaned}"));
-        } else if import.rsplit('.').next() == Some(cleaned) {
-            out.push(import.clone());
-        }
-    }
-    out
+    crate::resolve::candidates_for(&owner.package, &owner.imports, token)
 }
 
 /// Apply `-exclude-classes` (dotted names as in the reference),
