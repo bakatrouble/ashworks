@@ -17,7 +17,7 @@ fn classes_interfaces_and_function_signatures() {
         .to_file_string()
         .unwrap();
     assert!(source.contains("interface Readable extends Base, Other"));
-    assert!(source.contains("function read():String;"));
+    assert!(source.contains("function read(): String;"));
     parses(&source);
 
     let method = FunctionItem::tokens(

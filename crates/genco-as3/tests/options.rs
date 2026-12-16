@@ -15,7 +15,7 @@ fn defaults_use_four_spaces_and_same_line_braces() {
         .expect("format");
     assert_eq!(
         source,
-        "public function run():int {\n    if (ready) {\n        return 1;\n    } else {\n        return 2;\n    }\n}\n"
+        "public function run(): int {\n    if (ready) {\n        return 1;\n    } else {\n        return 2;\n    }\n}\n"
     );
 }
 
@@ -208,7 +208,7 @@ fn space_after_type_colon_option_applies_to_annotations() {
     let default = FormatOptions::default()
         .format(&declaration)
         .expect("format");
-    assert_eq!(default, "var value:String;");
+    assert_eq!(default, "var value: String;");
     let spaced = FormatOptions {
         insert_space_after_type_colon: true,
         ..FormatOptions::default()

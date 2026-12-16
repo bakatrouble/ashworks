@@ -126,7 +126,10 @@ fn multi_bindings_for_initializers_and_composed_selectors() {
         },
     ];
     let initializer = h::BindingsItem::tokens("", false, &bindings);
-    assert_eq!(initializer.to_string().unwrap(), "var i:int = 0, j:int = 1");
+    assert_eq!(
+        initializer.to_string().unwrap(),
+        "var i: int = 0, j: int = 1"
+    );
     let selector = h::MemberSelectorItem::tokens(&quote!(xml), &h::AttributeItem::tokens("id"));
     let body = h::SequenceItem::tokens(&[
         h::ForItem::tokens(
