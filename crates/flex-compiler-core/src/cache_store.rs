@@ -1,31 +1,21 @@
 //! Persistent per-unit cache (slice 1): on-disk `generate` results
 //! keyed by a fingerprint of every input `generate` can observe.
-//!
-//! Port analogue of the reference incremental store
-//! (`flex2.compiler.PersistenceStore`, `PersistenceStore.java:75`):
-//! Java persists whole `CompilationUnit`s in one monolithic
-//! `<output>.cache` file gated by format versions
-//! (`PersistenceStore.java:78-79`, read gate `:1017-1021`) and SWC
-//! checksums (`Mxmlc.java:191-255` load, `:349-393` save). This slice
-//! persists one entry per unit under an opt-in directory instead;
-//! the monolithic Java file format is not implemented (see
-//! `docs/workflow/incremental.md`).
-//!
-//! Reuse rule: a unit's `generate` is skipped only when the full key
-//! matches — source content (plus referenced-file contents), public
-//! signature, pre-`generate` unit state, symbol table, driver knobs,
-//! and the caller-supplied adapter-options fingerprint. Verdicts
-//! mirror `validateCompilationUnits` (`CompilerAPI.java:1851`): an
-//! unchanged unit is `Fresh`, a content-changed unit whose signature
-//! is stable is `UpdatedStableSignature` (itself recompiled, its
-//! dependents' keys unchanged because their external-class/symbol
-//! inputs did not move), anything else is `Updated`.
+//! Port analogue of `flex2.compiler.PersistenceStore`
+//! (`PersistenceStore.java:75`): Java persists whole units in one
+//! monolithic `<output>.cache` gated by format versions/SWC checksums;
+//! this slice persists one entry per unit under an opt-in directory
+//! (see `docs/workflow/incremental.md`). Reuse rule: skip only on a
+//! full-key match (content, signature, pre-generate state, symbols,
+//! driver knobs, adapter options). Verdicts mirror
+//! `validateCompilationUnits` (`CompilerAPI.java:1851`): unchanged =
+//! `Fresh`, content-changed/stable-signature =
+//! `UpdatedStableSignature`, else `Updated`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::cache::Freshness;
-use crate::cache_hash::{Hash64, signature_hash, symbols_hash, unit_state_hash};
+use crate::cache_hash::{Hash64, signature_hash, unit_state_hash};
 use crate::cache_payload::ParsedPayload;
 use crate::cache_payload::UnitPayload;
 use crate::cache_probe::content_fingerprint;
@@ -36,21 +26,17 @@ use crate::{CompilationUnit, CompileConfig, CompilerSlot, Source, SourcePath, Sy
 pub struct CacheStats {
     /// Units whose `generate` was skipped via a verified hit.
     pub hits: u64,
-    /// Content-changed units with a stable signature (recompiled
-    /// alone; dependents keep hitting).
+    /// Content-changed, stable signature (recompiled alone).
     pub stable_signature_updates: u64,
-    /// Cache misses that recompiled (new, changed-signature, corrupt
-    /// or option-changed units).
+    /// Cache misses that recompiled (new/changed/corrupt/options).
     pub updates: u64,
     /// Entries written to disk this run.
     pub stores: u64,
-    /// Units whose `parse1` (and `parse2`) were skipped via a
-    /// verified parsed-entry hit (slice 4).
+    /// Units whose `parse1`/`parse2` were skipped via hit (slice 4).
     pub parse_hits: u64,
     /// Parsed entries written to disk this run.
     pub parse_stores: u64,
-    /// Units whose analyze passes were skipped via a verified
-    /// analyzed-entry hit (slice 5).
+    /// Units whose analyze passes were skipped via hit (slice 5).
     pub analyze_hits: u64,
     /// Analyzed entries written to disk this run.
     pub analyze_stores: u64,
@@ -63,8 +49,7 @@ struct IndexEntry {
     signature_hash: u64,
 }
 
-/// The pre-`generate` fingerprint of one unit, carried across the
-/// `generate` call so the post-state can be stored under the same key.
+/// Pre-`generate` fingerprint, carried across the call for storing.
 #[derive(Debug, Clone)]
 pub(crate) struct PendingUnit {
     source_name: String,
@@ -80,21 +65,32 @@ pub struct PersistentCache {
     pub(crate) dir: PathBuf,
     pub(crate) options_hash: u64,
     pub(crate) config_hash: u64,
-    /// Source-path probe surface for `generate` (slice 3): the
-    /// directories MXML package-class checks and named-renderer
-    /// reads resolve against, from `CompileConfig`.
+    /// Source-path probe surface for `generate` (slice 3), from config.
     pub(crate) probe_path: SourcePath,
     index: HashMap<String, IndexEntry>,
     pub(crate) stats: CacheStats,
-    /// Per-compile parse-gate state by source name (slice 4):
-    /// the key computed at `parse1` entry and the payload to
-    /// store after `parse2` (miss) or replay at `parse2` (hit).
+    /// Per-compile parse-gate state by source name (slice 4).
     pub(crate) parse_pending: HashMap<String, ParsePending>,
     pub(crate) analyze_pending: HashMap<String, AnalyzePending>,
-    /// Per-compile census-origin content hashes (slice 8): files
-    /// are static within one compile (the cache-wide snapshot
-    /// assumption), so each origin is read once.
+    /// Per-compile census-origin hashes (slice 8): read once each.
     pub(crate) origin_hashes: std::sync::Mutex<HashMap<String, Option<u64>>>,
+    /// Per-compile symbols-hash memo (slice 12; see `SymbolsMemo`).
+    pub(crate) symbols_memo: Option<SymbolsMemo>,
+    /// Per-compile sorted-external memo (slice 12).
+    pub(crate) external_memo: Option<crate::cache_external::ExternalMemo>,
+}
+
+/// Memoized `symbols_hash` for one table state (slice 12): valid
+/// while identity + mutation `version` + map lengths match (lengths
+/// catch direct writes bypassing the version-bumping methods).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SymbolsMemo {
+    pub(crate) definitions_addr: usize,
+    pub(crate) version: u64,
+    pub(crate) definitions_len: usize,
+    pub(crate) bundles_len: usize,
+    pub(crate) multi_names_len: usize,
+    pub(crate) hash: u64,
 }
 
 /// In-flight analyze-cache state for one source (slice 5).
@@ -153,6 +149,8 @@ impl PersistentCache {
             parse_pending: HashMap::new(),
             analyze_pending: HashMap::new(),
             origin_hashes: std::sync::Mutex::new(HashMap::new()),
+            symbols_memo: None,
+            external_memo: None,
         };
         cache.load_index();
         Some(cache)
@@ -244,8 +242,9 @@ impl PersistentCache {
         // referenced file's bytes (see `content_fingerprint`).
         hash.count(content_hash);
         hash.count(signature);
-        hash.count(unit_state_hash(unit));
-        hash.count(symbols_hash(symbols));
+        let external = self.sorted_external_for(&unit.external_classes);
+        hash.count(unit_state_hash(unit, external));
+        hash.count(self.memoized_symbols_hash(symbols));
         // Slice 10: SWC archive contents behind census definitions
         // (generate-time member-table/package-function reads) —
         // `.swc`-only so source-sibling stable-signature hits keep.

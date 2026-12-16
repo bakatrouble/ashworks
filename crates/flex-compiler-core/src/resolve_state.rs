@@ -147,6 +147,12 @@ pub struct SymbolTable {
     /// (`CompilerAPI.java:4382`). Later registrations overwrite earlier
     /// ones, mirroring the Java `put`.
     pub resource_bundle_sources: HashMap<String, String>,
+    /// Mutation counter for the incremental cache's per-compile
+    /// symbols-hash memo (slice 12): bumped by every mutating
+    /// method below when the table actually changes. Direct field
+    /// writes bypass it; the memo key also carries the three map
+    /// lengths, so length-changing direct writes still invalidate.
+    pub(crate) version: u64,
 }
 
 impl SymbolTable {
@@ -164,6 +170,7 @@ impl SymbolTable {
         match self.definitions.entry(qname.to_string()) {
             Entry::Vacant(e) => {
                 e.insert(source.to_string());
+                self.version += 1;
                 true
             }
             Entry::Occupied(_) => false,
@@ -180,8 +187,12 @@ impl SymbolTable {
     /// `SymbolTable.registerMultiName`
     /// (`SymbolTable.java:424-427`): cache a promotion for later phases.
     pub fn register_multi_name(&mut self, multi_name: &MultiName, qname: &str) {
-        self.multi_names
+        let previous = self
+            .multi_names
             .insert(multi_name.clone(), qname.to_string());
+        if previous.as_deref() != Some(qname) {
+            self.version += 1;
+        }
     }
 
     /// `SymbolTable.isMultiNameResolved`
@@ -209,8 +220,12 @@ impl SymbolTable {
     /// resource bundle under its bundle name, overwriting any earlier
     /// registration.
     pub fn register_resource_bundle(&mut self, rb_name: &str, source: &str) {
-        self.resource_bundle_sources
+        let previous = self
+            .resource_bundle_sources
             .insert(rb_name.to_string(), source.to_string());
+        if previous.as_deref() != Some(source) {
+            self.version += 1;
+        }
     }
 
     /// `SymbolTable.findSourceByResourceBundleName`

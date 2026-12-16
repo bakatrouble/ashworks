@@ -18,6 +18,7 @@ pub mod adapters;
 mod api;
 mod cache;
 mod cache_codec;
+mod cache_external;
 mod cache_hash;
 mod cache_mxml_codec;
 mod cache_parse;
