@@ -303,3 +303,57 @@ fn compc_files_counts_prelink_pulled_sources() {
         "pulled sources must count in Files: (Foo + Helper + root):\n{stdout}\nstderr: {stderr}"
     );
 }
+
+#[test]
+fn compc_benchmark_error_tail_prints_total_without_postcompile() {
+    // Java finally (`Compc.java:136-144`): a failing build still
+    // prints total/memory; the postcompile timer is not stopped
+    // when errors exist.
+    let dir = std::env::current_dir()
+        .unwrap()
+        .join(format!(".compc-bench-err-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("flexlib/libs")).unwrap();
+    let cli: Vec<String> = vec![
+        format!("-output={}", dir.join("out.swc").display()),
+        "-benchmark=true".to_string(),
+    ];
+    let args = CompcArgs::parse(&cli).expect("parse");
+    let config = Config {
+        flexlib: dir.join("flexlib").to_string_lossy().into_owned(),
+        target_player: "11.1".to_string(),
+        locales: Vec::new(),
+        library_path: Vec::new(),
+        keep_as3_metadata: Vec::new(),
+        debug: true,
+        omit_trace_statements: true,
+        optimize: true,
+        strict: true,
+        allow_source_path_overlap: false,
+        benchmark: true,
+        benchmark_compiler_details: 0,
+        texts: Vec::new(),
+    };
+    let roots = Roots {
+        sources: vec![RootSource {
+            path: dir.join("com/Missing.as"),
+            qname: "com:Missing".to_string(),
+            source_name: "com/Missing".to_string(),
+        }],
+        components: Vec::new(),
+    };
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    let result = library::build(&args, &config, &roots, &mut stdout, &mut stderr);
+    assert!(result.is_err(), "missing source must fail the build");
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(stdout.contains("Total time: "), "error total:\n{stdout}");
+    assert!(
+        stdout.contains("Peak memory usage: "),
+        "error memory:\n{stdout}"
+    );
+    assert!(
+        !stdout.contains("postcompile:"),
+        "no postcompile stop on error:\n{stdout}"
+    );
+}

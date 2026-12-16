@@ -228,10 +228,85 @@ fn benchmark_error_output_exact_parity() {
     assert_eq!(normal.0, ExitCode::from(1), "normal stderr: {}", normal.2);
     assert_eq!(check.0, ExitCode::from(1), "check stderr: {}", check.2);
     assert_eq!(check.2, normal.2, "stderr parity");
+    // Normal mode appends the Java finally tail on error (total +
+    // memory, no postcompile stop); check mode keeps its port-only
+    // tail suppression. Compare modulo those two lines.
+    assert!(
+        normal.1.contains("Total time: "),
+        "normal tail: {}",
+        normal.1
+    );
+    assert!(
+        normal.1.contains("Peak memory usage: "),
+        "normal tail: {}",
+        normal.1
+    );
+    assert!(
+        !normal.1.contains("postcompile:"),
+        "no postcompile stop on error: {}",
+        normal.1
+    );
+    assert!(
+        !check.1.contains("Total time:") && !check.1.contains("postcompile:"),
+        "check keeps tail suppression: {}",
+        check.1
+    );
+    let strip_tail = |s: &str| -> String {
+        s.lines()
+            .filter(|l| !l.starts_with("Total time:") && !l.starts_with("Peak memory"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
     assert_eq!(
-        mask_ms(&check.1),
-        mask_ms(&normal.1),
-        "stdout parity modulo timings"
+        mask_ms(&strip_tail(&check.1)),
+        mask_ms(&strip_tail(&normal.1)),
+        "stdout parity modulo timings + error tail"
     );
     assert!(check.1.contains("Files: "), "check stdout: {}", check.1);
+}
+
+#[test]
+fn benchmark_drive_error_emits_files_and_total() {
+    // Java compile finally (`CompilerAPI.java:1671`) + Mxmlc finally
+    // (`:455-456`): a driver failure still emits Files/total/memory,
+    // never the postcompile stop.
+    let dir = scratch("bench-drive-err");
+    std::fs::write(
+        dir.join("Bad.as"),
+        "package { public class Bad extends nowhere.Ghost { public function Bad() {} } }\n",
+    )
+    .unwrap();
+    let extra = vec!["-benchmark=true".to_string()];
+    let (code, out, err) = compile(&dir, "Bad.as", &extra, false);
+    assert_eq!(code, ExitCode::from(1), "stderr: {err}");
+    assert!(out.contains("Files: "), "drive-error Files line:\n{out}");
+    assert!(out.contains("Total time: "), "drive-error total:\n{out}");
+    assert!(
+        out.contains("Peak memory usage: "),
+        "drive-error memory:\n{out}"
+    );
+    assert!(
+        !out.contains("postcompile:"),
+        "no postcompile stop on drive error:\n{out}"
+    );
+}
+
+#[test]
+fn benchmark_stage_error_emits_total_without_postcompile() {
+    // Package-rule rejection happens at staging, before any load
+    // mark; Java's finally still prints total/memory there.
+    let dir = scratch("bench-stage-err");
+    std::fs::write(
+        dir.join("Solo.as"),
+        "package wrong { public class Solo {} }\n",
+    )
+    .unwrap();
+    let extra = vec!["-benchmark=true".to_string()];
+    let (code, out, err) = compile(&dir, "Solo.as", &extra, false);
+    assert_eq!(code, ExitCode::from(1), "stderr: {err}");
+    assert!(out.contains("Total time: "), "stage-error total:\n{out}");
+    assert!(
+        !out.contains("postcompile:"),
+        "no postcompile stop on stage error:\n{out}"
+    );
 }

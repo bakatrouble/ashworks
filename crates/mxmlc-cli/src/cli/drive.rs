@@ -159,6 +159,19 @@ pub(crate) fn run_driver(
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {
+            // Java `compile` finally emits `OutputTime`
+            // (`CompilerAPI.java:1671`) on the error return too, after
+            // the marks up to the failure; the caller adds the
+            // total/memory tail (`Mxmlc.java:455-456`).
+            for line in driver.benchmark.drain_lines() {
+                let _ = writeln!(stdout, "{line}");
+            }
+            driver
+                .benchmark
+                .mark_plain(&format!("Files: {} Time:", root_count + 4));
+            for line in driver.benchmark.drain_lines() {
+                let _ = writeln!(stdout, "{line}");
+            }
             // `displayWarnings` (`CompilerAPI.java:1449-1452`) precede
             // compile diagnostics; logger block separator blank line.
             for warning in &driver.warnings {
