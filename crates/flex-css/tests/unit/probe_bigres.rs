@@ -10,7 +10,7 @@
 use flex_css::value::named_color;
 
 #[test]
-fn html_sixteen_colors_match_descriptor_table() {
+fn html_sixteen_and_extra_colors_match_descriptor_table() {
     // `Descriptor.convertColorName`, one arm per HTML 4 color name.
     let expected = [
         ("black", "0x000000"),
@@ -33,10 +33,7 @@ fn html_sixteen_colors_match_descriptor_table() {
     for (name, hex) in expected {
         assert_eq!(named_color(name), Some(hex), "{name}");
     }
-}
 
-#[test]
-fn extras_and_case_variants_match_descriptor_table() {
     // Non-standard extras shared with `mx.styles.StyleManager.colorNames`
     // (`Descriptor.java` magenta/cyan/halo arms) and the probe's case
     // variants: every Java comparison is `equalsIgnoreCase`.

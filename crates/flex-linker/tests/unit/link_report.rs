@@ -339,7 +339,8 @@ fn report_def_name_repairs_css_and_staging_packages() {
 }
 
 /// Whole-directory-path package = absolute-path fallback, printed bare
-/// (default package) — for ANY root, not just `tmp`.
+/// (default package) — for ANY root, not just `tmp`, and with Windows
+/// separators too (driver normalizes `\` to `/`).
 #[test]
 fn report_def_name_strips_full_source_path_package_for_any_root() {
     assert_eq!(
@@ -357,11 +358,7 @@ fn report_def_name_strips_full_source_path_package_for_any_root() {
         report_def_name("/opt/stage/pkg/Main.as", "opt.stage.pkg.Main"),
         "Main"
     );
-}
-
-/// Same rule with Windows separators (driver normalizes `\` to `/`).
-#[test]
-fn report_def_name_strips_full_source_path_with_windows_separators() {
+    // Same rule with Windows separators.
     assert_eq!(
         report_def_name(r"C:\stage\run1\App.mxml", "C_.stage.run1.App"),
         "App"

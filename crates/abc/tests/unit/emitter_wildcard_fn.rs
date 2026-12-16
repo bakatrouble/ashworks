@@ -49,31 +49,23 @@ fn qnames(bytes: &[u8]) -> Vec<String> {
 }
 
 #[test]
-fn renamed_package_function_resolves_through_wildcard_import() {
-    let bytes = emit_with(
-        "package {\nimport com.example.*;\npublic class Main {\npublic function Main() { computeThing(1); }\n}\n}\n",
-    );
-    assert!(
-        qnames(&bytes)
-            .iter()
-            .any(|d| d == "com.example.computeThing"),
-        "bare call must resolve to the census package function: {:?}",
-        qnames(&bytes)
-    );
-}
-
-#[test]
-fn census_flash_utils_function_still_resolves() {
-    let bytes = emit_with(
-        "package {\nimport flash.utils.*;\npublic class Main {\npublic function Main() { getDefinitionByName(\"X\"); }\n}\n}\n",
-    );
-    assert!(
-        qnames(&bytes)
-            .iter()
-            .any(|d| d == "flash.utils.getDefinitionByName"),
-        "flash.utils census function must resolve: {:?}",
-        qnames(&bytes)
-    );
+fn wildcard_import_resolves_census_package_functions() {
+    for (src, expected, context) in [
+        (
+            "package {\nimport com.example.*;\npublic class Main {\npublic function Main() { computeThing(1); }\n}\n}\n",
+            "com.example.computeThing",
+            "bare call must resolve to the census package function",
+        ),
+        (
+            "package {\nimport flash.utils.*;\npublic class Main {\npublic function Main() { getDefinitionByName(\"X\"); }\n}\n}\n",
+            "flash.utils.getDefinitionByName",
+            "flash.utils census function must resolve",
+        ),
+    ] {
+        let bytes = emit_with(src);
+        let names = qnames(&bytes);
+        assert!(names.iter().any(|d| d == expected), "{context}: {names:?}");
+    }
 }
 
 /// Synthetic library census: two same-short-name types, so only a

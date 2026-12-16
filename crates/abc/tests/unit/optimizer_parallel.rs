@@ -149,36 +149,28 @@ fn corrupted_body_fixture() -> Vec<u8> {
 
 /// Slice 18: parallel decode must surface the identical
 /// outcome/report (first error in body order) as serial for a
-/// body-decode failure.
+/// body-decode failure, and garbage (unparseable) input must
+/// likewise agree: both report `Unavailable` and pass the
+/// input bytes through unchanged at any job count.
 #[test]
-fn optimizer_decode_parallel_error_matches_serial() {
+fn optimizer_parallel_unavailable_inputs_match_serial() {
     let corrupted = corrupted_body_fixture();
-    let serial = cfg(PassSelection::ALL, 1)
-        .optimize_reported(&corrupted)
-        .expect("serial decode error");
-    let parallel = cfg(PassSelection::ALL, 8)
-        .optimize_reported(&corrupted)
-        .expect("parallel decode error");
-    assert_eq!(
-        serial, parallel,
-        "body-decode error outcome differs jobs=1 vs 8"
-    );
-    assert_eq!(serial.0, corrupted, "unavailable input passes through");
-    assert_eq!(serial.1.outcome, abc::OptimizeOutcome::Unavailable);
-}
-
-#[test]
-fn optimizer_jobs_parallel_unavailable_input_matches_serial() {
-    let garbage = [1u8, 2, 3, 4];
-    let serial = cfg(PassSelection::ALL, 1)
-        .optimize_reported(&garbage)
-        .expect("serial unavailable");
-    let parallel = cfg(PassSelection::ALL, 8)
-        .optimize_reported(&garbage)
-        .expect("parallel unavailable");
-    assert_eq!(serial, parallel, "unavailable-input outcome differs");
-    assert_eq!(serial.0, garbage);
-    assert_eq!(serial.1.outcome, abc::OptimizeOutcome::Unavailable);
+    let garbage: &[u8] = &[1, 2, 3, 4];
+    let cases: [(&str, &[u8]); 2] = [
+        ("body-decode error", &corrupted),
+        ("unavailable-input", garbage),
+    ];
+    for (label, input) in cases {
+        let serial = cfg(PassSelection::ALL, 1)
+            .optimize_reported(input)
+            .expect("serial unavailable");
+        let parallel = cfg(PassSelection::ALL, 8)
+            .optimize_reported(input)
+            .expect("parallel unavailable");
+        assert_eq!(serial, parallel, "{label} outcome differs jobs=1 vs 8");
+        assert_eq!(serial.0, input, "{label}: unavailable input passes through");
+        assert_eq!(serial.1.outcome, abc::OptimizeOutcome::Unavailable);
+    }
 }
 
 /// Slice 19: unreachable string assignments orphan their string

@@ -8,11 +8,16 @@
 
 use flex_localization::format_en;
 
+#[test]
+fn swc_archive_and_catalog_fault_messages() {
+    assert_swc_archive_fault_messages();
+    assert_swc_catalog_fault_messages();
+}
+
 /// Archive-load faults the SWC reader throws today: missing entry,
 /// not-a-SWC location, missing catalog, unreadable files
 /// (`SwcException.java:184-193,265-274,307-312,471-481`).
-#[test]
-fn swc_archive_fault_messages() {
+fn assert_swc_archive_fault_messages() {
     assert_eq!(
         format_en("SwcException.MissingFile", &[("file", "lib/missing.txt")]),
         Some("could not find lib/missing.txt.".to_string())
@@ -38,8 +43,7 @@ fn swc_archive_fault_messages() {
 /// required value, duplicate definition, bad CRC, unknown element,
 /// unsupported required feature, and the unsupported-operation stub
 /// `SwcFile.toByteArray` throws (`SwcFile.java:121-124`).
-#[test]
-fn swc_catalog_fault_messages() {
+fn assert_swc_catalog_fault_messages() {
     assert_eq!(
         format_en(
             "SwcException.ScriptUsedMultipleTimes",

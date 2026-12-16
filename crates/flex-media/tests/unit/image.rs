@@ -23,41 +23,40 @@ fn sdk_asset(rel: &str) -> Vec<u8> {
 }
 
 #[test]
-fn jpeg_logo_dims_and_verbatim_bytes() {
-    let raw = sdk_asset(
-        "frameworks/projects/spark/asdoc/en_US/spark/components/examples/assets/logo.jpg",
-    );
-    let asset = transcode_jpeg(&raw).unwrap();
-    assert_eq!((asset.width, asset.height), (75, 94));
-    assert_eq!(asset.data, raw, "JPEG payload must be the untouched stream");
-    println!(
-        "JPEG logo.jpg: src={}B {}x{}",
-        raw.len(),
-        asset.width,
-        asset.height
-    );
-}
-
-#[test]
-fn jpeg_boxx_and_exif_sample_dims() {
-    let boxx = sdk_asset(
-        "frameworks/projects/mobilecomponents/asdoc/en_US/spark/components/examples/assets/boxx.jpg",
-    );
-    let asset = transcode_jpeg(&boxx).unwrap();
-    assert_eq!((asset.width, asset.height), (125, 125));
-    assert_eq!(asset.data, boxx);
-    // EXIF-bearing sample: dims still decode, bytes still verbatim.
-    let sample = sdk_asset(
-        "frameworks/projects/framework/asdoc/en_US/mx/graphics/shaderClasses/examples/assets/SampleImage.jpg",
-    );
-    let asset = transcode_jpeg(&sample).unwrap();
-    assert_eq!((asset.width, asset.height), (243, 162));
-    assert_eq!(asset.data, sample);
-    println!(
-        "JPEG boxx.jpg={}B 125x125 SampleImage.jpg={}B 243x162",
-        boxx.len(),
-        sample.len()
-    );
+fn jpeg_sdk_assets_dims_and_verbatim_bytes() {
+    // Logo, boxx, and the EXIF-bearing SampleImage: dims decode and
+    // the JPEG payload stays the untouched stream in every case.
+    for (rel, w, h) in [
+        (
+            "frameworks/projects/spark/asdoc/en_US/spark/components/examples/assets/logo.jpg",
+            75,
+            94,
+        ),
+        (
+            "frameworks/projects/mobilecomponents/asdoc/en_US/spark/components/examples/assets/boxx.jpg",
+            125,
+            125,
+        ),
+        (
+            "frameworks/projects/framework/asdoc/en_US/mx/graphics/shaderClasses/examples/assets/SampleImage.jpg",
+            243,
+            162,
+        ),
+    ] {
+        let raw = sdk_asset(rel);
+        let asset = transcode_jpeg(&raw).unwrap();
+        assert_eq!((asset.width, asset.height), (w, h), "{rel}");
+        assert_eq!(
+            asset.data, raw,
+            "JPEG payload must be the untouched stream: {rel}"
+        );
+        println!(
+            "JPEG {rel}: src={}B {}x{}",
+            raw.len(),
+            asset.width,
+            asset.height
+        );
+    }
 }
 
 #[test]
