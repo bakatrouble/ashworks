@@ -204,3 +204,84 @@ fn mxml_cli_and_config_routing() {
     assert!(out.contains("no-leading-zero"), "{out}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+const FX_NS: &str = "http://ns.adobe.com/mxml/2009";
+
+fn script_doc(inner: &str) -> String {
+    format!("<s:Application xmlns:s=\"urn:s\" xmlns:fx=\"{FX_NS}\">\n{inner}\n</s:Application>\n")
+}
+
+#[test]
+fn script_cdata_and_plain_text_exact_positions() {
+    // CDATA form: finding carries the .mxml line/column.
+    let src = script_doc("<fx:Script>\n<![CDATA[\ntrace(\"x\");\n]]>\n</fx:Script>");
+    let diag = the_only_as(&src, RuleId::NoTrace);
+    assert_eq!((diag.line, diag.column), (4, 1));
+    assert_eq!(diag.message, "Must not call trace() function");
+    // Plain (unescaped) text form is also exact.
+    let src = script_doc("<fx:Script>trace(\"x\");</fx:Script>");
+    let diag = the_only_as(&src, RuleId::NoTrace);
+    assert_eq!((diag.line, diag.column), (2, 12));
+    // Entity-escaped text is not exactly mappable: the
+    // whole block is skipped (pinned conservative).
+    let src = script_doc("<fx:Script>trace(&quot;x&quot;);</fx:Script>");
+    assert_none_as(&src, RuleId::NoTrace);
+    // A Script element outside the MXML namespaces is not
+    // a script block for this delegation.
+    let src = script_doc("<s:Script><![CDATA[trace(\"x\");]]></s:Script>");
+    assert_none_as(&src, RuleId::NoTrace);
+}
+
+#[test]
+fn script_suppression_and_malformed_block_skip() {
+    // Directives inside the script are honored (the
+    // synthesized wrapper re-enables around the block).
+    let src = script_doc(
+        "<fx:Script><![CDATA[\n// @linter:off\ntrace(\"a\");\n// @linter:on\ntrace(\"b\");\n]]></fx:Script>",
+    );
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!(diags[0].line, 6);
+    // A block that fails AS parsing is skipped wholesale;
+    // a later good block still lints.
+    let src = script_doc(
+        "<fx:Script><![CDATA[\nfunction broken( {\n]]></fx:Script>\n<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>",
+    );
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!(diags[0].line, 6);
+}
+
+#[test]
+fn script_wrapper_context_and_rule_coexistence() {
+    let src = script_doc("<fx:Script><![CDATA[\nvar Bad_Name:int;\n]]></fx:Script>");
+    // Wrapper = class body: the declaration is a field.
+    assert_eq!(lint_mxml(&src, &[RuleId::FieldName]).len(), 1);
+    assert_none_as(&src, RuleId::LocalVarParamName);
+    // AS rules inside scripts include missing-semicolon,
+    // at exact .mxml positions.
+    let src = script_doc("<fx:Script><![CDATA[\nfoo()\nbar();\n]]></fx:Script>");
+    let diag = the_only_as(&src, RuleId::MissingSemicolon);
+    assert_eq!((diag.line, diag.column), (3, 6));
+    // Tag rules and script rules coexist in one sorted
+    // result; defaults keep both off.
+    let src = script_doc("<fx:Script><![CDATA[\ntrace(\"x\");\n]]></fx:Script>");
+    let with_attr = src.replacen("<s:Application", "<s:Application width=\"\"", 1);
+    let diags = lint_mxml(&with_attr, &[RuleId::MxmlEmptyAttr, RuleId::NoTrace]);
+    assert_eq!(diags.len(), 2, "{diags:?}");
+    assert_eq!(diags[0].line, 1);
+    assert_eq!(diags[1].line, 3);
+    let diags = lint_mxml_source(&with_attr, &LintOptions::default()).unwrap();
+    assert!(diags.is_empty());
+}
+
+fn the_only_as(src: &str, rule: RuleId) -> Diagnostic {
+    let diags = lint_mxml(src, &[rule]);
+    assert_eq!(diags.len(), 1, "{src:?} ({rule:?}): {diags:?}");
+    diags.into_iter().next().unwrap()
+}
+
+fn assert_none_as(src: &str, rule: RuleId) {
+    let diags = lint_mxml(src, &[rule]);
+    assert!(diags.is_empty(), "{src:?} ({rule:?}): {diags:?}");
+}

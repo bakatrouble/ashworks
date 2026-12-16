@@ -19,7 +19,12 @@
 //!   statement's first token, `}`, or EOF) is where
 //!   Royale inserts the virtual semicolon — flagged at
 //!   the last token's end (Royale's inserted-token
-//!   position), deduplicated by position as in Royale.
+//!   position). No dedupe pass exists or is needed:
+//!   the walker visits each statement node once and each
+//!   site arm dispatches exactly one check, so positions
+//!   cannot repeat (the throw-restricted check fires at
+//!   the keyword end, strictly before the expression-end
+//!   check; do-while dispatches a single check).
 //! - Restricted productions mirror the AST the port
 //!   parser already builds: `return`/`break`/`continue`
 //!   followed by a newline split into an empty statement
