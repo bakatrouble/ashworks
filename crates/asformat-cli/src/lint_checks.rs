@@ -5,9 +5,10 @@
 //! semantics that fall out of mirroring).
 
 use crate::lint::{Diagnostic, LintOptions, RuleId};
+use crate::lint_suppress::Suppressions;
 use crate::lint_tokens::object_key_span;
 use asc_frontend::ast::{BinOp, Expr, ExprKind, ObjectKey, UnOp};
-use asc_frontend::lexer::{Span, Token};
+use asc_frontend::lexer::{Span, Token, TokenKind};
 use std::collections::HashMap;
 
 /// Usable `typeof` results, Royale's `ValidTypeofRule` set.
@@ -21,30 +22,57 @@ const VALID_TYPEOF: [&str; 7] = [
     "undefined",
 ];
 
+/// Push a finding at `span`, unless the rule is disabled or
+/// linting is suppressed at `suppressed_at` — the node's start
+/// offset, per Royale's node-visitor nearest-preceding-tag test
+/// (see `lint_suppress`). The diagnostic position and the
+/// suppression point differ for `no-duplicate-keys` (key token vs
+/// object literal) and `valid-typeof` (string literal vs the
+/// equality expression).
 fn push_diag(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
     rule: RuleId,
     span: Span,
+    suppressed_at: usize,
     message: String,
 ) {
-    if opts.is_enabled(rule) {
+    if opts.is_enabled(rule) && !suppressions.suppressed_at(suppressed_at) {
         out.push(Diagnostic::at(rule, span, message));
     }
 }
 
 /// `no-if-boolean`: the `if` condition is directly a boolean
-/// literal node.
-pub(crate) fn check_if_boolean(opts: &LintOptions, out: &mut Vec<Diagnostic>, cond: &Expr) {
+/// literal node. The suppression point is the `if` keyword (the
+/// node Royale's visitor sees), recovered as the nearest `if`
+/// token before the condition — for a directly-boolean condition
+/// no other `if` token can intervene between keyword and literal.
+pub(crate) fn check_if_boolean(
+    opts: &LintOptions,
+    out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    toks: &[Token],
+    cond: &Expr,
+) {
     if let ExprKind::Bool(value) = cond.kind {
         push_diag(
             opts,
             out,
+            suppressions,
             RuleId::NoIfBoolean,
             cond.span,
+            if_keyword_offset(toks, cond),
             format!("Condition is always '{value}'"),
         );
     }
+}
+
+fn if_keyword_offset(toks: &[Token], cond: &Expr) -> usize {
+    toks.iter()
+        .rev()
+        .find(|tok| tok.span.offset < cond.span.offset && matches!(tok.kind, TokenKind::KwIf))
+        .map_or(cond.span.offset, |tok| tok.span.offset)
 }
 
 /// `unsafe-negation` on a binary `in`, plus `valid-typeof` on any
@@ -54,15 +82,16 @@ pub(crate) fn check_if_boolean(opts: &LintOptions, out: &mut Vec<Diagnostic>, co
 pub(crate) fn check_binary(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
     expr: &Expr,
     op: BinOp,
     left: &Expr,
     right: &Expr,
 ) {
     if op == BinOp::In {
-        check_unsafe_negation(opts, out, expr.span, left);
+        check_unsafe_negation(opts, out, suppressions, expr.span, left);
     }
-    check_valid_typeof(opts, out, op, left, right);
+    check_valid_typeof(opts, out, suppressions, expr.span, op, left, right);
 }
 
 /// `!x in y` / `!x is T` / `!x instanceof T`: the operator's left
@@ -70,6 +99,7 @@ pub(crate) fn check_binary(
 pub(crate) fn check_unsafe_negation(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
     span: Span,
     left: &Expr,
 ) {
@@ -77,8 +107,10 @@ pub(crate) fn check_unsafe_negation(
         push_diag(
             opts,
             out,
+            suppressions,
             RuleId::UnsafeNegation,
             span,
+            span.offset,
             "Must not use negation on left side of in, is, and instanceof operators. \
              Did you mean to use parentheses?"
                 .to_string(),
@@ -91,6 +123,8 @@ pub(crate) fn check_unsafe_negation(
 fn check_valid_typeof(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
+    node_span: Span,
     op: BinOp,
     left: &Expr,
     right: &Expr,
@@ -114,8 +148,10 @@ fn check_valid_typeof(
         push_diag(
             opts,
             out,
+            suppressions,
             RuleId::ValidTypeof,
             other.span,
+            node_span.offset,
             format!("String '{value}' is not a valid result for typeof operator"),
         );
     }
@@ -128,6 +164,7 @@ fn check_valid_typeof(
 pub(crate) fn check_object(
     opts: &LintOptions,
     out: &mut Vec<Diagnostic>,
+    suppressions: &Suppressions,
     toks: &[Token],
     obj: &Expr,
     fields: &[(ObjectKey, Expr)],
@@ -141,8 +178,10 @@ pub(crate) fn check_object(
                 push_diag(
                     opts,
                     out,
+                    suppressions,
                     RuleId::NoDuplicateKeys,
                     span,
+                    obj.span.offset,
                     format!("Object literal contains duplicate key '{name}'"),
                 );
             }

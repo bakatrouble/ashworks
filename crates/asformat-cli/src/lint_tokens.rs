@@ -24,6 +24,7 @@
 //!   would flag `0` and `0.5` as well.
 
 use crate::lint::{Diagnostic, LintOptions, RuleId};
+use crate::lint_suppress::Suppressions;
 use crate::spacing::value_like;
 use asc_frontend::lexer::{Span, Token, TokenKind};
 
@@ -53,7 +54,12 @@ struct BracketFrame {
 /// Run the token-level rules over one token stream (which the
 /// caller obtained from a successful parse, so brackets balance
 /// and the stream ends with `Eof`).
-pub(crate) fn lint_tokens(toks: &[Token], opts: &LintOptions, out: &mut Vec<Diagnostic>) {
+pub(crate) fn lint_tokens(
+    toks: &[Token],
+    opts: &LintOptions,
+    suppressions: &Suppressions,
+    out: &mut Vec<Diagnostic>,
+) {
     let mut frames: Vec<Frame> = Vec::new();
     for (i, tok) in toks.iter().enumerate() {
         if matches!(tok.kind, TokenKind::Eof) {
@@ -65,7 +71,7 @@ pub(crate) fn lint_tokens(toks: &[Token], opts: &LintOptions, out: &mut Vec<Diag
         }
         match &tok.kind {
             TokenKind::KwWith => {
-                if opts.is_enabled(RuleId::NoWith) {
+                if opts.is_enabled(RuleId::NoWith) && !suppressions.suppressed_at(tok.span.offset) {
                     out.push(Diagnostic::at(
                         RuleId::NoWith,
                         tok.span,
@@ -74,7 +80,10 @@ pub(crate) fn lint_tokens(toks: &[Token], opts: &LintOptions, out: &mut Vec<Diag
                 }
             }
             TokenKind::Number(text) => {
-                if opts.is_enabled(RuleId::NoLeadingZero) && has_leading_zero(text) {
+                if opts.is_enabled(RuleId::NoLeadingZero)
+                    && has_leading_zero(text)
+                    && !suppressions.suppressed_at(tok.span.offset)
+                {
                     out.push(Diagnostic::at(
                         RuleId::NoLeadingZero,
                         tok.span,
@@ -86,6 +95,7 @@ pub(crate) fn lint_tokens(toks: &[Token], opts: &LintOptions, out: &mut Vec<Diag
                 if opts.is_enabled(RuleId::EmptyStatement)
                     && !frames.iter().any(|f| matches!(f, Frame::Paren))
                     && is_empty_semicolon(prev)
+                    && !suppressions.suppressed_at(tok.span.offset)
                 {
                     out.push(Diagnostic::at(
                         RuleId::EmptyStatement,
@@ -95,7 +105,7 @@ pub(crate) fn lint_tokens(toks: &[Token], opts: &LintOptions, out: &mut Vec<Diag
                 }
             }
             TokenKind::Comma => {
-                check_sparse_comma(&mut frames, opts, out);
+                check_sparse_comma(&mut frames, opts, suppressions, out);
             }
             TokenKind::LParen => frames.push(Frame::Paren),
             TokenKind::RParen => pop(&mut frames, Frame::Paren),
@@ -153,14 +163,23 @@ fn mark_element(frames: &mut [Frame]) {
 /// when no element preceded it (leading `[,`, or `,,`). A comma
 /// after an element is a separator (the trailing-comma case is
 /// closed by `]` with no hole).
-fn check_sparse_comma(frames: &mut [Frame], opts: &LintOptions, out: &mut Vec<Diagnostic>) {
+fn check_sparse_comma(
+    frames: &mut [Frame],
+    opts: &LintOptions,
+    suppressions: &Suppressions,
+    out: &mut Vec<Diagnostic>,
+) {
     let Some(Frame::Bracket(frame)) = frames.last_mut() else {
         return;
     };
     if !frame.literal {
         return;
     }
-    if frame.expect_element && !frame.reported && opts.is_enabled(RuleId::NoSparseArray) {
+    if frame.expect_element
+        && !frame.reported
+        && opts.is_enabled(RuleId::NoSparseArray)
+        && !suppressions.suppressed_at(frame.span.offset)
+    {
         out.push(Diagnostic::at(
             RuleId::NoSparseArray,
             frame.span,

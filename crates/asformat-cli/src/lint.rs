@@ -1,6 +1,8 @@
-//! The AS3 linter (FLEX-21 slice 2): Royale's default-enabled rule
-//! set over the slice-1 trivia/token layer plus `asc-frontend`'s
-//! parser AST.
+//! The AS3 linter (FLEX-21 slices 2–3): Royale's default-enabled
+//! rule set over the slice-1 trivia/token layer plus
+//! `asc-frontend`'s parser AST, with Royale's
+//! `// @linter:off` / `// @linter:on` suppression directives
+//! (slice 3, `lint_suppress`).
 //!
 //! Audit summary (full table in `docs/workflow/formatter-linter.md`):
 //! all eight default-enabled Royale rules are syntactic — Royale's
@@ -16,6 +18,7 @@
 //! `empty-statement` inside parentheses (for-header separators are
 //! not statements).
 
+use crate::lint_suppress::Suppressions;
 use crate::{lint_ast, lint_tokens};
 use asc_frontend::parser::parse;
 use std::collections::BTreeSet;
@@ -217,8 +220,10 @@ impl ParseFailure {
 /// Lint one AS3 compilation unit. Fails with the first lex/parse
 /// diagnostic when the input does not parse (never a partial
 /// result); on success returns every finding from the enabled
-/// rules, sorted by offset, then line/column, then rule name,
-/// then message — deterministic for a given input and options.
+/// rules that is not suppressed by a `// @linter:off` directive
+/// (see `lint_suppress`), sorted by offset, then line/column,
+/// then rule name, then message — deterministic for a given
+/// input and options.
 pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, ParseFailure> {
     // Same parse gate as the formatter: `parse` maps lex
     // diagnostics to `ParseError`, and a successful parse implies
@@ -226,9 +231,12 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
     // mapping is defensive only).
     let program = parse(src).map_err(ParseFailure::from_parse)?;
     let toks = asc_frontend::lexer::tokenize(src).map_err(ParseFailure::from_lex)?;
+    // Slice 3: directives never suppress parse failures (the gate
+    // above already returned), only rule findings.
+    let suppressions = Suppressions::from_source(src, &toks);
     let mut out = Vec::new();
-    lint_tokens::lint_tokens(&toks, opts, &mut out);
-    lint_ast::lint_ast(&program, &toks, opts, &mut out);
+    lint_tokens::lint_tokens(&toks, opts, &suppressions, &mut out);
+    lint_ast::lint_ast(&program, &toks, opts, &suppressions, &mut out);
     out.sort_by(|a, b| {
         a.offset
             .cmp(&b.offset)

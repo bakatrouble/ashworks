@@ -17,6 +17,7 @@
 
 use crate::lint::{Diagnostic, LintOptions};
 use crate::lint_checks;
+use crate::lint_suppress::Suppressions;
 use asc_frontend::ast::{
     Case, ClassDef, Expr, ExprKind, ForInBinding, ForInit, FunctionDef, InterfaceDef,
     InterfaceMember, Param, Program, Qualified, Selector, SelectorKind, Stmt, VarDef,
@@ -29,9 +30,15 @@ pub(crate) fn lint_ast(
     program: &Program,
     toks: &[Token],
     opts: &LintOptions,
+    suppressions: &Suppressions,
     out: &mut Vec<Diagnostic>,
 ) {
-    let mut linter = AstLinter { toks, opts, out };
+    let mut linter = AstLinter {
+        toks,
+        opts,
+        suppressions,
+        out,
+    };
     for package in &program.packages {
         for item in &package.items {
             if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
@@ -47,6 +54,7 @@ pub(crate) fn lint_ast(
 struct AstLinter<'a> {
     toks: &'a [Token],
     opts: &'a LintOptions,
+    suppressions: &'a Suppressions,
     out: &'a mut Vec<Diagnostic>,
 }
 
@@ -194,7 +202,13 @@ impl AstLinter<'_> {
                 then_branch,
                 else_branch,
             } => {
-                lint_checks::check_if_boolean(self.opts, self.out, cond);
+                lint_checks::check_if_boolean(
+                    self.opts,
+                    self.out,
+                    self.suppressions,
+                    self.toks,
+                    cond,
+                );
                 self.expr(cond);
                 self.stmt(then_branch);
                 if let Some(else_branch) = else_branch {
@@ -289,7 +303,14 @@ impl AstLinter<'_> {
                 self.expr(&iter.index);
             }
             ExprKind::Object(fields) => {
-                lint_checks::check_object(self.opts, self.out, self.toks, expr, fields);
+                lint_checks::check_object(
+                    self.opts,
+                    self.out,
+                    self.suppressions,
+                    self.toks,
+                    expr,
+                    fields,
+                );
                 for (_, value) in fields {
                     self.expr(value);
                 }
@@ -311,7 +332,15 @@ impl AstLinter<'_> {
                 self.expr(value);
             }
             ExprKind::Binary { op, left, right } => {
-                lint_checks::check_binary(self.opts, self.out, expr, *op, left, right);
+                lint_checks::check_binary(
+                    self.opts,
+                    self.out,
+                    self.suppressions,
+                    expr,
+                    *op,
+                    left,
+                    right,
+                );
                 self.expr(left);
                 self.expr(right);
             }
@@ -327,7 +356,13 @@ impl AstLinter<'_> {
             }
             ExprKind::As { value, .. } => self.expr(value),
             ExprKind::Is { value, .. } | ExprKind::InstanceOf { value, .. } => {
-                lint_checks::check_unsafe_negation(self.opts, self.out, expr.span, value);
+                lint_checks::check_unsafe_negation(
+                    self.opts,
+                    self.out,
+                    self.suppressions,
+                    expr.span,
+                    value,
+                );
                 self.expr(value);
             }
         }
