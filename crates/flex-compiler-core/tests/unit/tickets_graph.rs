@@ -53,12 +53,7 @@ fn unit(
 }
 
 fn empty_catalog() -> Catalog {
-    Catalog {
-        swc_scripts: Vec::new(),
-        player_scripts: Vec::new(),
-        player_defs: HashSet::new(),
-        components: HashSet::new(),
-    }
+    Catalog::from_scripts(Vec::new(), Vec::new(), HashSet::new(), HashSet::new())
 }
 
 /// Watcher identity comes from the generation-event kind
@@ -137,12 +132,12 @@ fn library_wrappers_consume_no_ticket() {
     let mut host = unit("Main.as", GeneratedKind::None, &["Main"], &[]);
     host.add_dependency_kinded("mx.core.Foo".to_string(), "i");
     let units = vec![host];
-    let catalog = Catalog {
-        swc_scripts: vec![(vec!["mx.core.Foo".to_string()], Vec::new())],
-        player_scripts: vec![(vec!["flash.display.Bar".to_string()], Vec::new())],
-        player_defs: HashSet::new(),
-        components: HashSet::new(),
-    };
+    let catalog = Catalog::from_scripts(
+        vec![(vec!["mx.core.Foo".to_string()], Vec::new())],
+        vec![(vec!["flash.display.Bar".to_string()], Vec::new())],
+        HashSet::new(),
+        HashSet::new(),
+    );
     let mut graph = build_graph(&units, &catalog, &["Main.as".into()], 1000);
     let host = graph.app_node_of_unit[0].expect("host node");
     // Graph construction order (`graph.rs`): app units, then SWC
@@ -355,15 +350,15 @@ fn deferred_library_units_mint_before_watcher() {
     );
     watcher.add_dependency_kinded("IWatcherSetupUtil2".to_string(), "i");
     let units = vec![host, watcher];
-    let catalog = Catalog {
-        swc_scripts: ["lib.Dep0", "lib.Dep1", "lib.Dep2", "IWatcherSetupUtil2"]
+    let catalog = Catalog::from_scripts(
+        ["lib.Dep0", "lib.Dep1", "lib.Dep2", "IWatcherSetupUtil2"]
             .iter()
             .map(|def| (vec![(*def).to_string()], Vec::new()))
             .collect(),
-        player_scripts: Vec::new(),
-        player_defs: HashSet::new(),
-        components: HashSet::new(),
-    };
+        Vec::new(),
+        HashSet::new(),
+        HashSet::new(),
+    );
     let mut graph = build_graph(&units, &catalog, &["Main.mxml".into()], 1000);
     for &root in &graph.roots {
         graph.sim.append(root);
