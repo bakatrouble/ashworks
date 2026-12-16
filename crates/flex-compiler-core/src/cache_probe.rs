@@ -174,18 +174,6 @@ fn framed_ext(path: &std::path::Path) -> bool {
         })
 }
 
-/// Probe-tree files are exclude-SWC: `find_file` only resolves
-/// source documents, never archives.
-fn tree_ext(path: &std::path::Path) -> bool {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| {
-            ["as", "mxml", "fxg"]
-                .iter()
-                .any(|known| ext.eq_ignore_ascii_case(known))
-        })
-}
-
 /// Census-origin contents framing (slice 8, blocker 1 + the
 /// scrape half of blocker 3): distinct definition origins in the
 /// entry census whose files the harvest can open — SWC archives
@@ -217,6 +205,36 @@ pub(crate) fn census_origins_hash(
     hash.finish()
 }
 
+/// Content hash of one file (slice 9): framed bytes, or `None`
+/// when unreadable. Shared by census-origin memoization and
+/// recorded-probe capture/verification.
+pub(crate) fn file_content_hash(path: &std::path::Path) -> Option<u64> {
+    std::fs::read(path).ok().map(|bytes| {
+        let mut hash = Hash64::new("flex-origin-file-v1");
+        hash.framed(&bytes);
+        hash.finish()
+    })
+}
+
+/// Re-probe a stored delta's recorded probes (slice 9): every
+/// outcome must reproduce exactly — miss stays miss, duplicate
+/// stays duplicate, hit resolves to the same path with the same
+/// content hash. Any drift misses the entry live.
+pub(crate) fn verify_probes(
+    probe: &SourcePath,
+    stored: &[crate::cache_payload::StoredProbe],
+) -> bool {
+    stored.iter().all(
+        |record| match (record.code, &record.path, probe.find_file(&record.qname)) {
+            (0, _, Ok(None)) | (1, _, Err(_)) => true,
+            (2, Some(path), Ok(Some(found))) => {
+                found.to_string_lossy() == *path && file_content_hash(&found) == record.content_hash
+            }
+            _ => false,
+        },
+    )
+}
+
 fn origin_content_hash(
     origin: &str,
     memo: &std::sync::Mutex<std::collections::HashMap<String, Option<u64>>>,
@@ -226,74 +244,9 @@ fn origin_content_hash(
     {
         return *hit;
     }
-    let content = std::fs::read(origin).ok().map(|bytes| {
-        let mut hash = Hash64::new("flex-origin-file-v1");
-        hash.framed(&bytes);
-        hash.finish()
-    });
+    let content = file_content_hash(Path::new(origin));
     if let Ok(mut map) = memo.lock() {
         map.insert(origin.to_string(), content);
     }
     content
-}
-
-/// Probe-tree census (slice 8, blockers 2 + 3): every
-/// `.as`/`.mxml`/`.fxg` file under the probe directories, by
-/// slash-normalized relative path and content. This frames the
-/// outcome of *any* `find_file` the parse can perform — seeding
-/// candidates, package-form checks, source-level folds through
-/// superclass chains the text never names, skin/renderer probes —
-/// because the per-candidate set is only known after parsing
-/// (chain ancestors resolve from file contents). Over-invalidates
-/// on unrelated sibling edits within the tree (documented cost);
-/// exact per-candidate framing cannot close the chain hole.
-pub(crate) fn source_tree_hash(probe: &SourcePath) -> u64 {
-    let mut rows: Vec<(usize, String, PathBuf)> = Vec::new();
-    for (index, dir) in probe.directories.iter().enumerate() {
-        let base = Path::new(dir);
-        collect_tree_files(base, base, 0, &mut rows, index);
-    }
-    rows.sort();
-    let mut hash = Hash64::new("flex-source-tree-v1");
-    hash.count(rows.len() as u64);
-    for (index, rel, path) in &rows {
-        hash.count(*index as u64);
-        hash.text(rel);
-        match std::fs::read(path) {
-            Ok(bytes) => {
-                hash.feed(&[1]);
-                hash.framed(&bytes);
-            }
-            Err(_) => hash.feed(&[0]),
-        }
-    }
-    hash.finish()
-}
-
-fn collect_tree_files(
-    base: &std::path::Path,
-    dir: &std::path::Path,
-    depth: u32,
-    rows: &mut Vec<(usize, String, PathBuf)>,
-    index: usize,
-) {
-    if depth > 64 || !dir.is_dir() {
-        return;
-    }
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            collect_tree_files(base, &path, depth + 1, rows, index);
-        } else if tree_ext(&path) {
-            let rel = path
-                .strip_prefix(base)
-                .unwrap_or(&path)
-                .to_string_lossy()
-                .replace('\\', "/");
-            rows.push((index, rel, path));
-        }
-    }
 }

@@ -187,10 +187,54 @@ pub(crate) struct ParsedPayload {
     /// table (slice 8 seeding capture; driver-diffed at
     /// `finish_parse1`), replayed define-if-absent on restore.
     pub(crate) seeded_symbols: Vec<(String, String)>,
+    /// Recorded source-path probes (slice 9): re-probed at
+    /// restore; any outcome/content drift misses live.
+    pub(crate) probes: Vec<StoredProbe>,
     /// Context attributes as of successful `parse2` (filled at
     /// store time; parse2's only unit effect in-tree).
     pub(crate) parse2_context_attrs: Vec<(String, String)>,
     pub(crate) parse2_has_asc_context: bool,
+}
+
+/// One recorded probe as stored in the delta (slice 9):
+/// outcome code (0 miss, 1 duplicate, 2 hit) + resolved path +
+/// content hash (filled at `finish_parse1` for hits).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StoredProbe {
+    pub(crate) qname: String,
+    pub(crate) code: u8,
+    pub(crate) path: Option<String>,
+    pub(crate) content_hash: Option<u64>,
+}
+
+impl StoredProbe {
+    fn from_record(record: &crate::resolve::ProbeRecord) -> Self {
+        let (code, path) = match &record.outcome {
+            crate::resolve::ProbeOutcome::Miss => (0, None),
+            crate::resolve::ProbeOutcome::Duplicate => (1, None),
+            crate::resolve::ProbeOutcome::Hit(found) => {
+                (2, Some(found.to_string_lossy().into_owned()))
+            }
+        };
+        Self {
+            qname: record.qname.clone(),
+            code,
+            path,
+            content_hash: None,
+        }
+    }
+
+    fn to_record(&self) -> crate::resolve::ProbeRecord {
+        let outcome = match (self.code, &self.path) {
+            (2, Some(path)) => crate::resolve::ProbeOutcome::Hit(std::path::PathBuf::from(path)),
+            (1, _) => crate::resolve::ProbeOutcome::Duplicate,
+            _ => crate::resolve::ProbeOutcome::Miss,
+        };
+        crate::resolve::ProbeRecord {
+            qname: self.qname.clone(),
+            outcome,
+        }
+    }
 }
 
 fn sorted_attrs(unit: &CompilationUnit) -> Vec<(String, String)> {
@@ -233,6 +277,11 @@ impl ParsedPayload {
             mxml_components: unit.mxml_components.clone(),
             mxml_known_defs: unit.mxml_known_defs.clone(),
             seeded_symbols: Vec::new(),
+            probes: unit
+                .parse_probes
+                .iter()
+                .map(StoredProbe::from_record)
+                .collect(),
             parse2_context_attrs: Vec::new(),
             parse2_has_asc_context: false,
         }
@@ -280,6 +329,7 @@ impl ParsedPayload {
         unit.resolve_state = self.resolve_state.clone();
         unit.mxml_components.clone_from(&self.mxml_components);
         unit.mxml_known_defs.clone_from(&self.mxml_known_defs);
+        unit.parse_probes = self.probes.iter().map(StoredProbe::to_record).collect();
     }
 
     /// Replay the post-`parse2` context (the only effect the

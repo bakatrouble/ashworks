@@ -1,10 +1,13 @@
 //! Parsed-unit cache entries + parse gates (slice 4, split
 //! from `cache_codec`/`cache_store` for the layout cap).
 
+use std::collections::HashSet;
+use std::path::Path;
+
 use crate::cache_codec::Reader;
 use crate::cache_codec::{put_assets, put_embeds, put_pairs, put_texts};
 use crate::cache_hash::{Hash64, symbols_hash};
-use crate::cache_mxml_codec::put_mxml_model;
+use crate::cache_mxml_codec::{put_mxml_model, put_parse_probes};
 use crate::cache_parse_codec::{put_census, put_opt_bytes, put_resolve_state};
 use crate::cache_payload::ParsedPayload;
 use crate::cache_probe::content_fingerprint;
@@ -12,9 +15,10 @@ use crate::cache_store::{ParsePending, PersistentCache, source_identity, write_a
 use crate::{CompilationUnit, CompilerSlot, Source, SymbolTable, mime};
 
 /// Parsed-unit entries (slice 4): distinct magic/version. v2
-/// (slice 8) appends the MXML component model + seeded symbols.
+/// (slice 8) appends the MXML component model + seeded symbols;
+/// v3 (slice 9) appends recorded source-path probes.
 const PARSE_MAGIC: &[u8; 8] = b"FLXPARSE";
-const PARSE_VERSION: u32 = 2;
+const PARSE_VERSION: u32 = 3;
 
 impl ParsedPayload {
     pub(crate) fn encode(&self, key: u64, content_hash: u64) -> Vec<u8> {
@@ -54,6 +58,7 @@ impl ParsedPayload {
             &self.mxml_known_defs,
             &self.seeded_symbols,
         );
+        put_parse_probes(&mut w, &self.probes);
         w
     }
 
@@ -104,11 +109,13 @@ impl ParsedPayload {
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
             seeded_symbols: Vec::new(),
+            probes: Vec::new(),
         };
         let (mxml_components, mxml_known_defs, seeded_symbols) = r.mxml_model()?;
         payload.mxml_components = mxml_components;
         payload.mxml_known_defs = mxml_known_defs;
         payload.seeded_symbols = seeded_symbols;
+        payload.probes = r.parse_probes()?;
         if r.pos != bytes.len() {
             return None;
         }
@@ -137,10 +144,17 @@ impl PersistentCache {
         let stored = std::fs::read(self.parsed_entry_path(key))
             .ok()
             .and_then(|bytes| ParsedPayload::decode(&bytes));
-        if let Some((stored_key, stored_content, payload)) = stored
-            && stored_key == key
-            && stored_content == content_hash
-        {
+        // Slice 9: a base-key hit must also re-verify the
+        // recorded source-path probes (existence + content);
+        // any drift misses live and overwrites the entry.
+        let verified = stored
+            .as_ref()
+            .is_some_and(|(stored_key, stored_content, payload)| {
+                *stored_key == key
+                    && *stored_content == content_hash
+                    && crate::cache_probe::verify_probes(&self.probe_path, &payload.probes)
+            });
+        if let Some((_, _, payload)) = stored.filter(|_| verified) {
             payload.restore_parse1(unit);
             // Slice 8: replay the captured seeding effects with
             // `define`'s own first-wins rule, mirroring the live
@@ -236,6 +250,20 @@ impl PersistentCache {
             return;
         }
         pending.payload = Some(ParsedPayload::capture(unit));
+        // Slice 9: dedup recorded probes by qname (first wins;
+        // outcomes are snapshot-consistent) and fill hit content
+        // hashes for warm re-verification.
+        if let Some(payload) = pending.payload.as_mut() {
+            let mut seen: HashSet<String> = HashSet::new();
+            payload
+                .probes
+                .retain(|probe| seen.insert(probe.qname.clone()));
+            for probe in &mut payload.probes {
+                if let Some(path) = &probe.path {
+                    probe.content_hash = crate::cache_probe::file_content_hash(Path::new(path));
+                }
+            }
+        }
         let Some(pre) = pending.pre_definitions.take() else {
             return;
         };
@@ -308,17 +336,12 @@ impl PersistentCache {
                 ))]);
             }
         }
-        // Slice 8 (MXML only): frame the broader inputs `parse1`
-        // consults beyond the fingerprint — census-origin file
-        // contents (SWC ABC payloads, source folds, frame-factory
-        // scrapes) and the probe-tree census (every `find_file`
-        // outcome, seeding candidates included). See
-        // `docs/workflow/incremental.md`.
+        // Slice 8 (MXML only): frame census-origin file contents
+        // (SWC ABC payloads, source folds, frame-factory scrapes).
+        // Slice 9: `find_file` outcomes are no longer tree-framed
+        // here — they ride the delta as recorded probes and are
+        // re-verified at `parse_gate1` (see `verify_probes`).
         if source.mime == mime::MXML {
-            let tree = self
-                .source_tree
-                .get_or_init(|| crate::cache_probe::source_tree_hash(&self.probe_path));
-            hash.count(*tree);
             hash.count(crate::cache_probe::census_origins_hash(
                 symbols,
                 &self.origin_hashes,

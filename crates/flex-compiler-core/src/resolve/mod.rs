@@ -34,6 +34,7 @@ mod component_info;
 mod hints;
 mod manifests;
 mod mxml_class;
+mod probe;
 mod resource_bundle;
 mod source_class;
 mod sourcepath;
@@ -46,6 +47,7 @@ pub use component_info::{
 };
 pub use hints::{SourceHints, as_source_hints};
 pub use manifests::{NamespaceManifests, component_qname};
+pub use probe::{ProbeOutcome, ProbeRecord, ProbeSession};
 pub use resource_bundle::{ResourceBundleHit, ResourceBundlePath};
 pub use sourcepath::{
     MoreThanOneComponent, is_subdirectory_of_index, is_subdirectory_of_str_index, mime_extension,

@@ -11,6 +11,7 @@ use flex_mxml::r#gen::{ComponentInfo, DeprecatedInfo, PropertyInfo};
 
 use crate::cache_codec::Reader;
 use crate::cache_codec::{put_len, put_opt_text, put_pairs, put_text, put_texts};
+use crate::cache_payload::StoredProbe;
 
 type Components = Vec<(String, ComponentInfo)>;
 type MxmlModel = (Components, Vec<String>, Vec<(String, String)>);
@@ -38,6 +39,22 @@ pub(crate) fn put_mxml_model(
             .collect::<Vec<_>>(),
     );
     put_pairs(w, seeded);
+}
+
+pub(crate) fn put_parse_probes(w: &mut Vec<u8>, probes: &[StoredProbe]) {
+    put_len(w, probes.len());
+    for probe in probes {
+        put_text(w, &probe.qname);
+        w.push(probe.code);
+        put_opt_text(w, probe.path.as_ref());
+        match probe.content_hash {
+            None => w.push(0),
+            Some(hash) => {
+                w.push(1);
+                w.extend_from_slice(&hash.to_le_bytes());
+            }
+        }
+    }
 }
 
 fn sorted_keys<V>(map: &HashMap<String, V>) -> Vec<(&String, &V)> {
@@ -287,6 +304,31 @@ impl Reader<'_> {
             class_bindable,
             frame_factory_class,
         })
+    }
+
+    pub(crate) fn parse_probes(&mut self) -> Option<Vec<StoredProbe>> {
+        let count = self.len()?;
+        let mut out = Vec::with_capacity(count.min(1 << 16));
+        for _ in 0..count {
+            let qname = self.text()?;
+            let code = self.u8()?;
+            if code > 2 {
+                return None;
+            }
+            let path = self.opt_text()?;
+            let content_hash = match self.u8()? {
+                0 => None,
+                1 => Some(self.u64()?),
+                _ => return None,
+            };
+            out.push(StoredProbe {
+                qname,
+                code,
+                path,
+                content_hash,
+            });
+        }
+        Some(out)
     }
 
     pub(crate) fn mxml_model(&mut self) -> Option<MxmlModel> {

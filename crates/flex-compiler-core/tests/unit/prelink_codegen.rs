@@ -244,6 +244,7 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         generated_kind: flex_compiler_core::GeneratedKind::None,
         file_private_ticket: None,
     }

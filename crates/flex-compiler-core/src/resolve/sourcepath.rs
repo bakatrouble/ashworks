@@ -187,6 +187,14 @@ impl SourcePath {
     /// source-path directory holding the class wins; the hit is stored
     /// in the `sources` cache (`:157`).
     pub fn find_file(&self, qname: &str) -> Result<Option<PathBuf>, MoreThanOneComponent> {
+        let result = self.find_file_inner(qname);
+        // Slice 9: record the outcome for the enclosing probe
+        // session (MXML parse1), if any.
+        super::probe::record_probe(qname, &result);
+        result
+    }
+
+    fn find_file_inner(&self, qname: &str) -> Result<Option<PathBuf>, MoreThanOneComponent> {
         let rel = qname_to_relpath(qname);
         let rel_str = rel.to_string_lossy().into_owned();
         for dir in &self.directories {

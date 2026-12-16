@@ -91,9 +91,6 @@ pub struct PersistentCache {
     /// store after `parse2` (miss) or replay at `parse2` (hit).
     pub(crate) parse_pending: HashMap<String, ParsePending>,
     pub(crate) analyze_pending: HashMap<String, AnalyzePending>,
-    /// Memoized probe-tree census hash (slice 8): the tree is a
-    /// per-compile snapshot, computed once on first MXML key.
-    pub(crate) source_tree: std::sync::OnceLock<u64>,
     /// Per-compile census-origin content hashes (slice 8): files
     /// are static within one compile (the cache-wide snapshot
     /// assumption), so each origin is read once.
@@ -155,7 +152,6 @@ impl PersistentCache {
             stats: CacheStats::default(),
             parse_pending: HashMap::new(),
             analyze_pending: HashMap::new(),
-            source_tree: std::sync::OnceLock::new(),
             origin_hashes: std::sync::Mutex::new(HashMap::new()),
         };
         cache.load_index();

@@ -40,6 +40,7 @@ fn empty_unit(name: &str) -> CompilationUnit {
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        parse_probes: Vec::new(),
         file_private_ticket: None,
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }
