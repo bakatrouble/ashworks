@@ -24,6 +24,7 @@ pub(crate) mod xfl_bitmap;
 pub(crate) mod xfl_blend;
 pub mod xfl_button;
 pub(crate) mod xfl_decompose;
+pub(crate) mod xfl_filters;
 pub(crate) mod xfl_gradient;
 pub(crate) mod xfl_hints;
 pub(crate) mod xfl_leaves;

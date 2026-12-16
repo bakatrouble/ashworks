@@ -177,7 +177,7 @@ impl<'a> Lowerer<'a> {
         // (group has no record of its own, mirroring the
         // sprite route); member values thread per record below.
         let filters = {
-            let list = crate::xfl_place::element_filters(element)?;
+            let list = crate::xfl_filters::element_filters(element)?;
             (!list.is_empty()).then_some(list)
         };
         let blend_mode = match crate::xfl_blend::authored_blend_mode(element) {

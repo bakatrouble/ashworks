@@ -5,7 +5,7 @@
 //! Every node keeps its raw attribute map.
 
 use crate::error::XflError;
-use crate::filters::{DropShadowData, FilterEntry, FilterKind};
+use crate::filters::{BlurData, DropShadowData, FilterEntry, FilterKind, GlowData};
 use crate::model::{
     ElementKind, Frame, InstanceColor, Layer, LayerType, MAX_PARSE_NESTING_DEPTH, Matrix2d,
     RawAttrs, TextData, TextRun, Timeline, TimelineElement,
@@ -208,9 +208,9 @@ fn parse_filters(node: Node) -> Vec<FilterEntry> {
         .children()
         .filter(Node::is_element)
         .map(|filter| {
-            let kind = if local(filter) == "DropShadowFilter" {
-                let flag = |name: &str| attr(filter, name) == Some("true");
-                FilterKind::DropShadow(DropShadowData {
+            let flag = |name: &str| attr(filter, name) == Some("true");
+            let kind = match local(filter) {
+                "DropShadowFilter" => FilterKind::DropShadow(DropShadowData {
                     blur_x: parse_f64(attr(filter, "blurX")),
                     blur_y: parse_f64(attr(filter, "blurY")),
                     angle: parse_f64(attr(filter, "angle")),
@@ -222,9 +222,23 @@ fn parse_filters(node: Node) -> Vec<FilterEntry> {
                     hide_object: flag("hideObject"),
                     color: attr(filter, "color").map(str::to_string),
                     alpha: parse_f64(attr(filter, "alpha")),
-                })
-            } else {
-                FilterKind::Unknown(local(filter).to_string())
+                }),
+                "GlowFilter" => FilterKind::Glow(GlowData {
+                    blur_x: parse_f64(attr(filter, "blurX")),
+                    blur_y: parse_f64(attr(filter, "blurY")),
+                    strength: parse_f64(attr(filter, "strength")),
+                    quality: parse_f64(attr(filter, "quality")),
+                    inner: flag("inner"),
+                    knockout: flag("knockout"),
+                    color: attr(filter, "color").map(str::to_string),
+                    alpha: parse_f64(attr(filter, "alpha")),
+                }),
+                "BlurFilter" => FilterKind::Blur(BlurData {
+                    blur_x: parse_f64(attr(filter, "blurX")),
+                    blur_y: parse_f64(attr(filter, "blurY")),
+                    quality: parse_f64(attr(filter, "quality")),
+                }),
+                other => FilterKind::Unknown(other.to_string()),
             };
             FilterEntry {
                 kind,

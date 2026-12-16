@@ -12,10 +12,11 @@
 //! static text, named/multi-run dynamic text, unknowns.
 
 use crate::xfl::{lower_shape, shape_payload};
+use crate::xfl_filters::element_filters;
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
 use crate::xfl_place::{
-    FrameShape, MAX_NESTING_DEPTH, Placement, compose, covering_frame, cxform, element_filters,
-    emit_transition, swf_matrix,
+    FrameShape, MAX_NESTING_DEPTH, Placement, compose, covering_frame, cxform, emit_transition,
+    swf_matrix,
 };
 use flex_xfl::{ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline};
 use std::collections::{HashMap, HashSet};
