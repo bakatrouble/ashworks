@@ -141,8 +141,11 @@ impl<'a> Lowerer<'a> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
         }
-        // Filters and blend modes stay gated here (sprite placements
-        // lower drop-shadow filters).
+        // Filters and blend modes stay gated here: button
+        // records are DefineButton2 ButtonRecords, not
+        // PlaceObject placements, so they do not share the PO3
+        // route (`ButtonRecord.blend_mode` exists but is not
+        // threaded; recorded gap, see xfl-compilation.md).
         if element.raw_attrs.contains_key("blendMode") || !element.filters.is_empty() {
             return None;
         }

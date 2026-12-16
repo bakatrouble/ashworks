@@ -253,8 +253,7 @@ impl<'a> Lowerer<'a> {
 
     /// Placement for one bitmap-instance element in a sprite
     /// timeline (extracted from `place_element`): resolved
-    /// char + composed matrix/cxform/name/filters; no clip or
-    /// blend (blend stays gated off bitmaps by the caller).
+    /// char + composed matrix/cxform/name/filters/blend; no clip.
     #[allow(
         clippy::too_many_arguments,
         reason = "placement helper carries slot accumulators like place_element"
@@ -266,6 +265,7 @@ impl<'a> Lowerer<'a> {
         depth: u16,
         active: &mut HashMap<u16, Placement<'a>>,
         filters: Option<Vec<swf::Filter>>,
+        blend_mode: Option<swf::BlendMode>,
     ) -> Option<()> {
         let reference = element
             .bitmap_item_ref
@@ -283,7 +283,7 @@ impl<'a> Lowerer<'a> {
                 name: element.name.as_deref(),
                 filters,
                 clip_depth: None,
-                blend_mode: None,
+                blend_mode,
             },
         );
         Some(())

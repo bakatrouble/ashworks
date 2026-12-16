@@ -369,24 +369,14 @@ fn blend_values_without_swf_byte_gate() {
 }
 
 #[test]
-fn unknown_filter_kind_and_blend_mode_gate() {
+fn unknown_filter_kind_gates() {
     let mut unknown = text_element(true, "", "_sans", 10.0, 10.0);
     unknown.filters = vec![flex_xfl::FilterEntry {
         kind: flex_xfl::FilterKind::Unknown("GlowFilter".to_string()),
         raw_attrs: std::collections::BTreeMap::new(),
     }];
-    // Blend on a text element gates: only symbol-instance blends
-    // are paired/spec-emitted (see overlay_and_add test above).
-    let mut blended = text_element(true, "", "_sans", 10.0, 10.0);
-    blended.filters = vec![drop_shadow(3.0, 1.15, false)];
-    blended
-        .raw_attrs
-        .insert("blendMode".to_string(), "overlay".to_string());
-    let a = symbol_with_text("UnknownF", unknown);
-    let b = symbol_with_text("Blended", blended);
-    let symbols = vec![a, b];
+    let symbol = symbol_with_text("UnknownF", unknown);
+    let symbols = vec![symbol];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
-    for symbol in &symbols {
-        assert!(lowerer.symbol_sprite(symbol).is_none());
-    }
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
 }

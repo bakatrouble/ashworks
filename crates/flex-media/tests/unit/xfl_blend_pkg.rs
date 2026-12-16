@@ -85,6 +85,50 @@ fn package_blend_modes_emit_placeobject3_bytes() {
     }
 }
 
+// 2x2 RGBA PNG (same bytes as the xfl_bitmap/xfl_timeline_pkg fixtures).
+const PNG_2X2: &[u8] = &[
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 2, 8, 6, 0,
+    0, 0, 114, 182, 13, 36, 0, 0, 0, 19, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240, 31, 12,
+    129, 52, 8, 52, 0, 0, 73, 73, 9, 120, 40, 160, 219, 119, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66,
+    96, 130,
+];
+
+#[test]
+fn package_bitmap_blend_emits_placeobject3() {
+    // DOMBitmapInstance with authored blendMode: the bitmap
+    // placement shares the sprite PlaceObject route (PO3 byte 3
+    // for multiply) instead of gating the document.
+    let dir = std::env::temp_dir()
+        .join(format!(
+            "flex-media-blend-pkg-{}-bitmap",
+            std::process::id()
+        ))
+        .join("BitmapBlendPkg.xfl");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let doc_xml = r#"<?xml version="1.0" encoding="utf-8"?>
+ <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008">
+  <media><DOMBitmapItem name="pic.png" href="pic.png" originalCompressionType="lossless" quality="50"/></media>
+  <timelines><DOMTimeline name="Main Timeline"><layers>
+   <DOMLayer name="Main"><frames><DOMFrame index="0" duration="1"><elements>
+    <DOMBitmapInstance libraryItemName="pic.png" blendMode="multiply"/>
+   </elements></DOMFrame></frames></DOMLayer>
+  </layers></DOMTimeline></timelines>
+ </DOMDocument>"#;
+    std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
+    std::fs::write(dir.join("pic.png"), PNG_2X2).unwrap();
+    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let doc = package.parse_document().unwrap();
+    let tags =
+        flex_media::lower_document_with_package(&doc, &[], &package).expect("bitmap blend lowers");
+    let places = blended_places(&tags);
+    assert_eq!(places.len(), 1);
+    assert_eq!(places[0].version, 3);
+    assert_eq!(places[0].blend_mode, Some(swf::BlendMode::Multiply));
+    assert_eq!(places[0].blend_mode.map(|b| b as u8), Some(3u8));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn package_blend_without_swf_byte_gates() {
     // PixelBender-only FXG 2.0 mode: no PlaceObject3 byte.
