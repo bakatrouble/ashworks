@@ -14,6 +14,7 @@ mod children;
 mod events;
 mod render;
 mod repeater;
+mod scoped;
 pub(super) mod text_runs;
 
 impl Codegen<'_> {
@@ -89,11 +90,19 @@ impl Codegen<'_> {
         // A direct repeater child ensures this node's declaration
         // (see `has_repeater_child`).
         let repeater_child = self.has_repeater_child(children);
+        // `ComponentBuilder.java:403-405` ensures the declaration
+        // (and its bindability) for a state-specific attribute so
+        // the override can target the instance by id — the same
+        // promotion the factory path applies (`support_component`).
+        let scoped_attr = attributes
+            .iter()
+            .any(|a| self.is_state_specific_attr(&a.name));
         let auto = !top
             && id.is_none()
             && (filtered_child
                 || force_member
                 || repeater_child
+                || scoped_attr
                 || attributes.iter().any(|a| {
                     (is_binding_value(&a.value) || EVENT_ATTRS.contains(&a.name.as_str()))
                         && a.name != "implements"
@@ -101,54 +110,33 @@ impl Codegen<'_> {
         let member = id
             .clone()
             .or_else(|| auto.then(|| format!("_{}_{short}{n}", self.opts.class_name.clone())));
+        let mut state_methods: Vec<super::EventMethod> = Vec::new();
+        if !top {
+            self.validate_descriptor_scoped_attrs(attributes, info.as_ref(), line);
+        }
         if let Some(name) = &member {
             // State-ensured autogenerates (filtered destination
             // contexts, StatesModel.java:233-238; relative-placement
-            // siblings, StatesModel.java:723-733) are inspectable
+            // siblings, StatesModel.java:723-733; scoped attributes,
+            // ComponentBuilder.java:403-404) are inspectable
             // (`AbstractBuilder.java:1658-1662`); binding/event
             // endpoints keep the model flag, inspectable only for
             // `Object`-typed components
             // (`ComponentBuilder.java:187-190`).
-            let inspectable = (auto && (filtered_child || force_member)) || class == "Object";
+            let inspectable =
+                (auto && (filtered_child || force_member || scoped_attr)) || class == "Object";
             self.declare(name, class, auto, inspectable, line)?;
-            if auto && filtered_child {
+            if auto && (filtered_child || scoped_attr) {
                 self.ensure_auto_bindable(name);
             }
             if !top {
-                for attr in attributes {
-                    // Events resolve before the binding check
-                    // (`DeclarationHandler.java:81-89`; event text skips
-                    // binding detection, `AbstractBuilder.java:616-621`),
-                    // so handler bodies containing `{…}` never become
-                    // binding sources here. The predicate mirrors
-                    // `build_event_methods` below.
-                    if is_binding_value(&attr.value) && !EVENT_ATTRS.contains(&attr.name.as_str()) {
-                        if let Some(source) = super::values::compose_binding_source(&attr.value) {
-                            self.bindings.push(super::PendingBinding {
-                                source,
-                                dest: format!("{name}.{}", attr.name),
-                                explicit_setter: false,
-                                two_way: super::TwoWayDest::None,
-                                line,
-                            });
-                        } else {
-                            for (source, tw) in super::values::extract_binding_sources(&attr.value)
-                            {
-                                self.bindings.push(super::PendingBinding {
-                                    source,
-                                    dest: format!("{name}.{}", attr.name),
-                                    explicit_setter: false,
-                                    two_way: if tw {
-                                        super::TwoWayDest::AttrPath
-                                    } else {
-                                        super::TwoWayDest::None
-                                    },
-                                    line,
-                                });
-                            }
-                        }
-                    }
-                }
+                self.register_descriptor_bindings(
+                    name,
+                    attributes,
+                    info.as_ref(),
+                    &mut state_methods,
+                    line,
+                );
             }
         }
         if repeater_child {
@@ -221,6 +209,11 @@ impl Codegen<'_> {
             }
         }
         if !top {
+            // Scoped event handlers precede the base handlers in
+            // the support stream, as on the factory path (`fn_body`).
+            for method in state_methods {
+                self.support.push(super::SupportEntry::Method(method));
+            }
             self.build_event_methods(attributes, id.as_deref(), info.as_ref());
         }
         // Rendered sections in `DescriptorGenerator` order.

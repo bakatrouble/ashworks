@@ -76,7 +76,12 @@ impl MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
-        super::parse::seed_source_path_imports(doc, &text, symbols, self.source_path.as_ref());
+        super::seed_imports::seed_source_path_imports(
+            doc,
+            &text,
+            symbols,
+            self.source_path.as_ref(),
+        );
         // Component-model collection (including builder attribute rules)
         // runs before transcoding/binding validation: the reference
         // builder rejects those initializers itself, so binding

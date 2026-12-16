@@ -20,6 +20,12 @@
 //!   (`holder.inner.ro`); a chain ending on an `Object`/`*`/`XML`
 //!   receiver stays silent (the slot lookup there is dynamic —
 //!   `@{rep.currentItem.v}` compiles on the reference);
+//! - untyped locals stay silent even when an initializer or a
+//!   later assignment would flow-infer a concrete type
+//!   (`var h = holder`, `var h = new Holder()`, assign-after —
+//!   all exit 0 on the reference): the slot lookup keys on the
+//!   receiver's declared static type (`:927-973`), and an absent
+//!   annotation is `*` (dynamic), never the narrowed flow type;
 //! - `this.ro` reports read-only alone, while a bare `ro = …`
 //!   inside the defining class also reports inaccessible
 //!   (`ConstantEvaluator.java:1286-1292`, the SET-token lookup
@@ -32,7 +38,7 @@
 //!   increment/decrement operands are a different diagnostic
 //!   (`ConstantEvaluator.java:1495-1500`) and never reach here.
 
-use super::core::{Receiver, ReceiverLink, Resolver, Use, type_head};
+use super::core::{Receiver, Resolver, Use, type_head};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use crate::diag::AscCode;
 use crate::type_lattice::{is_any, short_name};
@@ -216,17 +222,23 @@ impl Resolver {
                 {
                     return Some((short_name(&path).to_string(), true));
                 }
-                match self.local_receiver_link(*scope, name)? {
-                    ReceiverLink::Class(class) => Some((class, true)),
-                    ReceiverLink::Type(ty) => {
-                        let head = type_head(&ty).to_string();
-                        if is_any(&ty) || ty == "void" || is_dynamic_type(&head) {
+                // Declared type only — never the flow-narrowed type
+                // (`static_type_of`): an untyped local is `*` to the
+                // slot lookup even when its initializer's type is
+                // inferable (reference-probed silent above).
+                let (bscope, kind) = self.binding_scope_of(*scope, name)?;
+                match kind {
+                    BindingKind::Class | BindingKind::Interface => Some((name.clone(), true)),
+                    BindingKind::Var | BindingKind::Const | BindingKind::Param => {
+                        let ty = self.decl_types.get(&(bscope, name.clone()))?;
+                        let head = type_head(ty).to_string();
+                        if is_any(ty) || ty == "void" || is_dynamic_type(&head) {
                             None
                         } else {
                             Some((head, false))
                         }
                     }
-                    ReceiverLink::Dynamic => None,
+                    _ => None,
                 }
             }
             Receiver::Member { scope, base, name } => {
