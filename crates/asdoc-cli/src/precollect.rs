@@ -8,7 +8,7 @@ use asc_frontend::ast::{ForInBinding, ForInit, Stmt, VarDef};
 
 use crate::body::{walk_expr, walk_stmt, walk_stmts, walk_var};
 use crate::news::ExprScope;
-use crate::surface::{ClassInfo, RefStage, Surface, SurfaceRef};
+use crate::surface::{ClassInfo, RefKind, RefStage, Surface, SurfaceRef, type_refs};
 
 /// Function-scoped hoisted names: `var` bindings and nested
 /// function declarations anywhere in the body (not descending
@@ -137,6 +137,12 @@ pub(crate) struct WalkState<'a> {
     pub(crate) local_types: HashMap<String, String>,
     pub(crate) class: Option<&'a ClassInfo>,
     pub(crate) labels: Vec<String>,
+    /// Function-scope `DuplicateVariableDef` tracking, shared
+    /// across nested blocks of one function (see `lint`).
+    pub(crate) declared: crate::lint::DeclaredMap,
+    /// Declared return type token of the enclosing function
+    /// (`NegativeUintLiteral` return checks).
+    pub(crate) return_ty: Option<String>,
 }
 
 impl WalkState<'_> {
@@ -170,6 +176,7 @@ pub(crate) fn walk_control(
             then_branch,
             else_branch,
         } => {
+            crate::lint::assign_cond_warning(surface, cond);
             walk_expr(src, pkg, imports, cond, &scope, surface);
             walk_stmt(
                 src,
@@ -199,7 +206,9 @@ pub(crate) fn walk_control(
             body,
         } => {
             match init {
-                Some(ForInit::Var(var)) => walk_var(src, pkg, imports, var, &scope, surface),
+                Some(ForInit::Var(var)) => {
+                    walk_var(src, pkg, imports, var, &scope, &state.declared, surface);
+                }
                 Some(ForInit::Expr(expr)) => {
                     walk_expr(src, pkg, imports, expr, &scope, surface);
                 }
@@ -220,7 +229,9 @@ pub(crate) fn walk_control(
             ..
         } => {
             match binding {
-                ForInBinding::Var(var) => walk_var(src, pkg, imports, var, &scope, surface),
+                ForInBinding::Var(var) => {
+                    walk_var(src, pkg, imports, var, &scope, &state.declared, surface);
+                }
                 ForInBinding::Expr(expr) => walk_expr(src, pkg, imports, expr, &scope, surface),
             }
             walk_expr(src, pkg, imports, target, &scope, surface);
@@ -244,5 +255,70 @@ pub(crate) fn walk_control(
             }
         }
         _ => {}
+    }
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
+)]
+pub(crate) fn walk_try_stmt(
+    src: &str,
+    pkg: &str,
+    imports: &[String],
+    stmt: &Stmt,
+    state: &WalkState<'_>,
+    suppress_values: bool,
+    surface: &mut Surface,
+) {
+    let Stmt::Try {
+        body,
+        catches,
+        finally,
+        ..
+    } = stmt
+    else {
+        return;
+    };
+    walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
+    for catch in catches {
+        crate::lint::param_warning(surface, &catch.param);
+        if let Some(ty) = &catch.param.ty {
+            type_refs(
+                src,
+                pkg,
+                imports,
+                ty,
+                RefStage::Body,
+                RefKind::Type,
+                surface,
+            );
+        }
+        let mut catch_state = WalkState {
+            locals: state.locals.clone(),
+            local_types: state.local_types.clone(),
+            class: state.class,
+            labels: state.labels.clone(),
+            declared: state.declared.clone(),
+            return_ty: state.return_ty.clone(),
+        };
+        catch_state.locals.insert(catch.param.name.clone());
+        if let Some(ty) = &catch.param.ty {
+            catch_state
+                .local_types
+                .insert(catch.param.name.clone(), ty.qualified());
+        }
+        walk_stmt(
+            src,
+            pkg,
+            imports,
+            &catch.body,
+            &catch_state,
+            suppress_values,
+            surface,
+        );
+    }
+    if let Some(fin) = finally {
+        walk_stmt(src, pkg, imports, fin, state, suppress_values, surface);
     }
 }

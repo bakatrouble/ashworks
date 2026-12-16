@@ -47,6 +47,8 @@ pub mod manifest;
 pub mod member;
 pub(crate) mod memberwalk;
 pub mod model;
+pub(crate) mod negarg;
+pub(crate) mod negresolve;
 pub mod news;
 pub mod precollect;
 pub mod resolve;

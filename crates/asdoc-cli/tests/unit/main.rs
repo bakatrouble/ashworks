@@ -21,6 +21,8 @@ mod emit;
 mod extract;
 mod inherit;
 mod lint;
+mod lint2;
+mod lint3;
 mod pipeline;
 mod shapes;
 mod swc;

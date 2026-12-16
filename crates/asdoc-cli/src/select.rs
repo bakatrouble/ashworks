@@ -145,7 +145,7 @@ pub fn collect<S: std::hash::BuildHasher>(
             }
         }
     }
-    let lint_warnings = check_stages(args, &results, swc_classes, swc_tables)?;
+    let lint_warnings = check_stages(args, &mut results, swc_classes, swc_tables)?;
     let mut selection = Selection {
         lint_warnings,
         ..Selection::default()

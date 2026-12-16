@@ -14,7 +14,7 @@ use crate::args::AsdocArgs;
 use crate::discover;
 use crate::model::Document;
 use crate::select::SelectFailure;
-use crate::surface::{self, RefStage};
+use crate::surface::{self, RefStage, Surface};
 use crate::universe::Universe;
 
 /// One parsed unit in the compilation closure.
@@ -35,7 +35,7 @@ pub(crate) struct FileResult {
 /// order. The first failing barrier stage aborts.
 pub(crate) fn check_stages<S: std::hash::BuildHasher>(
     args: &AsdocArgs,
-    results: &[FileResult],
+    results: &mut [FileResult],
     swc_classes: &HashSet<String, S>,
     swc_tables: &flex_swc::LibraryMemberTables,
 ) -> Result<Vec<String>, SelectFailure> {
@@ -50,7 +50,7 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
         });
     }
     let mut blocks = Vec::new();
-    for result in results {
+    for result in results.iter() {
         let Some(surface) = &result.surface else {
             continue;
         };
@@ -112,6 +112,17 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
     ));
     // Lint warnings (probed): emitted for units with no errors
     // of their own, after any error blocks; never affect exit.
+    // Deferred negative-uint checks resolve against the parsed
+    // documents first (their warnings join the per-unit sets
+    // and follow the same suppression rules).
+    if args.warnings_enabled() {
+        let snapshot: Vec<Document> = documents.iter().map(|doc| (*doc).clone()).collect();
+        let mut surfaces: Vec<&mut Surface> = results
+            .iter_mut()
+            .filter_map(|result| result.surface.as_mut())
+            .collect();
+        crate::negresolve::resolve_neg_uint(&mut surfaces, &snapshot, universe.library_tables);
+    }
     let warnings = if args.warnings_enabled() {
         lint_blocks(results, &error_units)
     } else {

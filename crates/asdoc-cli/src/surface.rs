@@ -243,6 +243,63 @@ pub(crate) fn class_info(def: &ClassDef, pkg: &str) -> ClassInfo {
     info
 }
 
+/// Receiver descriptor for a deferred `NegativeUintLiteral`
+/// check (see `lint` module docs): candidate type names with
+/// the number of selector segments each candidate already
+/// consumes (joined type-path prefixes), or a `super` walk
+/// from the enclosing class, plus the selector names after
+/// the root (the last segment is the field/method checked).
+#[derive(Clone, Debug, Default)]
+pub struct NegUintReceiver {
+    pub starts: Vec<(String, usize)>,
+    pub super_owner: Option<String>,
+    pub segments: Vec<String>,
+}
+
+/// Callee descriptor for a deferred `NegativeUintLiteral`
+/// argument check, resolved against parsed documents at the
+/// stage gate (callee parameter types are not available to
+/// the per-file walk; builtin/SWC signatures carry no
+/// parameter types here and stay unchecked).
+#[derive(Clone, Debug)]
+pub enum NegUintCallee {
+    /// `recv.segments…method(…)` / `this.method(…)`.
+    Receiver(NegUintReceiver),
+    /// Bare `name(…)`: enclosing-class method first, then
+    /// package-level functions by candidate name.
+    Bare {
+        owner: Option<String>,
+        candidates: Vec<String>,
+        name: String,
+    },
+    /// `new Type(…)` by type-name candidates.
+    Ctor(Vec<String>),
+    /// `super(…)` inside the named owner class.
+    Super(String),
+}
+
+/// One deferred `NegativeUintLiteral` check: warn at
+/// `offset` when the resolved target/parameter type is
+/// `uint`.
+#[derive(Clone, Debug)]
+pub struct NegUintCandidate {
+    pub offset: usize,
+    pub kind: NegUintKind,
+}
+
+#[derive(Clone, Debug)]
+pub enum NegUintKind {
+    /// Plain assignment of a negative literal to a field
+    /// reached through the receiver descriptor.
+    Assign(NegUintReceiver),
+    /// Assignment of a negative literal to a package-level
+    /// variable (script-style code with no enclosing class).
+    AssignPkg(Vec<String>, String),
+    /// Negative-literal call/new/super argument at the given
+    /// parameter index.
+    Arg(NegUintCallee, usize),
+}
+
 /// Surface facts for one parsed unit.
 #[derive(Clone, Debug, Default)]
 pub struct Surface {
@@ -255,4 +312,7 @@ pub struct Surface {
     /// the walk (see `lint`); emitted by `select` for units
     /// with no errors of their own.
     pub warnings: Vec<(usize, String)>,
+    /// Deferred `NegativeUintLiteral` checks resolved at the
+    /// stage gate against the parsed documents.
+    pub neg_uint: Vec<NegUintCandidate>,
 }

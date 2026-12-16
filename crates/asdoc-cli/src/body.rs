@@ -50,6 +50,12 @@ pub(crate) fn walk_function_body(
         local_types,
         class,
         labels: Vec::new(),
+        declared: crate::lint::new_declared_map(),
+        return_ty: fun
+            .sig
+            .return_type
+            .as_ref()
+            .map(asc_frontend::ast::TypeExpression::qualified),
     };
     walk_stmts(src, pkg, imports, body, &state, false, surface);
 }
@@ -71,6 +77,8 @@ pub(crate) fn walk_initializer_block(
         local_types,
         class,
         labels: Vec::new(),
+        declared: crate::lint::new_declared_map(),
+        return_ty: None,
     };
     walk_stmts(src, pkg, imports, stmts, &state, false, surface);
 }
@@ -109,7 +117,7 @@ pub(crate) fn walk_stmt(
     let scope = state.scope(suppress_values);
     match stmt {
         Stmt::Block(inner) => walk_stmts(src, pkg, imports, inner, state, suppress_values, surface),
-        Stmt::Var(var) => walk_var(src, pkg, imports, var, &scope, surface),
+        Stmt::Var(var) => walk_var(src, pkg, imports, var, &scope, &state.declared, surface),
         Stmt::Function(fun) => {
             walk_nested_function(src, pkg, imports, fun, state, suppress_values, surface);
         }
@@ -130,10 +138,19 @@ pub(crate) fn walk_stmt(
                 surface,
             );
         }
-        Stmt::Try { .. } => walk_try_stmt(src, pkg, imports, stmt, state, suppress_values, surface),
+        Stmt::Try { .. } => crate::precollect::walk_try_stmt(
+            src,
+            pkg,
+            imports,
+            stmt,
+            state,
+            suppress_values,
+            surface,
+        ),
         Stmt::Return {
             expr: Some(expr), ..
         } => {
+            crate::lint::return_neg_uint_warning(surface, expr, state.return_ty.as_deref());
             walk_expr(src, pkg, imports, expr, &scope, surface);
         }
         Stmt::Throw(expr) => walk_expr(src, pkg, imports, expr, &scope, surface),
@@ -162,6 +179,8 @@ pub(crate) fn walk_stmt(
                 locals: state.locals.clone(),
                 local_types: state.local_types.clone(),
                 class: state.class,
+                declared: state.declared.clone(),
+                return_ty: state.return_ty.clone(),
                 labels: {
                     let mut labels = state.labels.clone();
                     labels.push(label.clone());
@@ -175,7 +194,18 @@ pub(crate) fn walk_stmt(
             walk_stmt(src, pkg, imports, body, state, true, surface);
         }
         Stmt::SuperCall { args, .. } => {
-            for arg in args {
+            for (index, arg) in args.iter().enumerate() {
+                if let Some(offset) = crate::lint::negative_literal(arg)
+                    && let Some(class) = state.class
+                {
+                    surface.neg_uint.push(crate::surface::NegUintCandidate {
+                        offset,
+                        kind: crate::surface::NegUintKind::Arg(
+                            crate::surface::NegUintCallee::Super(class.owner.clone()),
+                            index,
+                        ),
+                    });
+                }
                 walk_expr(src, pkg, imports, arg, &scope, surface);
             }
         }
@@ -193,10 +223,12 @@ pub(crate) fn walk_var(
     imports: &[String],
     var: &VarDef,
     scope: &ExprScope<'_>,
+    declared: &crate::lint::DeclaredMap,
     surface: &mut Surface,
 ) {
     for binding in &var.bindings {
-        crate::lint::var_warning(surface, binding);
+        crate::lint::binding_warnings(surface, var.is_const, binding);
+        crate::lint::dup_var_warning(surface, var.is_const, binding, declared);
         if let Some(ty) = &binding.ty {
             type_refs(
                 src,
@@ -277,69 +309,6 @@ fn walk_nested_function(
         &state.local_types,
         surface,
     );
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/state) threaded explicitly"
-)]
-fn walk_try_stmt(
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    stmt: &Stmt,
-    state: &WalkState<'_>,
-    suppress_values: bool,
-    surface: &mut Surface,
-) {
-    let Stmt::Try {
-        body,
-        catches,
-        finally,
-        ..
-    } = stmt
-    else {
-        return;
-    };
-    walk_stmt(src, pkg, imports, body, state, suppress_values, surface);
-    for catch in catches {
-        crate::lint::param_warning(surface, &catch.param);
-        if let Some(ty) = &catch.param.ty {
-            type_refs(
-                src,
-                pkg,
-                imports,
-                ty,
-                RefStage::Body,
-                RefKind::Type,
-                surface,
-            );
-        }
-        let mut catch_state = WalkState {
-            locals: state.locals.clone(),
-            local_types: state.local_types.clone(),
-            class: state.class,
-            labels: state.labels.clone(),
-        };
-        catch_state.locals.insert(catch.param.name.clone());
-        if let Some(ty) = &catch.param.ty {
-            catch_state
-                .local_types
-                .insert(catch.param.name.clone(), ty.qualified());
-        }
-        walk_stmt(
-            src,
-            pkg,
-            imports,
-            &catch.body,
-            &catch_state,
-            suppress_values,
-            surface,
-        );
-    }
-    if let Some(fin) = finally {
-        walk_stmt(src, pkg, imports, fin, state, suppress_values, surface);
-    }
 }
 
 #[allow(

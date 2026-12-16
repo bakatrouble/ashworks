@@ -71,19 +71,7 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                     is_ctor,
                     &mut surface,
                 );
-                if !crate::lint::has_access(&fun.attrs)
-                    && !is_ctor
-                    && let Some(name) = &fun.name
-                {
-                    let ns = format!("{}:", class.owner);
-                    crate::lint::namespace_warning(
-                        &mut surface,
-                        "function",
-                        name,
-                        fun.name_span.map_or(fun.span.offset, |s| s.offset),
-                        &ns,
-                    );
-                }
+                crate::lint::script_function_namespace_warning(&mut surface, fun, class, is_ctor);
                 crate::body::walk_function_body(
                     src,
                     "",
@@ -109,7 +97,15 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
                     }
                 }
                 for binding in &var.bindings {
-                    visit_binding(src, "", &imports, binding, Some(class), &mut surface);
+                    visit_binding(
+                        src,
+                        "",
+                        &imports,
+                        var.is_const,
+                        binding,
+                        Some(class),
+                        &mut surface,
+                    );
                 }
             }
             _ => {}
@@ -139,6 +135,9 @@ impl Surface {
         }
         for (offset, _) in &mut self.warnings {
             *offset = offset.saturating_add(base);
+        }
+        for candidate in &mut self.neg_uint {
+            candidate.offset = candidate.offset.saturating_add(base);
         }
     }
 }
@@ -181,7 +180,7 @@ fn visit_stmt(src: &str, pkg: &str, imports: &[String], stmt: &Stmt, surface: &m
         Stmt::Var(var) => {
             for binding in &var.bindings {
                 push_definition(surface, pkg, &binding.name, &var.attrs);
-                visit_binding(src, pkg, imports, binding, None, surface);
+                visit_binding(src, pkg, imports, var.is_const, binding, None, surface);
             }
         }
         Stmt::NamespaceDef {
@@ -343,7 +342,7 @@ fn visit_member(
                 }
             }
             for binding in &var.bindings {
-                visit_binding(src, pkg, imports, binding, class, surface);
+                visit_binding(src, pkg, imports, var.is_const, binding, class, surface);
             }
         }
         // Class initializer blocks (instance/static) are bodies in
@@ -363,11 +362,12 @@ fn visit_binding(
     src: &str,
     pkg: &str,
     imports: &[String],
+    is_const: bool,
     binding: &asc_frontend::ast::VarBinding,
     class: Option<&ClassInfo>,
     surface: &mut Surface,
 ) {
-    crate::lint::var_warning(surface, binding);
+    crate::lint::binding_warnings(surface, is_const, binding);
     let ty = binding.ty.as_ref();
     let init = binding.init.as_ref();
     if let Some(ty) = ty {

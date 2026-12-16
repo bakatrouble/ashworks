@@ -65,6 +65,7 @@ pub(crate) fn walk_expr(
 ) {
     match &expr.kind {
         ExprKind::New { callee, args } => {
+            crate::negarg::neg_uint_new(pkg, imports, callee, args, ctx, scope, surface);
             classify_new_callee(src, pkg, imports, callee, ctx, scope, surface);
             for arg in args {
                 walk_expr(src, pkg, imports, arg, ctx, scope, surface);
@@ -127,7 +128,8 @@ pub(crate) fn walk_expr(
             walk_expr(src, pkg, imports, then_branch, ctx, scope, surface);
             walk_expr(src, pkg, imports, else_branch, ctx, scope, surface);
         }
-        ExprKind::Assign { target, value, .. } => {
+        ExprKind::Assign { op, target, value } => {
+            crate::negarg::neg_uint_assign(pkg, imports, target, value, *op, ctx, scope, surface);
             walk_expr(src, pkg, imports, target, ctx, scope, surface);
             walk_expr(src, pkg, imports, value, ctx, scope, surface);
         }
@@ -288,6 +290,7 @@ fn walk_call(
     scope: &ExprScope<'_>,
     surface: &mut Surface,
 ) {
+    crate::negarg::neg_uint_call(pkg, imports, callee, args, ctx, scope, surface);
     match &callee.kind {
         ExprKind::Ident(name) => {
             root_ref(
