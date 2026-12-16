@@ -262,3 +262,98 @@ fn directory_mode_rebuilds_and_stays_idle() {
     let (status, _, _) = child.finish(WAIT);
     assert_eq!(status.code(), Some(0), "SIGINT exits 0 after good rebuild");
 }
+
+/// Watch slice 4 refresh: root sources are re-seeded at each
+/// baseline refresh. A new `-include-sources` member created in a
+/// tree outside the scanned source-paths joins the build (and
+/// the watched files) after the rebuild its sibling edit causes;
+/// adoption rebuilds exactly once, then edits to the new root
+/// trigger in their own right.
+#[test]
+fn new_include_sources_member_joins_after_refresh() {
+    let dir = scratch("refresh");
+    std::fs::create_dir_all(dir.join("flexlib/libs")).expect("flexlib/libs");
+    std::fs::create_dir_all(dir.join("src")).expect("src");
+    std::fs::create_dir_all(dir.join("elsewhere")).expect("elsewhere");
+    let write_elsewhere = |name: &str, class: &str, body: &str| {
+        std::fs::write(
+            dir.join("elsewhere").join(format!("{name}.as")),
+            format!(
+                "package {{ public class {class} {{ \
+                 public function greet():String {{ return \"{body}\"; }} }} }}\n"
+            ),
+        )
+        .expect("write elsewhere source");
+    };
+    write_elsewhere("Helper", "Helper", "v1");
+    let args: Vec<String> = vec![
+        format!("-output={}", dir.join("lib.swc").display()),
+        format!("-flexlib={}", dir.join("flexlib").display()),
+        format!("-source-path={}", dir.join("src").display()),
+        "-include-sources=elsewhere".to_string(),
+        "--watch".to_string(),
+    ];
+    let mut child = WatchChild::spawn(&dir, &args);
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 1),
+        "initial output: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    let v1 = archive_payloads(&dir);
+    assert!(payload_has(&v1, b"v1"), "initial payloads carry Helper");
+    assert!(
+        !v1.iter().any(|(name, _)| name.ends_with("Other")),
+        "Other does not exist yet"
+    );
+
+    // Create Other and edit the already-watched Helper in one
+    // step: Helper's change triggers the rebuild, whose root
+    // re-resolve (compile + spec refresh) adopts Other.
+    write_elsewhere("Other", "Other", "other-v1");
+    write_elsewhere("Helper", "Helper", "v2");
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 2),
+        "adoption rebuild: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    let v2 = archive_payloads(&dir);
+    let v2_names: Vec<&str> = v2.iter().map(|(name, _)| name.as_str()).collect();
+    assert!(
+        v2.iter().any(|(name, _)| name.ends_with("Other")),
+        "refreshed roots include Other: {v2_names:?}"
+    );
+    assert!(payload_has(&v2, b"other-v1"), "Other body compiled in");
+
+    // Adoption stability: exactly one rebuild, then idle.
+    std::thread::sleep(Duration::from_millis(1200));
+    child.drain();
+    assert_eq!(
+        progress_lines(&child.stdout),
+        2,
+        "adoption must not re-trigger from the baseline shift"
+    );
+    assert!(child.alive());
+
+    // The adopted root is watched in its own right now.
+    write_elsewhere("Other", "Other", "other-v2");
+    assert!(
+        child.wait_until(WAIT, |out, _| progress_lines(out) >= 3),
+        "adopted-root edit rebuild: {} / {}",
+        child.stdout,
+        child.stderr
+    );
+    assert!(
+        payload_has(&archive_payloads(&dir), b"other-v2"),
+        "edit to the adopted root rebuilds"
+    );
+
+    child.signal("-TERM");
+    let (status, _, _) = child.finish(WAIT);
+    assert_eq!(
+        status.code(),
+        Some(0),
+        "SIGTERM exits with last-compile code"
+    );
+}

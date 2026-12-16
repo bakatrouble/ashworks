@@ -219,28 +219,33 @@ pub fn maybe_run_project(
         {
             return Some(code);
         }
-        let spec = watch_proj::project_watch_spec(
-            &parsed,
-            custom_tokens,
-            &project_path,
-            &project_dir,
-            &cwd,
-        );
         let iter_base = watch_proj::strip_watch_flag(&base);
-        return Some(flex_compiler_core::watch::run_watch(&spec, || {
-            run_project_body(
-                &project_path,
-                &project_dir,
-                &shown,
-                &cwd,
-                &parsed,
-                &explicit,
-                iter_base.clone(),
-                tokens.clone(),
-                stdout,
-                stderr,
-            )
-        }));
+        // Spec closure (watch slice 4): refreshed per baseline.
+        return Some(flex_compiler_core::watch::run_watch(
+            || {
+                watch_proj::project_watch_spec(
+                    &parsed,
+                    custom_tokens,
+                    &project_path,
+                    &project_dir,
+                    &cwd,
+                )
+            },
+            || {
+                run_project_body(
+                    &project_path,
+                    &project_dir,
+                    &shown,
+                    &cwd,
+                    &parsed,
+                    &explicit,
+                    iter_base.clone(),
+                    tokens.clone(),
+                    stdout,
+                    stderr,
+                )
+            },
+        ));
     }
     Some(run_project_body(
         &project_path,

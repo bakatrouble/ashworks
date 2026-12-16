@@ -38,10 +38,11 @@ pub(super) fn strip_watch_flag(normalized: &[String]) -> Vec<String> {
     out
 }
 
-/// The watched set for a project watch invocation, fixed at entry:
-/// the project file, the project tree, CLI `-source-path` entries
-/// (verbatim, comma-split), the initial targets' resolved
-/// source-paths and mains, and a CLI file-spec when given.
+/// The watched set for one project watch generation: the project
+/// file, the project tree, CLI `-source-path` entries (verbatim,
+/// comma-split), the current targets' resolved source-paths and
+/// mains (re-read from the project file at each refresh), and a
+/// CLI file-spec when given.
 pub(super) fn project_watch_spec(
     parsed: &MxmlcArgs,
     custom_tokens: &[(String, String)],

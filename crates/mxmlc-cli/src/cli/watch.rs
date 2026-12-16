@@ -104,9 +104,12 @@ fn composition_message(parsed: &MxmlcArgs, exactly_one_file_spec: bool) -> Optio
 }
 
 /// Compile once, then poll-and-rebuild until SIGINT/SIGTERM.
-/// Config, flags and the watched-directory set are fixed for the
-/// process lifetime (the config loaded by the driver is reused
-/// every iteration); only source contents are re-read.
+/// Config and flags are fixed for the process lifetime (the
+/// config loaded by the driver is reused every iteration); the
+/// spec closure re-derives the watched directories from that
+/// fixed config at each baseline refresh (watch slice 4), which
+/// is a no-op here by construction — single-target source-path
+/// resolution has no re-read input. Only contents change.
 #[allow(
     clippy::too_many_arguments,
     reason = "mirrors the driver context bundle; grouping would churn the single call site"
@@ -131,21 +134,23 @@ pub(crate) fn run_watch_loop(
     if let Some(cache) = &parsed.compiler.incremental_cache_dir {
         exclude_dirs.push(PathBuf::from(cache));
     }
-    let spec = WatchSpec {
-        dirs: watched_dirs(
-            parsed,
-            config,
-            config_texts,
-            config_paths,
-            tokens,
-            target,
-            &cwd,
-        ),
-        files: vec![PathBuf::from(target)],
-        exclude_files,
-        exclude_dirs,
-    };
-    run_watch(&spec, || compile_target(&request, stdout, stderr))
+    run_watch(
+        || WatchSpec {
+            dirs: watched_dirs(
+                parsed,
+                config,
+                config_texts,
+                config_paths,
+                tokens,
+                target,
+                &cwd,
+            ),
+            files: vec![PathBuf::from(target)],
+            exclude_files: exclude_files.clone(),
+            exclude_dirs: exclude_dirs.clone(),
+        },
+        || compile_target(&request, stdout, stderr),
+    )
 }
 
 fn make_request<'a>(

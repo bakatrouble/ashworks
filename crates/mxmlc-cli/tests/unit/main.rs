@@ -62,4 +62,5 @@ mod watch_compose;
 mod watch_harness;
 mod watch_mode;
 mod watch_project;
+mod watch_refresh;
 mod xfl_target;

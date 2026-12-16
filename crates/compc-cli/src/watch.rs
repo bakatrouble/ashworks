@@ -89,8 +89,15 @@ pub(crate) fn run_watch_loop(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let spec = watch_spec(args, config);
-    run_watch(&spec, || compile_once(args, config, stdout, stderr))
+    // Spec closure (watch slice 4): each baseline refresh
+    // re-resolves roots, so root sources created mid-watch (e.g.
+    // under an `-include-sources` tree outside the scanned
+    // source-paths) join the watched files after the rebuild
+    // that their sibling trigger caused.
+    run_watch(
+        || watch_spec(args, config),
+        || compile_once(args, config, stdout, stderr),
+    )
 }
 
 /// One watch iteration: the `run_parsed` tail (roots → checks →
