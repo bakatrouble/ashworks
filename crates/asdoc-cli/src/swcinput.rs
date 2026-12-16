@@ -93,6 +93,13 @@ fn resolve_group(entry: &str) -> Vec<PathBuf> {
     out
 }
 
+/// Real catalogs carry colon-form def ids (`mx.core:UIComponent`);
+/// resolution candidates are dotted — index both forms.
+fn insert_class_name(set: &mut HashSet<String>, name: &str) {
+    set.insert(flex_swc::names::to_dot(name));
+    set.insert(flex_swc::names::to_colon(name));
+}
+
 fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
     let base = path.file_name().map_or_else(
         || path.display().to_string(),
@@ -117,11 +124,11 @@ fn load_one(path: &Path, inputs: &mut SwcInputs) -> Result<(), SwcLoadError> {
     let catalog = parse_catalog_xml(&catalog_text).map_err(|e| fail(e.to_string()))?;
     for script in catalog.libraries.values().flat_map(|l| l.scripts.iter()) {
         for def in &script.defs {
-            inputs.class_names.insert(def.clone());
+            insert_class_name(&mut inputs.class_names, def);
         }
     }
     for component in catalog.components.values() {
-        inputs.class_names.insert(component.class_name.clone());
+        insert_class_name(&mut inputs.class_names, &component.class_name);
     }
     // Member tables are best-effort context (the catalog load
     // above is the validating step); undecodable payloads yield

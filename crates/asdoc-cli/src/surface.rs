@@ -113,6 +113,10 @@ pub struct MemberCheck {
 /// resolve to, and the `(byte offset, message body)` diagnostics
 /// to emit (in order) when it resolves nowhere.
 #[derive(Clone, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent resolution flags (unconditional/allow_file/param_default/is_call)"
+)]
 pub struct SurfaceRef {
     pub stage: RefStage,
     pub candidates: Vec<String>,
@@ -133,6 +137,12 @@ pub struct SurfaceRef {
     pub member_check: Option<MemberCheck>,
     /// Times each diagnostic repeats (field initializers: 2).
     pub repeat: usize,
+    /// Bare reference in a parameter default: binding results
+    /// still report the parameter-initializer diagnostic unless
+    /// the bound callable declares a `void` return (probed).
+    pub param_default: bool,
+    /// Bare reference is in call position.
+    pub is_call: bool,
 }
 
 impl SurfaceRef {
@@ -152,6 +162,8 @@ impl SurfaceRef {
             ancestry_for: None,
             member_check: None,
             repeat: 1,
+            param_default: false,
+            is_call: false,
         }
     }
 }

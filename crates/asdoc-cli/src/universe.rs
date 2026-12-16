@@ -63,6 +63,31 @@ pub(crate) struct TypeInfo {
     pub imports: Vec<String>,
 }
 
+/// How a bare identifier binds in an owner's ancestry
+/// (bare-reference stage only; typed receivers are
+/// unaffected, see `typekey::bare_outcome`).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum BareBind {
+    /// Method slot; payload is the declared return type token.
+    Call(Option<String>),
+    /// Value slot (field/getter); payload is the declared type.
+    Value(Option<String>),
+}
+
+/// Outcome of resolving a bare identifier against an owner's
+/// ancestry (parsed sources, builtin tables, loaded SWC ABC
+/// tables).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum BareOutcome {
+    Bound(BareBind),
+    /// Ancestry fully known and the name is absent: report.
+    MissingClosed,
+    /// Ancestry reaches an unknown base: suppress (body) —
+    /// the name cannot be distinguished from an inherited
+    /// SWC member.
+    MissingOpen,
+}
+
 /// Resolution universe for staged checks: parsed types, package
 /// level members, member tables and ancestry closure.
 pub(crate) struct Universe<'a, S: std::hash::BuildHasher> {
@@ -75,6 +100,10 @@ pub(crate) struct Universe<'a, S: std::hash::BuildHasher> {
     pub infos: HashMap<String, TypeInfo>,
     /// ASC-context builtin tables by type key.
     pub builtins: HashMap<String, BuiltinType>,
+    /// Split ABC tables from loaded SWCs (all classes; used
+    /// for bare-reference ancestry only).
+    pub library_tables: &'a LibraryMemberTables,
+    pub bare_cache: HashMap<String, (HashMap<String, BareBind>, bool)>,
     effective_cache: HashMap<String, (HashMap<String, MemberInfo>, bool)>,
     builtin_cache: HashMap<String, HashMap<String, MemberInfo>>,
 }
@@ -84,7 +113,7 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
         documents: &[&Document],
         swc: &'a HashSet<String, S>,
         source_roots: &'a [String],
-        runtime_tables: &LibraryMemberTables,
+        runtime_tables: &'a LibraryMemberTables,
     ) -> Self {
         let mut universe = Universe {
             types: HashSet::new(),
@@ -94,6 +123,8 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
             source_roots,
             infos: HashMap::new(),
             builtins: crate::builtins::merged_tables(runtime_tables),
+            library_tables: runtime_tables,
+            bare_cache: HashMap::new(),
             effective_cache: HashMap::new(),
             builtin_cache: HashMap::new(),
         };
@@ -160,15 +191,14 @@ impl<'a, S: std::hash::BuildHasher> Universe<'a, S> {
 
     pub(crate) fn is_resolved(&mut self, reference: &SurfaceRef) -> bool {
         if let (Some(ident), Some(owner)) = (&reference.ident, &reference.ancestry_for) {
-            // Inherited members bind unqualified value references
-            // when the owner's ancestry is closed (parsed); when
-            // it is open (SWC/unknown base) the reference cannot
-            // be distinguished from an inherited member, so it is
-            // suppressed (probed: inherited SWC calls pass,
-            // undefined names in such classes are not reported).
-            let (members, open) = self.effective_members(owner);
-            if open || members.contains_key(ident) {
-                return true;
+            // Bare references bind through the owner's full
+            // ancestry (parsed sources, builtin tables, loaded
+            // SWC ABC tables — see `typekey::bare_outcome`).
+            // Only a fully-known ancestry with no binding
+            // falls through to reporting.
+            match self.bare_outcome(owner, ident) {
+                BareOutcome::Bound(_) | BareOutcome::MissingOpen => return true,
+                BareOutcome::MissingClosed => {}
             }
         }
         reference.candidates.iter().any(|candidate| {
@@ -338,6 +368,25 @@ pub(crate) fn resolve_reference<S: std::hash::BuildHasher>(
     }
     if reference.unconditional {
         return reference.diagnostics.clone();
+    }
+    if reference.param_default
+        && let Some(diagnostics) = universe.resolve_param_default(reference)
+    {
+        return diagnostics;
+    }
+    // Calling a bound non-callable inherited value (getter or
+    // field) reports the plain undefined-method error.
+    if reference.is_call
+        && let (Some(ident), Some(owner)) = (&reference.ident, &reference.ancestry_for)
+        && let BareOutcome::Bound(BareBind::Value(ty)) = universe.bare_outcome(owner, ident)
+        && ty
+            .as_deref()
+            .is_some_and(|t| !crate::surface::is_callable_type_token(t))
+    {
+        return reference
+            .diagnostics
+            .first()
+            .map_or_else(Vec::new, |diag| vec![diag.clone()]);
     }
     if universe.is_resolved(reference) {
         return Vec::new();

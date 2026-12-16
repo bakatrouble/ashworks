@@ -19,6 +19,7 @@ use std::collections::{HashMap, HashSet};
 use asc_frontend::ast::{Expr, ExprKind, SelectorKind, XmlPart};
 
 use crate::resolve::candidates_for;
+use crate::rootref::root_ref;
 use crate::surface::{
     BUILTINS, ClassInfo, NewCtx, RefStage, Surface, SurfaceRef, VALUE_BUILTINS, leaf_of,
 };
@@ -164,88 +165,6 @@ pub(crate) fn param_init_ref(stage: RefStage, offset: usize) -> SurfaceRef {
     );
     reference.unconditional = true;
     reference
-}
-
-/// Unconditional plain undefined-method diagnostic (calling a
-/// bound non-function value), paired in parameter defaults.
-pub(crate) fn plain_call_ref(surface: &mut Surface, ctx: NewCtx, name: &str, offset: usize) {
-    let mut diagnostics = vec![(
-        offset,
-        format!("Call to a possibly undefined method {name}."),
-    )];
-    if let NewCtx::ParamDefault { .. } = ctx {
-        diagnostics.push((offset, PARAM_INIT_MSG.to_string()));
-    }
-    let mut reference = SurfaceRef::new(ctx.stage(), Vec::new(), diagnostics);
-    reference.unconditional = true;
-    reference.repeat = ctx.repeat();
-    surface.refs.push(reference);
-}
-
-/// Root identifier in value or call position. Emits nothing when
-/// the name is locally bound (locals, own-class members, builtins);
-/// otherwise a conditional reference whose resolution `select`
-/// completes against the universe (with ancestry handling).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "shared walk context (src/pkg/imports/ctx/scope) threaded explicitly"
-)]
-fn root_ref(
-    name: &str,
-    offset: usize,
-    is_call: bool,
-    src: &str,
-    pkg: &str,
-    imports: &[String],
-    ctx: NewCtx,
-    scope: &ExprScope<'_>,
-    surface: &mut Surface,
-) {
-    let _ = src;
-    if scope.suppress_values {
-        return;
-    }
-    if scope.locals.contains(name) {
-        // Calling a non-function-typed local reports the plain
-        // undefined-method error (probed for members; bare
-        // locals follow the same slot-kind rule).
-        if is_call
-            && let Some(ty) = scope.local_types.get(name)
-            && !crate::surface::is_callable_type_token(ty)
-        {
-            plain_call_ref(surface, ctx, name, offset);
-        }
-        return;
-    }
-    if let Some(class) = scope.class
-        && class.members.contains(name)
-    {
-        if is_call && class.noncallable.contains(name) {
-            plain_call_ref(surface, ctx, name, offset);
-        }
-        return;
-    }
-    if BUILTINS.contains(&name) || VALUE_BUILTINS.contains(&name) {
-        if let NewCtx::ParamDefault { stage, .. } = ctx {
-            surface.refs.push(param_init_ref(stage, offset));
-        }
-        return;
-    }
-    let body = if is_call {
-        format!("Call to a possibly undefined method {name}.")
-    } else {
-        format!("Access of undefined property {name}.")
-    };
-    let mut diagnostics = vec![(offset, body)];
-    if let NewCtx::ParamDefault { .. } = ctx {
-        diagnostics.push((offset, PARAM_INIT_MSG.to_string()));
-    }
-    let mut reference =
-        SurfaceRef::new(ctx.stage(), candidates_for(pkg, imports, name), diagnostics);
-    reference.ident = Some(name.to_string());
-    reference.ancestry_for = scope.class.map(|class| class.owner.clone());
-    reference.repeat = ctx.repeat();
-    surface.refs.push(reference);
 }
 
 #[allow(

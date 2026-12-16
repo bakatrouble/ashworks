@@ -78,7 +78,7 @@ pub(crate) fn push_member_check(
 }
 
 pub(crate) fn plain_call_diag(surface: &mut Surface, ctx: NewCtx, name: &str, offset: usize) {
-    crate::news::plain_call_ref(surface, ctx, name, offset);
+    crate::rootref::plain_call_ref(surface, ctx, name, offset);
 }
 
 /// Dispatch a peeled chain on its root expression.

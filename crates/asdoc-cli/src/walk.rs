@@ -87,6 +87,12 @@ pub(crate) fn analyze_script_surface(src: &str, program: &Program, class: &Class
             _ => {}
         }
     }
+    // Script field initializers report once (probed:
+    // `new`/cast/call/ident in `<fx:Script>` fields), unlike
+    // AS field initializers which report twice.
+    for reference in &mut surface.refs {
+        reference.repeat = 1;
+    }
     surface
 }
 

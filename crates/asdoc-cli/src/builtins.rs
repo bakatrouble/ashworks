@@ -104,7 +104,7 @@ fn return_token(raw: &str) -> String {
     }
 }
 
-fn member_from_library(member: &flex_swc::LibraryMember, is_static: bool) -> MemberInfo {
+pub(crate) fn member_from_library(member: &flex_swc::LibraryMember, is_static: bool) -> MemberInfo {
     let kind = match member.kind {
         LibraryMemberKind::Method => MemberKind::Method,
         LibraryMemberKind::Getter => MemberKind::Getter,
@@ -122,7 +122,7 @@ fn member_from_library(member: &flex_swc::LibraryMember, is_static: bool) -> Mem
 /// Public-namespace traits only (kinds 0x08 public / 0x16
 /// package): private and package-internal traits are not
 /// visible to unqualified member access from other classes.
-fn public_members(
+pub(crate) fn public_members(
     map: &flex_swc::MemberInfoMap,
     key: &str,
     is_static: bool,

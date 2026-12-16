@@ -6,6 +6,8 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod ancestry;
+mod ancestry2;
 mod body;
 mod body2;
 mod body_mxml;

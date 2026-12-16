@@ -49,6 +49,7 @@ pub mod model;
 pub mod news;
 pub mod precollect;
 pub mod resolve;
+pub(crate) mod rootref;
 pub mod select;
 pub mod sigrefs;
 pub mod surface;
