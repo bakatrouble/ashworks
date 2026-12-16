@@ -109,6 +109,7 @@ impl ClapArgs {
             keep_as3_metadata: expanded(&self.paths.keep_as3_metadata),
             compute_digest: self.toggles.compute_digest,
             debug: self.toggles.debug,
+            omit_trace_statements: self.toggles.omit_trace_statements,
             jobs: self.toggles.jobs,
             flexlib: self.tokens.flexlib,
             configname: self.tokens.configname,

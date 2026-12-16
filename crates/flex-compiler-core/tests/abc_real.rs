@@ -178,6 +178,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             mxml_known_defs: Vec::new(),
             parse_probes: Vec::new(),
             file_private_ticket: None,
+            file_includes: Vec::new(),
             generated_kind: flex_compiler_core::GeneratedKind::None,
         };
         // The 4 `.mxml` samples use custom component tags (`<UnitTester>`)

@@ -103,7 +103,7 @@ impl Resolver {
                                 code: AscCode::NegativeUintLiteral,
                             });
                         } else if let Some(actual) = self.infer_type(e, state) {
-                            self.coerce_diag_at(file, expected, &actual, e.span, true);
+                            self.coerce_diag_at(file, expected, &actual, e.span, true, false);
                         }
                     }
                 }
@@ -156,7 +156,8 @@ impl Resolver {
             {
                 let expected = ty.qualified();
                 let before = self.diagnostics.len();
-                self.coerce_diag_at(file, &expected, &actual, init.span, false);
+                let fresh_new = matches!(init.kind, ExprKind::New { .. });
+                self.coerce_diag_at(file, &expected, &actual, init.span, false, fresh_new);
                 if in_class && self.diagnostics.len() > before {
                     self.no_dup_spans.push(init.span);
                 }
@@ -311,7 +312,8 @@ impl Resolver {
                     && let Some(expected) = self.target_type(target, state)
                     && let Some(actual) = self.infer_type(value, state)
                 {
-                    self.coerce_diag_at(file, &expected, &actual, value.span, false);
+                    let fresh_new = matches!(value.kind, ExprKind::New { .. });
+                    self.coerce_diag_at(file, &expected, &actual, value.span, false, fresh_new);
                 }
             }
             ExprKind::Binary { op, left, right } => {

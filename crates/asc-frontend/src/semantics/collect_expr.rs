@@ -67,13 +67,18 @@ impl Resolver {
                 });
             }
             ExprKind::Member { base, selector } => {
-                self.note_qualified_chain(file, scope, expr);
-                self.note_this_member_access(file, scope, base, selector);
-                if let ExprKind::Ident(_) = &base.kind {
-                    self.note_member_base(file, base.span);
+                // A plain chain (unbound head, name selectors) folds
+                // to one dotted load; it has no sub-expressions to
+                // collect, and recording the head load separately
+                // would double-diagnose the undefined head.
+                if !self.note_qualified_chain(file, scope, expr) {
+                    self.note_this_member_access(file, scope, base, selector);
+                    if let ExprKind::Ident(_) = &base.kind {
+                        self.note_member_base(file, base.span);
+                    }
+                    self.collect_expr(file, scope, base);
+                    self.collect_selector(file, scope, selector);
                 }
-                self.collect_expr(file, scope, base);
-                self.collect_selector(file, scope, selector);
             }
             ExprKind::Qualified(q) => self.collect_qualified(file, scope, q),
             ExprKind::Call { callee, args } => {
@@ -256,17 +261,24 @@ impl Resolver {
         }
     }
 
-    pub(crate) fn note_qualified_chain(&mut self, file: usize, scope: ScopeId, expr: &Expr) {
+    pub(crate) fn note_qualified_chain(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        expr: &Expr,
+    ) -> bool {
         if let Some(path) = self.qualified_chain(scope, expr) {
             self.uses.push(Use {
                 path,
                 span: expr.span,
                 scope,
-                kind: UseKind::QualifiedLoad,
+                kind: UseKind::Load,
                 receiver: None,
                 file,
             });
+            return true;
         }
+        false
     }
 
     /// Dotted name of a plain identifier chain whose head is not a

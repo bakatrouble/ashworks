@@ -171,6 +171,7 @@ fn run_is_quiet_without_source_path_hits() {
         mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_ticket: None,
+        file_includes: Vec::new(),
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }];
     let mut pre = DependencyPreLink::new(SourcePath::default());
@@ -225,6 +226,7 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
         mxml_known_defs: Vec::new(),
         parse_probes: Vec::new(),
         file_private_ticket: None,
+        file_includes: Vec::new(),
         generated_kind: flex_compiler_core::GeneratedKind::None,
     }
 }

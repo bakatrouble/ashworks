@@ -32,6 +32,9 @@ fn resolve_child(body: &str, base_path: &str) -> Vec<String> {
     let cache = AbcCache::new();
     let tables = AbcMemberTables::new(&symbols, &cache);
     let mut resolver = Resolver::new();
+    // Strict mode: undefined-load errors are static-semantics-gated
+    // (`-strict=false` suppresses them, dynamic lookup instead).
+    resolver.set_strict(true);
     resolver.add_source("N.as", &program);
     let catalog = SymbolCatalog::new(&symbols);
     let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));

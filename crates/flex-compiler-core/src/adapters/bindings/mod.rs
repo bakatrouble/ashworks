@@ -52,6 +52,7 @@ pub fn validate_mxml_bindings(
     source_path: Option<&crate::SourcePath>,
     unit: &mut crate::CompilationUnit,
     show_binding_warnings: bool,
+    strict: bool,
 ) -> Result<(), CompileError> {
     let (scripts, externals) = script_bodies(text);
     let bindings = scrape_bindings(text);
@@ -136,6 +137,10 @@ pub fn validate_mxml_bindings(
         &tables,
     ));
     let mut resolver = asc_frontend::semantics::Resolver::new();
+    // Binding undefined-name errors are strict diagnostics
+    // (`useStaticSemantics()`): `-strict=false` suppresses them
+    // like the plain-AS loads they mirror.
+    resolver.set_strict(strict);
     let wrapper_for = inner::collect_wrappers(
         &bindings,
         &scope_statements,

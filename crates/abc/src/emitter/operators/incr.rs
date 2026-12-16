@@ -191,7 +191,7 @@ impl super::super::Emitter<'_> {
                     Obj::Scope(self.internal_qname(name))
                 } else if let Some(m) = self.own_member(name) {
                     let mn = self
-                        .nostrict_scope_mn(name)
+                        .nostrict_ident_mn(name)
                         .unwrap_or_else(|| self.own_mn(&m));
                     if m.is_static || self.cur_static {
                         Obj::Scope(mn)
@@ -200,11 +200,15 @@ impl super::super::Emitter<'_> {
                     }
                 } else if let Some((dotted, m)) = self.chain_member(name) {
                     let mn = self
-                        .nostrict_scope_mn(name)
+                        .nostrict_ident_mn(name)
                         .unwrap_or_else(|| self.inherited_mn(&dotted, &m));
                     Obj::Scope(mn)
                 } else {
-                    Obj::Scope(self.qname_public(name))
+                    let mn = match self.nostrict_ident_mn(name) {
+                        Some(mn) => mn,
+                        None => self.qname_public(name),
+                    };
+                    Obj::Scope(mn)
                 }
             }
             A::ExprKind::Member { base, selector } => {

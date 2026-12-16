@@ -100,30 +100,6 @@ impl<'a> super::Emitter<'a> {
         None
     }
 
-    /// Bare call target: wildcard/imported/uppercase names get the package
-    /// QName; other bare functions keep the public shape.
-    pub(super) fn bare_call_mn(&mut self, name: &str) -> u32 {
-        if let Some(dotted) = self.wildcard_package_fn(name) {
-            self.bare_global_mn(&dotted)
-        } else if self.imports.explicit.contains_key(name)
-            || name.chars().next().is_some_and(|c| c.is_ascii_uppercase())
-        {
-            self.bare_global_mn(name)
-        } else {
-            self.qname_public(name)
-        }
-    }
-
-    /// Bare global load: explicit import → package QName, else public.
-    pub(super) fn bare_global_mn(&mut self, name: &str) -> u32 {
-        let (ns_uri, short) = self.resolve_type_name(name);
-        if ns_uri.is_empty() {
-            self.qname_public(&short)
-        } else {
-            self.pool.qname_name_first(&ns_uri, &short)
-        }
-    }
-
     /// Interface (class `implements`, interface `extends`) multiname: a base
     /// that resolves as written — dotted, an explicit import, or a
     /// same-file class — keeps its own package and is never re-prefixed
@@ -167,19 +143,6 @@ impl<'a> super::Emitter<'a> {
         }
         self.pool
             .multiname(Multiname::TypeName { name: base, params })
-    }
-
-    /// Late-form (`as`/`is`) type multiname: property-lookup order
-    /// (name first, like `FindProperty`), `None` for `*`/`void`/missing
-    /// types. Parameterized types (`Vector.<T>`) stay on the static
-    /// `TypeName` path at the call site (the reference folds those
-    /// through `ApplyType`; see the emitter module docs).
-    pub(super) fn late_type_mn(&mut self, t: &A::TypeExpression) -> Option<u32> {
-        if t.is_star() || t.base.is_empty() || t.base == "void" || !t.args.is_empty() {
-            return None;
-        }
-        let (ns_uri, short) = self.resolve_type_name(&t.base);
-        Some(self.pool.qname_name_first(&ns_uri, &short))
     }
 
     /// Return-type multiname: explicit `:void` is `QName(public, "void")`
@@ -276,14 +239,18 @@ impl<'a> super::Emitter<'a> {
     }
 
     /// Strict member resolution (`-compiler.strict`, default on).
-    /// With strict off, member references stay unresolved (the
+    /// With strict off, references stay unresolved (the
     /// expression slot-inheritance gates at
     /// `As3Compiler.java:660-663` / `CompilerAPI.java:335-339` do
-    /// not promote them), so member loads/stores/calls and the
-    /// script-init doubled base resolution resolve names over the
-    /// scope `used_namespaces` set (`CodeGenerator.java` `GetProperty`
-    /// / `SetProperty` with `used_namespaces_sets.back()`) instead
-    /// of the declared-trait `QName`.
+    /// not promote them), so member loads/stores/calls, bare
+    /// identifier loads/stores/calls (plus `new` and late `is`/`as`
+    /// type loads), and the script-init doubled base resolution
+    /// resolve names over the scope `used_namespaces` set
+    /// (`CodeGenerator.java` `GetProperty` / `SetProperty` with
+    /// `used_namespaces_sets.back()`; identifier refs additionally
+    /// carry their explicit import's package,
+    /// `FlowAnalyzer.java:193-221`) instead of the declared-trait
+    /// `QName`.
     pub fn set_strict(&mut self, on: bool) {
         self.strict = on;
     }

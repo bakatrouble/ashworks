@@ -43,6 +43,7 @@ fn unit(
         parse_probes: Vec::new(),
         generated_kind: kind,
         file_private_ticket: None,
+        file_includes: Vec::new(),
         resolve_state: UnitResolveState::default(),
     };
     for dep in dependencies {

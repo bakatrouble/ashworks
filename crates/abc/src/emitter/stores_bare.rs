@@ -19,7 +19,7 @@ impl super::Emitter<'_> {
             // Non-strict: unresolved over the scope set (the operand
             // shape/opcodes stay; only the multiname changes).
             let mn = self
-                .nostrict_scope_mn(name)
+                .nostrict_ident_mn(name)
                 .unwrap_or_else(|| self.own_mn(&m));
             // Inside nested closures bare member names resolve through
             // the captured scope chain, not `this` (reference `getlex`
@@ -33,7 +33,7 @@ impl super::Emitter<'_> {
             }
         } else if let Some((dotted, m)) = self.chain_member(name) {
             let mn = self
-                .nostrict_scope_mn(name)
+                .nostrict_ident_mn(name)
                 .unwrap_or_else(|| self.inherited_mn(&dotted, &m));
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             fr.op1(OP_GETPROPERTY, mn, 0);
@@ -54,7 +54,7 @@ impl super::Emitter<'_> {
         if let Some(m) = self.own_member(name) {
             if m.is_static || self.cur_static {
                 let mn = self
-                    .nostrict_scope_mn(name)
+                    .nostrict_ident_mn(name)
                     .unwrap_or_else(|| self.own_mn(&m));
                 return StoreShape::ScopeSet(mn);
             }
@@ -62,7 +62,7 @@ impl super::Emitter<'_> {
             // scope chain (`findpropstrict` + `initproperty`).
             if self.fn_depth > 0 {
                 let mn = self
-                    .nostrict_scope_mn(name)
+                    .nostrict_ident_mn(name)
                     .unwrap_or_else(|| self.own_mn(&m));
                 return StoreShape::ScopeInit(mn);
             }
@@ -70,15 +70,22 @@ impl super::Emitter<'_> {
         }
         if let Some((dotted, m)) = self.chain_member(name) {
             let mn = self
-                .nostrict_scope_mn(name)
+                .nostrict_ident_mn(name)
                 .unwrap_or_else(|| self.inherited_mn(&dotted, &m));
             if m.is_static || self.cur_static {
                 return StoreShape::ScopeSet(mn);
             }
             return StoreShape::ScopeInit(mn);
         }
-        self.external_store_shape(name)
-            .unwrap_or_else(|| StoreShape::ScopeSet(self.qname_public(name)))
+        if let Some(shape) = self.external_store_shape(name) {
+            return shape;
+        }
+        // Unresolved bare store: `-strict=false` resolves over the
+        // scope set plus any explicit import of the name.
+        match self.nostrict_ident_mn(name) {
+            Some(mn) => StoreShape::ScopeSet(mn),
+            None => StoreShape::ScopeSet(self.qname_public(name)),
+        }
     }
 
     /// Emit the object/scope preamble for a store shape; the caller emits

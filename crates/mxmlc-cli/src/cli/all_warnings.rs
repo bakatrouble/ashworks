@@ -58,7 +58,7 @@ pub(crate) fn as3_all_warnings(
             .iter()
             .map(|(p, t)| (p.as_str(), t.as_str()))
             .collect();
-        for diag in asc_frontend::semantics::validate::check_sources_both(&refs).1 {
+        for diag in asc_frontend::semantics::validate::check_sources_both(&refs, true).1 {
             let mut rendered = diag.to_reference_line();
             if !rendered.ends_with('\n') {
                 rendered.push('\n');

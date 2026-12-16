@@ -64,6 +64,9 @@ impl Walker<'_, '_> {
     /// only for literal arguments. Correct-count calls keep using
     /// the Resolver walk.
     pub(crate) fn check_literal_arg_coercions(&mut self, sig: &MethodSig, args: &[Expr]) {
+        if !self.checks.strict {
+            return;
+        }
         for (index, arg) in args.iter().enumerate() {
             let Some(expected) = sig.params.get(index).map(String::as_str) else {
                 break;

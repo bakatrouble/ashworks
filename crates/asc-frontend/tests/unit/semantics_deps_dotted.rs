@@ -13,20 +13,21 @@ fn referenced(src: &str, catalog: Option<&dyn DefinitionCatalog>) -> Vec<Depende
 }
 
 /// A fully-qualified dotted name in value position is an expression
-/// dependency whatever its package head (`PreLink.java:2231-2232` puts
-/// the actual preloader class into the generated loader `info()` "in
-/// order to get a link dependency"; ASC folds the dotted chain into a
+/// dependency when its definition is catalog-known and in scope via
+/// the file's import (`PreLink.java:2231-2232` puts the actual
+/// preloader class into the generated loader `info()` "in order to
+/// get a link dependency"; ASC folds the dotted chain into a
 /// qualified identifier, `NodeFactory.java:1328-1384`, and
 /// `As3Compiler.java:606-609` transfers runtime unresolved names to
 /// `unit.expressions`, which `CULinkable.java:42-47` folds into the
-/// link deps). The gate is definition-known via the catalog — bound
-/// heads and unknown chains record nothing.
+/// link deps). Bound heads and unknown chains record nothing.
 #[test]
 fn dotted_value_load_of_cataloged_definition_is_expression_dep() {
     let mut catalog = HashSet::new();
     catalog.insert("com.rsl.MyFactory".to_string());
     let src = r"
         package {
+            import com.rsl.MyFactory;
             public class Loader {
                 public var info:Object = { preloader: com.rsl.MyFactory };
             }
@@ -63,13 +64,14 @@ fn dotted_value_load_of_cataloged_definition_is_expression_dep() {
     );
 }
 
-/// The receiver/value boundary for dotted chains: a static-call
-/// receiver (`helpers.Util.run(…)`) records no edge for a local
-/// package head even when the definition is cataloged (reference
-/// leaves the sibling unlinked), while the same chain in value
-/// position does — and an external-package receiver
-/// (`mx.utils.ObjectUtil.compare(…)` in generated styles bodies)
-/// keeps its edge.
+/// The receiver/value boundary for dotted chains is import scope:
+/// a static-call receiver (`helpers.Util.run(…)`) records no edge
+/// for an unimported local package head even when the definition is
+/// cataloged (the reference rejects the head; nothing links), while
+/// an imported receiver — local or external
+/// (`mx.utils.ObjectUtil.compare(…)` in generated styles bodies,
+/// which import it) — keeps its expression edge, as does an
+/// imported chain in value position.
 #[test]
 fn dotted_static_call_receiver_boundary() {
     let mut catalog = HashSet::new();
@@ -78,6 +80,7 @@ fn dotted_static_call_receiver_boundary() {
     let call = referenced(
         r"
             package {
+                import mx.utils.ObjectUtil;
                 public class Main {
                     public function f():void {
                         helpers.Util.run(null, []);
@@ -100,6 +103,7 @@ fn dotted_static_call_receiver_boundary() {
     let value = referenced(
         r"
             package {
+                import helpers.Util;
                 public class Main {
                     public var c:Class = helpers.Util;
                 }
@@ -113,6 +117,41 @@ fn dotted_static_call_receiver_boundary() {
             .any(|d| d.qname == "helpers.Util" && d.kind == DepKind::Expression),
         "dotted value load edges: {value:?}"
     );
+}
+
+/// A local dotted receiver edges once the definition is imported —
+/// exactly or by wildcard (probed: the reference links and runs
+/// `helpers.Util.make()` under `import helpers.Util;` and under
+/// `import helpers.*;`, but rejects it with no import).
+#[test]
+fn dotted_receiver_edges_when_imported_or_wildcard() {
+    let mut catalog = HashSet::new();
+    catalog.insert("helpers.Util".to_string());
+    for src in [
+        r"
+            package {
+                import helpers.Util;
+                public class Main {
+                    public function f():void { helpers.Util.run(null, []); }
+                }
+            }
+        ",
+        r"
+            package {
+                import helpers.*;
+                public class Main {
+                    public function f():void { helpers.Util.run(null, []); }
+                }
+            }
+        ",
+    ] {
+        let deps = referenced(src, Some(&catalog));
+        assert!(
+            deps.iter()
+                .any(|d| d.qname == "helpers.Util" && d.kind == DepKind::Expression),
+            "imported dotted receiver must edge: {deps:?}"
+        );
+    }
 }
 
 /// Value-position loads enter the unresolved-expression harvest

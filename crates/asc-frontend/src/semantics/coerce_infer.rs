@@ -4,7 +4,7 @@
 
 use super::coerce_walk::WalkState;
 use super::core::Resolver;
-use crate::ast::{BinOp, Expr, ExprKind, SelectorKind};
+use crate::ast::{BinOp, Expr, ExprKind, SelectorKind, TypeExpression};
 use crate::type_lattice::is_any;
 
 fn is_numeric(ty: &str) -> bool {
@@ -96,6 +96,22 @@ impl Resolver {
             },
             ExprKind::New { callee, .. } => match &callee.kind {
                 ExprKind::Ident(name) => Some(name.clone()),
+                // `new Vector.<T>(…)`: the apply-type factory's
+                // products type as the templatized Vector spelled
+                // with its element type (bare `new Vector(…)` stays
+                // `Vector` via the arm above).
+                ExprKind::Member { base, selector } => match &selector.kind {
+                    SelectorKind::ApplyType(types) => {
+                        let head = match &base.kind {
+                            ExprKind::Ident(name) => name.clone(),
+                            _ => return None,
+                        };
+                        let args: Vec<String> =
+                            types.iter().map(TypeExpression::qualified).collect();
+                        Some(format!("{head}.<{}>", args.join(", ")))
+                    }
+                    _ => None,
+                },
                 _ => None,
             },
             ExprKind::Array(_) => Some("Array".to_string()),

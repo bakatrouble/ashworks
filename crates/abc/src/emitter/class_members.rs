@@ -172,9 +172,13 @@ impl super::Emitter<'_> {
     /// `initproperty` (`is_constinit` in CodeGenerator/SetExpression).
     pub(super) fn external_store_shape(&mut self, name: &str) -> Option<super::StoreShape> {
         let (_, _, uri, kind) = self.external_member(name)?;
-        Some(super::StoreShape::ScopeInit(
-            self.library_member_mn(&uri, kind, name),
-        ))
+        // `-strict=false`: no slot promotion for library-inherited
+        // members either — the store resolves over the scope set.
+        let mn = match self.nostrict_ident_mn(name) {
+            Some(mn) => mn,
+            None => self.library_member_mn(&uri, kind, name),
+        };
+        Some(super::StoreShape::ScopeInit(mn))
     }
 
     /// Declared type of a compiled-library member (instance or static)
@@ -202,20 +206,24 @@ impl super::Emitter<'_> {
     /// (`CodeGenerator.java:534-544`, the `LoadThis` guard in
     /// `MemberExpression` evaluation). `None` for non-method globals.
     pub(super) fn bare_call_target(&mut self, name: &str) -> Option<(u32, bool)> {
+        // `-strict=false`: no slot promotion, so even own/inherited
+        // bare calls resolve over the scope set (the `this`-call
+        // shape itself is unchanged).
+        let nostrict = self.nostrict_ident_mn(name);
         if let Some(m) = self.own_member(name) {
             if !matches!(m.kind, TRAIT_METHOD | TRAIT_GETTER | TRAIT_SETTER) {
-                let mn = self.own_mn(&m);
+                let mn = nostrict.unwrap_or_else(|| self.own_mn(&m));
                 return Some((mn, false));
             }
-            let mn = self.own_mn(&m);
+            let mn = nostrict.unwrap_or_else(|| self.own_mn(&m));
             return Some((mn, !self.cur_static && !m.is_static && self.fn_depth == 0));
         }
         if let Some((dotted, m)) = self.chain_member(name) {
             if !matches!(m.kind, TRAIT_METHOD | TRAIT_GETTER | TRAIT_SETTER) {
-                let mn = self.inherited_mn(&dotted, &m);
+                let mn = nostrict.unwrap_or_else(|| self.inherited_mn(&dotted, &m));
                 return Some((mn, false));
             }
-            let mn = self.inherited_mn(&dotted, &m);
+            let mn = nostrict.unwrap_or_else(|| self.inherited_mn(&dotted, &m));
             return Some((mn, !self.cur_static && !m.is_static && self.fn_depth == 0));
         }
         None

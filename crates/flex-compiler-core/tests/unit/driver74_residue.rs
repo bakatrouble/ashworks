@@ -321,6 +321,7 @@ fn sim_unit(name: &str, defined: &[&str], deps: &[(&str, &str)]) -> CompilationU
         parse_probes: Vec::new(),
         generated_kind: GeneratedKind::None,
         file_private_ticket: None,
+        file_includes: Vec::new(),
         resolve_state: UnitResolveState::default(),
     };
     for (dep, kinds) in deps {

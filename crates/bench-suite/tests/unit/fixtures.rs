@@ -21,12 +21,27 @@ fn semantics_resolve_medium_without_errors() {
     resolver.add_source("Bench.as", &parsed);
     let resolution = resolver.finish();
     assert!(!resolution.packages.is_empty(), "package tables missing");
-    // Without a playerglobal catalog the resolver cannot see inherited
-    // `Sprite` members, so `dispatchEvent` is a strict-method error;
-    // everything else in the fixture resolves or only warns.
+    // `Resolver::new()` is non-strict (`-strict=false`), and the
+    // reference gates strict-method / undefined-property errors on
+    // static semantics (`useStaticSemantics()` = `compiler.strict()`,
+    // `SymbolTable.java:224`; `ConstantEvaluator.java:548`). Without
+    // a playerglobal catalog the resolver cannot see inherited
+    // `Sprite` members, so the inherited `dispatchEvent` bare call
+    // stays silent off-strict (dynamic lookup, reference-verified)
+    // instead of erroring; the fixture only warns (untyped local
+    // `add`, getter qualifier `get`). Under `strict=true` the old
+    // single strict-method error for `dispatchEvent` returns.
     assert_eq!(
         resolution.errors().count(),
-        1,
+        0,
+        "{:?}",
+        resolution.diagnostics
+    );
+    assert!(
+        resolution
+            .diagnostics
+            .iter()
+            .all(|d| d.severity == asc_frontend::semantics::Severity::Warning),
         "{:?}",
         resolution.diagnostics
     );

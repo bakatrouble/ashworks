@@ -106,6 +106,10 @@ pub struct EmitOptions {
     /// creation-site kind): its placeholder class publishes via a
     /// plain QName self-lookup (see `Emitter::set_embed_css_asset`).
     pub embed_css_asset: bool,
+    /// `compiler.omit-trace-statements` (`CompilerConfiguration.java:
+    /// 1444-1457`, default true): combined with `debug` at emission
+    /// (`SymbolTable.java:230`: `omitTrace = !debug && omitTraceStatements`).
+    pub omit_trace_statements: bool,
 }
 
 impl Default for EmitOptions {
@@ -126,6 +130,7 @@ impl Default for EmitOptions {
             file_private_ticket: None,
             emit_source_name: None,
             embed_css_asset: false,
+            omit_trace_statements: true,
         }
     }
 }
@@ -176,7 +181,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_debug_relative_path(opts.debug_relative_path.clone());
-    emitter.set_omit_trace(!opts.debug);
+    emitter.set_omit_trace(opts.omit_trace_statements && !opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);
     emitter.set_file_private_ticket(opts.file_private_ticket);
@@ -227,7 +232,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_debug_relative_path(opts.debug_relative_path.clone());
-    emitter.set_omit_trace(!opts.debug);
+    emitter.set_omit_trace(opts.omit_trace_statements && !opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);
     emitter.set_placeholders(placeholders);
