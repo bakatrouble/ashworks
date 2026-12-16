@@ -144,8 +144,7 @@ pub(crate) fn build_source_path(
             || ".".to_string(),
             |parent| parent.to_string_lossy().into_owned(),
         );
-    let mut cli_paths: Vec<String> = args.paths.source_path.clone();
-    cli_paths.extend(args.paths.compiler_source_path.clone());
+    let cli_paths: Vec<String> = args.paths.source_path_values();
     SourcePath::from_directories(
         staging::paths::source_path_dirs(
             &parent,

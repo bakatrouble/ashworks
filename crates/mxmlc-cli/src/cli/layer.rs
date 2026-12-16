@@ -11,7 +11,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use flex_config::{ConfigError, FlexConfig, TokenContext};
+use flex_config::{ConfigError, FlexConfig, LocaleOccurrence, TokenContext};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
 
@@ -73,6 +73,7 @@ pub(crate) fn resolve_config(
     parsed: &MxmlcArgs,
     tokens: &TokenContext,
     target: &str,
+    scanned_locale: Option<&[LocaleOccurrence]>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(FlexConfig, Vec<String>, Vec<String>), ExitCode> {
@@ -158,7 +159,7 @@ pub(crate) fn resolve_config(
         .map(|(text, tokens)| (text.as_str(), *tokens))
         .collect();
 
-    let config = match FlexConfig::resolve(&file_refs, &parsed.cli_overrides()) {
+    let config = match FlexConfig::resolve(&file_refs, &parsed.cli_overrides(scanned_locale)) {
         Ok(config) => config,
         Err(e) => {
             let _ = writeln!(stderr, "error: {e}");

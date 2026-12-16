@@ -53,6 +53,17 @@ struct Dummy {
     /// Invocation state: no clap arg, no TOML key.
     #[flex(skip)]
     pub state: bool,
+
+    /// Multi-spelling scalar (FLEX-161 `aliases`): dotted compat,
+    /// leaf `gnu`, plus a further alias.
+    #[flex(
+        compat = "compiler.aliased",
+        gnu = "aliased",
+        aliases = ["al"],
+        toml = "aliased",
+        value_name = "v"
+    )]
+    pub aliased: Option<String>,
 }
 
 /// Top-level consumer shape: the group flattened into a Parser.
@@ -102,6 +113,17 @@ fn clap_surface_from_one_definition() {
     assert!(Cli::try_parse_from(["dummy", "--nope=1"]).is_err());
 }
 
+/// Multi-spelling scalar (FLEX-161 `aliases`): every declared
+/// spelling lands on the one field; a second occurrence through
+/// any spelling rejects (single-set).
+#[test]
+fn aliased_spellings_land_on_one_field() {
+    for form in ["--compiler.aliased=x", "--aliased=x", "--al=x"] {
+        assert_eq!(parse(&[form]).aliased.as_deref(), Some("x"), "{form}");
+    }
+    assert!(Cli::try_parse_from(["dummy", "--aliased=a", "--al=b"]).is_err());
+}
+
 #[test]
 fn command_factory_and_from_arg_matches() {
     let command = Cli::command();
@@ -110,7 +132,15 @@ fn command_factory_and_from_arg_matches() {
         .filter_map(|arg| arg.get_long().map(ToString::to_string))
         .collect();
     for want in [
-        "flag", "enabled", "name", "path", "mode", "item", "tag", "pair",
+        "flag",
+        "enabled",
+        "name",
+        "path",
+        "mode",
+        "item",
+        "tag",
+        "pair",
+        "compiler.aliased",
     ] {
         assert!(longs.iter().any(|long| long == want), "missing --{want}");
     }
@@ -171,9 +201,10 @@ fn opt_string_optional_value_shape() {
 
 #[test]
 fn toml_round_trip_and_keys() {
-    let parsed = parse(&["--name=n1", "--item=x", "--enabled=true"]);
+    let parsed = parse(&["--name=n1", "--item=x", "--enabled=true", "--al=v1"]);
     let text = toml::to_string(&parsed).expect("serialize");
     assert!(text.contains("name = \"n1\""), "TOML:\n{text}");
+    assert!(text.contains("aliased = \"v1\""), "TOML:\n{text}");
     assert!(!text.contains("state"), "skip field leaked:\n{text}");
     let back: Dummy = toml::from_str(&text).expect("deserialize");
     assert_eq!(parsed, back);
@@ -183,10 +214,33 @@ fn toml_round_trip_and_keys() {
     assert_eq!(back.items, Vec::<String>::new());
 }
 
+/// Replace-merged group (FLEX-163 locale semantics at the group
+/// layer): a non-empty upper layer replaces instead of extending.
+#[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
+struct ReplaceDummy {
+    /// Replace-merged locales.
+    #[flex(compat = "loc", value_name = "locale", list, replace)]
+    pub locales: Vec<String>,
+}
+
+#[test]
+fn replace_merge_replaces_when_upper_nonempty() {
+    let mut base = ReplaceDummy {
+        locales: vec!["en_US".to_string()],
+    };
+    base.merge_over(&ReplaceDummy {
+        locales: vec!["ja_JP".to_string()],
+    });
+    assert_eq!(base.locales, ["ja_JP"]);
+    // Empty upper layer keeps the base.
+    base.merge_over(&ReplaceDummy::default());
+    assert_eq!(base.locales, ["ja_JP"]);
+}
+
 #[test]
 fn metadata_merge_and_env_glue() {
     let meta = Dummy::field_meta();
-    assert_eq!(meta.len(), 9);
+    assert_eq!(meta.len(), 10);
     let name = meta
         .iter()
         .find(|entry| entry.id == "name")

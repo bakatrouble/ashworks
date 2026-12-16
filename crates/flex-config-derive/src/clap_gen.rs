@@ -18,6 +18,11 @@ fn arg_expr(spec: &FieldSpec) -> TokenStream {
             let gnu = &spec.gnu;
             expr = quote!(#expr.alias(#gnu));
         }
+        for alias in &spec.aliases {
+            if !alias.is_empty() && *alias != spec.compat && *alias != spec.gnu {
+                expr = quote!(#expr.alias(#alias));
+            }
+        }
     }
     if let Some(short) = spec.short {
         expr = quote!(#expr.short(#short));
