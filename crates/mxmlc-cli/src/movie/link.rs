@@ -33,6 +33,9 @@ pub struct MovieLinkInputs<'a> {
     /// User `-compiler.keep-as3-metadata` names (PostLink keep-set
     /// base; linked libraries' catalog lists union onto it).
     pub keep_metadata: Vec<String>,
+    /// `-jobs` worker cap for parallel merge remapping
+    /// (slice 15); `1` keeps the serial merge.
+    pub jobs: usize,
     /// XFL §3 timeline registration records (from lowering).
     /// Empty for every non-XFL compile — the emitter behavior is
     /// unchanged then. The payload adapter supplies the records.
@@ -82,6 +85,7 @@ pub fn link_movie_reported(
         debug,
         optimize,
         optimizer,
+        jobs,
         reachable,
         rsl_links,
         keep_metadata,
@@ -101,6 +105,7 @@ pub fn link_movie_reported(
         reachable,
         debug,
         optimize,
+        jobs,
         bootstrap.loader_class.as_deref(),
         rsl_stub.as_deref(),
         &keep_metadata,

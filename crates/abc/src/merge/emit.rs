@@ -256,7 +256,12 @@ fn emit_scripts(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
     Ok(())
 }
 
-fn emit_bodies(w: &mut Writer, merger: &mut Merger<'_>, minor: u16) -> Result<(), MergeError> {
+fn emit_bodies(
+    w: &mut Writer,
+    merger: &mut Merger<'_>,
+    minor: u16,
+    mut remapped: Option<Vec<Vec<Option<super::RemappedBody>>>>,
+) -> Result<(), MergeError> {
     let total_bodies: usize = merger.files.iter().map(|f| f.bodies.len()).sum();
     write_count(w, total_bodies)?;
     for file in 0..merger.files.len() {
@@ -268,14 +273,18 @@ fn emit_bodies(w: &mut Writer, merger: &mut Merger<'_>, minor: u16) -> Result<()
             w.write_u30(record.scope_depth);
             w.write_u30(record.max_scope);
             let (method_base, class_base) = (merger.method_base[file], merger.class_base[file]);
-            let (new_code, new_exceptions) = remap_code(
-                merger,
-                file,
-                &record.code,
-                method_base,
-                class_base,
-                &record.exceptions,
-            )?;
+            let (new_code, new_exceptions) =
+                match remapped.as_mut().and_then(|files| files[file][body].take()) {
+                    Some(result) => result?,
+                    None => remap_code(
+                        merger,
+                        file,
+                        &record.code,
+                        method_base,
+                        class_base,
+                        &record.exceptions,
+                    )?,
+                };
             write_count(w, new_code.len())?;
             w.write_bytes(&new_code);
             write_count(w, new_exceptions.len())?;
@@ -310,12 +319,13 @@ pub(crate) fn write_merged(
     w: &mut Writer,
     merger: &mut Merger<'_>,
     minor: u16,
+    remapped: Option<Vec<Vec<Option<super::RemappedBody>>>>,
 ) -> Result<(), MergeError> {
     emit_pool(w, merger);
     emit_methods(w, merger)?;
     emit_metadata(w, merger)?;
     emit_classes(w, merger)?;
     emit_scripts(w, merger)?;
-    emit_bodies(w, merger, minor)?;
+    emit_bodies(w, merger, minor, remapped)?;
     Ok(())
 }

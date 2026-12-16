@@ -367,6 +367,7 @@ pub(crate) fn assemble_movie(
         debug: config.compiler.debug.value,
         optimize: config.compiler.optimize.value,
         optimizer: abc_optimizer,
+        jobs: args.effective_jobs(),
         reachable,
         rsl_links,
         keep_metadata: config.compiler.keep_as3_metadata.value.clone(),

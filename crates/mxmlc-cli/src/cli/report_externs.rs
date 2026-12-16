@@ -18,6 +18,7 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
         debug: false,
         keep_metadata: HashSet::new(),
         peephole: true,
+        jobs: 1,
     };
     abc::merge_abcs(&[abc], &options).map_or(abc.len() as u64, |merged| merged.len() as u64)
 }

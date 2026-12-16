@@ -44,7 +44,7 @@ fn resolve_operands(
 /// Remap one body's code: pool/method/class operands rewritten, branch
 /// and exception offsets re-based on the new layout.
 pub(crate) fn remap_code(
-    merger: &mut Merger<'_>,
+    merger: &Merger<'_>,
     file: usize,
     code: &[u8],
     method_base: u32,

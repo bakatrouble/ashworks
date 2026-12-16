@@ -176,6 +176,7 @@ public function ShakeUnused() {}\n\
         debug: false,
         keep_metadata: std::collections::HashSet::default(),
         peephole: true,
+        jobs: 1,
     };
     let merged = abc::merge_abcs(&[&input], &opts).expect("merge");
     let sel = PassSelection::only(OptimizePass::TreeShaking);
