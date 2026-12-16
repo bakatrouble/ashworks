@@ -13,6 +13,14 @@ pub struct CompileConfig {
     /// `-conservative`: use `batch1` (stage barriers) instead of `batch2`.
     pub conservative: bool,
     pub strict: bool,
+    /// `compiler.show-actionscript-warnings`
+    /// (`CompilerConfiguration.warnings()`,
+    /// `common/CompilerConfiguration.java:1593-1600`, field
+    /// `ascWarnings`): with `strict`, gates batch1's early
+    /// `resolveExpression` (`CompilerAPI.java:335-340`). Java field
+    /// default false; the flex-config template default is true and
+    /// CLIs wire their parsed value here.
+    pub warnings: bool,
     /// >0 enables phase `mark`s; >4 enables per-source marks (as in Java).
     pub benchmark_details: u8,
     pub max_errors: usize,
@@ -50,6 +58,7 @@ impl Default for CompileConfig {
         CompileConfig {
             conservative: false,
             strict: false,
+            warnings: false,
             benchmark_details: 0,
             max_errors: 100,
             factor: 1000,

@@ -21,11 +21,9 @@
 //!   over `unit.namespaces`, dgraph-only edge (`:3212`). Port: ASC
 //!   analyze1 records the MultiNames (`As3Compiler.java:544` transfer);
 //!   kind `n`.
-//! * `resolveType` (`CompilerAPI.java:3561-3660`): first the `types`
-//!   loop (`:3582-3607`, dgraph-only `:3596`), then a namespaces retry
-//!   loop (`:3633-3658`) under the `resolveType` workflow bit
-//!   (`:3615-3621`; port idempotence comes from MultiName removal +
-//!   history, so repeated sweeps retry only what is still unresolved).
+//! * `resolveType` (`CompilerAPI.java:3561-3660`): `types` loop
+//!   (`:3582-3607`), then namespaces retry (`:3633-3658`); port
+//!   idempotence comes from MultiName removal + history.
 //!   Port: ASC analyze2 records types+namespaces
 //!   (`As3Compiler.java:606-608`); kind `s`, then `n` again. Strict mode
 //!   then runs `resolveImportStatements` (`CompilerAPI.java:3669-3708`,
@@ -344,7 +342,9 @@ impl Driver<'_> {
     /// the set whether or not it resolved — the unresolved residue
     /// carries false positives (`CompilerAPI.java:3768-3778`) — and
     /// records resolved QNames as expression (kind `e`) deps
-    /// (`:3740-3783`).
+    /// (`:3740-3783`). Sites: batch1 gated `strict || warnings`
+    /// (`:335-340`) + unconditional post-postprocess (`:379`); batch2
+    /// analyze2/generate/postprocess unconditional (`:513-518,:559,:577`).
     pub(super) fn resolve_expressions(
         &mut self,
         units: &mut [CompilationUnit],

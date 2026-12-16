@@ -84,10 +84,8 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
-        // `batch1` checks the error cap between phases (Java
-        // `:252-386`), so its sweep applies every item; `batch2`
-        // checks after each unit (`:568`), so its runs keep the
-        // mid-sweep cap break. Item failures record either way.
+        // `batch1` applies every item (cap checked between phases,
+        // Java `:252-386`); `batch2` keeps the per-unit cap break (`:568`).
         phase_granular: bool,
     ) -> Result<bool, CompileError> {
         // Parallel replay maintains its own per-sweep table; drop
@@ -127,6 +125,9 @@ impl Driver<'_> {
             if state.hits[pos] {
                 units[idx].workflow.set(Stage::Generate);
                 self.mark_source(Stage::Generate, &sources[si].name);
+                if !phase_granular {
+                    self.resolve_expressions(units, symbols);
+                }
                 continue;
             }
             if let Some(e) = state.prepare_errs[pos].take() {
@@ -141,19 +142,34 @@ impl Driver<'_> {
                     }
                     units[idx].workflow.set(Stage::Generate);
                     self.mark_source(Stage::Generate, &sources[si].name);
+                    // Batch2 generate-arm `resolveExpression`
+                    // (`:559`); batch1 resolves at site1/site2.
+                    if !phase_granular {
+                        self.resolve_expressions(units, symbols);
+                    }
                 }
                 Some(Err(e)) => {
                     self.wrap_error(e, Stage::Generate, &sources[si]);
                     self.errored_units.insert(sources[si].name.clone());
                 }
-                None => {
-                    if let Err(e) =
-                        self.run_stage(Stage::Generate, &sources[si], units, idx, symbols, pre_link)
-                    {
+                None => match self.run_stage(
+                    Stage::Generate,
+                    &sources[si],
+                    units,
+                    idx,
+                    symbols,
+                    pre_link,
+                ) {
+                    Ok(()) => {
+                        if !phase_granular {
+                            self.resolve_expressions(units, symbols);
+                        }
+                    }
+                    Err(e) => {
                         self.record_unwrapped_error(e);
                         self.errored_units.insert(sources[si].name.clone());
                     }
-                }
+                },
             }
         }
         Ok(true)
