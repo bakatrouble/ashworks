@@ -101,6 +101,7 @@ fn build_once(
         library_path: Vec::new(),
         keep_as3_metadata: Vec::new(),
         debug: true,
+        omit_trace_statements: true,
         optimize: true,
         strict: true,
         texts: Vec::new(),

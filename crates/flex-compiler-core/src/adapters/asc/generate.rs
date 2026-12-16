@@ -62,6 +62,7 @@ impl AscAdapter {
         crate::abc_emit::EmitOptions {
             strict: self.strict,
             debug: self.debug,
+            omit_trace_statements: self.omit_trace_statements,
             // `MetaDataEvaluator(debug, !optimize)`
             // (`As3Compiler.java:678-679`).
             go_to_file: !self.optimize,
