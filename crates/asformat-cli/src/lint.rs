@@ -33,6 +33,10 @@ pub enum RuleId {
     /// `constant-name`: constant names match
     /// `^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`.
     ConstantName,
+    /// `empty-function-body`: function bodies must not be empty.
+    EmptyFunctionBody,
+    /// `empty-nested-block`: nested blocks must not be empty.
+    EmptyNestedBlock,
     /// `empty-statement`: a `;` statement.
     EmptyStatement,
     /// `field-name`: field names match `^_?[a-z][a-zA-Z0-9]*$`.
@@ -43,10 +47,21 @@ pub enum RuleId {
     /// `interface-name`: interface names match
     /// `^I[A-Z][a-zA-Z0-9]*$`.
     InterfaceName,
+    /// `missing-constructor-super`: constructors must call
+    /// `super()`.
+    MissingConstructorSuper,
+    /// `missing-namespace`: declarations need a namespace.
+    MissingNamespace,
+    /// `missing-type`: variables/params/returns need types.
+    MissingType,
+    /// `no-any-type`: the `*` type must not be used.
+    NoAnyType,
     /// `no-boolean-equality`: `==`/`!=` against `true`/`false`.
     NoBooleanEquality,
     /// `no-duplicate-keys`: duplicate object-literal keys.
     NoDuplicateKeys,
+    /// `no-dynamic-class`: classes must not be `dynamic`.
+    NoDynamicClass,
     /// `no-if-boolean`: `if (true)` / `if (false)`.
     NoIfBoolean,
     /// `no-leading-zero`: numbers with a leading `0`.
@@ -61,9 +76,14 @@ pub enum RuleId {
     NoWildcardImport,
     /// `no-with`: `with` statements.
     NoWith,
+    /// `override-super`: overrides must contain more than a
+    /// `super.<name>()` call.
+    OverrideSuper,
     /// `package-name`: package names match
     /// `^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$`.
     PackageName,
+    /// `static-constants`: class constants must be `static`.
+    StaticConstants,
     /// `strict-equality`: require `===`/`!==`.
     StrictEquality,
     /// `switch-default`: switch statements need `default`.
@@ -72,19 +92,28 @@ pub enum RuleId {
     UnsafeNegation,
     /// `valid-typeof`: invalid strings compared with `typeof`.
     ValidTypeof,
+    /// `vars-on-top`: locals declared at function top.
+    VarsOnTop,
 }
 
 impl RuleId {
     /// Every rule, in the appendix (alphabetical) order.
-    pub const ALL: [RuleId; 20] = [
+    pub const ALL: [RuleId; 30] = [
         RuleId::ClassName,
         RuleId::ConstantName,
+        RuleId::EmptyFunctionBody,
+        RuleId::EmptyNestedBlock,
         RuleId::EmptyStatement,
         RuleId::FieldName,
         RuleId::FunctionName,
         RuleId::InterfaceName,
+        RuleId::MissingConstructorSuper,
+        RuleId::MissingNamespace,
+        RuleId::MissingType,
+        RuleId::NoAnyType,
         RuleId::NoBooleanEquality,
         RuleId::NoDuplicateKeys,
+        RuleId::NoDynamicClass,
         RuleId::NoIfBoolean,
         RuleId::NoLeadingZero,
         RuleId::NoSparseArray,
@@ -92,11 +121,14 @@ impl RuleId {
         RuleId::NoVoidOperator,
         RuleId::NoWildcardImport,
         RuleId::NoWith,
+        RuleId::OverrideSuper,
         RuleId::PackageName,
+        RuleId::StaticConstants,
         RuleId::StrictEquality,
         RuleId::SwitchDefault,
         RuleId::UnsafeNegation,
         RuleId::ValidTypeof,
+        RuleId::VarsOnTop,
     ];
 
     /// Royale's option name for this rule (`empty-statement`, …).
@@ -105,12 +137,19 @@ impl RuleId {
         match self {
             RuleId::ClassName => "class-name",
             RuleId::ConstantName => "constant-name",
+            RuleId::EmptyFunctionBody => "empty-function-body",
+            RuleId::EmptyNestedBlock => "empty-nested-block",
             RuleId::EmptyStatement => "empty-statement",
             RuleId::FieldName => "field-name",
             RuleId::FunctionName => "function-name",
             RuleId::InterfaceName => "interface-name",
+            RuleId::MissingConstructorSuper => "missing-constructor-super",
+            RuleId::MissingNamespace => "missing-namespace",
+            RuleId::MissingType => "missing-type",
+            RuleId::NoAnyType => "no-any-type",
             RuleId::NoBooleanEquality => "no-boolean-equality",
             RuleId::NoDuplicateKeys => "no-duplicate-keys",
+            RuleId::NoDynamicClass => "no-dynamic-class",
             RuleId::NoIfBoolean => "no-if-boolean",
             RuleId::NoLeadingZero => "no-leading-zero",
             RuleId::NoSparseArray => "no-sparse-array",
@@ -118,11 +157,14 @@ impl RuleId {
             RuleId::NoVoidOperator => "no-void-operator",
             RuleId::NoWildcardImport => "no-wildcard-import",
             RuleId::NoWith => "no-with",
+            RuleId::OverrideSuper => "override-super",
             RuleId::PackageName => "package-name",
+            RuleId::StaticConstants => "static-constants",
             RuleId::StrictEquality => "strict-equality",
             RuleId::SwitchDefault => "switch-default",
             RuleId::UnsafeNegation => "unsafe-negation",
             RuleId::ValidTypeof => "valid-typeof",
+            RuleId::VarsOnTop => "vars-on-top",
         }
     }
 
@@ -136,7 +178,7 @@ impl RuleId {
 /// Which rules are on, and how parse failures are handled. The
 /// default is Royale's default-enabled set: exactly the eight
 /// default-on rules (Royale enables exactly these out of the
-/// box; see the doc appendix). The non-default rules
+/// box; see the doc appendix). The remaining rules
 /// (`RuleId::ALL` minus those eight) are off until `--enable`
 /// or a config file turns them on.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -325,7 +367,7 @@ pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, Par
     let suppressions = Suppressions::from_source(src, &toks);
     let mut out = Vec::new();
     lint_tokens::lint_tokens(&toks, opts, &suppressions, &mut out);
-    lint_ast::lint_ast(&program, &toks, opts, &suppressions, &mut out);
+    lint_ast::lint_ast(&program, &toks, src, opts, &suppressions, &mut out);
     out.sort_by(|a, b| {
         a.offset
             .cmp(&b.offset)

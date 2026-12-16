@@ -5,11 +5,14 @@
 //! for-loop, and try-statement shapes. Declaration-level
 //! hooks (naming rules) stay in `lint_ast`.
 
-use crate::lint_ast::AstLinter;
+use crate::lint::RuleId;
+use crate::lint_ast::{AstLinter, Ctx};
 use crate::lint_checks;
+use crate::trivia::{Segment, split_gap};
 use asc_frontend::ast::{
     Case, Expr, ExprKind, ForInBinding, ForInit, Qualified, Selector, SelectorKind, Stmt, XmlPart,
 };
+use asc_frontend::lexer::{Span, TokenKind};
 
 impl AstLinter<'_> {
     pub(crate) fn qualified(&mut self, q: &Qualified) {
@@ -44,7 +47,7 @@ impl AstLinter<'_> {
             if let Some(value) = &case.value {
                 self.expr(value);
             }
-            self.many(&case.body);
+            self.many(&case.body, Ctx::nested());
         }
     }
 
@@ -56,7 +59,7 @@ impl AstLinter<'_> {
         body: &Stmt,
     ) {
         match init {
-            Some(ForInit::Var(def)) => self.var_def(def),
+            Some(ForInit::Var(def)) => self.var_def(def, Ctx::nested()),
             Some(ForInit::Expr(expr)) => self.expr(expr),
             None => {}
         }
@@ -66,7 +69,7 @@ impl AstLinter<'_> {
         if let Some(step) = step {
             self.expr(step);
         }
-        self.stmt(body);
+        self.stmt(body, Ctx::nested());
     }
 
     pub(crate) fn try_stmt(
@@ -75,18 +78,23 @@ impl AstLinter<'_> {
         catches: &[asc_frontend::ast::Catch],
         finally: Option<&Stmt>,
     ) {
-        self.stmt(body);
+        self.stmt(body, Ctx::nested());
         for catch in catches {
             self.param(&catch.param);
-            self.stmt(&catch.body);
+            self.stmt(&catch.body, Ctx::nested());
         }
         if let Some(finally) = finally {
-            self.stmt(finally);
+            self.stmt(finally, Ctx::nested());
         }
     }
-    pub(crate) fn stmt(&mut self, stmt: &Stmt) {
+    pub(crate) fn stmt(&mut self, stmt: &Stmt, ctx: Ctx) {
         match stmt {
-            Stmt::Block(stmts) => self.many(stmts),
+            Stmt::Block(stmts) => {
+                if stmts.is_empty() {
+                    self.note_empty_block(ctx);
+                }
+                self.many(stmts, Ctx::nested());
+            }
             Stmt::Import(import) => {
                 lint_checks::check_wildcard_import(
                     self.opts,
@@ -107,10 +115,10 @@ impl AstLinter<'_> {
             Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
                 self.expr(expr);
             }
-            Stmt::Var(def) => self.var_def(def),
-            Stmt::Function(def) => self.function(def),
-            Stmt::Class(def) => self.class(def),
-            Stmt::Interface(def) => self.interface(def),
+            Stmt::Var(def) => self.var_def(def, ctx),
+            Stmt::Function(def) => self.function(def, true, ctx),
+            Stmt::Class(def) => self.class(def, ctx),
+            Stmt::Interface(def) => self.interface(def, ctx),
             Stmt::If {
                 cond,
                 then_branch,
@@ -118,7 +126,7 @@ impl AstLinter<'_> {
             } => self.if_stmt(cond, then_branch, else_branch.as_deref()),
             Stmt::While { cond, body } | Stmt::DoWhile { body, cond } => {
                 self.expr(cond);
-                self.stmt(body);
+                self.stmt(body, Ctx::nested());
             }
             Stmt::For {
                 init,
@@ -133,11 +141,11 @@ impl AstLinter<'_> {
                 ..
             } => {
                 match binding {
-                    ForInBinding::Var(def) => self.var_def(def),
+                    ForInBinding::Var(def) => self.var_def(def, Ctx::nested()),
                     ForInBinding::Expr(expr) => self.expr(expr),
                 }
                 self.expr(target);
-                self.stmt(body);
+                self.stmt(body, Ctx::nested());
             }
             Stmt::Switch { scrutinee, cases } => {
                 lint_checks::check_switch_default(
@@ -161,7 +169,7 @@ impl AstLinter<'_> {
                     self.expr(expr);
                 }
             }
-            Stmt::Labeled { body, .. } => self.stmt(body),
+            Stmt::Labeled { body, .. } => self.stmt(body, Ctx::nested()),
             Stmt::SuperCall { args, .. } => {
                 for arg in args {
                     self.expr(arg);
@@ -169,7 +177,7 @@ impl AstLinter<'_> {
             }
             Stmt::With { target, body } => {
                 self.expr(target);
-                self.stmt(body);
+                self.stmt(body, Ctx::nested());
             }
             Stmt::NamespaceDef { value, .. } => {
                 if let Some(value) = value {
@@ -227,7 +235,7 @@ impl AstLinter<'_> {
                     self.expr(value);
                 }
             }
-            ExprKind::Function(def) => self.function(def),
+            ExprKind::Function(def) => self.function(def, false, Ctx::nested()),
             ExprKind::Member { base, selector } => {
                 self.expr(base);
                 self.selector(selector);
@@ -279,9 +287,9 @@ impl AstLinter<'_> {
     fn if_stmt(&mut self, cond: &Expr, then_branch: &Stmt, else_branch: Option<&Stmt>) {
         lint_checks::check_if_boolean(self.opts, self.out, self.suppressions, self.toks, cond);
         self.expr(cond);
-        self.stmt(then_branch);
+        self.stmt(then_branch, Ctx::nested());
         if let Some(else_branch) = else_branch {
-            self.stmt(else_branch);
+            self.stmt(else_branch, Ctx::nested());
         }
     }
 
@@ -292,6 +300,86 @@ impl AstLinter<'_> {
         self.expr(callee);
         for arg in args {
             self.expr(arg);
+        }
+    }
+
+    /// Consume the next token-adjacent empty brace pair when
+    /// it is the pair opening at `open` (body-brace alignment
+    /// for class/interface/package/function bodies, whose
+    /// pairs must not be mistaken for nested blocks).
+    pub(crate) fn consume_pair(&mut self, open: Span) {
+        if self.empty_braces.get(self.brace_cursor).map(|(s, _)| *s) == Some(open) {
+            self.brace_cursor += 1;
+        }
+    }
+
+    /// First `{` token at or after `offset`.
+    pub(crate) fn first_open_brace_from(&self, offset: usize) -> Option<Span> {
+        self.toks
+            .iter()
+            .find(|tok| matches!(tok.kind, TokenKind::LBrace) && tok.span.offset >= offset)
+            .map(|tok| tok.span)
+    }
+
+    fn open_brace_for_close(&self, close: Span) -> Option<Span> {
+        self.brace_match.get(&close.offset).copied()
+    }
+
+    fn has_comment_between(&self, start: usize, end: usize) -> bool {
+        split_gap(&self.src[start..end]).map_or(true, |segs| {
+            segs.iter()
+                .any(|s| matches!(s, Segment::LineComment(_) | Segment::BlockComment(_)))
+        })
+    }
+
+    /// `empty-function-body`: consume this function's body
+    /// brace pair (alignment), then flag when `flag` (a
+    /// non-constructor definition) and no comment sits inside.
+    pub(crate) fn note_empty_function_body(
+        &mut self,
+        def: &asc_frontend::ast::FunctionDef,
+        flag: bool,
+    ) {
+        let (Some(close), Some(open)) = (
+            def.close_span,
+            def.close_span.and_then(|c| self.open_brace_for_close(c)),
+        ) else {
+            return;
+        };
+        let commented = self.has_comment_between(open.end(), close.offset);
+        self.consume_pair(open);
+        if flag && !commented {
+            lint_checks::push_diag(
+                self.opts,
+                self.out,
+                self.suppressions,
+                RuleId::EmptyFunctionBody,
+                open,
+                def.span.offset,
+                "Function body must not be empty".to_string(),
+            );
+        }
+    }
+
+    /// `empty-nested-block`: consume the next empty brace
+    /// pair (alignment), then flag when the block's parent
+    /// is not a package/type/function body (`ctx.exempt`)
+    /// and no comment sits inside.
+    fn note_empty_block(&mut self, ctx: Ctx) {
+        let Some((open, close_offset)) = self.empty_braces.get(self.brace_cursor).copied() else {
+            return;
+        };
+        self.brace_cursor += 1;
+        if !ctx.exempt && !self.has_comment_between(open.end(), close_offset) {
+            lint_checks::push_diag(
+                self.opts,
+                self.out,
+                self.suppressions,
+                RuleId::EmptyNestedBlock,
+                open,
+                open.offset,
+                "Block must not be empty".to_string(),
+            );
         }
     }
 }
