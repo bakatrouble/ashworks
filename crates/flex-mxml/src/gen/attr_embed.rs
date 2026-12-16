@@ -10,20 +10,21 @@
 //! - `attrs.hashCode()` = wrapping sum of `key.hashCode() ^ value.hashCode()`
 //!   over the parsed `@Embed` argument map (`AtEmbed.getMetaDataMap`,
 //!   `AtEmbed.java:327-345`);
-//! - `source.resolve(path)` contributes `fileName.hashCode()` XORed into
-//!   the hash when the file resolves (`AtEmbed.java:362-370`; `LocalFile`
-//!   hashes its canonical path name, `LocalFile.java:184-187`);
 //! - the base is `_embed_mxml_` + raw source + optional `_<symbol>` +
 //!   optional `_s` for String-typed lvalues, scrubbed to identifier
 //!   characters and suffixed with `_<abs(hash)>`
 //!   (`AtEmbed.java:353-398`).
 //!
-//! Without an absolute document path (`GenOptions::embed_base`, hermetic
-//! codegen), the resolved-file term is omitted: the name stays
-//! deterministic and depends only on the `@Embed` arguments, mirroring
-//! the `@font-face` reduced/full split in [`super::font_embed`].
+//! Java additionally XORs the resolved file's canonical-path hash into
+//! the hash (`AtEmbed.java:362-370`; `LocalFile.java:184-187`). The port
+//! drops that term entirely (FLEX-167): within one document the
+//! resolved path adds no discrimination beyond the source string
+//! already in the carrier base, and the suffix is masked downstream
+//! (golden-harness `EMBED-MANGLED-HASH`) precisely because the Java
+//! term is bless-machine-specific. The name therefore depends only on
+//! the `@Embed` arguments, in both embed-base modes.
 
-use flex_css::java_hash::{attrs_hash, create_mangled_name, java_string_hash};
+use flex_css::java_hash::{attrs_hash, create_mangled_name};
 
 use super::values::escape_as3_string;
 
@@ -143,31 +144,12 @@ fn unquote(text: &str) -> String {
     out
 }
 
-/// Java `LocalFile.resolve(path)` on the MXML source file: resolve
-/// against the document directory, then canonical path name hash.
-fn resolved_file_hash(embed_base: &str, path: &str) -> Option<i32> {
-    let base = std::path::Path::new(embed_base);
-    let parent = base.parent()?;
-    let candidate = if std::path::Path::new(path).is_absolute() {
-        std::path::PathBuf::from(path)
-    } else {
-        parent.join(path)
-    };
-    if !candidate.exists() {
-        return None;
-    }
-    let canonical = std::fs::canonicalize(&candidate).ok()?;
-    Some(java_string_hash(
-        &canonical.to_string_lossy().replace('\\', "/"),
-    ))
-}
-
 /// Parse one MXML attribute value starting with `@Embed(...)` into its
 /// generated carrier declaration, or `None` when the shape is not an
 /// embed directive.
 pub(crate) fn parse_at_embed(
     value: &str,
-    embed_base: Option<&str>,
+    _embed_base: Option<&str>,
     str_type: bool,
 ) -> Option<AttrEmbed> {
     let trimmed = value.trim();
@@ -235,15 +217,10 @@ pub(crate) fn parse_at_embed(
         .iter()
         .map(|(k, v)| (k.as_str(), v.as_str()))
         .collect();
-    let mut hash = attrs_hash(&key_refs);
+    let hash = attrs_hash(&key_refs);
     let mut buf = String::from("_embed_mxml_");
     if let Some(path) = &source_for_name {
         buf.push_str(path);
-        if let Some(base) = embed_base
-            && let Some(file_hash) = resolved_file_hash(base, path)
-        {
-            hash ^= file_hash;
-        }
     } else if let Some(mime) = entries
         .iter()
         .find(|(k, _)| k == "mimeType")

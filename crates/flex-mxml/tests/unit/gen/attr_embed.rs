@@ -65,10 +65,15 @@ fn embed_string_lvalue_uses_s_suffix_and_string_type() {
 }
 
 #[test]
-fn embed_mangled_name_hashes_args_and_resolved_file() {
-    // Java `AtEmbed.createMangledName` (`AtEmbed.java:353-398`):
-    // `attrs.hashCode()` xor `resolvedFile.hashCode()` where the file
-    // hash is `java.lang.String.hashCode()` of the canonical path.
+fn embed_mangled_name_hashes_args_only() {
+    // Java `AtEmbed.createMangledName` (`AtEmbed.java:353-398`) XORs
+    // `attrs.hashCode()` with the resolved file's canonical-path hash
+    // (`AtEmbed.java:362-370`). The port drops the resolved-file term
+    // (FLEX-167): it adds no within-document discrimination beyond the
+    // source string already in the carrier base, and its suffix is
+    // downstream-masked (golden-harness `EMBED-MANGLED-HASH`) precisely
+    // because the Java term is bless-machine-specific. The suffix is
+    // therefore `attrs.hashCode()` alone, with or without an embed base.
     let dir = std::env::temp_dir().join(format!(
         "flex_mxml_attr_embed_{}_{}",
         std::process::id(),
@@ -77,19 +82,13 @@ fn embed_mangled_name_hashes_args_and_resolved_file() {
             .map_or(0, |d| d.as_nanos())
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    let img = dir.join("basicImage.jpg");
-    std::fs::write(&img, b"not-a-real-jpeg").unwrap();
+    std::fs::write(dir.join("basicImage.jpg"), b"not-a-real-jpeg").unwrap();
     let doc = dir.join("Main.mxml");
     let source =
         format!("{APP}<s:BitmapImage source=\"@Embed(source='basicImage.jpg')\"/></s:Application>");
     let opts = GenOptions::new("", "Main").with_embed_base(&doc.to_string_lossy());
     let code = gen_with(&source, &opts);
-    let canonical = std::fs::canonicalize(&img)
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
-    let attrs = flex_css::java_hash::attrs_hash(&[("source", "basicImage.jpg")]);
-    let hash = attrs ^ flex_css::java_hash::java_string_hash(&canonical);
+    let hash = flex_css::java_hash::attrs_hash(&[("source", "basicImage.jpg")]);
     let expected = flex_css::java_hash::create_mangled_name("_embed_mxml_basicImage_jpg", hash);
     assert!(
         code.contains(&format!("private var {expected}: Class;")),
