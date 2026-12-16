@@ -260,6 +260,7 @@ fn echo_spec<'a>(
             product_build,
             product_date: Some(0),
             compress: matches!(header.compression, swf::Compression::Zlib),
+            lzma: matches!(header.compression, swf::Compression::Lzma),
         },
         top_level_class,
         frames,

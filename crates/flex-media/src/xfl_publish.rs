@@ -1,21 +1,71 @@
 //! Publish-settings wiring for document lowering: the active
-//! profile's JPEG quality defaults bitmap registration, and
-//! settings whose byte effect has no owner at tag level gate
-//! the document loudly (see `publish_gate`).
+//! profile's JPEG quality defaults bitmap registration,
+//! header-owned compression/version derive for the linker
+//! (`publish_header_options`), and settings whose byte
+//! effect has no owner gate the document loudly (see
+//! `publish_gate`).
 
 use crate::xfl_sprite::Lowerer;
+
+/// Header-owned publish choices derived from the active
+/// profile for the linker's SWF header: `compress` stays
+/// `None` when unauthored (linker config default applies),
+/// `lzma` is the authored `CompressionType` (effective only
+/// when compression is on), `version` is the exact target
+/// SWF version byte when authored.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PublishHeaderOptions {
+    pub compress: Option<bool>,
+    pub lzma: bool,
+    pub version: Option<u8>,
+}
+
+/// Derive header options from one flash section; `None`
+/// gates present-but-unusable authored values (malformed
+/// CompressMovie/CompressionType/Version text, version 0
+/// or >255) instead of silently dropping them.
+fn flash_header_options(flash: &flex_xfl::PublishFlashProps) -> Option<PublishHeaderOptions> {
+    if flash.compress_movie.is_none() && flash.raw.contains_key("CompressMovie") {
+        return None;
+    }
+    if flash.compression_type.is_none() && flash.raw.contains_key("CompressionType") {
+        return None;
+    }
+    let version = match (flash.version, flash.raw.contains_key("Version")) {
+        (Some(0 | 256..), _) | (None, true) => return None,
+        (Some(v), _) => Some(v.clamp(0, 255) as u8),
+        (None, false) => None,
+    };
+    Some(PublishHeaderOptions {
+        compress: flash.compress_movie,
+        lzma: flash.compression_type == Some(true),
+        version,
+    })
+}
+
+/// Derive header options from the active publish profile;
+/// `None` gates (see `flash_header_options`). No active
+/// profile or flash section yields untouched defaults.
+#[must_use]
+pub fn publish_header_options(
+    settings: &flex_xfl::PublishSettings,
+) -> Option<PublishHeaderOptions> {
+    match settings.active().and_then(|p| p.flash.as_ref()) {
+        Some(flash) => flash_header_options(flash),
+        None => Some(PublishHeaderOptions::default()),
+    }
+}
 
 impl Lowerer<'_> {
     /// Supply parsed `PublishSettings.xml` (active profile):
     /// its JPEG `Quality` becomes the default for bitmaps
     /// without a per-item quality at `document_tags`
     /// registration. Header-owned settings (compression,
-    /// target version) are not decided at tag level — the
-    /// linker writes the SWF header — so they are preserved
-    /// in the model and ignored here; authoring-only formats
-    /// (HTML/projector/etc.) likewise. Settings whose byte
-    /// effect has no owner here gate the document in
-    /// `publish_gate` (see module docs there).
+    /// target version) are derived for the linker via
+    /// `publish_header_options` and not decided at tag
+    /// level; authoring-only formats (HTML/projector/etc.)
+    /// likewise. Settings whose byte effect has no owner
+    /// here gate the document in `publish_gate`.
     #[must_use]
     pub fn with_publish_settings(mut self, settings: flex_xfl::PublishSettings) -> Self {
         self.publish_settings = Some(settings);
@@ -44,6 +94,9 @@ impl Lowerer<'_> {
             if flash.quality.is_none() && flash.raw.contains_key("Quality") {
                 return None;
             }
+            // Present-but-unusable header settings gate here
+            // too (the linker derivation would refuse them).
+            flash_header_options(flash)?;
         }
         Some(())
     }
