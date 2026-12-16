@@ -41,6 +41,7 @@ mod catalog_defs;
 mod component_info;
 mod css_adapter;
 mod driver;
+mod driver74_batch;
 mod driver74_extra;
 mod driver74_residue;
 mod driver74_sizes;

@@ -183,9 +183,24 @@ fn batch1_preprocess_first_error_in_source_order() {
         "first broken unit must be the reported one: {:?}",
         serial.errors
     );
+    // Phase completion (FLEX-74 slice 4): Java's preprocess phase
+    // runs the whole window and returns false only at the end
+    // (`CompilerAPI.java:2778-2790`), so the later broken unit's
+    // errors record too — after the first unit's, which stays the
+    // returned error. (Supersedes the slice-3 abort-semantics pin.)
+    let bad1_at = serial
+        .errors
+        .iter()
+        .position(|e| e.contains("Bad1.as"))
+        .expect("Bad1 recorded");
+    let bad2_at = serial
+        .errors
+        .iter()
+        .position(|e| e.contains("Bad2.as"))
+        .expect("Bad2 recorded after phase completion");
     assert!(
-        !serial.errors.iter().any(|e| e.contains("Bad2.as")),
-        "later broken unit must not surface: {:?}",
+        bad1_at < bad2_at,
+        "source order preserved: {:?}",
         serial.errors
     );
     let parallel = compile_batch1(4, &specs);

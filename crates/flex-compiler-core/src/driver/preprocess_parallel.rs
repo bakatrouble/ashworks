@@ -72,29 +72,31 @@ impl Driver<'_> {
                 }
             }
         }
+        // Phase completion (`CompilerAPI.java:252-386`): apply every
+        // item in source order, record failures, never abort
+        // mid-phase — identical to the serial sweep.
         for (pos, &(si, idx)) in pending.iter().enumerate() {
-            if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: self.errors.len(),
-                });
-            }
             match results[pos].take() {
                 Some(Ok(())) => {
                     units[idx].workflow.set(Stage::Preprocess);
                     self.mark_source(Stage::Preprocess, &sources[si].name);
                 }
                 Some(Err(e)) => {
-                    return Err(self.wrap_error(e, Stage::Preprocess, &sources[si]));
+                    self.wrap_error(e, Stage::Preprocess, &sources[si]);
+                    self.errored_units.insert(sources[si].name.clone());
                 }
                 None => {
-                    self.run_stage(
+                    if let Err(e) = self.run_stage(
                         Stage::Preprocess,
                         &sources[si],
                         units,
                         idx,
                         symbols,
                         pre_link,
-                    )?;
+                    ) {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(sources[si].name.clone());
+                    }
                 }
             }
         }
@@ -111,20 +113,19 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        // Phase completion (see `batch1_preprocess`): record and continue.
         for &(si, idx) in pending {
-            if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: self.errors.len(),
-                });
-            }
-            self.run_stage(
+            if let Err(e) = self.run_stage(
                 Stage::Preprocess,
                 &sources[si],
                 units,
                 idx,
                 symbols,
                 pre_link,
-            )?;
+            ) {
+                self.record_unwrapped_error(e);
+                self.errored_units.insert(sources[si].name.clone());
+            }
         }
         Ok(())
     }

@@ -64,7 +64,7 @@ impl Driver<'_> {
         if self.config.jobs <= 1 || pending.len() <= 1 || duplicate {
             return self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link);
         }
-        if self.generate_split_sweep(&pending, sources, units, symbols, pre_link)? {
+        if self.generate_split_sweep(&pending, sources, units, symbols, pre_link, true)? {
             return Ok(());
         }
         self.stage_serial(Stage::Generate, &pending, sources, units, symbols, pre_link)
@@ -82,6 +82,11 @@ impl Driver<'_> {
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
+        // `batch1` checks the error cap between phases (Java
+        // `:252-386`), so its sweep applies every item; `batch2`
+        // checks after each unit (`:568`), so its runs keep the
+        // mid-sweep cap break. Item failures record either way.
+        phase_granular: bool,
     ) -> Result<bool, CompileError> {
         // Parallel replay maintains its own per-sweep table; drop
         // any serial-path cache/provenance first (a serial fallback
@@ -107,9 +112,12 @@ impl Driver<'_> {
         let mut emit_results =
             self.generate_emit_all(pending, sources, units, symbols, &mut state.ready);
         // Apply loop in source order: workflow bits, benchmark
-        // marks, cache stores, first-error handling.
+        // marks, cache stores. Item failures wrap-record and mark
+        // the unit errored, then the loop continues — identical to
+        // the serial continuation in both batch shapes; only the
+        // cap break differs (`phase_granular`, above).
         for (pos, &(si, idx)) in pending.iter().enumerate() {
-            if self.failed() {
+            if !phase_granular && self.failed() {
                 return Err(CompileError::TooManyErrors {
                     count: unit_setup::error_count(&self.errors),
                 });
@@ -120,7 +128,9 @@ impl Driver<'_> {
                 continue;
             }
             if let Some(e) = state.prepare_errs[pos].take() {
-                return Err(self.wrap_error(e, Stage::Generate, &sources[si]));
+                self.wrap_error(e, Stage::Generate, &sources[si]);
+                self.errored_units.insert(sources[si].name.clone());
+                continue;
             }
             match emit_results[pos].take() {
                 Some(Ok(())) => {
@@ -130,9 +140,17 @@ impl Driver<'_> {
                     units[idx].workflow.set(Stage::Generate);
                     self.mark_source(Stage::Generate, &sources[si].name);
                 }
-                Some(Err(e)) => return Err(self.wrap_error(e, Stage::Generate, &sources[si])),
+                Some(Err(e)) => {
+                    self.wrap_error(e, Stage::Generate, &sources[si]);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
                 None => {
-                    self.run_stage(Stage::Generate, &sources[si], units, idx, symbols, pre_link)?;
+                    if let Err(e) =
+                        self.run_stage(Stage::Generate, &sources[si], units, idx, symbols, pre_link)
+                    {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(sources[si].name.clone());
+                    }
                 }
             }
         }
@@ -195,11 +213,11 @@ impl Driver<'_> {
 
     /// Serial replay in source order: fills + ticket + cache
     /// gate + record application at exactly the serial
-    /// `run_stage` points (module audit). Stops at the first
-    /// prepare error, as the serial sweep would abort there; a
-    /// missing prepared slot (contract breach) also stops the
-    /// replay, leaving the rest to the apply-loop `run_stage`
-    /// fallback.
+    /// `run_stage` points (module audit). A prepare error records
+    /// and replay continues with peers (phase completion, as the
+    /// serial continuation); a missing prepared slot (contract
+    /// breach) still stops the replay, leaving the rest to the
+    /// apply-loop `run_stage` fallback.
     #[allow(
         clippy::too_many_arguments,
         reason = "driver sweep over the shared pending/symbols/pre-link state"
@@ -270,8 +288,12 @@ impl Driver<'_> {
                     state.ready[pos] = Some(prepared);
                 }
                 Some(Err(e)) => {
+                    // Phase completion: record the failure and keep
+                    // replaying peers (the failed unit's records stay
+                    // unapplied and its Generate bit unset, exactly
+                    // as the serial continuation leaves it).
                     state.prepare_errs[pos] = Some(e);
-                    break;
+                    continue;
                 }
                 None => break,
             }

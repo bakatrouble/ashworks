@@ -9,9 +9,10 @@
 //! compiler supports it, collecting results per pending position
 //! and applying workflow bits, benchmark marks, and first-error
 //! handling strictly in source order afterwards — identical
-//! observable behavior to the serial sweep (units past a failing
-//! one may already carry parse1 effects, but the compile aborts
-//! there exactly as serially and no link input is produced).
+//! observable behavior to the serial sweep, including phase
+//! completion past a failing unit (`CompilerAPI.java:252-386`):
+//! every item applies, failures record in source order, and the
+//! caller breaks before the next phase; no link input is produced.
 //!
 //! `batch2` is deliberately not parallelized here: its
 //! `resolveInheritance`-after-each-parse1 interleaving is
@@ -96,20 +97,28 @@ impl Driver<'_> {
                 }
             }
         }
+        // Phase completion (`CompilerAPI.java:252-386`): apply every
+        // item in source order, record failures, never abort
+        // mid-phase (the module doc's abort note is superseded:
+        // units past a failing one now carry parse1 effects AND
+        // their marks, exactly as the serial continuation does).
         for (pos, &(si, idx)) in pending.iter().enumerate() {
-            if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: self.errors.len(),
-                });
-            }
             match results[pos].take() {
                 Some(Ok(())) => {
                     units[idx].workflow.set(Stage::Parse1);
                     self.mark_source(Stage::Parse1, &sources[si].name);
                 }
-                Some(Err(e)) => return Err(self.wrap_error(e, Stage::Parse1, &sources[si])),
+                Some(Err(e)) => {
+                    self.wrap_error(e, Stage::Parse1, &sources[si]);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
                 None => {
-                    self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)?;
+                    if let Err(e) =
+                        self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)
+                    {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(sources[si].name.clone());
+                    }
                 }
             }
         }
@@ -126,13 +135,14 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        // Phase completion (see `batch1_parse1`): record and continue.
         for &(si, idx) in pending {
-            if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: self.errors.len(),
-                });
+            if let Err(e) =
+                self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)
+            {
+                self.record_unwrapped_error(e);
+                self.errored_units.insert(sources[si].name.clone());
             }
-            self.run_stage(Stage::Parse1, &sources[si], units, idx, symbols, pre_link)?;
         }
         Ok(())
     }

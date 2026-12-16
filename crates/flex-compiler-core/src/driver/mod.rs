@@ -40,6 +40,11 @@ pub struct Driver<'a> {
     /// `IPreCompileExtension` instances (`CompilerAPI.java:1431-1437`).
     pub extensions: Vec<&'a dyn PreCompileExtension>,
     pub errors: Vec<CompileError>,
+    /// Sources whose last stage errored this compile (`batch2`
+    /// wave gating, `CompilerAPI.java:640-780` logger checks):
+    /// excluded from later waves so a failed unit stalls instead
+    /// of retrying the failing stage.
+    errored_units: std::collections::HashSet<String>,
     stop_requested: bool,
     /// Persistent per-unit cache (slice 1), when configured + openable.
     cache: Option<crate::PersistentCache>,
@@ -77,6 +82,7 @@ impl<'a> Driver<'a> {
             benchmark,
             extensions,
             errors: Vec::new(),
+            errored_units: std::collections::HashSet::new(),
             stop_requested: false,
             cache,
             registered_defs: Vec::new(),
@@ -122,6 +128,7 @@ impl<'a> Driver<'a> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<LinkInput, CompileError> {
+        self.errored_units.clear();
         let mut sources = roots;
         let mut units: Vec<CompilationUnit> = Vec::new();
 
@@ -245,6 +252,11 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
+            // Phase-error breaks (`CompilerAPI.java:252-386`): a phase
+            // completes for every source in the window (helpers record
+            // per-item errors instead of aborting), then the loop
+            // breaks before later phases and the resolve interleave.
+            let phase_start = self.errors.len();
             // Slice 2/3a/4/5 barriers parallelize in batch1 (`*_parallel`).
             // Parse-cache on: parse barriers stay serial so the
             // per-unit gate in `run_stage` sees every unit.
@@ -259,19 +271,29 @@ impl<'a> Driver<'a> {
                 self.batch1_stage(stage, sources, units, symbols, pre_link)?;
             } else {
                 for s in sources {
-                    if self.failed() {
-                        return Err(CompileError::TooManyErrors {
-                            count: unit_setup::error_count(&self.errors),
-                        });
-                    }
                     let idx = unit_setup::unit_idx(units, &s.name);
                     // Workflow-bit guard (as in Java's stage functions): re-batch
                     // after PreLink / extra-source passes is a no-op for done units.
                     if units[idx].workflow.has(stage) {
                         continue;
                     }
-                    self.run_stage(stage, s, units, idx, symbols, pre_link)?;
+                    if let Err(e) = self.run_stage(stage, s, units, idx, symbols, pre_link) {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(s.name.clone());
+                    }
                 }
+            }
+            // `if (!phase) break; if (tooManyErrors()...) break;` —
+            // checked between phases, never mid-phase.
+            if self.errors.len() > phase_start {
+                Self::mark_done(units);
+                return Err(self.errors[phase_start].clone());
+            }
+            if self.failed() {
+                Self::mark_done(units);
+                return Err(CompileError::TooManyErrors {
+                    count: unit_setup::error_count(&self.errors),
+                });
             }
             match stage {
                 Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
@@ -363,6 +385,16 @@ impl<'a> Driver<'a> {
         units[unit_idx].workflow.set(stage);
         self.mark_source(stage, &source.name);
         Ok(())
+    }
+
+    /// Record a `run_stage` failure that bypassed `wrap_error`
+    /// (only the pre-step `NoCompilerForMime` return does), so the
+    /// phase-break checks keyed on `self.errors` growth see it.
+    /// Step errors are already recorded by `wrap_error` itself.
+    fn record_unwrapped_error(&mut self, e: CompileError) {
+        if matches!(e, CompileError::NoCompilerForMime { .. }) {
+            self.errors.push(e);
+        }
     }
 
     fn wrap_error(&mut self, e: CompileError, stage: Stage, source: &Source) -> CompileError {

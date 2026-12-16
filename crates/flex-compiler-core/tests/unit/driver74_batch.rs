@@ -1,0 +1,236 @@
+//! FLEX-74 residue slice 4: per-phase error-break semantics of the
+//! batch loops on every path (`CompilerAPI.java:252-386` batch1
+//! phase breaks, `:395-600` batch2 continue-until-cap), serial and
+//! parallel-dispatch identical.
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use flex_compiler_core::{
+    CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink, NullBenchmark,
+    Source, Stage, SubCompiler, SubCompilerFailureKind, SymbolTable, mime,
+};
+
+/// Fake compiler recording every phase call and failing the
+/// configured `(stage, source)` pairs.
+struct FailFake {
+    log: Rc<RefCell<Vec<String>>>,
+    fails: HashSet<(Stage, String)>,
+}
+
+impl FailFake {
+    fn record(&self, stage: Stage, source: &Source) -> Result<(), CompileError> {
+        self.log
+            .borrow_mut()
+            .push(format!("{stage:?}:{}", source.name));
+        if self.fails.contains(&(stage, source.name.clone())) {
+            return Err(CompileError::SubCompilerFailed {
+                stage,
+                source: source.name.clone(),
+                message: "injected failure".into(),
+                kind: SubCompilerFailureKind::Other,
+            });
+        }
+        Ok(())
+    }
+}
+
+impl SubCompiler for FailFake {
+    fn name(&self) -> &'static str {
+        "fail-fake"
+    }
+    fn slot(&self) -> CompilerSlot {
+        CompilerSlot::Asc
+    }
+    fn is_supported(&self, mime: &str) -> bool {
+        mime == mime::AS
+    }
+    fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
+        self.record(Stage::Preprocess, source)
+    }
+    fn parse1(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.record(Stage::Parse1, source)?;
+        unit.add_definition(source.name.clone());
+        Ok(())
+    }
+    fn parse2(&self, source: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
+        self.record(Stage::Parse2, source)
+    }
+    fn analyze(
+        &self,
+        source: &Source,
+        pass: u8,
+        _: &mut CompilationUnit,
+        _: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
+        let stage = [
+            Stage::Analyze1,
+            Stage::Analyze2,
+            Stage::Analyze3,
+            Stage::Analyze4,
+        ][(pass.max(1) - 1) as usize];
+        self.record(stage, source)
+    }
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.record(Stage::Generate, source)?;
+        unit.bytes = Some(vec![0xAB]);
+        Ok(())
+    }
+    fn postprocess(&self, source: &Source, _: &mut CompilationUnit) -> Result<(), CompileError> {
+        self.record(Stage::Postprocess, source)
+    }
+}
+
+fn run(
+    mut config: CompileConfig,
+    jobs: usize,
+    fails: &[(&str, Stage)],
+    names: &[&str],
+) -> (
+    Result<flex_compiler_core::LinkInput, CompileError>,
+    Vec<String>,
+    Vec<CompileError>,
+) {
+    config.jobs = jobs;
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let fake = FailFake {
+        log: log.clone(),
+        fails: fails
+            .iter()
+            .map(|(name, stage)| ((*stage), (*name).to_string()))
+            .collect(),
+    };
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(config, vec![&fake], &mut bench);
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let roots: Vec<Source> = names
+        .iter()
+        .map(|name| Source::inline(*name, mime::AS, "package {}"))
+        .collect();
+    let result = driver.compile(roots, &mut symbols, &mut pre);
+    let errors = driver.errors.clone();
+    (result, log.borrow().clone(), errors)
+}
+
+fn count(log: &[String], needle: &str) -> usize {
+    log.iter().filter(|entry| *entry == needle).count()
+}
+
+fn batch2_case(jobs: usize) {
+    let (result, log, errors) = run(
+        CompileConfig::default(),
+        jobs,
+        &[("Bad.as", Stage::Parse1)],
+        &["Bad.as", "Good.as"],
+    );
+    assert!(matches!(
+        &result,
+        Err(CompileError::SubCompilerFailed { stage: Stage::Parse1, source, .. }) if source == "Bad.as"
+    ));
+    assert_eq!(
+        count(&log, "Parse1:Bad.as"),
+        1,
+        "failed unit not retried: {log:?}"
+    );
+    assert!(
+        !log.iter().any(|e| e == "Parse2:Bad.as"),
+        "failed unit stalls: {log:?}"
+    );
+    assert_eq!(
+        count(&log, "Generate:Good.as"),
+        1,
+        "peer completes: {log:?}"
+    );
+    assert_eq!(
+        count(&log, "Postprocess:Good.as"),
+        1,
+        "peer completes: {log:?}"
+    );
+    assert_eq!(errors.len(), 1);
+}
+
+/// batch2 (`CompilerAPI.java:445-595`): a unit's stage error does
+/// not abort the wave — peers complete every stage, the failed
+/// unit never advances (and is not retried), and the first error
+/// surfaces after the waves settle. Identical at jobs=1 and 4.
+#[test]
+fn batch2_error_continues_peers_and_stalls_failed_unit() {
+    batch2_case(1);
+    batch2_case(4);
+}
+
+/// batch2 with two failing units: both errors are recorded (the
+/// wave does not stop at the first), the peer still completes,
+/// and the returned error is the first recorded.
+#[test]
+fn batch2_collects_errors_from_every_failing_unit() {
+    let (result, log, errors) = run(
+        CompileConfig::default(),
+        1,
+        &[("Bad1.as", Stage::Parse1), ("Bad2.as", Stage::Parse1)],
+        &["Bad1.as", "Bad2.as", "Good.as"],
+    );
+    assert!(result.is_err());
+    let sources: Vec<&str> = errors
+        .iter()
+        .map(|e| match e {
+            CompileError::SubCompilerFailed { source, .. } => source.as_str(),
+            other => panic!("unexpected error: {other}"),
+        })
+        .collect();
+    assert_eq!(
+        sources,
+        vec!["Bad1.as", "Bad2.as"],
+        "all phase errors recorded"
+    );
+    assert_eq!(
+        count(&log, "Generate:Good.as"),
+        1,
+        "peer completes: {log:?}"
+    );
+}
+
+fn batch1_case(jobs: usize) {
+    let config = CompileConfig {
+        conservative: true,
+        ..CompileConfig::default()
+    };
+    let (result, log, _) = run(
+        config,
+        jobs,
+        &[("Bad.as", Stage::Parse1)],
+        &["Bad.as", "Good.as"],
+    );
+    assert!(matches!(
+        &result,
+        Err(CompileError::SubCompilerFailed { stage: Stage::Parse1, source, .. }) if source == "Bad.as"
+    ));
+    assert_eq!(count(&log, "Parse1:Good.as"), 1, "phase completes: {log:?}");
+    assert!(
+        !log.iter().any(|e| e.starts_with("Analyze1:")),
+        "later phases stop after the break: {log:?}"
+    );
+    assert!(!log.iter().any(|e| e.starts_with("Generate:")), "{log:?}");
+}
+
+/// batch1 (`CompilerAPI.java:252-386`): a failing phase completes
+/// for the whole window (peer parse1 still runs), then the loop
+/// breaks — later phases never run for anyone. Identical at
+/// jobs=1 and 4.
+#[test]
+fn batch1_completes_failing_phase_then_breaks() {
+    batch1_case(1);
+    batch1_case(4);
+}

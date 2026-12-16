@@ -140,20 +140,27 @@ impl Driver<'_> {
                 }
             }
         }
+        // Phase completion (`CompilerAPI.java:252-386`): apply every
+        // item in source order; failures are recorded (first in
+        // source order is the caller's break error) and the sweep
+        // never aborts mid-phase — the cap break is phase-granular.
         for (pos, &(si, idx)) in pending.iter().enumerate() {
-            if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: unit_setup::error_count(&self.errors),
-                });
-            }
             match results[pos].take() {
                 Some(Ok(())) => {
                     units[idx].workflow.set(stage);
                     self.mark_source(stage, &sources[si].name);
                 }
-                Some(Err(e)) => return Err(self.wrap_error(e, stage, &sources[si])),
+                Some(Err(e)) => {
+                    self.wrap_error(e, stage, &sources[si]);
+                    self.errored_units.insert(sources[si].name.clone());
+                }
                 None => {
-                    self.run_stage(stage, &sources[si], units, idx, symbols, pre_link)?;
+                    if let Err(e) =
+                        self.run_stage(stage, &sources[si], units, idx, symbols, pre_link)
+                    {
+                        self.record_unwrapped_error(e);
+                        self.errored_units.insert(sources[si].name.clone());
+                    }
                 }
             }
         }
@@ -171,13 +178,12 @@ impl Driver<'_> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        // Phase completion (see `batch1_stage`): record and continue.
         for &(si, idx) in pending {
-            if self.failed() {
-                return Err(CompileError::TooManyErrors {
-                    count: unit_setup::error_count(&self.errors),
-                });
+            if let Err(e) = self.run_stage(stage, &sources[si], units, idx, symbols, pre_link) {
+                self.record_unwrapped_error(e);
+                self.errored_units.insert(sources[si].name.clone());
             }
-            self.run_stage(stage, &sources[si], units, idx, symbols, pre_link)?;
         }
         Ok(())
     }
