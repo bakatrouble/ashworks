@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-scrollbardownbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/ScrollBarDownButtonSkin.mxml",
+  "src_sha256": "02d2a465ac203c8ac2a6fb5fb0c0a763258a036fd94b2c0f83f1a8cd981348ee",
+  "src_bytes": 5498,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "23904c73bab16cb77efe77fd6304e104dedb73b91bfc24f2898d5a886a82c937",
+  "swf_bytes": 210930,
+  "swf_uncompressed_bytes": 452817,
+  "swf_stable": true,
+  "swf_masked_sha256": "c19baea0daef20addfd3eff97a1761a3e6ab80a5148864e2fb6bc2c9304d4f5e",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

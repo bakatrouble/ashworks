@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-buttonbarmiddlebuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/ButtonBarMiddleButtonSkin.mxml",
+  "src_sha256": "d861b2ec73fe2924c3e8702113e7d06aa8833f4e938996c38a97d1a6293c84b2",
+  "src_bytes": 5698,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "9cf14ad8ac395a0bf47228d31f27c5e46280f4d3dfd6312a33bd51a30c89fb07",
+  "swf_bytes": 208373,
+  "swf_uncompressed_bytes": 443407,
+  "swf_stable": true,
+  "swf_masked_sha256": "116c8fb11a92e8ff933f284b15cac25b68367671e3b2306bff9a5b8aae276d32",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

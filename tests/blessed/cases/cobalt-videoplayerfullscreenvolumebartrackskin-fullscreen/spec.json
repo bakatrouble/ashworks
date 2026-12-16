@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-videoplayerfullscreenvolumebartrackskin-fullscreen",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/mediaClasses/fullScreen/VideoPlayerFullScreenVolumeBarTrackSkin.mxml",
+  "src_sha256": "8dc727ad241d1d7fbee1d6b49619e6da3e2ef0fac1ba0ebe6ab2f268b7bad564",
+  "src_bytes": 2106,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "e319f77912b29e1351b9a3b33a4151c9002465ea7f970f05c5f2a82d062e1f17",
+  "swf_bytes": 196633,
+  "swf_uncompressed_bytes": 417901,
+  "swf_stable": true,
+  "swf_masked_sha256": "ecd370ee53c4f69682f8bd6c67f9ee69d2c560e26a787b077c8f9c725aa50fd6",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-panelskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/PanelSkin.mxml",
+  "src_sha256": "14d798fc508e38388fcd012f14938dacd1194317dc37119f559aad5f59cf6fee",
+  "src_bytes": 7812,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "8acaee263c0ad53492805eb9adb231b20b8f5994c3cd6ebfe8e575e5c55e6a18",
+  "swf_bytes": 229502,
+  "swf_uncompressed_bytes": 490250,
+  "swf_stable": true,
+  "swf_masked_sha256": "e36e7e1d32cee976381ef2af1a99d719e0ac2ecade648a5f3b0f421d27c09b9f",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

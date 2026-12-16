@@ -5,18 +5,18 @@ use golden_harness::corpus::{Case, blessed_dir, case_dir, corpus, sdk_src_dir, w
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_hundred_and_sixty_four_cases() {
+fn corpus_has_two_hundred_and_five_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        164,
+        205,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 164, "duplicate case names");
+    assert_eq!(names.len(), 205, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -177,7 +177,48 @@ fn assert_case_stage_spec(case: &Case) {
         "cobalt-buttonskin"
         | "cobalt-defaultitemrenderer"
         | "cobalt-radiobuttonskin"
-        | "cobalt-volumebarthumbskin-normal" => Some(StageSpecExpect {
+        | "cobalt-volumebarthumbskin-normal"
+        | "cobalt-applicationskin"
+        | "cobalt-buttonbarlastbuttonskin"
+        | "cobalt-buttonbarmiddlebuttonskin"
+        | "cobalt-comboboxbuttonskin"
+        | "cobalt-comboboxtextinputskin"
+        | "cobalt-defaultcomplexitemrenderer"
+        | "cobalt-dropdownlistbuttonskin"
+        | "cobalt-hscrollbarthumbskin"
+        | "cobalt-hscrollbartrackskin"
+        | "cobalt-hsliderthumbskin"
+        | "cobalt-hslidertrackskin"
+        | "cobalt-numericsteppertextinputskin"
+        | "cobalt-panelskin"
+        | "cobalt-scrollbardownbuttonskin"
+        | "cobalt-scrollbarleftbuttonskin"
+        | "cobalt-scrollbarrightbuttonskin"
+        | "cobalt-scrollbarupbuttonskin"
+        | "cobalt-scrollerskin"
+        | "cobalt-skinnablecontainerskin"
+        | "cobalt-skinnabledatacontainerskin"
+        | "cobalt-spinnerdecrementbuttonskin"
+        | "cobalt-spinnerincrementbuttonskin"
+        | "cobalt-tabbarbuttonskin"
+        | "cobalt-textareaskin"
+        | "cobalt-textinputskin"
+        | "cobalt-titlewindowclosebuttonskin"
+        | "cobalt-togglebuttonskin"
+        | "cobalt-videoplayerfullscreenbuttonskin-normal"
+        | "cobalt-videoplayerfullscreenfullscreenbuttonskin-fullscreen"
+        | "cobalt-videoplayerfullscreenplaypausebuttonskin-fullscreen"
+        | "cobalt-videoplayerfullscreenscrubbartrackskin-fullscreen"
+        | "cobalt-videoplayerfullscreenvolumebarthumbskin-fullscreen"
+        | "cobalt-videoplayerfullscreenvolumebartrackskin-fullscreen"
+        | "cobalt-videoplayerplaypausebuttonskin-normal"
+        | "cobalt-videoplayerscrubbarthumbskin-normal"
+        | "cobalt-videoplayerscrubbartrackskin-normal"
+        | "cobalt-videoplayervolumebartrackskin-normal"
+        | "cobalt-vscrollbarthumbskin"
+        | "cobalt-vscrollbartrackskin"
+        | "cobalt-vsliderthumbskin"
+        | "cobalt-vslidertrackskin" => Some(StageSpecExpect {
             root: Some("samples/themes/cobalt/src"),
             glob: "",
             dest: None,

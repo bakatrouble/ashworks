@@ -1,0 +1,28 @@
+{
+  "name": "cobalt-textareaskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/TextAreaSkin.mxml",
+  "src_sha256": "623c349d4e435f618a7b3f8e45abd1612538037d0e7e28099185f75e52cbccd3",
+  "src_bytes": 4592,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "859e30cadbafe465dfc02c4453388a5d3933916a42e28ddb1a5ca93d0b106aa1",
+  "swf_bytes": 471037,
+  "swf_uncompressed_bytes": 1007791,
+  "swf_stable": true,
+  "swf_masked_sha256": "36e34d19e14486ae1f0c7128de86657de6d8524e5b1291fa100578e910814e51",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    1
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

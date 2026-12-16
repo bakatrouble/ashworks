@@ -1,0 +1,26 @@
+{
+  "name": "cobalt-comboboxbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/ComboBoxButtonSkin.mxml",
+  "src_sha256": "15d8318cd320233a8777715b636f5052ff8ad56456e0e7c798ee5e0ddb4e367d",
+  "src_bytes": 6020,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "1189c0d2dab33478f48131d5fc758bd544a8242423d90320ec9394486576410d",
+  "swf_bytes": 210920,
+  "swf_uncompressed_bytes": 452582,
+  "swf_stable": true,
+  "swf_masked_sha256": "17d0d55080adf19c4240b2749f5d020929a40149fc5107869c2b22be1b18cd6e",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
