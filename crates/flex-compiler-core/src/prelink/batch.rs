@@ -145,7 +145,7 @@ impl DependencyPreLink {
         let mut flex_init_harvest = FlexInitHarvest::default();
         if let Some(swc) = &self.swc {
             let (accessibility, harvested_bundles, hits, aliases) =
-                harvested_metadata(swc, units, &styles_roots, &self.initial_sources);
+                harvested_metadata(swc, units, &styles_roots, &self.initial_sources, self.jobs);
             mixin_hits = hits;
             if !accessibility.is_empty() {
                 owned_config.accessibility = accessibility;

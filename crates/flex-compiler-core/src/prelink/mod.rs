@@ -34,6 +34,7 @@ pub mod tickets;
 mod wave_graph;
 pub mod wave_order;
 
+use helpers::generated_growth_key;
 use main_role::{MainRole, find_main};
 pub use rsl_harvest::external_resource_bundles;
 /// Dependency-driven pre-link: injects missing sources, then stamps.
@@ -59,6 +60,8 @@ pub struct DependencyPreLink {
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
     initial_sources: Vec<String>,
+    /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
+    pub jobs: usize,
 }
 
 impl DependencyPreLink {
@@ -76,7 +79,15 @@ impl DependencyPreLink {
             styles_warnings: Vec::new(),
             styles_warnings_attached: false,
             initial_sources: Vec::new(),
+            jobs: 1,
         }
+    }
+
+    /// Set the worker count for SWC metadata harvests (slice 30).
+    #[must_use]
+    pub fn with_jobs(mut self, jobs: usize) -> Self {
+        self.jobs = jobs;
+        self
     }
 
     #[must_use]
@@ -176,28 +187,6 @@ impl DependencyPreLink {
         }
         added
     }
-}
-
-/// Fixed-point growth key (`_Styles` headers / FlexInit calls).
-fn generated_growth_key(kind: GeneratedKind, code: &str) -> HashSet<String> {
-    if kind == GeneratedKind::Styles {
-        style_blocks(code)
-    } else {
-        code.lines()
-            .map(str::trim)
-            .filter_map(|line| line.strip_suffix(".enableAccessibility();"))
-            .map(str::to_string)
-            .collect()
-    }
-}
-
-fn style_blocks(code: &str) -> HashSet<String> {
-    code.lines()
-        .map(str::trim_start)
-        .filter_map(|line| line.strip_prefix("// "))
-        .filter(|header| !header.contains("://"))
-        .map(str::to_string)
-        .collect()
 }
 
 impl PreLink for DependencyPreLink {

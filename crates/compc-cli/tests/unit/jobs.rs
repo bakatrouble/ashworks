@@ -33,14 +33,14 @@ fn parse_err(raw: &[&str], needle: &str) {
     );
 }
 
-fn run_cli(args: &[String]) -> (ExitCode, String, String) {
+pub(super) fn run_cli(args: &[String]) -> (ExitCode, String, String) {
     let mut out = String::new();
     let mut err = String::new();
     let code = compc_cli::run(args, &mut out, &mut err);
     (code, out, err)
 }
 
-fn scratch(tag: &str) -> PathBuf {
+pub(super) fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("compc-jobs-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create scratch dir");
@@ -50,7 +50,7 @@ fn scratch(tag: &str) -> PathBuf {
 /// Minimal flexlib fixture: a one-element `flex-config.xml` plus
 /// `count` synthetic SWCs under `libs/` (distinct defs, minimal
 /// payloads) so the jobs-honoring bulk load actually fans out.
-fn flexlib_fixture(dir: &Path, count: usize) -> PathBuf {
+pub(super) fn flexlib_fixture(dir: &Path, count: usize) -> PathBuf {
     let flexlib = dir.join("flexlib");
     let libs = flexlib.join("libs");
     std::fs::create_dir_all(&libs).expect("libs dir");
@@ -264,7 +264,7 @@ fn mask_catalog(text: &str) -> String {
     out
 }
 
-fn write_sources(dir: &Path, files: &[(&str, &str)]) {
+pub(super) fn write_sources(dir: &Path, files: &[(&str, &str)]) {
     for (rel, text) in files {
         let path = dir.join(rel);
         if let Some(parent) = path.parent() {
@@ -277,9 +277,9 @@ fn write_sources(dir: &Path, files: &[(&str, &str)]) {
 /// One directory-mode library build's observable projection:
 /// exit code, stdout, stderr, masked catalog, and the sorted
 /// ABC payloads of `library.swf`.
-type Projection = (ExitCode, String, String, String, Vec<(String, Vec<u8>)>);
+pub(super) type Projection = (ExitCode, String, String, String, Vec<(String, Vec<u8>)>);
 
-fn build_projection(
+pub(super) fn build_projection(
     flexlib: &Path,
     src: &Path,
     out_dir: &Path,
