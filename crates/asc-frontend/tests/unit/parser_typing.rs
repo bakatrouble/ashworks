@@ -3,7 +3,9 @@
 use asc_frontend::ast::{
     BinOp, Expr, ExprKind, InterfaceMember, Selector, SelectorKind, Stmt, UnOp, XmlPart,
 };
-use asc_frontend::parser::parse;
+// Handwritten-parser oracle: this case pins a reference E4X diagnostic
+// cascade not yet ported to the Chumsky default.
+use asc_frontend::parser::parse_handwritten as parse;
 /// `n`th function-body binding's initializer.
 fn var_init(body: &[Stmt], n: usize) -> &Expr {
     let Stmt::Var(decl) = &body[n] else {

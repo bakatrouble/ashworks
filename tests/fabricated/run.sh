@@ -10,6 +10,8 @@
 # Env overrides: FABRICATED_JOBS, FABRICATED_TIMEOUT_SECS, FABRICATED_STRICT,
 # FABRICATED_FILTER, FABRICATED_REPORT, FABRICATED_OLD_GOLDENS, MXMLC_CLI,
 # FLEX_HOME.
+# The Chumsky parser is the default; set ASC_PARSER=handwritten to run the
+# corpus against the handwritten oracle instead (forwarded to case children).
 # Report: /tmp/opencode/fabricated-report-<UTC stamp>-<pid>.jsonl by default
 # (a new file per run, never overwritten); --report or FABRICATED_REPORT
 # overrides it.
