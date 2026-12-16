@@ -260,6 +260,7 @@ impl Codegen<'_> {
             member,
             attributes,
             element_ns,
+            line,
             &mut lines,
             &mut props,
             &mut events,

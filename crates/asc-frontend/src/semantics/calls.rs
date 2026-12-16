@@ -96,6 +96,9 @@ impl Resolver {
                     ReceiverLink::Dynamic => true,
                 }
             }
+            // Assignment-target chains only (see `Receiver::Member`):
+            // call checks never construct them, and stay silent here.
+            Receiver::Member { .. } => true,
         }
     }
 
@@ -237,7 +240,7 @@ impl Resolver {
     /// lowering must emit the dynamic call shape there.
     pub(crate) fn static_receiver_name(&self, use_: &Use) -> Option<String> {
         match &use_.receiver {
-            None => None,
+            None | Some(Receiver::Member { .. }) => None,
             Some(Receiver::This { class_name, .. }) => Some(class_name.clone()),
             Some(Receiver::Class(name)) => Some(name.clone()),
             Some(Receiver::Local { scope, name }) => match self.local_receiver_link(*scope, name) {
@@ -388,7 +391,7 @@ impl Resolver {
                 Some(ReceiverLink::Type(ty)) => short_name(type_head(&ty)).to_string(),
                 _ => "Object".to_string(),
             },
-            None => "Object".to_string(),
+            Some(Receiver::Member { .. }) | None => "Object".to_string(),
         }
     }
 }

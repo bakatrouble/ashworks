@@ -271,6 +271,7 @@ impl Codegen<'_> {
                     dest,
                     explicit_setter: false,
                     two_way: TwoWayDest::None,
+                    line: 0,
                 });
             } else {
                 for (source, tw) in extract_binding_sources(raw) {
@@ -283,6 +284,7 @@ impl Codegen<'_> {
                         } else {
                             TwoWayDest::None
                         },
+                        line: 0,
                     });
                 }
             }

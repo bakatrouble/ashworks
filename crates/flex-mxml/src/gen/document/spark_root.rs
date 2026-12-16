@@ -144,7 +144,7 @@ impl Codegen<'_> {
                         states: self.sibling_states(attributes),
                     });
                 }
-                Node::Binding { attributes, .. } => {
+                Node::Binding { attributes, line } => {
                     let source = super::super::values::strip_braces(
                         &attr_value(attributes, "source").unwrap_or_default(),
                     );
@@ -161,6 +161,7 @@ impl Codegen<'_> {
                             } else {
                                 super::super::TwoWayDest::None
                             },
+                            line: *line,
                         });
                     }
                 }

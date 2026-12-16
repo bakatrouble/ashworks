@@ -302,6 +302,7 @@ impl Codegen<'_> {
                     dest: format!("{target}.{}", attr.name),
                     explicit_setter: false,
                     two_way: super::super::TwoWayDest::None,
+                    line,
                 });
                 return;
             }
@@ -315,6 +316,7 @@ impl Codegen<'_> {
                     } else {
                         super::super::TwoWayDest::None
                     },
+                    line,
                 });
             }
             return;

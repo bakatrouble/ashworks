@@ -129,6 +129,7 @@ impl Codegen<'_> {
                                 dest: format!("{name}.{}", attr.name),
                                 explicit_setter: false,
                                 two_way: super::TwoWayDest::None,
+                                line,
                             });
                         } else {
                             for (source, tw) in super::values::extract_binding_sources(&attr.value)
@@ -142,6 +143,7 @@ impl Codegen<'_> {
                                     } else {
                                         super::TwoWayDest::None
                                     },
+                                    line,
                                 });
                             }
                         }

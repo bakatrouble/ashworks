@@ -350,7 +350,13 @@ impl crate::semantics::DefinitionCatalog for SharedTables {
 
 impl ClassCatalog for SharedTables {
     fn class_view(&self, qname: &str) -> Option<ClassView> {
-        self.classes.get(&qname.replace(':', ".")).cloned()
+        let dotted = qname.replace(':', ".");
+        // Default-package entries insert under their colon form
+        // (`:Holder` → `.Holder`); a bare lookup must find them.
+        self.classes
+            .get(&dotted)
+            .or_else(|| self.classes.get(&format!(".{dotted}")))
+            .cloned()
     }
 
     fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
