@@ -1,6 +1,5 @@
-//! Slice-8 MXML FLXPARSE regressions: warm==cold==clean with
-//! seeding replay, sibling/SWC/census-origin mutations miss,
-//! corrupt entries heal. Printed timing is not asserted.
+//! Slice-8 MXML FLXPARSE regressions: warm==cold==clean with seeding
+//! replay; sibling/SWC/census-origin mutations miss; corrupt heals.
 
 use std::collections::HashMap;
 use std::io::Write as _;
@@ -168,9 +167,8 @@ fn seeding_replay_and_sibling_mutations() {
         run(Some(&cache), std::slice::from_ref(&src), &[], roots()).expect("restored compiles");
     assert_eq!(restored.units, cold.units, "restored sibling == cold");
     write(&widget, "package sibling {\npublic class Widget {\n}\n}\n");
-    // Removing the property the tag sets is a parse1 builder
-    // error live; a stale hit would instead succeed with the old
-    // recordings. Cached must error identically to clean.
+    // Removing the set property errors live at parse1; a stale hit
+    // would succeed instead. Cached must error identically to clean.
     let clean_err =
         run(None, std::slice::from_ref(&src), &[], roots()).expect_err("clean edited errors");
     assert!(
@@ -227,7 +225,10 @@ fn build_gadget_swc(path: &Path, class_src: &str) {
     let swf = wrap_abc_in_swf(&abc);
     let file = std::fs::File::create(path).expect("create swc");
     let mut zip = zip::ZipWriter::new(file);
-    let opts = zip::write::SimpleFileOptions::default();
+    // Pin timestamps (DOS epoch; same latent nondeterminism as
+    // cache_gen_probes::build_widgets_swc): raw-byte census framing.
+    let opts =
+        zip::write::SimpleFileOptions::default().last_modified_time(zip::DateTime::default());
     zip.start_file("catalog.xml", opts).expect("catalog");
     let catalog = concat!(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
@@ -300,10 +301,8 @@ fn swc_member_table_swap_misses() {
 }
 #[test]
 fn census_origin_edit_outside_tree_misses() {
-    // Blocker 3 + harvest source folds: a census-origin `.as`
-    // outside the probe tree carrying `[Frame]` metadata; the
-    // tree is unchanged across the edit, so only census-origin
-    // content framing can miss.
+    // Blocker 3 + harvest folds: census-origin `.as` outside the
+    // probe tree with `[Frame]`; tree unchanged, only framing misses.
     let dir = scratch("frame");
     let src = dir.join("src");
     let ext = dir.join("ext");

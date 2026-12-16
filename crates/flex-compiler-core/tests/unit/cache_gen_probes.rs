@@ -1,6 +1,5 @@
-//! Slice-10/11 generate-key probe regressions: deps_refresh
-//! and analyze catalog probes must not replay stale edges
-//! when a consulted sibling/SWC hint changes.
+//! Slice-10/11 generate-key probe regressions: deps_refresh and
+//! analyze catalog probes must not replay stale edges on sibling/SWC drift.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -99,9 +98,8 @@ fn write(path: &Path, text: &str) {
 
 #[test]
 fn metadata_type_sibling_appears_after_cached_build() {
-    // deps_refresh scrapes `[Event(type="Helper")]` from the
-    // generated code and keeps the edge only when the catalog
-    // (census or source path) knows `Helper`.
+    // deps_refresh scrapes `[Event(type="Helper")]` from generated
+    // code; the edge is kept only when the catalog knows `Helper`.
     let dir = scratch("meta");
     let src = dir.join("src");
     let app = src.join("App.mxml");
@@ -242,7 +240,10 @@ fn build_widgets_swc(path: &Path, class_src: &str) {
     let abc = link.units[0].bytes.clone().expect("abc bytes");
     let file = std::fs::File::create(path).expect("create swc");
     let mut zip = zip::ZipWriter::new(file);
-    let opts = zip::write::SimpleFileOptions::default();
+    // Pin timestamps (DOS epoch): census framing hashes raw `.swc`
+    // bytes; zip's default is wall-clock now (DOS 2s granularity).
+    let opts =
+        zip::write::SimpleFileOptions::default().last_modified_time(zip::DateTime::default());
     zip.start_file("catalog.xml", opts).expect("catalog");
     zip.write_all(b"<?xml version=\"1.0\" encoding=\"utf-8\"?><swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\"><versions><swc version=\"1.2\" /></versions><libraries><library path=\"library.swf\"><script name=\"widgets/greet\" mod=\"1\" signatureChecksum=\"2\"><def id=\"widgets:greet\" /></script></library></libraries></swc>").expect("catalog bytes");
     zip.start_file("library.swf", opts).expect("library");
@@ -335,9 +336,8 @@ fn asc_package_function_swc_swap_misses_parse() {
 
 #[test]
 fn jobs4_warm_cache_equals_serial_clean() {
-    // Merge-union guard: cache-on batch2 dispatch restricts to
-    // the serial `run_stage` path (hooks bypass per-unit gates);
-    // cache-off jobs=4 must still equal serial clean (identity).
+    // Merge-union guard: cache-on batch2 restricts to serial
+    // `run_stage`; cache-off jobs=4 == serial clean (identity).
     let dir = scratch("jobs");
     let src = dir.join("src");
     let app = src.join("App.mxml");
