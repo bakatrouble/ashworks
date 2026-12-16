@@ -9,99 +9,6 @@ use crate::typed::{CallKind, CallSite, ClassCatalog, Lowering, VarType};
 use std::collections::HashSet;
 
 impl Resolver {
-    /// Member resolution for [`UseKind::MethodCall`] and
-    /// [`UseKind::MemberAccess`]: true when the access is safe (receiver
-    /// type unknown, an ancestor may provide the member, or the member
-    /// is defined). False only when the receiver's static type is
-    /// known, the whole base chain is known (same-file tables plus the
-    /// shared cross-unit tables), and the member is absent everywhere —
-    /// the exact `kError_Strict_UndefinedMethod` /
-    /// undefined-property condition. An unknown link anywhere in the
-    /// chain stays silent (conservative: playerglobal bases and off-path
-    /// types live outside this resolver). `this` receivers inside
-    /// nested closures also stay silent: the reference resolves those
-    /// through the scope set, not the static type.
-    pub(crate) fn method_resolves(&self, use_: &Use, classes: Option<&dyn ClassCatalog>) -> bool {
-        let Some(receiver) = &use_.receiver else {
-            return true;
-        };
-        match receiver {
-            Receiver::This { scope, class_name } => {
-                if self.fn_depth(*scope) != 1 {
-                    // Nested closure (or script level): `this` resolves
-                    // through the scope set in the reference — silent.
-                    return true;
-                }
-                let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
-                let Some(info) = self
-                    .packages
-                    .get(&pkg)
-                    .and_then(|symbols| symbols.classes.get(class_name))
-                    .filter(|info| info.file == use_.file)
-                else {
-                    // Overwritten by another file's same-name class or
-                    // otherwise unknown: silent.
-                    return true;
-                };
-                if info.is_dynamic {
-                    // `dynamic public class …`: the reference accepts
-                    // any member name silently.
-                    return true;
-                }
-                self.chain_has_or_unknown(
-                    &use_.path,
-                    Some(Self::link_of_item(info)),
-                    *scope,
-                    use_.file,
-                    classes,
-                )
-            }
-            Receiver::Class(name) => {
-                let link = self
-                    .local_link(name, use_.scope, use_.file)
-                    .or_else(|| self.shared_link(name, use_.scope, classes));
-                self.chain_has_or_unknown(&use_.path, link, use_.scope, use_.file, classes)
-            }
-            Receiver::Local { scope, name } => {
-                let Some(link) = self.local_receiver_link(*scope, name) else {
-                    // Dynamic value, function value, or unbound name: silent.
-                    return true;
-                };
-                match link {
-                    // A class/interface binding behaves like `Class(name)`.
-                    ReceiverLink::Class(name) => {
-                        let link = self
-                            .local_link(&name, use_.scope, use_.file)
-                            .or_else(|| self.shared_link(&name, use_.scope, classes));
-                        self.chain_has_or_unknown(&use_.path, link, use_.scope, use_.file, classes)
-                    }
-                    // A `var`/`param`/`const` with a class type: check the
-                    // type's chain. Builtins with runtime members (`String`,
-                    // `Array`, …) have no member table here, so their link
-                    // is `None` and the chain walk stays silent — never a
-                    // false error.
-                    ReceiverLink::Type(ty) => {
-                        // `Object`-typed receivers are dynamic for
-                        // method calls (the reference accepts unknown
-                        // members, `push`, `toString`, … silently);
-                        // only known-class chains can strict-error.
-                        if type_head(&ty) == "Object" {
-                            return true;
-                        }
-                        let link = self
-                            .local_link(&ty, use_.scope, use_.file)
-                            .or_else(|| self.shared_link(&ty, use_.scope, classes));
-                        self.chain_has_or_unknown(&use_.path, link, use_.scope, use_.file, classes)
-                    }
-                    ReceiverLink::Dynamic => true,
-                }
-            }
-            // Assignment-target chains only (see `Receiver::Member`):
-            // call checks never construct them, and stay silent here.
-            Receiver::Member { .. } => true,
-        }
-    }
-
     /// Classify a bare-name receiver at check time, when every binding
     /// exists (forward references included).
     pub(crate) fn local_receiver_link(&self, scope: ScopeId, name: &str) -> Option<ReceiverLink> {
@@ -185,52 +92,6 @@ impl Resolver {
         })
     }
 
-    /// Walk the base chain for `method`: true when found, or when any link
-    /// is unknown (conservative silence). False only when the whole chain
-    /// is known and lacks the method. `link == None` means the receiver
-    /// type itself is unknown → true.
-    pub(crate) fn chain_has_or_unknown(
-        &self,
-        method: &str,
-        link: Option<ChainLink>,
-        scope: ScopeId,
-        file: usize,
-        classes: Option<&dyn ClassCatalog>,
-    ) -> bool {
-        let Some(first) = link else {
-            return true;
-        };
-        let mut stack = vec![first];
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut steps = 0;
-        while let Some(link) = stack.pop() {
-            steps += 1;
-            if steps > 256 {
-                return true;
-            }
-            if link.members.iter().any(|m| m == method) {
-                return true;
-            }
-            for parent in link.parents {
-                let head = type_head(&parent).to_string();
-                if !seen.insert(head.clone()) {
-                    continue;
-                }
-                let short = short_name(&head).to_string();
-                match self
-                    .local_link(&short, scope, file)
-                    .or_else(|| self.shared_link(&head, scope, classes))
-                {
-                    Some(next) => stack.push(next),
-                    // Unknown ancestor (playerglobal base, off-path type):
-                    // the method may live there — silent.
-                    None => return true,
-                }
-            }
-        }
-        false
-    }
-
     /// Statically-known receiver type name for one call use, if the
     /// reference would consider it statically typed: `this` (the enclosing
     /// class), class bindings and explicit imports (the class name), and
@@ -240,7 +101,13 @@ impl Resolver {
     /// lowering must emit the dynamic call shape there.
     pub(crate) fn static_receiver_name(&self, use_: &Use) -> Option<String> {
         match &use_.receiver {
-            None | Some(Receiver::Member { .. }) => None,
+            None
+            | Some(
+                Receiver::Member { .. }
+                | Receiver::Cast(_)
+                | Receiver::StaticClass(_)
+                | Receiver::Super { .. },
+            ) => None,
             Some(Receiver::This { class_name, .. }) => Some(class_name.clone()),
             Some(Receiver::Class(name)) => Some(name.clone()),
             Some(Receiver::Local { scope, name }) => match self.local_receiver_link(*scope, name) {
@@ -385,13 +252,16 @@ impl Resolver {
     pub(crate) fn receiver_type_name(&self, use_: &Use) -> String {
         match &use_.receiver {
             Some(Receiver::This { class_name, .. }) => class_name.clone(),
+            Some(Receiver::Cast(name) | Receiver::StaticClass(name)) => {
+                short_name(name).to_string()
+            }
             Some(Receiver::Class(name)) => name.clone(),
             Some(Receiver::Local { scope, name }) => match self.local_receiver_link(*scope, name) {
                 Some(ReceiverLink::Class(name)) => name,
                 Some(ReceiverLink::Type(ty)) => short_name(type_head(&ty)).to_string(),
                 _ => "Object".to_string(),
             },
-            Some(Receiver::Member { .. }) | None => "Object".to_string(),
+            Some(Receiver::Member { .. } | Receiver::Super { .. }) | None => "Object".to_string(),
         }
     }
 }

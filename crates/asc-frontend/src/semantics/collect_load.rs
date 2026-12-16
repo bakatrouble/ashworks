@@ -1,0 +1,161 @@
+//! Semantics: collection of member loads (`recv.prop`) and shared
+//! receiver-chain classification for loads, calls, and stores.
+
+use super::core::{Receiver, Resolver, Use, UseKind};
+use super::symbols::{BindingKind, ScopeId};
+use super::util::after_dot;
+use crate::ast::{Expr, ExprKind, SelectorKind};
+
+impl Resolver {
+    /// Collect one member expression: shared notes/selector collection
+    /// plus, for value loads, a [`UseKind::LoadMember`] use.
+    pub(crate) fn collect_member_expr(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        expr: &Expr,
+        record_load: bool,
+    ) {
+        let ExprKind::Member { base, selector } = &expr.kind else {
+            return;
+        };
+        self.note_qualified_chain(file, scope, expr);
+        self.note_this_member_access(file, scope, base, selector);
+        if record_load && !matches!(base.kind, ExprKind::This) {
+            self.note_member_load(file, scope, base, selector);
+        }
+        if let ExprKind::Ident(_) = &base.kind {
+            self.note_member_base(file, base.span);
+        }
+        self.collect_expr(file, scope, base);
+        self.collect_selector(file, scope, selector);
+    }
+
+    fn note_member_load(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        base: &Expr,
+        selector: &crate::ast::Selector,
+    ) {
+        if let SelectorKind::Name(name) = &selector.kind
+            && let Some(receiver) = self.load_receiver_static(scope, base)
+        {
+            self.uses.push(Use {
+                path: name.clone(),
+                span: after_dot(selector.span),
+                scope,
+                kind: UseKind::LoadMember,
+                receiver: Some(receiver),
+                file,
+            });
+        }
+    }
+
+    /// Receiver chain for a load/call base: like
+    /// [`Resolver::assign_receiver_static`], plus `super` (the
+    /// enclosing class's base instance). Plain member segments and
+    /// casts type the final segment from the declared member type.
+    pub(crate) fn load_receiver_static(&self, scope: ScopeId, base: &Expr) -> Option<Receiver> {
+        self.member_receiver_static(scope, base, true)
+    }
+
+    pub(crate) fn assign_receiver_static(&self, scope: ScopeId, base: &Expr) -> Option<Receiver> {
+        self.member_receiver_static(scope, base, false)
+    }
+
+    fn member_receiver_static(
+        &self,
+        scope: ScopeId,
+        base: &Expr,
+        allow_super: bool,
+    ) -> Option<Receiver> {
+        if let Some(path) = self.qualified_chain(scope, base) {
+            return Some(Receiver::StaticClass(path));
+        }
+        match &base.kind {
+            ExprKind::Super => {
+                if !allow_super {
+                    return None;
+                }
+                self.enclosing.last().map(|ctx| Receiver::Super {
+                    scope,
+                    class_name: ctx.name.clone(),
+                })
+            }
+            ExprKind::Member {
+                base: inner,
+                selector,
+            } => {
+                let SelectorKind::Name(name) = &selector.kind else {
+                    return None;
+                };
+                Some(Receiver::Member {
+                    scope,
+                    base: Box::new(self.member_receiver_static(scope, inner, allow_super)?),
+                    name: name.clone(),
+                })
+            }
+            ExprKind::As { ty, .. } => Some(Receiver::Cast(ty.base.replace("::", "."))),
+            ExprKind::Paren(exprs) if exprs.len() == 1 => {
+                self.member_receiver_static(scope, &exprs[0], allow_super)
+            }
+            ExprKind::Call { callee, args } if args.len() == 1 => {
+                self.call_cast_receiver(scope, callee)
+            }
+            ExprKind::New { callee, .. } => match &callee.kind {
+                ExprKind::Ident(name) => Some(Receiver::Class(name.clone())),
+                _ => self.qualified_chain(scope, callee).map(Receiver::Class),
+            },
+            _ => self.receiver_static(scope, base),
+        }
+    }
+
+    /// Class-call cast receiver (`T(x)` / `pkg.T(x)`): the callee must
+    /// name a class in scope (a class/interface binding or an import),
+    /// or a dotted package chain whose head is unbound or class-like.
+    fn call_cast_receiver(&self, scope: ScopeId, callee: &Expr) -> Option<Receiver> {
+        match &callee.kind {
+            ExprKind::Ident(name) => {
+                let (_, kind) = self.binding_scope_of(scope, name)?;
+                matches!(
+                    kind,
+                    BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
+                )
+                .then(|| Receiver::Cast(name.clone()))
+            }
+            ExprKind::Member { .. } => {
+                let mut parts: Vec<String> = Vec::new();
+                let mut current = callee;
+                loop {
+                    match &current.kind {
+                        ExprKind::Member { base, selector } => {
+                            let SelectorKind::Name(name) = &selector.kind else {
+                                return None;
+                            };
+                            parts.push(name.clone());
+                            current = base;
+                        }
+                        ExprKind::Ident(head) => {
+                            parts.push(head.clone());
+                            break;
+                        }
+                        _ => return None,
+                    }
+                }
+                let head = parts.last()?;
+                if let Some((_, kind)) = self.binding_scope_of(scope, head)
+                    && !matches!(
+                        kind,
+                        BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
+                    )
+                {
+                    return None;
+                }
+                parts.reverse();
+                Some(Receiver::Cast(parts.join(".")))
+            }
+            _ => None,
+        }
+    }
+}

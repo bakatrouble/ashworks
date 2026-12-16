@@ -49,6 +49,9 @@ pub(crate) enum UseKind {
     /// id 1061). Receivers whose type is unknowable (dynamic values,
     /// inherited members, off-path types) stay silent.
     MethodCall,
+    /// General member load (`recv.prop`): GET-branch slot check
+    /// (`ConstantEvaluator.java:800-820`).
+    LoadMember,
     /// Explicit-`this` member read/write (`this.x`, `this.x = 1`) at
     /// direct-method depth. Mirrors
     /// `kError_Strict_UndefinedProperty` phrasing ("Access of possibly
@@ -130,6 +133,12 @@ pub(crate) enum Receiver {
     /// tables (same package first, then any package) plus the shared
     /// tables. This also covers explicit-import bindings (`Utils.check()`).
     Class(String),
+    /// Cast receiver (`(x as T).m` / `T(x).m`): instance type `T`.
+    Cast(String),
+    /// Package-qualified class name (`pkg.Class.m`): class-form receiver.
+    StaticClass(String),
+    /// `super` receiver: instance of the enclosing class's base.
+    Super { scope: ScopeId, class_name: String },
     /// Bare `w.method()` where `w` is a lexical name: resolved at check
     /// time, when every binding exists. A `var`/`param`/`const` binding with
     /// a declared (or flow-narrowed) class type behaves like
@@ -157,9 +166,10 @@ pub(crate) struct Use {
     pub(crate) span: Span,
     pub(crate) scope: ScopeId,
     pub(crate) kind: UseKind,
-    /// Set for [`UseKind::MethodCall`], [`UseKind::MemberAccess`], and
-    /// [`UseKind::AssignMember`]: the statically-known receiver.
-    /// `None` for bare calls and all other use kinds.
+    /// Set for [`UseKind::MethodCall`], [`UseKind::MemberAccess`],
+    /// [`UseKind::LoadMember`], and [`UseKind::AssignMember`]: the
+    /// statically-known receiver. `None` for bare calls and all other
+    /// use kinds.
     pub(crate) receiver: Option<Receiver>,
     pub(crate) file: usize,
 }

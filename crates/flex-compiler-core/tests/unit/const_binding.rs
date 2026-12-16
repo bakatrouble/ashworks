@@ -1,12 +1,10 @@
-//! Two-way bindings whose generated reverse store is invalid
-//! (const member, or a name with no slot at the receiver's
-//! staticness): the reverse store (`holder.inner.KS =
-//! _sourceFunctionReturnValue`) is an ordinary set expression
-//! to ASC, so the diagnostic surfaces at the binding element's
+//! Bindings whose generated binding code carries an invalid member
+//! access or store (const member, getter-only, or a name with no slot
+//! at the receiver's staticness): the expression/store is ordinary
+//! ASC code, so the diagnostic surfaces at the binding element's
 //! line through the compile-only line map
-//! (`AbstractSyntaxTreeLogAdapter.java:88-119`, the same
-//! surfacing as getter-only read-only stores). One-way reads
-//! of the same members stay clean.
+//! (`AbstractSyntaxTreeLogAdapter.java:88-119`). One-way reads of
+//! valid members stay clean.
 
 #![allow(
     clippy::unwrap_used,
@@ -21,7 +19,7 @@ use flex_compiler_core::{
 
 /// Minimal framework stubs (same set as `sibling_resolution`).
 fn stub_symbols() -> SymbolTable {
-    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
+    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let dir = std::env::temp_dir().join(format!("flex-sibling-stubs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut symbols = SymbolTable::default();
@@ -57,7 +55,7 @@ fn write_siblings(dir: &std::path::Path) {
     std::fs::create_dir_all(&pkg).unwrap();
     std::fs::write(
         pkg.join("Holder.as"),
-        "package helpers {\npublic class Holder {\npublic var field:int;\npublic static const SK:int = 2;\npublic var inner:Inner;\n}\n}\n",
+        "package helpers {\npublic class Holder {\npublic var field:int;\npublic static const SK:int = 2;\nprivate var priv:int;\npublic static function SM():void {}\npublic var inner:Inner;\n}\n}\n",
     )
     .unwrap();
     std::fs::write(
@@ -166,5 +164,73 @@ fn oneway_binding_to_transitive_const_compiles() {
     write_siblings(&dir);
     let ok = compile_doc(&dir, &doc("{holder.inner.KS}")).expect("one-way const read compiles");
     assert_eq!(ok, "ok");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn oneway_binding_static_via_instance_surfaces_undefined() {
+    let dir = scratch_dir("onewaystatic");
+    write_siblings(&dir);
+    let err = compile_doc(&dir, &doc("{holder.SK}"))
+        .expect_err("one-way read of a static member through an instance must error");
+    assert_eq!(
+        err.matches(
+            "Access of possibly undefined property SK through a reference with static type helpers:Holder."
+        )
+        .count(),
+        1,
+        "undefined diagnostic must surface once at the element line:\n{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn oneway_binding_instance_via_class_surfaces_undefined() {
+    let dir = scratch_dir("onewayclass");
+    write_siblings(&dir);
+    let err = compile_doc(&dir, &doc("{Holder.field}"))
+        .expect_err("one-way read of an instance member through the class must error");
+    assert_eq!(
+        err.matches(
+            "Access of possibly undefined property field through a reference with static type Class."
+        )
+        .count(),
+        1,
+        "undefined diagnostic must surface once at the element line:\n{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn oneway_binding_private_member_surfaces_inaccessible() {
+    let dir = scratch_dir("onewaypriv");
+    write_siblings(&dir);
+    let err = compile_doc(&dir, &doc("{holder.priv}"))
+        .expect_err("one-way read of a private member from outside must error");
+    assert_eq!(
+        err.matches(
+            "Attempted access of inaccessible property priv through a reference with static type helpers:Holder."
+        )
+        .count(),
+        1,
+        "inaccessible diagnostic must surface once at the element line:\n{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn oneway_binding_static_call_via_instance_surfaces_undefined() {
+    let dir = scratch_dir("onewaycall");
+    write_siblings(&dir);
+    let err = compile_doc(&dir, &doc("{holder.SM()}"))
+        .expect_err("one-way call of a static method through an instance must error");
+    assert_eq!(
+        err.matches(
+            "Call to a possibly undefined method SM through a reference with static type helpers:Holder."
+        )
+        .count(),
+        1,
+        "undefined-method diagnostic must surface once at the element line:\n{err}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

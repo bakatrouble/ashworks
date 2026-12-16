@@ -40,6 +40,7 @@ mod semantics_deps_dotted;
 mod semantics_dup;
 mod semantics_inherit;
 mod semantics_lookup;
+mod semantics_member_load;
 mod semantics_outside_pkg;
 mod semantics_resolve;
 mod semantics_this;

@@ -85,8 +85,9 @@ fn known_type_receiver_checks_members() {
 }
 
 #[test]
-fn inferred_new_type_narrows_receiver() {
-    // `var w = new Widget();` narrows the absent annotation to `Widget`.
+fn untyped_local_initializer_stays_dynamic_for_calls() {
+    // `var w = new Widget();` is untyped to the slot lookup: calls
+    // through it stay silent even when a member is missing.
     let friendly = resolve_one(
         r"
             package {
@@ -123,12 +124,7 @@ fn inferred_new_type_narrows_receiver() {
         ",
     );
     let errors: Vec<_> = broken.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert!(
-        errors[0].message.contains("static type Widget"),
-        "{}",
-        errors[0].message
-    );
+    assert!(errors.is_empty(), "errors: {errors:?}");
 }
 
 #[test]
@@ -217,7 +213,7 @@ fn class_receiver_checks_static_chain() {
     let errors: Vec<_> = noisy.errors().collect();
     assert_eq!(errors.len(), 1, "errors: {errors:?}");
     assert!(
-        errors[0].message.contains("static type Widget"),
+        errors[0].message.contains("static type Class"),
         "{}",
         errors[0].message
     );

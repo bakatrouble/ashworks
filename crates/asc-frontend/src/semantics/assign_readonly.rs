@@ -77,7 +77,7 @@ use crate::typed::{ClassCatalog, MemberDetail};
 /// Receiver types whose member slots the reference resolves
 /// dynamically (`Object`, `XML`, `XMLList`): assignments through
 /// them never report read-only.
-fn is_dynamic_type(ty: &str) -> bool {
+pub(crate) fn is_dynamic_type(ty: &str) -> bool {
     matches!(type_head(ty), "Object" | "XML" | "XMLList")
 }
 
@@ -85,7 +85,7 @@ fn is_dynamic_type(ty: &str) -> bool {
 /// reference prints `Class` for class-form receivers and the
 /// colon-form QName (`helpers:Holder`) for instance receivers
 /// (`ConstantEvaluator.java:1013-1015` type names).
-fn receiver_display(is_static: bool, lookup: &TraitLookup, ty: &str) -> String {
+pub(crate) fn receiver_display(is_static: bool, lookup: &TraitLookup, ty: &str) -> String {
     if is_static {
         return "Class".to_string();
     }
@@ -107,7 +107,7 @@ fn receiver_is_this(receiver: &Receiver) -> bool {
     }
 }
 
-fn trait_getter_only(details: &[MemberDetail]) -> bool {
+pub(crate) fn trait_getter_only(details: &[MemberDetail]) -> bool {
     !details.is_empty() && details.iter().all(getter_only_shape)
 }
 
@@ -162,15 +162,13 @@ impl Resolver {
             return;
         }
         // Slot-null branch (`ConstantEvaluator.java:1006-1016`):
-        // no applicable trait on a known, complete, non-dynamic
-        // receiver reports possibly-undefined — or inaccessible
-        // when the name exists at this staticness under an
-        // inapplicable private/internal namespace, or protected
-        // outside the defining class's subtree
-        // (`hasNameUnqualified` witness). Partial (synthesized
-        // `.mxml`) receiver trait lists stay silent: absence
-        // there proves nothing.
-        if lookup.complete && !lookup.first_partial && lookup.details.is_empty() {
+        // skipped for `this`-headed chains: their explicit-`this`
+        // load use (`MemberAccess`) owns slot-null on both sides.
+        if !receiver_is_this(receiver)
+            && lookup.complete
+            && !lookup.first_partial
+            && lookup.details.is_empty()
+        {
             let display = receiver_display(is_static, &lookup, &ty);
             let protected_inaccessible = lookup.seen_protected_matching
                 && lookup
@@ -265,7 +263,7 @@ impl Resolver {
     /// `true` when any enclosing scope is a `with`/filter scope:
     /// dynamically-scoped bodies resolve members at runtime, so
     /// the reference slot lookup reports nothing there.
-    fn scope_has_with(&self, mut scope: ScopeId) -> bool {
+    pub(crate) fn scope_has_with(&self, mut scope: ScopeId) -> bool {
         loop {
             if self.scopes[scope.0].kind == ScopeKind::With {
                 return true;
@@ -284,7 +282,7 @@ impl Resolver {
     /// `Object`/`XML`-typed, broken imports, nested-closure
     /// `this` — the reference resolves those through the scope
     /// set, `ConstantEvaluator.java:1035-1060`).
-    fn receiver_base_type(
+    pub(crate) fn receiver_base_type(
         &self,
         receiver: &Receiver,
         use_: &Use,
@@ -306,8 +304,30 @@ impl Resolver {
                 }
                 Some((class_name.clone(), false))
             }
-            // `new C()` receivers (`receiver_static`): instance traits.
-            Receiver::Class(name) => Some((name.clone(), false)),
+            // `new C()` and cast receivers: instance traits.
+            Receiver::Class(name) | Receiver::Cast(name) => Some((name.clone(), false)),
+            Receiver::StaticClass(name) => Some((name.clone(), true)),
+            Receiver::Super { scope, class_name } => {
+                if self.fn_depth(*scope) != 1 {
+                    return None;
+                }
+                let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
+                let info = self
+                    .packages
+                    .get(&pkg)
+                    .and_then(|symbols| symbols.classes.get(class_name))
+                    .filter(|info| info.file == use_.file)?;
+                if info.is_dynamic {
+                    return None;
+                }
+                let base = info.base.clone()?;
+                let head = type_head(&base).to_string();
+                if is_any(&head) || head == "void" || is_dynamic_type(&head) {
+                    None
+                } else {
+                    Some((head, false))
+                }
+            }
             Receiver::Local { scope, name } => {
                 // Explicit-import class heads (`Helper.sro = …`):
                 // `local_receiver_link` gates imports on a catalog

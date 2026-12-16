@@ -20,10 +20,10 @@ fn resolve_one(src: &str) -> Resolution {
 // ---------- item 4: member-expression prototype base ----------
 
 #[test]
-fn this_field_read_narrows_untyped_local_to_field_type() {
-    // `var v = this.field;` where `field:Widget` — the reference attaches
-    // `Widget`'s prototype to the member reference, so the flow type of
-    // `v` is `Widget` and a missing method is a strict error.
+fn this_field_read_untyped_local_stays_dynamic_for_members() {
+    // `var v = this.field;` is untyped to the slot lookup: the
+    // receiver's declared static type is `*`, so a missing method is
+    // silent in the reference (reference-probed).
     let resolution = resolve_one(
         r"
         package {
@@ -41,18 +41,13 @@ fn this_field_read_narrows_untyped_local_to_field_type() {
         ",
     );
     let errors: Vec<_> = resolution.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert!(
-        errors[0].message.contains("static type Widget"),
-        "{}",
-        errors[0].message
-    );
+    assert!(errors.is_empty(), "errors: {errors:?}");
 }
 
 #[test]
-fn typed_local_field_read_narrows_untyped_local() {
-    // `var w:Widget = …; var v = w.field;` narrows `v` to the declared
-    // type of `Widget.field`, not to `*`.
+fn typed_local_field_read_untyped_local_stays_dynamic_for_members() {
+    // `var w:Widget = …; var v = w.field;` leaves `v` untyped for the
+    // slot lookup (`*`), so a missing method is silent.
     let resolution = resolve_one(
         r"
         package {
@@ -73,18 +68,13 @@ fn typed_local_field_read_narrows_untyped_local() {
         ",
     );
     let errors: Vec<_> = resolution.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert!(
-        errors[0].message.contains("static type Inner"),
-        "{}",
-        errors[0].message
-    );
+    assert!(errors.is_empty(), "errors: {errors:?}");
 }
 
 #[test]
-fn new_receiver_field_read_narrows_untyped_local() {
-    // `var v = new Widget().field;` — the member base is a `new` target
-    // with a known class, so the field type narrows `v` too.
+fn new_receiver_field_read_untyped_local_stays_dynamic_for_members() {
+    // `var v = new Widget().field;` leaves `v` untyped for the slot
+    // lookup (`*`), so a missing method is silent.
     let resolution = resolve_one(
         r"
         package {
@@ -104,18 +94,13 @@ fn new_receiver_field_read_narrows_untyped_local() {
         ",
     );
     let errors: Vec<_> = resolution.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert!(
-        errors[0].message.contains("static type Inner"),
-        "{}",
-        errors[0].message
-    );
+    assert!(errors.is_empty(), "errors: {errors:?}");
 }
 
 #[test]
-fn conditional_with_matching_branches_narrows() {
-    // Both branches narrow to `Widget`: the reference keeps the joined
-    // prototype base instead of forcing the coerce-to-Object path.
+fn conditional_with_matching_branches_stays_dynamic_for_members() {
+    // Both branches have the same type, but `var v` is still untyped
+    // to the slot lookup, so a missing method is silent.
     let resolution = resolve_one(
         r"
         package {
@@ -133,12 +118,7 @@ fn conditional_with_matching_branches_narrows() {
         ",
     );
     let errors: Vec<_> = resolution.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert!(
-        errors[0].message.contains("static type Widget"),
-        "{}",
-        errors[0].message
-    );
+    assert!(errors.is_empty(), "errors: {errors:?}");
 }
 
 #[test]

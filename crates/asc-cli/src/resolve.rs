@@ -133,6 +133,7 @@ fn classify(
                     AscCode::UnfoundProperty
                         | AscCode::UndefinedMethod
                         | AscCode::StrictUndefinedProperty
+                        | AscCode::InaccessibleMethodReference
                 )
             {
                 continue; // dynamic in the reference's non-strict mode

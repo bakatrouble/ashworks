@@ -76,6 +76,7 @@ impl Resolver {
                     | UseKind::NewCall
                     | UseKind::MethodCall
                     | UseKind::MemberAccess
+                    | UseKind::LoadMember
                     | UseKind::AssignMember
             )
         });
@@ -135,11 +136,8 @@ impl Resolver {
                 self.check_call_use(use_, catalog, classes);
                 return;
             }
-            UseKind::MethodCall | UseKind::MemberAccess => {
-                if self.method_resolves(use_, classes) {
-                    return;
-                }
-                self.unresolved(use_, &use_.path);
+            UseKind::MethodCall | UseKind::MemberAccess | UseKind::LoadMember => {
+                self.check_member_load_use(use_, classes);
                 return;
             }
             // Getter-only member stores (`assign_readonly.rs`):

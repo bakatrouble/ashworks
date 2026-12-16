@@ -77,6 +77,7 @@ pub fn asc_code_number(code: AscCode) -> Option<i32> {
         // family uses 1119 — this crate renders asc shapes).
         AscCode::UndefinedMethod => 1180,
         AscCode::StrictUndefinedProperty => 1062,
+        AscCode::InaccessibleMethodReference => 1195,
         AscCode::UnknownType => 1046,
         _ => return None,
     })

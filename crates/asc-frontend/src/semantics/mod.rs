@@ -28,6 +28,7 @@
 //! unknowable statically).
 
 pub mod assign_const;
+pub mod assign_load;
 pub mod assign_lookup;
 pub mod assign_readonly;
 pub mod calls;
@@ -44,6 +45,7 @@ pub mod collect_ctrl;
 pub mod collect_decl;
 pub mod collect_expr;
 pub mod collect_interface;
+pub mod collect_load;
 pub mod collect_member;
 pub mod collect_stmt;
 pub mod core;

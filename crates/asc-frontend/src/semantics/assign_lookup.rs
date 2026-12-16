@@ -10,8 +10,18 @@
 use super::core::{Resolver, type_head};
 use super::symbols::ScopeId;
 use crate::type_lattice::short_name;
-use crate::typed::{ClassCatalog, MemberDetail, NsKind};
+use crate::typed::{ClassCatalog, MemberDetail, NamespaceView, NsKind};
 use std::collections::HashSet;
+
+/// Enclosing-class context for namespace accessibility of a trait
+/// (`hasNameUnqualified` / `getSlot` take token and namespace).
+struct AccessCtx {
+    pkg: String,
+    /// Normalized QName of the innermost enclosing class, if any.
+    enclosing: Option<String>,
+    /// Normalized QNames of the enclosing class and its ancestors.
+    chain: HashSet<String>,
+}
 
 /// Trait evidence for one member name over a class chain.
 #[allow(
@@ -84,7 +94,7 @@ fn record_detail(
     detail: &MemberDetail,
     name: &str,
     is_static: bool,
-    pkg: &str,
+    access: &AccessCtx,
 ) {
     if detail.name != name {
         return;
@@ -94,7 +104,7 @@ fn record_detail(
         return;
     }
     lookup.seen_matching = true;
-    if trait_ns_applicable(detail, pkg) {
+    if trait_accessible(detail, &link.qname, access) {
         if lookup.defining.is_none() && getter_only_shape(detail) {
             lookup.defining = Some(link.short.clone());
         }
@@ -127,8 +137,84 @@ fn record_detail(
     }
 }
 
+/// Normalized QName comparison (`helpers:Holder` ≡ `helpers.Holder`).
+fn norm_qname(q: &str) -> String {
+    q.trim_start_matches(':').replace(':', ".")
+}
+
 impl Resolver {
-    /// Applicable trait details for `name` on `ty`'s chain.
+    /// Enclosing-class chain for accessibility: innermost class QName
+    /// plus every ancestor reachable through `trait_link`.
+    fn access_context(
+        &self,
+        scope: ScopeId,
+        pkg: &str,
+        file: usize,
+        classes: Option<&dyn ClassCatalog>,
+    ) -> AccessCtx {
+        let mut ctx = AccessCtx {
+            pkg: pkg.to_string(),
+            enclosing: None,
+            chain: HashSet::new(),
+        };
+        let mut current = self.enclosing_class(scope);
+        let mut link = current
+            .take()
+            .and_then(|name| self.trait_link(&name, scope, file, classes));
+        for _ in 0..64 {
+            let Some(found) = link else {
+                break;
+            };
+            let qname = norm_qname(&found.qname);
+            if ctx.enclosing.is_none() {
+                ctx.enclosing = Some(qname.clone());
+            }
+            if !ctx.chain.insert(qname) {
+                break;
+            }
+            let Some(base) = found.base else {
+                break;
+            };
+            link = self.trait_link(&base, scope, file, classes);
+        }
+        ctx
+    }
+}
+
+/// Namespace accessibility for a trait: public and own-package
+/// internal traits apply; private traits apply only inside their
+/// defining class; protected traits apply from the defining class
+/// and its subclasses (enclosing-class gate, conservative for
+/// receiver typing as in `enclosing_is_subclass_of`).
+fn trait_accessible(detail: &MemberDetail, defining_qname: &str, access: &AccessCtx) -> bool {
+    let applies = |ns: &NamespaceView| -> bool {
+        match ns.kind {
+            NsKind::Public | NsKind::Custom => true,
+            NsKind::Internal => ns.uri.is_empty() || ns.uri == access.pkg,
+            NsKind::Private => {
+                let owner = ns_uri_or(ns, defining_qname);
+                ns.uri.is_empty() || access.enclosing.as_deref() == Some(owner.as_str())
+            }
+            NsKind::Protected | NsKind::StaticProtected => {
+                let owner = ns_uri_or(ns, defining_qname);
+                ns.uri.is_empty() || access.chain.contains(&owner)
+            }
+        }
+    };
+    detail.namespaces.is_empty() || detail.namespaces.iter().any(applies)
+}
+
+/// Namespace URI normalized for class-scoped namespaces, falling
+/// back to the defining trait link's QName.
+fn ns_uri_or(ns: &NamespaceView, defining_qname: &str) -> String {
+    if ns.uri.is_empty() {
+        norm_qname(defining_qname)
+    } else {
+        norm_qname(&ns.uri)
+    }
+}
+
+impl Resolver {
     /// The walk mirrors `chain_has_or_unknown` (same-file links
     /// first, then the shared tables), but completeness is strict
     /// for base links: a setter may live in an unseen ancestor
@@ -144,6 +230,7 @@ impl Resolver {
         classes: Option<&dyn ClassCatalog>,
     ) -> TraitLookup {
         let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
+        let access = self.access_context(scope, &pkg, file, classes);
         let mut lookup = TraitLookup {
             details: Vec::new(),
             defining: None,
@@ -181,7 +268,7 @@ impl Resolver {
                 break;
             }
             for detail in &link.details {
-                record_detail(&mut lookup, &link, detail, name, is_static, &pkg);
+                record_detail(&mut lookup, &link, detail, name, is_static, &access);
             }
             let mut parents: Vec<(String, bool)> = link
                 .interfaces
@@ -255,18 +342,4 @@ impl Resolver {
             partial: view.partial_traits,
         })
     }
-}
-
-/// Namespace applicability for an unqualified assignment: public
-/// traits always apply, internal traits apply inside their own
-/// package, and detail rows without recorded namespaces (hermetic
-/// fixtures) stay applicable. Private/protected/custom traits are
-/// not reachable through a plain-name store from here.
-fn trait_ns_applicable(detail: &MemberDetail, pkg: &str) -> bool {
-    detail.namespaces.is_empty()
-        || detail.namespaces.iter().any(|ns| {
-            ns.kind == NsKind::Public
-                || ns.uri.is_empty()
-                || (ns.kind == NsKind::Internal && ns.uri == pkg)
-        })
 }
