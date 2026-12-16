@@ -50,10 +50,11 @@ pub(crate) fn collect_param_default(
     };
     let before = surface.refs.len();
     walk_expr(src, pkg, imports, expr, ctx, scope, surface);
+    let members = scope.class.map(|class| &class.member_types);
     let mut found = contains_bare_trace(expr)
         || has_string_concat(expr)
-        || has_unknown_const_binary(expr)
-        || has_unknown_const_unary(expr)
+        || has_unknown_const_binary(expr, scope.local_types, members)
+        || has_unknown_const_unary(expr, scope.local_types, members)
         || matches!(
             expr.kind,
             ExprKind::Array(_) | ExprKind::Object(_) | ExprKind::Function(_)
@@ -100,6 +101,20 @@ pub(crate) fn collect_param_default(
         {
             surface.refs.push(reference);
         }
+    }
+    // Operand coercions from evaluating the initializer
+    // (`ConstantEvaluator` binary/unary evaluation) report
+    // after the walk's own diagnostics and before the
+    // collapsed initializer diagnostic (probed order).
+    for (offset, message) in crate::coercion::operand_coercions(
+        expr,
+        src,
+        scope.local_types,
+        scope.class.map(|class| &class.member_types),
+    ) {
+        let mut reference = SurfaceRef::new(stage, Vec::new(), vec![(offset, message)]);
+        reference.unconditional = true;
+        surface.refs.push(reference);
     }
     if let Some(message) = incompatible_message(param_ty, expr) {
         let mut reference =

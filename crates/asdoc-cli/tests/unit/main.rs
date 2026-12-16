@@ -14,6 +14,7 @@ mod body_mxml;
 mod builtins;
 mod builtins2;
 mod cli;
+mod coercion;
 mod compile;
 mod compile_new;
 mod conflict;

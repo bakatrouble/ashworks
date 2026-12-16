@@ -3,7 +3,11 @@
 //! (`checkDefaultValue`, `ConstantEvaluator.java:3041`;
 //! see `paramdefault` module docs).
 
+use std::collections::HashMap;
+
 use asc_frontend::ast::{BinOp, Expr, ExprKind, TypeExpression, UnOp};
+
+use crate::coercion::operand_ty;
 
 /// Constant literal type of an initializer expression, as the
 /// reference's `ConstantEvaluator` folds it: literals,
@@ -13,7 +17,7 @@ use asc_frontend::ast::{BinOp, Expr, ExprKind, TypeExpression, UnOp};
 /// (calls, names, comparisons, string concatenation) has no
 /// constant value here.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum LitTy {
+pub(crate) enum LitTy {
     Str,
     Int,
     Double,
@@ -37,7 +41,7 @@ impl LitTy {
     }
 }
 
-fn const_value(expr: &Expr) -> Option<LitTy> {
+pub(crate) fn const_value(expr: &Expr) -> Option<LitTy> {
     match &expr.kind {
         ExprKind::Str(_) => Some(LitTy::Str),
         ExprKind::Number(text) => Some(num_ty(text)),
@@ -92,44 +96,52 @@ fn numeric_literal_ty(expr: &Expr) -> Option<LitTy> {
     }
 }
 
-/// Whether a binary tree contains an operation over constant
-/// operands that the reference does not fold (comparisons,
-/// logical/bitwise operators, arithmetic over string/boolean
-/// constants): evaluating it is non-constant (probed).
 /// Whether the expression contains a unary operator over a
-/// constant operand that the reference does not fold
-/// (`!`/`~` over constants, `-`/`+` over non-numeric
-/// constants): evaluating it is non-constant (probed).
-pub(crate) fn has_unknown_const_unary(expr: &Expr) -> bool {
+/// statically-known operand that the reference does not fold
+/// (`!`/`~` over constants, `-`/`+` over non-literal operands):
+/// evaluating it is non-constant (probed).
+pub(crate) fn has_unknown_const_unary(
+    expr: &Expr,
+    locals: &HashMap<String, String>,
+    members: Option<&HashMap<String, String>>,
+) -> bool {
     match &expr.kind {
         ExprKind::Unary { op, operand } => {
             let folded = matches!(op, UnOp::Neg | UnOp::Plus) && is_numeric_literal(operand);
             (!folded
                 && matches!(op, UnOp::Neg | UnOp::Plus | UnOp::Not | UnOp::BitNot)
-                && const_value(operand).is_some())
-                || has_unknown_const_unary(operand)
+                && operand_ty(operand, locals, members).is_some())
+                || has_unknown_const_unary(operand, locals, members)
         }
-        ExprKind::Paren(items) => items.iter().any(has_unknown_const_unary),
+        ExprKind::Paren(items) => items
+            .iter()
+            .any(|item| has_unknown_const_unary(item, locals, members)),
         _ => false,
     }
 }
 
-pub(crate) fn has_unknown_const_binary(expr: &Expr) -> bool {
+/// Whether the expression contains a binary operation over
+/// statically-known operands that the reference does not fold
+/// to a constant (comparisons, logical/bitwise operators,
+/// arithmetic over string/boolean/array/object constants):
+/// evaluating it is non-constant (probed).
+pub(crate) fn has_unknown_const_binary(
+    expr: &Expr,
+    locals: &HashMap<String, String>,
+    members: Option<&HashMap<String, String>>,
+) -> bool {
     match &expr.kind {
-        ExprKind::Binary { op, left, right } => {
-            let arith = matches!(
-                op,
-                BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod
-            );
-            let (lhs, rhs) = (const_value(left), const_value(right));
-            let unknown = lhs.is_some()
-                && rhs.is_some()
-                && !(arith
-                    && lhs.is_some_and(LitTy::is_numeric)
-                    && rhs.is_some_and(LitTy::is_numeric));
-            unknown || has_unknown_const_binary(left) || has_unknown_const_binary(right)
+        ExprKind::Binary { left, right, .. } => {
+            let unknown = const_value(expr).is_none()
+                && operand_ty(left, locals, members).is_some()
+                && operand_ty(right, locals, members).is_some();
+            unknown
+                || has_unknown_const_binary(left, locals, members)
+                || has_unknown_const_binary(right, locals, members)
         }
-        ExprKind::Paren(items) => items.iter().any(has_unknown_const_binary),
+        ExprKind::Paren(items) => items
+            .iter()
+            .any(|item| has_unknown_const_binary(item, locals, members)),
         _ => false,
     }
 }
