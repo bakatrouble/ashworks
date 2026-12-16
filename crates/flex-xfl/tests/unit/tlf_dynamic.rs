@@ -1,4 +1,4 @@
-//! TLF field-attr conversion pins (follow-ups 67/68):
+//! TLF field-attr conversion pins (follow-ups 67-69):
 //! textDecoration cascade and dynamic-policy field
 //! mapping over the landed static subset.
 
@@ -40,23 +40,35 @@ fn tlf_text_decoration_cascades_to_underline_attr() {
     assert!(element.text.is_none(), "unknown decoration gates");
 }
 
-/// Rule: TLF dynamic policies (readSelect/readWrite,
-/// SDK `EditingMode`) convert to dynamic classic runs;
-/// multiline carries as classic `lineType`, variableName
-/// and maxChars carry as classic field attrs. Malformed
-/// maxChars gates at parse.
+/// Rule: TLF readSelect (SDK `EditingMode`) converts
+/// to a dynamic classic display field; multiline
+/// carries as classic `lineType`, variableName and
+/// maxChars carry as classic field attrs. readWrite
+/// gates (corrective follow-up 69: editable input has
+/// no landed classic equivalent — converting it to a
+/// display field would silently drop editability).
+/// Malformed maxChars gates at parse.
 #[test]
 fn tlf_dynamic_policies_convert_with_field_attrs() {
-    // readWrite + multiline + variableName + maxChars.
-    let element = tlf_element_node(
-        "tlf-dyn-rw",
-        r#"variableName="myVar""#,
+    // readWrite gates loudly (no editable-input path).
+    let element = tlf_element(
+        "tlf-dyn-rw-gate",
         r#"type="Point" editPolicy="readWrite" multiline="true" maxChars="7""#,
         "",
         r"<p><span>Hi</span></p>",
     );
-    let text = element.text.expect("readWrite TLF converts");
-    assert!(text.dynamic, "readWrite is a dynamic field");
+    assert!(element.text.is_none(), "readWrite gates");
+
+    // readSelect + multiline + variableName + maxChars.
+    let element = tlf_element_node(
+        "tlf-dyn-rs-field",
+        r#"variableName="myVar""#,
+        r#"type="Point" editPolicy="readSelect" multiline="true" maxChars="7""#,
+        "",
+        r"<p><span>Hi</span></p>",
+    );
+    let text = element.text.expect("readSelect TLF converts");
+    assert!(text.dynamic, "readSelect is a dynamic field");
     assert_eq!(
         text.raw_attrs.get("lineType").map(String::as_str),
         Some("multiline")
@@ -98,7 +110,7 @@ fn tlf_dynamic_policies_convert_with_field_attrs() {
     ] {
         let element = tlf_element(
             name,
-            &format!(r#"type="Point" editPolicy="readWrite" maxChars="{max}""#),
+            &format!(r#"type="Point" editPolicy="readSelect" maxChars="{max}""#),
             "",
             r"<p><span>Hi</span></p>",
         );

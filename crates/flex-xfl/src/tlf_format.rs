@@ -215,18 +215,20 @@ pub(crate) fn object_gates(obj: Node) -> Option<()> {
     if !matches!(attr(obj, "type"), None | Some("Point" | "Paragraph"))
         || !matches!(
             attr(obj, "editPolicy"),
-            None | Some("readOnly" | "readSelect" | "readWrite")
+            None | Some("readOnly" | "readSelect")
         )
     {
         return None;
     }
-    // Dynamic policies (readSelect/readWrite, SDK
-    // `EditingMode`) convert to dynamic fields, where
-    // multiline is field semantics on any container
-    // type. On the static path, multiline=true lands
-    // only as Paragraph static multiline (Point static
+    // readSelect (SDK `EditingMode`) converts to a
+    // dynamic display field, where multiline is field
+    // semantics on any container type. readWrite
+    // gates: editable input has no landed classic
+    // equivalent (corrective follow-up 69). On the
+    // static path, multiline=true lands only as
+    // Paragraph static multiline (Point static
     // multiline gates, as before).
-    let dynamic = matches!(attr(obj, "editPolicy"), Some("readSelect" | "readWrite"));
+    let dynamic = attr(obj, "editPolicy") == Some("readSelect");
     if attr(obj, "multiline") == Some("true") && !dynamic && attr(obj, "type") != Some("Paragraph")
     {
         return None;

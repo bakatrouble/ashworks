@@ -146,14 +146,14 @@ fn convert_paragraph(
 }
 
 /// Field mapping for the converted payload: dynamic
-/// policies (readSelect/readWrite) convert over the
+/// policy (readSelect) converts over the
 /// same cascade runs; multiline carries as classic
 /// `lineType`, maxChars as classic `maxCharacters`
 /// (classic dynamic equivalents, FFDec export
 /// vocabulary); variableName rides the node raw attrs.
 /// readOnly (incl. absent = XSD default) stays static.
 fn field_attrs(node: Node, object: Node) -> (bool, RawAttrs) {
-    let dynamic = matches!(attr(object, "editPolicy"), Some("readSelect" | "readWrite"));
+    let dynamic = attr(object, "editPolicy") == Some("readSelect");
     let mut raw = raw_attrs(node);
     if dynamic && attr(object, "multiline") == Some("true") {
         raw.insert("lineType".to_string(), "multiline".to_string());

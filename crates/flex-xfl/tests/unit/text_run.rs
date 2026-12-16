@@ -240,10 +240,16 @@ fn tlf_text_parses_static_subset() {
 /// font families, unsupported span attributes.
 #[test]
 fn tlf_text_outside_subset_gates() {
-    let cases: [(&str, &str, &str, &str); 9] = [
+    let cases: [(&str, &str, &str, &str); 10] = [
         (
             "tlf-gate-para",
             r#"type="Paragraph""#,
+            "",
+            r"<p><span>Hi</span></p>",
+        ),
+        (
+            "tlf-gate-policy-rw",
+            r#"type="Point" editPolicy="readWrite""#,
             "",
             r"<p><span>Hi</span></p>",
         ),

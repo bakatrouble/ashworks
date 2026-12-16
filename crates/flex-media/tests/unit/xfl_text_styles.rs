@@ -202,18 +202,23 @@ fn classic_dynamic_variable_name_and_max_length_carry() {
 }
 
 #[test]
-fn tlf_readwrite_flags_match_classic_dynamic() {
-    // TLF readWrite+multiline+variableName+maxChars lowers
-    // to the identical flag tuple as the classic dynamic
-    // equivalent (DOMDynamicText lineType/variableName/
-    // maxCharacters) — TLF knob mapping is identity.
+fn tlf_readselect_flags_match_classic_dynamic() {
+    // TLF readSelect+multiline+variableName+maxChars
+    // lowers to the identical flag tuple as the classic
+    // dynamic equivalent (DOMDynamicText lineType/
+    // variableName/maxCharacters) — TLF knob mapping
+    // is identity. (readWrite gated per follow-up 69:
+    // no editable-input classic equivalent landed.)
     let tlf_element = tlf_parsed_element(
         "dyn-rw",
         r#"variableName="myVar""#,
-        r#"type="Point" editPolicy="readWrite" multiline="true" maxChars="7""#,
+        r#"type="Point" editPolicy="readSelect" multiline="true" maxChars="7""#,
     );
-    assert!(tlf_element.text.as_ref().unwrap().dynamic);
-    let symbol = symbol_with_text("TlfRw", tlf_element);
+    assert!(
+        tlf_element.text.as_ref().unwrap().dynamic,
+        "readSelect is dynamic"
+    );
+    let symbol = symbol_with_text("TlfRs", tlf_element);
     let symbols = vec![symbol];
     let mut tlf_lowerer = flex_media::Lowerer::new(&symbols);
     assert!(
