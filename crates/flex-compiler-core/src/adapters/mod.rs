@@ -34,16 +34,18 @@ use crate::cache_hash::Hash64;
 use crate::{CompileError, Source, Stage, SubCompilerFailureKind};
 
 mod asc;
-mod asc_lower;
+pub mod asc_lower;
 mod bindings;
 mod css;
 mod css_checks;
+mod css_generate;
+mod css_parse1;
 mod embed;
-mod embed_skin;
 mod embed_source;
 mod external_chains;
 mod external_xml;
 mod fxg;
+mod fxg_generate;
 mod gen_errors;
 mod gen_imports;
 mod gen_includes;
@@ -62,6 +64,8 @@ mod mxml_service_meta;
 mod mxml_styles;
 mod mxml_syntax_checks;
 mod mxml_vector_checks;
+mod parse1_twophase;
+pub(crate) mod pool;
 pub mod report;
 mod source_text;
 mod states_checks;
@@ -333,15 +337,10 @@ fn include_origin<'a>(
 }
 
 /// Per-use dependency QNames over one ASC tree: exactly the definitions
-/// actually referenced (resolved against imports, package, global scope,
-/// and the SWC/sibling catalog via the trait boundary), never wildcard
-/// specs. Mirrors the `unit.inheritance/namespaces/types/expressions`
-/// sets `As3Compiler` fills — kinds collapse to the unit dependency list
-/// here (only `i` would be a prerequisite edge, and the linker's catalog
-/// already carries that split for transitive deps). Callers additionally
-/// merge [`flex_as3::dependencies::program_dependencies`] (the declarative
-/// `i`/`s` half over the lowered skeleton); both use the same `i`/`n`/`s`/`e`
-/// codes.
+/// actually referenced (imports/package/global/catalog via the trait
+/// boundary), never wildcard specs; kinds use the unit `i`/`n`/`s`/`e`
+/// codes. Callers additionally merge `program_dependencies` (the
+/// declarative `i`/`s` skeleton half).
 pub(crate) fn asc_dependency_qnames(
     program: &asc_frontend::ast::Program,
     source_name: &str,

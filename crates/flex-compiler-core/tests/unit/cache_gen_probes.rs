@@ -1,9 +1,6 @@
-//! Slice-10 generate-key probe regressions: deps_refresh
-//! (MXML generate) and analyze catalog lookups (ASC) must not
-//! replay stale dependency edges when the consulted sibling
-//! appears, disappears, or changes. Demonstrated stale
-//! pre-fix (generate/analyze hits replayed); now recorded
-//! probes verify at the gate.
+//! Slice-10/11 generate-key probe regressions: deps_refresh
+//! and analyze catalog probes must not replay stale edges
+//! when a consulted sibling/SWC hint changes.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -45,6 +42,7 @@ fn run(
     cache: Option<&Path>,
     dirs: &[PathBuf],
     seed: &[(&str, String)],
+    jobs: usize,
     roots: Vec<Source>,
 ) -> Result<Outcome, String> {
     let dir_strings: Vec<String> = dirs
@@ -58,6 +56,7 @@ fn run(
     let config = CompileConfig {
         incremental_cache_dir: cache.map(Path::to_path_buf),
         incremental_source_path: dirs.to_vec(),
+        jobs,
         ..CompileConfig::default()
     };
     let mut bench = NullBenchmark;
@@ -86,8 +85,7 @@ fn run(
 fn scratch(tag: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    let dir =
-        std::env::temp_dir().join(format!("flex-gen-probes-{tag}-{}-{n}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("flex-gen-{tag}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch");
     dir
 }
@@ -118,24 +116,22 @@ fn metadata_type_sibling_appears_after_cached_build() {
     let cache = dir.join("cache");
     let roots = || vec![Source::file(app.clone(), mime::MXML)];
     let dirs = std::slice::from_ref(&src);
-
-    let cold = run(Some(&cache), dirs, &[], roots()).expect("cold compiles");
+    let cold = run(Some(&cache), dirs, &[], 1, roots()).expect("cold compiles");
     assert_eq!(cold.parse_stores, 1);
     assert!(
         !cold.units[0].dependencies.iter().any(|d| d == "Helper"),
         "no Helper edge yet"
     );
-    let warm = run(Some(&cache), dirs, &[], roots()).expect("warm compiles");
+    let warm = run(Some(&cache), dirs, &[], 1, roots()).expect("warm compiles");
     assert_eq!(warm.parse_hits, 1);
     assert_eq!(warm.gen_hits, 1, "warm generate hit established");
-
     write(&helper, "package {\npublic class Helper {\n}\n}\n");
-    let clean = run(None, dirs, &[], roots()).expect("clean compiles");
+    let clean = run(None, dirs, &[], 1, roots()).expect("clean compiles");
     assert!(
         clean.units[0].dependencies.iter().any(|d| d == "Helper"),
         "clean gains the Helper edge"
     );
-    let cached = run(Some(&cache), dirs, &[], roots()).expect("cached compiles");
+    let cached = run(Some(&cache), dirs, &[], 1, roots()).expect("cached compiles");
     assert_eq!(cached.parse_hits, 0, "recorded probe drift misses parse");
     assert_eq!(
         cached.gen_hits, 0,
@@ -145,16 +141,14 @@ fn metadata_type_sibling_appears_after_cached_build() {
         cached.units, clean.units,
         "cached == clean after sibling appears"
     );
-
-    let warm2 = run(Some(&cache), dirs, &[], roots()).expect("warm2 compiles");
+    let warm2 = run(Some(&cache), dirs, &[], 1, roots()).expect("warm2 compiles");
     assert_eq!(warm2.parse_hits, 1);
     assert_eq!(warm2.gen_hits, 1);
     assert_eq!(warm2.units, clean.units);
-
     std::fs::remove_file(&helper).expect("remove Helper");
-    let clean_gone = run(None, dirs, &[], roots()).expect("clean without Helper compiles");
+    let clean_gone = run(None, dirs, &[], 1, roots()).expect("clean without Helper compiles");
     let cached_gone =
-        run(Some(&cache), dirs, &[], roots()).expect("cached without Helper compiles");
+        run(Some(&cache), dirs, &[], 1, roots()).expect("cached without Helper compiles");
     assert_eq!(cached_gone.gen_hits, 0, "removal misses generate");
     assert_eq!(cached_gone.units, clean_gone.units);
     assert_eq!(
@@ -182,35 +176,31 @@ fn asc_sibling_removal_must_not_hit_analyze() {
     let cache = dir.join("cache");
     let roots = || vec![Source::file(main.clone(), mime::AS)];
     let dirs = std::slice::from_ref(&src);
-
-    let cold = run(Some(&cache), dirs, &[], roots()).expect("cold compiles");
+    let cold = run(Some(&cache), dirs, &[], 1, roots()).expect("cold compiles");
     assert_eq!(cold.units[0].dependencies, ["Helper"]);
-    let warm = run(Some(&cache), dirs, &[], roots()).expect("warm compiles");
+    let warm = run(Some(&cache), dirs, &[], 1, roots()).expect("warm compiles");
     assert_eq!(warm.parse_hits, 1);
     assert_eq!(warm.analyze_hits, 1, "warm analyze hit established");
     assert_eq!(warm.gen_hits, 1);
-
     std::fs::remove_file(&helper).expect("remove sibling");
-    let clean_err = run(None, dirs, &[], roots()).expect_err("clean errors after removal");
+    let clean_err = run(None, dirs, &[], 1, roots()).expect_err("clean errors after removal");
     let cached_err =
-        run(Some(&cache), dirs, &[], roots()).expect_err("cached must not stale-hit analyze");
+        run(Some(&cache), dirs, &[], 1, roots()).expect_err("cached must not stale-hit analyze");
     assert_eq!(cached_err, clean_err, "cached error == clean error");
     assert!(
         cached_err.contains("possibly undefined method Helper"),
         "{cached_err}"
     );
-
     write(&helper, helper_v1);
-    let restored = run(Some(&cache), dirs, &[], roots()).expect("restored compiles");
+    let restored = run(Some(&cache), dirs, &[], 1, roots()).expect("restored compiles");
     assert_eq!(restored.units, cold.units, "restored sibling == cold");
-
     // Content edit of the consulted sibling: the recorded
     // content hash drifts, so analyze misses (conservatively,
     // even where the output happens to stay identical) and
     // the result equals the clean edited compile.
     write(&helper, "package {\npublic class Helper {\n}\n}\n");
-    let clean_edited = run(None, dirs, &[], roots()).expect("clean edited compiles");
-    let cached_edited = run(Some(&cache), dirs, &[], roots()).expect("cached edited compiles");
+    let clean_edited = run(None, dirs, &[], 1, roots()).expect("clean edited compiles");
+    let cached_edited = run(Some(&cache), dirs, &[], 1, roots()).expect("cached edited compiles");
     assert_eq!(
         cached_edited.analyze_hits, 0,
         "consulted content drift misses analyze"
@@ -219,20 +209,16 @@ fn asc_sibling_removal_must_not_hit_analyze() {
 }
 
 fn wrap_abc_in_swf(abc: &[u8]) -> Vec<u8> {
-    let mut body = Vec::new();
-    body.push(0);
-    body.extend_from_slice(&[0, 24]);
-    body.extend_from_slice(&1u16.to_le_bytes());
-    let mut payload = Vec::new();
-    payload.extend_from_slice(&0u32.to_le_bytes());
+    let mut payload = vec![0, 0, 0, 0];
     payload.extend_from_slice(b"widgets/greet\0");
     payload.extend_from_slice(abc);
+    let mut body = vec![0, 0, 24];
+    body.extend_from_slice(&1u16.to_le_bytes());
     body.extend_from_slice(&((82u16 << 6) | 63).to_le_bytes());
     body.extend_from_slice(&u32::try_from(payload.len()).expect("tiny").to_le_bytes());
     body.extend_from_slice(&payload);
     body.extend_from_slice(&0u16.to_le_bytes());
-    let mut swf = Vec::new();
-    swf.extend_from_slice(b"FWS");
+    let mut swf = b"FWS".to_vec();
     swf.push(9);
     swf.extend_from_slice(&u32::try_from(8 + body.len()).expect("tiny").to_le_bytes());
     swf.extend_from_slice(&body);
@@ -249,12 +235,9 @@ fn build_widgets_swc(path: &Path, class_src: &str) {
     );
     let mut symbols = SymbolTable::default();
     let mut pre = NoPreLink;
+    let roots = vec![Source::inline("Greet.as", mime::AS, class_src)];
     let link = driver
-        .compile(
-            vec![Source::inline("Greet.as", mime::AS, class_src)],
-            &mut symbols,
-            &mut pre,
-        )
+        .compile(roots, &mut symbols, &mut pre)
         .expect("compile widgets source");
     let abc = link.units[0].bytes.clone().expect("abc bytes");
     let file = std::fs::File::create(path).expect("create swc");
@@ -295,9 +278,8 @@ fn asc_package_function_swc_swap_misses_parse() {
     let as_class =
         "package widgets {\npublic class greet {\npublic function greet():void {}\n}\n}\n";
     let as_function = "package widgets {\npublic function greet():String { return \"hi\"; }\n}\n";
-
     build_widgets_swc(&swc, as_class);
-    let cold = run(Some(&cache), dirs, &seed, roots()).expect("cold (class) compiles");
+    let cold = run(Some(&cache), dirs, &seed, 1, roots()).expect("cold (class) compiles");
     assert_eq!(cold.parse_stores, 1);
     assert!(
         cold.units[0]
@@ -307,15 +289,14 @@ fn asc_package_function_swc_swap_misses_parse() {
         "class form records the dep edge: {:?}",
         cold.units[0].dependencies
     );
-    let warm = run(Some(&cache), dirs, &seed, roots()).expect("warm (class) compiles");
+    let warm = run(Some(&cache), dirs, &seed, 1, roots()).expect("warm (class) compiles");
     assert_eq!(warm.parse_hits, 1);
     assert_eq!(warm.units, cold.units);
-
     // Swap to the package-function form (identical catalog).
     // Clean still carries the edge via resolve promotion;
     // the cached build must converge to it exactly.
     build_widgets_swc(&swc, as_function);
-    let clean = run(None, dirs, &seed, roots()).expect("clean (function) compiles");
+    let clean = run(None, dirs, &seed, 1, roots()).expect("clean (function) compiles");
     assert!(
         clean.units[0]
             .dependencies
@@ -324,7 +305,7 @@ fn asc_package_function_swc_swap_misses_parse() {
         "promotion dominates clean too: {:?}",
         clean.units[0].dependencies
     );
-    let cached = run(Some(&cache), dirs, &seed, roots()).expect("cached (function) compiles");
+    let cached = run(Some(&cache), dirs, &seed, 1, roots()).expect("cached (function) compiles");
     assert_eq!(
         cached.parse_hits, 0,
         "SWC hint swap misses parse (.swc framing)"
@@ -334,11 +315,10 @@ fn asc_package_function_swc_swap_misses_parse() {
         "analyze .swc framing misses and re-derives"
     );
     assert_eq!(cached.units, clean.units, "cached == clean after SWC swap");
-
     // And back: the reverse swap converges to the cold form.
     build_widgets_swc(&swc, as_class);
     let cached_back =
-        run(Some(&cache), dirs, &seed, roots()).expect("cached back (class) compiles");
+        run(Some(&cache), dirs, &seed, 1, roots()).expect("cached back (class) compiles");
     assert_eq!(
         cached_back.parse_hits, 1,
         "reverse swap hits the class-form parse entry"
@@ -350,5 +330,70 @@ fn asc_package_function_swc_swap_misses_parse() {
     assert_eq!(
         cached_back.units, cold.units,
         "cached back == cold class form"
+    );
+}
+
+#[test]
+fn jobs4_warm_cache_equals_serial_clean() {
+    // Merge-union guard: cache-on batch2 dispatch restricts to
+    // the serial `run_stage` path (hooks bypass per-unit gates);
+    // cache-off jobs=4 must still equal serial clean (identity).
+    let dir = scratch("jobs");
+    let src = dir.join("src");
+    let app = src.join("App.mxml");
+    write(
+        &app,
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Metadata><![CDATA[ [Event(name=\"picked\", type=\"Helper\")] ]]></fx:Metadata>\
+         </s:Application>",
+    );
+    write(
+        &src.join("Helper.as"),
+        "package {\npublic class Helper {\n}\n}\n",
+    );
+    let main = src.join("Main.as");
+    write(
+        &main,
+        "package {\npublic class Main {\n\
+         public function make():Object { return new Helper(); }\n}\n}\n",
+    );
+    let cache = dir.join("cache");
+    let roots = || {
+        vec![
+            Source::file(app.clone(), mime::MXML),
+            Source::file(main.clone(), mime::AS),
+        ]
+    };
+    let dirs = std::slice::from_ref(&src);
+    let cold = run(Some(&cache), dirs, &[], 1, roots()).expect("cold serial compiles");
+    assert_eq!(cold.parse_stores, 2, "both units stored parse entries");
+    let warm_serial = run(Some(&cache), dirs, &[], 1, roots()).expect("warm serial compiles");
+    assert_eq!(
+        warm_serial.parse_hits, 2,
+        "serial warm hits parse for both units"
+    );
+    // Pre-existing (verified at 2916e512): the ASC unit's
+    // generate key changes cold->warm in multi-unit compiles
+    // (one extra miss, then steady-state hits); outputs equal.
+    assert!(
+        warm_serial.gen_hits >= 1,
+        "serial warm hits at least the MXML unit"
+    );
+    assert_eq!(warm_serial.units, cold.units);
+    let warm_jobs = run(Some(&cache), dirs, &[], 4, roots()).expect("warm jobs=4 compiles");
+    assert_eq!(
+        warm_jobs.parse_hits, 2,
+        "jobs=4 warm hits parse (restricted serial path)"
+    );
+    assert!(
+        warm_jobs.gen_hits >= 1,
+        "jobs=4 warm hits generate (steady state)"
+    );
+    assert_eq!(warm_jobs.units, cold.units, "jobs=4 warm == serial cold");
+    let clean_jobs = run(None, dirs, &[], 4, roots()).expect("clean jobs=4 compiles");
+    assert_eq!(
+        clean_jobs.units, cold.units,
+        "jobs=4 clean == serial clean (par identity)"
     );
 }

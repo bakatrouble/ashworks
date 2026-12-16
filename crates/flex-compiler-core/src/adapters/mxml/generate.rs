@@ -1,48 +1,46 @@
-//! `MxmlAdapter::generate` body (slice 10 split): the probe
-//! recording wrapper stays in `mod.rs`; this inherent method is
-//! the recorded generate (incl. `deps_refresh`).
+//! `MxmlAdapter` generate split (slice 8): record prologue
+//! (DOM-to-AS3 codegen, generated-script checks, dependency
+//! refresh, renderer recording) collected as clone-diff deltas,
+//! plus the emit half. The serial path runs the same prologue
+//! directly on the unit (`mod.rs` `generate`), so behavior is
+//! identical by construction; the parallel prepare runs it on
+//! a snapshot clone and diffs (see `asc_lower::records`).
 
-use super::super::asc_lower::finish_generate_with;
-use super::super::{fail, mxml_model};
-use super::renderer_units::record_generated_context;
-use super::{deps_refresh, renderer_units};
-use crate::{CompilationUnit, CompileError, Source, Stage};
+use super::super::asc_lower::{PreparedGenerate, emit_prepared, prepare_finish};
+use super::super::fail;
+use super::MxmlAdapter;
+use super::deps_refresh;
+use super::parse;
+use super::renderer_units;
+use crate::{CompilationUnit, CompileError, Source, Stage, SymbolTable};
 
-impl super::MxmlAdapter {
-    #[allow(
-        clippy::too_many_lines,
-        reason = "single MXML generate pass (parse, codegen, renderer units, deps, emit)"
-    )]
-    pub(super) fn generate_inner(
+/// Prologue output: generated program, its text, debug remap.
+type PrologueOutput = (asc_frontend::ast::Program, String, Option<Vec<Option<u32>>>);
+
+impl MxmlAdapter {
+    /// GenOptions + resolved-package-class sink setup.
+    fn gen_options(
         &self,
         source: &Source,
-        unit: &mut CompilationUnit,
-        symbols: &mut crate::SymbolTable,
-    ) -> Result<(), CompileError> {
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Generate, message))?;
-        let (package, class) = self.derive(&source.name);
-        let mut opts = flex_mxml::r#gen::GenOptions::new(&package, &class);
-        if let Some(base) = super::parse::absolute_source_path(source) {
+        unit: &CompilationUnit,
+        package: &str,
+        class: &str,
+    ) -> (
+        flex_mxml::r#gen::GenOptions,
+        std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    ) {
+        let mut opts = flex_mxml::r#gen::GenOptions::new(package, class);
+        if let Some(base) = parse::absolute_source_path(source) {
             opts = opts.with_embed_base(&base);
         }
-        // Component type table for attribute validation, built in
-        // `parse1` (absent keeps the unchecked lowering).
-        if let Some(model) = mxml_model::shared_model(unit) {
+        if let Some(model) = super::super::mxml_model::shared_model(unit) {
             opts.component_model = Some(model);
         }
-        // Package-form child classes the source path provides (`<f:x0/>` →
-        // `fxg.views.x0`) are dependencies of this unit: the reference links
-        // them through the generated code's references, so the reach walk
-        // and the movie asset block must see them.
         let resolved: std::sync::Arc<std::sync::Mutex<Vec<String>>> = std::sync::Arc::default();
         if let Some(source_path) = self.source_path.clone() {
             let sink = std::sync::Arc::clone(&resolved);
             opts = opts.with_package_classes(flex_mxml::r#gen::PackageClassCheck::new(
                 move |qname: &str| {
-                    // Probe site: duplicate components read as "not
-                    // found" (the `hasDefinition` catch, `SourcePath.java:207-209`).
                     let found = matches!(source_path.find_file(qname), Ok(Some(_)));
                     if found && let Ok(mut classes) = sink.lock() {
                         classes.push(qname.to_string());
@@ -59,6 +57,24 @@ impl super::MxmlAdapter {
         {
             opts = opts.with_secondary_document();
         }
+        (opts, resolved)
+    }
+
+    /// Generate prologue: everything before the shared ABC tail.
+    /// Mutates only `unit`; reads the symbol snapshot, source
+    /// path, and ABC cache. Returns the generated program, its
+    /// text, and the debug line remap.
+    pub(super) fn generate_prologue(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &SymbolTable,
+    ) -> Result<PrologueOutput, CompileError> {
+        let text = source
+            .load_text()
+            .map_err(|message| fail(source, Stage::Generate, message))?;
+        let (package, class) = self.derive(&source.name);
+        let (opts, resolved) = self.gen_options(source, unit, &package, &class);
         // Parse once so external `<fx:Model source="…">` payloads
         // can substitute their roots before codegen (the reference
         // loads them at analysis time, `SyntaxAnalyzer.analyze
@@ -70,7 +86,7 @@ impl super::MxmlAdapter {
         super::super::external_xml::substitute_model_sources(source, &mut doc);
         let generated = match flex_mxml::r#gen::generate(&doc, &opts) {
             Ok(generated) => generated,
-            Err(err) => return Err(super::parse::generate_error(source, &text, err)),
+            Err(err) => return Err(parse::generate_error(source, &text, err)),
         };
         self.write_kept(&package, &class, &text, &opts, &generated.code);
         if let Ok(classes) = resolved.lock() {
@@ -119,7 +135,7 @@ impl super::MxmlAdapter {
             // extra classes below so reachability keeps the unit.
             unit.add_dependency(crate::codegen::watcher_setup_class(&package, &class));
         }
-        record_generated_context(unit, &generated);
+        super::record_generated_context(unit, &generated);
         unit.generated_text = Some(generated.code.clone());
         // `@Resource` directives lower to `[ResourceBundle("B")]` metadata on
         // the generated document class (`ImplementationGenerator.generateAtResources`,
@@ -174,33 +190,80 @@ impl super::MxmlAdapter {
             unit.add_dependency(class.clone());
         }
         renderer_units::record(unit, &generated, self.source_path.as_ref());
-        finish_generate_with(
-            source,
-            unit,
-            &program,
-            &generated.code,
-            crate::abc_emit::EmitOptions {
-                strict: self.strict,
-                debug: self.debug,
-                // `MetaDataEvaluator(debug, !optimize)`
-                // (`As3Compiler.java:678-679`).
-                go_to_file: !self.optimize,
-                debug_line_map: self
-                    .debug
-                    .then(|| super::super::gen_errors::debug_line_map(&text, &generated)),
-                // AST-built document units only: `-keep-generated-
-                // actionscript` forces AST generation off
-                // (`CompilerConfiguration.java:1067-1071`), and the
-                // document then compiles from its generated text
-                // (`ImplementationCompiler.java:200-225`), taking the
-                // plain-.as namespace-variable kind.
-                mxml_document: !self
-                    .keep_generated
-                    .as_ref()
-                    .is_some_and(|config| config.keep_generated),
-                keep_embed_metadata: self.keep_embed_metadata,
-                ..Default::default()
-            },
-        )
+        let debug_line_map = self
+            .debug
+            .then(|| super::super::gen_errors::debug_line_map(&text, &generated));
+        Ok((program, generated.code.clone(), debug_line_map))
+    }
+
+    /// Emission options for the generated document class.
+    pub(super) fn emit_options(
+        &self,
+        debug_line_map: Option<Vec<Option<u32>>>,
+    ) -> crate::abc_emit::EmitOptions {
+        crate::abc_emit::EmitOptions {
+            strict: self.strict,
+            debug: self.debug,
+            // `MetaDataEvaluator(debug, !optimize)`
+            // (`As3Compiler.java:678-679`).
+            go_to_file: !self.optimize,
+            debug_line_map,
+            // AST-built document units only: `-keep-generated-
+            // actionscript` forces AST generation off
+            // (`CompilerConfiguration.java:1067-1071`), and the
+            // document then compiles from its generated text
+            // (`ImplementationCompiler.java:200-225`), taking the
+            // plain-.as namespace-variable kind.
+            mxml_document: !self
+                .keep_generated
+                .as_ref()
+                .is_some_and(|config| config.keep_generated),
+            keep_embed_metadata: self.keep_embed_metadata,
+            ..Default::default()
+        }
+    }
+
+    /// Slice-8 record half: prologue on a snapshot clone, then
+    /// the shared prepare; deltas diffed back to the snapshot.
+    pub(super) fn prepare_generate(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        symbols: &SymbolTable,
+    ) -> Result<PreparedGenerate, CompileError> {
+        // FLEX-4 union: record-phase probes captured on this
+        // (possibly worker) thread, transferred via the
+        // prepared entry to `unit.parse_probes` at replay.
+        let session = crate::resolve::ProbeSession::start();
+        let result = self.prepare_generate_inner(source, unit, symbols);
+        let probes = session.finish();
+        let mut prepared = result?;
+        prepared.probes = probes;
+        Ok(prepared)
+    }
+
+    fn prepare_generate_inner(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        symbols: &SymbolTable,
+    ) -> Result<PreparedGenerate, CompileError> {
+        let mut work = unit.clone();
+        let (program, code, debug_line_map) = self.generate_prologue(source, &mut work, symbols)?;
+        let mut prepared = prepare_finish(source, &work, &program, &code, None)?;
+        prepared.set_prologue_diff(unit, &work);
+        prepared.set_debug_line_map(debug_line_map);
+        Ok(prepared)
+    }
+
+    /// Slice-8 emit half: options from the filled unit + prepared.
+    pub(super) fn emit_prepared_unit(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: &PreparedGenerate,
+    ) -> Result<(), CompileError> {
+        let opts = self.emit_options(prepared.debug_line_map().cloned());
+        emit_prepared(source, unit, prepared, opts)
     }
 }

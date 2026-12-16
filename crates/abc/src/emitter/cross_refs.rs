@@ -153,7 +153,7 @@ impl super::Emitter<'_> {
     /// Supply the cross-unit class table (see [`ExternalClasses`]): the
     /// driver fills it from every unit's parse-time census before
     /// `generate`, mirroring the reference joint compile.
-    pub fn set_external_classes(&mut self, ext: ExternalClasses) {
+    pub fn set_external_classes(&mut self, ext: std::sync::Arc<ExternalClasses>) {
         self.ext_classes = ext;
     }
 }

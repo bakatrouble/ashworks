@@ -377,7 +377,7 @@ impl PreLink for DependencyPreLink {
             implements_interfaces: Vec::new(),
             implements_entry_ordinal: 0,
             class_census: Vec::new(),
-            external_classes: abc::emitter::ExternalClasses::default(),
+            external_classes: std::sync::Arc::default(),
             dependencies: Vec::new(),
             dependency_kinds: Vec::new(),
             generated_text: Some("public class _FrameworkVersion {}".to_string()),

@@ -7,6 +7,7 @@
 )]
 
 mod args;
+mod catalog_jobs;
 mod catalog_mod;
 mod catalog_roots;
 mod config_parse;

@@ -199,7 +199,7 @@ pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
         placeholders,
         &EmitOptions::default(),
         None,
-        &abc::emitter::ExternalClasses::default(),
+        &std::sync::Arc::default(),
     )
 }
 
@@ -211,7 +211,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     placeholders: std::collections::HashSet<String, S>,
     opts: &EmitOptions,
     source_name: Option<&str>,
-    external_classes: &abc::emitter::ExternalClasses,
+    external_classes: &std::sync::Arc<abc::emitter::ExternalClasses>,
 ) -> Result<Vec<u8>, String> {
     let chains = playerglobal_chains();
     let mut emitter = abc::Emitter::new();

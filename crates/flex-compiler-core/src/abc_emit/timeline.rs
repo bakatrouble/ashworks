@@ -47,7 +47,7 @@ pub fn emit_timeline_class(
         std::collections::HashSet::new(),
         opts,
         Some(class_name),
-        &abc::emitter::ExternalClasses::default(),
+        &std::sync::Arc::default(),
     )
 }
 

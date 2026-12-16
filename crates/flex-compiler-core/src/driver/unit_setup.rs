@@ -79,9 +79,17 @@ pub(super) fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
 
 /// Cross-unit class table for one unit (every unit's census merged).
 pub(super) fn fill_external_classes(units: &mut [CompilationUnit], idx: usize) {
+    units[idx].external_classes = std::sync::Arc::new(merged_external_classes(units));
+}
+
+/// The merged cross-unit class table (slice 13: the generate
+/// replay caches one computation per sweep and clones it
+/// per unit, invalidating only when a record application
+/// or cache restore actually changes a unit's census).
+pub(super) fn merged_external_classes(units: &[CompilationUnit]) -> abc::emitter::ExternalClasses {
     let rows: Vec<_> = units
         .iter()
         .flat_map(|u| u.class_census.iter().cloned())
         .collect();
-    units[idx].external_classes = abc::emitter::ExternalClasses::from_censuses(rows);
+    abc::emitter::ExternalClasses::from_censuses(rows)
 }

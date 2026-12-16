@@ -197,6 +197,7 @@ fn metadata_strip_and_keep() {
             .map(ToString::to_string)
             .collect(),
         peephole: true,
+        jobs: 1,
     };
     let merged_all = merge_abcs(&[&abc_m], &keep_all).unwrap();
     let file_all = AbcFile::round_trip(&merged_all).unwrap();

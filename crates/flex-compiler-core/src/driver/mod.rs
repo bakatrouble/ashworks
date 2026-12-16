@@ -1,5 +1,7 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
+mod batch2;
+mod batch2_parallel;
 mod bundles;
 mod cache_hook;
 mod generate_parallel;
@@ -19,7 +21,6 @@ use crate::{
 pub const MAX_PRELINK_ROUNDS: usize = 1000;
 pub const MAX_EXTRA_SOURCE_ROUNDS: usize = 1000;
 
-/// Ready-for-linker payload (`LinkerAPI.link` input after `PreLink`).
 #[derive(Debug)]
 pub struct LinkInput {
     pub units: Vec<CompilationUnit>,
@@ -31,19 +32,21 @@ impl LinkInput {
         self.units.len()
     }
 }
-/// The `CompilerAPI.compile` driver: owns scheduling (`batch1`/`batch2`),
-/// dispatch, `PreLink` looping, extra-source looping, and link handoff.
+/// The `CompilerAPI.compile` driver: scheduling, dispatch, link handoff.
 pub struct Driver<'a> {
     pub config: CompileConfig,
     pub compilers: Vec<&'a dyn SubCompiler>,
     pub benchmark: &'a mut dyn Benchmark,
-    /// `IPreCompileExtension` instances run before the first batch
-    /// (`CompilerAPI.java:1431-1437`).
+    /// `IPreCompileExtension` instances (`CompilerAPI.java:1431-1437`).
     pub extensions: Vec<&'a dyn PreCompileExtension>,
     pub errors: Vec<CompileError>,
     stop_requested: bool,
     /// Persistent per-unit cache (slice 1), when configured + openable.
     cache: Option<crate::PersistentCache>,
+    /// Slice 14: per-unit registered-definition watermarks
+    /// for incremental `resolveInheritance` registration
+    /// (cleared per `batch` call; see `driver/resolve.rs`).
+    registered_defs: Vec<usize>,
 }
 
 impl<'a> Driver<'a> {
@@ -55,8 +58,7 @@ impl<'a> Driver<'a> {
         Self::with_extensions(config, compilers, benchmark, Vec::new())
     }
 
-    /// Registers pre-compile extensions that `CompilerAPI.compile` runs on
-    /// the compile inputs before the first batch.
+    /// Registers pre-compile extensions run before the first batch.
     #[must_use]
     pub fn with_extensions(
         config: CompileConfig,
@@ -73,6 +75,7 @@ impl<'a> Driver<'a> {
             errors: Vec::new(),
             stop_requested: false,
             cache,
+            registered_defs: Vec::new(),
         }
     }
 
@@ -81,13 +84,11 @@ impl<'a> Driver<'a> {
     }
 
     fn failed(&self) -> bool {
-        // `tooManyErrors()`: cumulative `errorCount() > max_errors`,
-        // checked between batch stages (`CompilerAPI.java:4851-4853`).
+        // `tooManyErrors()` (`CompilerAPI.java:4851-4853`).
         self.stop_requested || unit_setup::error_count(&self.errors) > self.config.max_errors
     }
 
-    /// First compiler whose `is_supported(mime)` holds — mirrors
-    /// `CompilerAPI.getCompiler` linear scan over the `WebTierAPI` array.
+    /// First compiler supporting `source`'s mime (`CompilerAPI.getCompiler`).
     #[must_use]
     pub fn compiler_for(&self, source: &Source) -> Option<&'a dyn SubCompiler> {
         self.compilers
@@ -119,9 +120,7 @@ impl<'a> Driver<'a> {
         let mut sources = roots;
         let mut units: Vec<CompilationUnit> = Vec::new();
 
-        // `CompilerAPI.java:1431-1437`: gather the pre-compile extensions
-        // and run each on the compile inputs before anything else. They
-        // may grow `sources` (the Java `List<Source> sources` argument).
+        // Pre-compile extensions first (`CompilerAPI.java:1431-1437`).
         {
             let mut inputs = PreCompileInputs {
                 sources: &mut sources,
@@ -141,7 +140,7 @@ impl<'a> Driver<'a> {
         self.batch(&mut sources, &mut units, symbols, pre_link)?;
         self.mark("batch");
 
-        // `getIncludeClasses` (spike no-op; resolvers live elsewhere).
+        // Include/messaging roots are a spike no-op here.
         self.mark("getIncludeClasses");
 
         // PreLink loop (`CompilerAPI.java:1591`).
@@ -164,7 +163,7 @@ impl<'a> Driver<'a> {
         }
         pre_link.post_run(&mut units);
 
-        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`).
+        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`); converges at once.
         let mut extra_rounds = 0_usize;
         loop {
             extra_rounds += 1;
@@ -185,7 +184,7 @@ impl<'a> Driver<'a> {
         Ok(LinkInput { units })
     }
 
-    /// `batch`: `batch1` when conservative, else `batch2`.
+    /// `batch1` when conservative, else `batch2`.
     fn batch(
         &mut self,
         sources: &mut [Source],
@@ -193,6 +192,7 @@ impl<'a> Driver<'a> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
+        self.registered_defs.clear();
         unit_setup::ensure_fresh_units(sources, units, &self.compilers, &mut self.errors)?;
         if self.config.conservative {
             self.batch1(sources, units, symbols, pre_link)
@@ -201,7 +201,7 @@ impl<'a> Driver<'a> {
         }
     }
 
-    /// `batch1` (`-conservative`): stage barriers (new sources restart the sweep).
+    /// `batch1` (`-conservative`): stage barriers over all sources.
     fn batch1(
         &mut self,
         sources: &[Source],
@@ -246,48 +246,6 @@ impl<'a> Driver<'a> {
                     self.resolve_expressions(units, symbols);
                 }
                 _ => {}
-            }
-        }
-        self.mark_done(units);
-        Ok(())
-    }
-
-    /// `batch2` (default): dependency-driven, forward order.
-    fn batch2(
-        &mut self,
-        sources: &[Source],
-        units: &mut [CompilationUnit],
-        symbols: &mut SymbolTable,
-        pre_link: &mut dyn PreLink,
-    ) -> Result<(), CompileError> {
-        loop {
-            let targets = next_source::select_targets(sources, units, self.config.factor);
-            if targets.is_empty() {
-                break;
-            }
-            for src_idx in targets {
-                if self.failed() {
-                    return Err(CompileError::TooManyErrors {
-                        count: unit_setup::error_count(&self.errors),
-                    });
-                }
-                let s = &sources[src_idx];
-                // Pair source→unit by name (`CompilerAPI.java:634`):
-                // PreLink may evict units, so positions can diverge.
-                let idx = unit_setup::unit_idx(units, &s.name);
-                let Some(next) = units[idx].workflow.next_pending() else {
-                    continue;
-                };
-                self.run_stage(next, s, units, idx, symbols, pre_link)?;
-                match next {
-                    Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                    Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                    Stage::Analyze2 => {
-                        self.resolve_type(units, symbols);
-                        self.resolve_expressions(units, symbols);
-                    }
-                    _ => {}
-                }
             }
         }
         self.mark_done(units);

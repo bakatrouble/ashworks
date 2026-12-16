@@ -124,25 +124,60 @@ impl Driver<'_> {
     /// `CompilerAPI.resolveInheritance`: register top-level definitions,
     /// then promote each unit's unresolved inheritance MultiNames to
     /// QName dependency edges (range citations in the body below).
+    /// Registers/promotes over every unit (serial semantics).
     pub(super) fn resolve_inheritance(
         &mut self,
         _sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
     ) {
+        self.resolve_inheritance_inner(units, symbols, &|_| true);
+    }
+
+    /// Scoped `resolveInheritance` (slice 11): only units
+    /// satisfying `committed` register/promote (two-phase
+    /// replay passes the `Parse1`-bit predicate, slice 13).
+    /// Serial path: scoped ≡ stock (uncommitted units have
+    /// empty definitions).
+    pub(super) fn resolve_inheritance_scoped(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        committed: &dyn Fn(&CompilationUnit) -> bool,
+    ) {
+        self.resolve_inheritance_inner(units, symbols, committed);
+    }
+
+    fn resolve_inheritance_inner(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+        committed: &dyn Fn(&CompilationUnit) -> bool,
+    ) {
         // `symbolTable.registerQNames(u.topLevelDefinitions, ...)`
         // (`CompilerAPI.java:2884`, in the parse1 wrapper).
-        for unit in units.iter() {
-            for definition in &unit.definitions {
+        for (idx, unit) in units.iter().enumerate() {
+            if !committed(unit) {
+                continue;
+            }
+            // Slice 14: register only definitions appended
+            // since this unit's last registration in this batch
+            // (append-only parse1 writes; first-wins define()).
+            if idx >= self.registered_defs.len() {
+                self.registered_defs.resize(idx + 1, 0);
+            }
+            let start = self.registered_defs[idx].min(unit.definitions.len());
+            for definition in &unit.definitions[start..] {
                 symbols.define(definition, &unit.source_name);
             }
+            self.registered_defs[idx] = unit.definitions.len();
         }
         // Port provisioning (thin configs only): minimal stubs for the
         // generated factory's bare framework references; see
         // `adapters/asc/symbols.rs` `seed_factory_stubs`.
         crate::adapters::seed_factory_stubs(symbols);
         for unit in units.iter_mut() {
-            if unit.resolve_state.inheritance.is_empty() {
+            if !committed(unit) || unit.resolve_state.inheritance.is_empty() {
                 continue;
             }
             let pending = std::mem::take(&mut unit.resolve_state.inheritance);

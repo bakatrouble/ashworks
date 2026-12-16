@@ -11,6 +11,7 @@ path = "src/lib.rs"
 
 [dependencies]
 asc-frontend = { workspace = true }
+rayon = { workspace = true }
 swf = { workspace = true }
 thiserror = { workspace = true }
 

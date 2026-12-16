@@ -3,6 +3,15 @@
 //! shared verbatim by the trait `parse1` and the `parse1_batch`
 //! hook. Takes the symbol table read-only — the one change the
 //! batch path needs; sequential `parse1` only ever read it too.
+//!
+//! Slice 12 split: `parse1_prepare_with` is catalog-free
+//! (syntax, definitions, censuses, inheritance harvest,
+//! resource/mixin scrape) and returns the stripped dependency
+//! program as the two-phase payload; `parse1_tail_with` holds
+//! every catalog read (dependency census against the live
+//! catalog, package-function probe, metadata-type gate).
+//! `parse1_with` composes prepare+tail, so serial and batch1
+//! behavior are unchanged.
 
 use super::AscAdapter;
 use super::check_class_filename;
@@ -13,20 +22,33 @@ use crate::{CompilationUnit, Source, Stage};
 
 impl AscAdapter {
     /// Sequential parse1 effects for one unit against a read-only
-    /// symbol snapshot (see module doc).
+    /// symbol snapshot (see module doc): prepare, then tail.
     pub(super) fn parse1_with(
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
         symbols: &crate::SymbolTable,
     ) -> Result<(), crate::CompileError> {
+        let dep_program = self.parse1_prepare_with(source, unit)?;
+        self.parse1_tail_with(source, unit, symbols, &dep_program);
+        Ok(())
+    }
+
+    /// Catalog-free parse1 half: everything that does not read
+    /// the symbol table. Returns the (possibly trace-stripped)
+    /// dependency program for the tail's census.
+    pub(super) fn parse1_prepare_with(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+    ) -> Result<asc_frontend::ast::Program, crate::CompileError> {
         let program =
             crate::adapters::parse_asc_with(source, Stage::Parse1, &self.defines, self.memo())?;
         check_class_filename(source, &program)?;
         // QNames + per-use dependencies straight from the real tree (mirrors
         // `resolveInheritance` input: `findInheritance` over parse1 output).
         // Definitions only from the declaration walk — dependencies come
-        // from name resolution below, never raw import specs (a bare
+        // from name resolution in the tail, never raw import specs (a bare
         // `import mx.controls.*` would otherwise pull the whole package at
         // link time).
         for pkg in &program.packages {
@@ -45,24 +67,14 @@ impl AscAdapter {
         unit.referenced_names = abc::emitter::refs::referenced_names(&program);
         unit.implements_interfaces = crate::implements::implements_interfaces(&program);
         unit.class_census = abc::emitter::class_census(&program);
-        let catalog =
-            crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
         // Mirror the reference parse tree (`NodeFactory` drops bare
         // `trace(…)` at parse time under omit-trace): stripped
-        // references record no dependency edge here either.
-        let mut stripped;
-        let dep_program: &asc_frontend::ast::Program = if self.omit_trace_statements && !self.debug
-        {
-            stripped = (*program).clone();
-            strip_trace_statements(&mut stripped);
-            &stripped
-        } else {
-            &program
-        };
-        for dep in asc_dependency_qnames(dep_program, &source.name, Some(&catalog)) {
-            if !self.is_package_function_dep(&dep, symbols) {
-                unit.add_dependency_kinded(dep.qname, dep.kind.code());
-            }
+        // references record no dependency edge in the tail either.
+        // Memoized parse returns a shared tree (slice 6): the
+        // payload clone is the one deep copy prepare owns.
+        let mut dep_program = (*program).clone();
+        if self.omit_trace_statements && !self.debug {
+            strip_trace_statements(&mut dep_program);
         }
         // Unresolved inheritance MultiNames for the driver's
         // `resolveInheritance` phase (parse1 transfer,
@@ -84,30 +96,50 @@ impl AscAdapter {
             for name in crate::codegen::scrape_mixins(&text) {
                 unit.add_mixin(name);
             }
-            // `[Event(type=…)]` / `[Style(type=…)]` /
-            // `[ArrayElementType(…)]` / `[InstanceType(…)]` type names
-            // are expression deps (`SyntaxTreeEvaluator.java:
-            // 356-366,462-472,488-495`; `StyleEvaluator.java:75-78`).
-            // Unresolved MultiNames are dropped silently in Java
-            // (`CompilerAPI.java:3766-3777`, resolveExpression), so only
-            // keep names the catalog or external prefixes know, plus
-            // `TypeTable` primitive names (`TypeTable.java:87-103`)
-            // that resolve without a catalog definition; a dangling
-            // metadata type never becomes a link error.
-            {
-                use asc_frontend::semantics::DefinitionCatalog as _;
-                for name in crate::codegen::scrape_metadata_type_deps(&text) {
-                    if crate::resolve::is_external_qname(&name)
-                        || crate::resolve::is_primitive_type_name(&name)
-                        || catalog.has_definition(&name)
-                    {
-                        unit.add_dependency_kinded(name, "e");
-                    }
-                }
-            }
         }
         unit.context
             .set("asc.classes", unit.definitions.len().to_string());
-        Ok(())
+        Ok(dep_program)
+    }
+
+    /// Catalog-dependent parse1 tail: dependency census against
+    /// the live catalog plus the metadata-type gate. Runs
+    /// serially in batch2 two-phase replay, immediately, in
+    /// the sequential and batch1 compositions above.
+    pub(super) fn parse1_tail_with(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &crate::SymbolTable,
+        dep_program: &asc_frontend::ast::Program,
+    ) {
+        let catalog =
+            crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
+        for dep in asc_dependency_qnames(dep_program, &source.name, Some(&catalog)) {
+            if !self.is_package_function_dep(&dep, symbols) {
+                unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            }
+        }
+        // `[Event(type=…)]` / `[Style(type=…)]` /
+        // `[ArrayElementType(…)]` / `[InstanceType(…)]` type names
+        // are expression deps (`SyntaxTreeEvaluator.java:
+        // 356-366,462-472,488-495`; `StyleEvaluator.java:75-78`).
+        // Unresolved MultiNames are dropped silently in Java
+        // (`CompilerAPI.java:3766-3777`, resolveExpression), so only
+        // keep names the catalog or external prefixes know, plus
+        // `TypeTable` primitive names (`TypeTable.java:87-103`)
+        // that resolve without a catalog definition; a dangling
+        // metadata type never becomes a link error.
+        if let Ok(text) = source.load_text() {
+            use asc_frontend::semantics::DefinitionCatalog as _;
+            for name in crate::codegen::scrape_metadata_type_deps(&text) {
+                if crate::resolve::is_external_qname(&name)
+                    || crate::resolve::is_primitive_type_name(&name)
+                    || catalog.has_definition(&name)
+                {
+                    unit.add_dependency_kinded(name, "e");
+                }
+            }
+        }
     }
 }

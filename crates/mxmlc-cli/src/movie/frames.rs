@@ -75,6 +75,7 @@ pub(crate) fn merge_frame_abcs(
     reachable: &HashSet<String>,
     debug: bool,
     optimize: bool,
+    jobs: usize,
     loader_class: Option<&str>,
     rsl_abc: Option<&[u8]>,
     user_keep_metadata: &[String],
@@ -135,6 +136,7 @@ pub(crate) fn merge_frame_abcs(
         &claimed,
         debug,
         optimize,
+        jobs,
         frame_base,
         &keep_metadata,
     );
@@ -168,6 +170,7 @@ pub(crate) fn merge_frame_abcs(
             refs,
             debug,
             optimize,
+            jobs,
             &flex_linker::frame_abc_name(0),
             &keep_metadata,
         );
@@ -181,7 +184,7 @@ pub(crate) fn merge_frame_abcs(
     let app_name = flex_linker::frame_abc_name(usize::from(loader_class.is_some()));
     (
         loader_out,
-        frame_abcs(app_refs, debug, optimize, &app_name, &keep_metadata),
+        frame_abcs(app_refs, debug, optimize, jobs, &app_name, &keep_metadata),
         extra_out,
     )
 }

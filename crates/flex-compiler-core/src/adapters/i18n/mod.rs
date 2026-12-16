@@ -16,144 +16,13 @@
 //! `generate` through the configured locale list (missing locale files
 //! contribute empty content, like a missing translation set).
 //!
-//! Deliberate gaps (noted, not hidden):
-//!
-//! * Resolvable `@Embed` values (`AtEmbed`) stay verbatim text:
-//!   `archiveClassesAndAssets` transcoding is `flex-media` work.
-//!   Unresolvable embed sources log the Java `InvalidEmbed` error
-//!   twice (`AtEmbed.java:492-493` legacy double-log plus
-//!   `create(...):263`).
-//! * `I18nCompiler`'s `generatedDir` write goes through
-//!   `PreLinkConfig.keep_generated` like the other generated units.
 
 use super::asc_lower::finish_generate_with;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
-/// `I18nCompiler` codegen path (slot [`CompilerSlot::I18n`]).
-#[derive(Debug, Clone)]
-pub struct I18nAdapter {
-    /// `-locale` values (default `en_US`, like the shipped config).
-    pub locales: Vec<String>,
-    /// `-keep-generated-actionscript` config; `None` writes nothing.
-    keep_generated: Option<crate::codegen::PreLinkConfig>,
-    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
-    /// `keepEmbed` gate) for generated units.
-    keep_embed_metadata: bool,
-    /// `-compiler.resource-hack` (`CompilerConfiguration.java:1502-1520`):
-    /// bundle constructors call `super()` with no arguments.
-    resource_hack: bool,
-    /// Compatibility version below 3.0 (`PropertyText.flex2Compatible`,
-    /// `MxmlConfiguration.VERSION_3_0`): `=`-only terminators, bad-char
-    /// removal, unescaped codegen. Unreachable via `bin/mxmlc` (the
-    /// accepted major range is 3..=4, `MxmlConfiguration.java:69-70`).
-    flex2_compatible: bool,
-    /// In-compile properties-parse memo (slice 6), shared across
-    /// clones (`Arc`): parse1/analyze1/generate parse identically.
-    parse_memo: std::sync::Arc<super::ParseMemo<props::ParsedProperties>>,
-}
-
-impl Default for I18nAdapter {
-    fn default() -> Self {
-        Self {
-            locales: vec!["en_US".to_string()],
-            keep_generated: None,
-            keep_embed_metadata: false,
-            resource_hack: false,
-            flex2_compatible: false,
-            parse_memo: std::sync::Arc::new(super::ParseMemo::new()),
-        }
-    }
-}
-
-impl I18nAdapter {
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    #[must_use]
-    pub fn with_locales(locales: Vec<String>) -> Self {
-        if locales.is_empty() {
-            Self::default()
-        } else {
-            Self {
-                locales,
-                keep_generated: None,
-                keep_embed_metadata: false,
-                resource_hack: false,
-                flex2_compatible: false,
-                parse_memo: std::sync::Arc::new(super::ParseMemo::new()),
-            }
-        }
-    }
-
-    /// Adapter that also writes kept bundle sources under
-    /// `-keep-generated-actionscript` (`I18nCompiler` write site).
-    #[must_use]
-    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
-        self.keep_generated = Some(config);
-        self
-    }
-
-    /// Set the `Embed` keep gate for generated-unit emission.
-    #[must_use]
-    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
-        self.keep_embed_metadata = keep;
-        self
-    }
-
-    /// Set the `-compiler.resource-hack` gate (`I18nCompiler.codegenSuper`,
-    /// `I18nCompiler.java:417-432`).
-    #[must_use]
-    pub fn with_resource_hack(mut self, hack: bool) -> Self {
-        self.resource_hack = hack;
-        self
-    }
-
-    /// Set flex2 compatibility from the mxml compatibility-version
-    /// string (packed `< VERSION_3_0`, `0x03000000`, like
-    /// `MxmlConfiguration.getCompatibilityVersion`).
-    #[must_use]
-    pub fn with_compatibility_version(mut self, version: Option<&str>) -> Self {
-        self.flex2_compatible = version.is_some_and(|v| {
-            let mut triple = [0u32; 3];
-            for (slot, part) in triple.iter_mut().zip(v.split('.')) {
-                match part.trim().parse::<u32>() {
-                    Ok(value) => *slot = value,
-                    Err(_) => return false,
-                }
-            }
-            let packed = (triple[0] << 24) + (triple[1] << 16) + triple[2];
-            packed != 0 && packed < 0x0300_0000
-        });
-        self
-    }
-}
-
-impl I18nAdapter {
-    /// Memoized properties parse (slice 6): parse1/analyze1/
-    /// generate parse the identical text under the same
-    /// flex2-compatibility flag (keyed here).
-    fn memoized_parse(&self, text: &str) -> std::sync::Arc<props::ParsedProperties> {
-        let key = super::memo_text_key(text, &[u8::from(self.flex2_compatible)]);
-        if let Some(hit) = self.parse_memo.get(key) {
-            return hit;
-        }
-        let rc = std::sync::Arc::new(props::parse_properties_detailed(
-            text,
-            self.flex2_compatible,
-        ));
-        self.parse_memo.insert(key, std::sync::Arc::clone(&rc));
-        rc
-    }
-
-    /// `(hits, misses)` of the in-compile parse memo (slice 6).
-    #[must_use]
-    pub fn parse_memo_stats(&self) -> (u64, u64) {
-        self.parse_memo.stats()
-    }
-}
+mod constructors;
+pub use constructors::I18nAdapter;
 
 /// Bundle short name from a source path (`core.properties` → `core`).
 #[must_use]
@@ -170,9 +39,6 @@ pub fn bundle_class_name(locale: &str, bundle: &str) -> String {
 
 /// Package for the generated unit: parent directories joined with `.`
 /// (sanitized like the MXML adapter), dropping everything through the
-/// `locale` segment and a trailing locale dir
-/// (`locale/en_US/foo.properties` → `""`; absolute framework paths
-/// anchor at `locale` too, like the reference's relative path).
 #[must_use]
 pub fn bundle_package(source_name: &str) -> String {
     let normalized = source_name.replace('\\', "/");
@@ -226,6 +92,7 @@ fn sanitize_segment(part: &str) -> String {
 
 mod diag;
 mod emit;
+mod generate;
 mod props;
 
 pub use emit::{emit_bundle_source, emit_bundle_source_typed, escape_as_string};
@@ -288,11 +155,34 @@ impl SubCompiler for I18nAdapter {
         Ok(())
     }
 
+    // Slice 11 rung (b): i18n parse1 parses properties and
+    // records on its own unit only — catalog-free.
+    fn supports_parse1_two_phase(&self) -> bool {
+        true
+    }
+
+    fn parse1_prepare_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<crate::api::Parse1Prepared>> {
+        self.two_phase_parse1_prepare(items, symbols, jobs)
+    }
+
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
         source
             .load_text()
             .map(|_| unit.context.set("i18n.parse2", "ok"))
             .map_err(|message| fail(source, Stage::Parse2, message))
+    }
+
+    fn parse2_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| self.parse2(item.0, item.1))
     }
 
     fn analyze(
@@ -302,42 +192,7 @@ impl SubCompiler for I18nAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        // Java `I18nCompiler.analyze2` transfers the ASC unit's
-        // dependencies (`I18nCompiler.java:506-522`): harvest the
-        // generated bundle program's referenced definitions the same
-        // way `AscAdapter.analyze` does, so `ClassReference` imports
-        // and the `ResourceBundle` superclass reach the link graph.
-        if pass == 1 {
-            let text = source
-                .load_text()
-                .map_err(|message| fail(source, Stage::Analyze1, message))?;
-            let parsed = self.memoized_parse(&text);
-            let short = bundle_short_name(&source.name);
-            let package = bundle_package(&source.name);
-            let per_locale: Vec<(String, Vec<PropEntry>)> = self
-                .locales
-                .iter()
-                .map(|locale| (locale.clone(), parsed.entries.clone()))
-                .collect();
-            let code = emit_bundle_source_typed(
-                &package,
-                &short,
-                &per_locale,
-                self.resource_hack,
-                self.flex2_compatible,
-            );
-            if let Ok(program) = asc_frontend::parser::parse(&code) {
-                let catalog = crate::resolve::SymbolCatalog::new(symbols);
-                let mut resolver = asc_frontend::semantics::Resolver::new();
-                resolver.add_source(&source.name, &program);
-                for dep in resolver.referenced_definitions(Some(&catalog)) {
-                    if !crate::resolve::is_wildcard_spec(&dep.qname) {
-                        unit.add_dependency_kinded(dep.qname, dep.kind.code());
-                    }
-                }
-            }
-        }
-        Ok(())
+        self.analyze_with(source, pass, unit, symbols)
     }
 
     fn generate(
@@ -346,34 +201,7 @@ impl SubCompiler for I18nAdapter {
         unit: &mut CompilationUnit,
         _symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let text = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Generate, message))?;
-        let parsed = self.memoized_parse(&text);
-        let _ = prop_diagnostics(source, &text, &parsed)?;
-        let short = bundle_short_name(&source.name);
-        let package = bundle_package(&source.name);
-        let per_locale: Vec<(String, Vec<PropEntry>)> = self
-            .locales
-            .iter()
-            .map(|locale| (locale.clone(), parsed.entries.clone()))
-            .collect();
-        let code = emit_bundle_source_typed(
-            &package,
-            &short,
-            &per_locale,
-            self.resource_hack,
-            self.flex2_compatible,
-        );
-        if let Some(config) = &self.keep_generated {
-            // `FileUtils.writeClassToFile(generatedDir, packageName,
-            // shortName + "_properties.as", code)`.
-            let name = crate::codegen::generated_name(&package, &short, "_properties.as");
-            let _ = crate::codegen::maybe_keep_generated(config, &name, false, &code);
-        }
-        let program = asc_frontend::parser::parse(&code)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
-        unit.generated_text = Some(code.clone());
+        let (program, code) = self.generate_prologue(source, unit)?;
         finish_generate_with(
             source,
             unit,
@@ -384,6 +212,98 @@ impl SubCompiler for I18nAdapter {
                 ..Default::default()
             },
         )
+    }
+
+    fn analyze_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        pass: u8,
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
+        }
+        let threads = jobs.min(items.len());
+        let pool = crate::adapters::pool::cached_pool(threads)?;
+        Some(pool.install(|| {
+            use rayon::prelude::*;
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.analyze_with(source, pass, unit, symbols))
+                .collect()
+        }))
+    }
+
+    fn supports_generate_batch(&self) -> bool {
+        true
+    }
+
+    fn generate_prepare_one(
+        &self,
+        source: &Source,
+        unit: &CompilationUnit,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<crate::adapters::asc_lower::PreparedGenerate, CompileError> {
+        self.prepare_generate(source, unit)
+    }
+
+    fn generate_emit_one(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: &crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, prepared)
+    }
+
+    fn generate_emit(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, &prepared)
+    }
+
+    fn generate_prepare_batch(
+        &self,
+        items: &[(&Source, &CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        crate::api::rayon_batch(items, jobs, |item| {
+            self.generate_prepare_one(item.0, item.1, symbols)
+        })
+    }
+
+    fn generate_emit_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_zip_mut(items, prepared, jobs, |item, prepared| {
+            match prepared.as_ref() {
+                Some(prepared) => self.generate_emit_one(item.0, item.1, prepared, symbols),
+                None => Err(fail(
+                    item.0,
+                    Stage::Generate,
+                    "missing prepared generate".to_string(),
+                )),
+            }
+        })
+    }
+
+    fn postprocess_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        crate::api::rayon_batch_mut(items, jobs, |item| self.postprocess(item.0, item.1))
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

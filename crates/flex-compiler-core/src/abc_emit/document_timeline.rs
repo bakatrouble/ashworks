@@ -50,7 +50,7 @@ pub fn emit_document_timeline_class(
         std::collections::HashSet::new(),
         opts,
         Some("MainTimeline"),
-        &abc::emitter::ExternalClasses::default(),
+        &std::sync::Arc::default(),
     )
 }
 
