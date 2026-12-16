@@ -8,6 +8,7 @@
 
 mod archive;
 mod archive_entries;
+mod catalog_doc_order;
 mod catalog_parse;
 mod catalog_writer;
 mod chains;

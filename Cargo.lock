@@ -1027,6 +1027,7 @@ dependencies = [
  "crc32fast",
  "flate2",
  "flex-swf",
+ "indexmap",
  "quick-xml",
  "rayon",
  "sha2",
