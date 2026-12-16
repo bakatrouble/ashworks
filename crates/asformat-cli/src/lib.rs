@@ -27,6 +27,6 @@ pub mod spacing;
 pub mod trivia;
 
 pub use error::FormatError;
-pub use format::{FormatOptions, format_source, format_source_legacy, is_formatted};
+pub use format::{FormatOptions, format_source, is_formatted};
 pub use format_mxml::format_mxml;
 pub use lint::{Diagnostic, LintOptions, ParseFailure, RuleId, lint_source};
