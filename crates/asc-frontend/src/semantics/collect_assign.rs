@@ -113,7 +113,10 @@ impl Resolver {
     /// Receiver chain for an assignment base: like
     /// [`Resolver::receiver_static`], plus plain member segments
     /// (`a.b.c = …` keeps `a.b` so the check can type the final
-    /// segment from `b`'s declared value type).
+    /// segment from `b`'s declared value type) and cast segments
+    /// (`(x as T).ro = …`, `T(x).ro = …`, `(x).ro = …` type the
+    /// receiver as the cast target type, `ConstantEvaluator`
+    /// slot lookup on the coerced receiver `:927-973`).
     pub(crate) fn assign_receiver_static(&self, scope: ScopeId, base: &Expr) -> Option<Receiver> {
         match &base.kind {
             ExprKind::Member {
@@ -129,7 +132,66 @@ impl Resolver {
                     name: name.clone(),
                 })
             }
+            ExprKind::As { ty, .. } => Some(Receiver::Class(ty.base.replace("::", "."))),
+            ExprKind::Paren(exprs) if exprs.len() == 1 => {
+                self.assign_receiver_static(scope, &exprs[0])
+            }
+            ExprKind::Call { callee, args } if args.len() == 1 => {
+                self.call_cast_receiver(scope, callee)
+            }
             _ => self.receiver_static(scope, base),
+        }
+    }
+
+    /// Class-call cast receiver (`T(x)` / `pkg.T(x)`): the callee
+    /// must name a class in scope (a class/interface binding or an
+    /// import), or a dotted package chain whose head is unbound
+    /// or class-like. Function/method callees record nothing —
+    /// their result types stay unknown to this check, and an
+    /// unimported short class name stays silent here (the
+    /// reference reports it as an undefined method instead).
+    fn call_cast_receiver(&self, scope: ScopeId, callee: &Expr) -> Option<Receiver> {
+        match &callee.kind {
+            ExprKind::Ident(name) => {
+                let (_, kind) = self.binding_scope_of(scope, name)?;
+                matches!(
+                    kind,
+                    BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
+                )
+                .then(|| Receiver::Class(name.clone()))
+            }
+            ExprKind::Member { .. } => {
+                let mut parts: Vec<String> = Vec::new();
+                let mut current = callee;
+                loop {
+                    match &current.kind {
+                        ExprKind::Member { base, selector } => {
+                            let SelectorKind::Name(name) = &selector.kind else {
+                                return None;
+                            };
+                            parts.push(name.clone());
+                            current = base;
+                        }
+                        ExprKind::Ident(head) => {
+                            parts.push(head.clone());
+                            break;
+                        }
+                        _ => return None,
+                    }
+                }
+                let head = parts.last()?;
+                if let Some((_, kind)) = self.binding_scope_of(scope, head)
+                    && !matches!(
+                        kind,
+                        BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
+                    )
+                {
+                    return None;
+                }
+                parts.reverse();
+                Some(Receiver::Class(parts.join(".")))
+            }
+            _ => None,
         }
     }
 }

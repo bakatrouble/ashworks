@@ -61,8 +61,9 @@ pub use java_hash::{
 pub use mp3::{Mp3Error, Mp3SoundInfo, define_sound_data, make_sound, probe_mp3, sound_format};
 pub use pbj::{PBJ_MAGIC, PbjError, transcode_pbj};
 pub use svg::{
-    FillMap, Gate, MAX_SWF_GRADIENT_RECORDS, MappedShape, NodeMapping, SVG_FLATTEN_TOLERANCE_PX,
-    StrokeMap, SvgPlacement, SvgRaster, SvgSprite, SvgSwfSprite, svg_to_swf, svg_to_swf_with_fonts,
+    FillMap, FontDatabase, Gate, MAX_SWF_GRADIENT_RECORDS, MappedShape, NodeMapping,
+    SVG_FLATTEN_TOLERANCE_PX, StrokeMap, SvgPlacement, SvgRaster, SvgSprite, SvgSwfSprite,
+    load_system_font_database, svg_to_swf, svg_to_swf_with_fonts, svg_to_swf_with_fonts_db,
     transcode_svg, transcode_svg_with_fonts, transcode_svg_with_system_fonts,
 };
 pub use swf_symbol::{ExtractedSymbol, SymbolSource, extract_symbol_tags};

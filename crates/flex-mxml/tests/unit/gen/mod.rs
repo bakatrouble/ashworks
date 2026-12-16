@@ -15,6 +15,7 @@ pub mod event_braces;
 pub mod font_embed;
 pub mod grammar_residue;
 mod halo_container_descriptor;
+pub mod halo_descriptor_scoped;
 pub mod halo_states;
 pub mod header;
 pub mod inherited_id;
@@ -52,11 +53,9 @@ use flex_mxml::r#gen::{GenError, LineMapping};
 use flex_mxml::{GenOptions, generate, parse};
 #[test]
 fn paren_text_is_property_only_events_listen() {
-    // Regression for the `spark-form` gen rejection: parenthesized
-    // text must stay a property assignment, never an event listener
-    // body (Java resolves by type, `DeclarationHandler.invoke`:
-    // `type.getEvent` first; `EVENT_ATTRS` stands in, members only).
-    // Factory path: `temp` assignments, events as named methods.
+    // Regression for the `spark-form` gen rejection: parenthesized text
+    // must stay a property assignment, never an event listener body
+    // (Java resolves by type; `EVENT_ATTRS` stands in, members only).
     let doc = parse(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
          <s:Label text=\"(ex. 123 Main Street)\" click=\"doIt()\"/>\

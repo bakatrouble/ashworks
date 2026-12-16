@@ -37,6 +37,7 @@ mod flex_movie;
 mod inner;
 mod java_hash;
 mod prepare;
+mod prepare_par;
 mod rsl;
 mod sprites;
 mod topo;
@@ -53,7 +54,7 @@ pub use finalize::{
 };
 pub use flex_movie::{FlexBootstrap, link_flex_movie};
 pub use java_hash::JavaHashSet;
-pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets};
+pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets, prepare_assets_with_jobs};
 pub use rsl::{
     RslLink, append_pool_strings, render_rsls_xml, rsl_abc_bytes, rsl_links_for,
     splice_rsls_into_report,

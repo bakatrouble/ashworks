@@ -18,7 +18,7 @@ use usvg::Tree;
 /// Hermetic: no system fonts (see [`transcode_svg_with_system_fonts`]).
 pub fn transcode_svg_with_fonts(bytes: &[u8], fonts: &[Vec<u8>]) -> Result<SvgSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = svg_tree_with_fonts(&xml, fonts, false)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, false, None)?;
     let size = tree.size();
     let mut sprite = SvgSprite {
         width: size.width(),
@@ -41,7 +41,7 @@ pub fn transcode_svg_with_system_fonts(
     fonts: &[Vec<u8>],
 ) -> Result<SvgSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = svg_tree_with_fonts(&xml, fonts, true)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, true, None)?;
     let size = tree.size();
     let mut sprite = SvgSprite {
         width: size.width(),
@@ -63,7 +63,7 @@ pub fn svg_to_swf_with_fonts(
     system_fonts: bool,
 ) -> Result<SvgSwfSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = svg_tree_with_fonts(&xml, fonts, system_fonts)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, system_fonts, None)?;
     check_transcode_refs(&xml, &tree)?;
     let mut out = SvgSwfSprite {
         width_twips: (tree.size().width() * 20.0).round() as i32,
@@ -92,11 +92,72 @@ pub fn svg_to_swf_with_fonts(
     Ok(out)
 }
 
-fn svg_tree_with_fonts(xml: &[u8], fonts: &[Vec<u8>], system_fonts: bool) -> Result<Tree, String> {
+/// A loaded system font database ([`load_system_font_database`]), so
+/// batch callers (the linker's parallel SVG prepare, slice 23) load
+/// the system fonts once and share the clone across assets instead
+/// of rescanning every installed face per asset. Cloning is the
+/// `fontdb` Arc-shared handle clone.
+pub type FontDatabase = usvg::fontdb::Database;
+
+/// Load the host system font database once (see [`FontDatabase`]).
+#[must_use]
+pub fn load_system_font_database() -> FontDatabase {
     let mut db = usvg::fontdb::Database::new();
-    if system_fonts {
-        db.load_system_fonts();
+    db.load_system_fonts();
+    db
+}
+
+/// [`svg_to_swf_with_fonts`] over a preloaded system database
+/// (`db` is cloned per call; embedded `fonts` load on top of the
+/// clone exactly as the per-call loader does).
+pub fn svg_to_swf_with_fonts_db(
+    bytes: &[u8],
+    shape_id_base: u16,
+    raster_id_base: u16,
+    fonts: &[Vec<u8>],
+    db: &FontDatabase,
+) -> Result<SvgSwfSprite, String> {
+    let xml = maybe_decompress(bytes)?;
+    let tree = svg_tree_with_fonts(&xml, fonts, false, Some(db))?;
+    check_transcode_refs(&xml, &tree)?;
+    let mut out = SvgSwfSprite {
+        width_twips: (tree.size().width() * 20.0).round() as i32,
+        height_twips: (tree.size().height() * 20.0).round() as i32,
+        ..SvgSwfSprite::default()
+    };
+    let mut cx = EmitCx {
+        shape_id: shape_id_base,
+        depth: 1,
+        raster_base: raster_id_base,
+    };
+    emit_group(tree.root(), 1.0, &mut cx, &mut out);
+    if has_text_elements(&xml) && !tree.has_text_nodes() {
+        out.gates.push(Gate {
+            id: String::new(),
+            element: "text",
+            reason: "text elements dropped by usvg preprocessing: no supplied \
+             font resolves this text; wire fontdb/system-fonts, then \
+             vectorize via flattened paths like drawStringAsShape",
+        });
     }
+    Ok(out)
+}
+
+fn svg_tree_with_fonts(
+    xml: &[u8],
+    fonts: &[Vec<u8>],
+    system_fonts: bool,
+    shared_db: Option<&FontDatabase>,
+) -> Result<Tree, String> {
+    let mut db = if let Some(db) = shared_db {
+        db.clone()
+    } else {
+        let mut db = usvg::fontdb::Database::new();
+        if system_fonts {
+            db.load_system_fonts();
+        }
+        db
+    };
     for f in fonts {
         db.load_font_data(f.clone());
     }
