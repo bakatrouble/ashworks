@@ -80,7 +80,7 @@ fn same_segment_kind(a: &EdgeSegment, b: &EdgeSegment) -> bool {
     )
 }
 
-fn interpolate_segment(start: &EdgeSegment, end: &EdgeSegment, p: f64) -> EdgeSegment {
+pub(crate) fn interpolate_segment(start: &EdgeSegment, end: &EdgeSegment, p: f64) -> EdgeSegment {
     let point = |s: f64, e: f64| lerp(s, e, p);
     match (start, end) {
         (EdgeSegment::MoveTo(x0, y0), EdgeSegment::MoveTo(x1, y1)) => {

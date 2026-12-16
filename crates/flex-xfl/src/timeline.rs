@@ -41,6 +41,60 @@ fn parse_f64(value: Option<&str>) -> Option<f64> {
     value.and_then(|v| v.trim().parse().ok())
 }
 
+/// One morph-hint coordinate in twips: decimal, or `#` hex
+/// fixed point (signed 24.8 as in `edges`); both are in units
+/// of 256 twips (Animate morph coordinates).
+fn hint_number(raw: &str) -> Option<f64> {
+    let text = raw.trim();
+    let value = match text.strip_prefix('#') {
+        Some(hex) => {
+            let (whole, frac) = hex.split_once('.').unwrap_or((hex, ""));
+            let digits = |d: &str| d.bytes().all(|b| b.is_ascii_hexdigit());
+            if !digits(whole) || !digits(frac) || whole.len() > 8 || frac.len() > 2 {
+                return None;
+            }
+            if whole.is_empty() && frac.is_empty() {
+                return None;
+            }
+            let whole_part: u32 = if whole.is_empty() {
+                0
+            } else {
+                u32::from_str_radix(whole, 16).ok()?
+            };
+            let frac_part: u32 = if frac.is_empty() {
+                0
+            } else {
+                u32::from_str_radix(frac, 16).ok()? << if frac.len() == 1 { 4 } else { 0 }
+            };
+            f64::from((whole_part.wrapping_shl(8) | frac_part).cast_signed())
+        }
+        None => text.parse::<f64>().ok()? * 256.0,
+    };
+    (value.is_finite() && value.abs() <= 1e9).then_some(value)
+}
+
+/// `"x, y"` hint point in twips (exactly two coordinates).
+fn hint_point(raw: Option<&str>) -> Option<(f64, f64)> {
+    let mut parts = raw?.split(',').map(str::trim).filter(|p| !p.is_empty());
+    let point = (hint_number(parts.next()?)?, hint_number(parts.next()?)?);
+    parts.next().is_none().then_some(point)
+}
+
+fn parse_morph_hints(node: Node) -> Vec<crate::model::MorphHint> {
+    let Some(list) = child(node, "morphHintsList") else {
+        return Vec::new();
+    };
+    children_named(list, "MorphHint")
+        .iter()
+        .map(|hint| crate::model::MorphHint {
+            start_point: hint_point(attr(*hint, "startPoint")),
+            end_point: hint_point(attr(*hint, "endPoint")),
+            key: attr(*hint, "key").unwrap_or("").to_string(),
+            raw_attrs: raw_attrs(*hint),
+        })
+        .collect()
+}
+
 /// `<matrix><Matrix a b c d tx ty/></matrix>` with identity defaults.
 fn parse_matrix(node: Node) -> Option<Matrix2d> {
     let matrix_node = child(node, "matrix")?;
@@ -263,6 +317,7 @@ fn parse_frame(node: Node, position: usize) -> Result<Frame, XflError> {
                 .collect()
         }),
         has_morph_hints: child(node, "morphHintsList").is_some(),
+        morph_hints: parse_morph_hints(node),
         elements,
         raw_attrs: raw_attrs(node),
     })

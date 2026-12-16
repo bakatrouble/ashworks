@@ -235,6 +235,7 @@ pub(super) fn frame_with(
         script: None,
         sound_envelope: Vec::new(),
         has_morph_hints: false,
+        morph_hints: Vec::new(),
         elements,
         raw_attrs: std::collections::BTreeMap::new(),
     }
