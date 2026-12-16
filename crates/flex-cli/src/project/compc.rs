@@ -12,7 +12,9 @@ use super::types::TargetKind;
 
 /// The pipeline-project view of a resolved target: the shared
 /// option subset mapped field-for-field. Flex-only options
-/// (`include-resource-bundles`, `rsl-domain`, `link-report`,
+/// (`include-resource-bundles`, `rsl-domain`,
+/// `include-inheritance-dependencies-only`, `benchmark`,
+/// `resource-bundle-list`, `link-report`,
 /// `diagnostics-*`, `[project] configname`) have no pipeline
 /// field and drop out here — for library targets that matches
 /// the pipeline's documented compc-subset behaviour (mxmlc-only

@@ -176,6 +176,10 @@ fn translate_empty_equals_values_stay_accepted_at_flex_layer() {
             &["--runtime-shared-libraries="],
         ),
         (&["build", "--rsl-domain="], &["--rsl-domain="]),
+        (
+            &["build", "--resource-bundle-list="],
+            &["--resource-bundle-list="],
+        ),
         (&["build", "--target-player="], &["--target-player="]),
         (
             &["build", "--diagnostics-output="],
@@ -301,6 +305,11 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "--default-frame-rate <int>",
         "--swf-version <version>",
         "--link-report <filename>",
+        // FLEX-2 SWC/RSL remainder (flex-local group).
+        "--static-link-runtime-shared-libraries[=<bool>]",
+        "--include-inheritance-dependencies-only[=<bool>]",
+        "--benchmark[=<bool>]",
+        "--resource-bundle-list <filename>",
     ];
     let shared_absent = [
         "Flex framework directory (the `mxmlc` `--flexlib`)",
@@ -314,6 +323,9 @@ fn help_pins_shared_def_text_and_remainder_text() {
         "--compiler.namespaces.namespace",
         "--compiler.external-library-path <",
         "--compiler.include-libraries <",
+        // frames.frame is dotted-only: no modern spelling.
+        "--frames.frame <",
+        "--frames.frame[=",
     ];
     for sub in ["build", "check", "dump-config"] {
         let (code, out, err) = run_flex_strs(&[sub, "--help"]);

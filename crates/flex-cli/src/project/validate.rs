@@ -114,6 +114,7 @@ fn validate_compiler(
     }
     for (field, value) in [
         ("target-player", &opts.target_player),
+        ("resource-bundle-list", &opts.resource_bundle_list),
         ("link-report", &opts.link_report),
         ("diagnostics-format", &opts.diagnostics_format),
         ("diagnostics-output", &opts.diagnostics_output),

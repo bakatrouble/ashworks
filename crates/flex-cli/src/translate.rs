@@ -28,7 +28,7 @@
 //! - a positional target starting with `-` is shielded behind `--`.
 
 use super::args::{Command, CommonArgs};
-use super::config_args::{MovieDefaults, OutputScalars, SwcLists};
+use super::config_args::{MovieDefaults, OutputScalars, SwcLists, SwcRslRemainder};
 
 /// Translate a parsed `flex` command into the `mxmlc` argv (without
 /// the program name) that [`crate::run`] forwards to the pipeline.
@@ -158,8 +158,9 @@ fn head_argv(common: &CommonArgs, include_project: bool) -> Vec<String> {
 }
 
 /// Everything after the output/dump slot in canonical order:
-/// target-player, booleans, paths, SWC lists, movie defaults,
-/// output scalars and the diagnostics flags.
+/// target-player, booleans, paths, SWC lists, the SWC/RSL
+/// remainder, movie defaults, output scalars and the
+/// diagnostics flags.
 fn tail_argv(common: &CommonArgs) -> Vec<String> {
     let mut argv: Vec<String> = Vec::new();
     if let Some(version) = &common.target_player.target_player {
@@ -170,6 +171,7 @@ fn tail_argv(common: &CommonArgs) -> Vec<String> {
     push_bool(&mut argv, "strict", common.toggles.strict);
     push_paths(&mut argv, common);
     push_swc_lists(&mut argv, &common.swc_lists);
+    push_swc_remainder(&mut argv, &common.swc_remainder);
     push_defaults(&mut argv, &common.movie_defaults, &common.output_scalars);
     if let Some(format) = &common.diagnostics.diagnostics_format {
         argv.push(format!("--diagnostics-format={format}"));
@@ -233,6 +235,30 @@ fn push_swc_lists(argv: &mut Vec<String>, lists: &SwcLists) {
     }
     for value in &lists.rsl_domain {
         argv.push(format!("--rsl-domain={value}"));
+    }
+}
+
+/// Emit the SWC/RSL remainder flags in canonical order:
+/// `static-link-runtime-shared-libraries`,
+/// `include-inheritance-dependencies-only`, `benchmark`
+/// (tri-state bools, bare means `true`, value needs `=`) and
+/// the scalar `resource-bundle-list`, all forwarded
+/// prefix-less — the shapes mirror `mxmlc`'s `SwcRsl`
+/// fields exactly.
+fn push_swc_remainder(argv: &mut Vec<String>, remainder: &SwcRslRemainder) {
+    push_bool(
+        argv,
+        "static-link-runtime-shared-libraries",
+        remainder.static_link_runtime_shared_libraries,
+    );
+    push_bool(
+        argv,
+        "include-inheritance-dependencies-only",
+        remainder.include_inheritance_dependencies_only,
+    );
+    push_bool(argv, "benchmark", remainder.benchmark);
+    if let Some(value) = &remainder.resource_bundle_list {
+        argv.push(format!("--resource-bundle-list={value}"));
     }
 }
 

@@ -15,7 +15,7 @@
 use clap::{Args as ClapArgs, Parser, Subcommand};
 
 use super::config_args::{
-    Invocation, MovieDefaults, OutputScalars, Paths, Remainder, SwcLists, Toggles,
+    Invocation, MovieDefaults, OutputScalars, Paths, Remainder, SwcLists, SwcRslRemainder, Toggles,
 };
 
 /// Top-level `flex` command: `build`, `check` and `dump-config`
@@ -83,6 +83,11 @@ pub struct CommonArgs {
     /// flex-only group).
     #[command(flatten)]
     pub swc_lists: SwcLists,
+
+    /// SWC/RSL remainder (`--static-link-…`/`--benchmark`/…,
+    /// flex-only group).
+    #[command(flatten)]
+    pub swc_remainder: SwcRslRemainder,
 
     /// Movie defaults (`--use-network`/`--default-*`,
     /// flex-only group).

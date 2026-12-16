@@ -38,6 +38,7 @@ locale = [\"en_US\"]\ntheme = [\"t.css\"]\nnamespace = [\"http://e/a,manifest.xm
 include-resource-bundles = [\"bundle1\"]\nrsl-domain = [\"a.swc,current\"]\n\
 runtime-shared-library-path = [\"a.swc,http://e/a.swf\"]\nruntime-shared-libraries = [\"http://e/b.swf\"]\n\
 defines = [\"NS::name,value\"]\nexterns = [\"Foo\"]\nincludes = [\"Bar\"]\n\
+static-link-runtime-shared-libraries = true\ninclude-inheritance-dependencies-only = true\nbenchmark = false\nresource-bundle-list = \"bundles.txt\"\n\
 link-report = \"report.txt\"\ndiagnostics-format = \"json\"\nswf-version = 38\ndebug = false\n\
 default-size = [800, 600]\njobs = 4\n\n\
 [[target]]\nname = \"app\"\nkind = \"library\"\nmain = \"src/Main.as\"\noutput = \"bin/app.swc\"\n\
@@ -90,6 +91,13 @@ fn resolution_merges_and_resolves_paths() {
     assert_eq!(
         resolved[0].output.as_deref(),
         Some(base.join("bin/app.swc").to_string_lossy().as_ref()),
+    );
+    assert_eq!(compiler.static_link_runtime_shared_libraries, Some(true));
+    assert_eq!(compiler.include_inheritance_dependencies_only, Some(true));
+    assert_eq!(compiler.benchmark, Some(false));
+    assert_eq!(
+        compiler.resource_bundle_list.as_deref(),
+        Some(base.join("bundles.txt").to_string_lossy().as_ref())
     );
 }
 

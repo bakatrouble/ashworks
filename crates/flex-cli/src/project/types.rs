@@ -4,7 +4,9 @@
 //! (`crates/mxmlc-cli/src/cli/project/types.rs`,
 //! `docs/workflow/toml-project.md`) extended with the keys only the
 //! modern surface exposes — `include-resource-bundles`, `rsl-domain`,
-//! `link-report`, `diagnostics-format`, `diagnostics-output` and
+//! `include-inheritance-dependencies-only`, `benchmark`,
+//! `resource-bundle-list`, `link-report`, `diagnostics-format`,
+//! `diagnostics-output` and
 //! `[project] configname` — plus `defines`, which the pipeline
 //! schema already carries (`--compiler.define=`) even though `flex`
 //! has no `--define` flag. A pipeline-schema file therefore parses
@@ -142,8 +144,17 @@ pub struct CompilerOptions {
     /// (`--keep-generated-actionscript`; no modern flag).
     pub keep_generated_actionscript: Option<bool>,
     /// Statically link RSL SWCs
-    /// (`--static-link-runtime-shared-libraries`; no modern flag).
+    /// (`--static-link-runtime-shared-libraries`).
     pub static_link_runtime_shared_libraries: Option<bool>,
+    /// Only pull inheritance dependencies
+    /// (`--include-inheritance-dependencies-only`; flex-only key,
+    /// no pipeline-schema counterpart).
+    pub include_inheritance_dependencies_only: Option<bool>,
+    /// Benchmark timings (`--benchmark`; flex-only key).
+    pub benchmark: Option<bool>,
+    /// Resource-bundle list destination
+    /// (`--resource-bundle-list`; flex-only key).
+    pub resource_bundle_list: Option<String>,
     /// `[width, height]` stage size (`--default-size`).
     pub default_size: Option<Vec<i64>>,
     /// Background color as an integer (`--default-background-color`;

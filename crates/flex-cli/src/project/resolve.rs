@@ -83,6 +83,9 @@ fn resolve_paths(base_dir: &Path, opts: &CompilerOptions) -> CompilerOptions {
     resolve_list(&mut resolved.theme);
     resolve_list(&mut resolved.load_config);
     resolve_list(&mut resolved.include_libraries);
+    if let Some(value) = &resolved.resource_bundle_list {
+        resolved.resource_bundle_list = Some(resolve_path(base_dir, value));
+    }
     if let Some(value) = &resolved.link_report {
         resolved.link_report = Some(resolve_path(base_dir, value));
     }
@@ -150,6 +153,14 @@ fn merge_compiler(defaults: &CompilerOptions, own: &CompilerOptions) -> Compiler
     merged.static_link_runtime_shared_libraries = own
         .static_link_runtime_shared_libraries
         .or(merged.static_link_runtime_shared_libraries);
+    merged.include_inheritance_dependencies_only = own
+        .include_inheritance_dependencies_only
+        .or(merged.include_inheritance_dependencies_only);
+    merged.benchmark = own.benchmark.or(merged.benchmark);
+    merged.resource_bundle_list = own
+        .resource_bundle_list
+        .clone()
+        .or_else(|| merged.resource_bundle_list.clone());
     merged.default_size = own
         .default_size
         .clone()

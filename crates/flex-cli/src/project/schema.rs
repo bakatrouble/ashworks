@@ -13,7 +13,9 @@ use super::validate::validate_file;
 /// Compiler-option keys shared by `[compiler]` and each target's
 /// `compiler` table (kept in sync with [`CompilerOptions`] renames:
 /// the pipeline schema keys plus the flex-only `rsl-domain`,
-/// `include-resource-bundles`, `link-report`,
+/// `include-resource-bundles`,
+/// `include-inheritance-dependencies-only`, `benchmark`,
+/// `resource-bundle-list`, `link-report`,
 /// `diagnostics-format` and `diagnostics-output`).
 pub(crate) const COMPILER_KEYS: &[&str] = &[
     "source-path",
@@ -46,6 +48,9 @@ pub(crate) const COMPILER_KEYS: &[&str] = &[
     "show-deprecation-warnings",
     "keep-generated-actionscript",
     "static-link-runtime-shared-libraries",
+    "include-inheritance-dependencies-only",
+    "benchmark",
+    "resource-bundle-list",
     "default-size",
     "default-background-color",
     "default-frame-rate",

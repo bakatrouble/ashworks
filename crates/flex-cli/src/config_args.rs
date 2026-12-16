@@ -130,11 +130,10 @@ pub struct Paths {
 /// `Vec<String>` fields of `mxmlc`'s `SwcRsl` group
 /// (`mxmlc-cli/src/cli/config_args/swc_rsl.rs`) whose shapes are
 /// homogeneous one-value repeatables. `mxmlc`'s `SwcRsl`
-/// remainder stays unexposed: its tri-state toggles
-/// (`static-link-runtime-shared-libraries`,
-/// `include-inheritance-dependencies-only`, `benchmark`), its
-/// scalar `resource-bundle-list`, and `frames.frame` (a
-/// dotted-only spelling with no prefix-less form to expose).
+/// remainder (the tri-state toggles, the scalar
+/// `resource-bundle-list`) is exposed by
+/// [`SwcRslRemainder`] below; `frames.frame` stays unexposed
+/// (a dotted-only spelling with no prefix-less form).
 /// `include-libraries` is `mxmlc`'s single field with compat
 /// `compiler.include-libraries` + GNU alias `include-libraries`;
 /// the modern surface exposes only the alias spelling and
@@ -186,6 +185,44 @@ pub struct SwcLists {
         value_name = "swc,domain"
     )]
     pub rsl_domain: Vec<String>,
+}
+
+/// SWC/RSL remainder (FLEX-2 fourth widening): the tri-state
+/// toggles `static-link-runtime-shared-libraries`,
+/// `include-inheritance-dependencies-only` and `benchmark`
+/// plus the scalar `resource-bundle-list` — the remaining
+/// fields of `mxmlc`'s `SwcRsl` group
+/// (`mxmlc-cli/src/cli/config_args/swc_rsl.rs`) beside the
+/// lists in [`SwcLists`], mirrored with the same spellings
+/// and shapes (the `use-network` toggle pattern for the
+/// bools, the `link-report` String precedent for the
+/// scalar). `frames.frame` stays unexposed: its name is
+/// dotted-only, so there is no prefix-less spelling to put
+/// on the modern surface (the `optimizer.*` precedent).
+#[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
+pub struct SwcRslRemainder {
+    /// Statically link runtime-shared libraries
+    /// (`--static-link-runtime-shared-libraries[=true|false]`,
+    /// default true)
+    #[flex(compat = "static-link-runtime-shared-libraries", value_name = "bool")]
+    pub static_link_runtime_shared_libraries: Option<bool>,
+
+    /// Only pull inheritance dependencies
+    /// (`--include-inheritance-dependencies-only[=true|false]`,
+    /// default false)
+    #[flex(compat = "include-inheritance-dependencies-only", value_name = "bool")]
+    pub include_inheritance_dependencies_only: Option<bool>,
+
+    /// Print benchmark timings
+    /// (`--benchmark[=true|false]`, default false)
+    #[flex(compat = "benchmark", value_name = "bool")]
+    pub benchmark: Option<bool>,
+
+    /// Write the resource-bundle list to this file
+    /// (written by a successful build only; `check` writes
+    /// nothing)
+    #[flex(compat = "resource-bundle-list", value_name = "filename")]
+    pub resource_bundle_list: Option<String>,
 }
 
 /// Movie defaults (FLEX-2 third widening): `--use-network`,

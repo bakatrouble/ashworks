@@ -89,6 +89,39 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "--use-network=maybe", "X.as"],
         "invalid value 'maybe' for '--use-network[=<bool>]'",
     ),
+    // FLEX-2 SWC/RSL remainder: frames.frame stays unexposed
+    // (dotted-only), single-dash and `+=` spellings reject,
+    // duplicates of the single-set toggles/scalar reject.
+    (
+        &["build", "--frames.frame=main,Solo", "X.as"],
+        "unexpected argument '--frames.frame'",
+    ),
+    (&["build", "-benchmark", "X.as"], "unexpected argument '-b'"),
+    (
+        &["build", "--resource-bundle-list+=list.txt", "X.as"],
+        "unexpected argument '--resource-bundle-list+'",
+    ),
+    (
+        &["build", "--benchmark", "--benchmark=false", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &[
+            "build",
+            "--resource-bundle-list=a.txt",
+            "--resource-bundle-list=b.txt",
+            "X.as",
+        ],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "--benchmark=maybe", "X.as"],
+        "invalid value 'maybe' for '--benchmark[=<bool>]'",
+    ),
+    (
+        &["build", "--benchmark=", "X.as"],
+        "a value is required for '--benchmark[=<bool>]' but none was supplied",
+    ),
     // check has no --output (any spelling): probed exit 2.
     (
         &["check", "--output", "out.swf", "X.as"],
@@ -186,6 +219,10 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         "--runtime-shared-libraries <rsl-url,...>",
     ),
     (&["build", "--rsl-domain"], "--rsl-domain <swc,domain>"),
+    (
+        &["build", "--resource-bundle-list"],
+        "--resource-bundle-list <filename>",
+    ),
     (&["build", "--swf-version"], "--swf-version <version>"),
     (&["build", "--link-report"], "--link-report <filename>"),
     (

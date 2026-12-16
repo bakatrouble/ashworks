@@ -169,6 +169,21 @@ fn tail_scalars(
         cli_scalars,
         "static-link-runtime-shared-libraries",
     );
+    push_bool(
+        argv,
+        "include-inheritance-dependencies-only",
+        opts.include_inheritance_dependencies_only,
+        cli_scalars,
+        "include-inheritance-dependencies-only",
+    );
+    push_bool(argv, "benchmark", opts.benchmark, cli_scalars, "benchmark");
+    push_scalar(
+        argv,
+        "resource-bundle-list",
+        opts.resource_bundle_list.as_deref(),
+        cli_scalars,
+        "resource-bundle-list",
+    );
     push_pair(
         argv,
         "default-size",

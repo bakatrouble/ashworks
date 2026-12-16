@@ -98,6 +98,23 @@ fn cli_scalars(parts: &Parts<'_>) -> HashSet<&'static str> {
         "default-frame-rate",
         defaults.default_frame_rate.is_some(),
     );
+    let remainder = &common.swc_remainder;
+    insert_if(
+        &mut set,
+        "static-link-runtime-shared-libraries",
+        remainder.static_link_runtime_shared_libraries.is_some(),
+    );
+    insert_if(
+        &mut set,
+        "include-inheritance-dependencies-only",
+        remainder.include_inheritance_dependencies_only.is_some(),
+    );
+    insert_if(&mut set, "benchmark", remainder.benchmark.is_some());
+    insert_if(
+        &mut set,
+        "resource-bundle-list",
+        remainder.resource_bundle_list.is_some(),
+    );
     insert_if(
         &mut set,
         "swf-version",

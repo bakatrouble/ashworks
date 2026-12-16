@@ -4,7 +4,9 @@
 //! instead of forwarding `--project` to the pipeline: the modern
 //! schema is a superset of the pipeline project's
 //! (`docs/workflow/toml-project.md`) — its flex-only keys
-//! (`include-resource-bundles`, `rsl-domain`, `link-report`,
+//! (`include-resource-bundles`, `rsl-domain`,
+//! `include-inheritance-dependencies-only`, `benchmark`,
+//! `resource-bundle-list`, `link-report`,
 //! `diagnostics-*`, `[project] configname`) are unknown keys to
 //! the pipeline parser, so forwarding the file would fail.
 //! Compilation itself still delegates per target to the shared
