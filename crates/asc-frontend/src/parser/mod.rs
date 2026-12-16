@@ -20,6 +20,8 @@ pub mod define_parse;
 pub mod depth;
 pub mod e4x;
 pub mod expr;
+pub mod iface;
+pub mod label;
 pub mod member;
 pub mod postfix;
 pub mod primary;
@@ -376,7 +378,7 @@ impl Parser {
                 self.inject(TokenKind::ShrAssign);
                 Ok(())
             }
-            other => Err(self.err(format!("expected `>`, found {other}"))),
+            other => self.missing_gt_close(&other),
         }
     }
 }

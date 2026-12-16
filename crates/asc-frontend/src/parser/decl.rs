@@ -2,8 +2,7 @@
 
 use super::{FunctionHead, PResult, Parser};
 use crate::ast::{
-    Attrs, ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, MetaData, Param,
-    Stmt, VarBinding, VarDef,
+    Attrs, ClassDef, FunctionDef, FunctionSig, MetaData, Param, Stmt, VarBinding, VarDef,
 };
 use crate::lexer::{Span, TokenKind};
 
@@ -49,67 +48,6 @@ impl Parser {
         }))
     }
 
-    pub(crate) fn parse_interface(
-        &mut self,
-        attrs: Attrs,
-        metadata: Vec<MetaData>,
-    ) -> PResult<Stmt> {
-        let start = self.span();
-        self.expect(&TokenKind::KwInterface)?;
-        let name_span = self.span();
-        let name = self.expect_ident()?;
-        let mut bases = Vec::new();
-        if self.eat(&TokenKind::KwExtends) {
-            loop {
-                bases.push(self.parse_type_expression(true)?);
-                if !self.eat(&TokenKind::Comma) {
-                    break;
-                }
-            }
-        }
-        self.expect(&TokenKind::LBrace)?;
-        self.push_block(super::program::BlockKind::Interface);
-        let mut members = Vec::new();
-        while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
-            // Instance-initializer block: the Java body is a general
-            // `parseBlock`, so initializers are accepted, not just sigs.
-            if matches!(self.peek_kind(), TokenKind::LBrace) {
-                members.push(InterfaceMember::Init(self.parse_block_stmts()?));
-                continue;
-            }
-            let (mut fattrs, fmetadata) = self.parse_attrs()?;
-            self.parse_qualifier_attrs(&mut fattrs);
-            self.expect(&TokenKind::KwFunction)?;
-            let (mname, mname_span, sig, accessor) = self.parse_function_head()?;
-            // Keep accessor flags in attrs (mirrors FunctionDef fields);
-            // the emitter keys getter/setter traits and debug off these.
-            if accessor.0 {
-                fattrs.push("get".to_string());
-            } else if accessor.1 {
-                fattrs.push("set".to_string());
-            }
-            members.push(InterfaceMember::Method {
-                attrs: fattrs,
-                metadata: fmetadata,
-                name: mname,
-                name_span: mname_span,
-                sig: Box::new(sig),
-            });
-            self.expect_terminator()?;
-        }
-        self.pop_block();
-        self.expect(&TokenKind::RBrace)?;
-        Ok(Stmt::Interface(InterfaceDef {
-            attrs,
-            metadata,
-            name,
-            name_span: Some(name_span),
-            bases,
-            members,
-            span: start,
-        }))
-    }
-
     pub(crate) fn parse_function_decl(
         &mut self,
         attrs: Attrs,
@@ -147,12 +85,22 @@ impl Parser {
         } else if matches!(self.peek_kind(), TokenKind::Semi) {
             self.bump();
             (None, None)
-        } else if self.peek().newline_before {
+        } else if self.peek().newline_before || matches!(self.peek_kind(), TokenKind::Eof) {
+            // Body-less form; at EOF the reference stays silent here
+            // (only the enclosing unclosed blocks report rightbrace).
             (None, None)
         } else {
-            return Err(self.err(
-                "Syntax error: missing left brace ({) before the function body.".to_string(),
-            ));
+            let error = self.err("Syntax error: missing left brace ({) before the function body.");
+            if !self.recover {
+                return Err(error);
+            }
+            // Recovery: record, skip to the statement terminator, and
+            // continue with a body-less declaration so following members
+            // still parse (the member loop resync would otherwise
+            // re-parse the skipped `var …` and invent a second error).
+            self.errors.push(error);
+            self.skip_to_match(&TokenKind::Semi);
+            (None, None)
         };
         Ok(Stmt::Function(FunctionDef {
             attrs,
@@ -310,9 +258,9 @@ impl Parser {
                 break;
             }
         }
-        // Java `parseAnnotatableDirectiveOrPragmaOrInclude` (VAR case):
-        // the definition's `matchSemicolon` is unconditional, never gated.
-        self.expect_terminator()?;
+        // No terminator here: Java `parseVariableDefinition` leaves the
+        // semicolon to the caller (directive `matchSemicolon`, or the
+        // for-header `match(SEMICOLON)` in `parse_for`).
         Ok(Stmt::Var(VarDef {
             attrs,
             metadata,
