@@ -272,17 +272,41 @@ impl SubCompiler for AscAdapter {
     }
 
     fn supports_generate_batch(&self) -> bool {
-        // Slice 5 (FLEX-1): Asc generate ignores the symbol table
-        // and reads only filled unit fields (see `generate.rs`
-        // audit); the driver replays fills serially before the
-        // hook and admits only embed/include/trace-free,
-        // ticket-inert, cache-free sweeps.
+        // Slice 6 (FLEX-1): Asc generate reads only the unit
+        // snapshot in its record half (`generate.rs` audit) and
+        // filled fields in its emit half; the driver replays
+        // fills/tickets/cache gate/record application serially
+        // between the halves.
         true
     }
 
-    fn generate_batch(
+    fn generate_prepare_batch(
+        &self,
+        items: &[(&Source, &CompilationUnit)],
+        _symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        use rayon::prelude::*;
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
+        }
+        let threads = jobs.min(items.len());
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?;
+        Some(pool.install(|| {
+            items
+                .par_iter()
+                .map(|(source, unit)| self.prepare_generate(source, unit))
+                .collect()
+        }))
+    }
+
+    fn generate_emit_batch(
         &self,
         items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
         _symbols: &crate::SymbolTable,
         jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
@@ -298,9 +322,27 @@ impl SubCompiler for AscAdapter {
         Some(pool.install(|| {
             items
                 .par_iter_mut()
-                .map(|(source, unit)| self.generate_with(source, unit))
+                .zip(prepared.par_iter_mut())
+                .map(|((source, unit), prepared)| match prepared.as_ref() {
+                    Some(prepared) => self.emit_prepared_unit(source, unit, prepared),
+                    None => Err(crate::adapters::fail(
+                        source,
+                        Stage::Generate,
+                        "missing prepared generate".to_string(),
+                    )),
+                })
                 .collect()
         }))
+    }
+
+    fn generate_emit(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        self.emit_prepared_unit(source, unit, &prepared)
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

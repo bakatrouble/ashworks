@@ -173,30 +173,58 @@ pub trait SubCompiler {
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
     }
-    /// Whether this compiler supports the `generate_batch` hook
-    /// (slice 5, FLEX-1). The driver only replays its serial
-    /// generate-time fills and calls the hook for compilers
-    /// answering `true` under its admission checks (see
-    /// `driver::generate_parallel`); the default `false` keeps
-    /// every other compiler on the exact serial path.
+    /// Whether this compiler supports the slice-6 split
+    /// `generate` hooks below. The driver admits parallel
+    /// generate only when every pending unit's compiler answers
+    /// `true` (see `driver::generate_parallel`); the default
+    /// `false` keeps every other compiler on the exact serial
+    /// path.
     fn supports_generate_batch(&self) -> bool {
         false
     }
-    /// Batch `generate` hook (slice 5, FLEX-1): emit independent
-    /// units concurrently. The driver has already applied the
-    /// serial fills (placeholders, external classes, implements
-    /// ordinals, first-interface mark, ticket assignment) in
-    /// source order before calling; implementations must produce
-    /// exactly the per-unit effects of sequential [`generate`]
-    /// calls *given those filled units*, against the read-only
-    /// symbol snapshot. `None` (the default) means unsupported.
-    fn generate_batch(
+    /// Record half of batch `generate` (slice 6, FLEX-1):
+    /// compute each unit's record deltas + prepared emission
+    /// tree concurrently against read-only snapshot units,
+    /// mutating nothing. The driver then replays fills, ticket
+    /// assignment, the cache gate, and record application
+    /// serially in source order before the emit half.
+    /// `None` (the default) means unsupported.
+    fn generate_prepare_batch(
+        &self,
+        _items: &[(&Source, &CompilationUnit)],
+        _symbols: &SymbolTable,
+        _jobs: usize,
+    ) -> Option<Vec<Result<crate::adapters::asc_lower::PreparedGenerate, CompileError>>> {
+        None
+    }
+    /// Emit half of batch `generate` (slice 6, FLEX-1): emit ABC
+    /// for units whose records + fills the driver has applied,
+    /// consuming their prepared entries. `None` (the default)
+    /// means unsupported.
+    fn generate_emit_batch(
         &self,
         _items: &mut [(&Source, &mut CompilationUnit)],
+        _prepared: &mut [Option<crate::adapters::asc_lower::PreparedGenerate>],
         _symbols: &SymbolTable,
         _jobs: usize,
     ) -> Option<Vec<Result<(), CompileError>>> {
         None
+    }
+    /// Serial emit half for one prepared unit (driver fallback
+    /// when the emit pool cannot start). Default: unsupported.
+    fn generate_emit(
+        &self,
+        source: &Source,
+        _unit: &mut CompilationUnit,
+        _prepared: crate::adapters::asc_lower::PreparedGenerate,
+        _symbols: &SymbolTable,
+    ) -> Result<(), CompileError> {
+        Err(CompileError::SubCompilerFailed {
+            stage: Stage::Generate,
+            source: source.name.clone(),
+            message: "generate_emit unsupported".to_string(),
+            kind: crate::SubCompilerFailureKind::Other,
+        })
     }
     fn generate(
         &self,

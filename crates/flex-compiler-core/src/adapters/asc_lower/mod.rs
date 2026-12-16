@@ -163,11 +163,7 @@ pub(super) fn run_as3_extensions(
     }
 }
 
-mod records;
-
-use records::{
-    record_bindable_dependency, record_embeds, record_managed_dependency, strip_embed_classes,
-};
+pub mod records;
 
 fn qualified(package: &str, name: &str) -> String {
     if package.is_empty() {
@@ -197,28 +193,54 @@ fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
     out
 }
 
-/// Shared `generate` tail with explicit emission options (the
-/// `-compiler.debug` / `keep-as3-metadata` slice). Runs all eight
-/// `flex-as3` extension passes over the really-lowered program, mirrors
-/// the rewrites (real method bodies) onto a cloned real tree, then emits
-/// ABC bytes from the patched tree into the unit. Every adapter ends
-/// here, so all link input is genuine ABC, never UTF-8 renders.
-/// `program_text` is the exact source the program parsed from (the
-/// parser drops `[...]` blocks, so the passes re-collect metadata from
-/// it).
-pub(super) fn finish_generate_with(
+/// Prepared emission for one unit (slice 6 split): the patched
+/// program plus the record-phase deltas. `prepare_finish`
+/// computes both without mutating the unit; the driver (or the
+/// serial `finish_generate_with` wrapper) applies `records` at
+/// the serial recording point, then `emit_prepared` emits ABC
+/// from the unit's driver-filled fields.
+#[derive(Debug)]
+pub struct PreparedGenerate {
+    pub(super) patched: asc_frontend::ast::Program,
+    pub(super) records: records::GenerateRecords,
+    pub(super) source_eof_line: u32,
+}
+
+impl PreparedGenerate {
+    /// Replay the record deltas onto `unit` (see
+    /// `records::GenerateRecords::apply`).
+    pub(crate) fn apply_records(&self, unit: &mut CompilationUnit) {
+        self.records.apply(unit);
+    }
+
+    /// Fold the adapter prologue deltas (diagnostic render, frame
+    /// metadata) into the records (Asc `generate` prologue).
+    pub(crate) fn set_prologue(
+        &mut self,
+        generated_text: String,
+        extra_classes: Vec<String>,
+        frame_loader_class: Option<String>,
+    ) {
+        self.records.generated_text = Some(generated_text);
+        self.records.extra_classes = extra_classes;
+        self.records.frame_loader_class = frame_loader_class;
+    }
+}
+
+/// Record phase of the shared `generate` tail (see
+/// `finish_generate_with`): extension passes over the lowered
+/// program, record deltas collected against the unit snapshot,
+/// patched tree built. Reads no driver-filled field.
+pub(super) fn prepare_finish(
     source: &Source,
-    unit: &mut CompilationUnit,
+    unit: &CompilationUnit,
     program: &asc_frontend::ast::Program,
     program_text: &str,
-    mut opts: crate::abc_emit::EmitOptions,
-) -> Result<(), CompileError> {
-    // Implicit-`iinit` debug position: the 1-based line past the last
-    // source line (scanner EOF line of the parsed text).
-    if opts.source_eof_line.is_none() {
-        opts.source_eof_line =
-            Some(u32::try_from(program_text.matches('\n').count() + 1).unwrap_or(u32::MAX));
-    }
+    source_eof_line: Option<u32>,
+) -> Result<PreparedGenerate, CompileError> {
+    let source_eof_line = source_eof_line.unwrap_or_else(|| {
+        u32::try_from(program_text.matches('\n').count() + 1).unwrap_or(u32::MAX)
+    });
     let mut lowered = lower_full(program, program_text);
     let types = augmented_types(&lowered);
     let (state, diags) = flex_as3::run_all_phases(&mut lowered, &types);
@@ -230,16 +252,31 @@ pub(super) fn finish_generate_with(
     if !errors.is_empty() {
         return Err(fail(source, Stage::Generate, errors.join("; ")));
     }
-    record_embeds(unit, &state.embed);
+    let mut records = records::GenerateRecords::default();
+    records::collect_embed_records(unit, &state.embed, &mut records);
     // HostComponent-injected `hostComponent` vars reference the host
     // type only through generated code (mirrors `record_embeds`).
     for (_, _, ty) in &state.host.injected {
-        unit.add_dependency(ty.clone());
+        records.dep(ty.clone());
     }
     // Forward-reference census (mirrors the joint-compile name walk).
-    crate::placeholders::record_generate_census(unit, program);
-    record_bindable_dependency(unit, &state.bindable);
-    crate::codegen::record_watcher_dependency(unit, program_text);
+    records.defined_classes = abc::emitter::refs::defined_classes(program);
+    records.referenced_names = abc::emitter::refs::referenced_names(program);
+    records.implements_interfaces = crate::implements::implements_interfaces(program);
+    records.class_census = abc::emitter::class_census(program);
+    // `[Bindable]` machinery dep (`mx.events.PropertyChangeEvent`):
+    // only generated setters reference it.
+    let bindable_active = state
+        .bindable
+        .plan
+        .values()
+        .any(|info| info.accessors.iter().any(|a| !a.user_managed));
+    if bindable_active {
+        records.dep("mx.events.PropertyChangeEvent".into());
+    }
+    for name in crate::codegen::watcher_dependency_names(&unit.definitions, program_text) {
+        records.dep_kinded(name, "e");
+    }
     // Java's ASC graph records an `IEventDispatcher` inheritance edge
     // for bindable classes whose shallow implements check fails, even
     // when reflection already sees it flattened and no trait is
@@ -251,17 +288,50 @@ pub(super) fn finish_generate_with(
         .values()
         .any(|info| info.pres_iedispatcher)
     {
-        unit.add_dependency_kinded("flash.events.IEventDispatcher".into(), "i");
+        records.dep_kinded("flash.events.IEventDispatcher".into(), "i");
     }
-    record_managed_dependency(unit, &state.managed);
-    let placeholders: std::collections::HashSet<String> =
-        unit.placeholders.iter().cloned().collect();
-    let external_classes = unit.external_classes.clone();
+    if !state.managed.plan.is_empty() {
+        for dep in [
+            "mx.data.IManaged",
+            "mx.data.utils.Managed",
+            "mx.events.PropertyChangeEvent",
+            "mx.utils.UIDUtil",
+        ] {
+            records.dep(dep.into());
+        }
+    }
     let mut patched = program.clone();
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
-    strip_embed_classes(&mut patched, program, unit);
+    let generated: std::collections::HashSet<String> = unit
+        .embed_classes
+        .iter()
+        .chain(records.embed_classes.iter())
+        .map(|c| c.qname.clone())
+        .collect();
+    records::strip_embed_classes(&mut patched, program, &generated);
     super::gen_imports::strip_system_manager_function_imports(source, &mut patched);
+    Ok(PreparedGenerate {
+        patched,
+        records,
+        source_eof_line,
+    })
+}
+
+/// Emit phase of the shared `generate` tail: reads the unit's
+/// driver-filled fields (records already applied) and emits ABC.
+pub(super) fn emit_prepared(
+    source: &Source,
+    unit: &mut CompilationUnit,
+    prepared: &PreparedGenerate,
+    mut opts: crate::abc_emit::EmitOptions,
+) -> Result<(), CompileError> {
+    if opts.source_eof_line.is_none() {
+        opts.source_eof_line = Some(prepared.source_eof_line);
+    }
+    let placeholders: std::collections::HashSet<String> =
+        unit.placeholders.iter().cloned().collect();
+    let external_classes = unit.external_classes.clone();
     opts.interface_first_dep = unit.interface_first_dep;
     opts.file_private_ticket = unit.file_private_ticket;
     opts.debug_ops = Some(opts.debug && source.is_debuggable);
@@ -270,7 +340,7 @@ pub(super) fn finish_generate_with(
     opts.debug_relative_path.clone_from(&source.relative_path);
     opts.implements_entry_ordinal = unit.implements_entry_ordinal;
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
-        &patched,
+        &prepared.patched,
         placeholders,
         &opts,
         Some(opts.emit_source_name.as_deref().unwrap_or(&source.name)),
@@ -280,4 +350,20 @@ pub(super) fn finish_generate_with(
     unit.context.set("abc.bytes", bytes.len().to_string());
     unit.bytes = Some(bytes);
     Ok(())
+}
+
+/// Shared `generate` tail with explicit emission options (the
+/// `-compiler.debug` / `keep-as3-metadata` slice): prepare
+/// (record deltas + patched tree), apply records, emit ABC.
+/// Every adapter ends here, so all link input is genuine ABC.
+pub(super) fn finish_generate_with(
+    source: &Source,
+    unit: &mut CompilationUnit,
+    program: &asc_frontend::ast::Program,
+    program_text: &str,
+    opts: crate::abc_emit::EmitOptions,
+) -> Result<(), CompileError> {
+    let prepared = prepare_finish(source, unit, program, program_text, opts.source_eof_line)?;
+    prepared.apply_records(unit);
+    emit_prepared(source, unit, &prepared, opts)
 }

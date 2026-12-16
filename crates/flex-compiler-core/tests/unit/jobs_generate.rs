@@ -1,17 +1,15 @@
-//! Slice-5 parallel generate (FLEX-1): batch1 `Generate` under
-//! `jobs=1` vs `jobs=4` must be identical — full projections
-//! (incl. placeholders, first-interface mark, tickets, ABC
-//! bytes), symbol table, benchmark marks, error surfaces. The
-//! admitted parallel path is proven taken via a counting
-//! wrapper; embed/ticket compiles prove the serial fallback.
+//! Slice-5/6 parallel generate (FLEX-1): batch1 `Generate` under
+//! `jobs=1` vs `jobs=4` must be identical — full projections, marks,
+//! error surfaces. The parallel path is proven via a counting wrapper.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use flex_compiler_core::{
-    AscAdapter, CompilationUnit, CompileConfig, CompilerSlot, CssAdapter, Driver, MxmlAdapter,
-    NoPreLink, PreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+    AscAdapter, CompilationUnit, CompileConfig, CompileError as CE, CompilerSlot, CssAdapter,
+    Driver, MxmlAdapter, NoPreLink, PreLink, RecordingBenchmark, Source, SubCompiler, SwcAdapter,
+    SymbolTable, mime,
 };
 
 fn unit_projection(unit: &CompilationUnit) -> (String, Option<Vec<u8>>) {
@@ -191,9 +189,9 @@ fn batch1_generate_first_interface_replay_identical() {
 /// Counting wrapper: delegates to a real AscAdapter but records
 /// `generate_batch` calls, proving the driver admission +
 /// parallel path actually fires at jobs=4 (and never at jobs=1).
-struct CountingAsc {
-    inner: AscAdapter,
-    calls: Arc<AtomicUsize>,
+pub(crate) struct CountingAsc {
+    pub(crate) inner: AscAdapter,
+    pub(crate) calls: Arc<AtomicUsize>,
 }
 
 impl SubCompiler for CountingAsc {
@@ -203,62 +201,63 @@ impl SubCompiler for CountingAsc {
     fn slot(&self) -> CompilerSlot {
         self.inner.slot()
     }
-    fn is_supported(&self, mime: &str) -> bool {
-        self.inner.is_supported(mime)
+    fn is_supported(&self, m: &str) -> bool {
+        self.inner.is_supported(m)
     }
-    fn preprocess(&self, source: &Source) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.preprocess(source)
+    fn preprocess(&self, s: &Source) -> Result<(), CE> {
+        self.inner.preprocess(s)
     }
-    fn parse1(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-        symbols: &mut SymbolTable,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.parse1(source, unit, symbols)
+    fn parse1(&self, s: &Source, u: &mut CompilationUnit, t: &mut SymbolTable) -> Result<(), CE> {
+        self.inner.parse1(s, u, t)
     }
-    fn parse2(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.parse2(source, unit)
+    fn parse2(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
+        self.inner.parse2(s, u)
     }
     fn analyze(
         &self,
-        source: &Source,
-        pass: u8,
-        unit: &mut CompilationUnit,
-        symbols: &mut SymbolTable,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.analyze(source, pass, unit, symbols)
+        s: &Source,
+        p: u8,
+        u: &mut CompilationUnit,
+        t: &mut SymbolTable,
+    ) -> Result<(), CE> {
+        self.inner.analyze(s, p, u, t)
     }
     fn supports_generate_batch(&self) -> bool {
         self.inner.supports_generate_batch()
     }
-    fn generate_batch(
+    fn generate_prepare_batch(
         &self,
-        items: &mut [(&Source, &mut CompilationUnit)],
+        items: &[(&Source, &CompilationUnit)],
         symbols: &SymbolTable,
         jobs: usize,
-    ) -> Option<Vec<Result<(), flex_compiler_core::CompileError>>> {
+    ) -> Option<Vec<Result<flex_compiler_core::adapters::asc_lower::PreparedGenerate, CE>>> {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        self.inner.generate_batch(items, symbols, jobs)
+        self.inner.generate_prepare_batch(items, symbols, jobs)
     }
-    fn generate(
+    fn generate_emit_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        prepared: &mut [Option<flex_compiler_core::adapters::asc_lower::PreparedGenerate>],
+        symbols: &SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CE>>> {
+        self.inner
+            .generate_emit_batch(items, prepared, symbols, jobs)
+    }
+    fn generate_emit(
         &self,
         source: &Source,
         unit: &mut CompilationUnit,
-        symbols: &mut SymbolTable,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.generate(source, unit, symbols)
+        prepared: flex_compiler_core::adapters::asc_lower::PreparedGenerate,
+        symbols: &SymbolTable,
+    ) -> Result<(), CE> {
+        self.inner.generate_emit(source, unit, prepared, symbols)
     }
-    fn postprocess(
-        &self,
-        source: &Source,
-        unit: &mut CompilationUnit,
-    ) -> Result<(), flex_compiler_core::CompileError> {
-        self.inner.postprocess(source, unit)
+    fn generate(&self, s: &Source, u: &mut CompilationUnit, t: &mut SymbolTable) -> Result<(), CE> {
+        self.inner.generate(s, u, t)
+    }
+    fn postprocess(&self, s: &Source, u: &mut CompilationUnit) -> Result<(), CE> {
+        self.inner.postprocess(s, u)
     }
 }
 
@@ -318,10 +317,10 @@ fn batch1_generate_error_first_in_source_order() {
     assert_same_outcome(&serial, &parallel);
 }
 
-/// Embeds break admission (recorded rows are generate-time
-/// sibling state): jobs=4 must fall back to exact serial.
+/// Embed-bearing units (slice 6: record deltas replayed in
+/// source order): jobs=1 vs 4 identical on the parallel path.
 #[test]
-fn batch1_generate_embed_fallback_identical() {
+fn batch1_generate_embed_bearing_identical() {
     let specs: Vec<(&str, String)> = vec![
         ("pkg/Alpha.as", "package pkg { public class Alpha { public var x:int; } }".to_string()),
         (
@@ -344,8 +343,8 @@ fn batch1_generate_embed_fallback_identical() {
     assert_same_outcome(&serial, &parallel);
 }
 
-/// A ticket-assigning pre-link (default `assigns…() == true`)
-/// breaks admission: jobs=4 stays serial, tickets intact.
+/// A ticket-assigning pre-link (slice 6): assignment runs in
+/// the serial replay at the exact serial point, tickets intact.
 struct TicketPreLink;
 
 impl PreLink for TicketPreLink {
@@ -364,7 +363,7 @@ impl PreLink for TicketPreLink {
 }
 
 #[test]
-fn batch1_generate_ticket_prelink_fallback_identical() {
+fn batch1_generate_ticket_prelink_replay_identical() {
     let specs = multi_unit_specs();
     let asc = AscAdapter::new().with_strict(false);
     let mut pre = TicketPreLink;

@@ -1,17 +1,81 @@
-//! Record extension outputs on the compilation unit (split from
-//! `asc_lower` for the line cap).
+//! Collect extension outputs into generate records (split from
+//! `asc_lower` for the line cap and slice-6 parallelism): the
+//! delta-computing counterparts of the old record-on-unit passes.
+//! Nothing here mutates a unit — `GenerateRecords::apply` replays
+//! the deltas in serial recording order (slice 6 audit).
 
-use crate::{CompilationUnit, GeneratedKind, UnitEmbedClass};
+use std::collections::HashSet;
+
+use crate::{CompilationUnit, GeneratedKind, UnitEmbed, UnitEmbedClass};
 
 use super::{class_qnames, qualified};
 
-/// Record the `[Embed]` extension's outputs on the unit: each embed's
-/// synthetic class is an expression dependency (`EmbedEvaluator.java:175`
-/// adds it to `unit.expressions`), and the generated asset sources are
-/// kept for the prelink to compile.
-pub(super) fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExtension) {
+/// Record-phase deltas for one unit's `Generate` (the unit-local
+/// mutations the serial tail performs, in serial order).
+#[derive(Debug, Default)]
+pub struct GenerateRecords {
+    /// `(qname, kind-code)` dependency adds in serial call order
+    /// (`""` = unclassified, the old `add_dependency`).
+    pub(super) deps: Vec<(String, String)>,
+    pub(super) embeds: Vec<UnitEmbed>,
+    pub(super) embed_classes: Vec<UnitEmbedClass>,
+    pub(super) defined_classes: Vec<(String, String)>,
+    pub(super) referenced_names: HashSet<String>,
+    pub(super) implements_interfaces: Vec<String>,
+    pub(super) class_census: Vec<abc::emitter::ClassCensus>,
+    pub(super) extra_classes: Vec<String>,
+    pub(super) frame_loader_class: Option<String>,
+    pub(super) generated_text: Option<String>,
+}
+
+impl GenerateRecords {
+    pub(super) fn dep(&mut self, qname: String) {
+        self.deps.push((qname, String::new()));
+    }
+
+    pub(super) fn dep_kinded(&mut self, qname: String, kind: &str) {
+        self.deps.push((qname, kind.to_string()));
+    }
+
+    /// Replay every delta onto `unit` in serial recording order
+    /// (dependency adds first, exactly as the serial tail calls
+    /// them; the remaining fields are independent).
+    pub(super) fn apply(&self, unit: &mut CompilationUnit) {
+        for (qname, kind) in &self.deps {
+            unit.add_dependency_kinded(qname.clone(), kind);
+        }
+        unit.embeds.extend(self.embeds.iter().cloned());
+        unit.embed_classes
+            .extend(self.embed_classes.iter().cloned());
+        unit.defined_classes.clone_from(&self.defined_classes);
+        unit.referenced_names.clone_from(&self.referenced_names);
+        unit.implements_interfaces
+            .clone_from(&self.implements_interfaces);
+        unit.class_census.clone_from(&self.class_census);
+        for class in &self.extra_classes {
+            unit.add_extra_class(class.clone());
+        }
+        if let Some(loader) = &self.frame_loader_class {
+            unit.context.set("frame.loader_class", loader.clone());
+        }
+        if let Some(text) = &self.generated_text {
+            unit.generated_text = Some(text.clone());
+        }
+    }
+}
+
+/// Collect the `[Embed]` extension's outputs (serial order:
+/// skin deps, per-asset dep + row, generated-class deps) without
+/// touching the unit; dedup reads the snapshot's embed classes.
+pub(super) fn collect_embed_records(
+    unit: &CompilationUnit,
+    embed: &flex_as3::embed::EmbedExtension,
+    records: &mut GenerateRecords,
+) {
     // Sourceless skin embeds stage no asset, so record their link dep here.
-    super::super::embed_skin::record_skin_deps(unit, &embed.skin_classes);
+    for skin in &embed.skin_classes {
+        records.dep_kinded(skin.clone(), "i");
+    }
     for asset in &embed.assets {
         // `systemFont` embeds stage only once the installed face
         // resolves to a file (see `embed_source::resolve_system_font`).
@@ -19,19 +83,19 @@ pub(super) fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed:
             let Some(path) = super::super::embed_source::resolve_system_font(asset) else {
                 continue;
             };
-            unit.add_dependency_kinded(asset.asset_class.clone(), "e");
-            unit.embeds.push(crate::UnitEmbed {
+            records.dep_kinded(asset.asset_class.clone(), "e");
+            records.embeds.push(UnitEmbed {
                 class_name: asset.asset_class.clone(),
                 args: super::super::embed_source::system_font_args(asset, &path),
             });
             continue;
         }
-        unit.add_dependency_kinded(asset.asset_class.clone(), "e");
+        records.dep_kinded(asset.asset_class.clone(), "e");
         // PBJ additionalAssets sibling (ByteArray) dep.
         if super::super::embed_source::is_pbj_asset(asset) {
-            unit.add_dependency(format!("{}ByteArray", asset.asset_class));
+            records.dep(format!("{}ByteArray", asset.asset_class));
         }
-        unit.embeds.push(crate::UnitEmbed {
+        records.embeds.push(UnitEmbed {
             class_name: asset.asset_class.clone(),
             args: asset.embed_map.clone(),
         });
@@ -43,8 +107,10 @@ pub(super) fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed:
         // Java links each generated subclass from the referencing unit
         // (SkinTranscoder.java:77 → `EmbedExtension` dep), so the host
         // depends on the synthetic class even without a staged asset.
-        unit.add_dependency(qname.clone());
-        if !unit.embed_classes.iter().any(|c| &c.qname == qname) {
+        records.dep(qname.clone());
+        let known = unit.embed_classes.iter().any(|c| &c.qname == qname)
+            || records.embed_classes.iter().any(|c| &c.qname == qname);
+        if !known {
             // Bare `{` default-package classes need the `package` keyword.
             let code = match code.strip_prefix('{') {
                 Some(rest) => format!("package {{{rest}"),
@@ -69,7 +135,7 @@ pub(super) fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed:
                         GeneratedKind::EmbedAsset
                     }
                 });
-            unit.embed_classes.push(UnitEmbedClass {
+            records.embed_classes.push(UnitEmbedClass {
                 qname: qname.clone(),
                 code,
                 kind,
@@ -78,62 +144,20 @@ pub(super) fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed:
     }
 }
 
-/// Record the `[Bindable]` machinery's link dependency
-/// (`mx.events.PropertyChangeEvent`, mirrors `record_embeds`).
-pub(super) fn record_bindable_dependency(
-    unit: &mut CompilationUnit,
-    bindable: &flex_as3::binding::BindableExtension,
-) {
-    // Only generated setters reference PCE; a class-level-only
-    // class with zero accessors generates no such reference.
-    let active = bindable
-        .plan
-        .values()
-        .any(|info| info.accessors.iter().any(|a| !a.user_managed));
-    if active {
-        unit.add_dependency("mx.events.PropertyChangeEvent".into());
-    }
-}
-
-/// Record the `[Managed]` machinery's link dependencies: generated
-/// wrappers reference `mx.data.utils.Managed`, `mx.utils.UIDUtil`,
-/// `mx.events.PropertyChangeEvent`, and the class implements
-/// `mx.data.IManaged` (mirrors `record_bindable_dependency`).
-pub(super) fn record_managed_dependency(
-    unit: &mut CompilationUnit,
-    managed: &flex_as3::managed::ManagedExtension,
-) {
-    if managed.plan.is_empty() {
-        return;
-    }
-    for dep in [
-        "mx.data.IManaged",
-        "mx.data.utils.Managed",
-        "mx.events.PropertyChangeEvent",
-        "mx.utils.UIDUtil",
-    ] {
-        unit.add_dependency(dep.into());
-    }
-}
-
 /// Drop synthetic `[Embed]` asset classes from the patched tree before
 /// ABC emission: the rewrite merges them so later passes can see them,
 /// but Java compiles each generated asset source as its own unit (the
 /// prelink loop over `unit.embed_classes`), so the host unit's ABC must
 /// not also define them. Classes the user wrote are never stripped.
+/// `generated` is the snapshot+recorded embed-class qnames.
 pub(super) fn strip_embed_classes(
     patched: &mut asc_frontend::ast::Program,
     original: &asc_frontend::ast::Program,
-    unit: &CompilationUnit,
+    generated: &HashSet<String>,
 ) {
-    if unit.embed_classes.is_empty() {
+    if generated.is_empty() {
         return;
     }
-    let generated: std::collections::HashSet<&str> = unit
-        .embed_classes
-        .iter()
-        .map(|c| c.qname.as_str())
-        .collect();
     let user: std::collections::HashSet<String> = class_qnames(original).into_iter().collect();
     let strip = |qname: &str| generated.contains(qname) && !user.contains(qname);
     for package in &mut patched.packages {

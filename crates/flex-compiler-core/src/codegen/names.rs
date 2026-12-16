@@ -120,7 +120,18 @@ pub fn watcher_setup_source(class: &str) -> String {
 /// `X` — for a generated renderer AS unit, that unit itself, not
 /// the enclosing MXML document.
 pub fn record_watcher_dependency(unit: &mut crate::CompilationUnit, text: &str) {
-    for def in unit.definitions.clone() {
+    for watcher in watcher_dependency_names(&unit.definitions, text) {
+        unit.add_dependency_kinded(watcher, "e");
+    }
+}
+
+/// The watcher-setup class names `record_watcher_dependency`
+/// records for `definitions` against `text` (slice-6 record
+/// phase: same names, collected without mutating a unit).
+#[must_use]
+pub fn watcher_dependency_names(definitions: &[String], text: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    for def in definitions {
         let (package, class) = match def.rsplit_once('.') {
             Some((pkg, cls)) => (pkg, cls),
             None => ("", def.as_str()),
@@ -129,9 +140,10 @@ pub fn record_watcher_dependency(unit: &mut crate::CompilationUnit, text: &str) 
         let double_quoted = format!("getDefinitionByName(\"{watcher}\")");
         let single_quoted = format!("getDefinitionByName('{watcher}')");
         if text.contains(&double_quoted) || text.contains(&single_quoted) {
-            unit.add_dependency_kinded(watcher, "e");
+            names.push(watcher);
         }
     }
+    names
 }
 
 /// `_CompiledResourceBundleInfo` (mirrors `I18nUtils`).
