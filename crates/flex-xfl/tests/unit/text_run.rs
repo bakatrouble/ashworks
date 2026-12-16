@@ -161,7 +161,12 @@ fn static_text_run_roundtrips_declared_attrs() {
     assert_eq!(run.line_spacing, input.line_spacing.map(number));
 }
 
-fn tlf_element(name: &str, object_attrs: &str, flow: &str) -> flex_xfl::TimelineElement {
+fn tlf_element(
+    name: &str,
+    object_attrs: &str,
+    flow_attrs: &str,
+    flow: &str,
+) -> flex_xfl::TimelineElement {
     let doc = format!(
         r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
@@ -170,7 +175,7 @@ fn tlf_element(name: &str, object_attrs: &str, flow: &str) -> flex_xfl::Timeline
    <DOMFrame index="0"><elements>
     <DOMTLFText left="0" top="0" right="1600" bottom="400">
      <tlfFonts><TLFFont platformName="Times New Roman" psName="TimesNewRoman"/></tlfFonts>
-     <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="Times New Roman" fontSize="12">{flow}</TextFlow></tlfTextObject></markup>
+     <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="Times New Roman" fontSize="12" {flow_attrs}>{flow}</TextFlow></tlfTextObject></markup>
     </DOMTLFText>
    </elements></DOMFrame></frames></DOMLayer>
   </layers></DOMTimeline></timelines>
@@ -192,6 +197,7 @@ fn tlf_text_parses_static_subset() {
     let element = tlf_element(
         "tlf-subset",
         r#"type="Point" editPolicy="readOnly""#,
+        r#"lineBreak="explicit""#,
         r##"<p textAlign="justify" textIndent="10"><span>AB</span><span fontWeight="bold" color="#FF0000">CD</span></p>"##,
     );
     assert_eq!(element.kind, ElementKind::Text);
@@ -224,35 +230,64 @@ fn tlf_text_parses_static_subset() {
 /// font families, unsupported span attributes.
 #[test]
 fn tlf_text_outside_subset_gates() {
-    let cases: [(&str, &str, &str); 5] = [
+    let cases: [(&str, &str, &str, &str); 9] = [
         (
             "tlf-gate-para",
             r#"type="Paragraph""#,
+            "",
             r"<p><span>Hi</span></p>",
         ),
         (
             "tlf-gate-policy",
             r#"type="Point" editPolicy="readWrite""#,
+            "",
             r"<p><span>Hi</span></p>",
         ),
         (
             "tlf-gate-link",
             r#"type="Point""#,
+            "",
             r#"<p><link href="http://x"><span>Hi</span></link></p>"#,
         ),
         (
             "tlf-gate-family",
             r#"type="Point""#,
+            "",
             r#"<p><span fontFamily="Missing">Hi</span></p>"#,
         ),
         (
             "tlf-gate-attr",
             r#"type="Point""#,
+            "",
             r#"<p><span letterSpacing="2">Hi</span></p>"#,
         ),
+        (
+            "tlf-gate-unknown",
+            r#"type="Point" blockProgression="tb""#,
+            "",
+            r"<p><span>Hi</span></p>",
+        ),
+        (
+            "tlf-gate-multiplier",
+            r#"type="Point" alphaMultiplier="0.5""#,
+            "",
+            r"<p><span>Hi</span></p>",
+        ),
+        (
+            "tlf-gate-tofit-para",
+            r#"type="Paragraph" multiline="true""#,
+            r#"lineBreak="toFit""#,
+            r"<p><span>Hi</span></p>",
+        ),
+        (
+            "tlf-gate-tofit-point",
+            r#"type="Point""#,
+            r#"lineBreak="toFit""#,
+            r"<p><span>Hi</span></p>",
+        ),
     ];
-    for (name, object_attrs, flow) in cases {
-        let element = tlf_element(name, object_attrs, flow);
+    for (name, object_attrs, flow_attrs, flow) in cases {
+        let element = tlf_element(name, object_attrs, flow_attrs, flow);
         assert_eq!(element.kind, ElementKind::Text, "{name}");
         assert!(element.text.is_none(), "{name} gates at parse");
     }

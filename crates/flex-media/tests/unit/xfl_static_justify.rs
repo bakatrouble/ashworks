@@ -248,47 +248,48 @@ fn y_offsets_of(text: &swf::Text) -> Vec<i32> {
         .collect()
 }
 
-#[test]
-fn tlf_static_paragraphs_match_classic_line_geometry() {
-    if !sans_font_available() {
-        eprintln!("skip: no sans system font on this box");
-        return;
-    }
-    // TLF two-paragraph justified+indented static text vs
-    // the classic single-paragraph two-line baseline:
-    // same line geometry (no blank advance between TLF
-    // paragraphs), but each TLF line is paragraph-first
-    // (indent) and paragraph-last (unstretched).
-    let dir = std::env::temp_dir().join(format!("flex-media-tlf-para-{}", std::process::id()));
+fn tlf_para_lowerer(
+    object_attrs: &str,
+    flow_attrs: &str,
+    name: &str,
+) -> flex_media::Lowerer<'static> {
+    let dir = std::env::temp_dir().join(format!("flex-media-tlf-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let doc = r#"<?xml version="1.0" encoding="utf-8"?>
+    let doc = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
  <timelines><DOMTimeline name="Main"><layers>
   <DOMLayer name="L"><frames><DOMFrame index="0"><elements>
    <DOMTLFText left="0" top="0" right="800" bottom="400">
     <tlfFonts><TLFFont platformName="_sans" psName="_sans"/></tlfFonts>
-    <markup><tlfTextObject type="Point" editPolicy="readOnly"><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="_sans" fontSize="12"><p textAlign="justify" textIndent="10"><span>A B C</span></p><p textAlign="justify" textIndent="10"><span>D E</span></p></TextFlow></tlfTextObject></markup>
+    <markup><tlfTextObject {object_attrs}><TextFlow xmlns="http://ns.adobe.com/textLayout/2008" fontFamily="_sans" fontSize="12" {flow_attrs}><p textAlign="justify" textIndent="10"><span>A B C</span></p><p textAlign="justify" textIndent="10"><span>D E</span></p></TextFlow></tlfTextObject></markup>
    </DOMTLFText>
   </elements></DOMFrame></frames></DOMLayer>
  </layers></DOMTimeline></timelines>
-</DOMDocument>"#;
+</DOMDocument>"#
+    );
     std::fs::write(dir.join("DOMDocument.xml"), doc).unwrap();
     let pkg = flex_xfl::XflPackage::open(&dir).unwrap();
     let parsed = pkg.parse_document().unwrap();
-    let tlf_element = parsed.timelines[0].layers[0].frames[0].elements[0].clone();
-    let lower = |element: flex_xfl::TimelineElement, name: &str| {
-        let symbol = symbol_with_text(name, element);
-        let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
-        let mut lowerer = flex_media::Lowerer::new(symbols);
-        assert!(
-            lowerer.symbol_sprite(&symbols[0]).is_some(),
-            "{name} lowers"
-        );
-        lowerer
-    };
-    let tlf_lowerer = lower(tlf_element, "TlfPara");
-    let tlf_text = define_text2(&tlf_lowerer);
+    let element = parsed.timelines[0].layers[0].frames[0].elements[0].clone();
+    let _ = std::fs::remove_dir_all(&dir);
+    let symbol = symbol_with_text(name, element);
+    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "{name} lowers"
+    );
+    lowerer
+}
+
+/// Shared geometry assertions: TLF two-paragraph
+/// justify+indent text vs the classic single-paragraph
+/// two-line baseline (identical y geometry; TLF lines
+/// are each paragraph-first and paragraph-last).
+fn assert_tlf_para_geometry(tlf_lowerer: &flex_media::Lowerer<'_>) {
+    let tlf_text = define_text2(tlf_lowerer);
     assert_eq!(
         tlf_text.records.len(),
         2,
@@ -298,12 +299,13 @@ fn tlf_static_paragraphs_match_classic_line_geometry() {
     let run = &mut classic.text.as_mut().unwrap().runs[0];
     run.alignment = Some("justify".to_string());
     run.raw_attrs.insert("indent".to_string(), "10".to_string());
-    let classic_lowerer = lower(classic, "ClassicPara");
+    let symbol = symbol_with_text("ClassicPara", classic);
+    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(vec![symbol].into_boxed_slice());
+    let mut classic_lowerer = flex_media::Lowerer::new(symbols);
+    assert!(classic_lowerer.symbol_sprite(&symbols[0]).is_some());
     let classic_text = define_text2(&classic_lowerer);
-    // Same line geometry: no blank advance between TLF paragraphs.
     assert_eq!(y_offsets_of(&tlf_text), y_offsets_of(&classic_text));
-    let adv = |c: char| font_glyph_advance(&tlf_lowerer, c);
-    // TLF: both lines paragraph-first (indent) + paragraph-last (natural).
+    let adv = |c: char| font_glyph_advance(tlf_lowerer, c);
     for record in &tlf_text.records {
         assert_eq!(record.x_offset, Some(swf::Twips::new(200)));
     }
@@ -312,7 +314,6 @@ fn tlf_static_paragraphs_match_classic_line_geometry() {
         filled0,
         adv('A') + adv(' ') + adv('B') + adv(' ') + adv('C')
     );
-    // Classic baseline differs exactly there: line 1 stretched, line 2 unindented.
     let classic_filled0: i32 = classic_text.records[0]
         .glyphs
         .iter()
@@ -323,5 +324,32 @@ fn tlf_static_paragraphs_match_classic_line_geometry() {
         "classic line 1 stretched to box minus indent"
     );
     assert_eq!(classic_text.records[1].x_offset, Some(swf::Twips::ZERO));
-    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn tlf_static_paragraphs_match_classic_line_geometry() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    let lowerer = tlf_para_lowerer(r#"type="Point" editPolicy="readOnly""#, "", "TlfPara");
+    assert_tlf_para_geometry(&lowerer);
+}
+
+#[test]
+fn tlf_paragraph_type_explicit_matches_classic_geometry() {
+    if !sans_font_available() {
+        eprintln!("skip: no sans system font on this box");
+        return;
+    }
+    // Paragraph type lands only with lineBreak="explicit"
+    // (TLF default toFit wraps at container width, which
+    // landed layout never does); multiline readOnly is
+    // static multiline on the same path.
+    let lowerer = tlf_para_lowerer(
+        r#"type="Paragraph" editPolicy="readOnly" multiline="true""#,
+        r#"lineBreak="explicit""#,
+        "TlfParaExplicit",
+    );
+    assert_tlf_para_geometry(&lowerer);
 }

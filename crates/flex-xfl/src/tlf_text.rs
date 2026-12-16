@@ -11,197 +11,12 @@
 
 use crate::model::{RawAttrs, TextData, TextRun};
 use crate::timeline::{attr, child, children_named, local, raw_attrs};
+use crate::tlf_format::{
+    CHAR_ATTRS, CharFmt, PARA_ATTRS, ParaFmt, bound, object_gates, parse_char_attrs,
+    parse_para_attrs, subset_attrs,
+};
 use roxmltree::Node;
 use std::collections::HashSet;
-
-const CHAR_ATTRS: &[&str] = &["fontFamily", "fontSize", "color", "fontWeight", "fontStyle"];
-const PARA_ATTRS: &[&str] = &[
-    "textAlign",
-    "direction",
-    "textIndent",
-    "paragraphStartIndent",
-    "paragraphEndIndent",
-    "textAlignLast",
-];
-
-#[derive(Clone, Default)]
-struct CharFmt {
-    face: Option<String>,
-    size: Option<f64>,
-    color: Option<String>,
-    bold: Option<bool>,
-    italic: Option<bool>,
-}
-
-impl CharFmt {
-    fn overlay(&mut self, other: &CharFmt) {
-        if other.face.is_some() {
-            self.face.clone_from(&other.face);
-        }
-        if other.size.is_some() {
-            self.size = other.size;
-        }
-        if other.color.is_some() {
-            self.color.clone_from(&other.color);
-        }
-        if other.bold.is_some() {
-            self.bold = other.bold;
-        }
-        if other.italic.is_some() {
-            self.italic = other.italic;
-        }
-    }
-}
-
-#[derive(Clone, Default)]
-struct ParaFmt {
-    align: Option<String>,
-    ltr: Option<bool>,
-    indent: Option<f64>,
-    start_indent: Option<f64>,
-    end_indent: Option<f64>,
-}
-
-impl ParaFmt {
-    fn overlay(&mut self, other: &ParaFmt) {
-        if other.align.is_some() {
-            self.align.clone_from(&other.align);
-        }
-        if other.ltr.is_some() {
-            self.ltr = other.ltr;
-        }
-        if other.indent.is_some() {
-            self.indent = other.indent;
-        }
-        if other.start_indent.is_some() {
-            self.start_indent = other.start_indent;
-        }
-        if other.end_indent.is_some() {
-            self.end_indent = other.end_indent;
-        }
-    }
-}
-
-fn num(value: &str) -> Option<f64> {
-    value.trim().parse::<f64>().ok().filter(|v| v.is_finite())
-}
-
-fn subset_attrs(node: Node, allowed: &[&str]) -> bool {
-    node.attributes().all(|a| allowed.contains(&a.name()))
-}
-
-fn parse_color(value: &str) -> Option<String> {
-    let hex = value
-        .strip_prefix('#')
-        .or_else(|| value.strip_prefix("0x"))
-        .or_else(|| value.strip_prefix("0X"))?;
-    (hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("#{hex}"))
-}
-
-fn parse_char_attrs(node: Node) -> Option<CharFmt> {
-    let mut fmt = CharFmt::default();
-    if let Some(v) = attr(node, "fontFamily") {
-        fmt.face = Some(v.to_string());
-    }
-    if let Some(v) = attr(node, "fontSize") {
-        fmt.size = Some(num(v).filter(|s| *s > 0.0)?);
-    }
-    if let Some(v) = attr(node, "color") {
-        fmt.color = Some(parse_color(v)?);
-    }
-    if let Some(v) = attr(node, "fontWeight") {
-        fmt.bold = Some(match v {
-            "normal" => false,
-            "bold" => true,
-            _ => return None,
-        });
-    }
-    if let Some(v) = attr(node, "fontStyle") {
-        fmt.italic = Some(match v {
-            "normal" => false,
-            "italic" => true,
-            _ => return None,
-        });
-    }
-    Some(fmt)
-}
-
-fn parse_para_attrs(node: Node) -> Option<ParaFmt> {
-    let mut fmt = ParaFmt::default();
-    if let Some(v) = attr(node, "textAlign") {
-        fmt.align = Some(v.to_string());
-    }
-    if let Some(v) = attr(node, "direction") {
-        fmt.ltr = Some(match v {
-            "ltr" => true,
-            "rtl" => false,
-            _ => return None,
-        });
-    }
-    for (name, slot) in [
-        ("textIndent", &mut fmt.indent),
-        ("paragraphStartIndent", &mut fmt.start_indent),
-        ("paragraphEndIndent", &mut fmt.end_indent),
-    ] {
-        if let Some(v) = attr(node, name) {
-            *slot = Some(num(v)?);
-        }
-    }
-    if let Some(v) = attr(node, "textAlignLast")
-        && v != "start"
-    {
-        return None;
-    }
-    Some(fmt)
-}
-
-fn object_gates(obj: Node) -> Option<()> {
-    if !matches!(attr(obj, "type"), None | Some("Point"))
-        || !matches!(attr(obj, "editPolicy"), None | Some("readOnly"))
-    {
-        return None;
-    }
-    if attr(obj, "multiline") == Some("true") || attr(obj, "maxChars").is_some() {
-        return None;
-    }
-    if attr(obj, "columnCount").is_some_and(|v| v.trim() != "1") {
-        return None;
-    }
-    for name in [
-        "columnGap",
-        "paddingLeft",
-        "paddingTop",
-        "paddingRight",
-        "paddingBottom",
-        "redOffset",
-        "greenOffset",
-        "blueOffset",
-    ] {
-        if let Some(v) = attr(obj, name)
-            && num(v)? != 0.0
-        {
-            return None;
-        }
-    }
-    if attr(obj, "background") == Some("true")
-        || attr(obj, "border") == Some("true")
-        || attr(obj, "brightness").is_some()
-        || attr(obj, "tintColor").is_some()
-        || attr(obj, "tintMultiplier").is_some()
-    {
-        return None;
-    }
-    if attr(obj, "verticalAlign").is_some_and(|v| v != "top")
-        || attr(obj, "firstBaselineOffset").is_some_and(|v| v != "auto")
-    {
-        return None;
-    }
-    Some(())
-}
-
-fn bound(node: Node, name: &str) -> Option<i64> {
-    attr(node, name).map_or(Some(0), |v| v.trim().parse().ok())
-}
 
 fn span_text(span: Node) -> Option<String> {
     let mut text = String::new();
@@ -356,7 +171,7 @@ pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
     };
     let mut flow_allowed: Vec<&str> = CHAR_ATTRS.to_vec();
     flow_allowed.extend(PARA_ATTRS);
-    flow_allowed.push("version");
+    flow_allowed.extend(["version", "lineBreak"]);
     if !subset_attrs(*flow, &flow_allowed) {
         return None;
     }
@@ -365,6 +180,16 @@ pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
         .filter(roxmltree::Node::is_text)
         .any(|c| !c.text().unwrap_or("").trim().is_empty())
     {
+        return None;
+    }
+    // Wrapping gate: TLF default lineBreak is toFit
+    // (SDK TextLayoutFormat), which wraps at container
+    // width — landed layout never wraps. Explicit-only
+    // breaks land for both types; absent lineBreak
+    // lands only for Point (unbounded container).
+    let line_break = attr(*flow, "lineBreak");
+    let is_para = attr(object, "type") == Some("Paragraph");
+    if !matches!(line_break, None | Some("explicit")) || (is_para && line_break.is_none()) {
         return None;
     }
     let flow_char = parse_char_attrs(*flow)?;

@@ -26,6 +26,7 @@ mod publish;
 mod sound;
 mod stored_morph;
 mod timeline;
+mod tlf_format;
 mod tlf_text;
 
 pub use error::XflError;
