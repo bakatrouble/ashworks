@@ -278,10 +278,14 @@ impl<'a> Lowerer<'a> {
     /// DefineSound char for one library sound item name,
     /// deduped by name; `None` gates (no resolver, missing or
     /// unsupported bytes). Returns (id, sample rate Hz).
-    pub(crate) fn sound_char(&mut self, name: &str) -> Option<(u16, u32)> {
-        if let Some(hit) = self.sound_chars.get(name) {
-            return Some(*hit);
-        }
+    /// Resolve one library sound item's bytes to
+    /// (format, num_samples, payload, rate_hz): registered
+    /// `soundDataHRef` first, then `href`, then the name
+    /// verbatim, through the file resolver. `None` gates.
+    pub(crate) fn resolve_sound(
+        &self,
+        name: &str,
+    ) -> Option<(swf::SoundFormat, u32, Vec<u8>, u32)> {
         let resolver = self.file_resolver.as_ref()?;
         let source = self.sound_sources.get(name).cloned();
         let mut candidates = Vec::new();
@@ -294,17 +298,22 @@ impl<'a> Lowerer<'a> {
             }
         }
         candidates.push(name.to_string());
-        let mut built = None;
         for candidate in &candidates {
             let Some(bytes) = resolver(candidate) else {
                 continue;
             };
-            built = build_sound(&bytes, source.as_ref());
-            if built.is_some() {
-                break;
+            if let Some(built) = build_sound(&bytes, source.as_ref()) {
+                return Some(built);
             }
         }
-        let (format, num_samples, payload, rate_hz) = built?;
+        None
+    }
+
+    pub(crate) fn sound_char(&mut self, name: &str) -> Option<(u16, u32)> {
+        if let Some(hit) = self.sound_chars.get(name) {
+            return Some(*hit);
+        }
+        let (format, num_samples, payload, rate_hz) = self.resolve_sound(name)?;
         let id = self.alloc()?;
         let data: &'a [u8] = Box::leak(payload.into_boxed_slice());
         self.defs.push(swf::Tag::DefineSound(swf::Sound {
@@ -315,19 +324,6 @@ impl<'a> Lowerer<'a> {
         }));
         self.sound_chars.insert(name.to_string(), (id, rate_hz));
         Some((id, rate_hz))
-    }
-
-    /// Guide-layer sound gate + StartSound collection for one
-    /// timeline (guide sounds gate: they would not publish).
-    pub(crate) fn prepare_sounds(
-        &mut self,
-        timeline_layers: &[Layer],
-        flat_layers: &[&Layer],
-    ) -> Option<HashMap<usize, Vec<swf::Tag<'a>>>> {
-        if guide_layer_has_sound(timeline_layers) {
-            return None;
-        }
-        self.frame_starts(flat_layers)
     }
 
     /// `DefineButtonSound` slots: Up->roll-out, Over->roll-over,
@@ -381,6 +377,11 @@ impl<'a> Lowerer<'a> {
                 let Some(name) = frame.raw_attrs.get("soundName") else {
                     continue;
                 };
+                // Stream-sync frames are sliced as
+                // SoundStreamBlock runs (xfl_stream), not starts.
+                if frame.raw_attrs.get("soundSync").map(String::as_str) == Some("stream") {
+                    continue;
+                }
                 let (id, rate_hz) = self.sound_char(name)?;
                 let info = sound_info(frame, rate_hz)?;
                 by_frame

@@ -9,9 +9,9 @@
 //! `xfl_text`), static spans -> placement transitions, shape-record
 //! dedup across symbols, and multi-shape frame merges (slice J:
 //! shapes active in one frame publish as one `DefineShape` at the
-//! last shape's depth). Gated (`None`): tweened/scripted frames,
-//! mask layers, components, static/named-face/multi-run text,
-//! bitmap/unknown elements, no-byte blends/group attrs, unknown filters.
+//! last shape's depth). Gated (`None`): tweened/scripted frames, mask
+//! layers, components, static/named-face/multi-run text, bitmap/unknown
+//! elements, no-byte blends/group attrs, unknown filters.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
@@ -46,6 +46,8 @@ pub struct Lowerer<'a> {
     pub(crate) sound_chars: HashMap<String, (u16, u32)>,
     /// Registered `DOMSoundItem` sources by item name.
     pub(crate) sound_sources: HashMap<String, crate::xfl_sound::SoundSource>,
+    /// Document frame rate (fps) for stream slicing; 24 default.
+    pub(crate) frame_rate: f64,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
@@ -279,9 +281,8 @@ impl<'a> Lowerer<'a> {
             crate::xfl_blend::AuthoredCache::Absent => None,
             crate::xfl_blend::AuthoredCache::Cached => Some(true),
         };
-        // Gates: group blend/cache (no placement of its own) and
-        // graphic loop attrs on symbol instances (no field encodes
-        // per-instance playback; absent = default loop, honored).
+        // Group blend/cache + graphic loop attrs gate (no placement
+        // field encodes them; absent loop = default, honored).
         if (element.kind == ElementKind::Group
             && (blend_mode.is_some() || is_bitmap_cached.is_some()))
             || (element.kind == ElementKind::SymbolInstance
@@ -317,9 +318,7 @@ impl<'a> Lowerer<'a> {
         let depth = *depths.get(slot)?;
         match element.kind {
             ElementKind::Shape => {
-                // Held until frame end: shapes active in one frame
-                // publish merged (slice J); first shape reserves
-                // its char id now for Flash's id/def order.
+                // Held until frame end (merged then, slice J); first reserves its char id now.
                 let interior = element.shape.as_deref()?;
                 let lowered = lower_shape(interior)?;
                 let payload = shape_payload(&lowered)?;

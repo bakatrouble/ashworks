@@ -110,6 +110,7 @@ impl<'a> Lowerer<'a> {
             BitmapChoice::register(&mut self.bitmap_media, &mut self.bitmap_hrefs, item, false);
         }
         self.register_sound_media(&document.media);
+        self.frame_rate = document.stage.frame_rate;
         let main = document.timelines.first()?;
         let pending_class = match self.prepare_document_class(document) {
             TimelinePrep::Scriptless => None,
