@@ -94,6 +94,19 @@ pub fn normalize_with_flags(args: &[String], long_flags: &[&str]) -> Vec<String>
             {
                 return format!("--configname{rest}");
             }
+            // Double-dash `+=` (`--flag+=v`): Java's parser accepts the
+            // append spelling after either dash form
+            // (`CommandLineConfigurator.java:145-152`); clap would hand
+            // the value to the flag name, so rewrite to `--flag=v` like
+            // the single-dash arm below. The append bit itself is
+            // recovered from the raw argv by `scan_locale_occurrences`
+            // (only `compiler.locale` consumes it today).
+            if let Some(rest) = arg.strip_prefix("--")
+                && let Some(eq) = rest.find('=')
+                && rest[..eq].ends_with('+')
+            {
+                return format!("--{}={}", &rest[..eq - 1], &rest[eq + 1..]);
+            }
             if let Some(rest) = arg.strip_prefix('-')
                 && !rest.starts_with('-')
             {
@@ -193,6 +206,101 @@ pub fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
         }
     }
     None
+}
+
+/// Java argument test (`CommandLineConfigurator.isAnArgument`,
+/// `CommandLineConfigurator.java:331` in the SDK tree): a token
+/// starting with `-` whose second char is not a digit.
+fn is_java_argument(token: &str) -> bool {
+    token.len() > 1
+        && token.starts_with('-')
+        && !token[1..].starts_with(|c: char| c.is_ascii_digit())
+}
+
+/// Split one occurrence's comma list (trimmed, blanks dropped), the
+/// per-occurrence form of [`split_multi`].
+fn split_locale_value(value: &str) -> Vec<String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|piece| !piece.is_empty())
+        .map(ToString::to_string)
+        .collect()
+}
+
+/// Recover the `compiler.locale` occurrences from raw (pre-normalize)
+/// Java argv, in argv order with `+=` append flags intact — the
+/// information clap parsing loses (`normalize` strips `+=`, and the
+/// two spellings land in separate fields in `mxmlc`).
+///
+/// Mirrors `CommandLineConfigurator.parse`
+/// (`CommandLineConfigurator.java:53-320`): `-locale` is the leaf
+/// alias of `compiler.locale` (`getAliases` at `:339`); `+=`
+/// marks append (`:145-152`); space form consumes following
+/// non-argument tokens (here exactly one, matching both CLIs' clap
+/// surfaces — Java accumulates more, see the FLEX-163 doc entry);
+/// `--` ends option processing; `+token` forms consume their value.
+/// Empty values (bare flag, `-locale=`) yield empty occurrences,
+/// which the locale fold treats as the Java clear/reset case.
+#[must_use]
+pub fn scan_locale_occurrences(args: &[String]) -> Vec<crate::LocaleOccurrence> {
+    use crate::LocaleOccurrence;
+    let mut occurrences = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let arg = &args[i];
+        if arg == "--" {
+            break;
+        }
+        if arg.starts_with('+') {
+            // `+token` / `++token`: `=` form stands alone, space form
+            // consumes the next token as the token value.
+            if !arg.contains('=') {
+                i += 1;
+            }
+            i += 1;
+            continue;
+        }
+        if !is_java_argument(arg) {
+            i += 1;
+            continue;
+        }
+        // One or two dashes (`CommandLineConfigurator.java:144`).
+        let body = arg.strip_prefix('-').unwrap_or(arg);
+        let body = body.strip_prefix('-').unwrap_or(body);
+        let (name, append, value) = if let Some(plus) = body.find("+=") {
+            (&body[..plus], true, Some(&body[plus + 2..]))
+        } else if let Some(eq) = body.find('=') {
+            (&body[..eq], false, Some(&body[eq + 1..]))
+        } else {
+            (body, false, None)
+        };
+        if name != "locale" && name != "compiler.locale" {
+            i += 1;
+            continue;
+        }
+        match value {
+            Some(value) => occurrences.push(LocaleOccurrence {
+                append,
+                values: split_locale_value(value),
+            }),
+            None => match args.get(i + 1) {
+                Some(next) if !is_java_argument(next) => {
+                    occurrences.push(LocaleOccurrence {
+                        append,
+                        values: split_locale_value(next),
+                    });
+                    i += 1;
+                }
+                _ => occurrences.push(LocaleOccurrence {
+                    append,
+                    values: Vec::new(),
+                }),
+            },
+        }
+        i += 1;
+    }
+    occurrences
 }
 
 /// Split repeatable comma-separated multi-value args (`-source-path=foo,bar`

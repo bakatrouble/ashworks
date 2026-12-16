@@ -1,7 +1,7 @@
 //! `compiler.omit-trace-statements` CLI surface for `mxmlc`: the
-//! canonical dotted spelling and the prefix-less alias both parse,
-//! bare is true and never eats the file-spec, and the resolved
-//! accessor mirrors the `debug` pattern (prefix-less wins).
+//! canonical dotted spelling and the prefix-less alias both parse
+//! into one field, bare is true and never eats the file-spec, and
+//! giving both spellings rejects (FLEX-161; Java single-set).
 
 use mxmlc_cli::cli::config_args::mxmlc_args::MxmlcArgs;
 
@@ -37,11 +37,14 @@ fn omit_trace_spellings_and_resolved_accessor() {
             .omit_trace_value(),
         Some(true)
     );
-    // Prefix-less alias wins over the dotted spelling (debug pattern).
-    let parsed = parse_ok(&[
-        "--compiler.omit-trace-statements=true",
-        "--omit-trace-statements=false",
-        "Main.mxml",
-    ]);
-    assert_eq!(parsed.compiler.omit_trace_value(), Some(false));
+    // Both spellings together reject (single-set, Java
+    // `IllegalMultipleSet`); formerly the prefix-less alias won.
+    assert!(
+        MxmlcArgs::parse_compat(&argv(&[
+            "--compiler.omit-trace-statements=true",
+            "--omit-trace-statements=false",
+            "Main.mxml",
+        ]))
+        .is_err()
+    );
 }

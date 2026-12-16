@@ -42,7 +42,8 @@ pub fn all_metadata() -> Vec<FieldMeta> {
     let mut out = Vec::new();
     out.extend_from_slice(invocation::Invocation::field_meta());
     out.extend_from_slice(flex_config::defs::InvocationTokens::field_meta());
-    out.extend_from_slice(flex_config::defs::OutputTarget::field_meta());
+    out.extend_from_slice(flex_config::defs::OutputFile::field_meta());
+    out.extend_from_slice(flex_config::defs::TargetPlayer::field_meta());
     out.extend_from_slice(output::OutputExtras::field_meta());
     out.extend_from_slice(flex_config::defs::Diagnostics::field_meta());
     out.extend_from_slice(diagnostics::DiagnosticsExtras::field_meta());
