@@ -113,14 +113,17 @@ fn collect_text_roots<'a>(node: &'a TextTree, out: &mut Vec<&'a TextTree>) {
 }
 
 /// Java `flexText` wrapper assembly. `None` gates: advanced
-/// graphics on the root (blendMode attr, `filters`/`mask`
-/// children), or a contained generation gate in the body.
+/// graphics on the root (blendMode attr, `mask` child), or a
+/// contained generation gate in the body. A `filters` child
+/// does not gate: it is a `GraphicContentNode` property whose
+/// list rides the text placement (reference-probed; wrapper
+/// closure unchanged).
 fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<String> {
     if node.attrs.iter().any(|(k, _)| k == "blendMode") {
         return None;
     }
     if node.children.iter().any(|c| match c {
-        TextChild::Elem(e) => matches!(e.name.as_str(), "filters" | "mask"),
+        TextChild::Elem(e) => e.name == "mask",
         TextChild::Text(_) => false,
     }) {
         return None;

@@ -242,12 +242,16 @@ impl Stage {
     /// `<colorTransform>` child as its tint. `blend_mode: None`
     /// encodes no blend byte (`FXG2SWFTranscoder.placeObject`
     /// emits one only when `context.blendMode != null`,
-    /// `FXG2SWFTranscoder.java:650-661`).
+    /// `FXG2SWFTranscoder.java:650-661`). Filters ride the
+    /// placement like any graphic-content placement
+    /// (`GraphicContentNode.createGraphicContext` copies the
+    /// node's filter list; reference-probed on RichText).
     pub(super) fn push_text(
         &mut self,
         target: FxgTarget,
         parent: &Transform,
         color_transform: Option<swf::ColorTransform>,
+        filters: Option<Vec<swf::Filter>>,
     ) {
         self.depth += 1;
         self.placements.push(FxgPlacement {
@@ -260,7 +264,7 @@ impl Stage {
             alpha: None,
             color_transform,
             blend_mode: None,
-            filters: None,
+            filters,
             clip_depth: None,
             target,
         });
