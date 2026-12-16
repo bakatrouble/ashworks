@@ -41,8 +41,9 @@
 //! exact maps lint: plain text, CDATA, entity-escaped
 //! text (FU10 per-byte decoded→source map; a diagnostic
 //! on a decoded char lands on its entity's source start,
-//! one past it past the entity). Element/comment/PI
-//! children skip the block (pinned); AS-parse-failing
+//! one past it past the entity). Comment/PI/element
+//! children are pure gaps (FU13, Royale direct-text
+//! concatenation); AS-parse-failing
 //! blocks emit one mapped parse-error diagnostic and
 //! siblings still lint (FU12; Royale reports all
 //! tokenization problems and still runs rules on the

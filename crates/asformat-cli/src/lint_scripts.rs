@@ -114,9 +114,10 @@ struct ScriptSegment {
 /// text/CDATA children into one node whose range covers
 /// only the first slice, so child ranges cannot be
 /// trusted for offsets). Text runs are XML-decoded with
-/// the offset map above. Returns `None` (block skipped)
-/// for any markup other than CDATA sections and the
-/// closing tag, or an entity the decoder cannot resolve
+/// the offset map above; comment/PI/element children are
+/// pure gaps (Royale concatenates direct text children
+/// with no separator). Returns `None` (block skipped)
+/// only for an entity the decoder cannot resolve
 /// exactly (invalid references are already refused by
 /// the roxmltree parse gate; this is belt-and-braces).
 fn script_segments(node: &roxmltree::Node<'_, '_>, src: &str) -> Option<Vec<ScriptSegment>> {
@@ -142,8 +143,17 @@ fn script_segments(node: &roxmltree::Node<'_, '_>, src: &str) -> Option<Vec<Scri
             cursor += "<![CDATA[".len() + end + "]]>".len();
         } else if rest.starts_with("</") {
             return Some(segments);
+        } else if rest.starts_with("<!--") {
+            // XML comment child: Royale contributes empty
+            // compilable text (a pure gap, no separator).
+            cursor += rest.find("-->")? + 3;
+        } else if rest.starts_with("<?") {
+            // Processing instruction: likewise excluded.
+            cursor += rest.find("?>")? + 2;
         } else if rest.starts_with('<') {
-            return None;
+            // Element child: Royale includes only direct
+            // text children, so the whole subtree is a gap.
+            cursor += skip_element(rest)?;
         } else {
             let run_len = rest.find('<').unwrap_or(rest.len());
             segments.push(decode_text_run(&rest[..run_len], cursor)?);
@@ -209,6 +219,43 @@ fn resolve_entity(name: &str) -> Option<char> {
 
 fn is_valid_xml_char(cp: u32) -> bool {
     matches!(cp, 0x9 | 0xA | 0xD | 0x20..=0xD7FF | 0xE000..=0xFFFD | 0x10000..=0x0010_FFFF)
+}
+
+/// Consume one element subtree starting at `<` (its
+/// open tag through the matching close tag), respecting
+/// quoted attribute values, comments, PIs, and CDATA
+/// sections inside it. Returns bytes consumed.
+fn skip_element(rest: &str) -> Option<usize> {
+    let first_end = open_tag_end(rest)?;
+    if rest[..first_end].trim_end().ends_with("/>") {
+        return Some(first_end);
+    }
+    let mut depth = 1usize;
+    let mut pos = first_end;
+    loop {
+        let tail = &rest[pos..];
+        pos += tail.find('<')?;
+        let t = &rest[pos..];
+        if t.starts_with("<!--") {
+            pos += t.find("-->")? + 3;
+        } else if let Some(stripped) = t.strip_prefix("<![CDATA[") {
+            pos += "<![CDATA[".len() + stripped.find("]]>")? + "]]>".len();
+        } else if t.starts_with("<?") {
+            pos += t.find("?>")? + 2;
+        } else if t.starts_with("</") {
+            pos += t.find('>')? + 1;
+            depth -= 1;
+            if depth == 0 {
+                return Some(pos);
+            }
+        } else {
+            let end = open_tag_end(t)?;
+            if !t[..end].trim_end().ends_with("/>") {
+                depth += 1;
+            }
+            pos += end;
+        }
+    }
 }
 
 /// Offset just past the `>` of an opening tag, respecting

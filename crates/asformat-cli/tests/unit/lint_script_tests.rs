@@ -167,3 +167,53 @@ fn filestem_ctor_recognition_via_cli_path() {
     assert_eq!(out, "");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn markup_children_are_pure_gaps() {
+    // XML comment between statements: positions after the
+    // gap are exact source positions.
+    let src = script_doc("<fx:Script>var x:int;<!-- c -->trace(\"t\");</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (2, 32));
+    // Concatenation has NO separator (Royale appends text
+    // children directly): tr + ace joins into `trace`.
+    let src = script_doc("<fx:Script>tr<!--x-->ace(\"t\");</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (2, 12));
+    // Processing instruction gap.
+    let src = script_doc("<fx:Script>var x:int;<?pi data?>trace(\"t\");</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (2, 33));
+}
+
+#[test]
+fn element_children_are_pure_gaps() {
+    // Element child (incl. its text) is excluded wholesale;
+    // surrounding text lints at true positions.
+    let src = script_doc("<fx:Script>var x:int;<inner>junk</inner>trace(\"t\");</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (2, 41));
+    // Nested elements, self-closing tags, and a CDATA
+    // section inside the element (its `</a>` is text).
+    let src =
+        script_doc("<fx:Script>var x:int;<a><b/><![CDATA[</a>]]></a>trace(\"t\");</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (2, 49));
+    // A comment inside CDATA is AS text, not markup: the
+    // next line still lints.
+    let src = script_doc("<fx:Script><![CDATA[<!-- c -->\ntrace(\"t\");\n]]></fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!((diags[0].line, diags[0].column), (3, 1));
+    // FU12 reporting maps across a comment gap too.
+    let src = script_doc("<fx:Script>var x:int;<!--c-->function broken( {</fx:Script>");
+    let diags = lint_mxml(&src, &[RuleId::NoTrace]);
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert_eq!(diags[0].rule_name(), "parse-error");
+    assert_eq!((diags[0].line, diags[0].column), (2, 47));
+}
