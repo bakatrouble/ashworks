@@ -1,10 +1,12 @@
 //! Staged compilation checks over the parsed closure, split
 //! out of `select` for file size: parse blocks, then the
 //! externally-visible-definition count rule, then unresolved
-//! references in header/signature/literal-signature (barriers),
-//! field and body order. The first failing barrier stage aborts
-//! with no lint warnings; field/body errors still emit lint
-//! warnings for error-free units. See `select` module docs and
+//! references in header (barrier), definition conflicts
+//! (reported alongside header errors, then aborting), and
+//! signature/literal-signature (barriers), field and body
+//! order. The first failing barrier stage aborts with no lint
+//! warnings; field/body errors still emit lint warnings for
+//! error-free units. See `select` module docs and
 //! `docs/workflow/asdoc.md` §7 for the probed rules.
 
 use std::collections::HashSet;
@@ -49,33 +51,7 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
             warnings: Vec::new(),
         });
     }
-    let mut blocks = Vec::new();
-    for result in results.iter() {
-        let Some(surface) = &result.surface else {
-            continue;
-        };
-        if result.is_mxml || !discover::is_source_owned(&result.path, &args.source_path) {
-            continue;
-        }
-        let path = result.path.display().to_string();
-        match surface.definitions.len() {
-            0 => blocks.push(crate::diag::file_error_block(
-                &path,
-                "A file found in a source-path must have an externally visible definition. \
-                 If a definition in the file is meant to be externally visible, \
-                 please put the definition in a package.",
-            )),
-            1 => {}
-            _ => blocks.push(crate::diag::file_error_block(
-                &path,
-                &format!(
-                    "A file found in a source-path can not have more than one externally \
-                     visible definition. {}",
-                    surface.definitions.join(";")
-                ),
-            )),
-        }
-    }
+    let blocks = defcount_blocks(args, results);
     if !blocks.is_empty() {
         return Err(SelectFailure::CompileAborted {
             blocks,
@@ -88,9 +64,32 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
         .collect();
     let mut universe =
         crate::universe::Universe::build(&documents, swc_classes, &args.source_path, swc_tables);
+    // Inherited-conflict resolution (errors, not warnings:
+    // runs regardless of `-warnings=false`) against a snapshot
+    // of the parsed documents plus loaded SWC tables.
+    let snapshot: Vec<Document> = documents.iter().map(|doc| (*doc).clone()).collect();
+    resolve_inherited(results, &snapshot, &universe);
+    // Header errors do not suppress definition conflicts
+    // (probed: both report, header blocks first), but header
+    // plus conflict blocks abort before every later stage and
+    // emit no lint (barrier semantics).
+    let mut ignored = HashSet::new();
+    let mut blocks = collect_stage(RefStage::Header, results, &mut universe, &mut ignored);
+    blocks.extend(collect_stage(
+        RefStage::Conflict,
+        results,
+        &mut universe,
+        &mut ignored,
+    ));
+    if !blocks.is_empty() {
+        return Err(SelectFailure::CompileAborted {
+            blocks,
+            warnings: Vec::new(),
+        });
+    }
     // Barrier-stage aborts emit no lint warnings (probed:
-    // header/signature errors suppress lint in every unit).
-    for stage in [RefStage::Header, RefStage::Signature, RefStage::LiteralSig] {
+    // signature errors suppress lint in every unit).
+    for stage in [RefStage::Signature, RefStage::LiteralSig] {
         let mut ignored = HashSet::new();
         let blocks = collect_stage(stage, results, &mut universe, &mut ignored);
         if !blocks.is_empty() {
@@ -116,7 +115,6 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
     // documents first (their warnings join the per-unit sets
     // and follow the same suppression rules).
     if args.warnings_enabled() {
-        let snapshot: Vec<Document> = documents.iter().map(|doc| (*doc).clone()).collect();
         let mut surfaces: Vec<&mut Surface> = results
             .iter_mut()
             .filter_map(|result| result.surface.as_mut())
@@ -133,6 +131,58 @@ pub(crate) fn check_stages<S: std::hash::BuildHasher>(
     } else {
         Err(SelectFailure::CompileAborted { blocks, warnings })
     }
+}
+
+/// Definition-count error blocks (source-owned units must
+/// have exactly one externally visible definition).
+fn defcount_blocks(args: &AsdocArgs, results: &[FileResult]) -> Vec<String> {
+    let mut blocks = Vec::new();
+    for result in results {
+        let Some(surface) = &result.surface else {
+            continue;
+        };
+        if result.is_mxml || !discover::is_source_owned(&result.path, &args.source_path) {
+            continue;
+        }
+        let path = result.path.display().to_string();
+        match surface.definitions.len() {
+            0 => blocks.push(crate::diag::file_error_block(
+                &path,
+                "A file found in a source-path must have an externally visible definition. \
+                 If a definition in the file is meant to be externally visible, \
+                 please put the definition in a package.",
+            )),
+            1 => {}
+            _ => blocks.push(crate::diag::file_error_block(
+                &path,
+                &format!(
+                    "A file found in a source-path can not have more than one externally \
+                     visible definition. {}",
+                    surface.definitions.join(";")
+                ),
+            )),
+        }
+    }
+    blocks
+}
+
+/// Resolve inherited definition conflicts against the parsed
+/// snapshot plus loaded SWC/builtin tables.
+fn resolve_inherited<S: std::hash::BuildHasher>(
+    results: &mut [FileResult],
+    snapshot: &[Document],
+    universe: &Universe<'_, S>,
+) {
+    let mut surfaces: Vec<&mut Surface> = results
+        .iter_mut()
+        .filter_map(|result| result.surface.as_mut())
+        .collect();
+    crate::inheritconflict::resolve_inherited(
+        &mut surfaces,
+        snapshot,
+        universe.library_tables,
+        &universe.builtins,
+    );
 }
 
 /// Formatted lint warning blocks for units with no errors,

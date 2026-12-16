@@ -35,6 +35,9 @@ pub(crate) struct ExprScope<'a> {
     /// Inside `with`: bare value references are suppressed
     /// (probed); type references are not.
     pub suppress_values: bool,
+    /// Rest-parameter collision names of enclosing functions
+    /// (references to them are ambiguous; see `conflict`).
+    pub rest_collided: Option<&'a HashSet<String>>,
 }
 
 /// Walk one surface expression collecting references.
@@ -103,7 +106,7 @@ pub(crate) fn walk_expr(
             }
         }
         ExprKind::Function(fun) => {
-            crate::body::walk_literal(src, pkg, imports, fun, ctx, scope, surface);
+            crate::nested::walk_literal(src, pkg, imports, fun, ctx, scope, surface);
         }
         ExprKind::Array(items) | ExprKind::Paren(items) => {
             for item in items {
