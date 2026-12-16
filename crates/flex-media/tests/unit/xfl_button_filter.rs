@@ -111,16 +111,48 @@ fn button_unknown_filter_kind_and_group_filters_gate() {
 }
 
 #[test]
-fn button_frame_sound_gates() {
-    // Button-frame sounds publish as a DefineButtonSound tag
-    // (per-state transition sounds), a separate construct from
-    // timeline StartSound placements: gated in this slice.
-    let mut frame = frame_with(vec![shape_element(rect_interior())], 0, None);
-    frame
+fn button_hit_frame_and_conflicting_state_sounds_gate() {
+    // A sound on the Hit frame (index 3) has no transition slot
+    // (hit state is never entered); two layers sounding the
+    // same state conflict for one slot. Both gate.
+    let mut hit_frame = frame_with(vec![shape_element(rect_interior())], 3, None);
+    hit_frame
         .raw_attrs
         .insert("soundName".to_string(), "beep.wav".to_string());
-    let button = button_symbol("SoundBtn", vec![frame]);
+    let up = frame_with(vec![shape_element(rect_interior())], 0, None);
+    let button = button_symbol("HitSoundBtn", vec![up, hit_frame]);
     let symbols = vec![button];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_none(),
+        "hit-frame sound"
+    );
+
+    let mk_sound_frame = || {
+        let mut f = frame_with(vec![], 1, None);
+        f.raw_attrs
+            .insert("soundName".to_string(), "beep.wav".to_string());
+        f
+    };
+    let layer_a = flex_xfl::Layer {
+        name: Some("S1".to_string()),
+        layer_type: flex_xfl::LayerType::Normal,
+        parent_layer_index: None,
+        frames: vec![mk_sound_frame()],
+        children: vec![],
+        raw_attrs: std::collections::BTreeMap::new(),
+    };
+    let mut conflict = button_symbol(
+        "ConflictSoundBtn",
+        vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+    );
+    let layers = &mut conflict.timeline.as_mut().expect("timeline").layers;
+    layers.push(layer_a.clone());
+    layers.push(layer_a);
+    let symbols = vec![conflict];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_none(),
+        "conflicting sounds"
+    );
 }
