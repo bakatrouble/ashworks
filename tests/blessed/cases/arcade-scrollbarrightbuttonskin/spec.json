@@ -1,0 +1,26 @@
+{
+  "name": "arcade-scrollbarrightbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/ScrollBarRightButtonSkin.mxml",
+  "src_sha256": "9a6a10cded063b2bbc4789e249d6b60d3e64bde4db0b6586ba12996bf36849ae",
+  "src_bytes": 1842,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f0bc8be3e47df5055420b2be0efd2b3d00c72eb63108675678f1583983dbc12b",
+  "swf_bytes": 207081,
+  "swf_uncompressed_bytes": 439697,
+  "swf_stable": true,
+  "swf_masked_sha256": "9b07d895214ebdf82fbc2c4f85af553f82bc4fff73f210e76f1305a54454bd2e",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

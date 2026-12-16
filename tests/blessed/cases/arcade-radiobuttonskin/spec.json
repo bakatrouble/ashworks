@@ -1,0 +1,26 @@
+{
+  "name": "arcade-radiobuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/RadioButtonSkin.mxml",
+  "src_sha256": "ca52b0df56ec15c3f1e673f417876d378de89305f9217ffba6c8565ea9c06dbb",
+  "src_bytes": 3294,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "7ac6f380052e7568f1a4ab3fa78044753b4a84b2a8e15ee5e015b8396e906cca",
+  "swf_bytes": 218972,
+  "swf_uncompressed_bytes": 463948,
+  "swf_stable": true,
+  "swf_masked_sha256": "5ddb63a39e49a8f1fb264cefac4e982ed002a723290db942df38c3dedfb94f96",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

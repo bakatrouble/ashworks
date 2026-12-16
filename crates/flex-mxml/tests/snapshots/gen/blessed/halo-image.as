@@ -71,7 +71,7 @@ new mx.core.UIComponentDescriptor({
         id: "testImage"
         ,
         propertiesFactory: function():Object { return {
-          source: ["basicImage.jpg"]
+          source: "basicImage.jpg"
         }}
       })
     ]

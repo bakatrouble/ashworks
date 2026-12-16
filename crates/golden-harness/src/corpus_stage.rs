@@ -20,6 +20,14 @@ pub struct SiblingSpec {
     pub dest: Option<&'static str>,
 }
 
+/// One `asset:<src>=<dest>` staging declaration (see
+/// [`Case::asset_specs`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AssetSpec {
+    pub src: &'static str,
+    pub dest: &'static str,
+}
+
 impl Case {
     /// SDK-relative staging root from a `root:<prefix>` flag: the main
     /// source is staged at `<prefix>`-relative depth under the workdir
@@ -30,6 +38,26 @@ impl Case {
         self.flags
             .split(',')
             .find_map(|flag| flag.strip_prefix("root:"))
+    }
+
+    /// Checked-in binary asset specs from `asset:<src>=<dest>` flags:
+    /// `src` is relative to `tests/assets/` in this repo (vendored
+    /// binaries the SDK source tree does not carry, e.g. the bin
+    /// SDK's compiled `flex_skins.swf`), `dest` is the workdir-
+    /// relative destination. In flag order.
+    #[must_use]
+    pub fn asset_specs(&self) -> Vec<AssetSpec> {
+        self.flags
+            .split(',')
+            .filter_map(|flag| flag.strip_prefix("asset:"))
+            .map(|spec| match spec.split_once('=') {
+                Some((src, dest)) => AssetSpec { src, dest },
+                None => AssetSpec {
+                    src: spec,
+                    dest: spec.rsplit('/').next().unwrap_or(spec),
+                },
+            })
+            .collect()
     }
 
     /// Sibling staging specs from `sib:` flags, in flag order.
@@ -110,6 +138,26 @@ impl Case {
                     })?;
                 out.push((matched, dest));
             }
+        }
+        for spec in self.asset_specs() {
+            let src_abs = crate::corpus::workspace_root()
+                .join("tests/assets")
+                .join(spec.src);
+            if !src_abs.is_file() {
+                return Err(format!(
+                    "case {}: asset:{} not found ({})",
+                    self.name,
+                    spec.src,
+                    src_abs.display()
+                ));
+            }
+            let dest = normalize_rel(spec.dest).ok_or_else(|| {
+                format!(
+                    "case {}: asset dest escapes workdir ({})",
+                    self.name, spec.dest
+                )
+            })?;
+            out.push((src_abs, dest));
         }
         Ok(out)
     }

@@ -1,0 +1,26 @@
+{
+  "name": "arcade-buttonbarlastbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/ButtonBarLastButtonSkin.mxml",
+  "src_sha256": "6c768e62e8cff29f0e60c256e7bdf88b6472d9ee697a2c6a2e3523f780bfdf91",
+  "src_bytes": 3288,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "cbeb6fde813104b855cfe79e075fd1ac1ab3dbc97a03e4243490a7834ef8e4ef",
+  "swf_bytes": 214945,
+  "swf_uncompressed_bytes": 455866,
+  "swf_stable": true,
+  "swf_masked_sha256": "ae2d9d6e8557fac26871ada50c1993f1dc51e7e10f9099efd558f60585bde2dc",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

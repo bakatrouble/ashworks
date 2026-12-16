@@ -1,0 +1,26 @@
+{
+  "name": "arcade-scrollbarupbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/ScrollBarUpButtonSkin.mxml",
+  "src_sha256": "95843972278d770470b43c313f15c63b0e5efd12e43ee31c2d49bd28bb2475ac",
+  "src_bytes": 1823,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "aacd461699c041aa6ca005a6676bf5cc3ae85866d6b9ec0fe0064704780c4fc8",
+  "swf_bytes": 207096,
+  "swf_uncompressed_bytes": 439627,
+  "swf_stable": true,
+  "swf_masked_sha256": "a33981f6c7f465e2c60ed049c84b51145fc113cb31bdb4b2903fb7adb2334701",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

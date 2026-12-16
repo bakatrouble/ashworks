@@ -1,0 +1,26 @@
+{
+  "name": "arcade-videoplayervolumebarthumbskin-normal",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/mediaClasses/normal/VideoPlayerVolumeBarThumbSkin.mxml",
+  "src_sha256": "8e7f84ba3977bc43cab9134a841388d940c555805fb332ed7394237d260c6f57",
+  "src_bytes": 1755,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f5e4c425c69ef585feb4c39838675d6943f64b7d5a7a5d4463b539bef2edf89a",
+  "swf_bytes": 207021,
+  "swf_uncompressed_bytes": 439704,
+  "swf_stable": true,
+  "swf_masked_sha256": "7b00274ffda0b032f3686e21df1c23dd87efe4fae0bab0ef54df966a8f96847e",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
