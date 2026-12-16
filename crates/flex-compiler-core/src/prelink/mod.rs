@@ -5,9 +5,8 @@
 //! [`DependencyPreLink`] covers the dependency-injection core over [`crate::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
 //! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
-//! embedding, style/deps loops, license classes, `displayWarnings`.
-//! Embed classes need transcoder hash names; the stamp stands in for
-//! `PreLink`'s remaining synthetic units.
+//! embedding, style/deps loops, license classes, `displayWarnings`;
+//! embed classes need transcoder hash names.
 
 use std::collections::{HashMap, HashSet};
 
@@ -22,6 +21,7 @@ mod batch;
 mod extra_units;
 pub mod flexinit_harvest;
 mod fonts_harvest;
+mod frame_pull;
 mod harvest;
 mod helpers;
 mod main_role;
@@ -55,13 +55,11 @@ pub struct DependencyPreLink {
     stamped: bool,
     /// Generated embed classes the styles bodies bind (`e` deps).
     embed_classes: Vec<String>,
-    /// Rendered SWC-stylesheet warnings (compat < 4.0 conditions),
-    /// attached to the main unit's diagnostics by `inject_generated`.
+    /// SWC-stylesheet warnings attached by `inject_generated`.
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
     initial_sources: Vec<String>,
-    /// Latest driver-reported `Source.size()` per source name, for
-    /// the ticket simulation's `calculateBudget` charges.
+    /// Driver-reported `Source.size()` per name (ticket budget).
     source_sizes: HashMap<String, u32>,
     /// Workers for per-file SWC metadata harvests (slice 30); `1` = serial.
     pub jobs: usize,
@@ -293,6 +291,9 @@ impl PreLink for DependencyPreLink {
                 added = true;
             }
         }
+        if self.pull_frame_classes(sources, units, &symbols) {
+            added = true;
+        }
         // `[Embed]` asset classes the units declare (generated sources).
         for unit in units.iter() {
             for embed_class in &unit.embed_classes {
@@ -346,7 +347,6 @@ impl PreLink for DependencyPreLink {
             return;
         }
         self.stamped = true;
-        // Real ABC for the stamp class (fixed source; failure is a bug).
         #[allow(
             clippy::expect_used,
             reason = "fixed stamp source always emits ABC; failure is a programming error"

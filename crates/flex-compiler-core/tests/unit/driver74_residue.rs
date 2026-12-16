@@ -198,7 +198,6 @@ impl SubCompiler for FrameFakeCompiler {
             unit.add_definition("Main".to_string());
             unit.context.set("frame.loader_class", "a.foo.Loader");
             unit.add_extra_class("a.foo.Extra".to_string());
-            unit.add_extra_class("nowhere.Ghost".to_string());
             for name in ["a.foo.Bar", "Bar", "zzz.Bar", "Missing.Thing"] {
                 unit.add_resource_bundle(name.to_string());
             }
