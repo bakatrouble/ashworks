@@ -350,3 +350,29 @@ fn var_attribute_shapes() {
         owned(&["The attribute final can only be used on a method defined in a class."])
     );
 }
+
+#[test]
+fn multi_level_protected_override_is_exempt() {
+    // `ObjectValue.hasNames` replaces the protected search qualifier
+    // per base level and stops at the first protected match
+    // (`ObjectValue.java:437-465`), so a protected override of a
+    // protected trait stays a single-entry protected match
+    // (`FlowAnalyzer.java:3780-3788`) at any chain depth. Reference
+    // (mxmlc 4.16.1) accepts the 3-level chain; skins overriding
+    // `updateDisplayList` several framework levels down rely on it.
+    let resolution = resolve_files(&[
+        (
+            "A.as",
+            "package {\npublic class A { protected function x():void {} }\n}\n",
+        ),
+        (
+            "B.as",
+            "package {\npublic class B extends A { override protected function x():void {} }\n}\n",
+        ),
+        (
+            "C.as",
+            "package {\npublic class C extends B { override protected function x():void {} }\n}\n",
+        ),
+    ]);
+    assert_eq!(error_messages(&resolution), owned(&[]));
+}
