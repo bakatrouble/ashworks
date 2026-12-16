@@ -45,7 +45,7 @@ fn model_source_file_substitutes_into_object_proxy() {
     let unit = &link.units[0];
     let code = unit.generated_text.as_ref().expect("generated text");
     for needle in [
-        "public var m1 : mx.utils.ObjectProxy;",
+        "public var m1: mx.utils.ObjectProxy;",
         "_Main_ObjectProxy1_i",
         "temp.name = \"zed\";",
     ] {
