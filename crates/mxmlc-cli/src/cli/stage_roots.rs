@@ -145,16 +145,18 @@ pub(crate) fn build_source_path(
             |parent| parent.to_string_lossy().into_owned(),
         );
     let cli_paths: Vec<String> = args.paths.source_path_values();
-    SourcePath::from_directories(
-        staging::paths::source_path_dirs(
-            &parent,
-            &cli_paths,
-            &extra.source_path,
-            &tokens.flexlib,
-            locales,
-        ),
-        false,
-    )
+    // `source_path_dirs` puts the parent first and dedups declared
+    // entries against it; split it back out so intake mirrors Java
+    // (declared ingest, then unchecked-or-covered parent).
+    let mut dirs = staging::paths::source_path_dirs(
+        &parent,
+        &cli_paths,
+        &extra.source_path,
+        &tokens.flexlib,
+        locales,
+    );
+    let parent_entry = dirs.remove(0);
+    SourcePath::from_directories_and_parent(parent_entry, dirs, false)
 }
 
 /// Sort staged theme files: `.css` files compile as extra roots, `.swc`

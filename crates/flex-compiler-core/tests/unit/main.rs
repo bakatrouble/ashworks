@@ -46,6 +46,7 @@ mod driver74_batch;
 mod driver74_check;
 mod driver74_expr;
 mod driver74_extra;
+mod driver74_overlap;
 mod driver74_residue;
 mod driver74_sizes;
 mod driver74_sort;

@@ -43,6 +43,9 @@ pub struct Driver<'a> {
     /// `IPreCompileExtension` instances (`CompilerAPI.java:1431-1437`).
     pub extensions: Vec<&'a dyn PreCompileExtension>,
     pub errors: Vec<CompileError>,
+    /// Pre-compile `displayWarnings` lines (`CompilerAPI.java:1449-1452`),
+    /// surfaced by callers before compile diagnostics.
+    pub warnings: Vec<String>,
     /// Sources whose last stage errored this compile (`batch2`
     /// wave gating, `CompilerAPI.java:640-780` logger checks):
     /// excluded from later waves so a failed unit stalls instead
@@ -88,6 +91,7 @@ impl<'a> Driver<'a> {
             benchmark,
             extensions,
             errors: Vec::new(),
+            warnings: Vec::new(),
             errored_units: std::collections::HashSet::new(),
             ticket_known_version: u64::MAX,
             stop_requested: false,
@@ -153,6 +157,8 @@ impl<'a> Driver<'a> {
             }
         }
 
+        // `displayWarnings` before compiling (`CompilerAPI.java:1449-1452`).
+        self.warnings = pre_link.source_path_warnings();
         let initial_sources: Vec<String> = sources.iter().map(|s| s.name.clone()).collect();
         pre_link.set_initial_sources(&initial_sources);
         self.mark("Start");

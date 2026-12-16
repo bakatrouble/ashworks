@@ -279,10 +279,16 @@ pub struct SourcePath {
     pub directories: Vec<String>,
     pub allow_overlap: bool,
     /// Extension search driven by MIME type, in order
-    /// (`SourcePathBase.findFile` `:444-464`). Defaults to
-    /// `WebTierAPI.getSourcePathMimeTypes()` (`WebTierAPI.java:346-349`):
-    /// `{AS, MXML, FXG}`.
+    /// (`SourcePathBase.findFile` `:444-464`; defaults at `WebTierAPI.java:346-349`).
     pub mime_types: Vec<String>,
+    /// Collected `ClasspathOverlap` warnings (`SourcePath.java:351,360`).
+    pub warnings: Vec<crate::ClasspathOverlap>,
+    /// Canonical application parent skipped at ingest because a
+    /// declared entry already covers it (`SourcePath.java:277-288`;
+    /// rebase resolution for former `staging/overlap.rs` ef68bbc2):
+    /// kept in `directories` for resolution order, excluded from
+    /// overlap-warning `seen` sets.
+    pub(crate) covered_parent: Option<String>,
     pub(crate) sources: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Source>>>,
     pub(crate) hits: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
     pub(crate) misses: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
@@ -295,6 +301,8 @@ impl Default for SourcePath {
             directories: Vec::new(),
             allow_overlap: false,
             mime_types: Self::default_mime_types(),
+            warnings: Vec::new(),
+            covered_parent: None,
             sources: std::sync::Arc::default(),
             hits: std::sync::Arc::default(),
             misses: std::sync::Arc::default(),
@@ -330,16 +338,33 @@ impl SourcePath {
         }
     }
 
-    /// Directories + overlap flag with the default mime types
-    /// (`SourcePath(String[], boolean)` at `SourcePath.java:55-59` plus
-    /// `addPathElements`); the constructor the CLI/test literals use.
+    /// Directories + overlap flag, default mime types (`SourcePath.java:55-59`
+    /// plus `addPathElements`); the constructor CLI/test literals use.
     #[must_use]
     pub fn from_directories(directories: Vec<String>, allow_overlap: bool) -> Self {
         SourcePath {
-            directories,
             allow_overlap,
             ..Self::default()
         }
+        .ingest_all(directories)
+    }
+
+    /// Declared directories plus the application parent
+    /// (`addApplicationParentToSourcePath`, `SourcePath.java:277-288`):
+    /// declared entries ingest first; the parent then joins
+    /// unchecked unless an existing declared entry already covers
+    /// it (either-direction subdirectory match), in which case it
+    /// stays in `directories` for resolution but out of warning
+    /// computation.
+    #[must_use]
+    pub fn from_directories_and_parent(
+        parent: String,
+        directories: Vec<String>,
+        allow_overlap: bool,
+    ) -> Self {
+        let mut path = Self::from_directories(directories, allow_overlap);
+        path.ingest_application_parent(parent);
+        path
     }
 
     /// Directories + overlap flag + explicit mime types.
@@ -350,18 +375,22 @@ impl SourcePath {
         mime_types: Vec<String>,
     ) -> Self {
         SourcePath {
-            directories,
             allow_overlap,
             mime_types,
             ..Self::default()
         }
+        .ingest_all(directories)
     }
 
-    /// Append directories verbatim (the `addPathElements` half of the
-    /// Java constructor, minus the overlap bookkeeping the CLI staging
-    /// layer owns).
+    fn ingest_all(mut self, directories: Vec<String>) -> Self {
+        self.ingest_directories(directories);
+        self
+    }
+
+    /// Append directories (`addPathElements`, `SourcePath.java:290-323`):
+    /// overlap warnings collect per call (`resolve/sourcepath_overlap.rs`).
     pub fn add_directories(&mut self, directories: Vec<String>) {
-        self.directories.extend(directories);
+        self.ingest_directories(directories);
     }
 
     /// `SourcePathBase.clearCache()` (`SourcePath.java:570-575`): clears

@@ -156,6 +156,11 @@ pub(crate) fn run_driver(
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {
+            // `displayWarnings` (`CompilerAPI.java:1449-1452`) precede
+            // compile diagnostics; logger block separator blank line.
+            for warning in &driver.warnings {
+                let _ = writeln!(stderr, "{warning}\n");
+            }
             let mapped = map_driver_error(&error, target, text, pre_probe, stdout, stderr);
             // Lint pass is per-unit in the reference: warnings for
             // clean sibling units still print (after the error), the
@@ -175,6 +180,10 @@ pub(crate) fn run_driver(
             return Err(mapped);
         }
     };
+    // `displayWarnings` (overlap) precede compile diagnostics.
+    for warning in &driver.warnings {
+        let _ = writeln!(stderr, "{warning}\n");
+    }
     // Buffered stage lint warnings print only on a clean driver
     // compile (the reference Lint pass is skipped on errored units).
     for warning in &pending_warnings {

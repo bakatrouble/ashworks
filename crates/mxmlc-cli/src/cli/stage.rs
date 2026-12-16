@@ -184,12 +184,8 @@ pub(crate) fn stage_inputs(
 
     let source_path = build_source_path(target, args, &extra, tokens, &locales);
 
-    // Overlapping source-path entries warn once and keep compiling.
-    if let Some(warning) = staging::overlap::source_path_overlap_warning(&source_path.directories) {
-        // Logger block separator: a following diagnostic lands after a
-        // blank line (normalization pops it when this warning is alone).
-        let _ = writeln!(stderr, "{warning}\n");
-    }
+    // Overlap warnings collect on the SourcePath and surface via
+    // the driver at compile start (`CompilerAPI.java:1449-1452`).
 
     // Namespace manifests via `flex-config` accumulation; unreadable
     // manifests are `CannotOpen` errors.

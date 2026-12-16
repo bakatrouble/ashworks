@@ -12,7 +12,8 @@
 //!   directly (same fields `SwcGroup::add_swc` reads).
 //! * `SwcCache` exposes no entry iteration — `SwcLibpath` keeps its own
 //!   `locations` list returned by the load calls.
-//! * No `SourcePath` overlap warnings / app-cache yet (noted gaps).
+//! * `SourcePath` overlap warnings ported (`resolve/sourcepath_overlap.rs`);
+//!   app-cache still absent.
 //! * `ResourceBundlePath` (`.properties` bundles per locale) is ported
 //!   ([`ResourceBundlePath`]) over caller-built per-locale directory
 //!   lists, but `CompilerConfiguration.getResourceBundlePathForLocale`
@@ -40,6 +41,7 @@ mod source_class;
 mod source_class_meta;
 mod source_type;
 mod sourcepath;
+mod sourcepath_overlap;
 mod sources;
 
 pub(crate) use abc_parse::package_functions_into;
@@ -54,6 +56,7 @@ pub use resource_bundle::{ResourceBundleHit, ResourceBundlePath};
 pub use sourcepath::{
     MoreThanOneComponent, is_subdirectory_of_index, is_subdirectory_of_str_index, mime_extension,
 };
+pub use sourcepath_overlap::ClasspathOverlap;
 pub use sources::{SwcLibpath, discover_missing_sources, mime_for_path, qname_to_relpath};
 /// Import prefixes that never resolve through the source path (playerglobal,
 /// framework, AIR). Mirrors `is_external` in `asc-frontend`'s resolver plus
