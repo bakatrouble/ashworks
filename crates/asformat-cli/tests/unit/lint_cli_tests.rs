@@ -70,7 +70,7 @@ fn disable_enable_and_unknown_rules() {
 fn list_rules_reports_effective_state() {
     let (code, out, _) = run(&["--list-rules"], "");
     assert_eq!(code, ExitCode::from(0));
-    assert_eq!(out.lines().count(), 41);
+    assert_eq!(out.lines().count(), 43);
     assert!(out.contains("no-with: enabled"), "{out}");
     assert!(out.contains("no-trace: disabled"), "{out}");
     let (code, out, _) = run(&["--list-rules", "--disable", "no-with"], "");
@@ -127,15 +127,21 @@ fn directories_walk_as_files_and_mxml_rules() {
     let inside = nested.join("In.as");
     let mxml = dir.join("App.mxml");
     std::fs::write(&inside, "with (o) {}\n").unwrap();
-    std::fs::write(&mxml, "<s:Application/>\n").unwrap();
+    std::fs::write(&mxml, "<s:Application xmlns:s=\"urn:s\" width=\"\"/>\n").unwrap();
     let (code, out, err) = run(&[dir.to_str().unwrap()], "");
     assert_eq!(code, ExitCode::from(1), "{err}");
     assert!(out.contains("In.as"), "{out}");
+    // .mxml files join directory walks (clean under the
+    // defaults: the MXML rules are default-off).
     assert!(!out.contains("App.mxml"), "{out}");
-    // An explicit .mxml path is a fatal error, not a finding.
-    let (code, _, err) = run(&[mxml.to_str().unwrap()], "");
-    assert_eq!(code, ExitCode::from(2));
-    assert!(err.contains("unsupported"), "{err}");
+    let (code, out, err) = run(&["--enable", "mxml-empty-attr", dir.to_str().unwrap()], "");
+    assert_eq!(code, ExitCode::from(1), "{err}");
+    assert!(out.contains("App.mxml"), "{out}");
+    assert!(out.contains("mxml-empty-attr"), "{out}");
+    // An explicit .mxml path lints as MXML, not as AS.
+    let (code, out, err) = run(&["--enable", "mxml-empty-attr", mxml.to_str().unwrap()], "");
+    assert_eq!(code, ExitCode::from(1), "{err}");
+    assert!(out.contains("mxml-empty-attr"), "{out}");
     let missing = dir.join("Nope.as");
     let (code, _, err) = run(&[missing.to_str().unwrap()], "");
     assert_eq!(code, ExitCode::from(2));

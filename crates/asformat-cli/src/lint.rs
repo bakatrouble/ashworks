@@ -74,6 +74,12 @@ pub enum RuleId {
     MissingNamespace,
     /// `missing-type`: variables/params/returns need types.
     MissingType,
+    /// `mxml-empty-attr`: MXML attribute values must not
+    /// be empty.
+    MxmlEmptyAttr,
+    /// `mxml-id`: MXML `id` values must match
+    /// `^[a-z][a-zA-Z0-9]*$`.
+    MxmlId,
     /// `no-any-type`: the `*` type must not be used.
     NoAnyType,
     /// `no-boolean-equality`: `==`/`!=` against `true`/`false`.

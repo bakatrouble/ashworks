@@ -6,7 +6,7 @@ use crate::lint::RuleId;
 
 impl RuleId {
     /// Every rule, in the appendix (alphabetical) order.
-    pub const ALL: [RuleId; 41] = [
+    pub const ALL: [RuleId; 43] = [
         RuleId::ClassName,
         RuleId::ConstantName,
         RuleId::EmptyComment,
@@ -25,6 +25,8 @@ impl RuleId {
         RuleId::MissingConstructorSuper,
         RuleId::MissingNamespace,
         RuleId::MissingType,
+        RuleId::MxmlEmptyAttr,
+        RuleId::MxmlId,
         RuleId::NoAnyType,
         RuleId::NoBooleanEquality,
         RuleId::NoConstructorDispatch,
@@ -72,6 +74,8 @@ impl RuleId {
             RuleId::MissingConstructorSuper => "missing-constructor-super",
             RuleId::MissingNamespace => "missing-namespace",
             RuleId::MissingType => "missing-type",
+            RuleId::MxmlEmptyAttr => "mxml-empty-attr",
+            RuleId::MxmlId => "mxml-id",
             RuleId::NoAnyType => "no-any-type",
             RuleId::NoBooleanEquality => "no-boolean-equality",
             RuleId::NoConstructorDispatch => "no-constructor-dispatch",

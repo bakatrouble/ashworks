@@ -23,15 +23,15 @@
 
 use crate::lint::{Diagnostic, LintOptions, RuleId, lint_source};
 use crate::lint_config::{ConfigError, load_layered};
+use crate::lint_mxml::lint_mxml_source;
 use clap::Parser;
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// Lint ActionScript 3 source files (FLEX-21 slice 2: Royale's
-/// default-enabled ruleset; `.as` only — see
-/// `docs/workflow/formatter-linter.md`).
+/// Lint ActionScript 3/MXML source files (Royale's
+/// default-enabled ruleset; see `docs/workflow/formatter-linter.md`).
 #[derive(Debug, Parser)]
 #[command(name = "aslint", version, about)]
 struct Cli {
@@ -46,7 +46,8 @@ struct Cli {
     /// List rules with their effective state, then exit.
     #[arg(long)]
     list_rules: bool,
-    /// Load a config file (repeatable; later files win per rule).
+    /// Load a configuration file (repeatable; later files win
+    /// for the same rule; relative to the working directory).
     #[arg(long = "load-config", value_name = "PATH")]
     load_config: Vec<PathBuf>,
     /// Skip a local `aslint-config.xml` (explicit files still load).
@@ -61,8 +62,7 @@ struct Cli {
         default_missing_value = "true"
     )]
     ignore_parsing_problems: Option<bool>,
-    /// `.as` files or directories (searched recursively), or `-`
-    /// for standard input.
+    /// `.as`/`.mxml` files or directories (recursive), or `-` (stdin, AS).
     #[arg(value_name = "PATH")]
     paths: Vec<PathBuf>,
 }
@@ -306,11 +306,12 @@ fn process_file(
             };
         }
     };
-    report_outcome(
-        &path.display().to_string(),
-        &lint_source(&src, opts),
-        stdout,
-    )
+    let result = if path.extension().is_some_and(|ext| ext == "mxml") {
+        lint_mxml_source(&src, opts)
+    } else {
+        lint_source(&src, opts)
+    };
+    report_outcome(&path.display().to_string(), &result, stdout)
 }
 
 fn report(
@@ -347,19 +348,25 @@ fn report_outcome(
     }
 }
 
-/// Expand one argument into `.as` files. An explicit non-`.as`
-/// file is an error (MXML linting is a documented gap); inside a
-/// directory only `.as` files are collected.
+/// Whether `path` has a lintable extension (`.as`/`.mxml`).
+fn is_lintable(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext == "as" || ext == "mxml")
+}
+
+/// Expand one argument into `.as`/`.mxml` files. An explicit
+/// file with any other extension is an error; inside a
+/// directory both extensions are collected (sorted).
 fn collect(path: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     if path.is_dir() {
         collect_dir(path, out)
     } else if path.is_file() {
-        if path.extension().is_some_and(|ext| ext == "as") {
+        if is_lintable(path) {
             out.push(path.to_path_buf());
             Ok(())
         } else {
             Err(format!(
-                "{}: unsupported file (only .as is linted)",
+                "{}: unsupported file (only .as and .mxml are linted)",
                 path.display()
             ))
         }
@@ -379,7 +386,7 @@ fn collect_dir(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     for entry in entries {
         if entry.is_dir() {
             collect_dir(&entry, out)?;
-        } else if entry.extension().is_some_and(|ext| ext == "as") {
+        } else if is_lintable(&entry) {
             out.push(entry);
         }
     }
