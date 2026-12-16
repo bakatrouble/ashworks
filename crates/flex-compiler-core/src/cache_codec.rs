@@ -1,5 +1,6 @@
-//! Cache entry binary codec (format v2; v1 lacked recorded
-//! generate probes, slice 10): 8-byte magic, version
+//! Cache entry binary codec (format v3; v2 lacked the
+//! post-generate census, v1 lacked recorded generate probes,
+//! slice 10): 8-byte magic, version
 //! `u32`, key/content/signature hashes, then length-framed fields
 //! in a fixed order. Any mismatch (magic, version, truncation,
 //! trailing bytes) decodes to `None` - a cache miss, mirroring the
@@ -39,6 +40,7 @@ impl UnitPayload {
         put_embed_classes(&mut w, &self.embed_classes);
         put_assets(&mut w, &self.assets);
         crate::cache_mxml_codec::put_parse_probes(&mut w, &self.probes);
+        crate::cache_parse_codec::put_census(&mut w, &self.census);
         w
     }
 
@@ -84,6 +86,7 @@ impl UnitPayload {
             embed_classes: r.embed_classes()?,
             assets: r.assets()?,
             probes: r.parse_probes()?,
+            census: r.census()?,
         };
         if r.pos != bytes.len() {
             return None;
@@ -95,7 +98,7 @@ impl UnitPayload {
 /// Cache file magic + format version (the port's
 /// `major_version`/`minor_version` pair, `PersistenceStore.java:78-79`).
 const MAGIC: &[u8; 8] = b"FLXCACHE";
-const CACHE_VERSION: u32 = 2;
+const CACHE_VERSION: u32 = 3;
 
 /// Analyze-entry magic (slice 5): same field framing as parsed
 /// entries, distinct magic so the two never cross-decode.

@@ -2,11 +2,11 @@
 //! (via `parse_with_defines` / `parse_all_with_defines`) must match the
 //! handwritten oracle (`parse_*_handwritten_with_defines`) on ASTs
 //! (spans included) and full diagnostic lists for define shapes.
-//! Reference rules were probed against mxmlc 4.16.1; where the hand
-//! parser itself diverges from the reference (hex/bare/expression
-//! define values stay qualified, config-attribute positions are
-//! rejected), both parsers agree with each other and the divergence
-//! is documented in `docs/workflow/chumsky-migration.md` Round 8.
+//! Reference rules were probed against mxmlc 4.16.1 and ported in
+//! the cfgaps follow-up (expression define values fold as generated
+//! consts, config-attribute positions splice/drop, any config
+//! namespace works, type positions report `kError_UnknownType`);
+//! per-gap exact-diagnostic pins live in `cfgaps.rs`.
 
 use asc_frontend::parser::{
     parse_all_handwritten_with_defines, parse_all_with_defines, parse_handwritten_with_defines,
@@ -78,13 +78,10 @@ const CORE: &[(&str, &str)] = &[
     ("S1", "'abc'"),
     ("S2", "\"a\\n\""),
     ("EMPTYSTR", "''"),
-    ("NULLV", "null"),
     ("ZERO", "0"),
-    ("BARE", "someIdent"),
     ("EXPRV", "1>2"),
     ("NOTV", "!CONFIG::DEBUG"),
     ("SPACEFALSE", " false "),
-    ("UPPERFALSE", "FALSE"),
     ("A", "true"),
     ("B", "false"),
     ("V", "'\"x\"'"),
@@ -100,7 +97,6 @@ fn define_literal_values_splice_in_expressions() {
         "var x:int = CONFIG::NEG;",
         "var x:* = CONFIG::PI;",
         "var x:* = CONFIG::EXP;",
-        "var x:* = CONFIG::NULLV;",
         "var x:String = CONFIG::S1;",
         "var x:String = CONFIG::S2;",
         "var x:String = CONFIG::EMPTYSTR;",
@@ -125,23 +121,27 @@ fn define_literal_values_splice_in_expressions() {
 }
 
 #[test]
-fn define_non_literal_values_keep_qualified_form() {
+fn define_expression_values_fold_to_constants() {
     let d = defs(CORE);
     for src in [
         "var x:* = CONFIG::HEX;",
-        "var x:* = CONFIG::BARE;",
-        "var x:* = CONFIG::BARE.foo;",
-        "var x:* = CONFIG::BARE();",
-        "var x:* = CONFIG::BARE::sub;",
         "var x:* = CONFIG::EXPRV;",
         "var x:* = CONFIG::NOTV;",
     ] {
         assert_both_ok(src, &d);
     }
-    // Empty and malformed values are non-literals too.
-    assert_both_ok("var x:* = CONFIG::E;", &defs(&[("E", "")]));
-    assert_both_ok("var x:* = CONFIG::M;", &defs(&[("M", "'unterminated")]));
-    assert_both_ok("var x:* = CONFIG::M;", &defs(&[("M", "1.2.3")]));
+    // Bare-identifier values are non-constant initializers: the
+    // entry diagnostic fires (exact shape pinned in cfgaps.rs).
+    assert_both_err("var x:* = CONFIG::BARE;", &defs(&[("BARE", "someIdent")]));
+    assert_both_err(
+        "var x:* = CONFIG::BARE.foo;",
+        &defs(&[("BARE", "someIdent")]),
+    );
+    // Empty and malformed values register nothing: reads report
+    // Access of undefined property.
+    assert_both_err("var x:* = CONFIG::E;", &defs(&[("E", "")]));
+    assert_both_err("var x:* = CONFIG::M;", &defs(&[("M", "'unterminated")]));
+    assert_both_err("var x:* = CONFIG::M;", &defs(&[("M", "1.2.3")]));
 }
 
 #[test]
@@ -153,13 +153,13 @@ fn config_blocks_splice_on_trimmed_not_false() {
         "function f():void { CONFIG::ZERO { trace(1); } }",
         "function f():void { CONFIG::EMPTYSTR { trace(1); } }",
         "function f():void { CONFIG::SPACEFALSE { trace(1); } }",
-        "function f():void { CONFIG::UPPERFALSE { trace(1); } }",
-        "function f():void { CONFIG::BARE { trace(1); } }",
         "function f():void { CONFIG::A { trace(\"a\"); } CONFIG::B { trace(\"never\"); } }",
     ] {
         assert_both_ok(src, &d);
     }
-    assert_both_ok(
+    // An empty value registers nothing (malformed generated
+    // const), so the block read is undefined.
+    assert_both_err(
         "function f():void { CONFIG::E { trace(1); } }",
         &defs(&[("E", "")]),
     );
@@ -195,10 +195,10 @@ fn config_statement_positions_follow_the_hand_rules() {
     assert_both_err("function f():void { CONFIG::DEBUG; }", &[]);
     assert_both_ok("function f():void { CONFIG::N++; }", &d);
     assert_both_ok("function f():void { CONFIG::N = 3; }", &d);
-    // Directive-attribute form is rejected by both parsers alike.
-    assert_both_err("CONFIG::DEBUG var x:int = 1;", &d);
-    assert_both_err("var x:* = [CONFIG::DEBUG 4];", &d);
-    // Type position: no splicing in either parser.
+    // Directive-attribute and array-attr forms splice.
+    assert_both_ok("CONFIG::DEBUG var x:int = 1;", &d);
+    assert_both_ok("var x:* = [CONFIG::DEBUG 4];", &d);
+    // Type position: the UnknownType diagnostic in both parsers.
     assert_both_err("var x:CONFIG::N;", &d);
     // Only the exact `CONFIG` identifier splices.
     assert_both_ok("var x:* = config::DEBUG;", &d);

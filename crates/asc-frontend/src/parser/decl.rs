@@ -284,6 +284,12 @@ impl Parser {
         let start = self.span();
         let name_span = self.span();
         let name = self.expect_ident()?;
+        if is_config {
+            // In-source `config namespace` declarations join the
+            // config-namespace set for later reads
+            // (`Parser.java:6161`).
+            self.defines.config_ns.insert(name.clone());
+        }
         if is_config && matches!(self.peek_kind(), TokenKind::Assign) {
             return Err(self.err("`config namespace` takes no value"));
         }

@@ -4,15 +4,20 @@
 
 use super::program::BlockKind;
 use super::{PResult, ParseError, Parser, Program, depth};
-use crate::ast::{ExprKind, Stmt};
+use crate::ast::Stmt;
 use crate::diag::AscCode;
 use crate::lexer::{TokenKind, tokenize, tokenize_all};
 
+#[path = "define_eval.rs"]
+pub(crate) mod define_eval;
+pub(crate) use define_eval::{
+    DefineSet, config_arg_include, config_attr_include, eval_define_values,
+};
+
 /// [`super::parse`] with `CONFIG::name` define values (`-define` pairs as
-/// `(name, value)`). Routes through the Chumsky grammar (which splices
-/// literal define values and `CONFIG::name { … }` blocks from the define
-/// set carried in its parser state); `ASC_PARSER=handwritten` selects the
-/// handwritten oracle route instead.
+/// `(name, value)`; a `NS::name` key names a non-`CONFIG` namespace).
+/// Routes through the Chumsky grammar;
+/// `ASC_PARSER=handwritten` selects the handwritten oracle route instead.
 pub fn parse_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Program> {
     if let Some(result) = super::chumsky_spike::dispatch_parse_with_defines(src, defines) {
         return result;
@@ -30,6 +35,10 @@ pub fn parse_handwritten(src: &str) -> PResult<Program> {
 /// Handwritten-parser implementation of [`parse_with_defines`] (oracle/debug route).
 #[doc(hidden)]
 pub fn parse_handwritten_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Program> {
+    hand_parse(src, defines, false)
+}
+
+fn hand_parse(src: &str, defines: &[(String, String)], script_body: bool) -> PResult<Program> {
     let tokens = tokenize(src).map_err(|e| ParseError {
         offset: e.offset,
         line: e.line,
@@ -37,9 +46,14 @@ pub fn parse_handwritten_with_defines(src: &str, defines: &[(String, String)]) -
         message: e.message,
         code: e.code,
     })?;
+    let set = eval_define_values(defines);
+    if let Some(first) = set.entry_errors.first() {
+        return Err(first.clone());
+    }
     let mut p = Parser::new(tokens);
-    for (name, value) in defines {
-        p.defines.insert(name.clone(), value.clone());
+    p.defines = set;
+    if script_body {
+        p.push_block(BlockKind::Class);
     }
     let prog = p.parse_program()?;
     depth::check_ast_depth(&prog)?;
@@ -51,24 +65,30 @@ pub fn parse_handwritten_with_defines(src: &str, defines: &[(String, String)]) -
 /// block (`public var` / `public function` are legal) instead of the
 /// bare-program top level, where `public` needs a package.
 pub fn parse_script_body(src: &str) -> PResult<Program> {
-    super::chumsky_spike::dispatch_parse_script_body(src)
-        .unwrap_or_else(|| parse_handwritten_script_body(src))
+    parse_script_body_with_defines(src, &[])
 }
 
-/// Handwritten-parser implementation of [`parse_script_body`] (oracle/debug route).
-pub(crate) fn parse_handwritten_script_body(src: &str) -> PResult<Program> {
-    let tokens = tokenize(src).map_err(|e| ParseError {
-        offset: e.offset,
-        line: e.line,
-        column: e.column,
-        message: e.message,
-        code: e.code,
-    })?;
-    let mut p = Parser::new(tokens);
-    p.push_block(BlockKind::Class);
-    let prog = p.parse_program()?;
-    depth::check_ast_depth(&prog)?;
-    Ok(prog)
+/// [`parse_script_body`] with `CONFIG::name` define values (the
+/// reference parses script bodies inside the generated class under
+/// the same ASC `Context`, config vars included —
+/// `Parser.parseConfigValues` runs for the generated unit).
+pub fn parse_script_body_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Program> {
+    if let Some(result) =
+        super::chumsky_spike::dispatch_parse_script_body_with_defines(src, defines)
+    {
+        return result;
+    }
+    hand_parse(src, defines, true)
+}
+
+/// Handwritten-parser implementation of [`parse_script_body_with_defines`]
+/// (oracle/debug route).
+#[doc(hidden)]
+pub fn parse_handwritten_script_body_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> PResult<Program> {
+    hand_parse(src, defines, true)
 }
 
 /// [`parse_script_body`] with statement-level recovery: every
@@ -78,13 +98,30 @@ pub(crate) fn parse_handwritten_script_body(src: &str) -> PResult<Program> {
 /// block kinds preloaded, no wrapper closers expected at fragment
 /// EOF).
 pub fn parse_script_body_all(src: &str) -> Result<Program, Vec<ParseError>> {
-    super::chumsky_spike::dispatch_parse_all_script_body(src)
-        .unwrap_or_else(|| parse_all_handwritten_script_body(src))
+    parse_script_body_all_with_defines(src, &[])
 }
 
-/// Handwritten-parser implementation of [`parse_script_body_all`] (oracle/debug route).
-pub(crate) fn parse_all_handwritten_script_body(src: &str) -> Result<Program, Vec<ParseError>> {
-    parse_all_inner(src, &[], true)
+/// [`parse_script_body_all`] with `CONFIG::name` define values.
+pub fn parse_script_body_all_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> Result<Program, Vec<ParseError>> {
+    if let Some(result) =
+        super::chumsky_spike::dispatch_parse_all_script_body_with_defines(src, defines)
+    {
+        return result;
+    }
+    parse_all_inner(src, defines, true)
+}
+
+/// Handwritten-parser implementation of [`parse_script_body_all_with_defines`]
+/// (oracle/debug route).
+#[doc(hidden)]
+pub fn parse_all_handwritten_script_body_with_defines(
+    src: &str,
+    defines: &[(String, String)],
+) -> Result<Program, Vec<ParseError>> {
+    parse_all_inner(src, defines, true)
 }
 
 /// [`super::parse_all`] with `CONFIG::name` define values. Routes through
@@ -133,13 +170,13 @@ fn parse_all_inner(
             code: e.code,
         })
         .collect();
+    let set = eval_define_values(defines);
+    let entry_errors = set.entry_errors.clone();
     let mut p = Parser::new(tokens);
     if script_body {
         p.push_block(BlockKind::Class);
     }
-    for (name, value) in defines {
-        p.defines.insert(name.clone(), value.clone());
-    }
+    p.defines = set;
     p.recover = true;
     let mut parser_errors: Vec<ParseError> = Vec::new();
     let program: Option<Program> = match p.parse_program() {
@@ -150,6 +187,7 @@ fn parse_all_inner(
         }
     };
     parser_errors.extend(std::mem::take(&mut p.errors));
+    parser_errors.extend(entry_errors);
     // Mirror the reference's interleaved scanner/parser: when the token
     // after `private v` needs string recovery (a line-terminator lex error
     // on the same line just after), the attribute diagnostic is swallowed
@@ -185,87 +223,172 @@ fn parse_all_inner(
 }
 
 impl Parser {
-    /// `CONFIG::name { … }` at statement start: truthy defines splice the
-    /// body block, falsy defines drop it (still parsed), undefined names
-    /// error `Access of undefined property {name}.` at the name after the
-    /// block is consumed. `None` when the statement is not a config block.
-    pub(crate) fn parse_config_block_stmt(&mut self) -> PResult<Option<Stmt>> {
+    /// Lookahead at `pos`: `(ns, name, name_span)` when the next
+    /// tokens are `Ident(ns) :: Ident(name)` with `ns` a config
+    /// namespace. Does not consume.
+    pub(crate) fn peek_config_ref(&self) -> Option<(String, String, crate::lexer::Span)> {
         if !self.pending.is_empty()
-            || !matches!(self.peek().kind, TokenKind::Ident(ref n) if n == "CONFIG")
+            || !matches!(self.peek_kind(), TokenKind::Ident(ns) if self.defines.is_config_ns(ns))
             || !matches!(self.peek2_kind(), TokenKind::ColonColon)
         {
-            return Ok(None);
+            return None;
         }
-        let save = self.pos;
+        let TokenKind::Ident(ns) = self.peek_kind().clone() else {
+            return None;
+        };
+        let name_tok = self.toks.get(self.pos + 2)?;
+        let TokenKind::Ident(name) = &name_tok.kind else {
+            return None;
+        };
+        Some((ns, name.clone(), name_tok.span))
+    }
+
+    /// Consume a peeked config reference (`peek_config_ref`).
+    pub(crate) fn bump_config_ref(&mut self) {
         self.bump();
         self.bump();
-        let TokenKind::Ident(name) = self.peek_kind().clone() else {
-            self.pos = save;
+        self.bump();
+    }
+
+    /// Undefined-config-name diagnostic at the name span.
+    pub(crate) fn config_access_error(name: &str, span: crate::lexer::Span) -> ParseError {
+        ParseError {
+            offset: span.offset,
+            line: span.line,
+            column: span.column,
+            message: format!("Access of undefined property {name}."),
+            code: AscCode::Uncoded,
+        }
+    }
+
+    /// `NS::name { … }` at statement start (any config namespace):
+    /// a folded boolean attribute gates the body (`compileDefinition`,
+    /// `ConfigurationEvaluator.java:1198-1215` — only `false` drops);
+    /// the body is always parsed. `None` when not a config block.
+    pub(crate) fn parse_config_block_stmt(&mut self) -> PResult<Option<Stmt>> {
+        let Some((ns, name, name_span)) = self.peek_config_ref() else {
             return Ok(None);
         };
-        let name_span = self.peek().span;
-        self.bump();
+        let save = self.pos;
+        self.bump_config_ref();
         if !matches!(self.peek_kind(), TokenKind::LBrace) {
             self.pos = save;
             return Ok(None);
         }
         let body = self.parse_block_stmts()?;
-        match self.defines.get(&name) {
-            Some(value) if value.trim() != "false" => Ok(Some(Stmt::Block(body))),
-            Some(_) => Ok(Some(Stmt::Empty)),
-            None => Err(ParseError {
-                offset: name_span.offset,
-                line: name_span.line,
-                column: name_span.column,
-                message: format!("Access of undefined property {name}."),
-                code: AscCode::Uncoded,
-            }),
+        match config_attr_include(&self.defines, &ns, &name) {
+            Some(true) => Ok(Some(Stmt::Block(body))),
+            Some(false) => Ok(Some(Stmt::Empty)),
+            None => Err(Self::config_access_error(&name, name_span)),
         }
     }
-}
 
-/// Literal node for a `-define` value text (the reference inlines its
-/// generated `config namespace` consts): single-quoted text becomes a
-/// string of the inner text verbatim, double-quoted text a string of
-/// the unescaped inner text, and unquoted `true`/`false`/`null`/numbers
-/// the typed literals (all verified against `-optimize=false` output).
-/// `None` for non-literal text (bare identifiers etc.).
-pub(crate) fn define_literal(value: &str) -> Option<ExprKind> {
-    let t = value.trim();
-    if t.len() >= 2 && t.starts_with('\'') && t.ends_with('\'') {
-        return Some(ExprKind::Str(t[1..t.len() - 1].to_string()));
-    }
-    if t.len() >= 2 && t.starts_with('"') && t.ends_with('"') {
-        return Some(ExprKind::Str(unescape_define_string(&t[1..t.len() - 1])));
-    }
-    match t {
-        "true" => Some(ExprKind::Bool(true)),
-        "false" => Some(ExprKind::Bool(false)),
-        "null" => Some(ExprKind::Null),
-        _ if t.parse::<i64>().is_ok() || t.parse::<u64>().is_ok() || t.parse::<f64>().is_ok() => {
-            Some(ExprKind::Number(t.to_string()))
+    /// `NS::name <definition>` directive attribute at statement
+    /// start (`Parser.java:4359-4373`): the following declaration
+    /// compiles only when the folded value is not boolean `false`.
+    /// The declaration is always parsed. Detection requires a
+    /// definition starter (or attribute keyword/metadata) after
+    /// the name; anything else stays an expression statement.
+    pub(crate) fn parse_config_directive_stmt(&mut self) -> PResult<Option<Stmt>> {
+        let Some((ns, name, name_span)) = self.peek_config_ref() else {
+            return Ok(None);
+        };
+        let after = self.toks.get(self.pos + 3).map(|t| &t.kind);
+        let is_directive = matches!(
+            after,
+            Some(
+                TokenKind::KwVar
+                    | TokenKind::KwConst
+                    | TokenKind::KwFunction
+                    | TokenKind::KwClass
+                    | TokenKind::KwInterface
+                    | TokenKind::KwNamespace
+                    | TokenKind::KwImport
+                    | TokenKind::KwUse
+                    | TokenKind::KwInclude
+                    | TokenKind::KwPublic
+                    | TokenKind::KwPrivate
+                    | TokenKind::KwProtected
+                    | TokenKind::KwInternal
+                    | TokenKind::KwStatic
+                    | TokenKind::KwFinal
+                    | TokenKind::KwOverride
+                    | TokenKind::KwDynamic
+                    | TokenKind::KwNative
+                    | TokenKind::Star
+                    | TokenKind::LBracket
+            )
+        );
+        if !is_directive {
+            return Ok(None);
         }
-        _ => None,
-    }
-}
-
-/// Backslash escapes in a double-quoted define value (the common set;
-/// unknown escapes keep the escaped character).
-fn unescape_define_string(inner: &str) -> String {
-    let mut out = String::with_capacity(inner.len());
-    let mut chars = inner.chars();
-    while let Some(c) = chars.next() {
-        if c == '\\' {
-            match chars.next() {
-                Some('n') => out.push('\n'),
-                Some('r') => out.push('\r'),
-                Some('t') => out.push('\t'),
-                Some(other) => out.push(other),
-                None => out.push('\\'),
-            }
+        self.bump_config_ref();
+        let include = if let Some(v) = config_attr_include(&self.defines, &ns, &name) {
+            v
         } else {
-            out.push(c);
-        }
+            let error = Self::config_access_error(&name, name_span);
+            if !self.recover {
+                return Err(error);
+            }
+            self.errors.push(error);
+            true
+        };
+        let stmt = self.parse_stmt_or_decl()?;
+        Ok(Some(if include { stmt } else { Stmt::Empty }))
     }
-    out
+
+    /// Config-attribute prefix at an object-field / array-element
+    /// start (`Parser.java:1799-1806`, `:2021-2028`): when the next
+    /// tokens are `ns::name` and an element/field starter follows,
+    /// consumes the prefix and returns the inclusion verdict
+    /// (`evalArrayOrObjectArgList`'s `toBoolean` gate,
+    /// `ConfigurationEvaluator.java:191-225`). The reference loop
+    /// starts at index 1 (`i > 0`), so the first item's attribute
+    /// never gates — `index == 0` always includes. `None` when no
+    /// prefix is present. Undefined names report `Access` at the
+    /// name (fail-fast returns it; recovery records and includes).
+    pub(crate) fn config_arg_prefix(
+        &mut self,
+        index: usize,
+        starter: impl Fn(&TokenKind) -> bool,
+    ) -> PResult<Option<bool>> {
+        let Some((ns, name, name_span)) = self.peek_config_ref() else {
+            return Ok(None);
+        };
+        let Some(next) = self.toks.get(self.pos + 3) else {
+            return Ok(None);
+        };
+        if !starter(&next.kind) {
+            return Ok(None);
+        }
+        self.bump_config_ref();
+        if index == 0 {
+            // Still diagnose an undefined name at the first item
+            // (the reference folds the leading list node).
+            if config_arg_include(&self.defines, &ns, &name).is_none()
+                && !self
+                    .defines
+                    .splices
+                    .contains_key(&(ns.clone(), name.clone()))
+            {
+                let error = Self::config_access_error(&name, name_span);
+                if !self.recover {
+                    return Err(error);
+                }
+                self.errors.push(error);
+            }
+            return Ok(Some(true));
+        }
+        let include = if let Some(v) = config_arg_include(&self.defines, &ns, &name) {
+            v
+        } else {
+            let error = Self::config_access_error(&name, name_span);
+            if !self.recover {
+                return Err(error);
+            }
+            self.errors.push(error);
+            true
+        };
+        Ok(Some(include))
+    }
 }

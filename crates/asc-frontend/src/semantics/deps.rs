@@ -51,7 +51,9 @@ impl DepKind {
             UseKind::Qualifier | UseKind::NamespaceQualifier | UseKind::UseDirective => {
                 DepKind::Namespace
             }
-            UseKind::Type => DepKind::Signature,
+            UseKind::Type | UseKind::CastAs | UseKind::CastIs | UseKind::CastInstanceOf => {
+                DepKind::Signature
+            }
             UseKind::Load
             | UseKind::BareCall
             | UseKind::NewCall
@@ -69,10 +71,8 @@ impl DepKind {
     }
 }
 
-/// One actually-referenced definition: the QName the use resolves to
-/// (dotted, `mx.controls.Button`) plus the use kind that referenced it.
-/// Wildcard import specs (`mx.controls.*`) are never emitted — only the
-/// names actually used.
+/// One actually-referenced definition: the resolved QName plus the
+/// use kind that referenced it. Wildcard specs are never emitted.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Dependency {
     pub qname: String,

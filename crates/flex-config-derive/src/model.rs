@@ -3,12 +3,17 @@
 //! Vocabulary (all keys optional except where noted):
 //! - `compat = "..."`: primary long spelling (omit for short-only).
 //! - `gnu = "..."`: additional alias long (emitted when != compat).
+//! - `aliases = ["...", ...]`: further alias longs (each emitted as
+//!   a clap `.alias` when != compat; for 3+-spelling variables).
 //! - `canonical = "..."`: Java config-variable name (default compat).
 //! - `toml = "..."`: serde/TOML key (default compat).
 //! - `env = "..."`, `env_suffix = "..."`: env-layer fallback
 //!   (`Option<String>` fields only; never a clap `env` attribute).
 //! - `list`: infinite-list variable (metadata + `AmbiguousParse` set).
 //! - `union`: merge by dedup-extend instead of plain extend.
+//! - `replace`: merge by replacing when the upper layer is non-empty
+//!   instead of extending (`Vec<String>` only; `compiler.locale`
+//!   plain-layer semantics, FLEX-163).
 //! - `skip`: no clap arg, no serde entry (invocation state).
 //! - `short = 'o'`: short spelling.
 //! - `value_name = "..."`, `value_names = ["...", ...]`: help names.
@@ -88,6 +93,10 @@ impl NumArgs {
 }
 
 /// One parsed field (cross-surface facts in one place).
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "list/union/replace/skip are independent per-field merge/surface flags, not a state machine"
+)]
 pub struct FieldSpec {
     /// Field identifier (also the clap arg id).
     pub ident: syn::Ident,
@@ -99,6 +108,8 @@ pub struct FieldSpec {
     pub compat: String,
     /// Alias long spelling (empty = none beyond compat).
     pub gnu: String,
+    /// Further alias long spellings (excluding compat/gnu).
+    pub aliases: Vec<String>,
     /// Java config-variable name.
     pub canonical: String,
     /// Serde/TOML key.
@@ -111,6 +122,8 @@ pub struct FieldSpec {
     pub list: bool,
     /// Merge by union (dedup extend).
     pub union: bool,
+    /// Merge by replacing with a non-empty upper layer.
+    pub replace: bool,
     /// No clap arg / no serde entry.
     pub skip: bool,
     /// Short spelling, if any.
@@ -131,15 +144,21 @@ pub struct FieldSpec {
 
 /// Raw `#[flex(...)]` body before kind/default resolution.
 #[derive(Debug, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "list/union/replace/skip are independent per-field merge/surface flags, not a state machine"
+)]
 struct FlexArgs {
     compat: Option<String>,
     gnu: Option<String>,
+    aliases: Vec<String>,
     canonical: Option<String>,
     toml: Option<String>,
     env: Option<String>,
     env_suffix: Option<String>,
     list: bool,
     union: bool,
+    replace: bool,
     skip: bool,
     short: Option<char>,
     value_name: Option<String>,
@@ -161,12 +180,12 @@ impl Parse for FlexArgs {
                     "short" => {
                         args.short = Some(input.parse::<syn::LitChar>()?.value());
                     }
-                    "value_names" | "possible" => {
+                    "value_names" | "possible" | "aliases" => {
                         let values = parse_string_list(input)?;
-                        if name == "value_names" {
-                            args.value_names = values;
-                        } else {
-                            args.possible = values;
+                        match name.as_str() {
+                            "value_names" => args.value_names = values,
+                            "aliases" => args.aliases = values,
+                            _ => args.possible = values,
                         }
                     }
                     "compat" | "gnu" | "canonical" | "toml" | "env" | "env_suffix"
@@ -195,11 +214,14 @@ impl Parse for FlexArgs {
                 match name.as_str() {
                     "list" => args.list = true,
                     "union" => args.union = true,
+                    "replace" => args.replace = true,
                     "skip" => args.skip = true,
                     other => {
                         return Err(syn::Error::new(
                             key.span(),
-                            format!("flex: unknown flag '{other}' (expected list, union or skip)"),
+                            format!(
+                                "flex: unknown flag '{other}' (expected list, union, replace or skip)"
+                            ),
                         ));
                     }
                 }
@@ -307,6 +329,18 @@ pub fn parse_input(input: &syn::DeriveInput) -> syn::Result<Vec<FieldSpec>> {
                 "flex: union is supported on Vec<String> fields only",
             ));
         }
+        if args.replace && kind != Kind::VecString {
+            return Err(syn::Error::new(
+                ident.span(),
+                "flex: replace is supported on Vec<String> fields only",
+            ));
+        }
+        if args.union && args.replace {
+            return Err(syn::Error::new(
+                ident.span(),
+                "flex: union and replace are mutually exclusive",
+            ));
+        }
         if !args.possible.is_empty() && kind != Kind::OptString {
             return Err(syn::Error::new(
                 ident.span(),
@@ -333,12 +367,14 @@ pub fn parse_input(input: &syn::DeriveInput) -> syn::Result<Vec<FieldSpec>> {
             kind,
             compat,
             gnu,
+            aliases: args.aliases,
             canonical,
             toml,
             env: args.env,
             env_suffix: args.env_suffix.unwrap_or_default(),
             list: args.list,
             union: args.union,
+            replace: args.replace,
             skip: args.skip,
             short: args.short,
             value_name: args.value_name,

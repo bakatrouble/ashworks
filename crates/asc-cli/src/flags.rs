@@ -77,13 +77,13 @@ impl Default for Flags {
 }
 
 impl Flags {
-    /// `CONFIG::name` defines for the parser (`-define` pairs).
+    /// `NS::name` defines for the parser (`-define` pairs in any
+    /// config namespace, keyed `NS::name`).
     #[must_use]
     pub fn defines(&self) -> Vec<(String, String)> {
         self.config_vars
             .iter()
-            .filter(|(ns, _, _)| ns == "CONFIG")
-            .map(|(_, name, value)| (name.clone(), value.clone()))
+            .map(|(ns, name, value)| (format!("{ns}::{name}"), value.clone()))
             .collect()
     }
 }

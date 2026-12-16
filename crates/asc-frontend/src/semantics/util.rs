@@ -181,7 +181,9 @@ pub(crate) fn unresolved_code(kind: UseKind, unfound: bool, severity: Severity) 
     match kind {
         UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall => AscCode::UndefinedMethod,
         UseKind::MemberAccess => AscCode::StrictUndefinedProperty,
-        UseKind::Type => AscCode::UnknownType,
+        UseKind::Type | UseKind::CastAs | UseKind::CastIs | UseKind::CastInstanceOf => {
+            AscCode::UnknownType
+        }
         _ => AscCode::Uncoded,
     }
 }
