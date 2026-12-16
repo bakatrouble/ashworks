@@ -63,21 +63,25 @@ fn default_of(src: &str, method: &str, param: usize) -> String {
 }
 
 #[test]
-fn defaults_classify_like_number_constants() {
-    let src = "package { public class N { public function f(a:int = 42, b:uint = 4294967295, c:Number = 1.5):void {} } }";
-    // IntNumberConstant(42) / UintNumberConstant(4294967295L) /
-    // DoubleNumberConstant(1.5).
-    assert_eq!(default_of(src, "f", 0), "int:42");
-    assert_eq!(default_of(src, "f", 1), "uint:4294967295");
-    assert_eq!(default_of(src, "f", 2), "double:1.5");
-}
-
-#[test]
-fn hex_defaults_classify_like_decimal() {
-    // 0xFFFFFFFF does not fit i32 -> uint; 0x2A fits i32 -> int.
-    let src = "package { public class N { public function f(a:uint = 0xFFFFFFFF, b:int = 0x2A):void {} } }";
-    assert_eq!(default_of(src, "f", 0), "uint:4294967295");
-    assert_eq!(default_of(src, "f", 1), "int:42");
+fn defaults_classify_like_decimal_and_hex_number_constants() {
+    // Decimal: IntNumberConstant(42) / UintNumberConstant(4294967295L) /
+    // DoubleNumberConstant(1.5). Hex: 0xFFFFFFFF does not fit i32 -> uint;
+    // 0x2A fits i32 -> int.
+    let cases: [(&str, &[(usize, &str)]); 2] = [
+        (
+            "package { public class N { public function f(a:int = 42, b:uint = 4294967295, c:Number = 1.5):void {} } }",
+            &[(0, "int:42"), (1, "uint:4294967295"), (2, "double:1.5")],
+        ),
+        (
+            "package { public class N { public function f(a:uint = 0xFFFFFFFF, b:int = 0x2A):void {} } }",
+            &[(0, "uint:4294967295"), (1, "int:42")],
+        ),
+    ];
+    for (src, expected) in cases {
+        for &(param, want) in expected {
+            assert_eq!(default_of(src, "f", param), want);
+        }
+    }
 }
 
 #[test]

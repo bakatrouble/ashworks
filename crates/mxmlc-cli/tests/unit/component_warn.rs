@@ -26,19 +26,11 @@ fn warns(class: &ResolvedClass, classes: &HashMap<String, ResolvedClass>) -> boo
 }
 
 #[test]
-fn spark_application_base_warns() {
-    let classes = classes(vec![facts(
-        "demo:SubApp",
-        &["spark.components:Application"],
-        &[],
-    )]);
-    assert!(warns(&classes["demo:SubApp"], &classes));
-}
-
-#[test]
-fn mx_application_base_warns() {
-    let classes = classes(vec![facts("demo:SubApp", &["mx.core:Application"], &[])]);
-    assert!(warns(&classes["demo:SubApp"], &classes));
+fn spark_and_mx_application_bases_warn() {
+    for base in ["spark.components:Application", "mx.core:Application"] {
+        let classes = classes(vec![facts("demo:SubApp", &[base], &[])]);
+        assert!(warns(&classes["demo:SubApp"], &classes), "base {base}");
+    }
 }
 
 #[test]

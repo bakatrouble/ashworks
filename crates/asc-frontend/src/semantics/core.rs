@@ -67,6 +67,11 @@ pub(crate) enum UseKind {
     SuperExpression,
     /// A `super(...)` statement outside a direct constructor (1007).
     SuperStatement,
+    /// Direct `as`/`is`/`instanceof` type operand (config-cast
+    /// interception in `check_use`; other shapes fall to `Type`).
+    CastAs,
+    CastIs,
+    CastInstanceOf,
 }
 
 /// Check-time classification of a bare-name receiver (see
@@ -197,11 +202,8 @@ pub struct Resolver {
     pub(crate) super_pos: SuperPos,
     /// Null-initialized `const` bindings by scope (1168/1188 gate).
     pub(crate) const_null_inits: HashSet<(ScopeId, String)>,
-    /// Declared annotation per bound name (`(scope, name)` → printed type,
-    /// `*` when absent). Covers `var`/`const` bindings, function parameters,
-    /// and `catch` parameters. Mirrors the declared-type half of the
-    /// `FlowAnalyzer` frames the `ConstantEvaluator` reads for
-    /// `kError_Strict_UndefinedMethod` receivers.
+    /// Declared annotation per bound name (`(scope, name)` → printed
+    /// type, `*` when absent): `var`/`const`, parameters, `catch`.
     pub(crate) decl_types: HashMap<(ScopeId, String), String>,
     /// Flow-narrowed type per bound name: assignments of `new C(…)` (or a
     /// typed local) refine an absent/`*` declaration to `C`; a declared
@@ -222,6 +224,8 @@ pub struct Resolver {
     /// off, only the type-table error remains. Off by default so the
     /// single-file spike resolver keeps its open-world shape.
     pub(crate) strict: bool,
+    /// Folded `-define` const types for cast interception.
+    pub(crate) config_cast_types: HashMap<(String, String), &'static str>,
     /// Generated-unit wildcard strictness: external wildcard imports
     /// (`flash.display.*` in MXML-generated classes) resolve only
     /// through the finish-time catalog instead of short-circuiting
@@ -357,6 +361,7 @@ impl Resolver {
             func_decls: HashMap::new(),
             implicit_globals: HashSet::new(),
             strict: false,
+            config_cast_types: HashMap::new(),
             wildcard_strict: false,
             closed_world: false,
             generated: false,

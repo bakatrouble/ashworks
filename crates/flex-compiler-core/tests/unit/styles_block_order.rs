@@ -68,49 +68,62 @@ const SPARK_SHEET: &str = "@namespace s \"library://ns.adobe.com/flex/spark\";\n
 
 #[test]
 fn sheet_order_is_encounter_order() {
-    // Input order is framework, spark, mx: blocks must come out in
-    // exactly that encounter order.
-    let sheets = vec![
-        sheet("/j/framework.swc", FRAMEWORK_SHEET),
-        sheet("/j/spark.swc", SPARK_SHEET),
-        sheet("/j/mx.swc", MX_SHEET),
+    // Encounter order (the caller's unit order) decides sheet order
+    // in every permutation, mirroring mx-root vs spark-root
+    // references. Each case pins the full selector order.
+    let cases = [
+        // framework, spark, mx
+        (
+            &[
+                ("/j/framework.swc", FRAMEWORK_SHEET),
+                ("/j/spark.swc", SPARK_SHEET),
+                ("/j/mx.swc", MX_SHEET),
+            ],
+            [
+                "mx.managers.CursorManager",
+                "spark.components.Skinny",
+                "mx.containers.Panel",
+            ],
+        ),
+        // mx encounter first
+        (
+            &[
+                ("/t52/mx.swc", MX_SHEET),
+                ("/t52/framework.swc", FRAMEWORK_SHEET),
+                ("/t52/spark.swc", SPARK_SHEET),
+            ],
+            [
+                "mx.containers.Panel",
+                "mx.managers.CursorManager",
+                "spark.components.Skinny",
+            ],
+        ),
+        // spark encounter first
+        (
+            &[
+                ("/t52/spark.swc", SPARK_SHEET),
+                ("/t52/framework.swc", FRAMEWORK_SHEET),
+                ("/t52/mx.swc", MX_SHEET),
+            ],
+            [
+                "spark.components.Skinny",
+                "mx.managers.CursorManager",
+                "mx.containers.Panel",
+            ],
+        ),
     ];
-    let code = body(&sheets, true);
-    let panel = at(&code, "mx.containers.Panel");
-    let skinny = at(&code, "spark.components.Skinny");
-    let cursor = at(&code, "mx.managers.CursorManager");
-    assert!(
-        cursor < skinny && skinny < panel,
-        "expected encounter order framework < spark < mx:\n{code}"
-    );
-}
-
-#[test]
-fn sheet_order_encounter_order_both_ways() {
-    // Encounter order (the caller's unit order) decides sheet
-    // order both ways, mirroring mx-root vs spark-root references.
-    let mx_first = vec![
-        sheet("/t52/mx.swc", MX_SHEET),
-        sheet("/t52/framework.swc", FRAMEWORK_SHEET),
-        sheet("/t52/spark.swc", SPARK_SHEET),
-    ];
-    let code = body(&mx_first, true);
-    assert!(
-        at(&code, "mx.containers.Panel") < at(&code, "mx.managers.CursorManager")
-            && at(&code, "mx.managers.CursorManager") < at(&code, "spark.components.Skinny"),
-        "mx encounter first:\n{code}"
-    );
-    let spark_first = vec![
-        sheet("/t52/spark.swc", SPARK_SHEET),
-        sheet("/t52/framework.swc", FRAMEWORK_SHEET),
-        sheet("/t52/mx.swc", MX_SHEET),
-    ];
-    let code = body(&spark_first, true);
-    assert!(
-        at(&code, "spark.components.Skinny") < at(&code, "mx.managers.CursorManager")
-            && at(&code, "mx.managers.CursorManager") < at(&code, "mx.containers.Panel"),
-        "spark encounter first:\n{code}"
-    );
+    for (input, expected) in cases {
+        let sheets: Vec<_> = input
+            .iter()
+            .map(|(origin, text)| sheet(origin, text))
+            .collect();
+        let code = body(&sheets, true);
+        assert!(
+            at(&code, expected[0]) < at(&code, expected[1])
+                && at(&code, expected[1]) < at(&code, expected[2]),
+            "expected encounter order {expected:?}:\n{code}"
+        );
+    }
 }
 
 #[test]

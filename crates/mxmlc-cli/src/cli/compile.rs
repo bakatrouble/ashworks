@@ -111,14 +111,18 @@ pub(crate) fn compile_target(
     code
 }
 
-/// `CONFIG::name,value` define pairs (`-define` / `-compiler.define`).
+/// `NS::name,value` define pairs in any config namespace
+/// (`-define` / `-compiler.define`), keyed `NS::name`.
 pub(crate) fn config_defines(args: &MxmlcArgs) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for value in &args.compiler.define_values() {
-        if let Some(rest) = value.strip_prefix("CONFIG::")
+        if let Some((ns, rest)) = value.split_once("::")
             && let Some((name, val)) = rest.split_once(',')
         {
-            out.push((name.trim().to_string(), val.trim().to_string()));
+            out.push((
+                format!("{}::{}", ns.trim(), name.trim()),
+                val.trim().to_string(),
+            ));
         }
     }
     out

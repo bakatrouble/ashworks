@@ -211,6 +211,10 @@ impl Resolver {
     /// Phrase one unresolved use as a diagnostic, mirroring the
     /// reference's strict-method / undefined-property / unknown-type /
     /// unknown-namespace texts (see the per-kind comments).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one phrasing arm per use kind, mirroring the reference error sites"
+    )]
     pub(crate) fn unresolved(&mut self, use_: &Use, name: &str) {
         // Static-semantics gate (`SymbolTable.java:224`): off-strict,
         // lowercase loads and plain undefined calls stay silent
@@ -246,7 +250,9 @@ impl Resolver {
             // driver catalog (closed world) a rejected name is the
             // reference `kError_UnknownType` 1046, an error even with
             // `-strict=false`; without one the open-world warning stands.
-            UseKind::Type if self.closed_world => {
+            UseKind::Type | UseKind::CastAs | UseKind::CastIs | UseKind::CastInstanceOf
+                if self.closed_world =>
+            {
                 let (shown, span) = type_short_span(name, &use_.span);
                 (
                     format!(
@@ -256,7 +262,9 @@ impl Resolver {
                     Severity::Error,
                 )
             }
-            UseKind::Type => (format!("unresolved type `{name}`"), Severity::Warning),
+            UseKind::Type | UseKind::CastAs | UseKind::CastIs | UseKind::CastInstanceOf => {
+                (format!("unresolved type `{name}`"), Severity::Warning)
+            }
             UseKind::Qualifier => (format!("unresolved qualifier `{name}`"), Severity::Warning),
             // Analysis-side `ns::name` resolution: the reference
             // `kError_UndefinedNamespace` (id 1043, "Undefined namespace.")

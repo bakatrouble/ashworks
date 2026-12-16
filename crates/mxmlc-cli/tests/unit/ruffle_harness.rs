@@ -33,6 +33,9 @@
 //! shared crate, `golden-harness`, is the compile-corpus
 //! comparator, not a process runner, and `abc` does not
 //! dev-depend on it). Keep the two copies in sync by hand.
+//! The white-box unit tests for the private helpers live only
+//! in the original `abc` copy — FLEX-170: this copy carries
+//! no duplicate tests, only the helpers its own harness calls.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -182,43 +185,4 @@ pub fn run_ruffle_bounded(bin: &Path, swf: &Path) -> Vec<String> {
     } else {
         parse_windowed(&stdout, &stderr)
     }
-}
-
-#[test]
-fn ruffle_harness_flag_value_accepts_only_1_and_0() {
-    assert_eq!(flag_value(Some("1")), Some(true));
-    assert_eq!(flag_value(Some("0")), Some(false));
-    assert_eq!(flag_value(Some("true")), None);
-    assert_eq!(flag_value(Some("")), None);
-    assert_eq!(flag_value(None), None);
-}
-
-#[test]
-fn ruffle_harness_help_probe_detects_headless_token() {
-    assert!(help_advertises_headless("--headless\n  Run the movie"));
-    assert!(help_advertises_headless("--headless-frames <N>"));
-    assert!(!help_advertises_headless("--no-gui -g gl"));
-    assert!(!help_advertises_headless("run in headless mode"));
-}
-
-#[test]
-fn ruffle_harness_windowed_parse_scrapes_avm_trace_only() {
-    let traces = parse_windowed(
-        "noise\n\x1b[31mavm_trace: red\x1b[0m\nplain line",
-        "avm_trace: world",
-    );
-    assert_eq!(traces, vec!["red".to_string(), "world".to_string()]);
-}
-
-#[test]
-fn ruffle_harness_headless_parse_keeps_bare_stdout_verbatim() {
-    let traces = parse_headless("line1\n\navm_trace: not a prefix\n");
-    assert_eq!(
-        traces,
-        vec![
-            "line1".to_string(),
-            String::new(),
-            "avm_trace: not a prefix".to_string()
-        ]
-    );
 }

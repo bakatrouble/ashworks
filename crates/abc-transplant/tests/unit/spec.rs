@@ -3,7 +3,8 @@
 use abc_transplant::spec::{Replace, parse_replace_spec};
 
 #[test]
-fn bare_path_means_no_expected_class() {
+fn bare_path_and_last_colon_class_parse() {
+    // A bare path means no expected class.
     assert_eq!(
         parse_replace_spec("fresh.swf"),
         Ok(Replace {
@@ -11,10 +12,6 @@ fn bare_path_means_no_expected_class() {
             class: None,
         })
     );
-}
-
-#[test]
-fn last_colon_splits_class() {
     assert_eq!(
         parse_replace_spec("fresh.swf:com.foo.Bar"),
         Ok(Replace {

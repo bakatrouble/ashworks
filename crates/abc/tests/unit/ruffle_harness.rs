@@ -33,6 +33,9 @@
 //! shared crate, `golden-harness`, is the compile-corpus
 //! comparator, not a process runner, and `abc` does not
 //! dev-depend on it). Keep the two copies in sync by hand.
+//! The white-box unit tests at the bottom of this copy are the
+//! single home for those assertions (FLEX-170); the
+//! `mxmlc-cli` copy carries no duplicate tests.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

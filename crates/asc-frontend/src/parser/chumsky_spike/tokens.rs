@@ -80,8 +80,7 @@ impl<T: Clone> RollbackStack<T> {
     }
 }
 
-/// Mutable parser state: the pending-token stack (the hand parser's
-/// `pending` injection buffer for splitting `>>`/`>=` closes), the
+/// Mutable parser state: pending-token stack (`>>`/`>=` splits),
 /// block-kind stack for `check_attr`, and live recursion depth.
 #[derive(Default)]
 pub(crate) struct SpikeState {
@@ -91,6 +90,7 @@ pub(crate) struct SpikeState {
     pub(crate) stmt_depth: u32,
     pub(crate) has_attrs: bool,
     pub(crate) array_depth: u32,
+    pub(crate) type_arg_depth: u32, // inside `.<…>` type arguments
     /// Depth-limit failure counter incl. rewound ones; committed callers report it.
     pub(crate) depth_trips: usize,
     pub(crate) depth_trip_at: usize,
@@ -98,8 +98,9 @@ pub(crate) struct SpikeState {
     pub(crate) recovered_error: bool,
     /// Per-parse token stream for span lookups; kept out of cached parsers.
     pub(crate) ctx: Option<Ctx>,
-    pub(crate) defines: std::collections::HashMap<String, String>, // CONFIG:: values, immutable while parsing
-    pub(crate) config_errors: RollbackStack<SpikeError>,           // undefined CONFIG::name reads
+    pub(crate) defines: crate::parser::define_parse::DefineSet, // evaluated -define values
+    pub(crate) extra_config_ns: Vec<String>, // in-source `config namespace` names
+    pub(crate) config_errors: RollbackStack<SpikeError>, // undefined CONFIG::name reads
 }
 
 #[allow(

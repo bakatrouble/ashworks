@@ -65,21 +65,27 @@ fn assert_stops(svg: &str, start: (f32, f32), mid: (f32, f32), end: (f32, f32)) 
 }
 
 #[test]
-fn horizontal_gradient_samples_start_mid_end() {
-    let svg = doc(
-        &format!(r#"<linearGradient id="lg" x1="0" y1="0" x2="1" y2="0">{STOPS}</linearGradient>"#),
-        r#"<rect width="10" height="10" fill="url(#lg)"/>"#,
-    );
-    assert_stops(&svg, (0.0, 5.0), (5.0, 5.0), (10.0, 5.0));
-}
-
-#[test]
-fn vertical_gradient_samples_start_mid_end() {
-    let svg = doc(
-        &format!(r#"<linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">{STOPS}</linearGradient>"#),
-        r#"<rect width="10" height="10" fill="url(#lg)"/>"#,
-    );
-    assert_stops(&svg, (5.0, 0.0), (5.0, 5.0), (5.0, 10.0));
+fn horizontal_and_vertical_gradients_sample_start_mid_end() {
+    for (attrs, start, mid, end) in [
+        (
+            r#"x1="0" y1="0" x2="1" y2="0""#,
+            (0.0, 5.0),
+            (5.0, 5.0),
+            (10.0, 5.0),
+        ),
+        (
+            r#"x1="0" y1="0" x2="0" y2="1""#,
+            (5.0, 0.0),
+            (5.0, 5.0),
+            (5.0, 10.0),
+        ),
+    ] {
+        let svg = doc(
+            &format!(r#"<linearGradient id="lg" {attrs}>{STOPS}</linearGradient>"#),
+            r#"<rect width="10" height="10" fill="url(#lg)"/>"#,
+        );
+        assert_stops(&svg, start, mid, end);
+    }
 }
 
 #[test]

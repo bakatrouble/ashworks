@@ -57,21 +57,17 @@ fn expect_key_splits_namespace() {
 }
 
 #[test]
-fn select_target_matches_expected_class() {
+fn select_target_matches_expected_class_or_takes_last_without_one() {
     let a = keyed_abc("pkg", "A");
     let b = keyed_abc("pkg", "B");
     let abcs = vec![&a, &b];
-    let picked = select_target(&abcs, Some("pkg.B"), "fresh.swf").expect("select");
-    assert!(std::ptr::eq(picked, &raw const b));
-}
-
-#[test]
-fn select_target_without_class_takes_last() {
-    let a = keyed_abc("pkg", "A");
-    let b = keyed_abc("pkg", "B");
-    let abcs = vec![&a, &b];
-    let picked = select_target(&abcs, None, "fresh.swf").expect("select");
-    assert!(std::ptr::eq(picked, &raw const b));
+    for (expected, label) in [
+        (Some("pkg.B"), "matching expected class"),
+        (None, "without class takes last"),
+    ] {
+        let picked = select_target(&abcs, expected, "fresh.swf").expect("select");
+        assert!(std::ptr::eq(picked, &raw const b), "{label}");
+    }
 }
 
 #[test]

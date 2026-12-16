@@ -8,30 +8,32 @@
 use mxmlc_cli::cli::drive_post::render_post_diagnostic_blocks;
 
 #[test]
-fn post_diagnostics_are_separate_blank_line_blocks() {
-    let errors = vec![
-        "App.mxml: Error: first diagnostic".to_string(),
-        "App.mxml: Error: second diagnostic".to_string(),
-    ];
-    assert_eq!(
-        render_post_diagnostic_blocks(&errors),
-        "App.mxml: Error: first diagnostic\n\nApp.mxml: Error: second diagnostic\n\n"
-    );
-}
-
-#[test]
-fn post_diagnostics_keep_bodies_and_count() {
-    let errors = vec![
-        "App.mxml: Error: alpha".to_string(),
-        "App.mxml: Error: beta".to_string(),
-        "App.mxml: Error: gamma".to_string(),
-    ];
-    let rendered = render_post_diagnostic_blocks(&errors);
-    for error in &errors {
-        assert!(rendered.contains(error.as_str()), "missing body: {error}");
+fn post_diagnostics_are_blank_line_blocks_preserving_bodies_and_count() {
+    for (errors, expected) in [
+        (
+            vec![
+                "App.mxml: Error: first diagnostic".to_string(),
+                "App.mxml: Error: second diagnostic".to_string(),
+            ],
+            "App.mxml: Error: first diagnostic\n\nApp.mxml: Error: second diagnostic\n\n",
+        ),
+        (
+            vec![
+                "App.mxml: Error: alpha".to_string(),
+                "App.mxml: Error: beta".to_string(),
+                "App.mxml: Error: gamma".to_string(),
+            ],
+            "App.mxml: Error: alpha\n\nApp.mxml: Error: beta\n\nApp.mxml: Error: gamma\n\n",
+        ),
+    ] {
+        let rendered = render_post_diagnostic_blocks(&errors);
+        assert_eq!(rendered, expected);
+        for error in &errors {
+            assert!(rendered.contains(error.as_str()), "missing body: {error}");
+        }
+        assert_eq!(rendered.matches(": Error:").count(), errors.len());
+        assert!(rendered.ends_with("\n\n"));
     }
-    assert_eq!(rendered.matches(": Error:").count(), errors.len());
-    assert!(rendered.ends_with("\n\n"));
 }
 
 use flex_compiler_core::{

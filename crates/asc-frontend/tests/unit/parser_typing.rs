@@ -14,24 +14,7 @@ fn var_init(body: &[Stmt], n: usize) -> &Expr {
     decl.bindings[0].init.as_ref().expect("init")
 }
 
-#[test]
-fn qualified_forms_parse() {
-    let p = parse(
-        r"
-            function f(o:Object):void {
-                var a = ns::name;
-                var b = o.ns::attr;
-                var c = (e)::m;
-                var d = o.@[key];
-                var g = @id;
-            }
-        ",
-    )
-    .expect("qualified forms parse");
-    let Stmt::Function(f) = &p.statements[0] else {
-        panic!("expected function");
-    };
-    let body = f.body.as_ref().unwrap();
+fn assert_qualified_forms(body: &[Stmt]) {
     let init = |n: usize| var_init(body, n);
     // Bare `ns::name` → Qualified (primary attribute-expression start).
     assert!(matches!(
@@ -51,9 +34,23 @@ fn qualified_forms_parse() {
     ));
 }
 
+fn assert_qualified_attr_forms(body: &[Stmt]) {
+    let init = |n: usize| var_init(body, n);
+    // `o.@[key]` → Member(Qualified computed).
+    assert!(matches!(
+        &init(3).kind,
+        ExprKind::Member { selector: Selector { kind: SelectorKind::Qualified(q), .. }, .. }
+        if q.computed.is_some()
+    ));
+    // `@id` → Qualified attr.
+    assert!(matches!(
+        &init(4).kind,
+        ExprKind::Qualified(q) if q.is_attr && q.name.as_deref() == Some("id")
+    ));
+}
+
 #[test]
-fn qualified_attr_forms_parse() {
-    // Same unit, attribute-computed tail: `o.@[key]`, `@id`.
+fn qualified_and_attr_forms_parse() {
     let p = parse(
         r"
             function f(o:Object):void {
@@ -70,18 +67,8 @@ fn qualified_attr_forms_parse() {
         panic!("expected function");
     };
     let body = f.body.as_ref().unwrap();
-    let init = |n: usize| var_init(body, n);
-    // `o.@[key]` → Member(Qualified computed).
-    assert!(matches!(
-        &init(3).kind,
-        ExprKind::Member { selector: Selector { kind: SelectorKind::Qualified(q), .. }, .. }
-        if q.computed.is_some()
-    ));
-    // `@id` → Qualified attr.
-    assert!(matches!(
-        &init(4).kind,
-        ExprKind::Qualified(q) if q.is_attr && q.name.as_deref() == Some("id")
-    ));
+    assert_qualified_forms(body);
+    assert_qualified_attr_forms(body);
 }
 
 #[test]

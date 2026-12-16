@@ -252,45 +252,39 @@ fn object_property_components_fold() {
 }
 
 #[test]
-fn invalid_id_rejected_like_reference() {
-    // Fabricated `e04-bad-id` shape: `registerVariable` checks
-    // `TextParser.isValidIdentifier` first
-    // (`mxml.InterfaceCompiler.InvalidIdentifier`).
-    let doc = parse(
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
-         <s:Button id=\"9lives\" label=\"x\"/>\
-         </s:Application>",
-    )
-    .unwrap();
-    let err = generate(&doc, &GenOptions::new("", "BadId")).unwrap_err();
-    assert_eq!(
-        err,
-        GenError::InvalidIdentifier {
-            id: "9lives".to_string(),
-            line: 1
+fn invalid_and_reserved_word_ids_rejected() {
+    // `registerVariable` checks `TextParser.isValidIdentifier` first
+    // (`mxml.InterfaceCompiler.InvalidIdentifier`): a leading-digit
+    // id (`e04-bad-id` shape) and an AS3 reserved word
+    // (`StandardDefs.as3ReservedWords`) reject with the same error
+    // variant and line. Only the leading-digit row pins the rendered
+    // message, as before.
+    for (id, class_name, message) in [
+        (
+            "9lives",
+            "BadId",
+            Some("'9lives' is not a valid identifier."),
+        ),
+        ("class", "ReservedId", None),
+    ] {
+        let doc = parse(&format!(
+            "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+             <s:Button id=\"{id}\" label=\"x\"/>\
+             </s:Application>"
+        ))
+        .unwrap();
+        let err = generate(&doc, &GenOptions::new("", class_name)).unwrap_err();
+        assert_eq!(
+            err,
+            GenError::InvalidIdentifier {
+                id: id.to_string(),
+                line: 1
+            }
+        );
+        if let Some(message) = message {
+            assert_eq!(err.to_string(), message);
         }
-    );
-    assert_eq!(err.to_string(), "'9lives' is not a valid identifier.");
-}
-
-#[test]
-fn reserved_word_id_rejected() {
-    // `isValidIdentifier` also rejects AS3 reserved words
-    // (`StandardDefs.as3ReservedWords`).
-    let doc = parse(
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
-         <s:Button id=\"class\" label=\"x\"/>\
-         </s:Application>",
-    )
-    .unwrap();
-    let err = generate(&doc, &GenOptions::new("", "ReservedId")).unwrap_err();
-    assert_eq!(
-        err,
-        GenError::InvalidIdentifier {
-            id: "class".to_string(),
-            line: 1
-        }
-    );
+    }
 }
 
 #[test]

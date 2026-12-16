@@ -48,56 +48,36 @@ fn write_source(dir: &std::path::Path) -> std::path::PathBuf {
 }
 
 #[test]
-fn swc_catalog_class_names_resolve_baseclass() {
-    let dir = crate::scratch("swc-base");
-    let swc = dir.join("lib.swc");
-    write_ui_component_swc(&swc);
-    let src = dir.join("src");
-    std::fs::create_dir_all(&src).unwrap();
-    write_source(&src);
-    let out = dir.join("out");
-    let (code, _stdout, stderr) = run_cli(&[
-        "-doc-sources",
-        src.to_str().unwrap(),
-        "-output",
-        out.to_str().unwrap(),
-        "-compiler.library-path",
-        swc.to_str().unwrap(),
-        "-keep-xml=true",
-        "-skip-xsl=true",
-    ]);
-    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
-    let xml = std::fs::read_to_string(out.join("toplevel.xml")).unwrap();
-    assert!(
-        xml.contains("baseclass='mx.core:UIComponent'"),
-        "xml: {xml}"
-    );
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn swc_external_library_path_also_loads() {
-    let dir = crate::scratch("swc-ext");
-    let swc = dir.join("lib.swc");
-    write_ui_component_swc(&swc);
-    let src = dir.join("src");
-    std::fs::create_dir_all(&src).unwrap();
-    write_source(&src);
-    let out = dir.join("out");
-    let (code, _stdout, stderr) = run_cli(&[
-        "-doc-sources",
-        src.to_str().unwrap(),
-        "-output",
-        out.to_str().unwrap(),
-        "-compiler.external-library-path",
-        swc.to_str().unwrap(),
-        "-keep-xml=true",
-        "-skip-xsl=true",
-    ]);
-    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
-    let xml = std::fs::read_to_string(out.join("toplevel.xml")).unwrap();
-    assert!(xml.contains("baseclass='mx.core:UIComponent'"));
-    let _ = std::fs::remove_dir_all(&dir);
+fn swc_library_and_external_library_paths_resolve_baseclass() {
+    for (tag, flag) in [
+        ("swc-base", "-compiler.library-path"),
+        ("swc-ext", "-compiler.external-library-path"),
+    ] {
+        let dir = crate::scratch(tag);
+        let swc = dir.join("lib.swc");
+        write_ui_component_swc(&swc);
+        let src = dir.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        write_source(&src);
+        let out = dir.join("out");
+        let (code, _stdout, stderr) = run_cli(&[
+            "-doc-sources",
+            src.to_str().unwrap(),
+            "-output",
+            out.to_str().unwrap(),
+            flag,
+            swc.to_str().unwrap(),
+            "-keep-xml=true",
+            "-skip-xsl=true",
+        ]);
+        assert_eq!(code, ExitCode::SUCCESS, "{flag} stderr: {stderr}");
+        let xml = std::fs::read_to_string(out.join("toplevel.xml")).unwrap();
+        assert!(
+            xml.contains("baseclass='mx.core:UIComponent'"),
+            "{flag} xml: {xml}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 #[test]
