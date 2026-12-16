@@ -67,7 +67,13 @@ impl Driver<'_> {
             }
             phase!(Stage::Analyze2, &sources[..]);
             self.resolve_type(units, symbols);
-            self.resolve_expressions(units, symbols);
+            // Early `resolveExpression` (`CompilerAPI.java:334-340`):
+            // gated on `strict || warnings` (`config.strict() ||
+            // config.warnings()`); the strict `resolveImportStatements`
+            // arm (`:330-333`) rides inside `resolve_type`.
+            if self.config.strict || self.config.warnings {
+                self.resolve_expressions(units, symbols);
+            }
             start = end;
             end = sources.len();
             if start < end {
@@ -79,6 +85,13 @@ impl Driver<'_> {
             // `markDone` (`:370`): after generate, before postprocess.
             Self::mark_done(units);
             phase!(Stage::Postprocess, &sources[..]);
+            // Unconditional second `resolveExpression`
+            // (`CompilerAPI.java:379`), before the postprocess
+            // `addGeneratedSources` drain (`:380`). Pending-only:
+            // expressions recorded after analyze2 (none from the ASC
+            // harvest, which transfers at analyze2 only) promote
+            // here; otherwise a no-op sweep.
+            self.resolve_expressions(units, symbols);
             self.add_generated_sources(sources, units, symbols, 0..end)?;
             start = end;
             end = sources.len();

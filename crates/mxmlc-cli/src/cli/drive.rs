@@ -50,6 +50,7 @@ pub(crate) fn run_driver(
 ) -> Result<Driven, ExitCode> {
     let target = request.target;
     let strict = request.config.compiler.strict.value;
+    let warnings = request.config.compiler.show_actionscript_warnings.value;
     let defines = super::compile::config_defines(request.args);
     // `--check` suppresses kept-source emission (the flag also selects
     // no-emit codegen shapes in the adapters, so this is the single
@@ -130,6 +131,7 @@ pub(crate) fn run_driver(
     let driver_config = CompileConfig {
         conservative: false,
         strict,
+        warnings,
         incremental_cache_dir: cache_dir,
         incremental_options: cache_options,
         incremental_source_path: cache_source_path,

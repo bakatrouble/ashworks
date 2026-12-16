@@ -27,8 +27,10 @@
 //!   `docs/workflow/parallelize.md`). Replay is serial
 //!   for all: tail, bit/mark, prefix-scoped
 //!   `resolveInheritance` (below).
-//! * `Parse2` / `Postprocess` — pure per unit, no resolver
-//!   interleave. Safe to group.
+//! * `Parse2` — pure per unit. `Postprocess` replay carries the
+//!   pending-only `resolveExpression` interleave
+//!   (`CompilerAPI.java:577`; no definitions change, own-unit
+//!   pending only). Safe to group.
 //! * `Analyze1..4` — reads the definitions snapshot (catalog
 //!   reads `definitions` only — `resolve/mod.rs`
 //!   `SymbolCatalog`; the MultiName cache is never read by
@@ -258,6 +260,10 @@ impl Driver<'_> {
                     self.resolve_type(units, symbols);
                     self.resolve_expressions(units, symbols);
                 }
+                // Postprocess-arm `resolveExpression`
+                // (`CompilerAPI.java:577`); the generate arm runs
+                // caller-side after the drain (`driver/batch2.rs`).
+                Stage::Postprocess => self.resolve_expressions(units, symbols),
                 _ => {}
             }
         }

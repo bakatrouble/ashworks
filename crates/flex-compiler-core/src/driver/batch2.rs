@@ -14,6 +14,10 @@ impl Driver<'_> {
     /// Generated sources drain after Parse1/Parse2/Analyze1/
     /// Generate steps (`CompilerAPI.java:464,477,492,558`) and
     /// join the next wave's target selection.
+    #[allow(
+        clippy::cognitive_complexity,
+        reason = "batch2 wave loop (CompilerAPI.java:445-595) with per-stage resolve interleave"
+    )]
     pub(super) fn batch2(
         &mut self,
         sources: &mut Vec<Source>,
@@ -90,20 +94,28 @@ impl Driver<'_> {
                                 self.add_generated_sources(sources, units, symbols, si..si + 1)?;
                             }
                         }
+                        // The generate-arm `resolveExpression`
+                        // (`CompilerAPI.java:559`) fires per unit
+                        // inside the sweep apply loop (before this
+                        // drain; marks stay jobs-invariant).
                         tpos = end;
                         continue;
                     }
                 }
+                let mut stage_ok = false;
                 match self.run_stage(next, s, units, idx, symbols, pre_link) {
-                    Ok(()) => match next {
-                        Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                        Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                        Stage::Analyze2 => {
-                            self.resolve_type(units, symbols);
-                            self.resolve_expressions(units, symbols);
+                    Ok(()) => {
+                        stage_ok = true;
+                        match next {
+                            Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
+                            Stage::Analyze1 => self.resolve_namespace(units, symbols),
+                            Stage::Analyze2 => {
+                                self.resolve_type(units, symbols);
+                                self.resolve_expressions(units, symbols);
+                            }
+                            _ => {}
                         }
-                        _ => {}
-                    },
+                    }
                     Err(e) => {
                         self.record_unwrapped_error(e);
                         self.errored_units.insert(s.name.clone());
@@ -115,6 +127,13 @@ impl Driver<'_> {
                 ) {
                     let si = targets[tpos];
                     self.add_generated_sources(sources, units, symbols, si..si + 1)?;
+                }
+                // Generate/postprocess-arm `resolveExpression`
+                // (`CompilerAPI.java:559` after the generate drain,
+                // `:577` after postprocess), on stage success as
+                // with the analyze2 arm above.
+                if stage_ok && matches!(next, Stage::Generate | Stage::Postprocess) {
+                    self.resolve_expressions(units, symbols);
                 }
                 tpos += 1;
             }
