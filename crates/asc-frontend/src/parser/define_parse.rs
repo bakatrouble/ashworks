@@ -4,18 +4,17 @@
 
 use super::program::BlockKind;
 use super::{PResult, ParseError, Parser, Program, depth};
-use crate::ast::Stmt;
+use crate::ast::{ExprKind, Stmt};
 use crate::diag::AscCode;
 use crate::lexer::{TokenKind, tokenize, tokenize_all};
 
 /// [`super::parse`] with `CONFIG::name` define values (`-define` pairs as
-/// `(name, value)`). Uses the Chumsky grammar when no defines are active;
-/// `CONFIG::name` conditionals are not implemented in that grammar, so a
-/// non-empty define set falls back to the handwritten parser.
+/// `(name, value)`). Routes through the Chumsky grammar (which splices
+/// literal define values and `CONFIG::name { … }` blocks from the define
+/// set carried in its parser state); `ASC_PARSER=handwritten` selects the
+/// handwritten oracle route instead.
 pub fn parse_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Program> {
-    if defines.is_empty()
-        && let Some(result) = super::chumsky_spike::dispatch_parse(src)
-    {
+    if let Some(result) = super::chumsky_spike::dispatch_parse_with_defines(src, defines) {
         return result;
     }
     parse_handwritten_with_defines(src, defines)
@@ -29,10 +28,8 @@ pub fn parse_handwritten(src: &str) -> PResult<Program> {
 }
 
 /// Handwritten-parser implementation of [`parse_with_defines`] (oracle/debug route).
-pub(crate) fn parse_handwritten_with_defines(
-    src: &str,
-    defines: &[(String, String)],
-) -> PResult<Program> {
+#[doc(hidden)]
+pub fn parse_handwritten_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Program> {
     let tokens = tokenize(src).map_err(|e| ParseError {
         offset: e.offset,
         line: e.line,
@@ -90,16 +87,15 @@ pub(crate) fn parse_all_handwritten_script_body(src: &str) -> Result<Program, Ve
     parse_all_inner(src, &[], true)
 }
 
-/// [`super::parse_all`] with `CONFIG::name` define values. Uses the Chumsky
-/// grammar when no defines are active; a non-empty define set falls back to
-/// the handwritten parser (see [`parse_with_defines`]).
+/// [`super::parse_all`] with `CONFIG::name` define values. Routes through
+/// the Chumsky grammar (see [`parse_with_defines`]); the handwritten
+/// parser is reachable via `ASC_PARSER=handwritten` or
+/// [`parse_all_handwritten_with_defines`].
 pub fn parse_all_with_defines(
     src: &str,
     defines: &[(String, String)],
 ) -> Result<Program, Vec<ParseError>> {
-    if defines.is_empty()
-        && let Some(result) = super::chumsky_spike::dispatch_parse_all(src)
-    {
+    if let Some(result) = super::chumsky_spike::dispatch_parse_all_with_defines(src, defines) {
         return result;
     }
     parse_all_handwritten_with_defines(src, defines)
@@ -113,7 +109,8 @@ pub fn parse_all_handwritten(src: &str) -> Result<Program, Vec<ParseError>> {
 }
 
 /// Handwritten-parser implementation of [`parse_all_with_defines`] (oracle/debug route).
-pub(crate) fn parse_all_handwritten_with_defines(
+#[doc(hidden)]
+pub fn parse_all_handwritten_with_defines(
     src: &str,
     defines: &[(String, String)],
 ) -> Result<Program, Vec<ParseError>> {
@@ -225,4 +222,50 @@ impl Parser {
             }),
         }
     }
+}
+
+/// Literal node for a `-define` value text (the reference inlines its
+/// generated `config namespace` consts): single-quoted text becomes a
+/// string of the inner text verbatim, double-quoted text a string of
+/// the unescaped inner text, and unquoted `true`/`false`/`null`/numbers
+/// the typed literals (all verified against `-optimize=false` output).
+/// `None` for non-literal text (bare identifiers etc.).
+pub(crate) fn define_literal(value: &str) -> Option<ExprKind> {
+    let t = value.trim();
+    if t.len() >= 2 && t.starts_with('\'') && t.ends_with('\'') {
+        return Some(ExprKind::Str(t[1..t.len() - 1].to_string()));
+    }
+    if t.len() >= 2 && t.starts_with('"') && t.ends_with('"') {
+        return Some(ExprKind::Str(unescape_define_string(&t[1..t.len() - 1])));
+    }
+    match t {
+        "true" => Some(ExprKind::Bool(true)),
+        "false" => Some(ExprKind::Bool(false)),
+        "null" => Some(ExprKind::Null),
+        _ if t.parse::<i64>().is_ok() || t.parse::<u64>().is_ok() || t.parse::<f64>().is_ok() => {
+            Some(ExprKind::Number(t.to_string()))
+        }
+        _ => None,
+    }
+}
+
+/// Backslash escapes in a double-quoted define value (the common set;
+/// unknown escapes keep the escaped character).
+fn unescape_define_string(inner: &str) -> String {
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some(other) => out.push(other),
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }

@@ -39,7 +39,7 @@ pub(super) fn check_versions(args: &MxmlcArgs, config_texts: &[String]) -> Optio
     // dotted integers via `Integer.parseInt`, major >= 9; anything else
     // (incl. a `v` prefix) is `BadVersion`. Java `String.split` drops
     // trailing empty parts, so `11.` parses as major-only.
-    if let Some(v) = &args.output.target_player
+    if let Some(v) = &args.target_player.target_player
         && !is_target_player(v)
     {
         return Some(bad(v));

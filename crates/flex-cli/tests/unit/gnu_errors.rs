@@ -1,0 +1,155 @@
+//! FLEX-160 equivalence matrix (error rows): every surface
+//! rejection probed against the pre-migration hand-written
+//! `CommonArgs` stays an exit-2 clap error on stderr after the
+//! migration (see `gnu_equivalence.rs` for the accept rows).
+
+use super::{exit_n, run_flex_strs};
+
+const ERROR_CASES: &[(&[&str], &str)] = &[
+    // Unknown flags, incl. shapes the pipeline accepts but
+    // the modern surface never exposed.
+    (
+        &["build", "--frobnicate", "X.as"],
+        "unexpected argument '--frobnicate'",
+    ),
+    (&["build", "-debug", "X.as"], "unexpected argument '-d'"),
+    (&["build", "-z", "X.as"], "unexpected argument '-z'"),
+    (
+        &["build", "--compiler.library-path=libs", "X.as"],
+        "unexpected argument '--compiler.library-path'",
+    ),
+    (
+        &["build", "--compiler.debug=true", "X.as"],
+        "unexpected argument '--compiler.debug'",
+    ),
+    (
+        &["build", "--load-config+=cfg.xml", "X.as"],
+        "unexpected argument '--load-config+'",
+    ),
+    // check has no --output (any spelling): probed exit 2.
+    (
+        &["check", "--output", "out.swf", "X.as"],
+        "unexpected argument '--output'",
+    ),
+    (
+        &["check", "--output=out.swf", "X.as"],
+        "unexpected argument '--output'",
+    ),
+    (
+        &["check", "-o", "out.swf", "X.as"],
+        "unexpected argument '-o'",
+    ),
+    // Duplicates of single-set flags reject.
+    (
+        &["build", "--flexlib", "a", "--flexlib", "b", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "--configname", "a", "--configname=b", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "--project", "a.toml", "--project=b.toml", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &[
+            "build",
+            "--target-player",
+            "27.0",
+            "--target-player=28.0",
+            "X.as",
+        ],
+        "cannot be used multiple times",
+    ),
+    (
+        &[
+            "build",
+            "--diagnostics-format",
+            "json",
+            "--diagnostics-format=text",
+            "X.as",
+        ],
+        "cannot be used multiple times",
+    ),
+    (
+        &[
+            "build",
+            "--diagnostics-output",
+            "a",
+            "--diagnostics-output=b",
+            "X.as",
+        ],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "--debug", "--debug=false", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "-o", "a.swf", "-o", "b.swf", "X.as"],
+        "cannot be used multiple times",
+    ),
+    // Missing values reject.
+    (&["build", "--flexlib"], "--flexlib <path>"),
+    (&["build", "--configname"], "--configname <name>"),
+    (&["build", "--load-config"], "--load-config <filename>"),
+    (&["build", "--project"], "--project <filename>"),
+    (&["build", "--source-path"], "--source-path <path>"),
+    (&["build", "--library-path"], "--library-path <path>"),
+    (&["build", "--target-player"], "--target-player <version>"),
+    (
+        &["build", "--diagnostics-format"],
+        "--diagnostics-format <format>",
+    ),
+    (
+        &["build", "--diagnostics-output"],
+        "--diagnostics-output <filename>",
+    ),
+    (&["build", "--target"], "--target <source[=output]>"),
+    (&["build", "-o"], "--output <filename>"),
+    (&["dump-config", "--output"], "--output <filename>"),
+    // Bad values: bools and the diagnostics format set.
+    (
+        &["build", "--debug=maybe", "X.as"],
+        "invalid value 'maybe' for '--debug[=<bool>]'",
+    ),
+    (
+        &["build", "--debug=", "X.as"],
+        "a value is required for '--debug[=<bool>]' but none was supplied",
+    ),
+    (
+        &["build", "--optimize=maybe", "X.as"],
+        "invalid value 'maybe' for '--optimize[=<bool>]'",
+    ),
+    (
+        &["build", "--strict=maybe", "X.as"],
+        "invalid value 'maybe' for '--strict[=<bool>]'",
+    ),
+    (
+        &["build", "--diagnostics-format=yaml", "X.as"],
+        "invalid value 'yaml' for '--diagnostics-format <format>'",
+    ),
+    (
+        &["build", "--diagnostics-format=", "X.as"],
+        "a value is required for '--diagnostics-format <format>' but none was supplied",
+    ),
+    // dump-config requires its -o (probed required-args error).
+    (
+        &["dump-config", "--flexlib", "/fw", "Main.as"],
+        "the following required arguments were not provided",
+    ),
+];
+
+#[test]
+fn surface_errors_stay_exit2_clap_errors() {
+    for (args, needle) in ERROR_CASES {
+        let (code, out, err) = run_flex_strs(args);
+        assert_eq!(exit_n(code), 2, "argv {args:?} stdout: {out} stderr: {err}");
+        assert!(out.is_empty(), "argv {args:?} stdout: {out}");
+        assert!(
+            err.contains(needle),
+            "argv {args:?} stderr missing {needle:?}: {err}"
+        );
+    }
+}

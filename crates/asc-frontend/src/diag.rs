@@ -176,6 +176,24 @@ pub enum AscCode {
     /// `kError_InaccessibleMethodReference` (1195) — calling a member
     /// that is not callable (`ConstantEvaluator.java:561-562`).
     InaccessibleMethodReference,
+    /// `kError_AssignmentToDefinedFunction` (1168) — assignment to a
+    /// defined function/method or a null-initialized `Function` const
+    /// (`ConstantEvaluator.java:947-967,980-998`, rendered
+    /// `ErrorConstants.java:157,362`).
+    AssignmentToDefinedFunction,
+    /// `kError_AssignmentToDefinedClass` (1188) — assignment to a
+    /// null-initialized `Class` const
+    /// (`ConstantEvaluator.java:935-945`, rendered
+    /// `ErrorConstants.java:172,377`).
+    AssignmentToDefinedClass,
+    /// `kError_InvalidSuperExpression` (1006) — a `super` expression
+    /// outside class instance methods
+    /// (`FlowAnalyzer.java:5791-5802`).
+    InvalidSuperExpression,
+    /// `kError_InvalidSuperStatement` (1007) — a `super()` statement
+    /// outside class instance constructors
+    /// (`FlowAnalyzer.java:5815-5851`).
+    InvalidSuperStatement,
 }
 
 impl AscCode {

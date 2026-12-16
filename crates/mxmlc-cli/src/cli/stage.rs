@@ -335,7 +335,7 @@ pub(crate) fn stage_inputs(
     let extern_declared = staging::swc_inputs::has_config_external_library_declaration(
         config_texts,
         &tokens.flexlib,
-        args.output
+        args.target_player
             .target_player
             .as_deref()
             .unwrap_or(&config.target_player.value),

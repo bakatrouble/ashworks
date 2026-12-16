@@ -6,7 +6,7 @@ use super::error::SpikeError;
 use super::primary::{at_qualified_tail, member_text, qualified_tail};
 use super::tokens::{
     BP, Ctx, SpikeExtra, choice_bp, cursor_index, expect_insert, is_member_name, kind_is,
-    member_name, peek_kind, peek_map, peek_span, thru, token_if,
+    member_name, peek_kind, peek_map, peek_span, thru, tok_at, token_if,
 };
 use super::types::type_args;
 use crate::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, UnOp};
@@ -108,6 +108,42 @@ pub(crate) fn apply_steps<'a>(
             .unwrap_or(false);
             if !starter {
                 break;
+            }
+            // `CONFIG::name` define splicing (mirrors the hand parser's
+            // `postfix_step` ColonColon arm): a literal define replaces
+            // the `CONFIG` identifier, a defined non-literal keeps the
+            // qualified form (normal step below), and an undefined name
+            // records `Access of undefined property {name}.` at the name
+            // in parser state (an `Err` here would be rewound away by
+            // committed-position `.or_not()` recovery) and also keeps
+            // the qualified form.
+            if matches!(&lhs.kind, ExprKind::Ident(n) if n == "CONFIG")
+                && inp.state().pending.is_empty()
+                && peek_map(inp, |t| matches!(t.kind, TokenKind::ColonColon)).unwrap_or(false)
+            {
+                let idx = cursor_index(inp);
+                if let TokenKind::Ident(name) = &tok_at(&ctx, idx + 1).kind {
+                    let name = name.clone();
+                    let value = inp.state().defines.get(&name).cloned();
+                    match value {
+                        Some(value) => {
+                            if let Some(kind) = crate::parser::define_parse::define_literal(&value)
+                            {
+                                super::tokens::take_next(inp);
+                                super::tokens::take_next(inp);
+                                let end = cursor_index(inp);
+                                lhs = Expr::new(kind, thru(&ctx, lhs.span, end));
+                                continue;
+                            }
+                        }
+                        None => {
+                            inp.state().config_errors.push(SpikeError::at(
+                                SimpleSpan::from(idx + 1..idx + 1),
+                                format!("Access of undefined property {name}."),
+                            ));
+                        }
+                    }
+                }
             }
             let before = inp.cursor();
             let step = match inp.parse(step_parser.clone()) {
