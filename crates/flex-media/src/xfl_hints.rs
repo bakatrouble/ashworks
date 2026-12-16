@@ -9,12 +9,11 @@
 //! is not attempted), become arc-length fraction knots per
 //! pair; outlines cut at the union of anchor fractions and
 //! knots; curve parts split at their midpoint. Bounded:
-//! closed contours only, identity shape matrices, matching
+//! closed contours only, invertible shape matrices, matching
 //! styles, hints snapped within 2px (40 twips).
 
 use crate::xfl_leftover::PairPlan;
 use crate::xfl_measure::{Measured, Piece, outline_pieces, piece_point, split_quad, wrap01};
-use crate::xfl_morph::interpolate_segment;
 use crate::xfl_tween::lerp;
 use flex_xfl::{EdgeSegment, ElementKind, MorphHint, ShapeEdge, ShapeInterior, TimelineElement};
 
@@ -76,15 +75,21 @@ fn nearest_contour(measured: &[Measured], p: (f64, f64)) -> Option<(usize, f64, 
 
 /// Snap every hint to its nearest contours on both sides:
 /// (start contour, end contour, start fraction, end fraction).
+/// Hint points are document coordinates; `inv_*` map them into
+/// each side's local space (Phoenix `local()`).
 pub(crate) fn snapped_pairs(
     ma: &[Measured],
     mb: &[Measured],
     hints: &[MorphHint],
+    inv_a: &flex_xfl::Matrix2d,
+    inv_b: &flex_xfl::Matrix2d,
 ) -> Option<Vec<(usize, usize, f64, f64)>> {
     let mut out = Vec::with_capacity(hints.len());
     for hint in hints {
-        let (ia, ua, da) = nearest_contour(ma, hint.start_point?)?;
-        let (ib, ub, db) = nearest_contour(mb, hint.end_point?)?;
+        let start = crate::xfl_morph::apply_matrix(inv_a, hint.start_point?);
+        let end = crate::xfl_morph::apply_matrix(inv_b, hint.end_point?);
+        let (ia, ua, da) = nearest_contour(ma, start)?;
+        let (ib, ub, db) = nearest_contour(mb, end)?;
         if da > SNAP_TWIPS || db > SNAP_TWIPS {
             return None;
         }
@@ -271,9 +276,8 @@ pub(crate) fn hinted_interiors(
     }
     let s = start.shape.as_deref()?;
     let e = end.shape.as_deref()?;
-    let identity = flex_xfl::Matrix2d::default();
-    if s.matrix.unwrap_or_default() != identity
-        || e.matrix.unwrap_or_default() != identity
+    if crate::xfl_morph::invert_matrix(&s.matrix.unwrap_or_default()).is_none()
+        || crate::xfl_morph::invert_matrix(&e.matrix.unwrap_or_default()).is_none()
         || s.fills != e.fills
         || s.strokes != e.strokes
         || s.edges.is_empty()
@@ -287,12 +291,15 @@ pub(crate) fn hinted_interiors(
 fn lerp_segments(
     segs_a: &[EdgeSegment],
     segs_b: &[EdgeSegment],
+    ms: &flex_xfl::Matrix2d,
+    me: &flex_xfl::Matrix2d,
+    inv_ms: &flex_xfl::Matrix2d,
     progress: f64,
 ) -> Vec<EdgeSegment> {
     segs_a
         .iter()
         .zip(segs_b)
-        .map(|(a, b)| interpolate_segment(a, b, progress))
+        .map(|(a, b)| crate::xfl_morph::interpolate_segment_m(ms, me, inv_ms, a, b, progress))
         .collect()
 }
 
@@ -346,6 +353,9 @@ pub(crate) fn hinted_element(
     let ma = contour_measures(&s)?;
     let mb = contour_measures(&e)?;
     let plans = crate::xfl_leftover::resolve_plans(&s, &e, hints)?;
+    let ms = s.matrix.unwrap_or_default();
+    let me = e.matrix.unwrap_or_default();
+    let inv_ms = crate::xfl_morph::invert_matrix(&ms)?;
     let mut element = start.clone();
     let mut interior = s;
     for plan in &plans {
@@ -353,19 +363,22 @@ pub(crate) fn hinted_element(
             PairPlan::Hinted { ia, ib, fractions } => {
                 let (segs_a, segs_b) =
                     resample_pair(&interior.edges[*ia], &e.edges[*ib], fractions)?;
-                interior.edges[*ia].segments = lerp_segments(&segs_a, &segs_b, progress);
+                interior.edges[*ia].segments =
+                    lerp_segments(&segs_a, &segs_b, &ms, &me, &inv_ms, progress);
             }
             PairPlan::Leftover { ia, ib } => {
                 let (segs_a, segs_b) =
                     crate::xfl_leftover::resample_unhinted(&interior.edges[*ia], &e.edges[*ib])?;
-                interior.edges[*ia].segments = lerp_segments(&segs_a, &segs_b, progress);
+                interior.edges[*ia].segments =
+                    lerp_segments(&segs_a, &segs_b, &ms, &me, &inv_ms, progress);
             }
             PairPlan::Shrink { ia } => {
                 let (real, degenerate) = crate::xfl_leftover::resample_degenerate(
                     &interior.edges[*ia],
                     crate::xfl_measure::middle_of(&ma[*ia]),
                 )?;
-                interior.edges[*ia].segments = lerp_segments(&real, &degenerate, progress);
+                interior.edges[*ia].segments =
+                    lerp_segments(&real, &degenerate, &ms, &me, &inv_ms, progress);
             }
             PairPlan::Grow { ib } => {
                 let (real, degenerate) = crate::xfl_leftover::resample_degenerate(
@@ -373,7 +386,7 @@ pub(crate) fn hinted_element(
                     crate::xfl_measure::middle_of(&mb[*ib]),
                 )?;
                 let mut grown = e.edges[*ib].clone();
-                grown.segments = lerp_segments(&degenerate, &real, progress);
+                grown.segments = lerp_segments(&degenerate, &real, &ms, &me, &inv_ms, progress);
                 interior.edges.push(grown);
             }
         }
