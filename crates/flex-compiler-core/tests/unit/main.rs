@@ -51,6 +51,8 @@ mod inline_bindings;
 mod jobs_adapters;
 mod jobs_analyze;
 mod jobs_batch2;
+mod jobs_batch2_parse1;
+mod jobs_batch2_waves;
 mod jobs_bulk_load;
 mod jobs_config;
 mod jobs_counting;

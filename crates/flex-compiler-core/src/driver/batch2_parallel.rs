@@ -14,7 +14,13 @@
 //!   the catalog, and MultiName promotion outcomes depend on
 //!   which definitions exist at promotion time. A grouped
 //!   snapshot changes both (proven by the schedule test in
-//!   `tests/unit/jobs_batch2.rs`). Always serial here.
+//!   `tests/unit/jobs_batch2_parse1.rs`). Slice 10 proved
+//!   `parse1`
+//!   itself reads sibling registrations (dependency census
+//!   against the catalog), so deferred promotion alone is
+//!   also unsafe — see the two-phase design in the slice-10
+//!   section of `docs/workflow/parallelize.md`. Always serial
+//!   here.
 //! * `Parse2` / `Postprocess` — pure per unit, no resolver
 //!   interleave. Safe to group.
 //! * `Analyze1..4` — reads the definitions snapshot (catalog
@@ -33,6 +39,38 @@
 //!   matches serial exactly; units outside the run are frozen
 //!   during the run in both schedules. Mixed/non-supporting
 //!   runs stay serial (benchmark-mark order).
+//!
+//! Slice-10 audit (non-contiguous grouping): unreachable in
+//! waves `select_targets` produces. Within one `batch` call
+//! over a fixed source list, per-unit next-stage rank is
+//! nondecreasing in source order at every wave start: free
+//! passes select whole stage blocks, budgeted passes select
+//! a suffix of one stage block (reverse scan, budget stop),
+//! and visiting advances each selected unit by one stage —
+//! suffix/whole-block advancement preserves the invariant.
+//! Units appended between batches (PreLink/extra sources)
+//! start fresh at the tail while predecessors are complete
+//! (`next_pending == None`), and evicted-recreated units are
+//! alone pending, so seams create no same-stage separation
+//! either. A temporary wave probe over the full suites plus
+//! budget-starved fixtures (880 tests) observed zero
+//! non-contiguous or non-monotonic waves; the starvation
+//! fixtures are pinned as identity tests in
+//! `tests/unit/jobs_batch2_waves.rs`. Contiguous runs are
+//! therefore maximal for every reachable wave, and a
+//! wave-wide grouping extension would be dead code — not
+//! shipped. (Snapshot semantics, recorded for any future
+//! invariant break: analyze reads the definitions-only
+//! catalog (`SymbolCatalog` never reads the MultiName
+//! cache), so grouping across a `Parse1` would miss its
+//! registrations; grouping across `Analyze1`/`Analyze2`
+//! interleaves crosses driver resolves that drain every
+//! unit's pending MultiNames between serial turns — not
+//! proven equivalent, excluded; `Generate` replay reads
+//! other units (fills/tickets/first-interface), so grouped
+//! generates must stay contiguous. Pure per-unit stages
+//! (`Preprocess`/`Parse2`/`Postprocess`) would be safe to
+//! group anywhere, but the pattern does not occur.)
 //!
 //! `batch2_run` returns `Ok(false)` only before any mutation
 //! (admission/hook decline); callers then take the exact
