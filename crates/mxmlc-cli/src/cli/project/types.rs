@@ -4,16 +4,15 @@
 use serde::Deserialize;
 
 /// One `[[target]]` kind. `application` is the default when `kind` is
-/// omitted. Both kinds compile through the `mxmlc` driver in v1 (see
-/// `docs/workflow/toml-project.md`); the kind is recorded for the
-/// multi-output lane and for later `compc` routing of libraries.
+/// omitted. Applications compile through the `mxmlc` driver;
+/// libraries route through `compc` (see `docs/workflow/toml-project.md`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TargetKind {
     /// An application SWF (the `mxmlc` file-spec shape).
     #[default]
     Application,
-    /// A library target (recorded now; compiled via `mxmlc` in v1).
+    /// A library target (compiled via `compc` to a `.swc`).
     Library,
 }
 

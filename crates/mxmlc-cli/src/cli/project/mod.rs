@@ -1,7 +1,10 @@
 //! `flex.toml` project support for `mxmlc` (new surface; the reference
-//! has no TOML project file). A resolved target is compiled by feeding
-//! the equivalent flags through the ordinary driver (`cli::run`), one
-//! invocation per target, sequentially.
+//! has no TOML project file). A resolved application target is compiled
+//! by feeding the equivalent flags through the ordinary driver
+//! (`cli::run`); a `library` target routes through `compc_cli::run`
+//! with generated compc argv. One invocation per target, sequentially.
+//! `--target <name>` (repeatable) selects named targets in project
+//! mode only; see `docs/workflow/toml-project.md`.
 //!
 //! Precedence (highest last): baked-in defaults < `flex-config.xml`
 //! layers (`-load-config` files, then `<target>-config.xml`) < project
@@ -11,11 +14,13 @@
 //! `docs/workflow/toml-project.md`.
 
 pub mod argv;
+pub mod compc;
 pub mod resolve;
 pub mod schema;
 pub mod types;
 
 pub use argv::compile_one_argv;
+pub use compc::compc_argv;
 pub use resolve::TargetConfig;
 pub use schema::{ProjectError, parse_project_str};
 pub use types::{CompilerOptions, FrameDef, ProjectFile, ProjectSection, TargetDef, TargetKind};
@@ -29,7 +34,9 @@ use clap::Parser as _;
 use super::config_args::mxmlc_args::MxmlcArgs;
 use super::help::{HELP_SUFFIX, start_message};
 use argv::{argv_for_target, explicit_scalars};
+use compc::compc_argv_for_target;
 use flex_config::normalize::normalize_java_flags;
+use resolve::apply_selection;
 use resolve::resolve_path;
 
 /// Lexically absolutize `path` against `base` and normalize `.`/`..`
@@ -55,8 +62,10 @@ fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
     out
 }
 
-/// Remove every `--project` flag (both `--project value` and
-/// `--project=value` forms) occurring before `--`.
+/// Remove every `--project` and `--target` flag (both `--flag value`
+/// and `--flag=value` forms) occurring before `--`. In project mode
+/// `--target` names selected targets, never legacy multi-target
+/// sources, so per-target runs must not see it.
 fn strip_project_flag(normalized: &[String]) -> Vec<String> {
     let mut out = Vec::with_capacity(normalized.len());
     let mut iter = normalized.iter().peekable();
@@ -71,11 +80,11 @@ fn strip_project_flag(normalized: &[String]) -> Vec<String> {
             out.push(token.clone());
             continue;
         }
-        if token == "--project" {
+        if token == "--project" || token == "--target" {
             iter.next();
             continue;
         }
-        if token.starts_with("--project=") {
+        if token.starts_with("--project=") || token.starts_with("--target=") {
             continue;
         }
         out.push(token.clone());
@@ -216,6 +225,18 @@ pub fn maybe_run_project(
     let explicit = explicit_scalars(&normalized);
     let base = strip_project_flag(&normalized);
     let tokens = reconstruct_tokens(custom_tokens);
+    // `--target` selections already parsed by `MxmlcArgs` (the legacy
+    // multi-target field): in project mode they name targets.
+    let selection = parsed.output_extras.target.clone();
+    if !selection.is_empty() && !parsed.file_specs.is_empty() {
+        return Some(project_error(
+            &shown,
+            "--target may not be combined with file-spec arguments",
+            None,
+            stdout,
+            stderr,
+        ));
+    }
     if !parsed.file_specs.is_empty() {
         return Some(run_filespec(
             &project,
@@ -236,6 +257,7 @@ pub fn maybe_run_project(
         &explicit,
         &base,
         &tokens,
+        &selection,
         stdout,
         stderr,
     ))
@@ -278,8 +300,10 @@ fn run_filespec(
     super::run(&argv, stdout, stderr)
 }
 
-/// No CLI file-spec: compile every resolved target sequentially
-/// through its own `cli::run`, failing fast on the first failure.
+/// No CLI file-spec: compile every selected target sequentially
+/// (applications through `cli::run`, libraries through
+/// `compc_cli::run`), failing fast on the first failure and
+/// propagating its exit code verbatim.
 #[allow(
     clippy::too_many_arguments,
     reason = "one context bundle, few call sites"
@@ -291,10 +315,14 @@ fn run_targets(
     explicit: &HashSet<String>,
     base: &[String],
     tokens: &[String],
+    selection: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    let targets = project.resolved_targets(project_dir);
+    let targets = match apply_selection(project.resolved_targets(project_dir), selection) {
+        Ok(targets) => targets,
+        Err(message) => return project_error(shown, &message, None, stdout, stderr),
+    };
     if targets.is_empty() {
         return project_error(
             shown,
@@ -314,11 +342,19 @@ fn run_targets(
         );
     }
     for target in &targets {
-        let mut argv = tokens.to_owned();
-        argv.extend(argv_for_target(target, explicit, false));
-        argv.extend(base.to_owned());
-        argv.push(target.main.clone());
-        let code = super::run(&argv, stdout, stderr);
+        let code = match target.kind {
+            TargetKind::Library => {
+                let argv = compc_argv_for_target(target, explicit, base);
+                compc_cli::run(&argv, stdout, stderr)
+            }
+            TargetKind::Application => {
+                let mut argv = tokens.to_owned();
+                argv.extend(argv_for_target(target, explicit, false));
+                argv.extend(base.to_owned());
+                argv.push(target.main.clone());
+                super::run(&argv, stdout, stderr)
+            }
+        };
         if code != ExitCode::SUCCESS {
             return code;
         }

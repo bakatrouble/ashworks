@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use mxmlc_cli::cli::project::{compile_one_argv, parse_project_str};
+use mxmlc_cli::cli::project::{compc_argv, compile_one_argv, parse_project_str};
 
 #[test]
 fn schema_merges_defaults_under_target() {
@@ -105,6 +105,49 @@ fn structural_validation_rejects_duplicates_and_bad_frames() {
 /// `--jobs=…`, resolving to the same `effective_jobs()` as the
 /// equivalent CLI flag. (CLI-beats-project is pinned end-to-end
 /// in `project_toml_run`.)
+/// Slice 2: a library target's compc argv carries the compc-supported
+/// subset (mxmlc-only options dropped), the explicit output, and the
+/// `-include-classes` root derived from the matching source-path root.
+#[test]
+fn library_argv_is_compc_shaped() {
+    let text = "\
+[compiler]\nsource-path = [\"src\"]\nuse-network = false\ndebug = true\ntheme = [\"t.css\"]\n\n[[target]]\nname = \"lib\"\nkind = \"library\"\nmain = \"src/com/acme/Foo.as\"\noutput = \"bin/Foo.swc\"\n";
+    let file = parse_project_str(text).expect("parse");
+    let targets = file.resolved_targets(Path::new("/proj"));
+    let argv = compc_argv(&targets[0]);
+    assert!(
+        argv.iter().any(|a| a == "--output=/proj/bin/Foo.swc"),
+        "{argv:?}"
+    );
+    assert!(
+        argv.iter().any(|a| a == "--include-classes=com.acme.Foo"),
+        "{argv:?}"
+    );
+    assert!(
+        argv.iter().any(|a| a == "--source-path=/proj/src"),
+        "{argv:?}"
+    );
+    assert!(argv.iter().any(|a| a == "--debug=true"), "{argv:?}");
+    for dropped in ["--use-network", "--theme"] {
+        assert!(!argv.iter().any(|a| a.starts_with(dropped)), "{argv:?}");
+    }
+    // No source-path root contains main: parent dir is added as the
+    // root and the output derives `<main>.swc`.
+    let file =
+        parse_project_str("[[target]]\nkind = \"library\"\nmain = \"Lib.as\"\n").expect("parse");
+    let targets = file.resolved_targets(Path::new("/proj"));
+    let argv = compc_argv(&targets[0]);
+    assert!(
+        argv.iter().any(|a| a == "--output=/proj/Lib.swc"),
+        "{argv:?}"
+    );
+    assert!(
+        argv.iter().any(|a| a == "--include-classes=Lib"),
+        "{argv:?}"
+    );
+    assert!(argv.iter().any(|a| a == "--source-path=/proj"), "{argv:?}");
+}
+
 #[test]
 fn jobs_key_merges_and_reaches_effective_jobs() {
     use mxmlc_cli::cli::config_args::mxmlc_args::MxmlcArgs;

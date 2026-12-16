@@ -49,6 +49,7 @@ mod optimizer_cli_ruffle;
 mod probe_webtier;
 mod project_toml;
 mod project_toml_run;
+mod project_toml_slice2;
 mod ruffle_harness;
 mod ruffle_semantic;
 mod staging_config;

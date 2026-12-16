@@ -1407,6 +1407,7 @@ dependencies = [
  "abc",
  "asc-frontend",
  "clap",
+ "compc-cli",
  "flex-as3",
  "flex-compiler-core",
  "flex-config",

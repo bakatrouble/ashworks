@@ -1,6 +1,7 @@
 //! Resolving a parsed `flex.toml` into per-target configs: `[compiler]`
 //! merged under each target, paths resolved against the project dir.
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use super::types::{CompilerOptions, ProjectFile, TargetKind};
@@ -50,6 +51,46 @@ fn resolve_paths(base_dir: &Path, opts: &CompilerOptions) -> CompilerOptions {
     resolve_list(&mut resolved.load_config);
     resolve_list(&mut resolved.include_libraries);
     resolved
+}
+
+/// Filter resolved targets by `--target <name>` selections (file
+/// order preserved). Empty selection keeps every target. Duplicate
+/// CLI names and unknown names are errors before any compile; only
+/// named targets can be selected.
+pub(crate) fn apply_selection(
+    targets: Vec<TargetConfig>,
+    selection: &[String],
+) -> Result<Vec<TargetConfig>, String> {
+    if selection.is_empty() {
+        return Ok(targets);
+    }
+    let mut seen = HashSet::new();
+    for name in selection {
+        if name.trim().is_empty() {
+            return Err("--target requires a non-empty target name".to_string());
+        }
+        if !seen.insert(name.as_str()) {
+            return Err(format!("duplicate --target '{name}'"));
+        }
+        if !targets
+            .iter()
+            .any(|t| t.name.as_deref() == Some(name.as_str()))
+        {
+            let available: Vec<&str> = targets.iter().filter_map(|t| t.name.as_deref()).collect();
+            let list = if available.is_empty() {
+                "none".to_string()
+            } else {
+                available.join(", ")
+            };
+            return Err(format!(
+                "unknown target '{name}' (available targets: {list})"
+            ));
+        }
+    }
+    Ok(targets
+        .into_iter()
+        .filter(|t| t.name.as_deref().is_some_and(|n| seen.contains(n)))
+        .collect())
 }
 
 fn merge_compiler(defaults: &CompilerOptions, own: &CompilerOptions) -> CompilerOptions {
