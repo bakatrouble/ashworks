@@ -174,6 +174,7 @@ pub(crate) fn link_and_write(
     text: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    bench: &mut dyn flex_compiler_core::Benchmark,
 ) -> ExitCode {
     let target = request.target;
     let args: &MxmlcArgs = request.args;
@@ -194,6 +195,10 @@ pub(crate) fn link_and_write(
         framework_externs,
         traversed,
     } = resolution;
+    // Java `benchmark(Linking)` (`LinkerAPI.java:52`) lands after the
+    // link generate; the mark is recorded here (its duration spans
+    // the closure resolution above) and printed with the tail marks.
+    bench.mark_plain("Linking...");
     let swf_bytes = match super::movie_emit::assemble_movie(
         &super::movie_emit::MovieRequest {
             units: &units,
@@ -217,10 +222,14 @@ pub(crate) fn link_and_write(
         Ok(bytes) => bytes,
         Err(code) => return code,
     };
-    if args.swc_rsl.benchmark == Some(true) {
-        let _ = writeln!(stdout, "Linking... 0ms");
-        let _ = writeln!(stdout, "Optimizing... 0ms");
-        let _ = writeln!(stdout, "SWF Encoding... 0ms");
+    // Java `benchmark(Optimizing)` (`LinkerAPI.java:64`, postLink) and
+    // `benchmark(SWFEncoding)` (`CompilerAPI.java:4639`, encode): the
+    // port folds postLink + encode into `assemble_movie`, so both
+    // durations span only the since-`Linking` tail (see residue §10).
+    bench.mark_plain("Optimizing...");
+    bench.mark_plain("SWF Encoding...");
+    for line in bench.drain_lines() {
+        let _ = writeln!(stdout, "{line}");
     }
     super::check_validate::print_component_warnings(target, text, args, stderr);
     let code = write_outputs(

@@ -15,7 +15,7 @@ fn run_cli(args: &[String]) -> (ExitCode, String, String) {
     (code, out, err)
 }
 
-fn scratch(name: &str) -> PathBuf {
+pub(crate) fn scratch(name: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!("mxmlc-check-{name}-{}-{n}", std::process::id()));
@@ -31,7 +31,12 @@ fn fixture() -> PathBuf {
 }
 
 /// One run in `dir` (hermetic minimal config, empty frameworks dir).
-fn compile(dir: &Path, file: &str, extra: &[String], check: bool) -> (ExitCode, String, String) {
+pub(crate) fn compile(
+    dir: &Path,
+    file: &str,
+    extra: &[String],
+    check: bool,
+) -> (ExitCode, String, String) {
     std::fs::create_dir_all(dir.join("frameworks")).ok();
     let mut args: Vec<String> = vec![
         "--flexlib".to_string(),
@@ -80,7 +85,7 @@ fn clean_outputs(dir: &Path) {
 
 /// Normal then `--check` in the same dir (identical paths, so
 /// diagnostics compare byte-for-byte).
-fn run_both(
+pub(crate) fn run_both(
     dir: &Path,
     file: &str,
     extra: &[String],
@@ -315,22 +320,6 @@ fn keep_generated_sources_suppressed_in_check() {
         "check kept generated sources"
     );
     assert!(swfs_under(&dir).is_empty(), "check wrote a SWF");
-}
-
-#[test]
-fn benchmark_error_output_exact_parity() {
-    // The benchmark `Files:` line is a drive-phase line and stays in
-    // check mode; the error itself must match byte-for-byte.
-    let dir = scratch("bench-err");
-    std::fs::write(
-        dir.join("SwfMetaApp.as"),
-        "package {\n [SWF(scriptRecursionLimit=\"abc\")]\n public class SwfMetaApp { public function SwfMetaApp() {} } }\n",
-    )
-    .unwrap();
-    let extra = vec!["-benchmark=true".to_string()];
-    let (normal, check) = run_both(&dir, "SwfMetaApp.as", &extra);
-    assert_error_parity(&normal, &check, 1);
-    assert!(check.1.contains("Files: "), "check stdout: {}", check.1);
 }
 
 #[test]

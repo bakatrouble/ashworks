@@ -8,6 +8,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
+use flex_compiler_core::Benchmark as _;
 use flex_config::{FlexConfig, TokenContext};
 
 use super::config_args::mxmlc_args::MxmlcArgs;
@@ -73,7 +74,25 @@ pub(crate) fn compile_target(
         incremental_notice(request, stdout);
     }
 
-    let staged = match stage::stage_inputs(request, &text, stdout, stderr) {
+    // Java creates the `Benchmark` + `startTime(PRECOMPILE)` right
+    // after configuration processing (`Mxmlc.java:119-123`); the port's
+    // config is already resolved by the caller, so creation lands here.
+    // Disabled benchmark collapses to `NullBenchmark` (marks no-op,
+    // drains empty), keeping every print site unconditional.
+    let benchmark_enabled = request.args.swc_rsl.benchmark == Some(true);
+    let mut timing =
+        flex_compiler_core::TimingBenchmark::new(flex_compiler_core::InstantClock::new());
+    if benchmark_enabled {
+        timing.start_timed("precompile");
+    }
+    let mut null_benchmark = flex_compiler_core::NullBenchmark;
+    let bench: &mut dyn flex_compiler_core::Benchmark = if benchmark_enabled {
+        &mut timing
+    } else {
+        &mut null_benchmark
+    };
+
+    let staged = match stage::stage_inputs(request, &text, stdout, stderr, &mut *bench) {
         Ok(staged) => staged,
         // Sentinel 6 (stage-time config-commit error): `StartMessage` on
         // stdout, exit 1 (reference `processConfigurationException` tail).
@@ -84,29 +103,42 @@ pub(crate) fn compile_target(
         }
         Err(code) => return code,
     };
-    let driven = match drive::run_driver(staged, request, &text, stdout, stderr) {
+    let driven = match drive::run_driver(staged, request, &text, stdout, stderr, &mut *bench) {
         Ok(driven) => driven,
         Err(code) => return code,
     };
     // `-benchmark` Files line (`OutputTime(sources.size())`: staged roots
     // plus the fixed playerglobal/factory/theme sources Java compiles
-    // alongside them for a plain file-spec build).
-    if request.args.swc_rsl.benchmark == Some(true) {
-        let files = driven.root_count + 4;
-        let _ = writeln!(stdout, "Files: {files} Time: 0ms");
+    // alongside them for a plain file-spec build). Java emits it from
+    // `compile`'s finally (`CompilerAPI.java:1671`) as a plain mark.
+    let files = driven.root_count + 4;
+    bench.mark_plain(&format!("Files: {files} Time:"));
+    for line in bench.drain_lines() {
+        let _ = writeln!(stdout, "{line}");
     }
     // `--check`: same stage + drive diagnostics, assembly limited to
     // pre-link validation; no movie link, no writes, no progress line.
     let check = request.args.is_check_mode();
+    if !check {
+        // Java `startTime(POSTCOMPILE)` after `compile` (`Mxmlc.java:314`).
+        bench.start_timed("postcompile");
+    }
     let code = if check {
         super::check_validate::validate_only(&driven, request, mime, &text, stdout, stderr)
     } else {
-        assemble::link_and_write(&driven, request, mime, &text, stdout, stderr)
+        assemble::link_and_write(&driven, request, mime, &text, stdout, stderr, &mut *bench)
     };
-    if !check && request.args.swc_rsl.benchmark == Some(true) && code == ExitCode::SUCCESS {
-        let _ = writeln!(stdout, "postcompile: 0ms");
-        let _ = writeln!(stdout, "Total time: 0ms");
-        let _ = writeln!(stdout, "Peak memory usage: 0 MB (Heap: 0, Non-Heap: 0)");
+    if !check && code == ExitCode::SUCCESS {
+        bench.stop_timed("postcompile");
+        for line in bench.drain_lines() {
+            let _ = writeln!(stdout, "{line}");
+        }
+        if let Some(line) = bench.total_line() {
+            let _ = writeln!(stdout, "{line}");
+        }
+        if let Some(line) = bench.memory_line() {
+            let _ = writeln!(stdout, "{line}");
+        }
     }
     code
 }

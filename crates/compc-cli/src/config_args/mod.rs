@@ -25,7 +25,7 @@ use crate::args::{CompcArgs, push_list};
 #[derive(Debug, Parser)]
 #[allow(
     dead_code,
-    reason = "benchmark/strict/verbose-stacktraces/file_specs are accepted-and-ignored covered-set inputs"
+    reason = "strict/verbose-stacktraces/file_specs are accepted-and-ignored covered-set inputs"
 )]
 #[command(
     name = "compc-cli",
@@ -117,6 +117,8 @@ impl ClapArgs {
             omit_trace_statements: self.toggles.omit_trace_statements,
             allow_source_path_overlap: self.toggles.allow_source_path_overlap,
             jobs: self.toggles.jobs,
+            benchmark: self.toggles.benchmark,
+            benchmark_compiler_details: self.toggles.benchmark_compiler_details,
             flexlib: self.tokens.flexlib,
             configname: self.tokens.configname,
             load_config: self.invocation.load_config,

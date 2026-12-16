@@ -2,10 +2,11 @@
 //! `-debug` is ONE field with the `compiler.debug` alias (dual
 //! spellings reject as a single-set error; `mxmlc` uses separate
 //! fields and accepts them, short spelling wins) and
-//! `-strict`/`-benchmark`/`-verbose-stacktraces` are
-//! accepted-and-ignored optional strings (`num_args = "0..=1"`,
-//! any value, bare accepts; `mxmlc` reads `strict`/`benchmark`
-//! as Java bools) — both shapes stay per-consumer. The port-only
+//! `-strict`/`-verbose-stacktraces` are accepted-and-ignored
+//! optional strings (`num_args = "0..=1"`, any value, bare accepts;
+//! `mxmlc` reads `strict` as a Java bool); `-benchmark` keeps the
+//! same tolerant string shape but is read by the library pipeline
+//! (`benchmark_enabled`) — both shapes stay per-consumer. The port-only
 //! `-jobs` worker count also lives here: compc has no `Compiler`
 //! group, so this is the same driver-knob home as `mxmlc`'s
 //! `config_args::compiler::Compiler::jobs` (see `crate::jobs_flag`).
@@ -47,9 +48,20 @@ pub struct Toggles {
     )]
     pub jobs: Option<String>,
 
-    /// Accepted, unused by the covered pipeline (Java `-benchmark`).
+    /// Benchmark timings (Java `-benchmark`). Accepted-and-ignored
+    /// covered-set shape (`num_args = "0..=1"`, any value); the
+    /// tolerant bool reading lives in `library::benchmark_enabled`
+    /// (bare/`true`/`1` on, `false`/`0`/unparseable off — Java would
+    /// reject unparseable at config commit, the covered set accepts).
     #[flex(compat = "benchmark", value_name = "bool", num_args = "0..=1")]
     pub benchmark: Option<String>,
+
+    /// Compiler-detail benchmark level (Java
+    /// `-benchmark-compiler-details`, default 0; >0 coarse phase
+    /// lines, >4 per-source lines). Raw int text, parsed/clamped by
+    /// `flex_compiler_core::benchmark_details_value`.
+    #[flex(compat = "benchmark-compiler-details", value_name = "int")]
+    pub benchmark_compiler_details: Option<String>,
 
     /// Accepted, unused by the covered pipeline (Java `-compiler.strict`).
     #[flex(compat = "strict", value_name = "bool", num_args = "0..=1")]

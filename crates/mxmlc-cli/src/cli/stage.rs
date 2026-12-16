@@ -7,11 +7,12 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler_core::{Source, SymbolTable};
+use flex_compiler_core::{Benchmark, Source, SymbolTable};
 
 use super::diagnostics;
 use super::framework;
 use super::stage_roots::{build_source_path, check_package_rule, sort_theme_roots};
+use super::validate_stage::{benchmark_finish_stage, benchmark_load_start, benchmark_loaded};
 use crate::staging;
 
 pub(crate) use super::stage_roots::Staged;
@@ -28,6 +29,7 @@ pub(crate) fn stage_inputs(
     text: &str,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
+    bench: &mut dyn Benchmark,
 ) -> Result<Staged, ExitCode> {
     let target = request.target;
     let config = request.config;
@@ -284,6 +286,7 @@ pub(crate) fn stage_inputs(
     // SWC side: assembled once per multi-target invocation and cloned
     // per target (diagnostics + seed symbols replayed); legacy mode
     // loads per compile (`shared_loads::swc_side_for` owns the split).
+    benchmark_load_start(bench);
     let (libpath, link_libraries, link_externs) = super::shared_loads::swc_side_for(
         request,
         &extra,
@@ -292,6 +295,8 @@ pub(crate) fn stage_inputs(
         &mut symbols,
         stderr,
     )?;
+    let loaded = libpath.as_ref().map_or(0, |l| l.locations().len());
+    benchmark_loaded(bench, loaded);
     // Locale bundles compile from the RB SWCs' `.properties` entries; they
     // link only when a framework script's `[ResourceBundle]` edge reaches them.
     if let Some(libpath) = &libpath {
@@ -370,12 +375,7 @@ pub(crate) fn stage_inputs(
     let (compat_version, swc_version_offenders) =
         super::validate_stage::swc_version_check(&symbols, args);
 
-    if swc_rsl.benchmark == Some(true) {
-        let loaded = libpath.as_ref().map_or(0, |l| l.locations().len());
-        for line in super::validate_stage::benchmark_stage_lines(loaded) {
-            let _ = writeln!(stdout, "{line}");
-        }
-    }
+    benchmark_finish_stage(bench, swc_rsl.benchmark_compiler_details.as_deref(), stdout);
 
     Ok(Staged {
         extra,

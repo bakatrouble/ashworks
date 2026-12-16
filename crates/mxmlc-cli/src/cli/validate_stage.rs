@@ -206,16 +206,36 @@ pub(crate) fn include_library_error(
     None
 }
 
-/// `-benchmark` progress lines for the staging window (timings masked
-/// by the harness; counts mirror `SwcGroup` loaded libraries).
-#[must_use]
-pub(crate) fn benchmark_stage_lines(loaded: usize) -> Vec<String> {
-    vec![
-        "Initial setup: 0ms".to_string(),
-        "start loading swcs 0ms Running Total: 0ms".to_string(),
-        format!("Loaded {loaded} SWCs: 0ms"),
-        "precompile: 0ms".to_string(),
-    ]
+/// `-benchmark` load-boundary marks: `InitialSetup` plain
+/// (`Mxmlc.java:165-168`) then `start loading swcs` total
+/// (`CompilerSwcContext.java:86`), both before the SWC side loads.
+pub(crate) fn benchmark_load_start(bench: &mut dyn flex_compiler_core::Benchmark) {
+    bench.mark_plain("Initial setup:");
+    bench.mark_total("start loading swcs");
+}
+
+/// `LoadedSWCs` plain mark (`CompilerSwcContext.java:168`); the count
+/// mirrors the loaded `SwcGroup` locations.
+pub(crate) fn benchmark_loaded(bench: &mut dyn flex_compiler_core::Benchmark, loaded: usize) {
+    bench.mark_plain(&format!("Loaded {loaded} SWCs:"));
+}
+
+/// Staging-window tail: `validateCompilationUnits` total mark
+/// (`CompilerAPI.java:2385`, details-gated), then
+/// `stopTime(PRECOMPILE)` (`Mxmlc.java:301`) just before
+/// `CompilerAPI.compile`; buffered lines print in mark order.
+pub(crate) fn benchmark_finish_stage(
+    bench: &mut dyn flex_compiler_core::Benchmark,
+    details_raw: Option<&str>,
+    stdout: &mut dyn std::fmt::Write,
+) {
+    if flex_compiler_core::benchmark_details_value(details_raw) > 0 {
+        bench.mark_total("validateCompilationUnits");
+    }
+    bench.stop_timed("precompile");
+    for line in bench.drain_lines() {
+        let _ = writeln!(stdout, "{line}");
+    }
 }
 
 /// `[Managed]` definition requirements (`ManagedExtension`): the

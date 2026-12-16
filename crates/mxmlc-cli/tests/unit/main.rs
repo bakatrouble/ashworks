@@ -10,6 +10,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod benchmark_output;
 mod bundle_info_link;
 mod cfgap_script_defines;
 mod check_mode;
