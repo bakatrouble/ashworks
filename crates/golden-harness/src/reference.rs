@@ -30,13 +30,9 @@ pub fn require_reference() -> bool {
 }
 
 /// Compile one corpus case with the reference SDK in an isolated workdir.
-///
-/// Stages the case's files per its corpus staging plan
-/// ([`Case::staged_files`]: main source at its `root:`-relative path
-/// plus `pkg:`/`sib:` siblings) into `workdir`, then runs
-/// `mxmlc -link-report=link-report.xml -output output.swf
-/// <staged-rel-src>` with `PLAYERGLOBAL_HOME` defaulting to
-/// `$FLEX_HOME/frameworks/libs/player` (see reference-build.md §7 gotcha).
+/// Stages files per [`Case::staged_files`], then runs `mxmlc
+/// -link-report=… -output=… <staged-rel-src>` with `PLAYERGLOBAL_HOME`
+/// defaulting to `$FLEX_HOME/frameworks/libs/player` (reference-build.md §7).
 pub struct ReferenceOutput {
     pub exit_code: i32,
     pub stdout: Vec<u8>,
@@ -56,12 +52,9 @@ pub const REFERENCE_LOCALE: &str = "C";
 pub const REFERENCE_JVM_ARGS: &str =
     "-Djava.awt.headless=true -XX:+UnlockExperimentalVMOptions -XX:hashCode=2";
 
-/// Shell run inside `unshare -Urm`. `$1` is the real per-run directory,
-/// `$2` the fixed virtual path it is bind-mounted at, `$3...` the reference
-/// command. The mount lives in a private mount namespace, so concurrent runs
-/// each see the same source and output path without colliding on disk.
-/// No clock is pinned: a frozen clock (faketime --freeze) makes the SDK pick
-/// airframework_rb bundles and drop classes; build dates are masked instead.
+/// Shell in `unshare -Urm`: `$1` real dir bind-mounted at fixed `$2`
+/// (virtual path), then exec `$3...`. Private namespace lets concurrent runs
+/// share the virtual path. No clock pin (frozen clock breaks bundle picks).
 const NS_SCRIPT: &str = r#"set -eu
 mount --make-rprivate /
 mount --bind "$1" "$2"
@@ -118,25 +111,17 @@ pub fn run_reference(
             virt.join("link-report.xml").display()
         ))
         .arg(format!("-output={}", virt.join("output.swf").display()));
-    // `sourcepath:<entry>` flags: extra source-path roots for
-    // leading-slash embed resolution (`EmbedUtil.java:60-72`).
+    // `sourcepath:<entry>`: roots for leading-slash embeds (`EmbedUtil.java:60-72`).
     for entry in case.source_path_entries() {
-        command.arg(format!(
-            "-source-path+={}",
-            virt.join(entry).display()
-        ));
+        command.arg(format!("-source-path+={}", virt.join(entry).display()));
     }
     let output = command
         .arg(base)
         .stdin(Stdio::null())
         .env("PLAYERGLOBAL_HOME", player_global)
-        // Pin the reference JVM's locale and identity-hash algorithm so the
-        // compile is deterministic. Probe on the reference SDK: under the
-        // default en_US locale and default identity hash, ~30-40% of
-        // `spark-form` compiles emit a second ABC body shape; under
-        // `LC_ALL=C` or a constant identity hash (`hashCode=2`) that shape
-        // never appears (0 of 40-100 runs). Java's `Object.hashCode()`
-        // ordering is the process-level source of the variation.
+        // Pin JVM locale/identity-hash for determinism: under en_US +
+        // default identity hash, ~30-40% of `spark-form` compiles emit a
+        // second ABC shape; under `LC_ALL=C`/`hashCode=2`, never (0/40-100).
         .env("LC_ALL", REFERENCE_LOCALE)
         .env("SETUP_SH_VMARGS", REFERENCE_JVM_ARGS)
         .output()

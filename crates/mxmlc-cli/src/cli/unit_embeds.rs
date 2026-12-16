@@ -96,15 +96,10 @@ pub(super) fn unit_embeds(
             .collect();
         // `AtEmbed.resolveSource` chain (`EmbedUtil.java:60-72`):
         // the unit source's path root, then SourcePath directories.
-        let root = flex_media::path_root_for(
-            &std::path::Path::new(&unit.source_name),
-            source_path_dirs,
-        );
-        let ctx = flex_media::EmbedResolveContext::with_roots(
-            base,
-            root.as_deref(),
-            source_path_dirs,
-        );
+        let root =
+            flex_media::path_root_for(std::path::Path::new(&unit.source_name), source_path_dirs);
+        let ctx =
+            flex_media::EmbedResolveContext::with_roots(base, root.as_deref(), source_path_dirs);
         let resolved = flex_linker::collect_embed_assets_with_context(base, &specs, &ctx)
             .map_err(|err| err.to_string())?;
         // Reference `Assets` walk order, not declaration order (see

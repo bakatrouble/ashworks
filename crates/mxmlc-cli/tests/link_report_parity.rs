@@ -119,25 +119,35 @@ fn stage_case_files(
     }
 }
 
+/// `-source-path+=<dir>/<entry>` args for a case's `sourcepath:` flags.
+fn source_path_args(case: Option<&golden_harness::corpus::Case>, dir: &Path) -> Vec<String> {
+    case.map_or_else(Vec::new, |c| {
+        c.source_path_entries()
+            .iter()
+            .map(|entry| format!("-source-path+={}", dir.join(entry).display()))
+            .collect()
+    })
+}
+
+/// Tally for a case that never compiles (missing spec/source/staging).
+fn missing_tally(row: String) -> CaseTally {
+    CaseTally {
+        exact: false,
+        structural: false,
+        no_report: false,
+        row,
+    }
+}
+
 /// Compile one blessed case and diff its link report (exact then structural).
 fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) -> CaseTally {
     let case_dir = cases_root.join(case);
     let Some(src_rel) = spec_src(&case_dir) else {
-        return CaseTally {
-            exact: false,
-            structural: false,
-            no_report: false,
-            row: format!("{case}: NO-SPEC-SRC"),
-        };
+        return missing_tally(format!("{case}: NO-SPEC-SRC"));
     };
     let src = sdk_src.join(&src_rel);
     if !src.is_file() {
-        return CaseTally {
-            exact: false,
-            structural: false,
-            no_report: false,
-            row: format!("{case}: MISSING-SRC {src_rel}"),
-        };
+        return missing_tally(format!("{case}: MISSING-SRC {src_rel}"));
     }
     let dir = scratch(case);
     // Stage per the corpus staging plan (root:/sib:/pkg: flags), the
@@ -147,28 +157,14 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
         .find(|c| c.name == case);
     let staged_rel = match stage_case_files(&dir, corpus_case.as_ref(), &src, sdk_src) {
         Ok(rel) => rel,
-        Err(e) => {
-            return CaseTally {
-                exact: false,
-                structural: false,
-                no_report: false,
-                row: format!("{case}: STAGING-ERROR {e}"),
-            };
-        }
+        Err(e) => return missing_tally(format!("{case}: STAGING-ERROR {e}")),
     };
     let target = dir.join(&staged_rel);
     let mut pargs = vec![
         format!("-link-report={}", dir.join("link-report.xml").display()),
         format!("-output={}", dir.join("output.swf").display()),
     ];
-    if let Some(case) = &corpus_case {
-        for entry in case.source_path_entries() {
-            pargs.push(format!(
-                "-source-path+={}",
-                dir.join(entry).display()
-            ));
-        }
-    }
+    pargs.extend(source_path_args(corpus_case.as_ref(), &dir));
     pargs.push(target.display().to_string());
     let out = Command::new(exe())
         .current_dir(&dir)
