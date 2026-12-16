@@ -24,6 +24,7 @@ mod jobs_multiroots;
 mod namespace_roots;
 mod order;
 mod output;
+mod overlap;
 mod repro_build;
 mod roots;
 mod structdiag;

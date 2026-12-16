@@ -55,6 +55,11 @@ pub struct Toggles {
     #[flex(compat = "strict", value_name = "bool", num_args = "0..=1")]
     pub strict: Option<String>,
 
+    /// Allow overlapping source-path entries (Java
+    /// `-compiler.allow-source-path-overlap`).
+    #[flex(compat = "compiler.allow-source-path-overlap", value_name = "bool")]
+    pub allow_source_path_overlap: Option<bool>,
+
     /// Accepted, unused by the covered pipeline (Java `-verbose-stacktraces`).
     #[flex(
         compat = "verbose-stacktraces",

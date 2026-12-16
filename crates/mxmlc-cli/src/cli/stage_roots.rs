@@ -136,6 +136,7 @@ pub(crate) fn build_source_path(
     extra: &staging::ExtraConfig,
     tokens: &TokenContext,
     locales: &[String],
+    allow_overlap: bool,
 ) -> SourcePath {
     let parent = Path::new(target)
         .parent()
@@ -153,7 +154,7 @@ pub(crate) fn build_source_path(
             &tokens.flexlib,
             locales,
         ),
-        false,
+        allow_overlap,
     )
 }
 

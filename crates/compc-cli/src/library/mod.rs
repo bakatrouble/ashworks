@@ -168,6 +168,7 @@ fn compile_payloads(
     root_class: &str,
     root_text: &str,
     units: &mut [Unit],
+    stderr: &mut dyn std::fmt::Write,
 ) {
     use flex_compiler_core::{
         AscAdapter, DependencyPreLink, Driver, NullBenchmark, PreLinkConfig, Source, SourcePath,
@@ -197,7 +198,8 @@ fn compile_payloads(
             libpath.seed_symbols(&mut symbols);
         }
     }
-    let source_path = SourcePath::from_directories(args.source_path.clone(), false);
+    let source_path =
+        SourcePath::from_directories(args.source_path.clone(), config.allow_source_path_overlap);
     // compc `compiler.debug` defaults on (`DefaultsConfigurator
     // .loadCompcDefaults:81`): Debug* ops, debug names, go-to metadata.
     let mut asc = AscAdapter::new().with_source_path(source_path.clone());
@@ -236,7 +238,14 @@ fn compile_payloads(
             is_library: true,
             ..Default::default()
         });
-    let Ok(input) = driver.compile(sources, &mut symbols, &mut pre_link) else {
+    let compiled = driver.compile(sources, &mut symbols, &mut pre_link);
+    // `displayWarnings` (`CompilerAPI.java:1449-1452`): this harvest
+    // is compc's only driver compile, so overlap lines surface here
+    // on the stderr channel `main` already plumbs in.
+    for warning in &driver.warnings {
+        let _ = writeln!(stderr, "{warning}\n");
+    }
+    let Ok(input) = compiled else {
         return;
     };
     let norm = |defs: &[String]| -> std::collections::HashSet<String> {
@@ -264,7 +273,6 @@ pub fn build(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), String> {
-    let _ = stderr;
     let mut units = catalog::compile_units(&roots.sources, args.effective_jobs())?;
     let mut metadata: Vec<String> = Vec::new();
     for swc in &args.include_libraries {
@@ -309,7 +317,15 @@ pub fn build(
     let root_index = units.len();
     units.push(root_unit);
     units.extend(bundle_units);
-    compile_payloads(args, config, roots, &root_class, &root_text, &mut units);
+    compile_payloads(
+        args,
+        config,
+        roots,
+        &root_class,
+        &root_text,
+        &mut units,
+        stderr,
+    );
 
     let inputs: Vec<UnitDefs> = units
         .iter()

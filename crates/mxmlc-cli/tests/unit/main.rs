@@ -63,6 +63,7 @@ mod project_toml_slice2;
 mod report_externs;
 mod ruffle_harness;
 mod ruffle_semantic;
+mod sourcepath_overlap;
 mod staging_config;
 mod staging_locale_rules;
 mod staging_paths;

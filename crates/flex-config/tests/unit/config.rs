@@ -29,6 +29,39 @@ const MINIMAL_XML: &str = r#"<?xml version="1.0"?>
 "#;
 
 #[test]
+fn allow_source_path_overlap_layers() {
+    // Java field default false (`CompilerConfiguration.java:436`).
+    let mut config = FlexConfig::defaults();
+    assert!(!config.compiler.allow_source_path_overlap.value);
+    config
+        .apply_file(
+            "<flex-config><compiler><allow-source-path-overlap>true</allow-source-path-overlap></compiler></flex-config>",
+            &tokens(),
+        )
+        .unwrap();
+    assert!(config.compiler.allow_source_path_overlap.value);
+    assert_eq!(
+        config.compiler.allow_source_path_overlap.source,
+        Source::File
+    );
+    let cli = CliOverrides {
+        allow_source_path_overlap: Some(false),
+        ..Default::default()
+    };
+    config.apply_cli(&cli);
+    assert!(!config.compiler.allow_source_path_overlap.value);
+    assert_eq!(
+        config.compiler.allow_source_path_overlap.source,
+        Source::Cli
+    );
+    assert!(
+        config
+            .dump_xml()
+            .contains("<allow-source-path-overlap>false</allow-source-path-overlap>")
+    );
+}
+
+#[test]
 fn stub_returns_crate_name() {
     assert_eq!(stub(), "flex-config");
 }

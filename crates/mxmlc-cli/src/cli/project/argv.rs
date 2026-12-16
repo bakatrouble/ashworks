@@ -18,6 +18,7 @@ const SCALAR_KEYS: &[&str] = &[
     "debug",
     "optimize",
     "strict",
+    "allow-source-path-overlap",
     "accessible",
     "use-network",
     "warnings",
@@ -152,6 +153,13 @@ fn scalar_head_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
     push_bool(&mut argv, "debug", opts.debug, explicit, "debug");
     push_bool(&mut argv, "optimize", opts.optimize, explicit, "optimize");
     push_bool(&mut argv, "strict", opts.strict, explicit, "strict");
+    push_bool(
+        &mut argv,
+        "allow-source-path-overlap",
+        opts.allow_source_path_overlap,
+        explicit,
+        "allow-source-path-overlap",
+    );
     push_bool(
         &mut argv,
         "accessible",

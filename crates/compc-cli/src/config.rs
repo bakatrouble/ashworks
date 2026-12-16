@@ -36,6 +36,8 @@ pub struct Config {
     pub optimize: bool,
     /// `-compiler.strict` (reference default on).
     pub strict: bool,
+    /// `-compiler.allow-source-path-overlap` (Java field default false).
+    pub allow_source_path_overlap: bool,
     /// Raw config layer texts (uncovered sections are scanned by the
     /// pipeline exactly like `mxmlc-cli`'s staging does).
     pub texts: Vec<String>,
@@ -105,6 +107,7 @@ pub fn resolve(
     let overrides = flex_config::CliOverrides {
         debug: args.debug,
         omit_trace_statements: args.omit_trace_statements,
+        allow_source_path_overlap: args.allow_source_path_overlap,
         target_player: args.target_player.clone(),
         locale: args.locale_occurrences(),
         library_path: (!args.library_path.is_empty()).then(|| args.library_path.clone()),
@@ -163,6 +166,7 @@ pub fn resolve(
         omit_trace_statements: config.compiler.omit_trace_statements.value,
         optimize: config.compiler.optimize.value,
         strict: config.compiler.strict.value,
+        allow_source_path_overlap: config.compiler.allow_source_path_overlap.value,
         texts,
     })
 }

@@ -104,6 +104,7 @@ fn build_once(
         omit_trace_statements: true,
         optimize: true,
         strict: true,
+        allow_source_path_overlap: false,
         texts: Vec::new(),
     };
     let roots = Roots {

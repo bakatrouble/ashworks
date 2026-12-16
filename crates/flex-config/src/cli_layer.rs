@@ -14,6 +14,7 @@ pub struct CliOverrides {
     pub advanced_telemetry: Option<bool>,
     pub optimize: Option<bool>,
     pub strict: Option<bool>,
+    pub allow_source_path_overlap: Option<bool>,
     pub as3: Option<bool>,
     pub es: Option<bool>,
     pub accessible: Option<bool>,
@@ -57,6 +58,10 @@ impl FlexConfig {
         apply_cli_bool(&mut c.advanced_telemetry, cli.advanced_telemetry);
         apply_cli_bool(&mut c.optimize, cli.optimize);
         apply_cli_bool(&mut c.strict, cli.strict);
+        apply_cli_bool(
+            &mut c.allow_source_path_overlap,
+            cli.allow_source_path_overlap,
+        );
         apply_cli_bool(&mut c.as3, cli.as3);
         apply_cli_bool(&mut c.es, cli.es);
         apply_cli_bool(&mut c.accessible, cli.accessible);

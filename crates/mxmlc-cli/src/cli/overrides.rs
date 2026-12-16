@@ -28,6 +28,7 @@ impl MxmlcArgs {
             advanced_telemetry: self.compiler.compiler_advanced_telemetry,
             optimize: self.compiler.optimize_value(),
             strict: self.compiler.strict_value(),
+            allow_source_path_overlap: self.compiler.allow_source_path_overlap_value(),
             as3: self.compiler.as3,
             es: self.compiler.es,
             accessible: self.compiler.accessible_value(),
