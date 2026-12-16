@@ -1,8 +1,5 @@
 //! Player/framework member tables from SWC `library.swf` ABC traits.
-//!
-//! Java counterpart: the `CompilerSwcContext`/ABC side of
-//! `resolveInheritance`. Lazy per-archive trait tables (parsed once per
-//! compile, `Sync`); unparseable/off-SWC/nameless answers `None`.
+//! Java `CompilerSwcContext`/ABC side of `resolveInheritance`; lazy per-archive.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -13,11 +10,11 @@ use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 use super::abc_parse::{StoredClass, package_functions_into, parse_abc_into};
 use crate::SymbolTable;
 
-/// Parse + resolve one source unit alone and view its classes/interfaces
-/// (interface `extends` answers as `interfaces`); `.mxml` resolves from
-/// synthesized class text. `None` when unreadable or unparseable.
+/// Parse + resolve one source unit alone and view its classes/interfaces.
 fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> {
-    let text = if location.to_ascii_lowercase().ends_with(".mxml") {
+    // Synthesized `.mxml` views are partial (script/id surface only).
+    let partial_traits = location.to_ascii_lowercase().ends_with(".mxml");
+    let text = if partial_traits {
         super::mxml_class::mxml_superclass(location, canonical)?.text
     } else {
         std::fs::read_to_string(location).ok()?
@@ -37,6 +34,8 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
                 member_details: info.member_details.clone(),
                 is_interface: false,
                 is_final: info.is_final,
+                is_dynamic: info.is_dynamic,
+                partial_traits,
             });
         }
         for info in symbols.interfaces.values() {
@@ -48,16 +47,15 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
                 member_details: info.member_details.clone(),
                 is_interface: true,
                 is_final: info.is_final,
+                is_dynamic: info.is_dynamic,
+                partial_traits,
             });
         }
     }
     Some(tables)
 }
 
-/// Per-compile ABC cache: the SWC reader plus one parsed class map per
-/// defining archive. `Sync` for parallel stages (slice 2): no lock across a
-/// parse, misses parse unlocked, first insert wins (duplicate parses are
-/// pure); a poisoned lock degrades to "always miss", never wrong.
+/// Per-compile ABC cache: SWC reader plus one parsed class map per archive.
 #[derive(Debug, Default)]
 pub struct AbcCache {
     swc: Mutex<flex_swc::SwcCache>,
@@ -383,6 +381,8 @@ impl ClassCatalog for AbcMemberTables<'_> {
             member_details: stored.member_details.clone(),
             is_interface: stored.is_interface,
             is_final: stored.is_final,
+            is_dynamic: stored.is_dynamic,
+            partial_traits: false,
         })
     }
 

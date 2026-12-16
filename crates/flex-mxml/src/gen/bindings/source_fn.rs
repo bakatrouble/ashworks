@@ -11,20 +11,27 @@ impl Codegen<'_> {
     /// one-element array (`generateSourceFunctionArrayConversion`,
     /// `ImplementationGenerator.java:2510-2512,2533-2591`;
     /// `ClassDefLib.vm:489-491`), anything else returns the source.
-    pub(crate) fn emit_binding_source_fn(e: &mut Emitter, dest_ty: &str, source: &str) {
+    pub(crate) fn emit_binding_source_fn(e: &mut Emitter, dest_ty: &str, source: &str, line: u32) {
+        let mxml_line = usize::try_from(line).unwrap_or(0);
         e.push_line(&format!("            function():{dest_ty}"));
         e.push_line("            {");
         if dest_ty == "String" {
-            e.push_line(&format!("                var result:* = ({source});"));
+            e.embed_text_compile_only(
+                &format!("                var result:* = ({source});"),
+                mxml_line,
+            );
             e.push_line("                return (result == undefined ? null : String(result));");
         } else if dest_ty == "Array" {
-            e.push_line(&format!("                var result:* = ({source});"));
+            e.embed_text_compile_only(
+                &format!("                var result:* = ({source});"),
+                mxml_line,
+            );
             e.push_line(
                 "                return ((result == null) || (result is Array) || (result is flash.utils.Proxy) ? result : [result]);",
             );
         } else {
             e.push_blank();
-            e.push_line(&format!("                return ({source});"));
+            e.embed_text_compile_only(&format!("                return ({source});"), mxml_line);
         }
     }
 

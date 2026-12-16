@@ -58,6 +58,7 @@ impl DepKind {
             | UseKind::CallBase
             | UseKind::MethodCall
             | UseKind::MemberAccess
+            | UseKind::LoadMember
             | UseKind::AssignTarget
             | UseKind::AssignTargetCompound
             | UseKind::AssignMember
@@ -158,7 +159,10 @@ impl Resolver {
     ) -> Option<(String, DepKind)> {
         if matches!(
             use_.kind,
-            UseKind::MethodCall | UseKind::MemberAccess | UseKind::AssignMember
+            UseKind::MethodCall
+                | UseKind::MemberAccess
+                | UseKind::LoadMember
+                | UseKind::AssignMember
         ) {
             // Receiver-typed accesses: the bare member name must not
             // resolve as a package/scope definition (a field named like
@@ -374,7 +378,10 @@ impl Resolver {
     pub fn unbound_bare_names(&self) -> Vec<String> {
         let mut out = Vec::new();
         for use_ in &self.uses {
-            if matches!(use_.kind, UseKind::MemberAccess | UseKind::AssignMember) {
+            if matches!(
+                use_.kind,
+                UseKind::MemberAccess | UseKind::LoadMember | UseKind::AssignMember
+            ) {
                 // `this.x` / `recv.x =` names a member, never a
                 // sibling source file.
                 continue;

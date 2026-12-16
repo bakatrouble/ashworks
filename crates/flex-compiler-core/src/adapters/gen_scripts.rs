@@ -275,6 +275,10 @@ fn run_generated_resolver(
 
 /// Filter resolver diagnostics to the Script segments, remap them to
 /// MXML lines, and apply the log-adapter last-message-per-line dedup.
+#[allow(
+    clippy::too_many_lines,
+    reason = "diagnostic filtering/remapping pipeline"
+)]
 fn render_script_diagnostics(
     input: &GeneratedScriptInput<'_>,
     symbols: &crate::SymbolTable,
@@ -320,10 +324,7 @@ fn render_script_diagnostics(
             diag.code,
             asc_frontend::diag::AscCode::DuplicateClassDefinition
                 | asc_frontend::diag::AscCode::DuplicateInterfaceDefinition
-                // Import resolution is the driver's
-                // `resolveInheritance` job, not a script-expression
-                // check (hermetic/thin catalogs must not reject
-                // script imports the driver resolves separately).
+                // Driver resolves imports separately (hermetic catalogs).
                 | asc_frontend::diag::AscCode::UnresolvedImport
         ) {
             continue;
@@ -339,14 +340,13 @@ fn render_script_diagnostics(
             asc_frontend::diag::AscCode::PropertyIsReadOnly
                 | asc_frontend::diag::AscCode::InaccessiblePropertyReference
                 | asc_frontend::diag::AscCode::AssignmentToConstVar
+                | asc_frontend::diag::AscCode::StrictUndefinedProperty
+                | asc_frontend::diag::AscCode::UndefinedMethod
+                | asc_frontend::diag::AscCode::InaccessibleMethodReference
         ) {
-            // Generated-only stores (two-way binding reverses and
-            // their `_bindingExprs` initializers): the reference
-            // ASC pass reports these against the owning element
-            // (`AbstractSyntaxTreeLogAdapter.java:88-119`), reached
-            // here through the compile-only line map recorded at
-            // the assignment sites. Unmapped generated lines stay
-            // silent, like every other generated-only diagnostic.
+            // Generated-only stores/loads (two-way reverses, binding
+            // sources): reported at the owning element line through the
+            // compile-only line map (`AbstractSyntaxTreeLogAdapter.java:88-119`).
             let Ok(gen_line_u32) = u32::try_from(gen_line) else {
                 continue;
             };

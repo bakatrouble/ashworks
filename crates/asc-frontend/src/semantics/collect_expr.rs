@@ -66,19 +66,8 @@ impl Resolver {
                     file,
                 });
             }
-            ExprKind::Member { base, selector } => {
-                // A plain chain (unbound head, name selectors) folds
-                // to one dotted load; it has no sub-expressions to
-                // collect, and recording the head load separately
-                // would double-diagnose the undefined head.
-                if !self.note_qualified_chain(file, scope, expr) {
-                    self.note_this_member_access(file, scope, base, selector);
-                    if let ExprKind::Ident(_) = &base.kind {
-                        self.note_member_base(file, base.span);
-                    }
-                    self.collect_expr(file, scope, base);
-                    self.collect_selector(file, scope, selector);
-                }
+            ExprKind::Member { .. } => {
+                self.collect_member_expr(file, scope, expr, true);
             }
             ExprKind::Qualified(q) => self.collect_qualified(file, scope, q),
             ExprKind::Call { callee, args } => {
@@ -171,7 +160,7 @@ impl Resolver {
                         span,
                         scope,
                         kind: UseKind::MethodCall,
-                        receiver: self.receiver_static(scope, base),
+                        receiver: self.load_receiver_static(scope, base),
                         file,
                     });
                 } else {

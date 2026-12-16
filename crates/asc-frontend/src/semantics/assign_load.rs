@@ -1,0 +1,105 @@
+//! Semantics: member loads and method calls (`ConstantEvaluator.java:800-820`
+//! GET-branch slot check, `:525-575` call check).
+//!
+//! Same slot lookup as the store side (`assign_lookup.rs`): the trait
+//! walk records matching/private/internal/protected witnesses over the
+//! receiver's declared static type and staticness. A complete,
+//! non-partial walk with no applicable detail reports inaccessible
+//! when the name exists at this staticness (or a matching-namespace
+//! witness exists), otherwise possibly-undefined property/method.
+//! Dynamic and partial (synthesized `.mxml`) receivers stay silent.
+
+use super::assign_readonly::{is_dynamic_type, receiver_display};
+use super::core::{Resolver, Use, UseKind, type_head};
+use super::symbols::{Diagnostic, Severity};
+use crate::diag::AscCode;
+use crate::type_lattice::is_any;
+use crate::typed::{ClassCatalog, MemberDetail};
+
+/// A trait whose type makes a call expression succeed
+/// (`ConstantEvaluator.java:531-541`: methods and getter/field
+/// values of type Function/Class/Object/noType; untyped slots are
+/// noType).
+fn callable_shape(detail: &MemberDetail) -> bool {
+    if detail.has_method {
+        return true;
+    }
+    detail.value_type.as_deref().is_none_or(|value_type| {
+        let head = type_head(value_type);
+        matches!(head, "Function" | "Class" | "Object" | "*")
+            || value_type == "*"
+            || is_any(value_type)
+    })
+}
+
+impl Resolver {
+    /// Finish-time check for [`UseKind::LoadMember`], [`UseKind::MethodCall`],
+    /// and [`UseKind::MemberAccess`].
+    pub(crate) fn check_member_load_use(&mut self, use_: &Use, classes: Option<&dyn ClassCatalog>) {
+        if self.scope_has_with(use_.scope) {
+            return;
+        }
+        let Some(receiver) = &use_.receiver else {
+            return;
+        };
+        let Some((ty, is_static)) = self.receiver_base_type(receiver, use_, classes) else {
+            return;
+        };
+        if !is_static && is_dynamic_type(&ty) {
+            return;
+        }
+        let lookup = self.lookup_traits(&ty, &use_.path, is_static, use_.scope, use_.file, classes);
+        if !lookup.complete || lookup.first_partial {
+            return;
+        }
+        let display = receiver_display(is_static, &lookup, &ty);
+        if use_.kind == UseKind::MethodCall {
+            if lookup.details.iter().any(callable_shape) {
+                return;
+            }
+            if lookup.seen_matching {
+                self.push_inaccessible_method(use_, &display);
+            } else {
+                self.push_undefined_method(use_, &display);
+            }
+            return;
+        }
+        if !lookup.details.is_empty() {
+            return;
+        }
+        let witness = lookup.seen_private_matching
+            || lookup.seen_internal_matching
+            || lookup.seen_protected_matching;
+        if witness {
+            self.push_inaccessible(use_, &display);
+        } else if !lookup.seen_matching {
+            self.push_undefined_member(use_, &display);
+        }
+    }
+
+    fn push_undefined_method(&mut self, use_: &Use, display: &str) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[use_.file].clone(),
+            message: format!(
+                "Call to a possibly undefined method {} through a reference with static type {}.",
+                use_.path, display
+            ),
+            span: use_.span,
+            severity: Severity::Error,
+            code: AscCode::UndefinedMethod,
+        });
+    }
+
+    fn push_inaccessible_method(&mut self, use_: &Use, display: &str) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[use_.file].clone(),
+            message: format!(
+                "Attempted access of inaccessible method {} through a reference with static type {}.",
+                use_.path, display
+            ),
+            span: use_.span,
+            severity: Severity::Error,
+            code: AscCode::InaccessibleMethodReference,
+        });
+    }
+}

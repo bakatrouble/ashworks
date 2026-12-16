@@ -184,6 +184,9 @@ pub(crate) struct StoredClass {
     pub member_details: Vec<asc_frontend::typed::MemberDetail>,
     pub is_interface: bool,
     pub is_final: bool,
+    /// `dynamic class` (`!instance.is_sealed` in ABC): slot
+    /// lookups on instances resolve dynamically.
+    pub is_dynamic: bool,
 }
 
 /// Namespaces of one trait's multiname (QName single, Multiname set),
@@ -309,6 +312,7 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
                 member_details,
                 is_interface: instance.is_interface,
                 is_final: instance.is_final,
+                is_dynamic: !instance.is_sealed,
             },
         );
     }
