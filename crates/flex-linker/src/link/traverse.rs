@@ -37,9 +37,12 @@
 //! bucket walk reproduces the reference `ExportAssets` order exactly
 //! (cursor embed units enqueued from the `_HelloWorld_Styles` deps
 //! set, 51 names → capacity 128), where recorded order does not.
-//! Tolerance: a Java 8 bin reaching 8 entries treeifies (iteration
-//! then sorts by hash) — the chain model here may differ in that
-//! rare case.
+//! Bin treeification is modelled (`link/java_hash`): a bin
+//! treeifies on the 9th insertion at capacity >= 64 (below
+//! that, `treeifyBin` resizes instead), tree bins iterate in
+//! linked order with root splices rather than sorted order,
+//! splits untreeify at <= 6 nodes — no tolerance remains for
+//! >= 8-entry bins.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 

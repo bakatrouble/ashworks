@@ -15,12 +15,10 @@ pub(crate) fn is_font_source(name: &str, value: &str) -> bool {
 /// Validate one `@font-face` block's descriptors for the missing-source
 /// errors (`FontTranscoder` with a synthesized `systemFont == alias`).
 /// A multi-entry `src:` list is rejected with one clean diagnostic.
-/// `stem` (the document class stem) no longer appears in any message.
 pub(crate) fn check_font_face(
     out: &mut CssCheck,
     decls: &[(i32, String, String)],
     is_document: bool,
-    _stem: &str,
 ) {
     let _ = is_document;
     let mut family: Option<(&str, i32)> = None;

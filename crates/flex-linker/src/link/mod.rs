@@ -52,6 +52,7 @@ pub use finalize::{
     symbol_class_emit_order, symbol_class_emit_walk, symbol_class_order,
 };
 pub use flex_movie::{FlexBootstrap, link_flex_movie};
+pub use java_hash::JavaHashSet;
 pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets};
 pub use rsl::{
     RslLink, append_pool_strings, render_rsls_xml, rsl_abc_bytes, rsl_links_for,
