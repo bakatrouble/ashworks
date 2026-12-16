@@ -80,31 +80,24 @@ fn binding_chains(doc_text: &str, with_model: bool) -> Option<Vec<(usize, Vec<St
 }
 
 #[test]
-fn root_property_declared_event_is_watched() {
-    let chains = binding_chains(
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
-         <s:Label text=\"{currentItem}\"/>\
-         </s:Application>",
-        true,
-    );
-    assert_eq!(
-        chains,
-        Some(vec![(0, vec!["currentItem@itemChanged:0".to_string()])])
-    );
-}
-
-#[test]
-fn root_property_plain_bindable_watches_property_change() {
-    let chains = binding_chains(
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
-         <s:Label text=\"{plainThing}\"/>\
-         </s:Application>",
-        true,
-    );
-    assert_eq!(
-        chains,
-        Some(vec![(0, vec!["plainThing@propertyChange:0".to_string()])])
-    );
+fn root_property_bindable_event_is_watched() {
+    // A declared `[Bindable(event=…)]` root property resolves to its
+    // event; a plain `[Bindable]` root property resolves to the
+    // `propertyChange` default. Both pin the exact watcher chain.
+    for (property, chain) in [
+        ("currentItem", "currentItem@itemChanged:0"),
+        ("plainThing", "plainThing@propertyChange:0"),
+    ] {
+        let chains = binding_chains(
+            &format!(
+                "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+                 <s:Label text=\"{{{property}}}\"/>\
+                 </s:Application>"
+            ),
+            true,
+        );
+        assert_eq!(chains, Some(vec![(0, vec![chain.to_string()])]));
+    }
 }
 
 #[test]
