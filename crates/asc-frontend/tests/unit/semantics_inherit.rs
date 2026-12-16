@@ -57,34 +57,24 @@ const TEST_PUB: &str =
     "package { import Base;\npublic class Test extends Base { public var v; }\n}\n";
 
 #[test]
-fn sibling_public_var_conflicts_inherited() {
-    let resolution = resolve_files(&[("Base.as", BASE_PUB), ("Test.as", TEST_PUB)]);
-    assert_eq!(
-        errors(&resolution),
-        vec![(
-            "A conflict exists with inherited definition Base.v in namespace public.".to_string(),
-            2,
-            45
-        )],
-        "{:?}",
-        resolution.diagnostics
-    );
-}
-
-#[test]
-fn sibling_internal_var_renders_public_in_default_package() {
-    let base = "package {\npublic class Base { internal var v; }\n}\n";
-    let resolution = resolve_files(&[("Base.as", base), ("Test.as", TEST_PUB)]);
-    assert_eq!(
-        errors(&resolution),
-        vec![(
-            "A conflict exists with inherited definition Base.v in namespace public.".to_string(),
-            2,
-            45
-        )],
-        "{:?}",
-        resolution.diagnostics
-    );
+fn sibling_public_and_internal_vars_conflict_inherited_as_public() {
+    // An `internal` base var in the default package renders as
+    // `public` in the conflict message, exactly like a `public` one.
+    let internal_base = "package {\npublic class Base { internal var v; }\n}\n";
+    for base in [BASE_PUB, internal_base] {
+        let resolution = resolve_files(&[("Base.as", base), ("Test.as", TEST_PUB)]);
+        assert_eq!(
+            errors(&resolution),
+            vec![(
+                "A conflict exists with inherited definition Base.v in namespace public."
+                    .to_string(),
+                2,
+                45
+            )],
+            "{:?}",
+            resolution.diagnostics
+        );
+    }
 }
 
 #[test]

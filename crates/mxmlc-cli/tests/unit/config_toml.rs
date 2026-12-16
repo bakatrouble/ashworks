@@ -64,7 +64,7 @@ fn toml_keys_use_flex_spellings() {
     // (docs/workflow/toml-project.md option table).
     let back: MxmlcArgs = toml::from_str(&text).expect("deserialize");
     assert_eq!(back.paths.source_path, vec!["src".to_string()]);
-    assert_eq!(back.output.target_player.as_deref(), Some("27.0"));
+    assert_eq!(back.target_player.target_player.as_deref(), Some("27.0"));
 }
 
 #[test]

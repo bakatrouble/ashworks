@@ -17,6 +17,7 @@ impl Default for MxmlAdapter {
             show_binding_warnings: true,
             warnings: true,
             parse_memo: super::super::ParseMemo::new(),
+            defines: Vec::new(),
         }
     }
 }
@@ -42,6 +43,7 @@ impl MxmlAdapter {
             show_binding_warnings: true,
             warnings: true,
             parse_memo: super::super::ParseMemo::new(),
+            defines: Vec::new(),
         }
     }
     /// Set the compile target name for `getIsMain()` gating.
@@ -59,6 +61,12 @@ impl MxmlAdapter {
     #[must_use]
     pub fn with_optimize(mut self, optimize: bool) -> Self {
         self.optimize = optimize;
+        self
+    }
+    /// Set `-define` values for generated/script-body parses.
+    #[must_use]
+    pub fn with_defines(mut self, defines: Vec<(String, String)>) -> Self {
+        self.defines = defines;
         self
     }
     /// Set `-compiler.strict` for generated-unit emission.

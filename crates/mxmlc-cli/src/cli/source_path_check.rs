@@ -12,12 +12,7 @@ use super::validate::{CliError, absolutize};
 /// expand to nothing when no locales are configured.
 pub(crate) fn check_source_path(args: &MxmlcArgs, locales: &[String]) -> Option<CliError> {
     let mut pieces: Vec<String> = Vec::new();
-    for value in args
-        .paths
-        .source_path
-        .iter()
-        .chain(args.paths.compiler_source_path.iter())
-    {
+    for value in &args.paths.source_path_values() {
         for piece in value.split(',').map(str::trim).filter(|p| !p.is_empty()) {
             if piece.contains("{locale}") {
                 for locale in locales {

@@ -910,7 +910,10 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "clap_complete",
+ "flex-config",
+ "flex-config-derive",
  "mxmlc-cli",
+ "serde",
  "swf",
 ]
 
@@ -942,6 +945,7 @@ dependencies = [
  "quick-xml",
  "serde",
  "thiserror",
+ "toml",
 ]
 
 [[package]]

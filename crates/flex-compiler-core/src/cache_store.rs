@@ -243,16 +243,16 @@ impl PersistentCache {
         hash.count(content_hash);
         hash.count(signature);
         let external = self.sorted_external_for(&unit.external_classes);
-        hash.count(unit_state_hash(unit, external));
-        hash.count(self.memoized_symbols_hash(symbols));
+        let unit_state = unit_state_hash(unit, external);
+        hash.count(unit_state);
+        let symbols_hash = self.memoized_symbols_hash(symbols);
+        hash.count(symbols_hash);
         // Slice 10: SWC archive contents behind census definitions
         // (generate-time member-table/package-function reads) —
         // `.swc`-only so source-sibling stable-signature hits keep.
-        hash.count(crate::cache_probe::census_origins_hash(
-            symbols,
-            &self.origin_hashes,
-            true,
-        ));
+        let census_origins =
+            crate::cache_probe::census_origins_hash(symbols, &self.origin_hashes, true);
+        hash.count(census_origins);
         let key = hash.finish();
         let verdict = self.verdict_for(&source.name, content_hash, signature);
         Some(PendingUnit {

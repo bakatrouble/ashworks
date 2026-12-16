@@ -3,12 +3,25 @@
 //! resolved accessors (short spellings win, as before).
 
 use super::config_args::mxmlc_args::MxmlcArgs;
-use flex_config::CliOverrides;
+use flex_config::{CliOverrides, LocaleOccurrence};
 
 impl MxmlcArgs {
-    pub(crate) fn cli_overrides(&self) -> CliOverrides {
+    /// Build the CLI layer. `scanned_locale` is the raw-argv locale
+    /// occurrence scan (`flex_config::normalize::scan_locale_occurrences`,
+    /// computed by the driver from the pre-normalize argv): when it
+    /// found occurrences it is authoritative (argv interleave of the
+    /// two spellings and `+=` append flags survive only there);
+    /// otherwise the parsed-field fallback applies.
+    pub(crate) fn cli_overrides(
+        &self,
+        scanned_locale: Option<&[LocaleOccurrence]>,
+    ) -> CliOverrides {
+        let locale = match scanned_locale {
+            Some(occurrences) if !occurrences.is_empty() => Some(occurrences.to_vec()),
+            _ => self.paths.locale_occurrences(),
+        };
         CliOverrides {
-            target_player: self.output.target_player.clone(),
+            target_player: self.target_player.target_player.clone(),
             swf_version: self.output_extras.swf_version.clone(),
             output: self.output.output.clone(),
             debug: self.compiler.debug_value(),
@@ -19,10 +32,7 @@ impl MxmlcArgs {
             es: self.compiler.es,
             accessible: self.compiler.accessible_value(),
             keep_generated_actionscript: self.compiler.keep_generated_value(),
-            // `-locale` and `-compiler.locale` name the same
-            // `compiler.locale` variable in the reference (short wins
-            // here, matching the other bool aliases in this table).
-            locale: self.paths.locale_values(),
+            locale,
             library_path: None,
             keep_as3_metadata: self.compiler.keep_as3_metadata_values(),
             warnings: self.compiler.warnings,

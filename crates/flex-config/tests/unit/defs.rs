@@ -4,7 +4,7 @@
 //! (env fallback, possible values) the derive generates.
 
 use clap::Parser;
-use flex_config::defs::{Diagnostics, InvocationTokens, OutputTarget};
+use flex_config::defs::{Diagnostics, InvocationTokens, OutputFile, TargetPlayer};
 use flex_config::group::FlexConfigGroup;
 
 #[derive(Debug, Parser)]
@@ -17,7 +17,9 @@ struct Smoke {
     #[command(flatten)]
     tokens: InvocationTokens,
     #[command(flatten)]
-    output: OutputTarget,
+    output: OutputFile,
+    #[command(flatten)]
+    target_player: TargetPlayer,
     #[command(flatten)]
     diagnostics: Diagnostics,
 }
@@ -42,7 +44,7 @@ fn shared_groups_parse_identical_shapes() {
     assert_eq!(parsed.tokens.flexlib.as_deref(), Some("/opt/fx"));
     assert_eq!(parsed.tokens.configname.as_deref(), Some("air"));
     assert_eq!(parsed.output.output.as_deref(), Some("out.swc"));
-    assert_eq!(parsed.output.target_player.as_deref(), Some("27.0"));
+    assert_eq!(parsed.target_player.target_player.as_deref(), Some("27.0"));
     assert_eq!(
         parsed.diagnostics.diagnostics_format.as_deref(),
         Some("json")

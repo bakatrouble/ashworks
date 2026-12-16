@@ -12,6 +12,7 @@
 //! slice-2 shape decisions and the remaining gaps.
 
 pub mod args;
+pub mod config_args;
 pub mod translate;
 
 use std::process::ExitCode;

@@ -297,7 +297,14 @@ impl Parser {
                 items.push(self.spanned(ns, ExprKind::Null));
                 continue;
             }
-            items.push(self.parse_expr()?);
+            // Config-attribute element (`[ns::flag expr]`,
+            // `Parser.java:2021-2028`); falsy folds drop it past item 0.
+            let include = self
+                .config_arg_prefix(items.len(), super::define_parse::define_eval::array_starter)?;
+            let item = self.parse_expr()?;
+            if include != Some(false) {
+                items.push(item);
+            }
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
@@ -347,6 +354,12 @@ impl Parser {
         self.expect(&TokenKind::LBrace)?;
         let mut fields = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+            // Config-attribute field (`{ns::flag y: v}`,
+            // `Parser.java:1799-1806`); falsy folds drop it past item 0.
+            let include = self.config_arg_prefix(
+                fields.len(),
+                super::define_parse::define_eval::field_starter,
+            )?;
             // Java `parseFieldOrConfigName` (`Parser.java:1845-1863`):
             // string/number shift, else `parseIdentifier` — i.e.
             // `match(IDENTIFIER)` with skiperror-adopt in recovery.
@@ -363,7 +376,9 @@ impl Parser {
             };
             self.expect(&TokenKind::Colon)?;
             let value = self.parse_expr()?;
-            fields.push((key, value));
+            if include != Some(false) {
+                fields.push((key, value));
+            }
             if !self.eat(&TokenKind::Comma) {
                 break;
             }

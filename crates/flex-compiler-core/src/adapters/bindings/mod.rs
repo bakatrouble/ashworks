@@ -43,6 +43,7 @@ use includes::{expand_script_includes, load_external_scripts};
 /// undefined name in file order.
 #[allow(
     clippy::too_many_lines,
+    clippy::too_many_arguments,
     reason = "single binding-validation pass (scope build, warnings, chain typing, block assembly)"
 )]
 pub fn validate_mxml_bindings(
@@ -53,6 +54,7 @@ pub fn validate_mxml_bindings(
     unit: &mut crate::CompilationUnit,
     show_binding_warnings: bool,
     strict: bool,
+    defines: &[(String, String)],
 ) -> Result<(), CompileError> {
     let (scripts, externals) = script_bodies(text);
     let bindings = scrape_bindings(text);
@@ -107,7 +109,9 @@ pub fn validate_mxml_bindings(
         // parse as class-body fragments (`public var` at top level);
         // the bare-program parse rejects exactly those members and
         // would silence binding validation for typical documents.
-        let Ok(program) = asc_frontend::parser::parse_script_body(body) else {
+        let Ok(program) =
+            asc_frontend::parser::define_parse::parse_script_body_with_defines(body, defines)
+        else {
             return bail_with_warnings(
                 source,
                 &path,
@@ -123,7 +127,7 @@ pub fn validate_mxml_bindings(
         script_programs.push(program);
     }
     let mut scope_statements = host_scope_statements(text, &script_programs);
-    let inner_scopes = inner::inner_scopes(text, &scope_statements);
+    let inner_scopes = inner::inner_scopes(text, &scope_statements, defines);
     // Inherited document-superclass members (instance and static,
     // sibling `.as` or SWC) are in scope for bare binding roots,
     // exactly as in the generated class (`super_scope`).
