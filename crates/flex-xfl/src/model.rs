@@ -358,10 +358,12 @@ pub struct TextRun {
     pub raw_attrs: RawAttrs,
 }
 
-/// Text element payload (`DOMStaticText` / `DOMDynamicText`).
+/// Text payload (`DOMStaticText` / `DOMDynamicText` / `DOMInputText`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextData {
     pub dynamic: bool,
+    /// Editable input form (`DOMInputText` / TLF readWrite).
+    pub input: bool,
     /// Element `width`/`height` attributes (px, 0 when absent).
     pub width: f64,
     pub height: f64,
@@ -375,14 +377,11 @@ pub struct TimelineElement {
     pub kind: ElementKind,
     /// `libraryItemRef` (newer) or `libraryItemName` (older) for symbol instances.
     pub library_item_ref: Option<String>,
-    /// Instance `name` attribute (placement name at publish).
-    pub name: Option<String>,
-    /// Instance `<color>` transform when present.
-    pub color: Option<InstanceColor>,
+    pub name: Option<String>,         // placement name at publish
+    pub color: Option<InstanceColor>, // instance <color> transform
     /// `bitmapItemRef` for bitmap instances.
     pub bitmap_item_ref: Option<String>,
-    /// `<matrix><Matrix>` when present.
-    pub matrix: Option<Matrix2d>,
+    pub matrix: Option<Matrix2d>, // <matrix><Matrix> when present
     /// Child element local names (e.g. shape `edges`/`fills`).
     pub child_names: Vec<String>,
     /// Direct character data for text elements.

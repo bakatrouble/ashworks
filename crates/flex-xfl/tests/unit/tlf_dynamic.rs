@@ -44,20 +44,25 @@ fn tlf_text_decoration_cascades_to_underline_attr() {
 /// to a dynamic classic display field; multiline
 /// carries as classic `lineType`, variableName and
 /// maxChars carry as classic field attrs. readWrite
-/// gates (corrective follow-up 69: editable input has
-/// no landed classic equivalent — converting it to a
-/// display field would silently drop editability).
+/// converts to the dynamic input form (follow-up 70;
+/// follow-up 69 gated it pending an input path).
 /// Malformed maxChars gates at parse.
 #[test]
 fn tlf_dynamic_policies_convert_with_field_attrs() {
-    // readWrite gates loudly (no editable-input path).
+    // readWrite converts to the dynamic input form
+    // (editable; follow-up 70 lands the input path).
     let element = tlf_element(
-        "tlf-dyn-rw-gate",
+        "tlf-dyn-rw",
         r#"type="Point" editPolicy="readWrite" multiline="true" maxChars="7""#,
         "",
         r"<p><span>Hi</span></p>",
     );
-    assert!(element.text.is_none(), "readWrite gates");
+    let rw = element.text.expect("readWrite TLF converts to input form");
+    assert!(rw.dynamic, "readWrite is dynamic");
+    assert_eq!(
+        rw.raw_attrs.get("maxCharacters").map(String::as_str),
+        Some("7")
+    );
 
     // readSelect + multiline + variableName + maxChars.
     let element = tlf_element_node(
@@ -116,4 +121,17 @@ fn tlf_dynamic_policies_convert_with_field_attrs() {
         );
         assert!(element.text.is_none(), "{name} gates");
     }
+}
+
+#[test]
+fn tlf_readwrite_tofit_still_gates() {
+    // Dynamic conversion must not bypass the wrapping
+    // gate: readWrite + lineBreak="toFit" gates.
+    let element = tlf_element(
+        "tlf-dyn-rw-tofit",
+        r#"type="Point" editPolicy="readWrite""#,
+        r#"lineBreak="toFit""#,
+        r"<p><span>Hi</span></p>",
+    );
+    assert!(element.text.is_none(), "readWrite toFit gates");
 }

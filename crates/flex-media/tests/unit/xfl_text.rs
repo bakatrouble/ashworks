@@ -25,6 +25,7 @@ pub(super) fn text_element(
     .into();
     element.text = Some(flex_xfl::TextData {
         dynamic,
+        input: false,
         width,
         height,
         runs: vec![flex_xfl::TextRun {

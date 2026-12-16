@@ -115,7 +115,9 @@ fn element_kind(name: &str) -> ElementKind {
         "DOMGroup" => ElementKind::Group,
         "DOMSymbolInstance" => ElementKind::SymbolInstance,
         "DOMBitmapInstance" => ElementKind::BitmapInstance,
-        "DOMText" | "DOMDynamicText" | "DOMStaticText" | "DOMTLFText" => ElementKind::Text,
+        "DOMText" | "DOMDynamicText" | "DOMInputText" | "DOMStaticText" | "DOMTLFText" => {
+            ElementKind::Text
+        }
         "DOMRectangleObject" | "DOMOvalObject" => ElementKind::Primitive,
         other => ElementKind::Unknown(other.to_string()),
     }
@@ -175,7 +177,13 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
         text: if kind_name == "DOMTLFText" {
             crate::tlf_text::parse_tlf_text(node)
         } else {
-            is_text.then(|| parse_text(node, kind_name == "DOMDynamicText"))
+            is_text.then(|| {
+                parse_text(
+                    node,
+                    kind_name == "DOMDynamicText",
+                    kind_name == "DOMInputText",
+                )
+            })
         },
         shape: if is_shape {
             Some(Box::new(crate::interior::parse_interior(node)))
@@ -203,7 +211,7 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
     })
 }
 
-fn parse_text(node: Node, dynamic: bool) -> TextData {
+fn parse_text(node: Node, dynamic: bool, input: bool) -> TextData {
     let runs = child(node, "textRuns").map_or_default(|runs| {
         children_named(runs, "DOMTextRun")
             .iter()
@@ -233,7 +241,8 @@ fn parse_text(node: Node, dynamic: bool) -> TextData {
             .collect()
     });
     TextData {
-        dynamic,
+        dynamic: dynamic || input,
+        input,
         width: parse_f64(attr(node, "width")).unwrap_or(0.0),
         height: parse_f64(attr(node, "height")).unwrap_or(0.0),
         runs,

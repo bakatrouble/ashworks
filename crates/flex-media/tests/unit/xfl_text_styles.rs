@@ -243,3 +243,62 @@ fn tlf_readselect_flags_match_classic_dynamic() {
         (true, true, true, true, b"myVar".to_vec(), Some(7))
     );
 }
+
+#[test]
+fn classic_input_text_emits_editable_field() {
+    // DOMInputText form (TextData.input): identical to
+    // the display-dynamic tuple except readOnly=false
+    // (FFDec exports editable SWF fields as DOMInputText).
+    let mut input_el = text_element(true, "Hi", "_sans", 40.0, 20.0);
+    let raw = &mut input_el.text.as_mut().unwrap().raw_attrs;
+    raw.remove("isSelectable");
+    raw.insert("variableName".to_string(), "myVar".to_string());
+    raw.insert("maxCharacters".to_string(), "7".to_string());
+    input_el.text.as_mut().unwrap().input = true;
+    let symbol = symbol_with_text("ClassicInput", input_el);
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some(), "input lowers");
+    let flags = edit_flags(&super::xfl_text::edit_text(&lowerer));
+    assert_eq!(flags, (true, true, false, true, b"myVar".to_vec(), Some(7)));
+}
+
+#[test]
+fn tlf_readwrite_flags_match_classic_input() {
+    // TLF readWrite lowers to the classic input tuple
+    // (readOnly=false), distinct from readSelect/display.
+    let tlf_element = tlf_parsed_element(
+        "dyn-rw",
+        r#"variableName="myVar""#,
+        r#"type="Point" editPolicy="readWrite" multiline="true" maxChars="7""#,
+    );
+    let text = tlf_element.text.as_ref().unwrap();
+    assert!(text.dynamic && text.input, "readWrite is dynamic input");
+    let symbol = symbol_with_text("TlfRw", tlf_element);
+    let symbols = vec![symbol];
+    let mut tlf_lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        tlf_lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "TLF readWrite lowers"
+    );
+    let tlf_flags = edit_flags(&super::xfl_text::edit_text(&tlf_lowerer));
+    assert_eq!(
+        tlf_flags,
+        (true, true, false, true, b"myVar".to_vec(), Some(7))
+    );
+
+    let mut classic = text_element(true, "Hi", "_sans", 40.0, 20.0);
+    let raw = &mut classic.text.as_mut().unwrap().raw_attrs;
+    raw.remove("isSelectable");
+    raw.insert("variableName".to_string(), "myVar".to_string());
+    raw.insert("maxCharacters".to_string(), "7".to_string());
+    classic.text.as_mut().unwrap().input = true;
+    let symbol = symbol_with_text("ClassicInput2", classic);
+    let symbols = vec![symbol];
+    let mut classic_lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(classic_lowerer.symbol_sprite(&symbols[0]).is_some());
+    assert_eq!(
+        tlf_flags,
+        edit_flags(&super::xfl_text::edit_text(&classic_lowerer))
+    );
+}

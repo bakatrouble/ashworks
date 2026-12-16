@@ -105,6 +105,7 @@ fn dynamic_text_run_roundtrips_declared_attrs() {
     };
     let text = parse_single_text("text-run-dynamic", &text_doc(&input));
     assert!(text.dynamic);
+    assert!(!text.input, "display dynamic is not input");
     assert_eq!(
         (text.width, text.height),
         (number(input.width), number(input.height))
@@ -240,16 +241,10 @@ fn tlf_text_parses_static_subset() {
 /// font families, unsupported span attributes.
 #[test]
 fn tlf_text_outside_subset_gates() {
-    let cases: [(&str, &str, &str, &str); 10] = [
+    let cases: [(&str, &str, &str, &str); 9] = [
         (
             "tlf-gate-para",
             r#"type="Paragraph""#,
-            "",
-            r"<p><span>Hi</span></p>",
-        ),
-        (
-            "tlf-gate-policy-rw",
-            r#"type="Point" editPolicy="readWrite""#,
             "",
             r"<p><span>Hi</span></p>",
         ),
@@ -307,4 +302,40 @@ fn tlf_text_outside_subset_gates() {
         assert_eq!(element.kind, ElementKind::Text, "{name}");
         assert!(element.text.is_none(), "{name} gates at parse");
     }
+}
+
+/// Rule: `DOMInputText` is a text element (dynamic
+/// input form), not an unknown element: kind parses as
+/// Text with a payload (FFDec exports editable SWF
+/// fields as DOMInputText).
+#[test]
+fn input_text_element_parses_as_text() {
+    let input = TextCase {
+        tag: "DOMInputText",
+        width: "61.25",
+        height: "9.5",
+        selectable: "true",
+        line_type: "multiline",
+        characters: "typed",
+        alias_text: "true",
+        bitmap_size: "360",
+        face: "MarkerFelt",
+        fill_color: "#123456",
+        size: None,
+        alignment: None,
+        line_spacing: None,
+    };
+    let dir = scratch("text-run-input-kind");
+    let path = write_zip(&dir, &[("DOMDocument.xml", text_doc(&input).as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let parsed = pkg.parse_document().unwrap();
+    let element = &parsed.timelines[0].layers[0].frames[0].elements[0];
+    assert_eq!(element.kind, ElementKind::Text, "DOMInputText is text");
+    let text = element.text.as_ref().expect("input payload");
+    assert!(text.dynamic, "input text is dynamic");
+    assert!(text.input, "DOMInputText is the editable input form");
+    assert_eq!(
+        text.raw_attrs.get("lineType").map(String::as_str),
+        Some("multiline")
+    );
 }

@@ -145,15 +145,18 @@ fn convert_paragraph(
     Some(runs)
 }
 
-/// Field mapping for the converted payload: dynamic
-/// policy (readSelect) converts over the
+/// Field mapping for the converted payload:
+/// readSelect converts to a dynamic display field,
+/// readWrite to the dynamic input form, over the
 /// same cascade runs; multiline carries as classic
 /// `lineType`, maxChars as classic `maxCharacters`
 /// (classic dynamic equivalents, FFDec export
 /// vocabulary); variableName rides the node raw attrs.
 /// readOnly (incl. absent = XSD default) stays static.
-fn field_attrs(node: Node, object: Node) -> (bool, RawAttrs) {
-    let dynamic = attr(object, "editPolicy") == Some("readSelect");
+fn field_attrs(node: Node, object: Node) -> (bool, bool, RawAttrs) {
+    let policy = attr(object, "editPolicy");
+    let dynamic = matches!(policy, Some("readSelect" | "readWrite"));
+    let input = policy == Some("readWrite");
     let mut raw = raw_attrs(node);
     if dynamic && attr(object, "multiline") == Some("true") {
         raw.insert("lineType".to_string(), "multiline".to_string());
@@ -161,7 +164,7 @@ fn field_attrs(node: Node, object: Node) -> (bool, RawAttrs) {
     if let Some(max) = attr(object, "maxChars") {
         raw.insert("maxCharacters".to_string(), max.trim().to_string());
     }
-    (dynamic, raw)
+    (dynamic, input, raw)
 }
 
 pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
@@ -235,9 +238,10 @@ pub(crate) fn parse_tlf_text(node: Node) -> Option<TextData> {
     if runs.is_empty() {
         return None;
     }
-    let (dynamic, raw) = field_attrs(node, object);
+    let (dynamic, input, raw) = field_attrs(node, object);
     Some(TextData {
         dynamic,
+        input,
         width: (right - left) as f64 / 20.0,
         height: (bottom - top) as f64 / 20.0,
         runs,

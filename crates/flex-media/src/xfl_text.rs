@@ -240,7 +240,7 @@ impl<'a> Lowerer<'a> {
             .with_variable_name(swf::SwfStr::from_utf8_str(variable_name))
             .with_initial_text(Some(swf::SwfStr::from_utf8_str(initial)))
             .with_max_length(max_length)
-            .with_is_read_only(true)
+            .with_is_read_only(!data.input)
             .with_is_selectable(!not_selectable)
             .with_is_multiline(multiline)
             .with_is_word_wrap(multiline)

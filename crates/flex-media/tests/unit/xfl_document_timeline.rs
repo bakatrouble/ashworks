@@ -197,6 +197,7 @@ fn text_element(name: &str, dynamic: bool) -> flex_xfl::TimelineElement {
     el.name = Some(name.to_string());
     el.text = Some(flex_xfl::TextData {
         dynamic,
+        input: false,
         width: 0.0,
         height: 0.0,
         runs: vec![],
