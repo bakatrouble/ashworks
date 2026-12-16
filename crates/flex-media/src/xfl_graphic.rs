@@ -13,8 +13,8 @@
 //! stream to per-frame placement snapshots — behavioral
 //! equivalence, no timeline refactor. StartSounds (any
 //! sync mode) ride their authored frame's snapshot
-//! verbatim; PCM stream chunks ride theirs (head per
-//! variant); MP3 streams decline.
+//! verbatim; PCM and MP3 stream chunks ride theirs
+//! (head per variant; MP3 re-probed follow-up 73).
 
 use crate::xfl_blend::AuthoredGraphicLoop;
 use crate::xfl_sprite::Lowerer;
@@ -148,18 +148,24 @@ impl<'a> Lowerer<'a> {
             // as on reaching the authored frame, and Stop
             // stops that sound's instances globally (no
             // owner dependence), so per-frame carry is
-            // firing-equivalent. PCM stream chunks ride
-            // their frame's snapshot too (head cloned into
-            // every block-carrying variant: the player's
-            // preload scan registers stream format per
-            // definition, and the stream decoder ends
-            // cleanly at a 1-frame sprite's ShowFrame for
-            // non-MP3). MP3 streams decline: the player's
-            // MP3 StreamTagReader over-reads past a
-            // 1-frame variant's ShowFrame (buffered-sample
-            // tally) into following file tags. StartSound2
-            // (class-name-keyed, never emitted by landed
-            // lowering) is unevidenced: decline.
+            // firing-equivalent. Stream chunks (PCM and
+            // MP3) ride their frame's snapshot too (head
+            // cloned into every block-carrying variant:
+            // the player's preload scan registers stream
+            // format per definition). The stream reader
+            // runs over a slice bounded to the clip's own
+            // tag stream and ends at slice EOF (Ruffle
+            // movie_clip.rs sound_stream_block bounding +
+            // decoders.rs StreamTagReader), so a 1-frame
+            // variant's chunk plays once per instantiation
+            // for MP3 exactly as for PCM (follow-up 73
+            // re-probe supersedes the f63 over-read claim,
+            // which assumed an unbounded file slice).
+            // Other compressions never emitted by landed
+            // lowering decline, as does a block with no
+            // head. StartSound2 (class-name-keyed, never
+            // emitted by landed lowering) is unevidenced:
+            // decline.
             let has_block = sprite
                 .tags
                 .iter()
@@ -172,9 +178,10 @@ impl<'a> Lowerer<'a> {
             let bad_stream = has_block
                 && (head_tag.is_none()
                     || sprite.tags.iter().any(|t| match t {
-                        swf::Tag::SoundStreamHead(h) | swf::Tag::SoundStreamHead2(h) => {
-                            h.stream_format.compression != swf::AudioCompression::Uncompressed
-                        }
+                        swf::Tag::SoundStreamHead(h) | swf::Tag::SoundStreamHead2(h) => !matches!(
+                            h.stream_format.compression,
+                            swf::AudioCompression::Uncompressed | swf::AudioCompression::Mp3
+                        ),
                         _ => false,
                     }));
             if bad_stream

@@ -218,3 +218,35 @@ fn tlf_link_malformed_forms_gate() {
         assert!(element.text.is_none(), "{name} gates");
     }
 }
+
+#[test]
+fn tlf_img_tab_inlines_gate() {
+    // img (InlineGraphicElement) and tab (TabElement)
+    // inlines have no classic equivalent in landed
+    // machinery (inventory follow-up 73): both gate,
+    // as do tabStops-carrying paragraphs and the
+    // nonexistent "fea" element name.
+    let cases: [(&str, &str, &str); 4] = [
+        (
+            "tlf-img-gate",
+            "",
+            r#"<p><span>Hi</span><img source="i.png" width="10" height="10"/></p>"#,
+        ),
+        ("tlf-tab-gate", "", r"<p><span>Hi</span><tab/></p>"),
+        (
+            "tlf-tabstops-gate",
+            "",
+            r#"<p tabStops="100"><span>Hi</span></p>"#,
+        ),
+        ("tlf-fea-gate", "", r"<p><fea><span>Hi</span></fea></p>"),
+    ];
+    for (name, flow_attrs, flow) in cases {
+        let element = tlf_element(
+            name,
+            r#"type="Point" editPolicy="readOnly""#,
+            flow_attrs,
+            flow,
+        );
+        assert!(element.text.is_none(), "{name} gates");
+    }
+}

@@ -356,13 +356,42 @@ fn pcm_stream_symbol_bakes_per_frame_chunks() {
 }
 
 #[test]
-fn mp3_stream_symbol_gates_bake() {
-    use super::xfl_graphic::sound_doc_lower;
-    // MP3 stream decoder over-reads past a 1-frame
-    // variant's ShowFrame (buffered-sample tally), so
-    // MP3 streams decline baking; plain placement lowers.
+fn mp3_stream_symbol_bakes_per_frame_chunks() {
+    use super::xfl_graphic::{root_sequence, sound_doc_lower};
+    // Follow-up 73 re-probe: the MP3 StreamTagReader
+    // runs over a slice bounded to the clip's own tag
+    // stream (Ruffle movie_clip.rs sound_stream_block)
+    // and ends at slice EOF (decoders.rs), so a 1-frame
+    // variant's chunk plays once per instantiation
+    // exactly like PCM. Structure mirrors the PCM pin.
     let stream: &[(&str, &str)] = &[("soundSync", "stream")];
-    assert!(sound_doc_lower(&[(0, stream)], &[("loop", "play once")], true).is_none());
+    let tags =
+        sound_doc_lower(&[(0, stream)], &[("loop", "play once")], true).expect("mp3 stream bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence.len(), 3, "{sequence:?}");
+    assert_ne!(sequence[0], sequence[1]);
+    assert_eq!(sequence[2], sequence[1], "held variant: no replay");
+    let (heads, blocks) = sprite_stream_tags(&tags, sequence[0]);
+    assert_eq!(heads.len(), 1, "frame-0 variant head");
+    assert_eq!(blocks.len(), 1, "frame-0 variant block");
+    assert!(heads[0] < blocks[0], "head precedes block");
+    let (heads, blocks) = sprite_stream_tags(&tags, sequence[1]);
+    assert!(heads.is_empty() && blocks.is_empty(), "frame-1 variant dry");
+    // Wrap restarts the frame-0 chunk (loop+firstFrame=1).
+    let tags = sound_doc_lower(
+        &[(0, stream)],
+        &[("loop", "loop"), ("firstFrame", "1")],
+        true,
+    )
+    .expect("mp3 stream wrap bakes");
+    let sequence = root_sequence(&tags);
+    assert_eq!(sequence[2], sequence[0], "wrap re-shows frame 1");
+    let (heads, blocks) = sprite_stream_tags(&tags, sequence[1]);
+    assert_eq!(
+        (heads.len(), blocks.len()),
+        (1, 1),
+        "frame-0 variant at wrap"
+    );
     assert!(
         sound_doc_lower(&[(0, stream)], &[], true).is_some(),
         "plain lowers"
