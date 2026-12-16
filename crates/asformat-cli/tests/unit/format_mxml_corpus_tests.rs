@@ -1,8 +1,10 @@
 //! Committed-corpus differential for `format_mxml`
-//! (FLEX-74 follow-up 13): every committed `.mxml` either
-//! formats idempotently with Script slices byte-preserved, or
-//! is refused at the XML parse gate (proven by re-parsing in
-//! the test). Enumeration floor asserted like the AS corpus.
+//! (FLEX-74 follow-up 13; FU17 Script formatting): every
+//! committed `.mxml` either formats idempotently (Script
+//! count preserved; gated Script/Metadata content formatted
+//! stably), or is refused at the XML parse gate (proven by
+//! re-parsing in the test). Enumeration floor asserted like
+//! the AS corpus.
 
 use std::path::{Path, PathBuf};
 
@@ -48,7 +50,7 @@ fn script_slices(src: &str) -> Vec<String> {
 }
 
 #[test]
-fn mxml_corpus_formats_idempotently_with_scripts_preserved() {
+fn mxml_corpus_formats_idempotently_with_scripts_formatted_stably() {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let root = manifest.join("../..").canonicalize().expect("repo root");
     let files = corpus_files(&root);
@@ -59,6 +61,7 @@ fn mxml_corpus_formats_idempotently_with_scripts_preserved() {
     );
     let opts = FormatOptions::default();
     let mut formatted = 0usize;
+    let mut scripts_formatted = 0usize;
     let mut refused_parse_gate = 0usize;
     let mut problems: Vec<String> = Vec::new();
     for file in &files {
@@ -74,8 +77,11 @@ fn mxml_corpus_formats_idempotently_with_scripts_preserved() {
                     Ok(_) => problems.push(format!("{}: not idempotent", file.display())),
                     Err(e) => problems.push(format!("{}: reformat refused: {e}", file.display())),
                 }
+                if script_slices(&src).len() != script_slices(&out).len() {
+                    problems.push(format!("{}: Script element count changed", file.display()));
+                }
                 if script_slices(&src) != script_slices(&out) {
-                    problems.push(format!("{}: Script slices differ", file.display()));
+                    scripts_formatted += 1;
                 }
             }
             Err(e) => {
@@ -92,9 +98,10 @@ fn mxml_corpus_formats_idempotently_with_scripts_preserved() {
         }
     }
     eprintln!(
-        "mxml corpus: {} files, {} formatted, {} refused-parse-gate, {} problems",
+        "mxml corpus: {} files, {} formatted ({} with formatted Scripts), {} refused-parse-gate, {} problems",
         files.len(),
         formatted,
+        scripts_formatted,
         refused_parse_gate,
         problems.len()
     );
