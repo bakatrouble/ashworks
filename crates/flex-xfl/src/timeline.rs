@@ -5,7 +5,6 @@
 //! Every node keeps its raw attribute map.
 
 use crate::error::XflError;
-use crate::filters::{BlurData, DropShadowData, FilterEntry, FilterKind, GlowData};
 use crate::model::{
     ElementKind, Frame, InstanceColor, Layer, LayerType, MAX_PARSE_NESTING_DEPTH, Matrix2d,
     RawAttrs, TextData, TextRun, Timeline, TimelineElement,
@@ -37,7 +36,7 @@ pub(crate) fn attr<'a>(node: Node<'a, 'a>, name: &str) -> Option<&'a str> {
     node.attribute(name)
 }
 
-fn parse_f64(value: Option<&str>) -> Option<f64> {
+pub(crate) fn parse_f64(value: Option<&str>) -> Option<f64> {
     value.and_then(|v| v.trim().parse().ok())
 }
 
@@ -181,7 +180,7 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
         } else {
             None
         },
-        filters: parse_filters(node),
+        filters: crate::filters::parse_filters(node),
         members: if is_group {
             child(node, "members").map_or_else(
                 || Ok(Vec::new()),
@@ -198,54 +197,6 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
         },
         raw_attrs: raw_attrs(node),
     })
-}
-
-fn parse_filters(node: Node) -> Vec<FilterEntry> {
-    let Some(filters) = child(node, "filters") else {
-        return Vec::new();
-    };
-    filters
-        .children()
-        .filter(Node::is_element)
-        .map(|filter| {
-            let flag = |name: &str| attr(filter, name) == Some("true");
-            let kind = match local(filter) {
-                "DropShadowFilter" => FilterKind::DropShadow(DropShadowData {
-                    blur_x: parse_f64(attr(filter, "blurX")),
-                    blur_y: parse_f64(attr(filter, "blurY")),
-                    angle: parse_f64(attr(filter, "angle")),
-                    distance: parse_f64(attr(filter, "distance")),
-                    strength: parse_f64(attr(filter, "strength")),
-                    quality: parse_f64(attr(filter, "quality")),
-                    knockout: flag("knockout"),
-                    inner: flag("inner"),
-                    hide_object: flag("hideObject"),
-                    color: attr(filter, "color").map(str::to_string),
-                    alpha: parse_f64(attr(filter, "alpha")),
-                }),
-                "GlowFilter" => FilterKind::Glow(GlowData {
-                    blur_x: parse_f64(attr(filter, "blurX")),
-                    blur_y: parse_f64(attr(filter, "blurY")),
-                    strength: parse_f64(attr(filter, "strength")),
-                    quality: parse_f64(attr(filter, "quality")),
-                    inner: flag("inner"),
-                    knockout: flag("knockout"),
-                    color: attr(filter, "color").map(str::to_string),
-                    alpha: parse_f64(attr(filter, "alpha")),
-                }),
-                "BlurFilter" => FilterKind::Blur(BlurData {
-                    blur_x: parse_f64(attr(filter, "blurX")),
-                    blur_y: parse_f64(attr(filter, "blurY")),
-                    quality: parse_f64(attr(filter, "quality")),
-                }),
-                other => FilterKind::Unknown(other.to_string()),
-            };
-            FilterEntry {
-                kind,
-                raw_attrs: raw_attrs(filter),
-            }
-        })
-        .collect()
 }
 
 fn parse_text(node: Node, dynamic: bool) -> TextData {
