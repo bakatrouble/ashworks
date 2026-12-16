@@ -4,7 +4,12 @@
 //! of `driver/mod.rs` for the layout cap; the hook itself is the
 //! seam `run_stage` calls at the `Generate` stage.
 
-use crate::cache_store::{CacheStats, PendingUnit, PersistentCache};
+use crate::cache_hash::{Hash64, symbols_hash};
+use crate::cache_payload::ParsedPayload;
+use crate::cache_probe::content_fingerprint;
+use crate::cache_store::{
+    AnalyzePending, CacheStats, PendingUnit, PersistentCache, source_identity, write_atomic,
+};
 use crate::{CompilationUnit, CompileConfig, CompilerSlot, Driver, Source, Stage, SymbolTable};
 
 /// Open the configured cache, if any (I/O failure disables it).
@@ -40,6 +45,77 @@ pub(super) fn gate(
         Some(Gate::Hit)
     } else {
         Some(Gate::Miss(pending))
+    }
+}
+
+impl PersistentCache {
+    /// Analyze gate at `analyze1` entry (slice 5): fingerprint
+    /// from content/options/entry symbols, replay a verified
+    /// post-`analyze4` delta on a hit. Driver resolve phases
+    /// between passes still run live on the restored state
+    /// (idempotent: promoted names sit in histories, remaining
+    /// unresolved retry identically). `Some(true)` = hit.
+    pub(crate) fn analyze_gate1(
+        &mut self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &SymbolTable,
+        slot: CompilerSlot,
+        compiler_name: &str,
+    ) -> Option<bool> {
+        let content_hash = content_fingerprint(source, &self.probe_path)?;
+        let mut hash = Hash64::new("flex-analyze-key-v1");
+        hash.count(self.options_hash);
+        hash.count(self.config_hash);
+        source_identity(&mut hash, source, slot, compiler_name);
+        hash.count(content_hash);
+        hash.count(symbols_hash(symbols));
+        let key = hash.finish();
+        let stored = std::fs::read(self.analyzed_entry_path(key))
+            .ok()
+            .and_then(|bytes| ParsedPayload::decode_analyze(&bytes));
+        if let Some((stored_key, stored_content, payload)) = stored
+            && stored_key == key
+            && stored_content == content_hash
+        {
+            payload.restore_parse1(unit);
+            self.stats.analyze_hits += 1;
+            self.analyze_pending.insert(
+                source.name.clone(),
+                AnalyzePending {
+                    key,
+                    content_hash,
+                    restored: true,
+                },
+            );
+            return Some(true);
+        }
+        self.analyze_pending.insert(
+            source.name.clone(),
+            AnalyzePending {
+                key,
+                content_hash,
+                restored: false,
+            },
+        );
+        Some(false)
+    }
+
+    /// Persist the post-`analyze4` delta of a live-analyzed
+    /// unit (errors never reach here: a failed pass aborts the
+    /// compile before `finish_analyze_stage`).
+    pub(crate) fn finish_analyze(&mut self, source_name: &str, unit: &CompilationUnit) {
+        let Some(pending) = self.analyze_pending.remove(source_name) else {
+            return;
+        };
+        if pending.restored {
+            return;
+        }
+        let payload = ParsedPayload::capture(unit);
+        let bytes = payload.encode_analyze(pending.key, pending.content_hash);
+        if write_atomic(&self.analyzed_entry_path(pending.key), &bytes) {
+            self.stats.analyze_stores += 1;
+        }
     }
 }
 
@@ -127,6 +203,62 @@ impl Driver<'_> {
             Stage::Parse1 => cache.finish_parse1(source_name, unit),
             Stage::Parse2 => cache.finish_parse2(source_name, unit),
             _ => {}
+        }
+    }
+
+    /// Analyze-stage gate (slice 5): `true` when the pass must
+    /// be skipped (entry restored at analyze1, or restored
+    /// pending carried into analyze2..4). Eligibility and the
+    /// entry-symbol key live in `PersistentCache::analyze_gate1`.
+    pub(super) fn analyze_gate(
+        &mut self,
+        stage: Stage,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &SymbolTable,
+    ) -> bool {
+        match stage {
+            Stage::Analyze1 => {
+                let Some(compiler) = self.compiler_for(source) else {
+                    return false;
+                };
+                if !compiler.analyze_caching_eligible() {
+                    return false;
+                }
+                let (slot, name) = (compiler.slot(), compiler.name());
+                match self.cache.as_mut() {
+                    Some(cache) => {
+                        matches!(
+                            cache.analyze_gate1(source, unit, symbols, slot, name),
+                            Some(true)
+                        )
+                    }
+                    None => false,
+                }
+            }
+            Stage::Analyze2 | Stage::Analyze3 | Stage::Analyze4 => match self.cache.as_ref() {
+                Some(cache) => cache
+                    .analyze_pending
+                    .get(&source.name)
+                    .is_some_and(|pending| pending.restored),
+                None => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// Persist the post-`analyze4` delta after a live pass 4.
+    pub(super) fn finish_analyze_stage(
+        &mut self,
+        stage: Stage,
+        source_name: &str,
+        unit: &CompilationUnit,
+    ) {
+        if stage != Stage::Analyze4 {
+            return;
+        }
+        if let Some(cache) = self.cache.as_mut() {
+            cache.finish_analyze(source_name, unit);
         }
     }
 

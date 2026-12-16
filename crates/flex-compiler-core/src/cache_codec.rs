@@ -94,6 +94,20 @@ impl UnitPayload {
 const MAGIC: &[u8; 8] = b"FLXCACHE";
 const CACHE_VERSION: u32 = 1;
 
+/// Analyze-entry magic (slice 5): same field framing as parsed
+/// entries, distinct magic so the two never cross-decode.
+pub(crate) const ANALYZE_MAGIC: &[u8; 8] = b"FLXANLYZ";
+
+impl crate::cache_payload::ParsedPayload {
+    pub(crate) fn encode_analyze(&self, key: u64, content_hash: u64) -> Vec<u8> {
+        self.encode_with(*ANALYZE_MAGIC, key, content_hash)
+    }
+
+    pub(crate) fn decode_analyze(bytes: &[u8]) -> Option<(u64, u64, Self)> {
+        Self::decode_with(*ANALYZE_MAGIC, bytes)
+    }
+}
+
 pub(crate) fn put_len(w: &mut Vec<u8>, len: usize) {
     w.extend_from_slice(&u64::try_from(len).unwrap_or(u64::MAX).to_le_bytes());
 }

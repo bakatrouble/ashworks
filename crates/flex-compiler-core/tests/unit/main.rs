@@ -21,6 +21,7 @@ mod adapters_rewrites;
 mod builder_checks;
 mod builder_syntax_analyzer;
 mod builder_textparser;
+mod cache_analyze;
 mod cache_inputs;
 mod cache_parse;
 mod cache_store;

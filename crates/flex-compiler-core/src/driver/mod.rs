@@ -141,13 +141,10 @@ impl<'a> Driver<'a> {
         self.batch(&mut sources, &mut units, symbols, pre_link)?;
         self.mark("batch");
 
-        // `getMessagingClasses` / `getIncludeClasses` / `getIncludeResources`:
-        // pull `--includes` and messaging-driven roots, then re-batch.
-        // (Spike: resolvers for those live in flex-config/flex-swc; no-op here.)
+        // `getIncludeClasses` (spike no-op; resolvers live elsewhere).
         self.mark("getIncludeClasses");
 
-        // PreLink loop: `while (runPrelink && count++ < 1000)`
-        // (`CompilerAPI.java:1591`).
+        // PreLink loop (`CompilerAPI.java:1591`).
         let mut rounds = 0_usize;
         loop {
             let more = pre_link.run(&mut sources, &mut units);
@@ -222,7 +219,7 @@ impl<'a> Driver<'a> {
                 self.batch1_preprocess(sources, units, symbols, pre_link)?;
             } else if stage_parallel::is_parallel_stage(stage)
                 && self.config.jobs > 1
-                && !(stage == Stage::Parse2 && self.cache.is_some())
+                && self.cache.is_none()
             {
                 self.batch1_stage(stage, sources, units, symbols, pre_link)?;
             } else {
@@ -255,8 +252,7 @@ impl<'a> Driver<'a> {
         Ok(())
     }
 
-    /// `batch2` (default): dependency-driven (`nextSource` preference
-    /// passes, `maxBudget = 100`); targets run in forward order.
+    /// `batch2` (default): dependency-driven, forward order.
     fn batch2(
         &mut self,
         sources: &[Source],
@@ -325,8 +321,11 @@ impl<'a> Driver<'a> {
             crate::unit::mark_first_interface_dep(units, unit_idx, &generated_before);
             pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
         }
-        // Parse-cache gate (slice 4) then generate gate (after fills).
-        if self.parse_gate(stage, source, &mut units[unit_idx], symbols) {
+        // Parse-cache gate (slice 4), analyze gate (slice 5),
+        // then generate gate (after fills).
+        if self.parse_gate(stage, source, &mut units[unit_idx], symbols)
+            || self.analyze_gate(stage, source, &mut units[unit_idx], symbols)
+        {
             units[unit_idx].workflow.set(stage);
             self.mark_source(stage, &source.name);
             return Ok(());
@@ -363,6 +362,7 @@ impl<'a> Driver<'a> {
             cache_hook::store_after(&mut self.cache, p, &units[unit_idx]);
         }
         self.finish_parse(stage, &source.name, &units[unit_idx]);
+        self.finish_analyze_stage(stage, &source.name, &units[unit_idx]);
         units[unit_idx].workflow.set(stage);
         self.mark_source(stage, &source.name);
         Ok(())

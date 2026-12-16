@@ -138,6 +138,19 @@ pub trait SubCompiler {
     fn parse_caching_eligible(&self) -> bool {
         false
     }
+    /// Analyze-delta cache eligibility (incremental slice 5):
+    /// the driver may skip all analyze passes on a verified
+    /// analyzed-entry hit and replay the post-`analyze4` unit
+    /// delta captured before generate-time fills, with driver
+    /// resolve phases replaying live between passes. Only sound
+    /// when every analyze pass writes solely to the unit (never
+    /// the symbol table) and its delta is a function of the
+    /// analyze key (content, options fingerprint, entry symbols
+    /// at analyze1). No-op analyze adapters gain nothing and
+    /// stay out. Default `false`.
+    fn analyze_caching_eligible(&self) -> bool {
+        false
+    }
     /// Batch `parse2` hook (parallelization slice 4, FLEX-1): same
     /// contract as [`parse1_batch`], minus the symbol snapshot
     /// (`parse2` takes no symbol table). `None` (the default) means

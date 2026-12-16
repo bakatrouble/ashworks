@@ -373,10 +373,26 @@ fn timing_note_real_asc_parse_share() {
     let (parse_only_t, parse_only_bytes, parse_only_stats) = run(Some(&cache));
     assert_eq!(parse_only_bytes, cold_bytes);
     assert_eq!(parse_only_stats.expect("cache on").parse_hits, 48);
+    // Analyze share (slice 5): drop analyzed entries so this run
+    // skips parse+generate but analyzes live.
+    for entry in std::fs::read_dir(cache.join("analyzed"))
+        .expect("analyzed")
+        .flatten()
+    {
+        std::fs::remove_file(entry.path()).expect("drop analyzed entry");
+    }
+    let (az_t, az_bytes, az_stats) = run(Some(&cache));
+    assert_eq!(az_bytes, cold_bytes);
+    let az_stats = az_stats.expect("cache on");
+    assert_eq!(az_stats.parse_hits, 48);
+    assert_eq!(az_stats.analyze_hits, 0);
     eprintln!(
         "parse-cache timing (48 ASC units): cold {cold_t:?} warm-all {warm_t:?} saved {:.1}% \
-         (parse+generate); parse-only {parse_only_t:?} saved {:.1}% (parse stages skipped)",
+         (parse+analyze+generate); parse+analyze {parse_only_t:?} saved {:.1}% (generate live); \
+         analyze-live {az_t:?} saved {:.1}% (analyze share ≈ {:.1}%)",
         100.0 * (1.0 - warm_t.as_secs_f64() / cold_t.as_secs_f64()),
-        100.0 * (1.0 - parse_only_t.as_secs_f64() / cold_t.as_secs_f64())
+        100.0 * (1.0 - parse_only_t.as_secs_f64() / cold_t.as_secs_f64()),
+        100.0 * (1.0 - az_t.as_secs_f64() / cold_t.as_secs_f64()),
+        100.0 * (az_t.as_secs_f64() - warm_t.as_secs_f64()) / cold_t.as_secs_f64()
     );
 }

@@ -49,6 +49,11 @@ pub struct CacheStats {
     pub parse_hits: u64,
     /// Parsed entries written to disk this run.
     pub parse_stores: u64,
+    /// Units whose analyze passes were skipped via a verified
+    /// analyzed-entry hit (slice 5).
+    pub analyze_hits: u64,
+    /// Analyzed entries written to disk this run.
+    pub analyze_stores: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -85,6 +90,15 @@ pub struct PersistentCache {
     /// the key computed at `parse1` entry and the payload to
     /// store after `parse2` (miss) or replay at `parse2` (hit).
     pub(crate) parse_pending: HashMap<String, ParsePending>,
+    pub(crate) analyze_pending: HashMap<String, AnalyzePending>,
+}
+
+/// In-flight analyze-cache state for one source (slice 5).
+#[derive(Debug)]
+pub(crate) struct AnalyzePending {
+    pub(crate) key: u64,
+    pub(crate) content_hash: u64,
+    pub(crate) restored: bool,
 }
 
 /// In-flight parse-cache state for one source (slice 4).
@@ -105,6 +119,7 @@ impl PersistentCache {
     pub fn open(dir: &Path, config: &CompileConfig) -> Option<Self> {
         std::fs::create_dir_all(dir.join("entries")).ok()?;
         std::fs::create_dir_all(dir.join("parsed")).ok()?;
+        std::fs::create_dir_all(dir.join("analyzed")).ok()?;
         let mut hash = Hash64::new("flex-cache-options-v1");
         hash.text(&config.incremental_options);
         let options_hash = hash.finish();
@@ -129,6 +144,7 @@ impl PersistentCache {
             index: HashMap::new(),
             stats: CacheStats::default(),
             parse_pending: HashMap::new(),
+            analyze_pending: HashMap::new(),
         };
         cache.load_index();
         Some(cache)
@@ -145,6 +161,10 @@ impl PersistentCache {
 
     pub(crate) fn parsed_entry_path(&self, key: u64) -> PathBuf {
         self.dir.join("parsed").join(format!("{key:016x}.bin"))
+    }
+
+    pub(crate) fn analyzed_entry_path(&self, key: u64) -> PathBuf {
+        self.dir.join("analyzed").join(format!("{key:016x}.bin"))
     }
 
     fn index_path(&self) -> PathBuf {

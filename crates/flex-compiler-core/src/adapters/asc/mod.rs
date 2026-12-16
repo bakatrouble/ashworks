@@ -98,6 +98,12 @@ impl SubCompiler for AscAdapter {
         true
     }
 
+    // `analyze_with` takes the symbol table read-only (audit in
+    // `analyze.rs`); all four passes write only the unit.
+    fn analyze_caching_eligible(&self) -> bool {
+        true
+    }
+
     fn slot(&self) -> CompilerSlot {
         CompilerSlot::Asc
     }

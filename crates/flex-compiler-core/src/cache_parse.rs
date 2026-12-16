@@ -1,7 +1,5 @@
 //! Parsed-unit cache entries + parse gates (slice 4, split
-//! from `cache_codec`/`cache_store` for the layout cap): the
-//! `FLXPARSE` codec for `ParsedPayload` and the `PersistentCache`
-//! parse-key/restore/store methods the driver gate drives.
+//! from `cache_codec`/`cache_store` for the layout cap).
 
 use crate::cache_codec::Reader;
 use crate::cache_codec::{
@@ -14,16 +12,18 @@ use crate::cache_store::{ParsePending, PersistentCache, source_identity, write_a
 use crate::resolve_state::{MultiName, UnitResolveState};
 use crate::{CompilationUnit, CompilerSlot, Source, SymbolTable, mime};
 
-/// Parsed-unit entries (slice 4): distinct magic/version so a
-/// generate entry can never decode as a parsed entry (or vice
-/// versa); header carries the parse key + content hash.
+/// Parsed-unit entries (slice 4): distinct magic/version.
 const PARSE_MAGIC: &[u8; 8] = b"FLXPARSE";
 const PARSE_VERSION: u32 = 1;
 
 impl ParsedPayload {
     pub(crate) fn encode(&self, key: u64, content_hash: u64) -> Vec<u8> {
+        self.encode_with(*PARSE_MAGIC, key, content_hash)
+    }
+
+    pub(crate) fn encode_with(&self, magic: [u8; 8], key: u64, content_hash: u64) -> Vec<u8> {
         let mut w = Vec::new();
-        w.extend_from_slice(PARSE_MAGIC);
+        w.extend_from_slice(&magic);
         w.extend_from_slice(&PARSE_VERSION.to_le_bytes());
         w.extend_from_slice(&key.to_le_bytes());
         w.extend_from_slice(&content_hash.to_le_bytes());
@@ -51,13 +51,17 @@ impl ParsedPayload {
         w
     }
 
+    pub(crate) fn decode(bytes: &[u8]) -> Option<(u64, u64, Self)> {
+        Self::decode_with(*PARSE_MAGIC, bytes)
+    }
+
     #[allow(
         clippy::cognitive_complexity,
         reason = "one linear field sequence in wire order; splitting would obscure the format"
     )]
-    pub(crate) fn decode(bytes: &[u8]) -> Option<(u64, u64, Self)> {
+    pub(crate) fn decode_with(magic: [u8; 8], bytes: &[u8]) -> Option<(u64, u64, Self)> {
         let mut r = Reader { bytes, pos: 0 };
-        if r.take(PARSE_MAGIC.len())? != PARSE_MAGIC {
+        if r.take(magic.len())? != magic {
             return None;
         }
         if r.u32()? != PARSE_VERSION {
