@@ -12,30 +12,28 @@
 //! into per-frame blobs (`crate::postlink`), so per-unit ownership and
 //! pull chains are only recorded here, before merging.
 //!
-//! Roots: with no roots supplied, a script is a root when no other
-//! included script pulls it (in-degree zero over the script graph);
-//! a component left over (a pure prerequisite cycle) takes its
-//! lexicographically smallest script as a fallback root so every
-//! included unit still names a pulling root. Supplied roots resolve
-//! by script name or by any def the script owns (`:`/`.` folded, with
-//! the unique-simple-name fallback the emission graph uses); units no
-//! supplied root reaches are reported as `unreachable` rather than
-//! given an invented chain.
+//! Roots: unsupplied roots are the in-degree-zero scripts (plus the
+//! smallest-named script of any pure cycle component). Supplied roots
+//! resolve by script name or owned def (`:`/`.` folded, unique-simple
+//! fallback); units no supplied root reaches are `unreachable`.
 //!
-//! Attribution: per root, `size` sums every reachable script (a script
-//! shared by two roots counts under both — the reachability total),
-//! while `exclusive_size` sums only scripts that root alone reaches;
-//! per package, scripts group by the package of their first def.
-//! Chains are shortest (BFS) with neighbours consumed in script-name
-//! order, so the rendering is deterministic.
+//! Attribution: per root, `size` sums every reachable script (shared
+//! scripts count under each reaching root), `exclusive_size` only
+//! scripts that root alone reaches; per package by first def.
+//! Chains are shortest (BFS), neighbours in script-name order.
 
 use std::collections::HashSet;
 
 use super::{LinkReport, ReportScript};
 
+mod diff;
 mod graph;
 mod render;
 
+pub use diff::{
+    WhyLinkedDelta, WhyLinkedDeltaKind, WhyLinkedPackageDelta, WhyLinkedRootDelta,
+    WhyLinkedScriptDelta, diff_why_linked, render_why_linked_delta,
+};
 pub use render::render_why_linked;
 
 use graph::{Graph, chains_from, folded, resolve_root, simple};

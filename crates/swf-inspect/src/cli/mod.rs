@@ -38,11 +38,14 @@ Usage:
       Exit 0 = equal, 1 = different, 2 = error.
 
   swf-inspect linked <report.xml> [--root <def>]...
+  swf-inspect linked <before.xml> <after.xml> [--root <def>]...
       Why-linked size/dependency analysis of a saved link-report
       XML (the `-link-report` output): per-script pulling roots
       and shortest chains, per-root and per-package size rollups.
       --root names a root def/script (repeatable); without it,
-      in-degree-zero scripts are inferred as roots.
+      in-degree-zero scripts are inferred as roots. With two
+      files, prints the size delta (before -> after) instead;
+      exit 0 = no delta, 1 = delta, 2 = error.
 
   swf-inspect swc dump <file.swc> [--json]
   swc-inspect dump <file.swc> [--json]
@@ -235,8 +238,30 @@ fn run_diff_auto(
     Some(u8::from(!report.equal))
 }
 
+/// Read + parse one saved link-report for `linked`, writing the
+/// `swf-inspect linked: <path>: …` error line on failure.
+fn read_link_report(path: &str, err: &mut dyn std::fmt::Write) -> Option<flex_linker::LinkReport> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) => {
+            let _ = writeln!(err, "swf-inspect linked: {path}: I/O error: {e}");
+            return None;
+        }
+    };
+    match flex_linker::parse_link_report(&text) {
+        Ok(report) => Some(report),
+        Err(e) => {
+            let _ = writeln!(err, "swf-inspect linked: {path}: {e}");
+            None
+        }
+    }
+}
+
 /// `linked <report.xml>`: why-linked rendering of a saved
 /// link-report (see `flex_linker::render_why_linked`).
+/// `linked <before.xml> <after.xml>`: size delta between the two
+/// (see `flex_linker::render_why_linked_delta`); exit 1 when the
+/// delta is non-empty, mirroring `diff`.
 fn run_linked(
     flags: &LeafArgs,
     out: &mut dyn std::fmt::Write,
@@ -246,30 +271,30 @@ fn run_linked(
         write_out(out, USAGE);
         return 0;
     }
-    if flags.files.len() != 1 {
-        let _ = writeln!(err, "swf-inspect linked: expected exactly one <report.xml>");
+    if flags.files.len() != 1 && flags.files.len() != 2 {
+        let _ = writeln!(
+            err,
+            "swf-inspect linked: expected <report.xml> or <before.xml> <after.xml>"
+        );
         write_err(err, USAGE);
         return 2;
     }
-    let path = &flags.files[0];
-    let text = match std::fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(e) => {
-            let _ = writeln!(err, "swf-inspect linked: {path}: I/O error: {e}");
-            return 2;
-        }
+    let Some(first) = read_link_report(&flags.files[0], err) else {
+        return 2;
     };
-    match flex_linker::parse_link_report(&text) {
-        Ok(report) => {
-            let analysis = flex_linker::analyze_why_linked(&report, &flags.roots);
-            write_out(out, &flex_linker::render_why_linked(&analysis));
-            0
-        }
-        Err(e) => {
-            let _ = writeln!(err, "swf-inspect linked: {path}: {e}");
-            2
-        }
+    if flags.files.len() == 1 {
+        let analysis = flex_linker::analyze_why_linked(&first, &flags.roots);
+        write_out(out, &flex_linker::render_why_linked(&analysis));
+        return 0;
     }
+    let Some(second) = read_link_report(&flags.files[1], err) else {
+        return 2;
+    };
+    let before = flex_linker::analyze_why_linked(&first, &flags.roots);
+    let after = flex_linker::analyze_why_linked(&second, &flags.roots);
+    let delta = flex_linker::diff_why_linked(&before, &after);
+    write_out(out, &flex_linker::render_why_linked_delta(&delta));
+    u8::from(!delta.equal)
 }
 
 fn run_swc_dump(

@@ -6,6 +6,7 @@
 //! swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
 //! swf-inspect diff <a.swf> <b.swf> [--json]
 //! swf-inspect linked <report.xml> [--root <def>]...
+//! swf-inspect linked <before.xml> <after.xml> [--root <def>]...
 //! swf-inspect swc dump <file.swc> [--json]
 //! swc-inspect dump <file.swc> [--json]
 //! swf-inspect swc diff <a.swc> <b.swc> [--json]

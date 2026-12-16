@@ -221,6 +221,57 @@ fn linked_leaf_renders_saved_report() {
 }
 
 #[test]
+fn linked_two_files_delta_exit_codes() {
+    let before_xml = "<report><scripts>\
+        <script name=\"Root.as\" mod=\"0\" size=\"100\" optimizedsize=\"80\"><def id=\"app:Main\" /><dep id=\"a:A\" /></script>\
+        <script name=\"A.as\" mod=\"0\" size=\"10\" optimizedsize=\"10\"><def id=\"a:A\" /></script>\
+        </scripts><external-defs /></report>";
+    let after_xml = "<report><scripts>\
+        <script name=\"Root.as\" mod=\"0\" size=\"100\" optimizedsize=\"80\"><def id=\"app:Main\" /><dep id=\"a:A\" /></script>\
+        <script name=\"A.as\" mod=\"0\" size=\"15\" optimizedsize=\"12\"><def id=\"a:A\" /></script>\
+        </scripts><external-defs /></report>";
+    let before = temp_path("cli-linked-before.xml");
+    let after = temp_path("cli-linked-after.xml");
+    std::fs::write(&before, before_xml).unwrap();
+    std::fs::write(&after, after_xml).unwrap();
+    let (before_s, after_s) = (
+        before.to_string_lossy().into_owned(),
+        after.to_string_lossy().into_owned(),
+    );
+
+    // Resized script: delta renders and exits 1 (diff convention).
+    let (code, out, err) = run_cli(&["linked", &before_s, &after_s]);
+    assert_eq!(code, 1, "delta present must exit 1: {err}");
+    assert!(out.contains("why-linked-diff equal=false"), "{out}");
+    assert!(
+        out.contains("script changed A.as size_delta=+5 optimized_size_delta=+2"),
+        "{out}"
+    );
+
+    // Identical pair: empty delta, exit 0. Single file still renders
+    // the full why-linked analysis (byte-identical single-file form).
+    let (code, out, _) = run_cli(&["linked", &before_s, &before_s]);
+    assert_eq!(code, 0);
+    assert!(out.contains("why-linked-diff equal=true"), "{out}");
+    let (code, out, _) = run_cli(&["linked", &before_s]);
+    assert_eq!(code, 0);
+    assert!(out.contains("why-linked scripts=2"), "{out}");
+
+    // Malformed second file and too many files: exit 2.
+    let bad = temp_path("cli-linked-diff-bad.xml");
+    std::fs::write(&bad, b"not xml <").unwrap();
+    let bad_s = bad.to_string_lossy().into_owned();
+    let (code, _, err) = run_cli(&["linked", &before_s, &bad_s]);
+    assert_eq!(code, 2, "malformed second file: {err}");
+    assert!(err.contains("linked"), "{err}");
+    let (code, _, _) = run_cli(&["linked", &before_s, &after_s, &before_s]);
+    assert_eq!(code, 2, "three files must error");
+    let _ = std::fs::remove_file(&before);
+    let _ = std::fs::remove_file(&after);
+    let _ = std::fs::remove_file(&bad);
+}
+
+#[test]
 fn repeated_boolean_flags_accepted() {
     let good = temp_path("cli-repeat.swf");
     std::fs::write(&good, rich_swf(&Variant::default())).unwrap();
