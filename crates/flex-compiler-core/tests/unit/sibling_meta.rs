@@ -42,8 +42,11 @@ fn scratch_dir(name: &str) -> std::path::PathBuf {
     dir
 }
 
+const STAGED: &str = "spark/views/styleTest/StyledThing.as";
+
 fn compile_main(
     dir: &std::path::Path,
+    extra_roots: &[&str],
 ) -> Result<flex_compiler_core::LinkInput, flex_compiler_core::CompileError> {
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let asc = AscAdapter::new().with_source_path(source_path.clone());
@@ -63,11 +66,12 @@ fn compile_main(
     );
     let mut symbols = stub_symbols();
     let mut pre = DependencyPreLink::new(source_path);
-    let staged = "spark/views/styleTest/StyledThing.as";
-    let roots = vec![
-        Source::file(dir.join("Main.mxml"), mime::MXML),
-        Source::file(dir.join(staged), mime::AS),
-    ];
+    let mut roots = vec![Source::file(dir.join("Main.mxml"), mime::MXML)];
+    roots.extend(
+        extra_roots
+            .iter()
+            .map(|name| Source::file(dir.join(name), mime::AS)),
+    );
     driver.compile(roots, &mut symbols, &mut pre)
 }
 
@@ -99,7 +103,7 @@ fn sibling_event_attribute_resolves() {
         "    [Event(name=\"thingChanged\", type=\"flash.events.Event\")]",
         &main,
     );
-    let input = compile_main(&dir).expect("sibling [Event] attribute compiles");
+    let input = compile_main(&dir, &[STAGED]).expect("sibling [Event] attribute compiles");
     assert!(
         input
             .units
@@ -117,7 +121,7 @@ fn sibling_event_attribute_resolves() {
         main_doc("        <styleTest:StyledThing id=\"thing\" nopeChanged=\"onThing()\"/>"),
     )
     .unwrap();
-    let err = compile_main(&dir).expect_err("undeclared event must fail");
+    let err = compile_main(&dir, &[STAGED]).expect_err("undeclared event must fail");
     let rendered = format!("{err:?}");
     assert!(
         rendered.contains("Cannot resolve attribute 'nopeChanged'"),
@@ -134,7 +138,7 @@ fn sibling_effect_attribute_resolves() {
         "    [Effect(name=\"myEffect\", event=\"show\")]",
         &main,
     );
-    let input = compile_main(&dir).expect("sibling [Effect] attribute compiles");
+    let input = compile_main(&dir, &[STAGED]).expect("sibling [Effect] attribute compiles");
     assert!(
         input
             .units
@@ -152,7 +156,7 @@ fn sibling_effect_attribute_resolves() {
         main_doc("        <styleTest:StyledThing id=\"thing\" nopeEffect=\"fxFade\"/>"),
     )
     .unwrap();
-    let err = compile_main(&dir).expect_err("undeclared effect must fail");
+    let err = compile_main(&dir, &[STAGED]).expect_err("undeclared effect must fail");
     let rendered = format!("{err:?}");
     assert!(
         rendered.contains("Cannot resolve attribute 'nopeEffect'"),
@@ -169,7 +173,7 @@ fn sibling_excluded_style_is_rejected() {
         "    [Style(name=\"myStyle\", type=\"Number\", inherit=\"no\")]\n    [Exclude(name=\"myStyle\", kind=\"style\")]",
         &main,
     );
-    let err = compile_main(&dir).expect_err("excluded style must be rejected");
+    let err = compile_main(&dir, &[STAGED]).expect_err("excluded style must be rejected");
     let rendered = format!("{err:?}");
     assert!(
         rendered.contains("The style 'myStyle' is excluded by type"),
@@ -184,7 +188,7 @@ fn sibling_default_property_collects_children() {
         "        <styleTest:StyledThing id=\"thing\">\n            <s:Label text=\"hi\"/>\n        </styleTest:StyledThing>",
     );
     let dir = stage("defaultprop", "    [DefaultProperty(\"content\")]", &main);
-    let input = compile_main(&dir).expect("default-property children compile");
+    let input = compile_main(&dir, &[STAGED]).expect("default-property children compile");
     // The child must land on the declared default property, not the
     // generator's `mxmlContent` fallback for a missing view entry.
     let generated = input
@@ -212,6 +216,168 @@ fn sibling_default_property_collects_children() {
             .iter()
             .map(|u| &u.source_name)
             .collect::<Vec<_>>()
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Stage one extra sibling file (package `spark.views.styleTest`)
+/// plus `Main.mxml` with the given root tag; returns the dir.
+fn stage_root(dir_name: &str, file_name: &str, class_text: &str, main: &str) -> std::path::PathBuf {
+    let dir = scratch_dir(dir_name);
+    let pkg = dir.join("spark/views/styleTest");
+    std::fs::create_dir_all(&pkg).unwrap();
+    std::fs::write(pkg.join(file_name), class_text).unwrap();
+    std::fs::write(dir.join("Main.mxml"), main).unwrap();
+    dir
+}
+
+fn root_doc(qname: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<{qname} xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:styleTest=\"spark.views.styleTest.*\">\n    <fx:Script><![CDATA[\n        public function onThing():void {{}}\n    ]]></fx:Script>\n</{qname}>\n"
+    )
+}
+
+/// A sibling root class carrying its own `[Frame(factoryClass)]`:
+/// the driver records the factory (its text-scrape fallback covers
+/// source roots), and the generated document class must carry the
+/// `[Frame(factoryClass)]` line from the merged view.
+#[test]
+fn sibling_frame_own_class_wires_factory() {
+    let root_text = "package spark.views.styleTest {\n    import spark.components.Application;\n    [Frame(factoryClass=\"mx.managers.SystemManager\")]\n    public class RootThing extends Application {\n        public function RootThing() {}\n    }\n}\n";
+    let dir = stage_root(
+        "frameown",
+        "RootThing.as",
+        root_text,
+        &root_doc("styleTest:RootThing"),
+    );
+    let input = compile_main(&dir, &["spark/views/styleTest/RootThing.as"])
+        .expect("own-[Frame] root compiles");
+    let main_unit = input
+        .units
+        .iter()
+        .find(|unit| unit.source_name.ends_with("Main.mxml"))
+        .expect("document unit present");
+    assert_eq!(
+        main_unit.context.get("mxml.frame_factory"),
+        Some("mx.managers.SystemManager"),
+        "driver frame-factory context records the own-[Frame] factory"
+    );
+    let generated = main_unit
+        .generated_text
+        .as_deref()
+        .expect("document unit generated");
+    assert!(
+        generated.contains("[Frame(factoryClass=\"_Main_mx_managers_SystemManager\")]"),
+        "generated document carries the factory line: {generated}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// `[Frame(factoryClass)]` declared on a source BASE class, root
+/// subclass extending it: Java's `getLoaderClass` inherits the
+/// metadata up the chain, so both the driver context and the
+/// generated lines must resolve through the folded base level.
+#[test]
+fn sibling_frame_inherited_from_source_base() {
+    let dir = scratch_dir("frameinh");
+    let pkg = dir.join("spark/views/styleTest");
+    std::fs::create_dir_all(&pkg).unwrap();
+    std::fs::write(
+        pkg.join("BaseFrame.as"),
+        "package spark.views.styleTest {\n    import spark.components.Application;\n    [Frame(factoryClass=\"mx.managers.SystemManager\")]\n    public class BaseFrame extends Application {\n        public function BaseFrame() {}\n    }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        pkg.join("RootThing.as"),
+        "package spark.views.styleTest {\n    public class RootThing extends BaseFrame {\n        public function RootThing() {}\n    }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("Main.mxml"), root_doc("styleTest:RootThing")).unwrap();
+    let input = compile_main(
+        &dir,
+        &[
+            "spark/views/styleTest/RootThing.as",
+            "spark/views/styleTest/BaseFrame.as",
+        ],
+    )
+    .expect("inherited-[Frame] root compiles");
+    let main_unit = input
+        .units
+        .iter()
+        .find(|unit| unit.source_name.ends_with("Main.mxml"))
+        .expect("document unit present");
+    assert_eq!(
+        main_unit.context.get("mxml.frame_factory"),
+        Some("mx.managers.SystemManager"),
+        "driver frame-factory context inherits the base [Frame]"
+    );
+    let generated = main_unit
+        .generated_text
+        .as_deref()
+        .expect("document unit generated");
+    assert!(
+        generated.contains("[Frame(factoryClass=\"_Main_mx_managers_SystemManager\")]"),
+        "generated document carries the inherited factory line: {generated}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// A sibling tagged `[IMXMLObject]` with an `initialized` method,
+/// instantiated with an id: the initializer publishes through
+/// `initialized(this, id)`, not the id/document property lines.
+#[test]
+fn sibling_imxmlobject_publishes_via_initialized() {
+    let main = main_doc("        <styleTest:StyledThing id=\"thing\"/>");
+    let dir = stage("imxmlobject", "    [IMXMLObject]", &main);
+    // The staged sibling needs the initialized method the tag emits.
+    let sibling = dir.join(STAGED);
+    let text = std::fs::read_to_string(&sibling).unwrap();
+    std::fs::write(
+        &sibling,
+        text.replace(
+            "public function StyledThing() {}",
+            "public function StyledThing() {}\n        public function initialized(document:Object, id:String):void {}",
+        ),
+    )
+    .unwrap();
+    let input = compile_main(&dir, &[STAGED]).expect("[IMXMLObject] sibling compiles");
+    let generated = input
+        .units
+        .iter()
+        .filter_map(|unit| unit.generated_text.as_deref())
+        .find(|text| text.contains("_Main_StyledThing1_i"))
+        .expect("document unit generated");
+    assert!(
+        generated.contains("temp.initialized(this, \"thing\")"),
+        "id publishes through initialized(): {generated}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// A `[Deprecated]` sibling used as a component tag emits the
+/// deprecation warning on the document unit's diagnostics (the
+/// SWC-element analogue warns via the same builder check).
+#[test]
+fn sibling_deprecated_tag_warns() {
+    let main = main_doc("        <styleTest:StyledThing id=\"thing\"/>");
+    let dir = stage(
+        "deprecated",
+        "    [Deprecated(since=\"4.16\", replacement=\"OtherThing\")]",
+        &main,
+    );
+    let input = compile_main(&dir, &[STAGED]).expect("deprecated sibling compiles");
+    let main_unit = input
+        .units
+        .iter()
+        .find(|unit| unit.source_name.ends_with("Main.mxml"))
+        .expect("document unit present");
+    assert!(
+        main_unit
+            .diagnostics
+            .iter()
+            .any(|line| line.contains("has been deprecated since 4.16")),
+        "deprecation warning rides diagnostics: {:?}",
+        main_unit.diagnostics
     );
     std::fs::remove_dir_all(&dir).ok();
 }

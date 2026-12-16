@@ -5,13 +5,13 @@
 //! sibling `.as` classes through the source fold before their units
 //! seed the census, so every class-level metadata kind the harvest
 //! records must fold here too — `[Style]`, `[Event]`, `[Effect]`,
-//! `[DefaultProperty]`, `[Exclude]` (plus the `[Bindable]` class
-//! flags). First writer wins per name (subclass entries, folded
-//! first by the chain walk, keep precedence), matching
-//! `merge_stored`.
+//! `[DefaultProperty]`, `[Exclude]`, `[IMXMLObject]`, `[Frame]`,
+//! `[Deprecated]` (plus the `[Bindable]` class flags). First writer
+//! wins per name (subclass entries, folded first by the chain walk,
+//! keep precedence), matching `merge_stored`.
 
 use asc_frontend::ast::MetaData;
-use flex_mxml::r#gen::ComponentInfo;
+use flex_mxml::r#gen::{ComponentInfo, DeprecatedInfo};
 
 use super::source_class::{has_meta, meta_events};
 
@@ -27,6 +27,7 @@ fn meta_item(meta: &MetaData, key: &str) -> Option<String> {
 pub(super) fn merge_class_meta(info: &mut ComponentInfo, metas: &[MetaData]) {
     merge_bindable_class_meta(info, metas);
     merge_mxml_class_meta(info, metas);
+    merge_ref_class_meta(info, metas);
 }
 
 /// `[Bindable]` class flag and class-level bindable events.
@@ -95,5 +96,38 @@ fn merge_mxml_class_meta(info: &mut ComponentInfo, metas: &[MetaData]) {
         {
             info.excludes.push((name, kind));
         }
+    }
+}
+
+/// `[IMXMLObject]`/`[Frame(factoryClass)]`/`[Deprecated]`:
+/// nearest-in-chain wins for the latter two (Java
+/// `TypeTable.hasMetadata(..., true)` / `getLoaderClass`), the
+/// interface flag unions up the chain (`merge_stored`).
+fn merge_ref_class_meta(info: &mut ComponentInfo, metas: &[MetaData]) {
+    if has_meta(metas, "IMXMLObject") {
+        info.imxmlobject = true;
+    }
+    if info.frame_factory_class.is_none() {
+        for meta in metas.iter().filter(|m| m.id == "Frame") {
+            if let Some(factory) = meta_item(meta, "factoryClass") {
+                info.frame_factory_class = Some(factory);
+                break;
+            }
+        }
+    }
+    if info.deprecated.is_none()
+        && let Some(meta) = metas.iter().find(|m| m.id == "Deprecated")
+    {
+        let message = meta_item(meta, "message").or_else(|| {
+            meta.items
+                .iter()
+                .find(|item| item.key.as_deref().is_none_or(str::is_empty))
+                .map(|item| item.value.clone())
+        });
+        info.deprecated = Some(DeprecatedInfo {
+            since: meta_item(meta, "since"),
+            replacement: meta_item(meta, "replacement"),
+            message,
+        });
     }
 }
