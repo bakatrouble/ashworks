@@ -59,6 +59,7 @@ pub(crate) fn prepare_asset_block<'a>(
     num_frames: usize,
     font_names: &'a [String],
     bootstrap: &flex_linker::FlexBootstrap,
+    jobs: usize,
 ) -> Result<AssetBlock<'a>, flex_linker::LinkError> {
     let num_frames = num_frames.max(1);
     let app_slot = usize::from(bootstrap.loader_class.is_some()).min(num_frames - 1);
@@ -70,7 +71,7 @@ pub(crate) fn prepare_asset_block<'a>(
     let mut licenses = Vec::new();
     let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
     let mut next_id: u16 = 1;
-    flex_linker::emit_asset_tags(
+    flex_linker::emit_asset_tags_with_jobs(
         prepared,
         staged_assets,
         font_names,
@@ -81,6 +82,7 @@ pub(crate) fn prepare_asset_block<'a>(
         &mut licenses,
         &mut extra_symbols,
         &mut next_id,
+        jobs,
     )?;
     // Owning slot per export, keyed by temp id through the bindings
     // (every export top is a binding top; FXG text wrappers ride

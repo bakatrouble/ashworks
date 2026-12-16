@@ -141,6 +141,7 @@ pub fn link_movie_reported(
         num_frames,
         &font_names,
         bootstrap,
+        jobs,
     )?;
     let assets = super::asset_block::AssetBlock {
         defs_tags,
