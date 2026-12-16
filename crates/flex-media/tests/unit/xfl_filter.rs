@@ -370,13 +370,20 @@ fn blend_values_without_swf_byte_gate() {
 
 #[test]
 fn unknown_filter_kind_gates() {
-    let mut unknown = text_element(true, "", "_sans", 10.0, 10.0);
-    unknown.filters = vec![flex_xfl::FilterEntry {
-        kind: flex_xfl::FilterKind::Unknown("GlowFilter".to_string()),
-        raw_attrs: std::collections::BTreeMap::new(),
-    }];
-    let symbol = symbol_with_text("UnknownF", unknown);
-    let symbols = vec![symbol];
-    let mut lowerer = flex_media::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    // Generic unknown kinds and the two unevidenced
+    // families (follow-up 74 inventory: no authored
+    // XFL vocabulary in the pinned XSD or FFDec XFL
+    // export; DisplacementMapFilter additionally has
+    // no swf Filter variant) all gate loudly.
+    for name in ["GlowFilter", "ConvolutionFilter", "DisplacementMapFilter"] {
+        let mut unknown = text_element(true, "", "_sans", 10.0, 10.0);
+        unknown.filters = vec![flex_xfl::FilterEntry {
+            kind: flex_xfl::FilterKind::Unknown(name.to_string()),
+            raw_attrs: std::collections::BTreeMap::new(),
+        }];
+        let symbol = symbol_with_text("UnknownF", unknown);
+        let symbols = vec![symbol];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[0]).is_none(), "{name} gates");
+    }
 }
