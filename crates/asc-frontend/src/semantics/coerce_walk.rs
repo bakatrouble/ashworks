@@ -159,17 +159,23 @@ impl Resolver {
         }
         // Vector-family pairings (`vector_target_diag`).
         if let Some((body, subtype)) = super::vector_coerce::vector_target_diag(expected, actual) {
-            self.diagnostics.push(Diagnostic {
-                path: self.files[file].clone(),
-                message: format!("{body}.{}", position_trailer(&span)),
-                span,
-                severity: Severity::Error,
-                code: if subtype {
-                    AscCode::ImplicitCoercionToSubtype
-                } else {
-                    AscCode::ImplicitCoercion
-                },
-            });
+            // `Context.coerce` compatibility errors fire only under
+            // static semantics (`Context.java:765`, gated on
+            // `useStaticSemantics()` from `compiler.strict`,
+            // `SymbolTable.java:224`): `-strict=false` accepts.
+            if self.strict {
+                self.diagnostics.push(Diagnostic {
+                    path: self.files[file].clone(),
+                    message: format!("{body}.{}", position_trailer(&span)),
+                    span,
+                    severity: Severity::Error,
+                    code: if subtype {
+                        AscCode::ImplicitCoercionToSubtype
+                    } else {
+                        AscCode::ImplicitCoercion
+                    },
+                });
+            }
             return;
         }
         if !is_value_type(expected) || actual == "Null" {
@@ -181,6 +187,11 @@ impl Resolver {
             return;
         }
         if is_numeric(expected) && is_numeric(actual) {
+            return;
+        }
+        if !self.strict {
+            // `-strict=false`: `Context.coerce` skips the
+            // compatibility check entirely (`Context.java:765`).
             return;
         }
         let (message, code) = if actual == "Object" {

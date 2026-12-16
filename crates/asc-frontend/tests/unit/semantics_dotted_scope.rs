@@ -24,6 +24,7 @@ fn cataloged_package_head_without_import_is_undefined() {
     fn resolve_with(src: &str, catalog: Option<&dyn DefinitionCatalog>) -> Resolution {
         let program = parse(src).expect("fixture parses");
         let mut resolver = Resolver::new();
+        resolver.set_strict(true);
         resolver.add_source("Main.as", &program);
         resolver.finish_with_catalog(catalog, None)
     }
@@ -133,6 +134,7 @@ fn dotted_chain_in_scope_via_wildcard_same_package_and_import() {
     let resolve = |src: &str| {
         let program = parse(src).expect("fixture parses");
         let mut resolver = Resolver::new();
+        resolver.set_strict(true);
         resolver.add_source("Main.as", &program);
         resolver.finish_with_catalog(Some(&catalog), None)
     };

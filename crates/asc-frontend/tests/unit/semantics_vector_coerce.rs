@@ -18,6 +18,7 @@ use asc_frontend::semantics::{Resolution, Resolver, Severity};
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
     resolver.add_source("Test.as", &program);
     resolver.finish()
 }

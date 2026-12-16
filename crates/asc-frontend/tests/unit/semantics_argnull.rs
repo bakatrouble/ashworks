@@ -12,7 +12,10 @@ use asc_frontend::parser::parse;
 use asc_frontend::semantics::{Resolution, Resolver, Severity};
 
 fn resolve_files(files: &[(&str, &str)]) -> Resolution {
-    resolve_files_strict(files, false)
+    // These pins are strict-mode diagnostics (coercion/arity errors
+    // are static-semantics-gated); `-strict=false` shapes call
+    // `resolve_files_strict(.., false)` explicitly.
+    resolve_files_strict(files, true)
 }
 
 fn resolve_files_strict(files: &[(&str, &str)], strict: bool) -> Resolution {
@@ -123,7 +126,7 @@ fn arg_too_few_reports_expected_count() {
 #[test]
 fn validate_too_many_also_reports_literal_coercion() {
     let src = "package { public class Test { public function f(n:Number):void {} public function g():void { f(true, \"x\"); } } }";
-    let diags = asc_frontend::semantics::validate::check_sources(&[("Test.as", src)]);
+    let diags = asc_frontend::semantics::validate::check_sources(&[("Test.as", src)], true);
     let bodies: Vec<&str> = diags.iter().map(|d| d.body.as_str()).collect();
     assert_eq!(
         bodies,
@@ -140,7 +143,7 @@ fn validate_too_many_boolean_target_stays_count_only() {
     // Boolean-target mismatches are Lint warnings, and Lint never
     // runs on an errored unit: only the count error surfaces.
     let src = "package { public class Test { public function f(b:Boolean):void {} public function g():void { f(\"x\", 1); } } }";
-    let diags = asc_frontend::semantics::validate::check_sources(&[("Test.as", src)]);
+    let diags = asc_frontend::semantics::validate::check_sources(&[("Test.as", src)], true);
     let bodies: Vec<&str> = diags.iter().map(|d| d.body.as_str()).collect();
     assert_eq!(
         bodies,

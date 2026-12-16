@@ -111,6 +111,9 @@ impl Walker<'_, '_> {
         _name: &str,
         call_span: Span,
     ) {
+        if !self.checks.strict {
+            return;
+        }
         let arity_error = nargs < sig.required || (!sig.has_rest && nargs > sig.total);
         if arity_error {
             self.check_literal_arg_coercions(sig, args);

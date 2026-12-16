@@ -7,7 +7,7 @@ use asc_frontend::semantics::validate::{
 };
 
 fn run(files: &[(&str, &str)]) -> Vec<CheckDiagnostic> {
-    check_sources(files)
+    check_sources(files, true)
 }
 
 fn bodies(diags: &[CheckDiagnostic]) -> Vec<String> {
@@ -25,6 +25,18 @@ fn arity_static_too_few_reports_expected_count() {
     assert_eq!(diags[0].body, "Incorrect number of arguments.  Expected 2.");
     assert_eq!((diags[0].line, diags[0].col), (5, 26));
     assert_eq!(diags[0].path, "Main.as");
+}
+
+#[test]
+fn arity_errors_suppressed_off_strict() {
+    // `-strict=false` (`useStaticSemantics()` off): arity errors are
+    // suppressed alongside implicit-coercion errors (probed against
+    // the reference, which exits 0).
+    let diags = check_sources(
+        &[("Arity100.as", ARITY_LIB), ("Main.as", ARITY_MAIN)],
+        false,
+    );
+    assert!(diags.is_empty(), "got: {diags:?}");
 }
 
 #[test]
@@ -199,7 +211,7 @@ const FNVAL: &str = "package {\npublic class M {\npublic function go():void {}\n
 fn bare_function_reference_warns_function_value() {
     // `mu-lint-gym` shape: a bare method reference in statement position
     // is a `LintEvaluator` warning, not an error.
-    let (errs, warns) = check_sources_both(&[("M.as", FNVAL)]);
+    let (errs, warns) = check_sources_both(&[("M.as", FNVAL)], true);
     assert!(errs.is_empty(), "got: {errs:?}");
     assert_eq!(warns.len(), 1, "got: {warns:?}");
     assert_eq!(warns[0].kind, DiagKind::LintWarning);
@@ -217,7 +229,7 @@ fn bare_function_reference_warns_function_value() {
     );
     // Actually calling the method stays silent.
     let called = FNVAL.replace("go;\n", "go();\n");
-    let (errs, warns) = check_sources_both(&[("M.as", called.as_str())]);
+    let (errs, warns) = check_sources_both(&[("M.as", called.as_str())], true);
     assert!(errs.is_empty() && warns.is_empty(), "{errs:?} {warns:?}");
 }
 

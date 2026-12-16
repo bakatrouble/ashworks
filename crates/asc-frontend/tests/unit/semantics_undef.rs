@@ -8,6 +8,16 @@ use std::collections::HashSet;
 fn resolve_one(src: &str) -> Resolution {
     let program = parse(src).expect("fixture parses");
     let mut resolver = Resolver::new();
+    resolver.set_strict(true);
+    resolver.add_source("test.as", &program);
+    resolver.finish()
+}
+
+/// Non-strict resolution (`-strict=false`): undefined-load/call
+/// errors stay silent (dynamic lookup).
+fn resolve_one_open(src: &str) -> Resolution {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
     resolver.add_source("test.as", &program);
     resolver.finish()
 }
@@ -98,6 +108,7 @@ fn known_package_used_as_value_is_an_error() {
     let resolve = |src: &str| {
         let program = parse(src).expect("fixture parses");
         let mut resolver = Resolver::new();
+        resolver.set_strict(true);
         resolver.add_source("Main.as", &program);
         resolver.finish_with_catalog(Some(&catalog), None)
     };
@@ -159,12 +170,46 @@ fn known_package_used_as_value_is_an_error() {
 }
 
 #[test]
+fn non_strict_suppresses_coercion_load_and_call_errors() {
+    // `-strict=false` (`useStaticSemantics()` off, probed against the
+    // reference): implicit-coercion errors, lowercase undefined
+    // loads, and plain undefined-method calls stay silent, while
+    // Lint warnings (BadBool) still fire.
+    let resolution = resolve_one_open(
+        r"
+        package {
+            public class T {
+                public function run():void {
+                    var s:String = 1;
+                    var b:Boolean = 1;
+                    trace(nope);
+                    nopeFn();
+                }
+            }
+        }
+        ",
+    );
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    assert!(
+        resolution.warnings().any(|d| d
+            .message
+            .contains("used where a Boolean value was expected")),
+        "warnings: {:?}",
+        resolution.warnings().collect::<Vec<_>>()
+    );
+}
+
+#[test]
 fn unknown_type_open_world_warns_closed_world_errors() {
     // No catalog (open world): unknown type/`new` names warn only — an
     // off-path sibling may define them. With a driver catalog (closed
     // world) the unknown type is the reference `kError_UnknownType`
     // (1046) error even off-strict, while `new` stays a warning.
-    let resolution = resolve_one("var t:JSONTokenizer = new JSONTokenizer();");
+    let resolution = resolve_one_open("var t:JSONTokenizer = new JSONTokenizer();");
     assert!(
         resolution.errors().next().is_none(),
         "errors: {:?}",
@@ -208,6 +253,7 @@ fn wildcard_imported_type_resolves_via_catalog() {
     fn resolve_with(src: &str, catalog: &PkgCatalog) -> Resolution {
         let program = parse(src).expect("fixture parses");
         let mut resolver = Resolver::new();
+        resolver.set_strict(true);
         resolver.add_source("Main.as", &program);
         resolver.finish_with_catalog(Some(catalog), None)
     }

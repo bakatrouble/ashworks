@@ -55,6 +55,19 @@ pub(crate) fn starts_uppercase(name: &str) -> bool {
     name.chars().next().is_some_and(char::is_uppercase)
 }
 
+/// Off-strict silence for unresolved uses (`useStaticSemantics()`,
+/// `SymbolTable.java:224`): with `-strict=false`, lowercase loads and
+/// plain undefined calls stay silent (dynamic lookup, probed against
+/// the reference); uppercase names keep their open-world warnings.
+pub(crate) fn off_strict_silent(kind: UseKind, name: &str, binds: bool) -> bool {
+    let head = name.split('.').next().unwrap_or(name);
+    match kind {
+        UseKind::Load | UseKind::CallBase => !starts_uppercase(head),
+        UseKind::BareCall | UseKind::NewCall => !starts_uppercase(name) || binds,
+        _ => false,
+    }
+}
+
 pub(crate) fn qualify(package: Option<&str>, name: &str) -> String {
     match package {
         Some(pkg) if !pkg.is_empty() => format!("{pkg}.{name}"),

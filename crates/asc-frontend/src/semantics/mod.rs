@@ -31,6 +31,7 @@ pub mod assign_readonly;
 pub mod calls;
 pub mod checks;
 pub mod class_hierarchy;
+pub mod coerce_arg_diag;
 pub mod coerce_args;
 pub mod coerce_compare;
 pub mod coerce_ctrl;
