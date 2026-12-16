@@ -1,0 +1,26 @@
+{
+  "name": "graphite-dropdownlistbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/DropDownListButtonSkin.mxml",
+  "src_sha256": "f99d7460412d0772d09990023e2d7f1f718163b5aacf198e717ce97d71736f90",
+  "src_bytes": 3614,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "5b20f85335bee3c39dc536bfd2dd93619e3aa5051629b6aed484d64869cef195",
+  "swf_bytes": 206943,
+  "swf_uncompressed_bytes": 440981,
+  "swf_stable": true,
+  "swf_masked_sha256": "4387de38560e77345bd3242c3dc9f9e05f26b88d4c9b93cfb687c390c7fb7a07",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

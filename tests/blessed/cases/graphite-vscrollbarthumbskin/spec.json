@@ -1,0 +1,26 @@
+{
+  "name": "graphite-vscrollbarthumbskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/VScrollBarThumbSkin.mxml",
+  "src_sha256": "a5fef50ce562d74fff2b89bc700d4bd8eb284ab42b2c237f64d8aacfd898d387",
+  "src_bytes": 9848,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "4fc9cc206ca3fca02f59f8d3da414bf08da6f962eeebbb345ce84b5510b0b7a8",
+  "swf_bytes": 208885,
+  "swf_uncompressed_bytes": 449499,
+  "swf_stable": true,
+  "swf_masked_sha256": "44e7af230f3b9fc1986cbd2c499172583207f60a5719d7ba6f70e4c2e6784c17",
+  "swf_volatile_windows": [
+    [
+      522,
+      6
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

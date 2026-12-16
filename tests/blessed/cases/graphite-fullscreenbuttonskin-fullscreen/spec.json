@@ -1,0 +1,28 @@
+{
+  "name": "graphite-fullscreenbuttonskin-fullscreen",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/mediaClasses/fullScreen/FullScreenButtonSkin.mxml",
+  "src_sha256": "2f1545a76c3ef0ddd53c8aed251a351960ddd920f092f1af31a048b6ca71077b",
+  "src_bytes": 5956,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f809e433600b8603e31c908e5592690772919019fb5bd11c3c5c8e5d3b72dae1",
+  "swf_bytes": 201973,
+  "swf_uncompressed_bytes": 430475,
+  "swf_stable": true,
+  "swf_masked_sha256": "0c73c621a9aed0461c9caf11bf0f16dd7cf84791007e24a1d7323b3c3208a47c",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    5
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

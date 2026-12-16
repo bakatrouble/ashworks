@@ -5,42 +5,34 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 use super::custom_rows::apply_custom_rows;
 
 const ATTR_NAMES: &[&str] = &[
-    // `alpha` on `mx.core.UIComponent` (`DesignLayerTests.mxml`);
-    // `creationPolicy` on `spark.components.SkinnableContainer`
-    // (`DeferredInstantiationTests.mxml`); `displayPopUp` and the
-    // `top` layout constraint on `spark.components.PopUpAnchor`
-    // (`TitleWindowTests.mxml`); `enabled` on `mx.core.UIComponent`
-    // (scroll bars, `ScrollBarTests.mxml`); `groupName` on
-    // `spark.components.RadioButton` (`RadioButtonTests.mxml`);
-    // `selected` on `spark.components.supportClasses.ToggleButtonBase`
-    // (`ScrollBarTests.mxml` CheckBox) — the real harvest sees each
-    // on the named class hierarchy.
+    // `alpha`/`enabled` on `mx.core.UIComponent`; `creationPolicy` on
+    // `spark.components.SkinnableContainer`; `displayPopUp`/`top` on
+    // `spark.components.PopUpAnchor`; `groupName` on
+    // `spark.components.RadioButton`; `selected` on
+    // `spark.components.supportClasses.ToggleButtonBase` — harvest rows.
     "alpha",
-    // `mx.olap.OLAPMeasure.aggregator` setter (`OLAPMeasure.as:131`)
-    // and `mx.olap.OLAPLevel.attributeName` setter
-    // (`OLAPLevel.as:236`) — the real harvest sees each
-    // (`ODGTests.mxml`).
+    // `mx.olap.OLAPMeasure.aggregator` (`OLAPMeasure.as:131`) and
+    // `mx.olap.OLAPLevel.attributeName` (`OLAPLevel.as:236`).
     "aggregator",
     "attributeName",
     "available",
     "backgroundColor",
     "baseline",
-    // Layout constraint properties on `spark.core.SpriteVisualElement`
-    // (`AnimateConstraintsTests.mxml`); the real harvest sees the setters.
-    // `bottom` also on `spark.primitives.supportClasses.GraphicElement`
-    // (`GraphicElement.as:589`; `MXItemRendererTests.mxml`).
+    // Layout constraint on `spark.core.SpriteVisualElement` and
+    // `spark.primitives.supportClasses.GraphicElement` (`bottom`,
+    // `GraphicElement.as:589`); Rect corner radii setters
+    // (`bottomLeftRadiusX` `Rect.as:106`, `bottomRightRadiusX` `:176`).
     "bottom",
-    // `mx.charts.CategoryAxis.categoryField` setter
-    // (`CategoryAxis.as:242`, `ChartsTests.mxml`).
+    "bottomLeftRadiusX",
+    "bottomRightRadiusX",
+    // `mx.charts.CategoryAxis.categoryField` (`CategoryAxis.as:242`).
     "categoryField",
     "change",
     "className",
     "click",
     "club",
     "code",
-    // `complete` event on `mx.olap.OLAPCube`
-    // (`[Event(name="complete", type="mx.events.CubeEvent")]`,
-    // `OLAPCube.as:61`; `ODGTests.mxml`).
+    // `complete` event on `mx.olap.OLAPCube` (`OLAPCube.as:61`).
     "complete",
     "color",
     "country",
@@ -51,8 +43,7 @@ const ATTR_NAMES: &[&str] = &[
     "data",
     "dataField",
     "dataProvider",
-    // `spark.formatters.DateTimeFormatter` setters
-    // (`DateTimeFormatter.as:388,469,614`).
+    // `spark.formatters.DateTimeFormatter` setters (`DateTimeFormatter.as:388,469,614`).
     "dateStyle",
     "dateTimePattern",
     "decimalSeparator",
@@ -63,8 +54,7 @@ const ATTR_NAMES: &[&str] = &[
     "dragEnabled",
     "dragMoveEnabled",
     "dropEnabled",
-    // `spark.effects.animation.Animation.duration`
-    // (`Animation.as:310`, `AnimateConstraintsTests.mxml` Parallel).
+    // `spark.effects.animation.Animation.duration` (`Animation.as:310`).
     "duration",
     "enabled",
     // `editable` on `mx.controls.DataGrid` (`DataGrid.as:1488`) and
@@ -75,10 +65,12 @@ const ATTR_NAMES: &[&str] = &[
     "encoding",
     "errorText",
     "excludeFrom",
-    // `mx.collections.Sort.fields` setter (`mx/collections/Sort.as:309`;
-    // `spark.collections.Sort` extends it, `SortTests.mxml`).
+    // `mx.collections.Sort.fields` setter (`mx/collections/Sort.as:309`).
     "fields",
     "firstName",
+    // `mx.graphics.RadialGradient.focalPointRatio` setter
+    // (`RadialGradient.as:215`; graphite scrollbar-button skins).
+    "focalPointRatio",
     "focusEnabled",
     "fontFamily",
     "fontLookup",
@@ -86,9 +78,7 @@ const ATTR_NAMES: &[&str] = &[
     "fractionalDigits",
     // `mx.charts.series.PieSeries.field` setter (`PieSeries.as:693`).
     "field",
-    // `spark.layouts.HorizontalLayout` layout properties
-    // (`PanelControlBarTests.mxml`); the real harvest sees them on
-    // the layout class.
+    // `spark.layouts.HorizontalLayout` layout properties.
     "gap",
     "groupName",
     "groupingPattern",
@@ -104,9 +94,7 @@ const ATTR_NAMES: &[&str] = &[
     "heightInLines",
     // `VerticalLayout.horizontalAlign` setter (`VerticalLayout.as:340`).
     "horizontalAlign",
-    // Centered-layout properties on `mx.core.UIComponent`
-    // (`BorderContainerTests.mxml` buttons); the real harvest sees
-    // them on the base class.
+    // Centered-layout properties on `mx.core.UIComponent`.
     "horizontalCenter",
     "id",
     "includeIn",
@@ -136,8 +124,13 @@ const ATTR_NAMES: &[&str] = &[
     "minViewportInset",
     "minWidth",
     "minimum",
+    // `mx.graphics.SolidColorStroke.miterLimit` setter
+    // (`SolidColorStroke.as:334`); `RichEditableText.multiline`
+    // setter (`RichEditableText.as:1744`).
+    "miterLimit",
     "moduleLoader.url",
     "msg.text",
+    "multiline",
     "name",
     "negativeCurrencyFormat",
     "number",
@@ -146,9 +139,7 @@ const ATTR_NAMES: &[&str] = &[
     "paddingRight",
     "paddingTop",
     "position",
-    // `preliminaryWidth`/`preliminaryHeight` on
-    // `spark.components.supportClasses.SkinnableComponent`
-    // (`ImageTests.mxml`); the real harvest sees them on the base.
+    // `preliminaryWidth`/`preliminaryHeight` on `SkinnableComponent`.
     "preliminaryHeight",
     "preliminaryWidth",
     // `spark.effects.animation.MotionPath.property` (`MotionPath.as:106`,
@@ -173,6 +164,8 @@ const ATTR_NAMES: &[&str] = &[
     "selectedIndex",
     "selectedItem",
     "sequenceLabel",
+    // `SolidColorStroke.scaleMode` setter (`SolidColorStroke.as:427`).
+    "scaleMode",
     "snapInterval",
     "source",
     "target",
@@ -188,6 +181,10 @@ const ATTR_NAMES: &[&str] = &[
     "top",
     "title",
     "top",
+    // `Rect.topLeftRadiusX`/`topRightRadiusX` setters
+    // (`Rect.as:318,388`; graphite tab/spinner skins).
+    "topLeftRadiusX",
+    "topRightRadiusX",
     "trailingZeros",
     "url",
     "useGrouping",

@@ -1,0 +1,26 @@
+{
+  "name": "graphite-scrollbarupbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/ScrollBarUpButtonSkin.mxml",
+  "src_sha256": "752621ba4ac9ca65a78e2a053b7c3f623d360e56b905ec84f1b30a2aedc3a368",
+  "src_bytes": 3378,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "1566c12aba0afec9cabc8a4f7556cb912509036678ae3c2a44d00001c6f0ca7f",
+  "swf_bytes": 206924,
+  "swf_uncompressed_bytes": 440952,
+  "swf_stable": true,
+  "swf_masked_sha256": "ef4b23dc8225bdcc6c46b5d3c71dfeeff014e55b54044ca3a89c5eaab579ee6c",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

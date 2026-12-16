@@ -1,0 +1,26 @@
+{
+  "name": "graphite-vslidertrackskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/VSliderTrackSkin.mxml",
+  "src_sha256": "fe9ec3ee151db79c0fdc911d3c96f59c79a9a39294825cfd846b8b359b05542c",
+  "src_bytes": 2144,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "674ce71e0641ee311dbb363418370050c052881f9515f7dc058e2652df6b1616",
+  "swf_bytes": 196543,
+  "swf_uncompressed_bytes": 417400,
+  "swf_stable": true,
+  "swf_masked_sha256": "5cd79348008362a0b6902e663c86dd0a142d86ea073ce32807995a6af97e29f2",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

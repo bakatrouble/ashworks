@@ -1,0 +1,26 @@
+{
+  "name": "graphite-radiobuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/RadioButtonSkin.mxml",
+  "src_sha256": "835148f97389e7db111aefbda3dc98bccf72b559a1e3048d4e23219a804c78b1",
+  "src_bytes": 4235,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "4ad02f55cd905aaabfc424dd2696aed0f8b1d9e5b2b10a831b0b2c16dac7e944",
+  "swf_bytes": 218451,
+  "swf_uncompressed_bytes": 464935,
+  "swf_stable": true,
+  "swf_masked_sha256": "63e29781e575132ba1f0b665b61a6f8941e2ddb798ad2647c10054adfa67cfe9",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

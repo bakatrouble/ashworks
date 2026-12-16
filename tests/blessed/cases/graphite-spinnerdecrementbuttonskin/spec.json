@@ -1,0 +1,28 @@
+{
+  "name": "graphite-spinnerdecrementbuttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/SpinnerDecrementButtonSkin.mxml",
+  "src_sha256": "9fdeee03024b1600b9337980635105a25b45775310023e56bf0da57d82cab50d",
+  "src_bytes": 3238,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "e4e65a6a0e33c652be052b8b266420681f001e1ddc65def75640b05e79bd9828",
+  "swf_bytes": 206742,
+  "swf_uncompressed_bytes": 440359,
+  "swf_stable": true,
+  "swf_masked_sha256": "9a28c1ee10deee7caf667c63d8d764e61fe13365ceb36c5cf83d6e1409fa0821",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    4
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
