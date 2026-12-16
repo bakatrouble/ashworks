@@ -20,7 +20,7 @@ const ENTRY_SUBDIRS: [&str; 3] = ["entries", "parsed", "analyzed"];
 
 /// On-disk size of one cache directory instance, computed from the
 /// files actually present (`*.bin` entry payloads per subdir plus
-/// `index.v1`). Orphaned `*.tmp-<pid>` write temporaries from
+/// `index.v1`). Orphaned `*.tmp-<pid>-<thread>` write temporaries from
 /// killed compiles are not counted and are never pruned.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct CacheDirSize {

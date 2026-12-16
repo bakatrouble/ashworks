@@ -46,6 +46,7 @@ mod movie_optroots;
 mod movie_seeds;
 mod movie_splash;
 mod movie_timeline;
+mod multi_parallel;
 mod multi_target;
 mod multierr_cli;
 mod optimizer_cli;

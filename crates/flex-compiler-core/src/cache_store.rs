@@ -7,9 +7,7 @@
 //! (see `docs/workflow/incremental.md`). Reuse rule: skip only on a
 //! full-key match (content, signature, pre-generate state, symbols,
 //! driver knobs, adapter options). Verdicts mirror
-//! `validateCompilationUnits` (`CompilerAPI.java:1851`): unchanged =
-//! `Fresh`, content-changed/stable-signature =
-//! `UpdatedStableSignature`, else `Updated`.
+//! `validateCompilationUnits` (`CompilerAPI.java:1851`).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -365,9 +363,11 @@ pub(crate) fn source_identity(
 }
 
 /// Atomic write: tmp sibling + rename, so a killed compile never
-/// leaves a half-written entry or index behind.
+/// leaves a half-written entry behind. The tmp name carries the
+/// thread id (slice 40), so concurrent Drivers share no tmp path.
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> bool {
-    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    let thread = std::thread::current().id();
+    let tmp = path.with_extension(format!("tmp-{}-{thread:?}", std::process::id()));
     if std::fs::write(&tmp, bytes).is_err() {
         return false;
     }
