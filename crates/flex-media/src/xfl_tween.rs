@@ -14,155 +14,14 @@
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
 )]
 
-use flex_xfl::{ElementKind, Frame, InstanceColor, Layer, Matrix2d, TimelineElement};
-
-/// Decomposed keyframe matrix (orthogonal axes only).
-struct Decomp {
-    tx: f64,
-    ty: f64,
-    sx: f64,
-    sy: f64,
-    theta: f64,
-}
-
-/// Single-theta decompose (fast path); `None` gates collapsed,
-/// reflected or skewed axes beyond relative tolerance.
-fn decompose(m: &Matrix2d) -> Option<Decomp> {
-    let det = m.a * m.d - m.b * m.c;
-    if !det.is_finite() || det <= 0.0 {
-        return None;
-    }
-    let sx = m.a.hypot(m.b);
-    let sy = m.c.hypot(m.d);
-    if sx == 0.0 || sy == 0.0 {
-        return None;
-    }
-    if (m.a * m.c + m.b * m.d).abs() > 4.0 / 65536.0 * sx * sy {
-        return None;
-    }
-    Some(Decomp {
-        tx: m.tx,
-        ty: m.ty,
-        sx,
-        sy,
-        theta: m.b.atan2(m.a),
-    })
-}
-
-/// Shortest-path signed angle delta from `from` to `to`.
-fn angle_delta(from: f64, to: f64) -> f64 {
-    const TAU: f64 = std::f64::consts::TAU;
-    (to - from + std::f64::consts::PI).rem_euclid(TAU) - std::f64::consts::PI
-}
-
-/// Channel equality within authored-decimal tolerance.
-fn same(a: f64, b: f64) -> bool {
-    (a - b).abs() <= 1e-12
-}
+use crate::xfl_decompose::{
+    RotationSpec, angle_delta, decompose, interpolate_matrix_directed, parts_of, rotation_spec,
+    same,
+};
+use flex_xfl::{ElementKind, Frame, InstanceColor, Layer, TimelineElement};
 
 pub(crate) fn lerp(start: f64, end: f64, p: f64) -> f64 {
     start + (end - start) * p
-}
-
-/// Whether a matrix takes part in decomposed blending.
-/// Phoenix two-skew parts (`transform_blend.cpp` takeApart;
-/// reflection folds its sign into sy).
-struct Parts {
-    tx: f64,
-    ty: f64,
-    sx: f64,
-    sy: f64,
-    skew_x: f64,
-    skew_y: f64,
-}
-
-/// Decompose any non-degenerate matrix; zero scale gates.
-fn parts_of(m: &Matrix2d) -> Option<Parts> {
-    if !(m.a.is_finite()
-        && m.b.is_finite()
-        && m.c.is_finite()
-        && m.d.is_finite()
-        && m.tx.is_finite()
-        && m.ty.is_finite())
-    {
-        return None;
-    }
-    let sx = m.a.hypot(m.b);
-    let sy_raw = m.c.hypot(m.d);
-    if sx == 0.0 || sy_raw == 0.0 || !sx.is_finite() || !sy_raw.is_finite() {
-        return None;
-    }
-    let det = m.a * m.d - m.b * m.c;
-    let (sy, skew_x) = if det < 0.0 {
-        (-sy_raw, m.c.atan2(-m.d))
-    } else {
-        (sy_raw, (-m.c).atan2(m.d))
-    };
-    Some(Parts {
-        tx: m.tx,
-        ty: m.ty,
-        sx,
-        sy,
-        skew_x,
-        skew_y: m.b.atan2(m.a),
-    })
-}
-
-/// Recompose parts (Phoenix `putTogether`).
-fn recompose(p: &Parts) -> Matrix2d {
-    Matrix2d {
-        a: p.sx * p.skew_y.cos(),
-        b: p.sx * p.skew_y.sin(),
-        c: -p.sy * p.skew_x.sin(),
-        d: p.sy * p.skew_x.cos(),
-        tx: p.tx,
-        ty: p.ty,
-    }
-}
-
-/// Phoenix `blendAngle` Auto (fmod delta; exact pi stays +pi).
-fn blend_angle_auto(from: f64, to: f64, p: f64) -> f64 {
-    const TAU: f64 = std::f64::consts::TAU;
-    let mut delta = (to - from) % TAU;
-    if delta > std::f64::consts::PI {
-        delta -= TAU;
-    } else if delta < -std::f64::consts::PI {
-        delta += TAU;
-    }
-    from + delta * p
-}
-
-/// Whether a matrix takes part in decomposed blending.
-pub(crate) fn matrix_blendable(m: &Matrix2d) -> bool {
-    decompose(m).is_some() || parts_of(m).is_some()
-}
-
-/// Interpolated matrix at progress `p`: single-theta fast
-/// path when both keys decompose that way, else Phoenix parts.
-pub(crate) fn interpolate_matrix(start: &Matrix2d, end: &Matrix2d, p: f64) -> Option<Matrix2d> {
-    if let (Some(s), Some(e)) = (decompose(start), decompose(end)) {
-        let sx = lerp(s.sx, e.sx, p);
-        let sy = lerp(s.sy, e.sy, p);
-        let theta = s.theta + angle_delta(s.theta, e.theta) * p;
-        return Some(Matrix2d {
-            a: sx * theta.cos(),
-            b: sx * theta.sin(),
-            c: -sy * theta.sin(),
-            d: sy * theta.cos(),
-            tx: lerp(s.tx, e.tx, p),
-            ty: lerp(s.ty, e.ty, p),
-        });
-    }
-    let s = parts_of(start)?;
-    let e = parts_of(end)?;
-    Some(recompose(&Parts {
-        sx: lerp(s.sx, e.sx, p),
-        sy: lerp(s.sy, e.sy, p),
-        skew_x: blend_angle_auto(s.skew_x, e.skew_x, p),
-        skew_y: blend_angle_auto(s.skew_y, e.skew_y, p),
-        tx: lerp(s.tx, e.tx, p),
-        ty: lerp(s.ty, e.ty, p),
-    }))
 }
 
 fn channel(start: Option<f64>, end: Option<f64>, default: f64, p: f64) -> f64 {
@@ -274,7 +133,15 @@ pub(crate) fn placed_element<'x>(
                 // (leftover plans with empty hints).
                 crate::xfl_hints::hinted_element(element, end_element, progress, &[])
             } else {
-                interpolated_element(element, end_element, progress)
+                // Rotation direction/times thread only into
+                // symbol-instance interpolation (gradients and
+                // morphs keep the Auto rule).
+                let spec = if element.kind == ElementKind::SymbolInstance {
+                    rotation_spec(frame)?
+                } else {
+                    RotationSpec::Auto
+                };
+                interpolated_element(element, end_element, progress, spec)
             }
         }
         None => Some(element),
@@ -289,13 +156,15 @@ pub(crate) fn interpolated_element(
     start: &TimelineElement,
     end: &TimelineElement,
     progress: f64,
+    spec: RotationSpec,
 ) -> Option<&'static TimelineElement> {
     if start.kind == ElementKind::SymbolInstance {
         let mut element = start.clone();
-        element.matrix = Some(interpolate_matrix(
+        element.matrix = Some(interpolate_matrix_directed(
             &start.matrix.unwrap_or_default(),
             &end.matrix.unwrap_or_default(),
             progress,
+            spec,
         )?);
         element.color = interpolate_color(start.color.as_ref(), end.color.as_ref(), progress);
         return Some(Box::leak(Box::new(element)));
@@ -309,7 +178,7 @@ fn validate_pair(
     start: &TimelineElement,
     end: &TimelineElement,
     scale_attr: Option<&str>,
-    rotate_attr: Option<&str>,
+    spec: RotationSpec,
 ) -> Option<()> {
     if start.kind != ElementKind::SymbolInstance || end.kind != ElementKind::SymbolInstance {
         return None;
@@ -328,7 +197,10 @@ fn validate_pair(
         if scale_attr == Some("false") && (!same(s.sx, e.sx) || !same(s.sy, e.sy)) {
             return None;
         }
-        if rotate_attr.is_some_and(|r| r != "auto") && !same(angle_delta(s.theta, e.theta), 0.0) {
+        // `none` admits only unchanged orientation (where the
+        // decomposed blend coincides with entry lerp);
+        // directed specs admit any delta.
+        if spec == RotationSpec::None && !same(angle_delta(s.theta, e.theta), 0.0) {
             return None;
         }
         return Some(());
@@ -339,7 +211,7 @@ fn validate_pair(
     if scale_attr == Some("false") && (!same(s.sx, e.sx) || !same(s.sy, e.sy)) {
         return None;
     }
-    if rotate_attr.is_some_and(|r| r != "auto")
+    if spec == RotationSpec::None
         && (!same(angle_delta(s.skew_x, e.skew_x), 0.0)
             || !same(angle_delta(s.skew_y, e.skew_y), 0.0))
     {
@@ -363,7 +235,13 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
         return None;
     }
     let scale_attr = frame.raw_attrs.get("motionTweenScale").map(String::as_str);
-    let rotate_attr = frame.raw_attrs.get("motionTweenRotate").map(String::as_str);
+    // Rotation spec parses (and gates malformed) only on
+    // motion spans; morph spans ignore the attrs.
+    let spec = if morph {
+        RotationSpec::Auto
+    } else {
+        rotation_spec(frame)?
+    };
     for (start, end_element) in frame.elements.iter().zip(&end.elements) {
         if morph && frame.has_morph_hints {
             crate::xfl_hints::validate_hinted_pair(start, end_element, &frame.morph_hints)?;
@@ -374,7 +252,7 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
         } else if morph {
             // Identical structures keep the indexwise path.
         } else {
-            validate_pair(start, end_element, scale_attr, rotate_attr)?;
+            validate_pair(start, end_element, scale_attr, spec)?;
         }
     }
     Some(())

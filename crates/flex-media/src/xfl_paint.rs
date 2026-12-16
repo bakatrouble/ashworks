@@ -57,8 +57,8 @@ fn gradient_compatible(a: &FillKind, b: &FillKind) -> bool {
             spread_key(sa.as_deref()) == spread_key(sb.as_deref())
                 && interp_key(ia.as_deref()) == interp_key(ib.as_deref())
                 && ea.len() == eb.len()
-                && crate::xfl_tween::matrix_blendable(&ma.unwrap_or_default())
-                && crate::xfl_tween::matrix_blendable(&mb.unwrap_or_default())
+                && crate::xfl_decompose::matrix_blendable(&ma.unwrap_or_default())
+                && crate::xfl_decompose::matrix_blendable(&mb.unwrap_or_default())
         }
         _ => false,
     }
@@ -158,7 +158,7 @@ fn blend_gradient_matrix(
 ) -> Option<Option<Matrix2d>> {
     match (a, b) {
         (None, None) => Some(None),
-        _ => Some(Some(crate::xfl_tween::interpolate_matrix(
+        _ => Some(Some(crate::xfl_decompose::interpolate_matrix(
             &a.unwrap_or_default(),
             &b.unwrap_or_default(),
             p,
