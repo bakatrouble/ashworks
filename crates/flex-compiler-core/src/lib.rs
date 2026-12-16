@@ -33,6 +33,7 @@ mod resolve_state;
 mod source;
 pub mod structdiag;
 mod unit;
+pub mod watch;
 mod workflow;
 
 pub use adapters::{

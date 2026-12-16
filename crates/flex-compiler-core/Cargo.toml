@@ -11,6 +11,10 @@ path = "src/lib.rs"
 
 [dependencies]
 rayon = { workspace = true }
+# Watch-mode signal flags only (shared by mxmlc/compc `--watch`):
+# std has no signal API and the workspace forbids unsafe_code, so
+# hand-rolled FFI handlers are unavailable; minimal safe surface.
+signal-hook = { workspace = true }
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 flex-as3 = { workspace = true }

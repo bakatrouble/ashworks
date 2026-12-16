@@ -900,6 +900,7 @@ dependencies = [
  "flex-swc",
  "flex-xfl",
  "rayon",
+ "signal-hook",
  "swf",
  "zip",
 ]
@@ -1417,7 +1418,6 @@ dependencies = [
  "flex-swc",
  "golden-harness",
  "serde",
- "signal-hook",
  "swf",
  "toml",
  "zip",

@@ -60,4 +60,10 @@ pub struct Toggles {
     /// disables the cache entirely.
     #[flex(compat = "incremental-cache-dir", value_name = "dir")]
     pub incremental_cache_dir: Option<String>,
+
+    /// Watch mode (port-only `--watch`; same spelling/semantics as
+    /// `mxmlc-cli`, see `docs/workflow/incremental.md` "Watch
+    /// mode"). Absent/`false` is a normal one-shot compile.
+    #[flex(compat = "watch", value_name = "bool")]
+    pub watch: Option<bool>,
 }

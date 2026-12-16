@@ -22,3 +22,6 @@ mod order;
 mod output;
 mod roots;
 mod structdiag;
+mod watch_compose;
+mod watch_harness;
+mod watch_mode;
