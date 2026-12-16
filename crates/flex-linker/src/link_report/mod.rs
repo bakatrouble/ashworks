@@ -40,6 +40,10 @@
 //!
 //! Hand-rolled emitter, `quick-xml` 0.42 for the normalizing diff only
 //! (workspace XML rule: no other XML crate).
+//!
+//! [`analyze_why_linked`] is an additive sibling over the same
+//! [`LinkReport`] graph (pulling roots/chains + size attribution);
+//! it changes no XML output.
 
 /// One visited linkable's report entry (mirrors the `Linkable` surface
 /// `DependencyWalker.dump` reads: name, last-modified, byte size,
@@ -114,6 +118,7 @@ mod compare;
 mod names;
 mod normalize;
 mod render;
+mod why_linked;
 
 pub use compare::{REPORT_ALLOW_LIST, ReportFidelity, first_divergence};
 pub use names::{
@@ -122,3 +127,6 @@ pub use names::{
 };
 pub use normalize::{canonicalize_link_report, normalize_link_report};
 pub use render::{escape_xml, framework_script_report, render_link_report, unit_script_report};
+pub use why_linked::{
+    WhyLinkedEntry, WhyLinkedReport, WhyLinkedRoot, WhyStep, analyze_why_linked, render_why_linked,
+};
