@@ -1,27 +1,21 @@
 //! Player/framework member tables from SWC `library.swf` ABC traits.
 //!
 //! Java counterpart: the `CompilerSwcContext`/ABC side of
-//! `resolveInheritance`. The port seeds only SWC *definitions* (names);
-//! this table parses the defining SWC's `library.swf` traits on demand
-//! so cross-file member checks answer from real traits. Unparseable,
-//! off-SWC, or nameless answers `None` (conservative silence stands).
-//! Reads are lazy per archive, parsed once per compile, and the cache
-//! is `Sync` (slice 2; see the duplicate-parse policy on [`AbcCache`]).
+//! `resolveInheritance`. Lazy per-archive trait tables (parsed once per
+//! compile, `Sync`); unparseable/off-SWC/nameless answers `None`.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
 use super::abc_parse::{StoredClass, package_functions_into, parse_abc_into};
 use crate::SymbolTable;
 
-/// Class table for one source unit: parse the file, resolve it alone, and
-/// view its classes and interfaces (names and bases as written). An
-/// interface's `extends` list answers as its `interfaces`. `None` when the
-/// file cannot be read or does not parse. `.mxml` documents resolve from
-/// their synthesized generated-class text; `.as` files parse as written.
+/// Parse + resolve one source unit alone and view its classes/interfaces
+/// (interface `extends` answers as `interfaces`); `.mxml` resolves from
+/// synthesized class text. `None` when unreadable or unparseable.
 fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> {
     let text = if location.to_ascii_lowercase().ends_with(".mxml") {
         super::mxml_class::mxml_superclass(location, canonical)?.text
@@ -61,17 +55,13 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
 }
 
 /// Per-compile ABC cache: the SWC reader plus one parsed class map per
-/// defining archive. Lives in the ASC adapter; tables borrow it per pass.
-///
-/// Concurrency (slice 2): `Sync` for parallel stages. No map lock is held
-/// across a parse/SWC load, and the SWC lock is never taken under a map lock.
-/// Duplicate-parse policy: misses parse unlocked (concurrent misses may parse
-/// twice); first insert wins, duplicates discarded — parses are pure functions
-/// of the bytes. A poisoned lock degrades to "always miss", never wrong.
+/// defining archive. `Sync` for parallel stages (slice 2): no lock across a
+/// parse, misses parse unlocked, first insert wins (duplicate parses are
+/// pure); a poisoned lock degrades to "always miss", never wrong.
 #[derive(Debug, Default)]
 pub struct AbcCache {
     swc: Mutex<flex_swc::SwcCache>,
-    parsed: RwLock<HashMap<String, HashMap<String, StoredClass>>>,
+    parsed: RwLock<HashMap<String, Arc<HashMap<String, StoredClass>>>>,
     /// Package-level function QNames per SWC (see [`AbcCache::is_package_function`]).
     package_functions: RwLock<HashMap<String, HashSet<String>>>,
     /// Sibling `.as` units parsed once per compile; `None` = unparseable (not retried).
@@ -115,8 +105,21 @@ impl AbcCache {
     }
 
     /// Parsed class map for the SWC at `location` (empty when unreadable).
-    pub(crate) fn classes_for(&self, location: &str) -> HashMap<String, StoredClass> {
-        cached_or_parse(&self.parsed, location, || self.parse_library(location))
+    /// Shared `Arc`: callers must not clone the whole map per lookup (32).
+    pub(crate) fn classes_for(&self, location: &str) -> Arc<HashMap<String, StoredClass>> {
+        if let Ok(g) = self.parsed.read()
+            && let Some(v) = g.get(location)
+        {
+            return Arc::clone(v);
+        }
+        let value = Arc::new(self.parse_library(location));
+        if let Ok(mut w) = self.parsed.write() {
+            return Arc::clone(
+                w.entry(location.to_string())
+                    .or_insert_with(|| Arc::clone(&value)),
+            );
+        }
+        value
     }
 
     /// `library.swf` bytes for the SWC at `location` (`None` for non-SWC
@@ -225,11 +228,9 @@ fn cached_or_parse<T: Clone>(
     }
 }
 
-/// Player-generic fold: `playerglobal`'s `__AS3__.vec.Vector` carries no
-/// traits — members live on the `Vector$int/$uint/$double/$object`
-/// specializations (32 each, verified by ABC dump). Merge them into the
-/// generic entry (the only `$`-split generic) or every `Vector.<T>` call
-/// in generated code errors as possibly-undefined.
+/// Player-generic fold: merge `playerglobal`'s `Vector$*` specialization
+/// members into `__AS3__.vec.Vector` (which carries no traits) so
+/// `Vector.<T>` calls do not error as possibly-undefined.
 fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
     use super::abc_parse::MemberInfo;
     const GENERIC: &str = "__AS3__.vec.Vector";

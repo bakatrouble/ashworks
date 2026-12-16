@@ -1,5 +1,5 @@
-//! Slice 30: jobs=unset / 1 / 8 identity for multi-root compc
-//! library builds — font-present roots ([Embed] font metadata)
+//! Slice 30/31/32: jobs=unset / 1 / 8 / 32 identity for multi-root
+//! compc library builds — font-present roots ([Embed] font metadata)
 //! plus plain roots, and a failing-root build's first-error
 //! order. Exercises the prelink SWC metadata harvest path
 //! (parallel per-file reads at jobs > 1) end to end: masked
@@ -42,6 +42,13 @@ fn multiroot_font_present_and_plain_jobs_identical() {
     let unset = build_projection(&flexlib, &src, &dir.join("out-unset"), None, classes);
     let serial = build_projection(&flexlib, &src, &dir.join("out-1"), Some("-jobs=1"), classes);
     let parallel = build_projection(&flexlib, &src, &dir.join("out-8"), Some("-jobs=8"), classes);
+    let parallel32 = build_projection(
+        &flexlib,
+        &src,
+        &dir.join("out-32"),
+        Some("-jobs=32"),
+        classes,
+    );
 
     assert_eq!(
         unset.0,
@@ -57,6 +64,7 @@ fn multiroot_font_present_and_plain_jobs_identical() {
     );
     assert_eq!(unset, serial, "jobs unset vs jobs=1 projections differ");
     assert_eq!(serial, parallel, "jobs=1 vs jobs=8 projections differ");
+    assert_eq!(serial, parallel32, "jobs=1 vs jobs=32 projections differ");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -87,16 +95,28 @@ fn multiroot_failing_build_first_error_identical_across_jobs() {
     let unset = build_projection(&flexlib, &src, &dir.join("out-unset"), None, classes);
     let serial = build_projection(&flexlib, &src, &dir.join("out-1"), Some("-jobs=1"), classes);
     let parallel = build_projection(&flexlib, &src, &dir.join("out-8"), Some("-jobs=8"), classes);
+    let parallel32 = build_projection(
+        &flexlib,
+        &src,
+        &dir.join("out-32"),
+        Some("-jobs=32"),
+        classes,
+    );
 
     assert_eq!(unset.0, ExitCode::from(1), "broken build must fail");
     assert!(unset.2.contains("Broken1.as"), "stderr was: {}", unset.2);
     assert!(!unset.2.contains("Broken2.as"), "stderr was: {}", unset.2);
     assert_eq!(unset, serial, "jobs unset vs jobs=1 failure differs");
     assert_eq!(serial, parallel, "jobs=1 vs jobs=8 failure differs");
+    assert_eq!(serial, parallel32, "jobs=1 vs jobs=32 failure differs");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "flat per-field identity assertions over the same projections"
+)]
 fn duplicate_def_roots_jobs_identical() {
     let dir = scratch("mr-dups");
     let src_a = dir.join("src-a");
@@ -139,6 +159,7 @@ fn duplicate_def_roots_jobs_identical() {
     let unset = build(&dir.join("out-unset"), None);
     let serial = build(&dir.join("out-1"), Some("-jobs=1"));
     let parallel = build(&dir.join("out-8"), Some("-jobs=8"));
+    let parallel32 = build(&dir.join("out-32"), Some("-jobs=32"));
     assert_eq!(unset.0, serial.0, "exit differs unset vs jobs=1");
     assert_eq!(serial.0, parallel.0, "exit differs jobs=1 vs jobs=8");
     assert_eq!(unset.1, serial.1, "stdout differs unset vs jobs=1");
@@ -149,5 +170,10 @@ fn duplicate_def_roots_jobs_identical() {
     assert_eq!(serial.3, parallel.3, "catalog differs jobs=1 vs jobs=8");
     assert_eq!(unset.4, serial.4, "payloads differ unset vs jobs=1");
     assert_eq!(serial.4, parallel.4, "payloads differ jobs=1 vs jobs=8");
+    assert_eq!(serial.4, parallel32.4, "payloads differ jobs=1 vs jobs=32");
+    assert_eq!(serial.3, parallel32.3, "catalog differs jobs=1 vs jobs=32");
+    assert_eq!(serial.0, parallel32.0, "exit differs jobs=1 vs jobs=32");
+    assert_eq!(serial.1, parallel32.1, "stdout differs jobs=1 vs jobs=32");
+    assert_eq!(serial.2, parallel32.2, "stderr differs jobs=1 vs jobs=32");
     let _ = std::fs::remove_dir_all(&dir);
 }
