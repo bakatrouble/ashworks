@@ -1,8 +1,5 @@
-//! XFL document model (phase-0 spike: parse + inventory only).
-//!
-//! Modeled fields cover the schema surface phase 1 (static content
-//! lowering) needs first; every element also keeps its raw attribute
-//! map so unmodeled schema surface is preserved, never dropped.
+//! XFL document model: modeled fields for lowering; every node
+//! also keeps its raw attribute map (nothing unmodeled is dropped).
 
 use crate::filters::FilterEntry;
 use std::collections::BTreeMap;
@@ -10,8 +7,7 @@ use std::collections::BTreeMap;
 /// Raw attribute map (local names) kept on every modeled node.
 pub type RawAttrs = BTreeMap<String, String>;
 
-/// Maximum nesting depth for recursive parse walks; beyond
-/// this the parse fails instead of overflowing the stack.
+/// Maximum nesting depth for recursive parse walks.
 pub(crate) const MAX_PARSE_NESTING_DEPTH: usize = 128;
 
 /// 2x3 affine from an XFL `<Matrix>` (`a b c d tx ty`, identity defaults).
@@ -38,8 +34,7 @@ impl Default for Matrix2d {
     }
 }
 
-/// Stage/document properties with Animate defaults applied
-/// (width 550, height 400, background `#FFFFFF`, frame rate 24).
+/// Stage properties with Animate defaults (550x400, 24fps).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stage {
     pub width: f64,
@@ -206,20 +201,30 @@ pub struct Frame {
     pub tween_type: Option<String>,
     /// Frame label (`label` attribute, falling back to `name`).
     pub label: Option<String>,
-    /// Frame ActionScript from `<Actionscript><script><![CDATA[…]]>`
-    /// when present (exact CDATA text, concatenated if several).
+    /// Frame ActionScript from `<Actionscript><script><![CDATA[…]]>`.
     pub script: Option<String>,
     /// `<SoundEnvelope>` points when present; empty when absent.
     pub sound_envelope: Vec<crate::sound::SoundEnvelopePoint>,
-    /// `<morphHintsList>` present (hinted spans gate lowering).
+    /// `<morphHintsList>` present on this frame.
     pub has_morph_hints: bool,
+    /// Parsed `<MorphHint>` records (points in twips).
+    pub morph_hints: Vec<MorphHint>,
     pub elements: Vec<TimelineElement>,
     /// All frame attributes raw (sound attrs included).
     pub raw_attrs: RawAttrs,
 }
 
-/// Element inventory kind inside a frame. Unknown elements are
-/// preserved with their authored kind name, never dropped.
+/// One `<MorphHint>`: start/end outline points in twips.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MorphHint {
+    pub start_point: Option<(f64, f64)>,
+    pub end_point: Option<(f64, f64)>,
+    /// Authored `key` attribute (letter order is file order).
+    pub key: String,
+    pub raw_attrs: RawAttrs,
+}
+
+/// Element kind inside a frame (unknowns preserved by name).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ElementKind {
     Shape,
@@ -243,8 +248,7 @@ pub struct GradientEntry {
     pub raw_attrs: RawAttrs,
 }
 
-/// Paint kind for a fill/stroke entry. Gradient internals beyond the
-/// stops/matrix are kept raw (`raw_attrs` on the entry).
+/// Paint kind for a fill/stroke entry (gradient internals raw).
 #[derive(Debug, Clone, PartialEq)]
 pub enum FillKind {
     Solid {
@@ -308,9 +312,7 @@ pub struct ShapeEdge {
     pub edges_raw: Option<String>,
     pub cubics_raw: Option<String>,
     pub decodable: bool,
-    /// `cubics` edge in a shape that also carries an `edges`
-    /// edge: the alternate (morph-end) outline representation,
-    /// not part of the published shape.
+    /// Alternate (morph-end) outline beside `edges`; skipped.
     pub alternate: bool,
     pub raw_attrs: RawAttrs,
 }
@@ -325,8 +327,7 @@ pub struct ShapeInterior {
     pub edges: Vec<ShapeEdge>,
 }
 
-/// Instance color transform (`<color><Color …/></color>`): multipliers
-/// and offsets as authored (multipliers default 1.0, offsets 0).
+/// Instance color transform as authored (mult default 1, off 0).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct InstanceColor {
     pub red_multiplier: Option<f64>,
@@ -340,8 +341,7 @@ pub struct InstanceColor {
     pub raw_attrs: RawAttrs,
 }
 
-/// One text run (`DOMTextRun`): characters + `DOMTextAttrs` fields
-/// that lowering consumes; everything else stays in `raw_attrs`.
+/// One text run: characters + consumed `DOMTextAttrs` fields.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TextRun {
     pub characters: String,

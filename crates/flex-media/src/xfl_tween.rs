@@ -6,8 +6,8 @@
 //! Both share eased progress `p = t - (acceleration/100)*t*(1-t)`
 //! (FFDec `ClassicTweenDetector`: XFL acceleration negates SWF
 //! ease). Modern `motion object` spans, mismatched structures,
-//! hints, reflection/skew symbol keys and identity changes
-//! across a span gate loudly.
+//! malformed hints, reflection/skew symbol keys and identity
+//! changes across a span gate loudly.
 #![allow(
     clippy::cast_precision_loss,
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
@@ -175,6 +175,12 @@ pub(crate) fn placed_element<'x>(
     element: &'x TimelineElement,
 ) -> Option<&'x TimelineElement> {
     match tween_interpolation(layer, frame, frame_index) {
+        Some((end, progress)) if frame.has_morph_hints => crate::xfl_hints::hinted_element(
+            element,
+            &end.elements[element_index],
+            progress,
+            &frame.morph_hints,
+        ),
         Some((end, progress)) => {
             interpolated_element(element, &end.elements[element_index], progress)
         }
@@ -245,13 +251,15 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
         return None;
     }
     let morph = frame.tween_type.as_deref() != Some("motion");
-    if morph && (frame.has_morph_hints || end.has_morph_hints) {
+    if morph && end.has_morph_hints {
         return None;
     }
     let scale_attr = frame.raw_attrs.get("motionTweenScale").map(String::as_str);
     let rotate_attr = frame.raw_attrs.get("motionTweenRotate").map(String::as_str);
     for (start, end_element) in frame.elements.iter().zip(&end.elements) {
-        if morph {
+        if morph && frame.has_morph_hints {
+            crate::xfl_hints::validate_hinted_pair(start, end_element, &frame.morph_hints)?;
+        } else if morph {
             crate::xfl_morph::validate_morph_pair(start, end_element)?;
         } else {
             validate_pair(start, end_element, scale_attr, rotate_attr)?;

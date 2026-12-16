@@ -7,6 +7,7 @@
 )]
 
 mod corpus;
+mod morph_hints;
 mod publish_settings;
 mod text_run;
 mod xfl;

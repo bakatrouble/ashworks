@@ -30,8 +30,8 @@ pub use filters::{DropShadowData, FilterEntry, FilterKind};
 pub use model::{
     DomDocument, EdgeSegment, ElementKind, FillKind, FillStyleEntry, FontItem, Frame,
     GradientEntry, InstanceColor, Layer, LayerType, LibraryFolder, Matrix2d, MediaItem, MediaKind,
-    RawAttrs, ShapeEdge, ShapeInterior, Stage, StrokeStyleEntry, SymbolItem, SymbolType, TextData,
-    TextRun, Timeline, TimelineElement,
+    MorphHint, RawAttrs, ShapeEdge, ShapeInterior, Stage, StrokeStyleEntry, SymbolItem, SymbolType,
+    TextData, TextRun, Timeline, TimelineElement,
 };
 pub use package::{PackageEntry, XflPackage};
 pub use parse::{parse_document, parse_symbol};
