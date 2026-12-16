@@ -273,12 +273,7 @@ fn unsupported_selector_skips_rule_without_port_warning() {
         1
     );
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
-    let check = check_stylesheet(
-        "A > B { color: red; }\n.ok { color: blue; }",
-        false,
-        0,
-        "Main",
-    );
+    let check = check_stylesheet("A > B { color: red; }\n.ok { color: blue; }", false, 0);
     assert!(
         check.diags.iter().any(|diag| diag
             .message
@@ -303,7 +298,7 @@ fn attribute_condition_warns_once_via_check() {
         "{:?}",
         sheet.warnings
     );
-    let check = check_stylesheet(css, false, 0, "Main");
+    let check = check_stylesheet(css, false, 0);
     assert!(
         check
             .diags
