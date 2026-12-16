@@ -15,9 +15,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from parity_allowlist import (  # noqa: E402
     SDK_ROOT,
     load,
+    mask_from_rules,
     mask_map,
     resolve_java,
+    rule_matches,
     validate,
+    validate_rules_with_hashes,
 )
 
 
@@ -76,6 +79,37 @@ class AllowlistTest(unittest.TestCase):
         # the entry then reports stale (fail-loud).
         results = validate([entry], [{"file": entry["file"], "name": entry["name"]}])
         self.assertEqual([row["status"] for row in results], ["stale"])
+
+    def test_rule_matches_accepts_both_row_shapes(self):
+        # rule_matches needs a body; hash-only rows (all_src shape) must
+        # not KeyError on "body", and body-shaped rows (source_functions
+        # shape, no "hash") must match and retain a computed digest.
+        rule = {
+            "id": "test-rule", "citation": self.entry["citation"],
+            "name_regex": "java_abs", "body_all": ["fn java_abs"],
+            "verdicts": ["parity_only"], "expected_matches": 1,
+            "expected_crates": ["flex-media"],
+        }
+        body = "fn java_abs(x: i32) -> i32 { x }\n"
+        digest = hashlib.sha256(body.encode()).hexdigest()
+        body_row = {
+            "file": self.entry["file"], "line": 1, "name": "java_abs",
+            "body": body,
+        }
+        self.assertTrue(rule_matches(body_row, rule))
+        hash_row = {
+            "file": self.entry["file"], "line": 1, "name": "java_abs",
+            "hash": digest,
+        }
+        self.assertFalse(rule_matches(hash_row, rule))
+        results = validate_rules_with_hashes([rule], [body_row, hash_row], {digest: "parity_only"})
+        self.assertEqual([row["status"] for row in results], ["ok"])
+        self.assertEqual(results[0]["hashes"], {digest})
+        self.assertEqual(mask_from_rules(results), {
+            (self.entry["file"], digest): {
+                "id": "test-rule", "citation": self.entry["citation"],
+            }
+        })
 
     def test_invalid_entry_is_rejected(self):
         invalid = dict(self.entry, citation="not-a-citation")
