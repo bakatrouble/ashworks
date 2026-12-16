@@ -21,9 +21,11 @@ path = "tests/unit/main.rs"
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 flex-compiler-core = { workspace = true }
+genco-xml = { workspace = true }
 
 [dev-dependencies]
 flex-swf = { workspace = true }
+quick-xml = { workspace = true }
 flate2 = "1"
 zip = { workspace = true, features = ["unreserved"] }
 

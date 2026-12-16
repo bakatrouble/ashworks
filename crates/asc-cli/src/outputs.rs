@@ -135,9 +135,11 @@ fn collect_fields(stmts: &[Stmt], scriptname: &str, fields: &mut Vec<String>) {
                         None => String::new(),
                     };
                     let is_const = if def.is_const { "true" } else { "false" };
-                    fields.push(format!(
-                        "<field name='{}' fullname='{}.as$0:{}' type='' isStatic='false' isConst='{is_const}' defaultValue='{default_value}' >\n</field>\n",
-                        binding.name, scriptname, binding.name
+                    fields.push(field_element(
+                        &binding.name,
+                        &format!("{scriptname}.as$0:{}", binding.name),
+                        is_const,
+                        &default_value,
                     ));
                 }
             }
@@ -145,6 +147,55 @@ fn collect_fields(stmts: &[Stmt], scriptname: &str, fields: &mut Vec<String>) {
             _ => {}
         }
     }
+}
+
+/// One `<field>` doc entry via genco-xml (single-quoted attrs
+/// matching the manual shape; raw `"\n"` body reproduces the
+/// `>\n</field>` layout). Deltas vs the manual string are
+/// DOM-equal: the trailing space before `>` is gone and
+/// attribute values are escaped (previously raw — a default
+/// containing `'` produced malformed XML). The manual string
+/// stays as fallback. See `docs/workflow/genco-census.md`.
+fn field_element(name: &str, fullname: &str, is_const: &str, default_value: &str) -> String {
+    let fallback = format!(
+        "<field name='{name}' fullname='{fullname}' type='' isStatic='false' isConst='{is_const}' defaultValue='{default_value}' >\n</field>\n"
+    );
+    let attrs = [
+        genco_xml::Attribute {
+            name: "name",
+            value: name,
+        },
+        genco_xml::Attribute {
+            name: "fullname",
+            value: fullname,
+        },
+        genco_xml::Attribute {
+            name: "type",
+            value: "",
+        },
+        genco_xml::Attribute {
+            name: "isStatic",
+            value: "false",
+        },
+        genco_xml::Attribute {
+            name: "isConst",
+            value: is_const,
+        },
+        genco_xml::Attribute {
+            name: "defaultValue",
+            value: default_value,
+        },
+    ];
+    let mut body = genco_xml::Tokens::new();
+    body.append("\n".to_string());
+    let element = genco_xml::Element::tokens("field", &attrs, &body);
+    let options = genco_xml::FormatOptions {
+        attribute_quote: genco_xml::AttributeQuote::Single,
+        ..genco_xml::FormatOptions::default()
+    };
+    options
+        .format(&element)
+        .map_or(fallback, |rendered| format!("{rendered}\n"))
 }
 
 fn literal_default(expr: &asc_frontend::ast::Expr) -> String {

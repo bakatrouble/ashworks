@@ -182,6 +182,8 @@ dependencies = [
  "flate2",
  "flex-compiler-core",
  "flex-swf",
+ "genco-xml",
+ "quick-xml",
  "zip",
 ]
 

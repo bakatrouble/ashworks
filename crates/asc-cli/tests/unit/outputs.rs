@@ -142,6 +142,43 @@ fn doc_xml_for_plain_var() {
     assert!(xml.contains("defaultValue='1'"), "{xml}");
 }
 
+/// `doc_xml` escapes attribute values (genco migration,
+/// FLEX-32 follow-up 4): a string-literal default containing
+/// a quote and `&` previously produced malformed XML; the
+/// document now parses and the decoded value round-trips.
+#[test]
+fn doc_xml_escapes_values_and_parses() {
+    use quick_xml::Reader;
+    use quick_xml::events::Event;
+
+    let src = "var s = \"a'b&c\";\nvar n = 1;\n";
+    let program = asc_frontend::parser::parse(src).unwrap();
+    let xml = asc_cli::outputs::doc_xml(&program, "D");
+    let mut reader = Reader::from_str(&xml);
+    let mut defaults: Vec<String> = Vec::new();
+    loop {
+        match reader.read_event().expect("well-formed doc xml") {
+            Event::Start(e) | Event::Empty(e) => {
+                for attr in e.attributes().flatten() {
+                    if attr.key.as_ref() == "defaultValue" {
+                        defaults.push(
+                            attr.normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                                .map_or_else(|_| String::new(), std::borrow::Cow::into_owned),
+                        );
+                    }
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    assert!(
+        defaults.iter().any(|d| d.contains("a'b&c")),
+        "{xml} {defaults:?}"
+    );
+    assert!(defaults.iter().any(|d| d == "1"), "{xml} {defaults:?}");
+}
+
 #[test]
 fn coach_warnings_report_and_file() {
     let temp = TempDir::new("coach");
