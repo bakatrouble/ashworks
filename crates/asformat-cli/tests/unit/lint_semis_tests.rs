@@ -182,6 +182,22 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
         .canonicalize()
         .unwrap();
     let opts = LintOptions::only(&[RuleId::MissingSemicolon]);
+    // Same walk contract as format_corpus_tests: never descend
+    // into build output, VCS internals, or root-anchored
+    // `.gitignore`d trees (matched by root-relative path).
+    let mut skip_rels: Vec<String> = Vec::new();
+    if let Ok(ignore) = std::fs::read_to_string(root.join(".gitignore")) {
+        for line in ignore.lines() {
+            let line = line.trim();
+            let Some(rest) = line.strip_prefix('/') else {
+                continue;
+            };
+            let rel = rest.strip_suffix('/').unwrap_or(rest);
+            if !rel.is_empty() && !rel.contains('*') && !skip_rels.iter().any(|r| r == rel) {
+                skip_rels.push(rel.to_string());
+            }
+        }
+    }
     let mut files = Vec::new();
     let mut stack = vec![root.clone()];
     while let Some(dir) = stack.pop() {
@@ -192,7 +208,11 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
             if path.is_dir() {
-                if name == "target" || name == "apache-flex-sdk-4.16.1-src" || name == ".git" {
+                let rel = path.strip_prefix(&root).map_or_else(
+                    |_| String::new(),
+                    |r| r.to_string_lossy().replace('\\', "/"),
+                );
+                if name == "target" || name == ".git" || skip_rels.iter().any(|s| s == &rel) {
                     continue;
                 }
                 stack.push(path);

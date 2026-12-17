@@ -95,7 +95,32 @@ static REFUSED: &[(&str, &str)] = &[
     ("tests/fabricated/optimizer/cases/opt-r4-include-on-00/inc.as", "1:1: The public attribute can only be used inside a package."),
 ];
 
+/// Directories the corpus walk never descends into: build
+/// output and VCS internals (by name, any depth), plus every
+/// root-anchored directory in the repo's `.gitignore` matched
+/// by root-relative path (e.g. a locally vendored tree such as
+/// `vendor/ruffle` in the main checkout — untracked content is
+/// not committed corpus, and its `.as` dialect legitimately
+/// refuses here).
+fn skipped_rel_paths(root: &Path) -> Vec<String> {
+    let mut rels: Vec<String> = Vec::new();
+    if let Ok(ignore) = std::fs::read_to_string(root.join(".gitignore")) {
+        for line in ignore.lines() {
+            let line = line.trim();
+            let Some(rest) = line.strip_prefix('/') else {
+                continue;
+            };
+            let rel = rest.strip_suffix('/').unwrap_or(rest);
+            if !rel.is_empty() && !rel.contains('*') && !rels.iter().any(|r| r == rel) {
+                rels.push(rel.to_string());
+            }
+        }
+    }
+    rels
+}
+
 fn corpus_files(root: &Path) -> Vec<PathBuf> {
+    let skip_rels = skipped_rel_paths(root);
     let mut out = Vec::new();
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
@@ -107,7 +132,11 @@ fn corpus_files(root: &Path) -> Vec<PathBuf> {
             let name = entry.file_name();
             let name = name.to_string_lossy();
             if path.is_dir() {
-                if name == "target" || name == "apache-flex-sdk-4.16.1-src" || name == ".git" {
+                let rel = path.strip_prefix(root).map_or_else(
+                    |_| String::new(),
+                    |r| r.to_string_lossy().replace('\\', "/"),
+                );
+                if name == "target" || name == ".git" || skip_rels.iter().any(|s| s == &rel) {
                     continue;
                 }
                 stack.push(path);
