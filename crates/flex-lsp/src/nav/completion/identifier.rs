@@ -58,6 +58,53 @@ fn try_with(doc: &Document, docs: &DocumentStore, primary: &str, seed: usize) ->
     }
 }
 
+/// Bare-name completion inside an MXML document's
+/// `<fx:Script>`/`<mx:Script>` fragment: the fragment
+/// containing `cursor` (the diagnostics scrape's bodies,
+/// offsets tracked) parses as a script body and resolves
+/// through a fragment-only `Resolver` — script-level
+/// functions/variables, imports, and (inside a function) its
+/// params/locals are offered exactly like `.as` value/type
+/// positions. Member contexts (`recv.name`) answer `null`:
+/// typing members inside a fragment needs the generated
+/// component class, which editor-side analysis does not build
+/// (the same boundary as fragment semantic diagnostics).
+/// Cursors outside every fragment answer `null`.
+pub(super) fn mxml_script_completion(doc: &Document, cursor: usize) -> Option<Value> {
+    let bodies = crate::diagnostics::script_bodies(&doc.text);
+    let (start, fragment) = bodies
+        .iter()
+        .find(|(at, body)| *at <= cursor && cursor <= at + body.len())?;
+    let seed = cursor - *start;
+    try_fragment(doc, fragment, seed)
+        .or_else(|| try_fragment(doc, &splice_dummy(fragment, seed), seed))
+}
+
+/// One fragment completion attempt over `primary`.
+fn try_fragment(doc: &Document, primary: &str, seed: usize) -> Option<Value> {
+    let program = asc_frontend::parser::parse_script_body_all(primary).ok()?;
+    let mut resolver = asc_frontend::semantics::Resolver::new();
+    resolver.add_source(&doc.path, &program);
+    let scope = resolver.symbols_in_scope_at(&doc.path, seed)?;
+    let items: Vec<Value> = scope
+        .symbols
+        .iter()
+        .filter(|hit| kind_offered(scope.context, &hit.kind))
+        .map(|hit| {
+            let detail = declaration_text(&program, primary, hit).unwrap_or_else(|| fallback(hit));
+            json!({
+                "label": hit.name,
+                "kind": completion_kind(&hit.kind),
+                "detail": detail,
+            })
+        })
+        .collect();
+    match scope.context {
+        ScopeContext::Value | ScopeContext::Type => Some(Value::Array(items)),
+        ScopeContext::Declaration | ScopeContext::Member | ScopeContext::Other => None,
+    }
+}
+
 /// Whether `kind` is offered in `context`: every visible binding
 /// at value positions, only types at type positions.
 fn kind_offered(context: ScopeContext, kind: &BindingKind) -> bool {

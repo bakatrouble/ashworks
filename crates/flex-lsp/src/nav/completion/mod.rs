@@ -111,6 +111,13 @@ pub(crate) fn completion(
     encoding: PositionEncoding,
     trigger: Option<&str>,
 ) -> Option<Value> {
+    if doc.kind() == DocumentKind::Mxml {
+        // Bare-name completion inside `<fx:Script>` fragments
+        // (member contexts there answer null — see
+        // `identifier::mxml_script_completion`).
+        let cursor = positions::position_to_offset(&doc.text, position, encoding)?;
+        return identifier::mxml_script_completion(doc, cursor);
+    }
     if doc.kind() != DocumentKind::ActionScript {
         return None;
     }

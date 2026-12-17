@@ -5,7 +5,8 @@
 use serde_json::Value;
 
 use crate::harness::{
-    did_open, last_diagnostics, opening, position_at, range_of, run_messages, shutdown_exit,
+    did_open, last_diagnostics, opening, position_at, range_of, result_for, run_messages,
+    shutdown_exit,
 };
 
 const URI: &str = "file:///w/App.mxml";
@@ -226,4 +227,114 @@ fn mxml_parse_error_still_surfaces_with_script_diagnostics() {
         })
         .expect("mismatch diagnostic");
     assert_eq!(mismatch_index, 2);
+}
+
+// ---------------------------------------------------------------------
+// Script-fragment completion (bare names inside <fx:Script>).
+
+const SCRIPT_DOC: &str = concat!(
+    "<mx:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:mx=\"library://ns.adobe.com/flex/mx\">\n",
+    "    <fx:Script>\n",
+    "        <![CDATA[\n",
+    "            import mx.controls.Alert;\n",
+    "            private var counter: int = 0;\n",
+    "            private function onClick():void {\n",
+    "                counter\n",
+    "            }\n",
+    "            private function helper():void {}\n",
+    "            private function other():void {\n",
+    "                var x: Wid\n",
+    "            }\n",
+    "        ]]>\n",
+    "    </fx:Script>\n",
+    "    <mx:Button id=\"btn\" label=\"Go\" click=\"onClick()\"/>\n",
+    "</mx:Application>\n",
+);
+
+/// Position (line, UTF-16 character) just after the `nth`
+/// occurrence of `needle` in `src`.
+fn pos_after(src: &str, needle: &str, nth: usize) -> (u32, u32) {
+    let at = src
+        .match_indices(needle)
+        .nth(nth)
+        .map(|(at, _)| at)
+        .expect("needle occurrence exists");
+    let (line, character) = position_at(src, at + needle.len());
+    (
+        u32::try_from(line).expect("small line"),
+        u32::try_from(character).expect("small col"),
+    )
+}
+
+fn completion_for(text: &str, needle: &str, nth: usize) -> Value {
+    let (line, character) = pos_after(text, needle, nth);
+    let mut messages = opening();
+    messages.push(did_open(URI, "mxml", text, 1));
+    messages.push(serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "textDocument/completion",
+        "params": {
+            "textDocument": {"uri": URI},
+            "position": {"line": line, "character": character},
+        },
+    }));
+    messages.extend(shutdown_exit());
+    let (code, output) = run_messages(&messages);
+    assert_eq!(code, 0, "clean shutdown: {output:?}");
+    result_for(&output, 10).expect("completion result").clone()
+}
+
+#[test]
+fn script_value_position_offers_script_scope() {
+    let result = completion_for(SCRIPT_DOC, "counter\n", 0);
+    let items = result.as_array().expect("item array");
+    let labels: Vec<&str> = items
+        .iter()
+        .filter_map(|item| item["label"].as_str())
+        .collect();
+    for expected in ["counter", "onClick", "helper", "other", "Alert"] {
+        assert!(labels.contains(&expected), "{expected} offered: {labels:?}");
+    }
+    let counter = items
+        .iter()
+        .find(|item| item["label"] == "counter")
+        .expect("counter item");
+    assert_eq!(counter["kind"], serde_json::json!(6));
+    assert_eq!(
+        counter["detail"],
+        serde_json::json!("private var counter: int = 0")
+    );
+}
+
+#[test]
+fn script_type_position_offers_imported_type() {
+    let result = completion_for(SCRIPT_DOC, "var x: Wid", 0);
+    let items = result.as_array().expect("item array");
+    let alert = items
+        .iter()
+        .find(|item| item["label"] == "Alert")
+        .expect("imported type offered at a type position");
+    assert_eq!(
+        alert["detail"],
+        serde_json::json!("import mx.controls.Alert")
+    );
+    assert!(
+        items.iter().all(|item| item["label"] != "counter"),
+        "script variables are not types: {items:?}"
+    );
+}
+
+#[test]
+fn script_member_and_markup_positions_answer_null() {
+    // A member read inside the script: bare-name completion
+    // seeds a Member context and answers null (member typing
+    // inside fragments needs the generated component class).
+    let member_doc = SCRIPT_DOC.replace("                counter\n", "                counter.\n");
+    let result = completion_for(&member_doc, "counter.", 0);
+    assert!(result.is_null(), "member position in script: {result:?}");
+
+    // Markup outside every fragment.
+    let result = completion_for(SCRIPT_DOC, "mx:Button", 0);
+    assert!(result.is_null(), "markup position: {result:?}");
 }

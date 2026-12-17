@@ -278,7 +278,7 @@ fn script_records(doc: &Document) -> Vec<Anchored> {
 /// unwrapped to their inner range, self-closing and external
 /// (`source=`) tags contribute no body. Text-based, so bodies
 /// are found even when the MXML itself does not parse.
-fn script_bodies(text: &str) -> Vec<(usize, &str)> {
+pub(crate) fn script_bodies(text: &str) -> Vec<(usize, &str)> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < text.len() {
