@@ -6,6 +6,7 @@ use super::{Codegen, GenError};
 
 mod collect;
 mod declarations;
+mod declarations_xml;
 mod halo;
 mod model_decl;
 mod prepare;
