@@ -170,8 +170,13 @@ pub(super) fn get_extra_sources(
         if unit.workflow.has_extra_sources() {
             continue;
         }
-        // Loader first, then extra classes — Java's visit order
-        // (`CompilerAPI.java:4244-4260` before `:4346-4364`).
+        // Loader first, then the licensed arm, then extra classes —
+        // Java's visit order (`CompilerAPI.java:4244-4260`, then
+        // `:4316-4344`, then `:4346-4364`). The includes/externs
+        // bookkeeping Java does in the licensed arm
+        // (`configuration.getIncludes().add(handler)`,
+        // `getExterns().remove(handler)`) has no port surface — handler
+        // presence is the observable part (pull in PreLink, error here).
         if let Some(loader) = unit.context.get("frame.loader_class").map(str::to_string)
             && !class_resolves(&census, symbols, &loader)
             && !is_generated_companion(unit, &loader)
@@ -180,6 +185,14 @@ pub(super) fn get_extra_sources(
                 &unit.source_name,
                 &format!("Unable to resolve a class for factoryClass: {loader}."),
             ));
+        }
+        for (_id, handler) in unit.licensed_class_reqs.clone() {
+            if !class_resolves(&census, symbols, &handler) {
+                errors.push(unresolved(
+                    &unit.source_name,
+                    &format!("Unable to resolve a class for RequiresLicense handler: {handler}."),
+                ));
+            }
         }
         for class in unit.extra_classes.clone() {
             if !class_resolves(&census, symbols, &class) && !is_generated_companion(unit, &class) {
@@ -216,6 +229,10 @@ fn unresolved(source: &str, message: &str) -> CompileError {
 /// miss here indicts configuration, not user code — never surface
 /// it. User frame classes (the factory value itself on AS roots,
 /// `[Frame(extraClass="user.Class")]`) never match these shapes.
+///
+/// The licensed arm (`:4316-4344`) was port-deferred while no
+/// producer existed; `[RequiresLicense]` reqs are now scraped at
+/// parse1 (`adapters/asc/parse1.rs`) and surface here.
 fn is_generated_companion(unit: &CompilationUnit, class: &str) -> bool {
     let Some(raw) = unit.context.get("mxml.class") else {
         return false;

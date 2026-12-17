@@ -238,6 +238,7 @@ fn bundle_unit(definitions: &[&str], history: &[&str]) -> flex_compiler_core::Co
         mixins: Vec::new(),
         extra_classes: Vec::new(),
         resource_bundle_history: history.iter().map(|h| (*h).to_string()).collect(),
+        licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
         assets: Vec::new(),
         embeds: Vec::new(),

@@ -17,28 +17,21 @@ pub struct CompilationUnit {
     pub source_name: String,
     pub workflow: Workflow,
     pub context: CompilerContext,
-    /// Real ABC image bytes (a complete `minor 16 / major 46` file produced
-    /// by the [`abc`] emitter via [`crate::abc_emit`]). `None` until
-    /// `generate` runs.
+    /// ABC image bytes (`None` until `generate` runs).
     pub bytes: Option<Vec<u8>>,
     /// Declared top-level definitions (QNames) — feeds the inheritance graph.
     pub definitions: Vec<String>,
-    /// Package classes/interfaces this unit defines as `(package, short)`
-    /// (forward-reference census; see [`Self::placeholders`]).
+    /// `(package, short)` pairs this unit defines (forward-reference census).
     pub defined_classes: Vec<(String, String)>,
-    /// Identifier-like names this unit references (forward-reference
-    /// census; metadata strings are not included).
+    /// Identifier-like names referenced (forward-reference census).
     pub referenced_names: std::collections::HashSet<String>,
     /// Placeholder package slots (filled by the driver before `generate`).
     pub placeholders: Vec<String>,
-    /// First interface-defining unit with an `i`/`s` edge from an earlier
-    /// unit, whose script-init takes the `getscopeobject` publish shape.
+    /// First interface-defining unit with an `i`/`s` edge from an earlier unit.
     pub interface_first_dep: bool,
     pub implements_interfaces: Vec<String>,
     pub implements_entry_ordinal: usize,
-    /// Classes this unit defines, censused at parse time (dynamic flag,
-    /// printed base, member names) for the driver's cross-unit class
-    /// table (see [`Self::external_classes`]).
+    /// Parse-time class census for the cross-unit class table.
     pub class_census: Vec<abc::emitter::ClassCensus>,
     /// Same-compilation classes from other units, filled pre-`generate`.
     pub external_classes: std::sync::Arc<abc::emitter::ExternalClasses>,
@@ -64,19 +57,15 @@ pub struct CompilationUnit {
     /// (mirrors `CompilationUnit.mixins`, consulted by the loader
     /// `info()` mixin list).
     pub mixins: Vec<String>,
-    /// Frame classes the unit announces through `[Frame(extraClass)]` and
-    /// `[Frame(factoryClass)]` metadata (mirrors `CompilationUnit.extraClasses`):
-    /// link roots of the frame export.
+    /// `[Frame(...)]` classes announced (link roots of the frame export).
     pub extra_classes: Vec<String>,
     /// Resource bundle names from `[ResourceBundle("…")]` metadata
     /// (mirrors `CompilationUnit.resourceBundleHistory`).
     pub resource_bundle_history: Vec<String>,
-    /// Resolved resource-bundle definitions this unit depends on
-    /// (mirrors `CompilationUnit.resourceBundles`): the top-level
-    /// definitions of the compiled bundle units named in
-    /// `resource_bundle_history`, filled by the driver's
-    /// `checkResourceBundles` pass (`CompilerAPI.java:4370-4393`;
-    /// `CULinkable.java:47` unions them into the script's deps).
+    /// `[RequiresLicense]` `(id, handler)` reqs (`licensedClassReqs`).
+    pub licensed_class_reqs: Vec<(String, String)>,
+    /// Resolved resource-bundle definitions (`resourceBundles`), filled
+    /// by `checkResourceBundles` (`CompilerAPI.java:4370-4393`).
     pub resource_bundles: Vec<String>,
     /// Movie assets this unit registers (mirrors `CompilationUnit.getAssets()`
     /// as the FXG transcoder uses it): the component class bound to the
@@ -173,6 +162,7 @@ impl CompilationUnit {
             mixins: Vec::new(),
             extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
+            licensed_class_reqs: Vec::new(),
             resource_bundles: Vec::new(),
             assets: Vec::new(),
             embeds: Vec::new(),
@@ -260,6 +250,14 @@ impl CompilationUnit {
         }
         if let Some(class) = loader {
             self.context.set("frame.loader_class", class);
+        }
+    }
+
+    /// Record a `[RequiresLicense]` requirement once (mirrors
+    /// `CompilationUnit.licensedClassReqs.put`).
+    pub fn add_license_req(&mut self, id: String, handler: String) {
+        if !self.licensed_class_reqs.iter().any(|(i, _)| i == &id) {
+            self.licensed_class_reqs.push((id, handler));
         }
     }
 

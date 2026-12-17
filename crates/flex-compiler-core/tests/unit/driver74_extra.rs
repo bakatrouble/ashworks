@@ -14,6 +14,7 @@ struct FrameFake {
     loader: Option<String>,
     extras: Vec<String>,
     mxml_class: Option<String>,
+    license_handler: Option<String>,
 }
 
 impl SubCompiler for FrameFake {
@@ -43,11 +44,16 @@ impl SubCompiler for FrameFake {
             for extra in &self.extras {
                 unit.add_extra_class(extra.clone());
             }
+            if let Some(handler) = &self.license_handler {
+                unit.add_license_req("premium".to_string(), handler.clone());
+            }
             if let Some(main) = &self.mxml_class {
                 unit.context.set("mxml.class", main.clone());
             }
         } else if unit.source_name.ends_with("Loader.as") {
             unit.add_definition("app.Loader".to_string());
+        } else if unit.source_name.ends_with("LicenseHandler.as") {
+            unit.add_definition("missing.LicenseHandler".to_string());
         } else {
             unit.add_definition(unit.source_name.clone());
         }
@@ -104,6 +110,7 @@ fn unresolved_frame_classes_surface_errors() {
         loader: Some("nowhere.Loader".to_string()),
         extras: vec!["nowhere.Ghost".to_string()],
         mxml_class: None,
+        license_handler: None,
     };
     let mut symbols = SymbolTable::default();
     let mut pre = NoPreLink;
@@ -139,6 +146,7 @@ fn frame_class_pulled_from_source_path() {
         loader: Some("app.Loader".to_string()),
         extras: Vec::new(),
         mxml_class: None,
+        license_handler: None,
     };
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let mut pre = DependencyPreLink::new(source_path);
@@ -169,6 +177,7 @@ fn generated_companion_names_never_surface() {
             "_Main_MyThing".to_string(),
         ],
         mxml_class: Some("Main".to_string()),
+        license_handler: None,
     };
     let mut symbols = SymbolTable::default();
     let mut pre = NoPreLink;
@@ -186,6 +195,69 @@ fn generated_companion_names_never_surface() {
     assert!(!body.contains("factoryClass"), "{body:?}");
 }
 
+/// Licensed arm (slice 14): a `[RequiresLicense]` handler staged
+/// nowhere surfaces `Unable to resolve a class for RequiresLicense
+/// handler: …` (`CompilerAPI.java:4316-4344`), ordered between the
+/// loader and extra-class errors (Java visit order).
+#[test]
+fn unresolved_license_handler_surfaces_between_loader_and_extras() {
+    let fake = FrameFake {
+        loader: Some("nowhere.Loader".to_string()),
+        extras: vec!["nowhere.Ghost".to_string()],
+        mxml_class: None,
+        license_handler: Some("missing.LicenseHandler".to_string()),
+    };
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let err = compile_with(&fake, &mut pre, &mut symbols)
+        .expect_err("unresolved handler + frame classes must fail");
+    let CompileError::ReportedDiagnostics { body, errors, .. } = &err else {
+        panic!("expected ReportedDiagnostics, got {err}");
+    };
+    assert_eq!(*errors, 3, "loader + handler + extra: {body:?}");
+    let handler_at = body
+        .find("Unable to resolve a class for RequiresLicense handler: missing.LicenseHandler.")
+        .expect("handler line");
+    let loader_at = body.find("factoryClass").expect("loader line");
+    let extra_at = body.find("needed class").expect("extra line");
+    assert!(
+        loader_at < handler_at && handler_at < extra_at,
+        "Java order: {body:?}"
+    );
+}
+
+/// A handler defined by a staged source resolves quietly; pulled
+/// from the source path it compiles as a unit (Java graph-add,
+/// `:4332-4338`).
+#[test]
+fn license_handler_pulled_from_source_path() {
+    let dir = std::env::temp_dir().join(format!("flex-driver74-lic-{}", std::process::id()));
+    let pkg = dir.join("missing");
+    std::fs::create_dir_all(&pkg).expect("scratch package dir");
+    std::fs::write(
+        pkg.join("LicenseHandler.as"),
+        "package missing { public class LicenseHandler {} }",
+    )
+    .expect("handler source");
+    let fake = FrameFake {
+        loader: None,
+        extras: Vec::new(),
+        mxml_class: None,
+        license_handler: Some("missing.LicenseHandler".to_string()),
+    };
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+    let mut pre = DependencyPreLink::new(source_path);
+    let mut symbols = SymbolTable::default();
+    let link = compile_with(&fake, &mut pre, &mut symbols).expect("compile");
+    let _ = std::fs::remove_dir_all(&dir);
+    let pulled = link
+        .units
+        .iter()
+        .find(|unit| unit.source_name.ends_with("LicenseHandler.as"))
+        .expect("pulled handler unit staged and compiled");
+    assert!(pulled.workflow.is_done(), "pulled unit done: {pulled:?}");
+}
+
 /// A frame class the symbol table already knows (SWC-seeded at CLI
 /// staging) resolves quietly — no pull, no error.
 #[test]
@@ -194,6 +266,7 @@ fn symbol_seeded_frame_class_resolves_quietly() {
         loader: Some("mx.managers.SystemManager".to_string()),
         extras: Vec::new(),
         mxml_class: None,
+        license_handler: None,
     };
     let mut symbols = SymbolTable::default();
     symbols.define("mx.managers.SystemManager", "framework.swc");

@@ -104,6 +104,9 @@ impl AscAdapter {
             for name in crate::codegen::scrape_mixins(&text) {
                 unit.add_mixin(name);
             }
+            for (id, handler) in crate::codegen::scrape_license_reqs(&text) {
+                unit.add_license_req(id, handler);
+            }
         }
         unit.context
             .set("asc.classes", unit.definitions.len().to_string());

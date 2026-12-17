@@ -1,6 +1,6 @@
-//! Cache entry binary codec (format v3; v2 lacked the
-//! post-generate census, v1 lacked recorded generate probes,
-//! slice 10): 8-byte magic, version
+//! Cache entry binary codec (format v4; v3 lacked
+//! `licensed_class_reqs`, v2 lacked the post-generate census,
+//! v1 lacked recorded generate probes, slice 10): 8-byte magic, version
 //! `u32`, key/content/signature hashes, then length-framed fields
 //! in a fixed order. Any mismatch (magic, version, truncation,
 //! trailing bytes) decodes to `None` - a cache miss, mirroring the
@@ -34,6 +34,7 @@ impl UnitPayload {
         w.extend_from_slice(&self.implements_entry_ordinal.to_le_bytes());
         put_texts(&mut w, &self.mixins);
         put_texts(&mut w, &self.extra_classes);
+        put_pairs(&mut w, &self.licensed_class_reqs);
         put_texts(&mut w, &self.resource_bundle_history);
         put_texts(&mut w, &self.resource_bundles);
         put_embeds(&mut w, &self.embeds);
@@ -80,6 +81,7 @@ impl UnitPayload {
             implements_entry_ordinal: r.u64()?,
             mixins: r.texts()?,
             extra_classes: r.texts()?,
+            licensed_class_reqs: r.pairs()?,
             resource_bundle_history: r.texts()?,
             resource_bundles: r.texts()?,
             embeds: r.embeds()?,
@@ -98,7 +100,7 @@ impl UnitPayload {
 /// Cache file magic + format version (the port's
 /// `major_version`/`minor_version` pair, `PersistenceStore.java:78-79`).
 const MAGIC: &[u8; 8] = b"FLXCACHE";
-const CACHE_VERSION: u32 = 3;
+const CACHE_VERSION: u32 = 4;
 
 /// Analyze-entry magic (slice 5): same field framing as parsed
 /// entries, distinct magic so the two never cross-decode.

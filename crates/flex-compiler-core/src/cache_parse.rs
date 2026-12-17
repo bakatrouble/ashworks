@@ -13,9 +13,10 @@ use crate::{CompilationUnit, CompilerSlot, Source, SymbolTable, mime};
 
 /// Parsed-unit entries (slice 4): distinct magic/version. v2
 /// (slice 8) appends the MXML component model + seeded symbols;
-/// v3 (slice 9) appends recorded source-path probes.
+/// v3 (slice 9) appends recorded source-path probes; v4 (slice 14)
+/// inserts `licensed_class_reqs` after `extra_classes`.
 const PARSE_MAGIC: &[u8; 8] = b"FLXPARSE";
-const PARSE_VERSION: u32 = 3;
+const PARSE_VERSION: u32 = 4;
 
 impl ParsedPayload {
     pub(crate) fn encode(&self, key: u64, content_hash: u64) -> Vec<u8> {
@@ -41,6 +42,7 @@ impl ParsedPayload {
         w.extend_from_slice(&self.implements_entry_ordinal.to_le_bytes());
         put_texts(&mut w, &self.mixins);
         put_texts(&mut w, &self.extra_classes);
+        put_pairs(&mut w, &self.licensed_class_reqs);
         put_texts(&mut w, &self.resource_bundle_history);
         put_texts(&mut w, &self.resource_bundles);
         put_embeds(&mut w, &self.embeds);
@@ -95,6 +97,7 @@ impl ParsedPayload {
             implements_entry_ordinal: r.u64()?,
             mixins: r.texts()?,
             extra_classes: r.texts()?,
+            licensed_class_reqs: r.pairs()?,
             resource_bundle_history: r.texts()?,
             resource_bundles: r.texts()?,
             embeds: r.embeds()?,

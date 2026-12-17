@@ -251,7 +251,7 @@ fn v2_entry_heals_to_v3() {
     );
 
     // Downgrade the stored entry to v2: decode must miss (never
-    // error), re-parse live, and re-store as v3.
+    // error), re-parse live, and re-store as v4.
     let parsed: Vec<PathBuf> = std::fs::read_dir(cache.join("parsed"))
         .expect("parsed dir")
         .flatten()
@@ -262,21 +262,21 @@ fn v2_entry_heals_to_v3() {
     let mut bytes = std::fs::read(&parsed[0]).expect("read entry");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        3,
-        "stored as v3"
+        4,
+        "stored as v4"
     );
     bytes[8..12].copy_from_slice(&2u32.to_le_bytes());
     std::fs::write(&parsed[0], &bytes).expect("downgrade entry");
 
     let healed = run(Some(&cache), std::slice::from_ref(&src), roots()).expect("healed compiles");
     assert_eq!(healed.parse_hits, 0, "v2 entry misses");
-    assert_eq!(healed.parse_stores, 1, "v2 entry re-stored as v3");
+    assert_eq!(healed.parse_stores, 1, "v2 entry re-stored as v4");
     assert_eq!(healed.units, cold.units, "healed == cold");
     let bytes = std::fs::read(&parsed[0]).expect("read healed entry");
     assert_eq!(
         u32::from_le_bytes(bytes[8..12].try_into().unwrap()),
-        3,
-        "healed entry is v3"
+        4,
+        "healed entry is v4"
     );
     assert_eq!(
         run(Some(&cache), std::slice::from_ref(&src), roots())

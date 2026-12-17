@@ -219,6 +219,103 @@ pub fn scrape_mixins(text: &str) -> Vec<String> {
     out
 }
 
+/// Scan ActionScript text for `[RequiresLicense(...)]` annotations
+/// and return `(id, handler)` pairs with Java's defaults applied
+/// (`SyntaxTreeEvaluator.processLicenseMetaData`: id defaults to the
+/// annotated class's package or the class name, handler to
+/// `<package>.LicenseHandler` / `<id>LicenseHandler`, then
+/// `NodeMagic.normalizeClassName`). The annotated class is the next
+/// `class Name` declaration, qualified by the package declaration
+/// when present (the `scrape_mixins` text-transfer precedent). One
+/// entry per annotation, encounter order kept (Java's map then
+/// iterates its own order; the port surfaces errors in this order).
+#[must_use]
+pub fn scrape_license_reqs(text: &str) -> Vec<(String, String)> {
+    let package = source_package(text);
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("[RequiresLicense") {
+        let after = &rest[at + "[RequiresLicense".len()..];
+        let Some(args) = after.trim_start().strip_prefix('(') else {
+            rest = after;
+            continue;
+        };
+        let Some((inside, tail)) = take_paren_args(args) else {
+            break;
+        };
+        if let Some(class) = annotated_class_name(tail) {
+            let qualified = if package.is_empty() {
+                class.clone()
+            } else {
+                format!("{package}.{class}")
+            };
+            let class_package = qualified.rsplit_once('.').map(|(p, _)| p.to_string());
+            let id = metadata_attr_value(inside, "id")
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| class_package.clone().unwrap_or_else(|| qualified.clone()));
+            let handler = metadata_attr_value(inside, "handler")
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| match &class_package {
+                    Some(p) => format!("{p}.LicenseHandler"),
+                    None => format!("{id}LicenseHandler"),
+                });
+            out.push((id, normalize_class_name(&handler)));
+        }
+        rest = tail;
+    }
+    out
+}
+
+/// The file's `package …` declaration name, or `""` (global package).
+fn source_package(text: &str) -> String {
+    match text.find("package ") {
+        Some(p) => {
+            let tail = text[p + "package ".len()..].trim_start();
+            let end = tail
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+                .unwrap_or(tail.len());
+            tail[..end].to_string()
+        }
+        None => String::new(),
+    }
+}
+
+/// Next `class Name` declaration after `text` (the annotated
+/// declaration for a metadata annotation, `scrape_mixins` shape).
+fn annotated_class_name(text: &str) -> Option<String> {
+    let ci = text.find("class")?;
+    let tail = text[ci + "class".len()..].trim_start();
+    let end = tail
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(tail.len());
+    let name = &tail[..end];
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// One `key="value"` / `key='value'` attribute in a metadata arg list.
+fn metadata_attr_value(args: &str, key: &str) -> Option<String> {
+    let needle = format!("{key}=");
+    let start = args.find(&needle)? + needle.len();
+    let rest = args[start..].trim_start();
+    let quote = rest.chars().next()?;
+    if quote != '"' && quote != '\'' {
+        return None;
+    }
+    let body = &rest[1..];
+    body.find(quote).map(|end| body[..end].to_string())
+}
+
+/// `NodeMagic.normalizeClassName` port: dotted package + short name
+/// folded to colon form (the symbol-table census shape).
+fn normalize_class_name(handler: &str) -> String {
+    match handler.rsplit_once('.') {
+        Some((package, short)) if !package.is_empty() && !short.is_empty() => {
+            format!("{package}:{short}")
+        }
+        _ => handler.to_string(),
+    }
+}
+
 /// First element local name of an MXML document (`Application` for
 /// `<s:Application …>`, `VBox` for `<mx:VBox …>`). Skips the XML prolog,
 /// comments, DOCTYPE and processing instructions. Returns `None` when no
