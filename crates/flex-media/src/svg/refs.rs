@@ -50,6 +50,32 @@ pub(crate) fn tree_has_webp_image(group: &usvg::Group) -> bool {
     group.children().iter().any(node_has_webp)
 }
 
+/// Loud gate for `fe*` filters: Java rasterizes the filtered
+/// subtree through Batik's offscreen `GraphicContext` paint
+/// (`SpriteTranscoder.java` paint → `DefineBitsLossless2`
+/// bitmap-fill, probed), but flex-media has no subtree rasterizer
+/// (no resvg; the hand-rolled opacity raster covers solid fills
+/// only), so emission fails rather than silently dropping the
+/// filter and emitting unfiltered vectors. Missing rule: a
+/// tusvg/resvg-class subtree rasterizer over `usvg::filter`
+/// primitives with Batik pixel-origin sampling.
+pub(crate) const FILTER_RASTER_UNSUPPORTED: &str = "SVG filter \
+    rasterization not implemented: fe* filters need a subtree \
+    rasterizer (GraphicContext offscreen path); flex-media has no \
+    resvg/tiny-skia filter pipeline";
+
+/// True when any group carries a resolved `fe*` filter chain.
+pub(crate) fn tree_has_filter(group: &usvg::Group) -> bool {
+    fn node_has_filter(node: &usvg::Node) -> bool {
+        match node {
+            usvg::Node::Group(g) => tree_has_filter(g),
+            usvg::Node::Text(t) => t.flattened().children().iter().any(node_has_filter),
+            usvg::Node::Path(_) | usvg::Node::Image(_) => false,
+        }
+    }
+    !group.filters().is_empty() || group.children().iter().any(node_has_filter)
+}
+
 /// Ids of `<mask>` definitions with no element content.
 pub(crate) fn empty_mask_ids(xml: &[u8]) -> Vec<String> {
     let lower = xml.to_ascii_lowercase();
@@ -207,7 +233,8 @@ fn style_mask_span(
 /// paint-time rendering): unresolved clip/mask `url(#id)` references
 /// first (Batik `Cannot find the referenced element`), then WebP
 /// images (bridge image load, `imgDocument is null`), then rendered
-/// masks (`Invalid image layout`).
+/// masks (`Invalid image layout`), then the fe* filter loud gate
+/// ([`FILTER_RASTER_UNSUPPORTED`]).
 pub(crate) fn check_transcode_refs(xml: &[u8], tree: &Tree) -> Result<(), String> {
     let ids = defined_ids(xml);
     for (_, id, tag, _) in clip_mask_refs(xml) {
@@ -222,6 +249,9 @@ pub(crate) fn check_transcode_refs(xml: &[u8], tree: &Tree) -> Result<(), String
     }
     if tree_has_rendered_mask(tree.root()) {
         return Err("Invalid image layout".to_string());
+    }
+    if tree_has_filter(tree.root()) {
+        return Err(FILTER_RASTER_UNSUPPORTED.to_string());
     }
     Ok(())
 }

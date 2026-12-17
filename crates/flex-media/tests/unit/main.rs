@@ -48,6 +48,7 @@ mod probe_webtier;
 mod stub;
 mod svg;
 mod svg_clip_mask;
+mod svg_filter_gate;
 mod svg_gradient;
 mod svg_gradient_review;
 mod svg_pattern;

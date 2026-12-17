@@ -29,12 +29,17 @@ pub(crate) fn walk_group(group: &Group, sprite: &mut SvgSprite) {
         );
     }
     if !group.filters().is_empty() {
+        // Java rasterizes the subtree (probed); emission paths fail
+        // loudly naming the missing rasterizer (see
+        // `FILTER_RASTER_UNSUPPORTED` in `refs.rs`). Classification
+        // keeps its gate as the prototype signal.
         gate(
             sprite,
             group.id(),
             "filter",
-            "fe* filters are raster effects; parse layer cannot \
-             express them as DefineShape (needs resvg/tiny-skia raster)",
+            "fe* filters rasterize in Java; port needs a subtree \
+             rasterizer (resvg/tiny-skia filter pipeline), emission \
+             paths gate loudly",
         );
     }
     for node in group.children() {
