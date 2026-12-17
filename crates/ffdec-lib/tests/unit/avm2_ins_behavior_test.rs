@@ -59,8 +59,9 @@ fn arithmetic_translate_dispatch() {
 
     // Unregistered opcode has no behavior yet (Bkpt was
     // registered with the other package in slice 6d-11;
-    // SetProperty lands in 6d-12).
-    assert!(behavior_for(avm2_instructions::SetProperty).is_none());
+    // SetProperty in 6d-12; CallInterface is in the
+    // other/unknown subpackage, slice 6d-13).
+    assert!(behavior_for(avm2_instructions::CallInterface).is_none());
 }
 
 #[test]

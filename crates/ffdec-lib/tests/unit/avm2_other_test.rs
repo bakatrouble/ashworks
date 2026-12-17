@@ -16,8 +16,11 @@ use ffdec_lib::flash::abc::avm2::model::get_property_avm2_item::GetPropertyAvm2I
 use ffdec_lib::flash::abc::avm2::model::get_slot_avm2_item::GetSlotAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::global_avm2_item::GlobalAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::init_property_avm2_item::InitPropertyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::type_item::TypeItem;
 
@@ -113,6 +116,63 @@ fn slot_and_hasnext2_translate() {
     fx.translate(avm2_instructions::HasNext2, vec![1, 2]);
     let popped = fx.stack.pop().expect("hasnext2 pushes item");
     assert!(popped.as_any().downcast_ref::<HasNextAvm2Item>().is_some());
+}
+
+#[test]
+fn set_property_and_set_slot_translate() {
+    // Plain setproperty: obj + value on stack, multiname
+    // operand 1. Result lands in the output queue.
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(8)); // obj
+    fx.stack.push(int_item(5)); // value
+    fx.translate(avm2_instructions::SetProperty, vec![1]);
+    assert!(
+        fx.stack.output_queue.iter().any(|item| item
+            .as_any()
+            .downcast_ref::<SetPropertyAvm2Item>()
+            .is_some()),
+        "setproperty queues its item"
+    );
+
+    // InitProperty uses the init=true path.
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(8));
+    fx.stack.push(int_item(5));
+    fx.translate(avm2_instructions::InitProperty, vec![1]);
+    assert!(
+        fx.stack.output_queue.iter().any(|item| item
+            .as_any()
+            .downcast_ref::<InitPropertyAvm2Item>()
+            .is_some()),
+        "initproperty queues its item"
+    );
+
+    // Setslot: obj + value, slot operand 3.
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(8)); // obj
+    fx.stack.push(int_item(5)); // value
+    fx.translate(avm2_instructions::SetSlot, vec![3]);
+    assert!(
+        fx.stack
+            .output_queue
+            .iter()
+            .filter_map(|item| item.as_any().downcast_ref::<SetSlotAvm2Item>())
+            .any(|item| item.slot_index == 3),
+        "setslot queues its item with the slot index"
+    );
+
+    // SetGlobalSlot: only the value is on the stack.
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(5));
+    fx.translate(avm2_instructions::SetGlobalSlot, vec![2]);
+    assert!(
+        fx.stack
+            .output_queue
+            .iter()
+            .filter_map(|item| item.as_any().downcast_ref::<SetSlotAvm2Item>())
+            .any(|item| item.slot_index == 2),
+        "setglobalslot queues its item"
+    );
 }
 
 #[test]
