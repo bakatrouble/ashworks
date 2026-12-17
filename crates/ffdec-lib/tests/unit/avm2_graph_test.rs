@@ -146,6 +146,79 @@ fn before_get_loops_calculates_local_usages() {
 }
 
 #[test]
+fn get_stats_and_throw_states_smoke() {
+    use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
+    use ffdec_lib::graph::graph_part::{GraphPart, part_eq};
+
+    // pushbyte 1; setlocal 1; getlocal 1; returnvoid
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::GetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let abc = make_abc();
+    // Non-finally catch: type_name != 0.
+    let body = abc::structured::MethodBody {
+        method: 0,
+        max_stack: 2,
+        max_locals: 2,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code: Vec::new(),
+        exceptions: vec![abc::structured::Exception {
+            from_offset: 0,
+            to_offset: 5,
+            target_offset: 2,
+            type_name: 1,
+            variable_name: 0,
+        }],
+        traits: Vec::new(),
+    };
+    let stats = code
+        .get_stats(&abc, &body, 0, false)
+        .expect("stats computed");
+    assert!(stats.max_local >= 2, "setlocal1/getlocal1 seen");
+    assert_eq!(stats.instruction_stats[1].stack_pos, 1);
+
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(abc),
+        body: Some(Rc::new(body)),
+        swf_version: 10,
+        abc_index: None,
+    });
+    let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let part = GraphPart::new(0, 3);
+    let all_parts = vec![part.clone()];
+    let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =
+        Rc::new(RefCell::new(Avm2LocalData::new()));
+    let throw_states = graph.get_throw_states(&cell, &all_parts);
+    assert_eq!(throw_states.len(), 1);
+    assert_eq!(throw_states[0].exception_id, 0);
+    assert!(
+        throw_states[0]
+            .throwing_parts
+            .iter()
+            .any(|throwing| part_eq(throwing, &part)),
+        "try part recorded as throwing"
+    );
+    let borrowed = cell.borrow();
+    assert!(
+        borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .expect("avm2 local data")
+            .code_stats
+            .is_some(),
+        "code stats stored on local data"
+    );
+}
+
+#[test]
 fn translate_via_graph_straight_line() {
     let abc = Rc::new(make_abc());
     let mut code = Avm2Code::new();

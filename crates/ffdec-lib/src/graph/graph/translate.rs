@@ -53,7 +53,7 @@ impl Graph {
         }
         self.after_populate_all_parts(&all_parts);
         let mut stack = self.create_translate_stack(path);
-        let mut throw_states = self.get_throw_states(&*local_data.borrow(), &all_parts);
+        let mut throw_states = self.get_throw_states(local_data, &all_parts);
         self.before_get_loops(local_data, path, &all_parts, &mut throw_states);
         let code_size = self.code.as_ref().map_or(0, |code| code.size());
         let detector = LoopDetector::with_code_size(code_size);

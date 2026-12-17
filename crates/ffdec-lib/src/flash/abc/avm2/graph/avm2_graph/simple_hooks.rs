@@ -106,6 +106,23 @@ impl GraphHooks for Avm2Graph {
         }
     }
 
+    /// Java `getThrowStates`.
+    fn get_throw_states(
+        &self,
+        graph: &mut Graph,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        all_parts: &[GraphPartRef],
+    ) -> Vec<ThrowState> {
+        let mut borrowed = local_data.borrow_mut();
+        let Some(avm2_data) = borrowed
+            .as_any_mut()
+            .downcast_mut::<crate::flash::abc::avm2_local_data::Avm2LocalData>()
+        else {
+            return Vec::new();
+        };
+        self.get_throw_states_impl(graph, avm2_data, all_parts)
+    }
+
     /// Java `canBeBreakCandidate`: parts targeted by
     /// a throw state cannot be break candidates.
     fn can_be_break_candidate(

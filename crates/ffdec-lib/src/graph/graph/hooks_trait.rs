@@ -254,16 +254,18 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_get_independent_switch_case_tail(cases, loops, throw_states)
     }
 
-    /// Java `getThrowStates`.
+    /// Java `getThrowStates`. Takes the mutable graph
+    /// and the local-data cell because the AVM2
+    /// override computes code stats and splits parts
+    /// (Java mutates both through aliased references).
     fn get_throw_states(
         &self,
-        graph: &Graph,
-        local_data: &dyn BaseLocalData,
+        graph: &mut Graph,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
         all_parts: &[GraphPartRef],
     ) -> Vec<ThrowState> {
-        graph.base_get_throw_states(local_data, all_parts)
+        graph.base_get_throw_states(&*local_data.borrow(), all_parts)
     }
-
     /// Java `makeAllCommands`.
     fn make_all_commands(
         &self,

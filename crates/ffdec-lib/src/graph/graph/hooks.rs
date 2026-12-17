@@ -183,13 +183,14 @@ impl Graph {
     /// Throw states for the graph (Java
     /// `getThrowStates`; base empty).
     pub fn get_throw_states(
-        &self,
-        local_data: &dyn BaseLocalData,
+        &mut self,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         all_parts: &[GraphPartRef],
     ) -> Vec<ThrowState> {
-        match &self.hooks {
-            Some(hooks) => hooks.get_throw_states(self, local_data, all_parts),
-            None => self.base_get_throw_states(local_data, all_parts),
+        if let Some(hooks) = self.hooks.clone() {
+            hooks.get_throw_states(self, local_data, all_parts)
+        } else {
+            self.base_get_throw_states(&*local_data.borrow(), all_parts)
         }
     }
 

@@ -9,12 +9,15 @@
 //! the ported `Graph` hook signatures.
 
 pub mod before_loops;
+pub mod catch_walks;
 pub mod finally_apply;
 pub mod finally_switch_helpers;
 pub mod ignored_switches;
 pub mod local_regs_usage;
 pub mod simple_hooks;
 pub mod stack_switch_scan;
+pub mod throw_state_helpers;
+pub mod throw_states;
 
 use std::any::Any;
 use std::cell::RefCell;
