@@ -32,6 +32,7 @@
 use std::any::Any;
 use std::cell::Cell;
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_source::GraphSource;
@@ -177,6 +178,14 @@ pub trait Action: GraphSourceItem {
     /// object reference; the port clones, see the crate's
     /// clone-identity notes).
     fn clone_box(&self) -> Box<dyn Action>;
+
+    /// Deep clone as a shared source item (Java returns
+    /// the shared action object from `GraphSource.get`;
+    /// the port clones, as with `clone_box`).
+    fn clone_rc(&self) -> Rc<dyn GraphSourceItem> {
+        let boxed: Box<dyn GraphSourceItem> = self.clone_box();
+        Rc::from(boxed)
+    }
 
     /// Any view for downcasts (Java `instanceof`).
     fn as_any(&self) -> &dyn Any;

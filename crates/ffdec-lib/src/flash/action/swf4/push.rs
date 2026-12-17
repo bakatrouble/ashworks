@@ -36,7 +36,9 @@ impl ConstantIndex {
 }
 
 /// Register-number wrapper (Java `RegisterNumber`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Java `equals` compares only `number` (the resolved
+/// `name` is ignored); the port's `PartialEq` matches.
+#[derive(Debug, Clone, Eq)]
 pub struct RegisterNumber {
     /// Register number (Java `number`).
     pub number: i32,
@@ -45,11 +47,30 @@ pub struct RegisterNumber {
     pub name: Option<String>,
 }
 
+impl PartialEq for RegisterNumber {
+    fn eq(&self, other: &Self) -> bool {
+        self.number == other.number
+    }
+}
+
 impl RegisterNumber {
     /// Constructs the wrapper (Java constructor).
     #[must_use]
     pub fn new(number: i32) -> Self {
         Self { number, name: None }
+    }
+
+    /// Resolved register name (Java `translate()`:
+    /// the `name` when set, else the formatted
+    /// `reg<N>` stand-in for the
+    /// `Configuration.registerNameFormat` pattern,
+    /// as in the AVM2 `localRegName` stand-in).
+    #[must_use]
+    pub fn translate(&self) -> String {
+        match &self.name {
+            Some(name) if !name.is_empty() => name.clone(),
+            _ => format!("reg{}", self.number),
+        }
     }
 }
 
