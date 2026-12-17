@@ -136,6 +136,26 @@ impl Cxform {
         256
     }
 
+    /// Applies to a packed ARGB int (Java
+    /// inherited `ColorTransform.apply(int)` with
+    /// this subclass's overridden getters,
+    /// ColorTransform.java:64-66 via
+    /// `Filtering.colorEffect`).
+    #[must_use]
+    pub fn apply_int(&self, color: i32) -> i32 {
+        super::filters::filtering::color_effect(
+            color,
+            self.get_red_add(),
+            self.get_green_add(),
+            self.get_blue_add(),
+            self.get_alpha_add(),
+            self.get_red_multi(),
+            self.get_green_multi(),
+            self.get_blue_multi(),
+            self.get_alpha_multi(),
+        )
+    }
+
     /// Java `hashCode` over the eight getters.
     #[must_use]
     pub fn hash_code(&self) -> i32 {

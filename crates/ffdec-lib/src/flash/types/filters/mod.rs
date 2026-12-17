@@ -9,6 +9,7 @@ pub mod color_matrix_filter;
 pub mod convolution_filter;
 pub mod drop_shadow_filter;
 pub mod filter;
+pub mod filtering;
 pub mod glow_filter;
 pub mod gradient_bevel_filter;
 pub mod gradient_glow_filter;

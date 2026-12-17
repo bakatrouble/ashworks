@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.types.ColorTransform`.
-//! Documented deferrals: `toRescaleOp`/`apply`
-//! image filtering (needs the image/filtering
-//! machinery); getter defaults, `toString`,
-//! `hashCode` and getter-based equality ported.
+//! The int/RGB/RGBA `apply` overloads and the
+//! `toRescaleOp` parameters landed FLEX-218
+//! tags2 slice 8 (`filtering::color_effect`);
+//! documented deferral: the SerializableImage
+//! raster `apply` (AWT, FLEX-225).
 
 use std::fmt;
+
+use super::rgb::Rgb;
 
 /// Identity color transform base (Java
 /// `ColorTransform`); private term fields are
@@ -80,6 +83,74 @@ impl ColorTransform {
     #[must_use]
     pub const fn get_alpha_multi(&self) -> i32 {
         256
+    }
+
+    /// Applies to a packed ARGB int (Java
+    /// `apply(int)`, ColorTransform.java:64-66 via
+    /// `Filtering.colorEffect`).
+    #[must_use]
+    pub fn apply_int(&self, color: i32) -> i32 {
+        super::filters::filtering::color_effect(
+            color,
+            self.get_red_add(),
+            self.get_green_add(),
+            self.get_blue_add(),
+            self.get_alpha_add(),
+            self.get_red_multi(),
+            self.get_green_multi(),
+            self.get_blue_multi(),
+            self.get_alpha_multi(),
+        )
+    }
+
+    /// Applies to an RGB color (Java `apply(RGB)`
+    /// :87-92: returns RGBA from the packed int;
+    /// null ports as `None`).
+    #[must_use]
+    pub fn apply_rgb(&self, color: Option<&Rgb>) -> Option<crate::flash::types::rgba::Rgba> {
+        color.map(|color| {
+            crate::flash::types::rgba::Rgba::from_argb_int(self.apply_int(color.to_int()))
+        })
+    }
+
+    /// Applies to an RGBA color (Java `apply(RGBA)`
+    /// :100-105; null ports as `None`).
+    #[must_use]
+    pub fn apply_rgba(
+        &self,
+        color: Option<&crate::flash::types::rgba::Rgba>,
+    ) -> Option<crate::flash::types::rgba::Rgba> {
+        color.map(|color| {
+            crate::flash::types::rgba::Rgba::from_argb_int(self.apply_int(color.to_int()))
+        })
+    }
+
+    /// Rescale-op parameters (Java `toRescaleOp`
+    /// :52-55: `RescaleOp(scales, offsets)` with
+    /// scales = multi/256f per channel and offsets
+    /// = adds; the port returns the pair since
+    /// there is no AWT `RescaleOp` — documented
+    /// adaptation).
+    #[must_use]
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "Java RescaleOp float scales from int terms (lossy as upstream)"
+    )]
+    pub fn to_rescale_op(&self) -> ([f32; 4], [f32; 4]) {
+        (
+            [
+                self.get_red_multi() as f32 / 256.0,
+                self.get_green_multi() as f32 / 256.0,
+                self.get_blue_multi() as f32 / 256.0,
+                self.get_alpha_multi() as f32 / 256.0,
+            ],
+            [
+                self.get_red_add() as f32,
+                self.get_green_add() as f32,
+                self.get_blue_add() as f32,
+                self.get_alpha_add() as f32,
+            ],
+        )
     }
 
     /// Java `hashCode` over the eight getters.

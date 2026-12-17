@@ -71,6 +71,7 @@ mod batch_decompile_test;
 mod binary_data_naming_test;
 mod castlecrashers_profile_test;
 mod clip_actions_test;
+mod color_transform_button_record_test;
 mod component_definition_test;
 mod conditional_tails_test;
 mod deobfuscate_new_test;

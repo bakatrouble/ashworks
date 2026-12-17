@@ -235,6 +235,89 @@ impl CxformWithAlpha {
         }
     }
 
+    /// Applies to a packed ARGB int (Java
+    /// inherited `ColorTransform.apply(int)` with
+    /// this subclass's overridden getters,
+    /// ColorTransform.java:64-66 via
+    /// `Filtering.colorEffect`).
+    #[must_use]
+    pub fn apply_int(&self, color: i32) -> i32 {
+        super::filters::filtering::color_effect(
+            color,
+            self.get_red_add(),
+            self.get_green_add(),
+            self.get_blue_add(),
+            self.get_alpha_add(),
+            self.get_red_multi(),
+            self.get_green_multi(),
+            self.get_blue_multi(),
+            self.get_alpha_multi(),
+        )
+    }
+
+    /// Applies to gradient records (Java
+    /// `ColorTransform.apply(GRADRECORD[])`
+    /// ColorTransform.java:122-134: ratio/flag
+    /// copied, color transformed).
+    #[must_use]
+    pub fn apply_grad_records(
+        &self,
+        records: &[crate::flash::types::grad_record::GradRecord],
+    ) -> Vec<crate::flash::types::grad_record::GradRecord> {
+        records
+            .iter()
+            .map(|record| crate::flash::types::grad_record::GradRecord {
+                ratio: record.ratio,
+                in_shape3: record.in_shape3,
+                color: crate::flash::types::rgba::Rgba::from_argb_int(
+                    self.apply_int(record.color.to_int()),
+                ),
+            })
+            .collect()
+    }
+
+    /// Merges with another transform (Java
+    /// `ColorTransform.merge` ColorTransform.java:213-258:
+    /// adds sum over the getters, multiplies scale
+    /// as `(int)((float) a / 256 * b)`. Port
+    /// materializes the combined terms (Java
+    /// returns an anonymous getter-combining
+    /// subclass); term-presence flags follow the
+    /// getter-visible values.
+    #[must_use]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        reason = "Java merge float multiplication (lossy as upstream)"
+    )]
+    pub fn merge_with(&self, other: &Self) -> Self {
+        let combine_mult = |a: i32, b: i32| ((a as f32 / 256.0) * b as f32) as i32;
+        let red_add = self.get_red_add() + other.get_red_add();
+        let green_add = self.get_green_add() + other.get_green_add();
+        let blue_add = self.get_blue_add() + other.get_blue_add();
+        let alpha_add = self.get_alpha_add() + other.get_alpha_add();
+        let red_mult = combine_mult(self.get_red_multi(), other.get_red_multi());
+        let green_mult = combine_mult(self.get_green_multi(), other.get_green_multi());
+        let blue_mult = combine_mult(self.get_blue_multi(), other.get_blue_multi());
+        let alpha_mult = combine_mult(self.get_alpha_multi(), other.get_alpha_multi());
+        Self {
+            has_add_terms: red_add != 0 || green_add != 0 || blue_add != 0 || alpha_add != 0,
+            has_mult_terms: red_mult != 256
+                || green_mult != 256
+                || blue_mult != 256
+                || alpha_mult != 256,
+            nbits: 0,
+            red_mult_term: red_mult,
+            green_mult_term: green_mult,
+            blue_mult_term: blue_mult,
+            alpha_mult_term: alpha_mult,
+            red_add_term: red_add,
+            green_add_term: green_add,
+            blue_add_term: blue_add,
+            alpha_add_term: alpha_add,
+        }
+    }
+
     /// Java `hashCode` over the eight getters.
     #[must_use]
     pub fn hash_code(&self) -> i32 {

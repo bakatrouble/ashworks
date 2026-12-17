@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.types.BUTTONRECORD`.
-//! Documented deferrals: SWF/tag back-references,
-//! tree-item/frame state, and the
-//! `fromPlaceObject`/`toPlaceObject` conversions
-//! (land with the button export slice).
+//! The `fromPlaceObject`/`toPlaceObject`
+//! conversions landed FLEX-218 tags2 slice 8
+//! (against `PlaceObject3Tag` — Java's sole
+//! caller, `ButtonTag.java:438`, passes one;
+//! `toPlaceObject`'s DefineButtonCxform override
+//! needs the SWF/tag back-refs and is skipped).
+//! Documented deferrals: SWF/tag back-references
+//! and tree-item/frame state.
 
 use std::fmt;
 
@@ -72,6 +76,74 @@ impl ButtonRecord {
             filter_list: None,
             blend_mode: 0,
         }
+    }
+
+    /// Imports a place tag into this record
+    /// (Java `fromPlaceObject`, BUTTONRECORD.java:284-297;
+    /// Java takes `PlaceObjectTypeTag` — the port
+    /// takes `PlaceObject3Tag`, Java's sole caller
+    /// shape (`ButtonTag.java:438`) and the
+    /// `toPlaceObject` return type. A null Java
+    /// color transform (flag off) imports as a
+    /// default `CXFORMWITHALPHA`; a null matrix
+    /// imports as the default matrix).
+    pub fn from_place_object(
+        &mut self,
+        place_object: &crate::flash::tags::place_object3_tag::PlaceObject3Tag,
+    ) {
+        self.place_depth = place_object.depth;
+        self.character_id = place_object.character_id;
+        self.color_transform = Some(
+            match (
+                place_object.place_flag_has_color_transform,
+                &place_object.color_transform,
+            ) {
+                (true, Some(cxform)) => CxformWithAlpha::copy_of(cxform),
+                _ => CxformWithAlpha::default(),
+            },
+        );
+        self.place_matrix = match (place_object.place_flag_has_matrix, &place_object.matrix) {
+            (true, Some(matrix)) => Matrix::copy_from(matrix),
+            _ => Matrix::default(),
+        };
+        self.blend_mode = place_object.blend_mode;
+        self.button_has_blend_mode = self.blend_mode > 0;
+        self.filter_list = place_object
+            .surface_filter_list
+            .clone()
+            .filter(|_| place_object.place_flag_has_filter_list);
+        self.button_has_filter_list = self
+            .filter_list
+            .as_ref()
+            .is_some_and(|list| !list.is_empty());
+    }
+
+    /// Converts this record to a place tag (Java
+    /// `toPlaceObject`, BUTTONRECORD.java:301-339;
+    /// the DefineButtonCxform color-transform
+    /// override needs `getTag()`/SWF back-refs
+    /// and is skipped — documented).
+    #[must_use]
+    pub fn to_place_object(&self) -> crate::flash::tags::place_object3_tag::PlaceObject3Tag {
+        let mut place_tag = crate::flash::tags::place_object3_tag::PlaceObject3Tag::new();
+        place_tag.depth = self.place_depth;
+        place_tag.character_id = self.character_id;
+        place_tag.place_flag_has_character = true;
+        if let Some(color_transform) = &self.color_transform {
+            place_tag.color_transform = Some(CxformWithAlpha::copy_of(color_transform));
+            place_tag.place_flag_has_color_transform = true;
+        }
+        place_tag.matrix = Some(Matrix::copy_from(&self.place_matrix));
+        place_tag.place_flag_has_matrix = true;
+        if self.button_has_blend_mode {
+            place_tag.blend_mode = self.blend_mode;
+            place_tag.place_flag_has_blend_mode = true;
+        }
+        if self.button_has_filter_list {
+            place_tag.surface_filter_list.clone_from(&self.filter_list);
+            place_tag.place_flag_has_filter_list = true;
+        }
+        place_tag
     }
 
     /// Copy constructor (Java `BUTTONRECORD(source)`;
