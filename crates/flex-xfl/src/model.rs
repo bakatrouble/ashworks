@@ -139,6 +139,8 @@ pub struct SymbolItem {
     pub linkage_attrs: RawAttrs,
     /// 9-slice corners (left, right, top, bottom) in px when all four `scaleGrid*` attrs parse.
     pub scale_grid_corners: Option<(f64, f64, f64, f64)>,
+    pub component_params: Vec<crate::component_payload::ComponentParam>, // typed (f78)
+    pub parameters_xml: Option<String>,
     pub timeline: Option<Timeline>,
     pub raw_attrs: RawAttrs,
 }

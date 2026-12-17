@@ -13,6 +13,7 @@
 //! Every node keeps its raw attribute map; unknown elements are
 //! preserved as `ElementKind::Unknown`, never dropped.
 
+mod component_payload;
 mod cubics;
 mod error;
 mod filters;
@@ -29,6 +30,7 @@ mod timeline;
 mod tlf_format;
 mod tlf_text;
 
+pub use component_payload::ComponentParam;
 pub use error::XflError;
 pub use filters::{
     AdjustColorData, BevelData, BlurData, DropShadowData, FilterEntry, FilterKind, GlowData,

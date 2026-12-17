@@ -102,3 +102,21 @@ fn ordinary_symbol_same_timeline_still_lowers() {
         "ordinary symbol emits its sprite"
     );
 }
+
+#[test]
+fn component_definition_with_params_still_gates() {
+    // Parse-and-preserve landed (follow-up 78): the
+    // typed payload rides the symbol, but lowering
+    // still gates whole-symbol (no class-binding /
+    // initializer owner).
+    let mut symbol = component_symbol("CompParams", true);
+    symbol.component_params = vec![flex_xfl::ComponentParam {
+        id: "label".to_string(),
+        inspectable: [("defaultValue".to_string(), "OK".to_string())].into(),
+    }];
+    symbol.parameters_xml = Some("<property id=\"label\"/>".to_string());
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.defs().is_empty());
+}

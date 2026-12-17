@@ -44,3 +44,60 @@ fn component_item_parses_as_component_with_timeline() {
     assert_eq!(timeline.layers.len(), 1);
     assert_eq!(timeline.layers[0].frames.len(), 1);
 }
+
+/// Rule: component payload parses typed (follow-up
+/// 78): definition `parametersAsXML` CDATA entries
+/// (`<property id><Inspectable …/>`, FFDec
+/// ComponentConverter parameterXml) land as typed
+/// `ComponentParam`s; malformed CDATA or unknown
+/// attributes gate at parse. Instance
+/// `parametersAsXML` carries as raw payload text on
+/// the element (direct text by element name, typed
+/// at lowering when that lands).
+#[test]
+fn component_parameters_parse_typed() {
+    let dir = scratch("component-params");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY/Comp.xml", COMPONENT_XML.as_bytes()),
+        ],
+    );
+    let pkg = XflPackage::open(&path).unwrap();
+    let symbol = pkg.parse_symbol("LIBRARY/Comp.xml").unwrap();
+    assert_eq!(symbol.component_params.len(), 1);
+    let param = &symbol.component_params[0];
+    assert_eq!(param.id, "label");
+    assert_eq!(
+        param.inspectable.get("defaultValue").map(String::as_str),
+        Some("OK")
+    );
+    assert_eq!(
+        symbol.parameters_xml.as_deref(),
+        Some("<property id=\"label\"><Inspectable defaultValue=\"OK\"/></property>")
+    );
+}
+
+/// Rule: malformed component payload gates loudly at
+/// parse (no payload, no fallback).
+#[test]
+fn component_parameters_malformed_gate() {
+    let bad = COMPONENT_XML.replace(
+        "<property id=\"label\"><Inspectable defaultValue=\"OK\"/></property>",
+        "<property><Inspectable/></property>",
+    );
+    let dir = scratch("component-params-bad");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY/Comp.xml", bad.as_bytes()),
+        ],
+    );
+    let pkg = XflPackage::open(&path).unwrap();
+    assert!(
+        pkg.parse_symbol("LIBRARY/Comp.xml").is_err(),
+        "missing id gates"
+    );
+}
