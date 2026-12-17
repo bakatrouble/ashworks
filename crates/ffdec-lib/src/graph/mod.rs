@@ -26,6 +26,7 @@ pub mod graph_part_queue;
 pub mod graph_path;
 pub mod graph_source;
 pub mod graph_source_item;
+pub mod graph_source_item_container;
 pub mod graph_source_item_pos;
 pub mod graph_target_dialect;
 pub mod graph_target_item;
