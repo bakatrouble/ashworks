@@ -26,6 +26,7 @@ impl MxmlcArgs {
             output: self.output.output.clone(),
             debug: self.compiler.debug_value(),
             advanced_telemetry: self.compiler.compiler_advanced_telemetry,
+            mobile: self.compiler.compiler_mobile,
             optimize: self.compiler.optimize_value(),
             strict: self.compiler.strict_value(),
             allow_source_path_overlap: self.compiler.allow_source_path_overlap_value(),

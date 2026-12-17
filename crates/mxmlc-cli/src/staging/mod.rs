@@ -86,6 +86,11 @@ pub struct ExtraConfig {
     pub default_frame_rate: Option<String>,
     /// `<frames><frame>` entries in file order (see [`FrameEntry`]).
     pub frames: Vec<FrameEntry>,
+    /// `<compiler><preloader>` class name (last layer wins); `None`
+    /// when unset. Feeds `PreLink.getPreloaderClass` arm 2 under the
+    /// CLI `-compiler.preloader` (airmobile-config sets
+    /// `spark.preloaders.SplashScreen`).
+    pub preloader: Option<String>,
     /// `<metadata>` block (title/description/publisher/creator/
     /// contributor/language/date), merged over layers like the
     /// `metadata.*` options it maps to.

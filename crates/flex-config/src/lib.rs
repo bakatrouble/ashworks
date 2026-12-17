@@ -105,6 +105,12 @@ pub struct CompilerSection {
     pub keep_as3_metadata: Tracked<Vec<String>>,
     pub locale: Tracked<Vec<String>>,
     pub library_path: Tracked<Vec<String>>,
+    /// `compiler.mobile` (field default false,
+    /// `CompilerConfiguration.java:1355-1377`): the target runtime is
+    /// a mobile device (airmobile preset sets it; selects the FXG
+    /// mobile parser profile in Java — port FXG consumption tracked
+    /// in `docs/workflow/air-targets.md`).
+    pub mobile: Tracked<bool>,
 }
 
 /// Resolved `mxmlc` configuration (covered subset).
@@ -242,6 +248,7 @@ impl FlexConfig {
                 keep_as3_metadata: tracked(Vec::new()),
                 locale: tracked(vec!["en_US".to_string()]),
                 library_path: tracked(Vec::new()),
+                mobile: tracked(false),
             },
         }
     }
@@ -285,6 +292,7 @@ impl FlexConfig {
                 compiler.advanced_telemetry.as_deref(),
                 "compiler.advanced-telemetry",
             )?;
+            apply_file_bool(&mut c.mobile, compiler.mobile.as_deref(), "compiler.mobile")?;
             apply_file_bool(
                 &mut c.show_actionscript_warnings,
                 compiler.show_actionscript_warnings.as_deref(),

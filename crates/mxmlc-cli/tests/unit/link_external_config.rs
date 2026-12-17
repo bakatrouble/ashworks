@@ -40,6 +40,28 @@ fn commented_config_blocks_are_not_live_entries() {
 }
 
 #[test]
+fn config_preloader_scans_last_layer_wins() {
+    // airmobile-config sets `<compiler><preloader>`; the staging scan
+    // feeds `PreLink.getPreloaderClass` arm 2 under the CLI flag.
+    let first = "<flex-config><compiler><preloader>spark.preloaders.SplashScreen</preloader></compiler></flex-config>";
+    let extra = mxmlc_cli::staging::config::parse_extra_config(&[first]);
+    assert_eq!(
+        extra.preloader.as_deref(),
+        Some("spark.preloaders.SplashScreen")
+    );
+    let second = "<flex-config><compiler><preloader>mx.preloaders.DownloadProgressBar</preloader></compiler></flex-config>";
+    let extra = mxmlc_cli::staging::config::parse_extra_config(&[first, second]);
+    assert_eq!(
+        extra.preloader.as_deref(),
+        Some("mx.preloaders.DownloadProgressBar")
+    );
+    let commented =
+        "<flex-config><compiler><!-- <preloader>nope</preloader> --></compiler></flex-config>";
+    let extra = mxmlc_cli::staging::config::parse_extra_config(&[commented]);
+    assert_eq!(extra.preloader, None);
+}
+
+#[test]
 fn runtime_homes_precedence_file_over_env() {
     // Java `expandRuntimeTokens` (`CompilerConfiguration.java:196-237`):
     // env.properties wins over the process env; unresolved air home

@@ -29,6 +29,40 @@ const MINIMAL_XML: &str = r#"<?xml version="1.0"?>
 "#;
 
 #[test]
+fn mobile_layers_and_dumps() {
+    // `compiler.mobile` (airmobile preset): field default false,
+    // file layer sets it, CLI wins, dump renders the value.
+    let mut config = FlexConfig::defaults();
+    assert!(!config.compiler.mobile.value);
+    config
+        .apply_file(
+            "<flex-config><compiler><mobile>true</mobile></compiler></flex-config>",
+            &tokens(),
+        )
+        .expect("apply mobile file");
+    assert!(config.compiler.mobile.value);
+    assert_eq!(config.compiler.mobile.source, Source::File);
+    let cli = CliOverrides {
+        mobile: Some(false),
+        ..CliOverrides::default()
+    };
+    config.apply_cli(&cli);
+    assert!(!config.compiler.mobile.value);
+    assert_eq!(config.compiler.mobile.source, Source::Cli);
+    config
+        .apply_file(
+            "<flex-config><compiler><mobile>true</mobile></compiler></flex-config>",
+            &tokens(),
+        )
+        .expect("re-apply mobile file");
+    let dumped = config.dump_xml();
+    assert!(
+        dumped.contains("<mobile>true</mobile>"),
+        "dump must render mobile=true"
+    );
+}
+
+#[test]
 fn allow_source_path_overlap_layers() {
     // Java field default false (`CompilerConfiguration.java:436`).
     let mut config = FlexConfig::defaults();

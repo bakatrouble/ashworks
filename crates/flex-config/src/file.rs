@@ -123,6 +123,8 @@ pub(crate) struct CompilerXml {
     pub(crate) debug: Option<String>,
     #[serde(rename = "advanced-telemetry", default)]
     pub(crate) advanced_telemetry: Option<String>,
+    #[serde(default)]
+    pub(crate) mobile: Option<String>,
     #[serde(rename = "show-actionscript-warnings", default)]
     pub(crate) show_actionscript_warnings: Option<String>,
     #[serde(rename = "show-binding-warnings", default)]
@@ -238,6 +240,7 @@ pub(crate) fn dump_xml(config: &FlexConfig) -> String {
         ("show-binding-warnings", &c.show_binding_warnings),
         ("strict", &c.strict),
         ("allow-source-path-overlap", &c.allow_source_path_overlap),
+        ("mobile", &c.mobile),
     ] {
         replace_value(&mut out, name, &tracked.value.to_string());
     }

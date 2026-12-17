@@ -92,6 +92,7 @@ pub(crate) fn run_driver(
         &runtime_urls,
         &frames,
         &theme_files,
+        extra.preloader.as_deref(),
     );
     let (asc, mxml, css, fxg, i18n) = super::adapters::configured_adapters(
         request,

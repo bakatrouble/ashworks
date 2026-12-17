@@ -71,6 +71,9 @@ pub fn parse_extra_config_files(xml_files: &[(&str, Option<&str>)]) -> ExtraConf
         if let Some(value) = single_tag(text, "use-network") {
             extra.use_network = Some(value.trim() != "false");
         }
+        if let Some(value) = single_tag(text, "preloader") {
+            extra.preloader = Some(value.trim().to_string());
+        }
         if let Some(value) = single_tag(text, "default-background-color") {
             extra.default_background_color = Some(value.trim().to_string());
         }

@@ -12,6 +12,7 @@ pub struct CliOverrides {
     pub output: Option<String>,
     pub debug: Option<bool>,
     pub advanced_telemetry: Option<bool>,
+    pub mobile: Option<bool>,
     pub optimize: Option<bool>,
     pub strict: Option<bool>,
     pub allow_source_path_overlap: Option<bool>,
@@ -64,6 +65,7 @@ impl FlexConfig {
         let c = &mut self.compiler;
         apply_cli_bool(&mut c.debug, cli.debug);
         apply_cli_bool(&mut c.advanced_telemetry, cli.advanced_telemetry);
+        apply_cli_bool(&mut c.mobile, cli.mobile);
         apply_cli_bool(&mut c.optimize, cli.optimize);
         apply_cli_bool(&mut c.strict, cli.strict);
         apply_cli_bool(

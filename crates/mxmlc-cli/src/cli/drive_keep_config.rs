@@ -80,6 +80,10 @@ fn include_root_classes(request: &super::compile::CompileRequest<'_>) -> Vec<Str
 }
 
 /// Shared PreLink/adapter kept-write config (resolved keep flag + dir).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one kept-config builder over the staged compile inputs"
+)]
 pub(crate) fn keep_config_for(
     request: &super::compile::CompileRequest<'_>,
     keep_generated: bool,
@@ -88,6 +92,7 @@ pub(crate) fn keep_config_for(
     runtime_urls: &[String],
     frames: &[crate::staging::FrameEntry],
     theme_files: &[std::path::PathBuf],
+    config_preloader: Option<&str>,
 ) -> PreLinkConfig {
     // Effective compatibility version (see the field comment below).
     let compatibility_version = request
@@ -156,8 +161,14 @@ pub(crate) fn keep_config_for(
         compatibility_version: Some(compatibility_version),
         // `-compiler.preloader` (`PreLink.getPreloaderClass` arm 2,
         // `flex2/tools/PreLink.java:2116-2122`): the loader resolves it
-        // when no root-attribute preloader wins.
-        compiler_preloader: request.args.dotted.compiler_preloader.clone(),
+        // when no root-attribute preloader wins. The CLI flag layers
+        // over the config `<preloader>` element (airmobile preset).
+        compiler_preloader: request
+            .args
+            .dotted
+            .compiler_preloader
+            .clone()
+            .or_else(|| config_preloader.map(str::to_string)),
         // `-externs` class names (`PreLink.processResourceBundleNames`
         // external arm, `flex2/tools/PreLink.java:848-865`): fold the
         // comma-separated values like `collect_extern_symbols`.
