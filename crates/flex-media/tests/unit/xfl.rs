@@ -274,6 +274,8 @@ pub(super) fn symbol_with(name: &str, timeline: flex_xfl::Timeline) -> flex_xfl:
         scale_grid_corners: None,
         component_params: Vec::new(),
         parameters_xml: None,
+        class_properties_xml: None,
+        custom_icon: None,
         timeline: Some(timeline),
         raw_attrs: std::collections::BTreeMap::new(),
     }

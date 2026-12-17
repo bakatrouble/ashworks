@@ -102,6 +102,86 @@ fn component_parameters_malformed_gate() {
     );
 }
 
+/// Rule: definition payload children beyond
+/// `parametersAsXML` parse-and-preserve (follow-up
+/// 88): `classProperties` CDATA text (FFDec
+/// `As2ComponentConverter.java:718-719` write form,
+/// `<classDefs><classDef id=…/>` vocabulary) rides
+/// raw; `customIcon/CustomIcon` attrs incl. `href`
+/// (FFDec `ComponentConverter.java:254-261`) land
+/// verbatim. Lowering still gates whole-symbol.
+#[test]
+fn component_payload_children_preserve() {
+    let xml = COMPONENT_XML.replace(
+        "</DOMComponentItem>",
+        "  <classProperties><![CDATA[<classDefs><classDef id=\"Boolean\"/><classDef id=\"String\"/></classDefs>]]></classProperties>\n  <customIcon><CustomIcon href=\"comp_icon.dat\" width=\"18\" height=\"18\"/></customIcon>\n </DOMComponentItem>",
+    );
+    let dir = scratch("component-payload-children");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY/Comp.xml", xml.as_bytes()),
+        ],
+    );
+    let pkg = XflPackage::open(&path).unwrap();
+    let symbol = pkg.parse_symbol("LIBRARY/Comp.xml").unwrap();
+    let class_props = symbol
+        .class_properties_xml
+        .as_deref()
+        .expect("classProperties preserved");
+    assert!(
+        class_props.contains("<classDef id=\"Boolean\"/>"),
+        "{class_props}"
+    );
+    let icon = symbol.custom_icon.expect("customIcon preserved");
+    assert_eq!(icon.get("href").map(String::as_str), Some("comp_icon.dat"));
+    assert_eq!(icon.get("width").map(String::as_str), Some("18"));
+}
+
+/// Rule: malformed payload children gate at parse
+/// (follow-up 88): unparseable `classProperties`
+/// CDATA or a `customIcon` wrapper without its
+/// `CustomIcon` child are loud parse errors.
+#[test]
+fn component_payload_children_malformed_gate() {
+    let bad_class = COMPONENT_XML.replace(
+        "</DOMComponentItem>",
+        "  <classProperties><![CDATA[<classDefs><classDef></classDefs>]]></classProperties>\n </DOMComponentItem>",
+    );
+    let dir = scratch("component-payload-bad-class");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY/Comp.xml", bad_class.as_bytes()),
+        ],
+    );
+    let pkg = XflPackage::open(&path).unwrap();
+    assert!(
+        pkg.parse_symbol("LIBRARY/Comp.xml").is_err(),
+        "malformed classProperties gates"
+    );
+
+    let bad_icon = COMPONENT_XML.replace(
+        "</DOMComponentItem>",
+        "  <customIcon></customIcon>\n </DOMComponentItem>",
+    );
+    let dir = scratch("component-payload-bad-icon");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY/Comp.xml", bad_icon.as_bytes()),
+        ],
+    );
+    let pkg = XflPackage::open(&path).unwrap();
+    assert!(
+        pkg.parse_symbol("LIBRARY/Comp.xml").is_err(),
+        "customIcon without CustomIcon gates"
+    );
+}
+
 /// Rule: `DOMComponentInstance` parses as a symbol
 /// instance (follow-up 79): library ref + name +
 /// instance parametersAsXML payload carried raw;

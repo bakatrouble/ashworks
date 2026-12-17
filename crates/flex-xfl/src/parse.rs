@@ -209,9 +209,8 @@ pub fn parse_symbol(text: &str, entry: &str) -> Result<SymbolItem, XflError> {
         .into_iter()
         .filter(|(name, _)| name.starts_with("linkage"))
         .collect();
-    let (component_params, parameters_xml) =
-        crate::component_payload::parse_component_payload(root)
-            .map_err(|e| XflError::Parse(format!("{entry}: {e}")))?;
+    let payload = crate::component_payload::parse_component_payload(root)
+        .map_err(|e| XflError::Parse(format!("{entry}: {e}")))?;
     Ok(SymbolItem {
         name: attr(root, "name").map(str::to_string),
         symbol_type: if is_component {
@@ -221,8 +220,10 @@ pub fn parse_symbol(text: &str, entry: &str) -> Result<SymbolItem, XflError> {
         },
         linkage_attrs,
         scale_grid_corners: scale_grid_corners(root),
-        component_params,
-        parameters_xml,
+        component_params: payload.params,
+        parameters_xml: payload.parameters_xml,
+        class_properties_xml: payload.class_properties_xml,
+        custom_icon: payload.custom_icon,
         timeline: child(root, "timeline").map(parse_timeline).transpose()?,
         raw_attrs: raw_attrs(root),
     })

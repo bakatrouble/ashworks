@@ -141,6 +141,8 @@ pub struct SymbolItem {
     pub scale_grid_corners: Option<(f64, f64, f64, f64)>,
     pub component_params: Vec<crate::component_payload::ComponentParam>, // typed (f78)
     pub parameters_xml: Option<String>,
+    pub class_properties_xml: Option<String>, // raw CDATA text (f88)
+    pub custom_icon: Option<RawAttrs>,        // inner CustomIcon attrs (f88)
     pub timeline: Option<Timeline>,
     pub raw_attrs: RawAttrs,
 }
@@ -316,16 +318,14 @@ pub struct ShapeEdge {
     pub edges_raw: Option<String>,
     pub cubics_raw: Option<String>,
     pub decodable: bool,
-    /// Alternate (morph-end) outline beside `edges`; skipped.
-    pub alternate: bool,
+    pub alternate: bool, // morph-end outline beside `edges`; skipped
     pub raw_attrs: RawAttrs,
 }
 
 /// Typed `DOMShape` interior (`fills`/`strokes`/`edges`).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ShapeInterior {
-    /// Shape-level `<matrix>` transform (baked at publish).
-    pub matrix: Option<Matrix2d>,
+    pub matrix: Option<Matrix2d>, // shape-level transform (baked at publish)
     pub fills: Vec<FillStyleEntry>,
     pub strokes: Vec<StrokeStyleEntry>,
     pub edges: Vec<ShapeEdge>,
@@ -350,8 +350,7 @@ pub struct InstanceColor {
 pub struct TextRun {
     pub characters: String,
     pub face: Option<String>,
-    /// `size` (points) / `bitmapSize` (twips) when size absent.
-    pub size: Option<f64>,
+    pub size: Option<f64>, // points; bitmap_size (twips) when absent
     pub bitmap_size: Option<f64>,
     pub fill_color: Option<String>,
     pub alignment: Option<String>,
@@ -364,10 +363,8 @@ pub struct TextRun {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextData {
     pub dynamic: bool,
-    /// Editable input form (`DOMInputText` / TLF readWrite).
-    pub input: bool,
-    /// Element `width`/`height` attributes (px, 0 when absent).
-    pub width: f64,
+    pub input: bool, // editable input form (DOMInputText / TLF readWrite)
+    pub width: f64,  // element `width` attr (px, 0 when absent)
     pub height: f64,
     pub runs: Vec<TextRun>,
     pub raw_attrs: RawAttrs,
