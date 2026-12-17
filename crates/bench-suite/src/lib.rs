@@ -13,12 +13,6 @@ use std::path::PathBuf;
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "bench-suite";
 
-/// Placeholder entry point, following the other workspace crates.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}
-
 /// Medium ActionScript fixture: package + imports, an interface, a
 /// class with metadata, typed members, accessors, control flow, a
 /// closure, collection literals, and an E4X literal. Sized to exercise

@@ -1,6 +1,6 @@
 //! `flex_config` layering tests (moved from `src/lib.rs`, public API only).
 
-use flex_config::{CliOverrides, ConfigError, FlexConfig, Source, TokenContext, stub};
+use flex_config::{CliOverrides, ConfigError, FlexConfig, Source, TokenContext};
 
 fn tokens() -> TokenContext {
     TokenContext::new("/sdk/frameworks", "flex")
@@ -93,11 +93,6 @@ fn allow_source_path_overlap_layers() {
             .dump_xml()
             .contains("<allow-source-path-overlap>false</allow-source-path-overlap>")
     );
-}
-
-#[test]
-fn stub_returns_crate_name() {
-    assert_eq!(stub(), "flex-config");
 }
 
 #[test]

@@ -121,11 +121,5 @@ pub use xfl_scripts::{
 pub use xfl_sprite::{FileResolver, Lowerer};
 pub use zlib::{zlib_compress, zlib_compress_best};
 
-/// Placeholder entry point for future media transcoding.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}
-
 /// Image transcoders: JPEG → `DefineBitsJpeg2`, PNG → `DefineBitsLossless`.
 pub mod image;

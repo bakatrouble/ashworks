@@ -341,8 +341,3 @@ mod system;
 pub use system::{system_property, system_property_from_options};
 
 // ---------------------------------------------------------------------------
-/// Placeholder entry point kept from the Phase 0 skeleton.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}

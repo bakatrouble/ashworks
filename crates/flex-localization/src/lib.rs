@@ -30,12 +30,6 @@ include!("catalog_zh_TW.generated.rs");
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-localization";
 
-/// Placeholder entry point for future catalog lookup.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}
-
 /// Default locale used when none was set on this thread.
 pub const DEFAULT_LOCALE: &str = "en";
 

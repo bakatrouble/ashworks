@@ -45,7 +45,6 @@ mod probe_sweep;
 mod probe_swfmodel;
 mod probe_typehelper;
 mod probe_webtier;
-mod stub;
 mod svg;
 mod svg_clip_mask;
 mod svg_filter_gate;

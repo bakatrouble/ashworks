@@ -29,9 +29,3 @@ pub use parser::{ParseError, parse, parse_all};
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-mxml";
-
-/// Placeholder entry point for future MXML compilation.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}

@@ -17,9 +17,3 @@ pub mod limits;
 pub mod raw;
 pub mod roundtrip;
 pub mod write;
-
-/// Placeholder entry point for future SWF pipeline stages.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}

@@ -32,7 +32,6 @@ mod probe_swcpack;
 mod probe_zip;
 mod reference_errors;
 mod rsl_verify;
-mod stub;
 mod support;
 mod version_info;
 mod write;

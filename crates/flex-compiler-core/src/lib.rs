@@ -87,9 +87,3 @@ pub use workflow::Workflow;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-compiler-core";
-
-/// Placeholder entry point for the future `CompilerApi::compile`.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}

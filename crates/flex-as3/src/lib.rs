@@ -27,12 +27,6 @@ pub mod style;
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-as3";
 
-/// Placeholder entry point for future AS3 compilation.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}
-
 /// The eight extension states after a full pipeline run: plans the
 /// rewrite step mirrors onto the real tree.
 #[derive(Default)]

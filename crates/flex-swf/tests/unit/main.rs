@@ -18,5 +18,4 @@ mod probe_tags;
 mod probe_values;
 mod raw;
 mod roundtrip;
-mod stub;
 mod write;

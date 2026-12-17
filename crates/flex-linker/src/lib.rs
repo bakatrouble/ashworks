@@ -61,9 +61,3 @@ pub use movie::{
 pub use postlink::AbcMergePostLink;
 pub use resource_bundles::{is_resource_bundle_id, resource_bundle_id, resource_bundle_names};
 pub use swf_parity::{ParityAllowEntry, SWF_PARITY_ALLOW_LIST, SwfParity, compare_swf};
-
-/// Placeholder entry point for the future linker.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}

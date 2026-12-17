@@ -92,9 +92,3 @@ pub use write::{
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-swc";
-
-/// Placeholder entry point for future SWC writing.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}

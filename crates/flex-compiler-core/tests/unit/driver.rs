@@ -10,7 +10,7 @@ use std::rc::Rc;
 use flex_compiler_core::{
     Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, Freshness,
     IncrementalCache, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Source, Stage,
-    SubCompiler, SymbolTable, mime, stub,
+    SubCompiler, SymbolTable, mime,
 };
 
 /// Fake sub-compiler recording every phase call. Stands in for the
@@ -141,11 +141,6 @@ fn driver_with<'a>(
     benchmark: &'a mut dyn Benchmark,
 ) -> Driver<'a> {
     Driver::new(config, compilers, benchmark)
-}
-
-#[test]
-fn stub_returns_crate_name() {
-    assert_eq!(stub(), "flex-compiler-core");
 }
 
 #[test]

@@ -25,9 +25,3 @@ pub mod typed;
 pub const CRATE_NAME: &str = "asc-frontend";
 
 pub use diag::AscCode;
-
-/// Placeholder entry point for the future ASC frontend.
-#[must_use]
-pub fn stub() -> &'static str {
-    CRATE_NAME
-}

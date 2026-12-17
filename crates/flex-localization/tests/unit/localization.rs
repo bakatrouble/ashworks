@@ -2,13 +2,8 @@
 
 use flex_localization::{
     EN_BUNDLE_COUNT, EN_ENTRY_COUNT, SUPPORTED_LOCALES, format_en, format_locale, format_template,
-    lookup, lookup_en, stub,
+    lookup, lookup_en,
 };
-
-#[test]
-fn stub_returns_crate_name() {
-    assert_eq!(stub(), "flex-localization");
-}
 
 #[test]
 fn catalog_has_expected_size() {

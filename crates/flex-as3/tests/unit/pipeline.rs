@@ -4,13 +4,7 @@ use crate::fixtures::skin_part;
 use crate::helpers::{new_extensions, types_of};
 use flex_as3::ast::{Program, render};
 use flex_as3::passes::{ClassInfo, Extension, Phase, Slot, canonical_order, run_phase};
-use flex_as3::stub;
 use std::collections::HashMap;
-
-#[test]
-fn stub_returns_crate_name() {
-    assert_eq!(stub(), "flex-as3");
-}
 
 #[test]
 fn pipeline_runs_in_canonical_order() {

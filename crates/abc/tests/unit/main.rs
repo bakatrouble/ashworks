@@ -76,6 +76,5 @@ mod probe_numbers;
 mod reader;
 mod ruffle_harness;
 mod structured;
-mod stub;
 mod verify;
 mod verify_domains;

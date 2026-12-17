@@ -8,7 +8,6 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-mod api;
 mod cfgap4_cast;
 mod cfgaps;
 mod cfgaps2;
