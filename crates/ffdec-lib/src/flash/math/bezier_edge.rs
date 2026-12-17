@@ -9,6 +9,7 @@
     reason = "Java source compares doubles exactly (==/!=) at these sites"
 )]
 
+use super::bezier_edge_eval::{format_decimal_3, java_double_to_string};
 use super::bezier_utils::BezierUtils;
 use super::intersections::Intersections;
 use super::point2d::{Point2d, Rect2d, java_round};
@@ -33,31 +34,6 @@ fn points_hash(points: &[Point2d]) -> i32 {
         hash = 31_i32.wrapping_mul(hash).wrapping_add(p.java_hash_code());
     }
     hash
-}
-
-/// Java `DecimalFormat("0.###")` rendering
-/// (half-even rounding to 3 decimals, trailing
-/// zeros trimmed).
-fn format_decimal_3(value: f64) -> String {
-    let rounded = (value * 1000.0).round_ties_even() / 1000.0;
-    let text = format!("{rounded:.3}");
-    let trimmed = text.trim_end_matches('0').trim_end_matches('.');
-    if trimmed.is_empty() || trimmed == "-" {
-        "0".to_string()
-    } else {
-        trimmed.to_string()
-    }
-}
-
-/// Java `Double.toString` approximation for
-/// coordinate magnitudes (integral values print
-/// with a trailing `.0`).
-fn java_double_to_string(value: f64) -> String {
-    if value.is_finite() && value == value.trunc() && value.abs() < 1e7 {
-        format!("{value:.1}")
-    } else {
-        format!("{value}")
-    }
 }
 
 impl BezierEdge {
@@ -385,6 +361,14 @@ impl PartialEq for BezierEdge {
             return false;
         }
         self.points == other.points
+    }
+}
+
+impl Eq for BezierEdge {}
+
+impl std::hash::Hash for BezierEdge {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        state.write_i32(self.hash_code());
     }
 }
 

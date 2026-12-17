@@ -34,8 +34,8 @@ impl MorphShapeFixer {
         layers: &mut Vec<i32>,
         base_fill_styles: &FillStyleArray,
         base_line_styles: &LineStyleArray,
-        fill_style_layers: &[FillStyleArray],
-        line_style_layers: &[LineStyleArray],
+        fill_style_layers: &[Option<FillStyleArray>],
+        line_style_layers: &[Option<LineStyleArray>],
     ) {
         remove_empty_edges(shapes);
         merge_similar(
@@ -217,5 +217,34 @@ fn merge_with_same_prefix(
         prev_i = i;
         prev_list = Some(shapes[i].clone());
         i += 1;
+    }
+}
+
+impl crate::flash::xfl::shapefixer::shape_fixer::ShapeFixerHook for MorphShapeFixer {
+    fn before_handle(
+        &self,
+        shape_num: i32,
+        shapes: &mut Vec<Vec<crate::flash::math::bezier_edge::BezierEdge>>,
+        fill_styles0: &mut Vec<i32>,
+        fill_styles1: &mut Vec<i32>,
+        line_styles: &mut Vec<i32>,
+        layers: &mut Vec<i32>,
+        base_fill_styles: &FillStyleArray,
+        base_line_styles: &LineStyleArray,
+        fill_style_layers: &mut Vec<Option<FillStyleArray>>,
+        line_style_layers: &mut Vec<Option<LineStyleArray>>,
+    ) {
+        Self::before_handle(
+            shape_num,
+            shapes,
+            fill_styles0,
+            fill_styles1,
+            line_styles,
+            layers,
+            base_fill_styles,
+            base_line_styles,
+            fill_style_layers,
+            line_style_layers,
+        );
     }
 }

@@ -148,3 +148,32 @@ fn quad_t_for_x(points: &[Point2d], x: f64) -> f64 {
         c2
     }
 }
+
+/// Java `DecimalFormat("0.###")` rendering
+/// (half-even rounding to 3 decimals, trailing
+/// zeros trimmed).
+pub(super) fn format_decimal_3(value: f64) -> String {
+    let rounded = (value * 1000.0).round_ties_even() / 1000.0;
+    let text = format!("{rounded:.3}");
+    let trimmed = text.trim_end_matches('0').trim_end_matches('.');
+    if trimmed.is_empty() || trimmed == "-" {
+        "0".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Java `Double.toString` approximation for
+/// coordinate magnitudes (integral values print
+/// with a trailing `.0`).
+#[allow(
+    clippy::float_cmp,
+    reason = "integral-value check for Java Double.toString rendering"
+)]
+pub(super) fn java_double_to_string(value: f64) -> String {
+    if value.is_finite() && value == value.trunc() && value.abs() < 1e7 {
+        format!("{value:.1}")
+    } else {
+        format!("{value}")
+    }
+}
