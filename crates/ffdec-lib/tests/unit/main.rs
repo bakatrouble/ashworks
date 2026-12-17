@@ -4,6 +4,7 @@
 //! test class where ported.
 
 mod avm2_call_slot_items_test;
+mod avm2_clauses_test;
 mod avm2_construct_items_test;
 mod avm2_convert_coerce_set_local_test;
 mod avm2_foundations_test;

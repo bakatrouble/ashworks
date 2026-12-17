@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.DeclarationAVM2Item`
+//! (`toSource` has no Java counterpart here. The
+//! `HighlightData` source-info assignments have no
+//! plain-core writer hook (as in sibling items), and
+//! the `SetTypeIns.handleSetCoerce` value wrapping is
+//! deferred with the AVM2Code slice — declared values
+//! print directly, as in the port's set items.)
+
+use std::any::Any;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use crate::flash::abc::avm2::model::avm2_item::{Avm2Item, Avm2ItemBase, local_reg_name};
+use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::flash::abc::avm2::model::get_slot_avm2_item::GetSlotAvm2Item;
+use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::flash::abc::avm2::model::set_property_avm2_item::SetPropertyAvm2Item;
+use crate::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
+
+/// Declaration item (Java `DeclarationAVM2Item`).
+#[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "Java DeclarationAVM2Item carries four independent boolean flags"
+)]
+pub struct DeclarationAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Assignment (Java `assignment`).
+    pub assignment: Box<dyn GraphTargetItem>,
+    /// Declared type (Java `type`; nullable in Java).
+    pub type_item: Option<Box<dyn GraphTargetItem>>,
+    /// Type-is-null flag (Java `typeIsNull`).
+    pub type_is_null: bool,
+    /// Type-is-undefined flag (Java `typeIsUndefined`).
+    pub type_is_undefined: bool,
+    /// Type-is-numeric-default flag (Java
+    /// `typeIsNumericDefault`).
+    pub type_is_numeric_default: bool,
+    /// Show-value flag (Java `showValue`).
+    pub show_value: bool,
+}
+
+impl Clone for DeclarationAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            assignment: self.assignment.clone_box(),
+            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+            type_is_null: self.type_is_null,
+            type_is_undefined: self.type_is_undefined,
+            type_is_numeric_default: self.type_is_numeric_default,
+            show_value: self.show_value,
+        }
+    }
+}
+
+impl DeclarationAvm2Item {
+    /// Constructs the item (Java constructor; source
+    /// and precedence come from the assignment).
+    #[must_use]
+    pub fn new(
+        assignment: Box<dyn GraphTargetItem>,
+        type_item: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        let precedence = assignment.get_precedence();
+        let mut avm2 = Avm2ItemBase::new_with_value(None, None, precedence, None);
+        avm2.base.src = assignment.get_src();
+        avm2.base.line_start_item = assignment.get_line_start_item();
+        Self {
+            avm2,
+            assignment,
+            type_item,
+            type_is_null: false,
+            type_is_undefined: false,
+            type_is_numeric_default: false,
+            show_value: true,
+        }
+    }
+
+    /// Constructs the item without a type (Java
+    /// single-argument constructor).
+    #[must_use]
+    pub fn new_without_type(assignment: Box<dyn GraphTargetItem>) -> Self {
+        Self::new(assignment, None)
+    }
+}
+
+/// Whether a declared type is bounded (Java
+/// `type != null && !type.equals(TypeItem.UNBOUNDED) &&
+/// !type.equals(TypeItem.UNKNOWN)`).
+fn type_is_bounded(item: &dyn GraphTargetItem) -> bool {
+    match item.as_any().downcast_ref::<TypeItem>() {
+        None => true,
+        Some(type_item) => {
+            !type_item.type_eq(&TypeItem::unknown())
+                && !type_item.type_eq(&TypeItem::from_name(Some("*")))
+        }
+    }
+}
+
+impl GraphTargetItem for DeclarationAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        if let Some(type_item) = &self.type_item {
+            visitor.visit(type_item.as_ref());
+        }
+        visitor.visit(self.assignment.as_ref());
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let assignment_any = self.assignment.as_any();
+        if let Some(local_reg) = assignment_any.downcast_ref::<LocalRegAvm2Item>() {
+            let local_name = local_reg_name(
+                &local_data.local_reg_names,
+                local_reg.reg_index,
+                &local_data.used_deobfuscations,
+            );
+            writer.append("var ");
+            writer.append(&local_name);
+            if let Some(type_item) = &self.type_item
+                && type_is_bounded(type_item.as_ref())
+            {
+                writer.append(":");
+                type_item.append_try(writer, local_data);
+            }
+            return;
+        }
+        if let Some(get_slot) = assignment_any.downcast_ref::<GetSlotAvm2Item>() {
+            writer.append("var ");
+            get_slot.get_name(writer, local_data);
+            if let Some(type_item) = &self.type_item
+                && type_is_bounded(type_item.as_ref())
+            {
+                writer.append(":");
+                type_item.append_try(writer, local_data);
+            }
+            return;
+        }
+        if let Some(set_local) = assignment_any.downcast_ref::<SetLocalAvm2Item>() {
+            let local_name = local_reg_name(
+                &local_data.local_reg_names,
+                set_local.reg_index,
+                &local_data.used_deobfuscations,
+            );
+            writer.append("var ");
+            writer.append(&local_name);
+            writer.append(":");
+            if let Some(type_item) = &self.type_item {
+                type_item.append_try(writer, local_data);
+            }
+            if self.show_value
+                && let Some(value) = set_local.get_value()
+            {
+                writer.append(" = ");
+                value.append_to(writer, local_data);
+            }
+            return;
+        }
+        if let Some(set_slot) = assignment_any.downcast_ref::<SetSlotAvm2Item>() {
+            writer.append("var ");
+            set_slot.get_name(writer, local_data);
+            writer.append(":");
+            if let Some(type_item) = &self.type_item {
+                type_item.append_try(writer, local_data);
+            }
+            if self.show_value
+                && let Some(value) = set_slot.get_value()
+            {
+                writer.append(" = ");
+                value.append_to(writer, local_data);
+            }
+            return;
+        }
+        if let Some(set_property) = assignment_any.downcast_ref::<SetPropertyAvm2Item>() {
+            let resolved_name = set_property
+                .property_name
+                .as_any()
+                .downcast_ref::<FullMultinameAvm2Item>()
+                .and_then(|item| item.resolved_multiname_name.clone())
+                .unwrap_or_default();
+            writer.append("var ");
+            writer.append(&resolved_name);
+            writer.append(":");
+            if let Some(type_item) = &self.type_item {
+                type_item.append_try(writer, local_data);
+            }
+            if self.show_value
+                && let Some(value) = set_property.get_value()
+            {
+                writer.append(" = ");
+                value.append_to(writer, local_data);
+            }
+            return;
+        }
+        writer.append("var ");
+        self.assignment.append_to(writer, local_data);
+        writer.append(":");
+        if let Some(type_item) = &self.type_item {
+            type_item.append_try(writer, local_data);
+        }
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        match &self.type_item {
+            Some(type_item) => type_item.clone_box(),
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<DeclarationAvm2Item>()
+            .is_some_and(|other_item| {
+                crate::graph::graph_target_item::objects_value_equals(
+                    self.assignment.as_ref(),
+                    other_item.assignment.as_ref(),
+                ) && match (&self.type_item, &other_item.type_item) {
+                    (None, None) => true,
+                    (Some(a), Some(b)) => crate::graph::graph_target_item::objects_value_equals(
+                        a.as_ref(),
+                        b.as_ref(),
+                    ),
+                    _ => false,
+                }
+            })
+    }
+}
+
+impl Avm2Item for DeclarationAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for DeclarationAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

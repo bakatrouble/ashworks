@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.SetSlotAVM2Item`
-//! (Java interfaces `SetTypeAVM2Item` +
-//! `AssignmentAVM2Item` from the clauses slice are not
-//! ported yet: `declaration` is held as a generic item
-//! stand-in and the interface accessors port as inherent
-//! methods; `handleSetCoerce` insertion deferred with
+//! (Implements the ported `SetTypeAVM2Item` /
+//! `AssignmentAVM2Item` clause traits, delegating to the
+//! inherent accessors; `toSource` deferred with
+//! `AVM2SourceGenerator`; `handleSetCoerce` insertion
+//! deferred with
 //! the coerce items, so the assigned value prints
 //! directly. `getFirstPart` needs no override: the port
 //! trait default already delegates to the base value.
@@ -31,7 +31,10 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use super::clauses::assignment_avm2_item::AssignmentAvm2Item;
+use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
 use super::get_slot_avm2_item::GetSlotAvm2Item;
+use super::set_type_avm2_item::SetTypeAvm2Item;
 
 /// Set-slot item (Java `SetSlotAVM2Item`).
 #[derive(Debug)]
@@ -42,9 +45,8 @@ pub struct SetSlotAvm2Item {
     pub slot_name_index: Option<i32>,
     /// Scope (Java `scope`).
     pub scope: Box<dyn GraphTargetItem>,
-    /// Declaration (Java `declaration`; stand-in type
-    /// until the clauses slice — see module doc).
-    pub declaration: Option<Box<dyn GraphTargetItem>>,
+    /// Declaration (Java `declaration`).
+    pub declaration: Option<Box<DeclarationAvm2Item>>,
     /// Slot object (Java `slotObject`).
     pub slot_object: Box<dyn GraphTargetItem>,
     /// Slot index (Java `slotIndex`).
@@ -64,7 +66,10 @@ impl Clone for SetSlotAvm2Item {
             avm2: self.avm2.clone(),
             slot_name_index: self.slot_name_index,
             scope: self.scope.clone_box(),
-            declaration: self.declaration.as_ref().map(|item| item.clone_box()),
+            declaration: self
+                .declaration
+                .as_ref()
+                .map(|item| Box::new((**item).clone())),
             slot_object: self.slot_object.clone_box(),
             slot_index: self.slot_index,
             compound_value: self.compound_value.as_ref().map(|item| item.clone_box()),
@@ -159,12 +164,12 @@ impl SetSlotAvm2Item {
 
     /// Declaration (Java `getDeclaration`).
     #[must_use]
-    pub fn get_declaration(&self) -> Option<&dyn GraphTargetItem> {
+    pub fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
         self.declaration.as_deref()
     }
 
     /// Sets the declaration (Java `setDeclaration`).
-    pub fn set_declaration(&mut self, declaration: Option<Box<dyn GraphTargetItem>>) {
+    pub fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
         self.declaration = declaration;
     }
 
@@ -313,5 +318,45 @@ impl Avm2Item for SetSlotAvm2Item {
 impl SimpleValue for SetSlotAvm2Item {
     fn is_simple_value(&self) -> bool {
         false
+    }
+}
+
+impl SetTypeAvm2Item for SetSlotAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        self.get_object()
+    }
+
+    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.get_value()
+    }
+
+    fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
+        self.get_declaration()
+    }
+
+    fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
+        self.set_declaration(declaration);
+    }
+
+    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.get_compound_value()
+    }
+
+    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+        self.set_compound_value(value);
+    }
+
+    fn set_compound_operator(&mut self, operator: Option<String>) {
+        self.set_compound_operator(operator);
+    }
+
+    fn get_compound_operator(&self) -> Option<&str> {
+        self.get_compound_operator()
+    }
+}
+
+impl AssignmentAvm2Item for SetSlotAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        self.get_object()
     }
 }

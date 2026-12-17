@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.TryAVM2Item`
+//! (`toSource` has no Java counterpart here. FFDec
+//! `ABCException` maps to in-tree
+//! `abc::structured::Exception`; `NameAVM2Item` catch
+//! declarations and `AssignableAVM2Item` catch variables
+//! are held as generic item lists until the parser/script
+//! slice. The `hilightSpecial` highlight wrapping has no
+//! plain-core writer hook, so catch names/types print
+//! plain.)
+
+use std::any::Any;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::block::{Block, collect_breaks, collect_continues};
+use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase, append_block};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::break_item::BreakItem;
+use crate::graph::model::continue_item::ContinueItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::exception_avm2_item::{exception_type_name, exception_var_name};
+use crate::flash::abc::avm2::model::avm2_item::{Avm2Item, Avm2ItemBase};
+
+/// Try item (Java `TryAVM2Item`).
+#[derive(Debug)]
+pub struct TryAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Try commands (Java `tryCommands`; nullable).
+    pub try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    /// Catch exceptions (Java `catchExceptions`).
+    pub catch_exceptions: Vec<abc::structured::Exception>,
+    /// Catch exceptions 2 (Java `catchExceptions2`;
+    /// generic stand-in items).
+    pub catch_exceptions2: Vec<Box<dyn GraphTargetItem>>,
+    /// Catch commands (Java `catchCommands`).
+    pub catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    /// Finally commands (Java `finallyCommands`;
+    /// nullable).
+    pub finally_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    /// Catch variables (Java `catchVariables`;
+    /// generic stand-in items).
+    pub catch_variables: Vec<Vec<Box<dyn GraphTargetItem>>>,
+    /// Finally catch name (Java `finCatchName`).
+    pub fin_catch_name: String,
+}
+
+impl Clone for TryAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            try_commands: self
+                .try_commands
+                .as_ref()
+                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
+            catch_exceptions: self.catch_exceptions.clone(),
+            catch_exceptions2: self
+                .catch_exceptions2
+                .iter()
+                .map(|item| item.clone_box())
+                .collect(),
+            catch_commands: self
+                .catch_commands
+                .iter()
+                .map(|items| items.iter().map(|item| item.clone_box()).collect())
+                .collect(),
+            finally_commands: self
+                .finally_commands
+                .as_ref()
+                .map(|items| items.iter().map(|item| item.clone_box()).collect()),
+            catch_variables: self
+                .catch_variables
+                .iter()
+                .map(|items| items.iter().map(|item| item.clone_box()).collect())
+                .collect(),
+            fin_catch_name: self.fin_catch_name.clone(),
+        }
+    }
+}
+
+impl TryAvm2Item {
+    /// Constructs the item (Java constructor, parameter
+    /// order preserved; `catch_exceptions2` and
+    /// `catch_variables` start empty as in Java).
+    #[must_use]
+    pub fn new(
+        try_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        catch_exceptions: Vec<abc::structured::Exception>,
+        catch_commands: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        finally_commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+        fin_catch_name: String,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(None, None, NOPRECEDENCE),
+            try_commands,
+            catch_exceptions,
+            catch_exceptions2: Vec::new(),
+            catch_commands,
+            finally_commands,
+            catch_variables: Vec::new(),
+            fin_catch_name,
+        }
+    }
+}
+
+impl Block for TryAvm2Item {
+    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
+        let mut ret = Vec::new();
+        if let Some(try_commands) = &self.try_commands {
+            ret.push(try_commands.iter().map(|c| c.clone_box()).collect());
+        }
+        for commands in &self.catch_commands {
+            ret.push(commands.iter().map(|c| c.clone_box()).collect());
+        }
+        if let Some(finally_commands) = &self.finally_commands {
+            ret.push(finally_commands.iter().map(|c| c.clone_box()).collect());
+        }
+        ret
+    }
+
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+        let mut ret: Vec<&mut Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        if let Some(try_commands) = &mut self.try_commands {
+            ret.push(try_commands);
+        }
+        for commands in &mut self.catch_commands {
+            ret.push(commands);
+        }
+        if let Some(finally_commands) = &mut self.finally_commands {
+            ret.push(finally_commands);
+        }
+        ret
+    }
+
+    fn get_subs_ref(&self) -> Vec<&Vec<Box<dyn GraphTargetItem>>> {
+        let mut ret: Vec<&Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        if let Some(try_commands) = &self.try_commands {
+            ret.push(try_commands);
+        }
+        for commands in &self.catch_commands {
+            ret.push(commands);
+        }
+        if let Some(finally_commands) = &self.finally_commands {
+            ret.push(finally_commands);
+        }
+        ret
+    }
+
+    fn get_continues(&self) -> Vec<ContinueItem> {
+        let mut ret = Vec::new();
+        if let Some(try_commands) = &self.try_commands {
+            ret.extend(collect_continues(try_commands));
+        }
+        if let Some(finally_commands) = &self.finally_commands {
+            ret.extend(collect_continues(finally_commands));
+        }
+        for commands in &self.catch_commands {
+            ret.extend(collect_continues(commands));
+        }
+        ret
+    }
+
+    fn get_breaks(&self) -> Vec<BreakItem> {
+        let mut ret = Vec::new();
+        if let Some(try_commands) = &self.try_commands {
+            ret.extend(collect_breaks(try_commands));
+        }
+        if let Some(finally_commands) = &self.finally_commands {
+            ret.extend(collect_breaks(finally_commands));
+        }
+        for commands in &self.catch_commands {
+            ret.extend(collect_breaks(commands));
+        }
+        ret
+    }
+}
+
+impl GraphTargetItem for TryAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        for declaration in &self.catch_exceptions2 {
+            visitor.visit(declaration.as_ref());
+        }
+        if let Some(try_commands) = &self.try_commands {
+            visitor.visit_all(try_commands);
+        }
+        for variables in &self.catch_variables {
+            for variable in variables {
+                visitor.visit(variable.as_ref());
+            }
+        }
+        for commands in &self.catch_commands {
+            visitor.visit_all(commands);
+        }
+        if let Some(finally_commands) = &self.finally_commands {
+            visitor.visit_all(finally_commands);
+        }
+    }
+
+    fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        for declaration in &self.catch_exceptions2 {
+            visitor.visit(declaration.as_ref());
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append("try");
+        let try_commands: &[Box<dyn GraphTargetItem>] = self.try_commands.as_deref().unwrap_or(&[]);
+        append_block(None, writer, local_data, try_commands);
+        for (index, exception) in self.catch_exceptions.iter().enumerate() {
+            writer.new_line();
+            writer.append("catch(");
+            let mut local_name = exception_var_name(exception, local_data);
+            if local_name.is_empty() {
+                local_name.clone_from(&self.fin_catch_name);
+            }
+            writer.append(&local_name);
+            writer.append(":");
+            let type_name = exception_type_name(exception, local_data);
+            writer.append(&type_name);
+            writer.append(")");
+            let empty: &[Box<dyn GraphTargetItem>] = &[];
+            let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);
+            append_block(None, writer, local_data, commands);
+        }
+        let finally_empty: &[Box<dyn GraphTargetItem>] = &[];
+        let finally_commands = self.finally_commands.as_deref().unwrap_or(finally_empty);
+        if self.catch_exceptions.is_empty() || !finally_commands.is_empty() {
+            writer.new_line();
+            writer.append("finally");
+            append_block(None, writer, local_data, finally_commands);
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        false
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        // Java has no equals override (identity); the
+        // port compares the command lists structurally.
+        other
+            .as_any()
+            .downcast_ref::<TryAvm2Item>()
+            .is_some_and(|other_item| {
+                let mine = self.get_subs();
+                let theirs = other_item.get_subs();
+                mine.len() == theirs.len()
+                    && mine.iter().zip(theirs.iter()).all(|(a, b)| {
+                        a.len() == b.len()
+                            && a.iter().zip(b.iter()).all(|(x, y)| {
+                                crate::graph::graph_target_item::objects_value_equals(
+                                    x.as_ref(),
+                                    y.as_ref(),
+                                )
+                            })
+                    })
+            })
+    }
+}
+
+impl Avm2Item for TryAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for TryAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

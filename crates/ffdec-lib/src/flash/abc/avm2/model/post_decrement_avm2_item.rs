@@ -17,6 +17,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use crate::flash::abc::avm2::model::clauses::assignment_avm2_item::AssignmentAvm2Item;
 
 /// Post-decrement item (Java `PostDecrementAVM2Item`).
 #[derive(Debug)]
@@ -145,5 +146,11 @@ impl Avm2Item for PostDecrementAvm2Item {
 impl SimpleValue for PostDecrementAvm2Item {
     fn is_simple_value(&self) -> bool {
         false
+    }
+}
+
+impl AssignmentAvm2Item for PostDecrementAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        self.get_object().clone_box()
     }
 }

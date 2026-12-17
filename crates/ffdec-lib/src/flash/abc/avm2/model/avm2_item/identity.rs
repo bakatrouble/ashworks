@@ -96,12 +96,17 @@ pub fn items_are_identical(this_item: &dyn GraphTargetItem, other: &dyn GraphTar
 
 /// Whether the target must stay intact (Java
 /// `mustStayIntact1`): unwraps coercion, then checks
-/// `ExceptionAVM2Item` — returns `false` until the
-/// clauses slice ports that item (see module doc).
+/// `ExceptionAVM2Item`.
 #[must_use]
 pub fn must_stay_intact1(target: &dyn GraphTargetItem) -> bool {
-    let _uncoerced = target.get_not_coerced();
-    false
+    use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+
+    let uncoerced = target.get_not_coerced();
+    uncoerced
+        .as_ref()
+        .as_any()
+        .downcast_ref::<ExceptionAvm2Item>()
+        .is_some()
 }
 
 /// Whether the target must stay intact (Java

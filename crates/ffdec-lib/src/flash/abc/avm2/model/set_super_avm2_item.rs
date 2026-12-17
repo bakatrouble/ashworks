@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.SetSuperAVM2Item`
-//! (Java interface `SetTypeAVM2Item` from the clauses
-//! slice is not ported yet: `declaration` is held as a
-//! generic item stand-in and the interface accessors
-//! port as inherent methods; no `toSource` in Java;
+//! (Implements the ported `SetTypeAVM2Item` /
+//! `AssignmentAVM2Item` clause traits, delegating to the
+//! inherent accessors; no `toSource` in Java;
 //! the `SetTypeIns.handleSetCoerce` insertion is
 //! deferred with the coerce items, so the assigned
 //! value prints directly. `getFirstPart` needs no
@@ -25,9 +24,12 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code, render_item_empty};
+use super::clauses::assignment_avm2_item::AssignmentAvm2Item;
+use super::clauses::declaration_avm2_item::DeclarationAvm2Item;
 use super::find_property_avm2_item::FindPropertyAvm2Item;
 use super::full_multiname_avm2_item::FullMultinameAvm2Item;
 use super::get_super_avm2_item::GetSuperAvm2Item;
+use super::set_type_avm2_item::SetTypeAvm2Item;
 
 /// Set-super item (Java `SetSuperAVM2Item`).
 #[derive(Debug)]
@@ -38,9 +40,8 @@ pub struct SetSuperAvm2Item {
     /// Property name (Java `propertyName`, typed
     /// `FullMultinameAVM2Item` in Java).
     pub property_name: Box<FullMultinameAvm2Item>,
-    /// Declaration (Java `declaration`; stand-in type
-    /// until the clauses slice — see module doc).
-    pub declaration: Option<Box<dyn GraphTargetItem>>,
+    /// Declaration (Java `declaration`).
+    pub declaration: Option<Box<DeclarationAvm2Item>>,
     /// Compound-assignment value (Java `compoundValue`).
     pub compound_value: Option<Box<dyn GraphTargetItem>>,
     /// Compound-assignment operator (Java
@@ -60,7 +61,10 @@ impl Clone for SetSuperAvm2Item {
             avm2: self.avm2.clone(),
             object: self.object.clone_box(),
             property_name: self.property_name.clone(),
-            declaration: self.declaration.as_ref().map(|item| item.clone_box()),
+            declaration: self
+                .declaration
+                .as_ref()
+                .map(|item| Box::new((**item).clone())),
             compound_value: self.compound_value.as_ref().map(|item| item.clone_box()),
             compound_operator: self.compound_operator.clone(),
             type_item: self.type_item.as_ref().map(|item| item.clone_box()),
@@ -127,12 +131,12 @@ impl SetSuperAvm2Item {
 
     /// Declaration (Java `getDeclaration`).
     #[must_use]
-    pub fn get_declaration(&self) -> Option<&dyn GraphTargetItem> {
+    pub fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
         self.declaration.as_deref()
     }
 
     /// Sets the declaration (Java `setDeclaration`).
-    pub fn set_declaration(&mut self, declaration: Option<Box<dyn GraphTargetItem>>) {
+    pub fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
         self.declaration = declaration;
     }
 
@@ -288,5 +292,45 @@ impl Avm2Item for SetSuperAvm2Item {
 impl SimpleValue for SetSuperAvm2Item {
     fn is_simple_value(&self) -> bool {
         false
+    }
+}
+
+impl SetTypeAvm2Item for SetSuperAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        self.get_object()
+    }
+
+    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.get_value()
+    }
+
+    fn get_declaration(&self) -> Option<&DeclarationAvm2Item> {
+        self.get_declaration()
+    }
+
+    fn set_declaration(&mut self, declaration: Option<Box<DeclarationAvm2Item>>) {
+        self.set_declaration(declaration);
+    }
+
+    fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.get_compound_value()
+    }
+
+    fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+        self.set_compound_value(value);
+    }
+
+    fn set_compound_operator(&mut self, operator: Option<String>) {
+        self.set_compound_operator(operator);
+    }
+
+    fn get_compound_operator(&self) -> Option<&str> {
+        self.get_compound_operator()
+    }
+}
+
+impl AssignmentAvm2Item for SetSuperAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        self.get_object()
     }
 }

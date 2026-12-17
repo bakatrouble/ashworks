@@ -11,6 +11,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::abc::avm2::model::clauses::assignment_avm2_item::AssignmentAvm2Item;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
@@ -159,5 +160,14 @@ impl UnaryOp for PreDecrementAvm2Item {
 impl SimpleValue for PreDecrementAvm2Item {
     fn is_simple_value(&self) -> bool {
         false
+    }
+}
+
+impl AssignmentAvm2Item for PreDecrementAvm2Item {
+    fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        match self.get_object() {
+            Some(object) => object.clone_box(),
+            None => crate::graph::type_item::TypeItem::unbounded_boxed(),
+        }
     }
 }
