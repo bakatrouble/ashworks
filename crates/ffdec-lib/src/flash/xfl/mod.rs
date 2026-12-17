@@ -17,6 +17,7 @@
 //! omitted at those documented gaps.
 
 pub mod as2_component_converter;
+pub mod as2_registration;
 pub mod bin_data_output_stream;
 pub mod character_library_names;
 pub mod classic_tween_apply;
