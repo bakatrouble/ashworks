@@ -79,6 +79,13 @@ impl FastActionList {
 
     /// Removes unknown actions (Java
     /// `removeUnknownActions`).
+    ///
+    /// The wrap check reads the live `first`
+    /// (Java iterator `hasNext` compares against
+    /// `list.first()` each step; caching it here
+    /// looped forever when the first item was
+    /// itself removed — found by the 6e-82
+    /// deobfuscator tests).
     pub fn remove_unknown_actions(&mut self) {
         let Some(first) = self.first else {
             return;
@@ -98,7 +105,7 @@ impl FastActionList {
                 continue;
             }
             item = self.items[item].next;
-            if item == first {
+            if Some(item) == self.first {
                 break;
             }
         }
@@ -117,7 +124,7 @@ impl FastActionList {
                 .downcast_ref::<ActionJump>()
                 .is_some()
                 && self.items[item].jump_target == Some(self.items[item].next)
-                && self.items[item].jump_target != Some(first);
+                && self.items[item].jump_target != self.first;
             if is_zero_jump {
                 let Some(next) = self.remove_item(item) else {
                     return;
@@ -126,7 +133,7 @@ impl FastActionList {
                 continue;
             }
             item = self.items[item].next;
-            if item == first {
+            if Some(item) == self.first {
                 break;
             }
         }
@@ -155,7 +162,7 @@ impl FastActionList {
                 continue;
             }
             item = self.items[item].next;
-            if item == first {
+            if Some(item) == self.first {
                 break;
             }
         }

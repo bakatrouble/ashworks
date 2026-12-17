@@ -9,10 +9,13 @@ use std::collections::{BTreeMap, HashMap};
 
 use crate::flash::action::action::Action;
 use crate::flash::action::action_list::ActionList;
+use crate::flash::action::deobfuscation::ActionDeobfuscator;
 use crate::flash::action::special::{ActionDeobfuscateJump, ActionEnd};
+use crate::flash::helpers::swf_decompiler_plugin::fire_action_list_parsed;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::UTF8_CHARSET;
+use super::boolean_context::BooleanReadContext;
 use super::fix::{fix_action_list, get_container_lasts, get_jumps, refix};
 use super::list::read_at_pos;
 
@@ -20,7 +23,8 @@ type ActionBox = Box<dyn Action>;
 
 /// Reads a jump-queue action list (Java
 /// `ActionListReader.readActionList` without the
-/// boolean-context/plugin/deobfuscator hooks).
+/// boolean-context/plugin/deobfuscator hooks;
+/// deobfuscation mode 0).
 #[must_use]
 pub fn read_action_list(
     sis: &mut SwfInputStream<'_>,
@@ -28,10 +32,33 @@ pub fn read_action_list(
     start_ip: i64,
     end_ip: i64,
 ) -> ActionList {
+    read_action_list_with_mode(sis, version, start_ip, end_ip, 0)
+}
+
+/// Reads a jump-queue action list with a
+/// deobfuscation mode (Java `readActionList`
+/// `deobfuscationMode` parameter): mode 1 runs
+/// the boolean-context read (falling back to the
+/// plain read on unsupported control flow), the
+/// plugin fire, and the `ActionDeobfuscator`
+/// pass. Documented deviation: the plugin fire
+/// passes no `SWF` (the port stream carries
+/// none), and the deobfuscator catch-all is
+/// dropped (ported passes decline by returning
+/// `false` instead of throwing).
+#[must_use]
+pub fn read_action_list_with_mode(
+    sis: &mut SwfInputStream<'_>,
+    version: i32,
+    start_ip: i64,
+    end_ip: i64,
+    deobfuscation_mode: i32,
+) -> ActionList {
     let mut actions: BTreeMap<i64, ActionBox> = BTreeMap::new();
     let mut next_offsets: HashMap<i64, i64> = HashMap::new();
     let mut visited: Vec<i64> = Vec::new();
-    let entry = read_at_pos(
+    let mut boolean_context = (deobfuscation_mode == 1).then(BooleanReadContext::new);
+    let mut entry = read_at_pos(
         sis,
         version,
         &mut actions,
@@ -42,7 +69,30 @@ pub fn read_action_list(
         &mut visited,
         None,
         None,
+        boolean_context.as_mut(),
     );
+    if boolean_context.as_ref().is_some_and(|ctx| ctx.unsupported) {
+        // Frame-loading guards and profile-specific
+        // skipping instructions need their implicit
+        // successors; keep the original reader (Java
+        // comment).
+        actions.clear();
+        next_offsets.clear();
+        visited.clear();
+        entry = read_at_pos(
+            sis,
+            version,
+            &mut actions,
+            &mut next_offsets,
+            start_ip,
+            start_ip,
+            end_ip,
+            &mut visited,
+            None,
+            None,
+            None,
+        );
+    }
     if actions.is_empty() {
         return ActionList::new(UTF8_CHARSET, version);
     }
@@ -76,6 +126,15 @@ pub fn read_action_list(
     {
         insert_entry_jump(&mut list, entry_address);
     }
+    if fire_action_list_parsed(&mut list, None) {
+        let charset = list.charset.clone();
+        let file_data = std::mem::take(&mut list.file_data);
+        list = fix_action_list(list.actions, None, &charset, version, file_data);
+    }
+    if deobfuscation_mode == 1 {
+        ActionDeobfuscator.action_list_parsed(&mut list);
+    }
+    list.deobfuscation_mode = deobfuscation_mode;
     list
 }
 
@@ -139,6 +198,7 @@ pub fn get_original_actions(
         &mut visited,
         None,
         None,
+        None,
     );
     actions.into_values().collect()
 }
@@ -149,4 +209,17 @@ pub fn get_original_actions(
 pub fn read_action_list_from_bytes(data: &[u8], version: i32) -> ActionList {
     let mut sis = SwfInputStream::new(data);
     read_action_list(&mut sis, version, 0, -1)
+}
+
+/// Reads a jump-queue action list from raw bytes
+/// with a deobfuscation mode (see
+/// [`read_action_list_with_mode`]).
+#[must_use]
+pub fn read_action_list_from_bytes_with_mode(
+    data: &[u8],
+    version: i32,
+    deobfuscation_mode: i32,
+) -> ActionList {
+    let mut sis = SwfInputStream::new(data);
+    read_action_list_with_mode(&mut sis, version, 0, -1, deobfuscation_mode)
 }

@@ -65,4 +65,7 @@ pub mod unknown_jump_exception;
 
 pub use action::{Action, ActionBase};
 pub use action_list::ActionList;
-pub use reader::{read_action, read_action_list, read_action_list_from_bytes};
+pub use reader::{
+    read_action, read_action_list, read_action_list_from_bytes,
+    read_action_list_from_bytes_with_mode, read_action_list_with_mode,
+};

@@ -44,7 +44,7 @@ pub use super::action::MAX_UNKNOWN_ARGUMENTS;
     clippy::cast_precision_loss,
     reason = "Java Long->double conversion is lossy the same way"
 )]
-fn literal_to_ecma(value: &PushValue) -> EcmaValue {
+pub(crate) fn literal_to_ecma(value: &PushValue) -> EcmaValue {
     match value {
         PushValue::Str(text) => EcmaValue::Str(text.clone()),
         PushValue::Float(number) => EcmaValue::Number(f64::from(*number)),

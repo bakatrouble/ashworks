@@ -73,6 +73,17 @@ pub trait SWFDecompilerListener {
     /// DefineFunction push-register cleaner override
     /// it. `swf` is `None` where Java passes null.
     fn action_list_parsed(&self, _actions: &mut ActionList, _swf: Option<&Swf>) {}
+
+    /// Action-tree-created hook (Java
+    /// `actionTreeCreated`); the AS1/2 deobfuscator
+    /// strips a leading `false` push here. `swf` is
+    /// `None` where Java passes null.
+    fn action_tree_created(
+        &self,
+        _tree: &mut Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>,
+        _swf: Option<&Swf>,
+    ) {
+    }
 }
 
 thread_local! {
@@ -219,6 +230,22 @@ pub fn fire_avm2_code_remove_traps(
             method_info,
             body,
         );
+    }
+    has_listeners
+}
+
+/// Fires `actionTreeCreated` on all listeners
+/// (Java `fireActionTreeCreated`); returns whether
+/// any listener exists.
+pub fn fire_action_tree_created(
+    tree: &mut Vec<Box<dyn crate::graph::graph_target_item::GraphTargetItem>>,
+    swf: Option<&Swf>,
+) -> bool {
+    let listeners: Vec<Rc<dyn SWFDecompilerListener>> =
+        LISTENERS.with(|listeners| listeners.borrow().clone());
+    let has_listeners = !listeners.is_empty();
+    for listener in &listeners {
+        listener.action_tree_created(tree, swf);
     }
     has_listeners
 }

@@ -4,7 +4,8 @@
 //! `readActionList` / `fixActionList` and helpers).
 //!
 //! Documented deviations: see the `reader` module doc
-//! (no boolean-context mode, no plugin fire); Java
+//! (boolean-context mode and plugin fire ported in
+//! 6e-82); Java
 //! identity maps (`Map<Action, ...>`) port as index
 //! maps over the current list (actions are cloned at
 //! list boundaries, as elsewhere in the port).
@@ -12,9 +13,15 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::flash::action::action::Action;
+use crate::flash::action::skip_next_action::is_skip_next_action;
 use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use crate::flash::action::swf4::push::ActionPush;
 use crate::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
+
+use super::boolean_context::{
+    BooleanReadContext, PendingRead, pop_read_boolean, update_read_booleans,
+};
+use super::fix::store_size;
 use crate::flash::action::swf5::field_with::ActionWith;
 use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
@@ -120,8 +127,9 @@ fn classify(action: &dyn Action, ip: i64, len: i64) -> Classified {
 }
 
 /// Queue-driven reader (Java `readActionListAtPos`
-/// without the boolean-context variant). Returns the
-/// entry action address.
+/// with the boolean-context variant when
+/// `boolean` is present). Returns the entry
+/// action address.
 #[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
 #[allow(clippy::too_many_lines, reason = "Java loop ported as written")]
 #[allow(
@@ -137,130 +145,210 @@ pub(crate) fn read_at_pos(
     start_ip: i64,
     end_ip: i64,
     visited_containers: &mut Vec<i64>,
-    outer_queue: Option<&mut VecDeque<i64>>,
+    outer_queue: Option<&mut VecDeque<PendingRead>>,
     cpool_in: Option<Vec<String>>,
+    mut boolean: Option<&mut BooleanReadContext>,
 ) -> Option<i64> {
     if visited_containers.contains(&ip_in) {
         return None;
     }
     visited_containers.push(ip_in);
     let mut outer_queue = outer_queue;
+    let is_root = match boolean.as_deref_mut() {
+        Some(ctx) => {
+            let root = !ctx.root_started;
+            ctx.root_started = true;
+            root
+        }
+        None => false,
+    };
     let mut cpool = cpool_in;
     let mut entry: Option<i64> = None;
-    let mut jump_queue: VecDeque<i64> = VecDeque::new();
-    jump_queue.push_back(ip_in);
-    while let Some(mut ip) = jump_queue.pop_front() {
-        if ip < start_ip {
-            continue;
-        }
-        if end_ip != -1 && ip >= end_ip {
-            if let Some(queue) = &mut outer_queue {
-                queue.push_back(ip);
+    let mut jump_queue: VecDeque<PendingRead> = VecDeque::new();
+    jump_queue.push_back((ip_in, boolean.as_ref().map(|_| Vec::new())));
+    'main: loop {
+        while let Some((mut ip, mut boolean_stack)) = jump_queue.pop_front() {
+            if ip < start_ip {
+                continue;
             }
-            continue;
-        }
-        while end_ip == -1 || end_ip > ip {
-            let first_read = !actions.contains_key(&ip);
-            if first_read {
-                sis.seek(ip);
-                let Some(mut action) = read_action(sis, version) else {
+            if end_ip != -1 && ip >= end_ip {
+                if let Some(queue) = &mut outer_queue {
+                    queue.push_back((ip, boolean_stack));
+                } else if boolean.is_some() && !is_root {
+                    // A revisit from another container may
+                    // reveal a successor beyond that
+                    // container; read it with the outer
+                    // script's limit (Java comment).
+                    if let Some(ctx) = boolean.as_deref_mut() {
+                        ctx.root_pending.push((ip, boolean_stack));
+                    }
+                }
+                continue;
+            }
+            while end_ip == -1 || end_ip > ip {
+                let first_read = !actions.contains_key(&ip);
+                if first_read {
+                    sis.seek(ip);
+                    let Some(mut action) = read_action(sis, version) else {
+                        break;
+                    };
+                    action.action_base_mut().file_offset = ip;
+                    actions.insert(ip, action);
+                }
+                if entry.is_none() {
+                    entry = Some(ip);
+                }
+                if !first_read && boolean.is_none() {
+                    break;
+                }
+                if boolean.is_some() {
+                    let is_unsupported = {
+                        let action = actions.get(&ip).map(|a| &**a);
+                        action.is_some_and(|action| {
+                            store_size(action).is_some() || is_skip_next_action(action.as_any())
+                        })
+                    };
+                    if is_unsupported {
+                        if let Some(ctx) = boolean.as_deref_mut() {
+                            ctx.unsupported = true;
+                        }
+                        return entry;
+                    }
+                    let stack_in = boolean_stack.take().unwrap_or_default();
+                    let merged = match boolean.as_deref_mut() {
+                        Some(ctx) => ctx.merge(ip, stack_in),
+                        None => Some(stack_in),
+                    };
+                    let Some(mut merged) = merged else {
+                        break;
+                    };
+                    if let Some(action) = actions.get(&ip).map(|a| &**a) {
+                        update_read_booleans(action, &mut merged);
+                    }
+                    boolean_stack = Some(merged);
+                }
+                let action_len = if first_read {
+                    actions
+                        .get(&ip)
+                        .map_or(0, |action| i64::from(action.get_total_action_length()))
+                } else {
+                    next_offsets.get(&ip).copied().unwrap_or(ip) - ip
+                };
+                if first_read {
+                    next_offsets.insert(ip, ip + action_len);
+                    if let Some(action) = actions.get_mut(&ip) {
+                        action.set_address(ip);
+                    }
+                }
+                let Some(action) = actions.get(&ip) else {
                     break;
                 };
-                action.action_base_mut().file_offset = ip;
-                actions.insert(ip, action);
-            }
-            if entry.is_none() {
-                entry = Some(ip);
-            }
-            if !first_read {
-                break;
-            }
-            let action_len = actions
-                .get(&ip)
-                .map_or(0, |action| i64::from(action.get_total_action_length()));
-            next_offsets.insert(ip, ip + action_len);
-            let mut current_len = action_len;
-            if let Some(action) = actions.get_mut(&ip) {
-                action.set_address(ip);
-            }
-            let Some(action) = actions.get(&ip) else {
-                break;
-            };
-            let is_exit = action.action_is_exit();
-            let classified = classify(action.as_ref(), ip, current_len);
-            let mut break_outer = false;
-            match classified {
-                Classified::Push => {
-                    if let Some(pool) = &cpool
-                        && let Some(push) = actions
-                            .get_mut(&ip)
-                            .and_then(|action| action.as_any_mut().downcast_mut::<ActionPush>())
-                    {
-                        push.constant_pool = Some(pool.clone());
-                    }
-                }
-                Classified::Pool(pool) => {
-                    cpool = Some(pool);
-                }
-                Classified::If(next_ip) => {
-                    if next_ip >= 0 {
-                        jump_queue.push_back(next_ip);
-                    }
-                }
-                Classified::Jump(next_ip) => {
-                    if next_ip >= 0 {
-                        jump_queue.push_back(next_ip);
-                    }
-                    break_outer = true;
-                }
-                Classified::Container(sizes, try_outer) => {
-                    for size in sizes {
-                        if size != 0 {
-                            let inner_start = ip + current_len;
-                            let inner_end = ip + current_len + size;
-                            if try_outer {
-                                let mut sub_queue: VecDeque<i64> = VecDeque::new();
-                                read_at_pos(
-                                    sis,
-                                    version,
-                                    actions,
-                                    next_offsets,
-                                    inner_start,
-                                    start_ip,
-                                    inner_end,
-                                    visited_containers,
-                                    Some(&mut sub_queue),
-                                    cpool.clone(),
-                                );
-                                jump_queue.extend(sub_queue);
-                            } else {
-                                read_at_pos(
-                                    sis,
-                                    version,
-                                    actions,
-                                    next_offsets,
-                                    inner_start,
-                                    start_ip,
-                                    inner_end,
-                                    visited_containers,
-                                    None,
-                                    cpool.clone(),
-                                );
-                            }
-                            current_len += size;
+                let is_exit = action.action_is_exit();
+                let classified = classify(action.as_ref(), ip, action_len);
+                let mut current_len = action_len;
+                let mut break_outer = false;
+                match classified {
+                    Classified::Push => {
+                        if first_read
+                            && let Some(pool) = &cpool
+                            && let Some(push) = actions
+                                .get_mut(&ip)
+                                .and_then(|action| action.as_any_mut().downcast_mut::<ActionPush>())
+                        {
+                            push.constant_pool = Some(pool.clone());
                         }
                     }
+                    Classified::Pool(pool) => {
+                        cpool = Some(pool);
+                    }
+                    Classified::If(next_ip) => {
+                        if boolean.is_some() {
+                            let condition = match boolean_stack.as_mut() {
+                                Some(stack) => pop_read_boolean(stack),
+                                None => None,
+                            };
+                            if condition != Some(false) && next_ip >= 0 {
+                                jump_queue.push_back((next_ip, boolean_stack.clone()));
+                            }
+                            if condition == Some(true) {
+                                break_outer = true;
+                            }
+                        } else if next_ip >= 0 {
+                            jump_queue.push_back((next_ip, None));
+                        }
+                    }
+                    Classified::Jump(next_ip) => {
+                        if next_ip >= 0 {
+                            jump_queue.push_back((next_ip, boolean_stack.clone()));
+                        }
+                        break_outer = true;
+                    }
+                    Classified::Container(sizes, try_outer) => {
+                        for size in sizes {
+                            if size != 0 {
+                                let inner_start = ip + current_len;
+                                let inner_end = ip + current_len + size;
+                                if try_outer {
+                                    let mut sub_queue: VecDeque<PendingRead> = VecDeque::new();
+                                    read_at_pos(
+                                        sis,
+                                        version,
+                                        actions,
+                                        next_offsets,
+                                        inner_start,
+                                        start_ip,
+                                        inner_end,
+                                        visited_containers,
+                                        Some(&mut sub_queue),
+                                        cpool.clone(),
+                                        boolean.as_deref_mut(),
+                                    );
+                                    jump_queue.extend(sub_queue);
+                                } else {
+                                    read_at_pos(
+                                        sis,
+                                        version,
+                                        actions,
+                                        next_offsets,
+                                        inner_start,
+                                        start_ip,
+                                        inner_end,
+                                        visited_containers,
+                                        None,
+                                        cpool.clone(),
+                                        boolean.as_deref_mut(),
+                                    );
+                                }
+                                if boolean.as_ref().is_some_and(|ctx| ctx.unsupported) {
+                                    return entry;
+                                }
+                                current_len += size;
+                            }
+                        }
+                    }
+                    Classified::Other => {}
                 }
-                Classified::Other => {}
-            }
-            if break_outer {
-                break;
-            }
-            ip += current_len;
-            if is_exit {
-                break;
+                if break_outer {
+                    break;
+                }
+                ip += current_len;
+                if is_exit {
+                    break;
+                }
             }
         }
+        if is_root {
+            let drained: Vec<PendingRead> = match boolean.as_deref_mut() {
+                Some(ctx) => std::mem::take(&mut ctx.root_pending),
+                None => Vec::new(),
+            };
+            if drained.is_empty() {
+                break 'main;
+            }
+            jump_queue.extend(drained);
+            continue 'main;
+        }
+        break 'main;
     }
     entry
 }

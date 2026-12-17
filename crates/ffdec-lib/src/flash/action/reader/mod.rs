@@ -6,11 +6,13 @@
 //!
 //! Documented deviations from the Java reader:
 //! - The boolean-context (deobfuscation mode 1) read
-//!   variant and the `ActionDeobfuscator` pass are not
-//!   ported (the port reader has no deobfuscation-mode
-//!   parameter; callers use the plain jump-queue read).
+//!   variant and the `ActionDeobfuscator` pass are
+//!   ported (6e-82, `read_action_list_with_mode`);
+//!   the deobfuscator catch-all is dropped (ported
+//!   passes decline by returning `false`).
 //! - The `SWFDecompilerPlugin.fireActionListParsed`
-//!   hook is skipped (the port stream carries no `SWF`).
+//!   hook fires with no `SWF` (the port stream
+//!   carries none).
 //! - Jump-queue reading, container nesting,
 //!   `fixActionList` and `fixConstantPools` ported in
 //!   6e-72 (`list`/`pools` submodules).
@@ -271,12 +273,16 @@ pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn
     read_action_inner(sis, version).ok().flatten()
 }
 
+pub mod boolean_context;
 pub mod entry;
 pub mod fix;
 pub mod list;
 pub mod mutate;
 pub mod pools;
 
-pub use entry::{get_original_actions, read_action_list, read_action_list_from_bytes};
+pub use entry::{
+    get_original_actions, read_action_list, read_action_list_from_bytes,
+    read_action_list_from_bytes_with_mode, read_action_list_with_mode,
+};
 pub use fix::fix_action_list;
 pub use pools::fix_constant_pools;

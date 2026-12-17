@@ -88,12 +88,29 @@ impl<'a> FastActionListIterator<'a> {
 
     /// Adds an action at the current position (Java
     /// `add(Action)`: inserted after prev, cursor moves
-    /// past it).
-    pub fn add_action(&mut self, action: Box<dyn Action>) {
+    /// past it); returns the inserted arena index.
+    pub fn add_action(&mut self, action: Box<dyn Action>) -> usize {
         let current = self.current.unwrap_or_else(|| panic!("iterator exhausted"));
         let prev = self.list.items[current].prev;
         let inserted = self.list.insert_item_after(Some(prev), action);
         self.current = Some(self.list.items[inserted].next);
+        inserted
+    }
+
+    /// Adds a new action before the previous item
+    /// (Java `addBefore(ActionItem)` for fresh items:
+    /// `insertItemBefore(item.prev, x)`; cursor
+    /// unchanged).
+    pub fn add_before_prev(&mut self, action: Box<dyn Action>) -> usize {
+        let current = self.current.unwrap_or_else(|| panic!("iterator exhausted"));
+        let prev = self.list.items[current].prev;
+        self.list.insert_item_before(prev, action)
+    }
+
+    /// Sets the jump target of an arena item (Java
+    /// `ActionItem.setJumpTarget` on the shared node).
+    pub fn set_jump_target_of(&mut self, index: usize, target: Option<usize>) {
+        self.list.set_jump_target(index, target);
     }
 
     /// Adds an existing item at the current position
