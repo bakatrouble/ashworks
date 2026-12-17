@@ -6,5 +6,6 @@
 mod foundations;
 mod graph_part_marked_array_list_test;
 mod model_items;
+mod precontinues_test;
 mod structural_items;
 mod translate_stack_test;
