@@ -276,8 +276,11 @@ impl Resolver {
         {
             return;
         }
-        // Dotted paths (`flash.utils.Foo`) resolve as packages first.
+        // Dotted paths resolve as packages first, unless the head is an enclosing-class member.
         if use_.path.contains('.') {
+            if self.enclosing_bare_dotted_head_found(use_, classes) {
+                return;
+            }
             self.check_dotted_use(use_, catalog);
             return;
         }
@@ -331,8 +334,7 @@ impl Resolver {
         // the SWC member tables). Outside classes the strict open-world
         // rule stands.
         if matches!(use_.kind, UseKind::Load | UseKind::CallBase)
-            && let Some(class) = self.enclosing_class(use_.scope)
-            && self.bare_member_found(use_, &class, classes)
+            && self.enclosing_bare_member_found(use_, classes)
         {
             return;
         }
@@ -389,10 +391,7 @@ impl Resolver {
         if self.resolve_in_package(use_.scope, &use_.path, catalog) {
             return;
         }
-        if use_.kind == UseKind::BareCall
-            && let Some(class) = self.enclosing_class(use_.scope)
-            && self.bare_member_found(use_, &class, classes)
-        {
+        if use_.kind == UseKind::BareCall && self.enclosing_bare_member_found(use_, classes) {
             return;
         }
         self.unresolved(use_, &use_.path);

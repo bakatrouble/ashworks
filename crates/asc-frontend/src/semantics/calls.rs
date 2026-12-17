@@ -206,9 +206,52 @@ impl Resolver {
         class_name: &str,
         classes: Option<&dyn ClassCatalog>,
     ) -> bool {
+        self.bare_named_member_found(&use_.path, use_.scope, use_.file, class_name, classes)
+    }
+
+    /// [`Self::bare_member_found`] against the use's enclosing class
+    /// (bare loads/calls inside a class body).
+    pub(crate) fn enclosing_bare_member_found(
+        &self,
+        use_: &Use,
+        classes: Option<&dyn ClassCatalog>,
+    ) -> bool {
+        self.enclosing_class(use_.scope)
+            .is_some_and(|class| self.bare_member_found(use_, &class, classes))
+    }
+
+    /// Dotted-load variant: the head segment names an enclosing-class
+    /// member (`transform.alpha` over an inherited `transform`), so
+    /// the chain is a member-access chain on that member's value,
+    /// not a package path — the dotted-package resolution in
+    /// `check_use` must not pre-empt the instance-chain lookup.
+    pub(crate) fn enclosing_bare_dotted_head_found(
+        &self,
+        use_: &Use,
+        classes: Option<&dyn ClassCatalog>,
+    ) -> bool {
+        matches!(use_.kind, UseKind::Load | UseKind::CallBase)
+            && self.enclosing_class(use_.scope).is_some_and(|class| {
+                use_.path.split('.').next().is_some_and(|head| {
+                    self.bare_named_member_found(head, use_.scope, use_.file, &class, classes)
+                })
+            })
+    }
+
+    /// [`Self::bare_member_found`] for an explicit member `name` (the
+    /// head segment of a dotted load chain, whose remaining segments
+    /// are member accesses on the head's value).
+    pub(crate) fn bare_named_member_found(
+        &self,
+        name: &str,
+        scope: ScopeId,
+        file: usize,
+        class_name: &str,
+        classes: Option<&dyn ClassCatalog>,
+    ) -> bool {
         let mut stack = match self
-            .local_link(class_name, use_.scope, use_.file)
-            .or_else(|| self.shared_link(class_name, use_.scope, classes))
+            .local_link(class_name, scope, file)
+            .or_else(|| self.shared_link(class_name, scope, classes))
         {
             Some(first) => vec![first],
             None => return false,
@@ -220,7 +263,7 @@ impl Resolver {
             if steps > 256 {
                 return false;
             }
-            if link.members.iter().any(|m| m == &use_.path) {
+            if link.members.iter().any(|m| m == name) {
                 return true;
             }
             for parent in link.parents {
@@ -230,8 +273,8 @@ impl Resolver {
                 }
                 let short = short_name(&head).to_string();
                 match self
-                    .local_link(&short, use_.scope, use_.file)
-                    .or_else(|| self.shared_link(&head, use_.scope, classes))
+                    .local_link(&short, scope, file)
+                    .or_else(|| self.shared_link(&head, scope, classes))
                 {
                     Some(next) => stack.push(next),
                     // Unknown ancestor without a table proving the member:

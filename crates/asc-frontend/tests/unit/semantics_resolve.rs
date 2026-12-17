@@ -361,6 +361,9 @@ fn bare_member_read_uses_class_chain() {
                 public class Custom1 extends Error {
                     public function kind():String { return message; }
                     public function bad():String { return noSuchProp; }
+                    public function dotted():Number { return message.length; }
+                    public function dottedStore():void { message.length = 1; }
+                    public function dottedBad():Number { return noSuchProp.x; }
                 }
             }
         ",
@@ -375,9 +378,13 @@ fn bare_member_read_uses_class_chain() {
     let catalog = std::collections::HashSet::from(["Error".to_string()]);
     let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
     let errors: Vec<_> = resolution.errors().collect();
-    assert_eq!(errors.len(), 1, "errors: {errors:?}");
-    assert_eq!(
-        errors[0].message,
-        "Access of undefined property noSuchProp."
+    // Bare and dotted-head misses error once each; the inherited
+    // `message` reads/stores (bare and dotted) stay silent.
+    assert_eq!(errors.len(), 2, "errors: {errors:?}");
+    assert!(
+        errors
+            .iter()
+            .all(|e| e.message == "Access of undefined property noSuchProp."),
+        "errors: {errors:?}"
     );
 }
