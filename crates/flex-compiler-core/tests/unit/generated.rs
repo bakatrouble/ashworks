@@ -217,7 +217,7 @@ fn loader_emitter_parses() {
         defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
-    assert!(loader.contains("frames: {\"Frame1\":\"A\"}"));
+    assert!(loader.contains("frames: {\"Frame1\": \"A\"}"));
     let base = loader.find("import mx.managers.SystemManager;").unwrap();
     let dpi = loader.find("import com.rsl.MyDPI33;").unwrap();
     let pre = loader

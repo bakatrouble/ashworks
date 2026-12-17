@@ -358,7 +358,7 @@ fn generated_batch_frames_flow_into_loader() {
         .find(|s| s.name == "_Test_mx_managers_SystemManager.as")
         .expect("loader unit");
     let code = loader.load_text().expect("generated text");
-    assert!(code.contains("frames: {\"Second\":\"Other\"}"), "{code}");
+    assert!(code.contains("frames: {\"Second\": \"Other\"}"), "{code}");
 }
 
 #[test]

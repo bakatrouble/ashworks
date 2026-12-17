@@ -78,6 +78,19 @@ pub(super) fn raw(text: &str) -> Tokens {
     tokens
 }
 
+/// `/** … */` doc-comment token from bare comment lines (the
+/// reference templates' literal `/**\n *  …\n */` shape; comments
+/// carry no AS3 tokens).
+pub(super) fn doc_comment(lines: &[&str]) -> Tokens {
+    let mut text = String::from("/**");
+    for line_text in lines {
+        text.push_str("\n     *  ");
+        text.push_str(line_text);
+    }
+    text.push_str("\n     */");
+    raw(&text)
+}
+
 /// Append `item` on its own line to `tokens`.
 pub(super) fn line(tokens: &mut Tokens, item: Tokens) {
     tokens.push();

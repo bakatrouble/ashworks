@@ -112,12 +112,3 @@ pub use scrape::{
 pub use styles::{EmbedAsset, StylesData, emit_styles};
 pub use styles_body::{EmbedClass, StyleBodyInput, StylesBody, styles_body};
 pub use watcher::{WatcherData, emit_watcher_setup_util};
-
-/// Quote each item for AS3 array literals (`[ "a", "b" ]`).
-fn quoted_list(items: &[String]) -> String {
-    items
-        .iter()
-        .map(|item| format!("\"{item}\""))
-        .collect::<Vec<_>>()
-        .join(", ")
-}

@@ -1,112 +1,314 @@
-//! `info()` emission helpers for the generated loader (`codegenInfo` port).
+//! `info()` emission for the generated loader (`codegenInfo` port),
+//! built as genco-as3 tokens (FLEX-231).
+//!
+//! The reference template emits a comma after most entries
+//! unconditionally (only the tail entries — `mixins` through
+//! `width` — comma conditionally on a following entry), so a bare
+//! `info()` keeps a trailing comma after `mainClassName`. Entries
+//! therefore carry an `always_comma` flag and join as
+//! `entry + ("," if always_comma or not last)`, reproducing the
+//! reference comma placement token-for-token.
 
-use super::super::{LoaderRsl, quoted_list};
+use std::collections::BTreeMap;
+
+use genco::quote;
+use genco_as3::helpers::{
+    ArrayItem, FunctionItem, IfItem, NewItem, ObjectItem, ReturnItem, VariableItem,
+};
+
+use super::super::genco_render::{Tokens, blank_line, braced, quoted, raw, seq};
 use super::LoaderData;
-use std::fmt::Write as _;
+
+/// One `info()` object entry: field tokens plus the reference
+/// template's unconditional-comma flag (see module docs).
+struct Entry {
+    tokens: Tokens,
+    always_comma: bool,
+}
+
+fn entry(tokens: Tokens) -> Entry {
+    Entry {
+        tokens,
+        always_comma: true,
+    }
+}
+
+/// Set the unconditional-comma flag on the entry just pushed.
+fn mark_last(entries: &mut [Entry], always_comma: bool) {
+    if let Some(last) = entries.last_mut() {
+        last.always_comma = always_comma;
+    }
+}
+
+/// `key: "value"` string-valued entry.
+fn string_entry(key: &str, value: &str) -> Entry {
+    let mut tokens = Tokens::new();
+    tokens.append(key.to_string());
+    tokens.append(": ");
+    tokens.append(quoted(value));
+    entry(tokens)
+}
+
+/// `key: SomeClass` class-valued (unquoted) entry
+/// (`PreLink.java:2215-2222` for splash; preloader/DPI alike).
+fn class_entry(key: &str, value: &str) -> Entry {
+    let mut tokens = Tokens::new();
+    tokens.append(key.to_string());
+    tokens.append(": ");
+    tokens.append(raw(value));
+    Entry {
+        tokens,
+        always_comma: false,
+    }
+}
+
+/// `key: [ "a", "b" ]` quoted-array entry (`[ v1, … ]`).
+fn array_entry(key: &str, values: &[String]) -> Entry {
+    let items: Vec<Tokens> = values.iter().map(|v| quoted(v)).collect();
+    let mut tokens = Tokens::new();
+    tokens.append(key.to_string());
+    tokens.append(": ");
+    tokens.append(ArrayItem::tokens(&items));
+    entry(tokens)
+}
 
 /// The `fonts:` entry of `info()` (`codegenFontList`): families
 /// sorted by name, each with its regular/bold/italic/boldItalic flags
 /// unioned over its faces.
-pub(super) fn emit_loader_fonts(data: &LoaderData, out: &mut String) {
-    use std::collections::BTreeMap;
+pub(super) fn fonts_entry(data: &LoaderData) -> Option<Tokens> {
+    if data.fonts.is_empty() {
+        return None;
+    }
+    let bool_token = |b: bool| {
+        if b { quote!(true) } else { quote!(false) }
+    };
     let mut grouped: BTreeMap<String, (bool, bool, bool, bool)> = BTreeMap::new();
     for font in &data.fonts {
-        let e = grouped.entry(font.family.clone()).or_default();
-        e.0 |= !font.bold && !font.italic;
-        e.1 |= font.bold;
-        e.2 |= font.italic;
-        e.3 |= font.bold && font.italic;
+        let flags = grouped.entry(font.family.clone()).or_default();
+        flags.0 |= !font.bold && !font.italic;
+        flags.1 |= font.bold;
+        flags.2 |= font.italic;
+        flags.3 |= font.bold && font.italic;
     }
-    let flag = |b: bool| if b { "true" } else { "false" };
-    out.push_str("            fonts:       {\n");
-    let n = grouped.len();
-    for (i, (name, (plain, bold, italic, bolditalic))) in grouped.iter().enumerate() {
-        let _ = writeln!(
-            out,
-            "\"{name}\" : {{regular:{}, bold:{}, italic:{}, boldItalic:{}}}",
-            flag(*plain),
-            flag(*bold),
-            flag(*italic),
-            flag(*bolditalic),
-        );
-        if i + 1 < n {
-            out.push_str(",\n");
-        }
-    }
-    out.push_str("}\n,\n");
+    let fields: Vec<(Tokens, Tokens)> = grouped
+        .iter()
+        .map(|(name, (plain, bold, italic, bolditalic))| {
+            (
+                quoted(name),
+                ObjectItem::tokens(&[
+                    (quote!(regular), bool_token(*plain)),
+                    (quote!(bold), bool_token(*bold)),
+                    (quote!(italic), bool_token(*italic)),
+                    (quote!(boldItalic), bool_token(*bolditalic)),
+                ]),
+            )
+        })
+        .collect();
+    let mut tokens = Tokens::new();
+    tokens.append("fonts: ");
+    tokens.append(ObjectItem::tokens(&fields));
+    Some(tokens)
 }
 
 /// One `cdRsls`/`placeholderRsls` list (`codegenCdRslList`): outer
-/// `[\n`, one `[new RSLData(…), …]` group per SWC, `]\n`. Digest
+/// array, one `[new RSLData(…), …]` group per SWC. Digest
 /// verification defaults on. The application-domain argument is the
 /// per-RSL configured domain (`PreLink.codegenRslInfoObject`,
 /// `PreLink.java:1503` → `getApplicationDomain(swcPath)`,
 /// `RuntimeSharedLibrarySettingsConfiguration.java:189-206`), which is
 /// `"default"` when the SWC has no override.
-fn emit_rsl_list(groups: &[Vec<LoaderRsl>], out: &mut String) {
-    out.push_str("[\n");
-    for (gi, group) in groups.iter().enumerate() {
-        out.push('[');
-        for (i, rsl) in group.iter().enumerate() {
-            if i > 0 {
-                out.push_str(",\n");
-            }
-            let _ = write!(
-                out,
-                "new RSLData(\"{}\",\n\"{}\",\n\"{}\",\n\"SHA-256\",{},true,\"{}\")",
-                rsl.url, rsl.policy_file_url, rsl.digest, rsl.signed, rsl.application_domain
-            );
-        }
-        out.push(']');
-        if gi + 1 < groups.len() {
-            out.push_str(",\n");
-        }
-    }
-    out.push_str("]\n");
+fn rsl_list(groups: &[Vec<super::super::LoaderRsl>]) -> Tokens {
+    let outer: Vec<Tokens> = groups
+        .iter()
+        .map(|group| {
+            let items: Vec<Tokens> = group
+                .iter()
+                .map(|rsl| {
+                    NewItem::tokens(
+                        "RSLData",
+                        &[
+                            quoted(&rsl.url),
+                            quoted(&rsl.policy_file_url),
+                            quoted(&rsl.digest),
+                            quoted("SHA-256"),
+                            if rsl.signed {
+                                quote!(true)
+                            } else {
+                                quote!(false)
+                            },
+                            quote!(true),
+                            quoted(&rsl.application_domain),
+                        ],
+                    )
+                })
+                .collect();
+            ArrayItem::tokens(&items)
+        })
+        .collect();
+    ArrayItem::tokens(&outer)
 }
 
-/// `applicationDPI`/`backgroundColor` info entries (alphabetical head,
-/// before `cdRsls`).
-fn emit_defaults_prefix(data: &LoaderData, out: &mut String) {
+fn rsl_entry(key: &str, groups: &[Vec<super::super::LoaderRsl>]) -> Entry {
+    let mut tokens = Tokens::new();
+    tokens.append(key.to_string());
+    tokens.append(": ");
+    tokens.append(rsl_list(groups));
+    entry(tokens)
+}
+
+/// `_info = { … };` assignment statement from ordered entries.
+fn info_assignment(entries: &[Entry]) -> Tokens {
+    let last = entries.len().saturating_sub(1);
+    let fields: Vec<Tokens> = entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            let mut tokens = entry.tokens.clone();
+            if entry.always_comma || index != last {
+                tokens.append(",");
+            }
+            tokens
+        })
+        .collect();
+    let object = braced(&fields);
+    // No semicolon after the object literal in the reference template.
+    quote!(_info = $object)
+}
+
+/// The `_info` field plus `info()` function (with `override` for the
+/// application loader shape, without for the library Sprite shape).
+fn info_function(entries: &[Entry], is_override: bool) -> Tokens {
+    let modifiers = if is_override {
+        "override public"
+    } else {
+        "public"
+    };
+    let body = seq(&[
+        IfItem::tokens(&quote!(!_info), &info_assignment(entries), None),
+        ReturnItem::tokens(Some(&quote!(_info))),
+    ]);
+    let mut tokens = Tokens::new();
+    tokens.append(VariableItem::tokens(
+        "private",
+        false,
+        "_info",
+        Some("Object"),
+        None,
+    ));
+    blank_line(
+        &mut tokens,
+        FunctionItem::tokens(modifiers, "info", &[], Some("Object"), &body),
+    );
+    tokens
+}
+
+/// Trailing `info()` entries (`placeholderRsls` through `width`,
+/// alphabetical tail): conditional commas, so `always_comma` is
+/// false throughout (the last emitted entry carries no comma).
+fn tail_entries(data: &LoaderData) -> Vec<Entry> {
+    let mut entries: Vec<Entry> = Vec::new();
+    let has_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
+    if has_groups {
+        let mut e = rsl_entry("placeholderRsls", &data.placeholder_rsls);
+        e.always_comma = false;
+        entries.push(e);
+    }
+    if let Some(preloader) = &data.preloader {
+        entries.push(class_entry("preloader", preloader));
+    }
+    if !data.rsls.is_empty() {
+        let items: Vec<Tokens> = data
+            .rsls
+            .iter()
+            .map(|url| ObjectItem::tokens(&[(quote!(url), quoted(url)), (quote!(size), raw("-1"))]))
+            .collect();
+        let mut tokens = Tokens::new();
+        tokens.append("rsls: ");
+        tokens.append(ArrayItem::tokens(&items));
+        entries.push(Entry {
+            tokens,
+            always_comma: false,
+        });
+    }
+    if let Some(dpi) = &data.runtime_dpi_provider_import {
+        entries.push(class_entry("runtimeDPIProvider", dpi));
+    }
+    // `@Embed`-valued splash names win over the class arm
+    // (`PreLink.java:2215-2222`); both ride unquoted.
+    if let Some(splash) = data
+        .splash_screen_image_embed_name
+        .as_deref()
+        .or(data.splash_screen_image.as_deref())
+    {
+        entries.push(class_entry("splashScreenImage", splash));
+    }
+    if let Some(style) = &data.defaults.style_name {
+        entries.push(string_entry("styleName", style));
+        mark_last(&mut entries, false);
+    }
+    if let Some(width) = &data.defaults.width {
+        entries.push(string_entry("width", width));
+        mark_last(&mut entries, false);
+    }
+    entries
+}
+
+/// The application-loader `info()` (compiled locales and bundles,
+/// the main class name, mixins, `-frames.frame` entries and the
+/// preloader key).
+pub(super) fn loader_info(data: &LoaderData) -> Tokens {
+    let mut entries: Vec<Entry> = Vec::new();
     if let Some(dpi) = &data.defaults.application_dpi {
-        let _ = writeln!(out, "            applicationDPI: \"{dpi}\",");
+        entries.push(string_entry("applicationDPI", dpi));
     }
     if let Some(bg) = &data.defaults.background_color {
-        let _ = writeln!(out, "            backgroundColor: \"{bg}\",");
+        entries.push(string_entry("backgroundColor", bg));
     }
-}
-
-/// `frameRate`/`frames`/`height`/`layout` info entries (alphabetical
-/// order, before `mainClassName`). The `frames` map is `-frames.frame`
-/// config (root-frame labels are linker layout, owned by `flex-linker`).
-fn emit_defaults_mid(data: &LoaderData, out: &mut String) {
+    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
+        entries.push(rsl_entry("cdRsls", &data.cd_rsls));
+    }
+    entries.push(array_entry("compiledLocales", &data.locales));
+    if !data.resource_bundles.is_empty() {
+        entries.push(array_entry(
+            "compiledResourceBundleNames",
+            &data.resource_bundles,
+        ));
+    }
+    entries.push(class_entry(
+        "currentDomain",
+        "ApplicationDomain.currentDomain",
+    ));
+    mark_last(&mut entries, true);
+    if let Some(state) = &data.defaults.current_state {
+        entries.push(string_entry("currentState", state));
+    }
+    if let Some(fonts) = fonts_entry(data) {
+        entries.push(entry(fonts));
+    }
     if let Some(rate) = &data.defaults.frame_rate {
-        let _ = writeln!(out, "            frameRate: \"{rate}\",");
+        entries.push(string_entry("frameRate", rate));
     }
     if !data.frames.is_empty() {
-        let frames = data
+        let fields: Vec<(Tokens, Tokens)> = data
             .frames
             .iter()
             .map(|frame| {
                 let first = frame.classes.first().cloned().unwrap_or_default();
-                format!("\"{}\":\"{}\"", frame.label, first)
+                (quoted(&frame.label), quoted(&first))
             })
-            .collect::<Vec<_>>()
-            .join(", ");
-        // `mainClassName` always follows, so a trailing comma is fixed.
-        let _ = writeln!(out, "            frames: {{{frames}}},");
+            .collect();
+        let mut tokens = Tokens::new();
+        tokens.append("frames: ");
+        tokens.append(ObjectItem::tokens(&fields));
+        entries.push(entry(tokens));
     }
     if let Some(height) = &data.defaults.height {
-        let _ = writeln!(out, "            height: \"{height}\",");
+        entries.push(string_entry("height", height));
     }
     if let Some(layout) = &data.defaults.layout {
-        let _ = writeln!(out, "            layout: \"{layout}\",");
+        entries.push(string_entry("layout", layout));
     }
-}
-
-/// `maxHeight`/`maxWidth`/`minHeight`/`minWidth` info entries
-/// (after `mainClassName`, before `mixins`).
-fn emit_defaults_post_main(data: &LoaderData, out: &mut String) {
+    entries.push(string_entry("mainClassName", &data.main_class));
     for (key, value) in [
         ("maxHeight", &data.defaults.max_height),
         ("maxWidth", &data.defaults.max_width),
@@ -114,161 +316,30 @@ fn emit_defaults_post_main(data: &LoaderData, out: &mut String) {
         ("minWidth", &data.defaults.min_width),
     ] {
         if let Some(value) = value {
-            let _ = writeln!(out, "            {key}: \"{value}\",");
+            entries.push(string_entry(key, value));
         }
     }
-}
-
-/// Trailing `info()` entries: `placeholderRsls`, `preloader`, bare
-/// `rsls`, `runtimeDPIProvider`, `splashScreenImage`, and the `width`
-/// application default (alphabetical tail). `splashScreenImage` rides
-/// as an unquoted class value (`PreLink.codegenInfo`,
-/// `PreLink.java:2221-2222`).
-fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
-    let dpi = data.runtime_dpi_provider_import.as_deref();
-    // `@Embed`-valued splash names win over the class arm
-    // (`PreLink.java:2215-2222`); both ride unquoted.
-    let splash_info = data
-        .splash_screen_image_embed_name
-        .as_deref()
-        .or(data.splash_screen_image.as_deref());
-    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
-        out.push_str("            placeholderRsls: ");
-        emit_rsl_list(&data.placeholder_rsls, out);
-        if data.preloader.is_some()
-            || !data.rsls.is_empty()
-            || dpi.is_some()
-            || splash_info.is_some()
-            || data.defaults.style_name.is_some()
-            || data.defaults.width.is_some()
-        {
-            out.push_str(",\n");
-        }
-    }
-    if let Some(preloader) = &data.preloader {
-        let comma = if data.rsls.is_empty()
-            && dpi.is_none()
-            && splash_info.is_none()
-            && data.defaults.style_name.is_none()
-            && data.defaults.width.is_none()
-        {
-            ""
-        } else {
-            ","
-        };
-        let _ = writeln!(out, "            preloader: {preloader}{comma}");
-    }
-    if !data.rsls.is_empty() {
-        let entries = data
-            .rsls
-            .iter()
-            .map(|url| format!("{{url: \"{url}\", size: -1}}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        if dpi.is_some()
-            || splash_info.is_some()
-            || data.defaults.style_name.is_some()
-            || data.defaults.width.is_some()
-        {
-            let _ = writeln!(out, "            rsls: [{entries}]\n,");
-        } else {
-            let _ = writeln!(out, "            rsls: [{entries}]\n");
-        }
-    }
-    if let Some(dpi) = dpi {
-        let comma = if splash_info.is_some()
-            || data.defaults.style_name.is_some()
-            || data.defaults.width.is_some()
-        {
-            ","
-        } else {
-            ""
-        };
-        let _ = writeln!(out, "            runtimeDPIProvider: {dpi}{comma}");
-    }
-    if let Some(splash) = splash_info {
-        let comma = if data.defaults.style_name.is_some() || data.defaults.width.is_some() {
-            ","
-        } else {
-            ""
-        };
-        let _ = writeln!(out, "            splashScreenImage: {splash}{comma}");
-    }
-    if let Some(style) = &data.defaults.style_name {
-        let comma = if data.defaults.width.is_some() {
-            ","
-        } else {
-            ""
-        };
-        let _ = writeln!(out, "            styleName: \"{style}\"{comma}");
-    }
-    if let Some(width) = &data.defaults.width {
-        let _ = writeln!(out, "            width: \"{width}\"");
-    }
-}
-
-/// The `info()` override: compiled locales and bundles, the main class
-/// name, mixins, `-frames.frame` entries and the preloader key.
-pub(super) fn emit_loader_info(data: &LoaderData, out: &mut String) {
-    out.push_str("    /**\n     *  @private\n     */\n");
-    out.push_str("    private var _info:Object;\n\n");
-    out.push_str("    override    public function info():Object\n");
-    out.push_str("    {\n");
-    out.push_str("        if (!_info)\n");
-    out.push_str("        {\n");
-    out.push_str("            _info = {\n");
-    emit_defaults_prefix(data, out);
-    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
-        out.push_str("            cdRsls: ");
-        emit_rsl_list(&data.cd_rsls, out);
-        out.push_str(",\n");
-    }
-    let _ = writeln!(
-        out,
-        "            compiledLocales: [ {} ],",
-        quoted_list(&data.locales)
-    );
-    if !data.resource_bundles.is_empty() {
-        let _ = writeln!(
-            out,
-            "            compiledResourceBundleNames: [ {} ],",
-            quoted_list(&data.resource_bundles)
-        );
-    }
-    out.push_str("            currentDomain: ApplicationDomain.currentDomain,\n");
-    if let Some(state) = &data.defaults.current_state {
-        let _ = writeln!(out, "            currentState: \"{state}\",");
-    }
-    if !data.fonts.is_empty() {
-        emit_loader_fonts(data, out);
-    }
-    emit_defaults_mid(data, out);
-    let _ = writeln!(out, "            mainClassName: \"{}\",", data.main_class);
-    emit_defaults_post_main(data, out);
     if !data.mixins.is_empty() {
-        let has_rsl_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
-        let comma = if !has_rsl_groups
-            && data.preloader.is_none()
-            && data.rsls.is_empty()
-            && data.runtime_dpi_provider_import.is_none()
-            && data.splash_screen_image.is_none()
-            && data.splash_screen_image_embed_name.is_none()
-            && data.defaults.style_name.is_none()
-            && data.defaults.width.is_none()
-        {
-            ""
-        } else {
-            ","
-        };
-        let _ = writeln!(
-            out,
-            "            mixins: [ {} ]{comma}",
-            quoted_list(&data.mixins)
-        );
+        let mut mixins = array_entry("mixins", &data.mixins);
+        mixins.always_comma = false;
+        entries.push(mixins);
     }
-    emit_loader_info_tail(data, out);
-    out.push_str("            }\n");
-    out.push_str("        }\n");
-    out.push_str("        return _info;\n");
-    out.push_str("    }\n\n");
+    entries.extend(tail_entries(data));
+    info_function(&entries, true)
+}
+
+/// The library Sprite-root `info()`: no `override`, only
+/// `currentDomain` and (with fonts) the fonts entry — the fonts
+/// entry is last and carries no trailing comma
+/// (`PreLink.java:1907-1924`, `codegenFontList` `:1572-1627`).
+pub(super) fn sprite_info(data: &LoaderData) -> Tokens {
+    let mut entries = vec![class_entry(
+        "currentDomain",
+        "ApplicationDomain.currentDomain",
+    )];
+    if let Some(fonts) = fonts_entry(data) {
+        entries.push(entry(fonts));
+        mark_last(&mut entries, false);
+    }
+    info_function(&entries, false)
 }

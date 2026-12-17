@@ -121,11 +121,11 @@ fn sprite_factory_shape_matches_library_ref() {
     let code = emit_loader(&data);
     assert!(parses(&code), "{code}");
     assert!(
-        code.starts_with("package\n{\n\nimport flash.events.Event\n"),
+        code.starts_with("package\n{\nimport flash.events.Event\n"),
         "{code}"
     );
     assert!(
-        code.contains("    extends flash.display.Sprite\n"),
+        code.contains("extends flash.display.Sprite implements IFlexModuleFactory, ISWFContext"),
         "{code}"
     );
     assert!(code.contains("import flash.display.Sprite;\n"), "{code}");
@@ -234,7 +234,7 @@ fn loader_emitter_with_fonts() {
     assert!(loader.contains("Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\","));
     assert!(loader.contains("EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this);"));
     assert!(loader.contains(
-        "fonts:       {\n\"MfFace\" : {regular:true, bold:false, italic:false, boldItalic:false}\n}"
+        "fonts: {\"MfFace\": {regular: true, bold: false, italic: false, boldItalic: false}}"
     ));
 }
 
@@ -353,8 +353,8 @@ fn emitted_rsldata_uses_resolved_application_domain() {
     });
     assert!(parses(&loader), "{loader}");
     assert!(
-        loader.contains("\"SHA-256\",true,true,\"parent\")"),
+        loader.contains("\"SHA-256\", true, true, \"parent\")"),
         "expected configured domain, got:\n{loader}"
     );
-    assert!(!loader.contains("\"SHA-256\",true,true,\"default\")"));
+    assert!(!loader.contains("\"SHA-256\", true, true, \"default\")"));
 }
