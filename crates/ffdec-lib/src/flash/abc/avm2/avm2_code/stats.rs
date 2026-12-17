@@ -26,7 +26,7 @@ use super::Avm2Code;
 
 /// Stack delta of an instruction (Java
 /// `definition.getStackDelta(ins, abc)`).
-fn ins_stack_delta(ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
+pub(crate) fn ins_stack_delta(ins: &Avm2Instruction, abc: Option<&Abc>) -> i32 {
     match behavior_for(ins.definition.code) {
         Some(behavior) => behavior.stack_push_count(ins, abc) - behavior.stack_pop_count(ins, abc),
         None => ins.definition.stack_delta(),

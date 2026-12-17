@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (data core) of
+//! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.CodeStats`
-//! and `InstructionStats`. The Java
-//! `CodeStats.toString(writer, …)` printer is
-//! deferred with the ASM-export slice (needs
-//! `LocalData.create` / instruction printing).
+//! and `InstructionStats`, including the
+//! `toString(writer, …)` printer (`to_string_into`).
+
+use std::rc::Rc;
+
+use abc::structured::Abc;
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::avm2::avm2_code::stats::ins_stack_delta;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::dotted_chain::DottedChain;
 
 /// Per-instruction statistics (Java
 /// `InstructionStats`).
@@ -102,6 +108,53 @@ impl CodeStats {
                 .map(InstructionStats::new)
                 .collect(),
             ..Self::new()
+        }
+    }
+
+    /// Java `CodeStats.toString(writer, abc,
+    /// fullyQualifiedNames)` (port name follows the
+    /// `to_string_into` precedent; constants are
+    /// taken from `abc` directly instead of a
+    /// `LocalData.create` — documented adaptation).
+    ///
+    /// Java evaluation-order quirk preserved:
+    /// `stats.ins.toString(writer, …)` appends the
+    /// instruction text to the writer during
+    /// argument evaluation and its return value
+    /// (`GraphTextWriter.toString()` == `""`) is
+    /// concatenated after the prefix, so each line
+    /// is `<instruction text><i>:<stackpos><±delta>,<scopepos>    \n`.
+    /// Java's dead `ms` max-stackpos tracking is
+    /// not ported (never read after the loop).
+    pub fn to_string_into(
+        &self,
+        writer: &mut GraphTextWriter,
+        abc: &Rc<Abc>,
+        fully_qualified_names: &[DottedChain],
+    ) {
+        writer.append(&format!(
+            "Stats: maxstack={}, maxscope={}, maxlocal={}",
+            self.max_stack, self.max_scope, self.max_local
+        ));
+        writer.new_line();
+        let constants = Avm2ConstantPool::new(abc.clone());
+        for (i, stats) in self.instruction_stats.iter().enumerate() {
+            let delta = ins_stack_delta(&stats.ins, Some(abc));
+            let mut ins_writer = GraphTextWriter::new();
+            stats
+                .ins
+                .to_string_into(&mut ins_writer, &constants, fully_qualified_names);
+            writer.append(ins_writer.as_str());
+            let delta_text = if delta >= 0 {
+                format!("+{delta}")
+            } else {
+                format!("{delta}")
+            };
+            writer.append(&format!(
+                "{i}:{}{delta_text},{}    ",
+                stats.stack_pos, stats.scope_pos
+            ));
+            writer.new_line();
         }
     }
 }

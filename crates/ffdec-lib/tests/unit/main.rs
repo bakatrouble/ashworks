@@ -9,6 +9,7 @@ mod avm2_branch_hooks_test;
 mod avm2_call_slot_items_test;
 mod avm2_check_loop_test;
 mod avm2_clauses_test;
+mod avm2_code_stats_test;
 mod avm2_code_test;
 mod avm2_construct_items_test;
 mod avm2_construction_test;
