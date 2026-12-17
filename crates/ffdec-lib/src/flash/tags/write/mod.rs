@@ -17,6 +17,7 @@
 
 pub mod bits;
 pub mod button;
+pub mod fonts;
 pub mod gfx;
 pub mod place;
 pub mod shape;
@@ -112,10 +113,10 @@ impl ResolvedTag {
             Self::DefineShape4(tag) => shape::write_define_shape4(tag, sos),
             Self::DefineText(tag) => text_font::write_define_text(tag, sos),
             Self::DefineText2(tag) => text_font::write_define_text2(tag, sos),
-            Self::DefineFont(tag) => text_font::write_define_font(tag, sos),
-            Self::DefineFont2(tag) => text_font::write_define_font2(tag, sos),
-            Self::DefineFont3(tag) => text_font::write_define_font3(tag, sos),
-            Self::DefineFont4(tag) => text_font::write_define_font4(tag, sos),
+            Self::DefineFont(tag) => fonts::write_define_font(tag, sos),
+            Self::DefineFont2(tag) => fonts::write_define_font2(tag, sos),
+            Self::DefineFont3(tag) => fonts::write_define_font3(tag, sos),
+            Self::DefineFont4(tag) => fonts::write_define_font4(tag, sos),
             Self::DefineSprite(tag) => sprite_action::write_define_sprite(tag, sos),
             Self::DefineEditText(tag) => text_font::write_define_edit_text(tag, sos),
             Self::ExporterInfo(tag) => gfx::write_exporter_info(tag, sos),

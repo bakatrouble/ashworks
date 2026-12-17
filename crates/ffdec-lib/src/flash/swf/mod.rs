@@ -6,6 +6,7 @@
 //! `tag_list` (header fields + stub list), and
 //! `container` (the `Swf` container model).
 
+pub mod assign;
 pub mod container;
 pub mod decompress;
 pub mod save;

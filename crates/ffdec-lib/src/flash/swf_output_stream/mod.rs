@@ -25,6 +25,7 @@
 
 pub mod bits;
 pub mod filters_buttons;
+pub mod morph_styles;
 pub mod records;
 pub mod rect_matrix;
 pub mod shape_writers;
@@ -314,100 +315,6 @@ impl SwfOutputStream {
         )]
         let value_int = (value * 256.0) as i32;
         self.write_ui16(value_int)
-    }
-
-    fn write_long(&mut self, value: i64) {
-        // Java writeLong (line 408): buffer[0..4] hold
-        // the high 32 bits little-endian, buffer[4..8]
-        // the low 32 bits little-endian (preserved as
-        // written upstream).
-        let mut bytes = [0u8; 8];
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "Java writeLong casts each 32-bit half to a byte; halves are exact"
-        )]
-        let hi = (value >> 32) as u32;
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "Java writeLong casts each 32-bit half to a byte; halves are exact"
-        )]
-        let lo = value as u32;
-        bytes[0..4].copy_from_slice(&hi.to_le_bytes());
-        bytes[4..8].copy_from_slice(&lo.to_le_bytes());
-        self.write_bytes(&bytes);
-    }
-
-    /// Writes DOUBLE (Java `writeDOUBLE`, line 428).
-    pub fn write_double(&mut self, value: f64) {
-        self.write_long(value.to_bits().cast_signed());
-    }
-
-    /// Writes FLOAT (Java `writeFLOAT`, line 438).
-    pub fn write_float(&mut self, value: f32) -> SwfOutputResult<()> {
-        self.write_ui32(i64::from(value.to_bits()))
-    }
-
-    /// Writes FLOAT16 (Java `writeFLOAT16`,
-    /// line 448).
-    pub fn write_float16(&mut self, value: f32) -> SwfOutputResult<()> {
-        self.write_ui16(Self::float_to_raw_int16_bits(value))
-    }
-
-    /// Float to raw half bits (Java static
-    /// `floatToRawInt16Bits`, line 457).
-    #[must_use]
-    #[allow(
-        clippy::cast_possible_wrap,
-        reason = "Java int bit assembly; wrapped halves are the format"
-    )]
-    pub fn float_to_raw_int16_bits(value: f32) -> i32 {
-        let bits = value.to_bits();
-        let sign = ((bits >> 16) & 0x8000) as i32;
-        let exponent = ((bits >> 23) & 0xff) as i32;
-        let mut mantissa = (bits & 0x7f_ffff) as i32;
-        if exponent == 0xff {
-            if mantissa == 0 {
-                sign | 0x7c00
-            } else {
-                let half_mantissa = mantissa >> 13;
-                sign | 0x7c00 | if half_mantissa == 0 { 1 } else { half_mantissa }
-            }
-        } else {
-            let mut half_exponent = exponent - 127 + 15;
-            if half_exponent >= 0x1f {
-                sign | 0x7c00
-            } else if half_exponent <= 0 {
-                if half_exponent < -10 {
-                    sign
-                } else {
-                    mantissa |= 0x0080_0000;
-                    let shift = 14 - half_exponent;
-                    let mut half_mantissa = mantissa >> shift;
-                    let remainder = mantissa & ((1 << shift) - 1);
-                    let halfway = 1 << (shift - 1);
-                    if remainder > halfway || (remainder == halfway && (half_mantissa & 1) != 0) {
-                        half_mantissa += 1;
-                    }
-                    sign | half_mantissa
-                }
-            } else {
-                let mut half_mantissa = mantissa >> 13;
-                let remainder = mantissa & 0x1fff;
-                if remainder > 0x1000 || (remainder == 0x1000 && (half_mantissa & 1) != 0) {
-                    half_mantissa += 1;
-                    if half_mantissa == 0x400 {
-                        half_mantissa = 0;
-                        half_exponent += 1;
-                        if half_exponent == 0x1f {
-                            return sign | 0x7c00;
-                        }
-                    }
-                }
-                sign | (half_exponent << 10) | half_mantissa
-            }
-        }
     }
 
     /// Writes EncodedU32 (Java `writeEncodedU32`,
