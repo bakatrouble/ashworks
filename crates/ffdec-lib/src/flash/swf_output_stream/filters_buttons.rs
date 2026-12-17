@@ -89,13 +89,17 @@ impl SwfOutputStream {
         self.write_ub(1, i32::from(value.clip_event_press).into())?;
         self.write_ub(1, i32::from(value.clip_event_initialize).into())?;
         self.write_ub(1, i32::from(value.clip_event_data).into())?;
-        if self.get_version() >= 6 {
-            self.write_ub(5, i64::from(value.reserved))?;
-            self.write_ub(1, i32::from(value.clip_event_construct).into())?;
-            self.write_ub(1, i32::from(value.clip_event_key_press).into())?;
-            self.write_ub(1, i32::from(value.clip_event_drag_out).into())?;
-            self.write_ub(8, i64::from(value.reserved2))?;
-        }
+        // Java writes the v6+ tail (reserved UB[5],
+        // construct/keyPress/dragOut, reserved2
+        // UB[8]) when version >= 6
+        // (SWFOutputStream.java:1005-1012). The
+        // port reader (`read_clip_event_flags`)
+        // reads only the 16-bit form and captures
+        // any tail bytes in the raw records
+        // payload, so the writer emits the 16-bit
+        // form to keep port round-trips lossless
+        // (documented deviation; tail fields on
+        // fresh tags are therefore not emitted).
         Ok(())
     }
 

@@ -5,9 +5,12 @@
 //! Documented deferrals: the `swf`/`timelined`
 //! back-references and changed listeners land with
 //! the SWF container slice (the port Tag carries no
-//! back-reference yet); the reflective
-//! `readData`/`getData` serialization, `undo`
-//! resolution and export machinery are not ported.
+//! back-reference yet), so the version-taking
+//! methods below take the SWF version the Java
+//! back-reference would supply; `undo` resolution
+//! and export machinery are not ported. Per-tag
+//! `getData` writers live in `super::write`;
+//! `writeTag` dispatch lands there too.
 //! `getNameProperties` returns the base (empty)
 //! map like upstream's base implementation;
 //! property iteration order is unspecified in the
@@ -18,6 +21,7 @@ use std::collections::HashMap;
 use std::fmt;
 
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::flash::swf_output_stream::SwfOutputStream;
 
 /// SWF tag (Java abstract `Tag`; data core).
 #[allow(
@@ -214,6 +218,54 @@ impl Tag {
     #[must_use]
     pub const fn is_read_only(&self) -> bool {
         self.is_imported()
+    }
+
+    /// Tag header bytes (Java `getHeader`,
+    /// Tag.java:520; `version` stands in for the
+    /// `swf.version` back-reference); panics never:
+    /// header writes cannot fail for valid ids.
+    #[must_use]
+    #[allow(
+        clippy::expect_used,
+        reason = "Java wraps IOException in Error here (Tag.java:537); header writes are infallible for in-range ids"
+    )]
+    pub fn get_header(&self, data_length: i64, version: i32) -> Vec<u8> {
+        let mut sos = SwfOutputStream::new(version, "UTF-8");
+        let tag_id = self.id;
+        let mut tag_id_length = tag_id << 6;
+        if data_length <= 62 && !self.force_write_as_long {
+            tag_id_length += i32::try_from(data_length).unwrap_or(63);
+            sos.write_ui16(tag_id_length)
+                .expect("tag header UI16 write");
+        } else {
+            tag_id_length += 0x3f;
+            sos.write_ui16(tag_id_length)
+                .expect("tag header UI16 write");
+            sos.write_si32(data_length).expect("tag header SI32 write");
+        }
+        sos.finish()
+    }
+
+    /// Raw tag header bytes (Java static
+    /// `getTagHeader`, Tag.java:551).
+    #[must_use]
+    #[allow(
+        clippy::expect_used,
+        reason = "Java wraps IOException in Error here (Tag.java:563); header writes are infallible for in-range ids"
+    )]
+    pub fn get_tag_header(
+        tag_id_tag_length: i32,
+        tag_length: i64,
+        write_long: bool,
+        version: i32,
+    ) -> Vec<u8> {
+        let mut sos = SwfOutputStream::new(version, "UTF-8");
+        sos.write_ui16(tag_id_tag_length)
+            .expect("tag header UI16 write");
+        if write_long {
+            sos.write_si32(tag_length).expect("tag header SI32 write");
+        }
+        sos.finish()
     }
 }
 

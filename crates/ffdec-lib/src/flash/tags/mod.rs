@@ -100,3 +100,4 @@ pub mod tag;
 pub mod tag_stub;
 pub mod unknown_tag;
 pub mod video_frame_tag;
+pub mod write;
