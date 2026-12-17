@@ -87,6 +87,37 @@ impl ScriptPack {
         self.class_path_chain().to_printable_string(used, swf, true)
     }
 
+    /// Method ids of the pack (Java
+    /// `ScriptPack.getMethodInfos`, ScriptPack.java:1100-1109):
+    /// the script initializer first, then each pack
+    /// trait with `TRAIT_UNKNOWN` at class index -1.
+    pub fn get_method_infos(&self, method_infos: &mut Vec<crate::flash::search::MethodId>) {
+        let Some(script) = self
+            .abc
+            .scripts
+            .get(usize::try_from(self.script_index).unwrap_or(usize::MAX))
+        else {
+            return;
+        };
+        method_infos.push(crate::flash::search::MethodId::new(
+            crate::flash::helpers::graph_text_writer::TRAIT_SCRIPT_INITIALIZER,
+            -1,
+            i32::try_from(script.init_method).unwrap_or(i32::MAX),
+        ));
+        for trait_index in &self.trait_indices {
+            let Some(trait_) = script.traits.get(*trait_index) else {
+                continue;
+            };
+            super::method_infos::trait_get_method_infos(
+                &self.abc,
+                trait_,
+                crate::flash::helpers::graph_text_writer::TRAIT_UNKNOWN,
+                -1,
+                method_infos,
+            );
+        }
+    }
+
     /// Export file name relative to the export
     /// directory (Java `ScriptPack.getExportFile`,
     /// ScriptPack.java:226-237: package file path +

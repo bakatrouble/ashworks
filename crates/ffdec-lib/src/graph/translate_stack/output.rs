@@ -5,10 +5,11 @@
 //! `finishBlock`, `allowSwap`.
 //!
 //! Java `instanceof ExceptionAVM2Item/NewActivationAVM2Item` checks
-//! in `addToOutput` (flash AVM2 items) are `false` until those
-//! types land with the flash slice; the checks are present as
-//! `false` constants documenting the exact Java conditions.
+//! in `addToOutput` run against the real ported item types
+//! (6e-96; flash AVM2 items landed long ago).
 
+use crate::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+use crate::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use crate::graph::block::is_block_item;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::break_item::BreakItem;
@@ -210,9 +211,18 @@ impl TranslateStack {
     /// Java `addToOutput(GraphTargetItem)`.
     pub fn add_to_output(&mut self, item: Box<dyn GraphTargetItem>) {
         // Java: stack empty, or peek is ExceptionAVM2Item /
-        // NewActivationAVM2Item (false until the flash AVM2 items
-        // land; conditions preserved as written below).
-        let peek_is_avm2_special = false;
+        // NewActivationAVM2Item (TranslateStack.java:367-368;
+        // peek() only evaluated when the stack is non-empty
+        // by short-circuit, mirrored here; peek_ref avoids
+        // Java peek()'s fallback-item creation).
+        let peek_is_avm2_special = !self.items.is_empty()
+            && self.peek_ref().is_some_and(|top| {
+                top.as_any().downcast_ref::<ExceptionAvm2Item>().is_some()
+                    || top
+                        .as_any()
+                        .downcast_ref::<NewActivationAvm2Item>()
+                        .is_some()
+            });
         if self.items.is_empty() || peek_is_avm2_special {
             match &mut self.connected_output {
                 Some(connected) => connected.push(item),

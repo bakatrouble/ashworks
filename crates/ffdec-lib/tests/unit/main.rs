@@ -99,6 +99,7 @@ mod loop_detector_test;
 mod math_area_test;
 mod math_bezier_test;
 mod method_body_to_source_test;
+mod method_infos_test;
 mod model_items;
 mod morph_shape_fixer_test;
 mod packer_bitmap_test;

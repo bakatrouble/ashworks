@@ -43,24 +43,23 @@ pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
 
 pub mod class_trait;
 pub mod dependencies;
+pub mod method_infos;
 pub mod method_trait;
 pub mod script_pack;
 pub mod traps;
 pub mod value_kind;
 pub mod write_imports;
 
-pub use dependencies::{trait_get_dependencies, trait_package, traits_get_dependencies};
-pub use traps::{trait_remove_traps, traits_remove_traps};
-pub use write_imports::{BUILTIN_CLASSES, write_imports};
-
-pub use script_pack::{ScriptPack, script_packs};
-
 pub use class_trait::{
     TraitKindFilter, class_trait_to_string, traits_to_string, write_class_header,
 };
+pub use dependencies::{trait_get_dependencies, trait_package, traits_get_dependencies};
+pub use method_infos::{global_trait_id, trait_get_method_infos, traits_get_method_infos};
 pub use method_trait::{function_trait_to_string, method_trait_to_string};
-
+pub use script_pack::{ScriptPack, script_packs};
+pub use traps::{trait_remove_traps, traits_remove_traps};
 pub use value_kind::{is_namespace_value_kind, value_kind_as_string};
+pub use write_imports::{BUILTIN_CLASSES, write_imports};
 
 /// Metadata table (Java `getMetaDataTable`
 /// without the SkinPart synthesis).

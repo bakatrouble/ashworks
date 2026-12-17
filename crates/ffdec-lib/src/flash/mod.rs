@@ -22,6 +22,7 @@ pub mod importers;
 pub mod math;
 pub mod packers;
 pub mod parse_exception;
+pub mod search;
 pub mod source_generator_local_data;
 pub mod swf;
 pub mod swf_compression;
