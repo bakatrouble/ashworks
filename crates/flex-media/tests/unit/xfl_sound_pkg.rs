@@ -25,6 +25,46 @@ pub(super) fn wav_pcm16_mono(rate: u32, samples: &[i16]) -> Vec<u8> {
     wav
 }
 
+/// A real encoded MP3 tone (sine per channel, same phase),
+/// via the workspace encoder dependency.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "test tone: sample indices and amplitudes are small (callers pass <=22050 samples at <=12000 amplitude), so the f64 math fits exactly"
+)]
+pub(super) fn mp3_tone(
+    rate: u32,
+    stereo: bool,
+    samples: usize,
+    freq_hz: f64,
+    amplitude: f64,
+) -> Vec<u8> {
+    let channels = usize::from(stereo) + 1;
+    let mut pcm = Vec::with_capacity(samples * channels * 2);
+    for i in 0..samples {
+        let value = (amplitude
+            * (2.0 * std::f64::consts::PI * freq_hz * i as f64 / f64::from(rate)).sin())
+            as i16;
+        for _ in 0..channels {
+            pcm.extend_from_slice(&value.to_le_bytes());
+        }
+    }
+    let mut encoder = rusty_mp3::Mp3Encoder::new(rusty_mp3::Mp3EncoderConfig::default());
+    encoder
+        .push_pcm_s16le(&pcm, u16::try_from(channels).unwrap(), rate)
+        .expect("tone encodes");
+    encoder.finish();
+    let mut bytes = Vec::new();
+    loop {
+        match encoder.next_packet() {
+            Ok(packet) => bytes.extend_from_slice(&packet),
+            Err(rusty_mp3::Error::Eof) => break,
+            Err(error) => panic!("tone encode: {error:?}"),
+        }
+    }
+    bytes
+}
+
 /// One synthetic MPEG1 Layer-III frame: 128 kbps, 44.1 kHz, stereo.
 pub(super) fn mp3_frames(count: usize) -> Vec<u8> {
     let mut frame = vec![0u8; 417];

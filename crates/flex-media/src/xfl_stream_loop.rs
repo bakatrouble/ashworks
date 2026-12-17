@@ -5,7 +5,8 @@
 //! envelope points bake as per-sample gain over the
 //! played sequence (SWF stream blocks carry no envelope
 //! field; publishers mix/bake stream audio). MP3 streams
-//! cannot bake without re-encoding and gate instead.
+//! bake the same way over decoded PCM, then re-encode
+//! (see `xfl_stream_mp3`).
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,

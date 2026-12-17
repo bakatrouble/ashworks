@@ -13,7 +13,10 @@
 //! trimmed segment across the span; PCM envelopes bake as
 //! gain (see `xfl_stream_loop`); MP3 in-trims refine through
 //! the first block's SeekSamples (out-trims keep whole final
-//! frames, under one MP3 frame of tail deviation).
+//! frames, under one MP3 frame of tail deviation). MP3
+//! envelopes decode, bake, and re-encode sample-accurate
+//! (`xfl_stream_mp3`); their first block instead seats
+//! SeekSamples at the encoder priming.
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
@@ -25,6 +28,7 @@
 use crate::xfl_sound::{guide_layer_has_sound, mark44_to_sample};
 use crate::xfl_sprite::Lowerer;
 use crate::xfl_stream_loop::{StreamLoops, bake_envelope, parse_stream_loops};
+use crate::xfl_stream_mp3::{EncodedEnvelope, Mp3Prep, encode_envelope_mp3, prep_mp3};
 use flex_xfl::{Frame, Layer, SoundEnvelopePoint};
 use std::collections::HashMap;
 
@@ -36,6 +40,50 @@ struct StreamSpan {
     out44: Option<f64>,
     loops: StreamLoops,
     envelope: Vec<SoundEnvelopePoint>,
+}
+
+/// Prepared MP3 route for one span: whole-frame prep
+/// (no envelope) or decode/bake/re-encode (envelope).
+enum Mp3Route<'x> {
+    Prepared(Mp3Prep<'x>),
+    Encoded(EncodedEnvelope),
+}
+
+impl Mp3Route<'_> {
+    fn skip(&self) -> i64 {
+        match self {
+            Mp3Route::Prepared(prep) => prep.skip,
+            Mp3Route::Encoded(enc) => enc.skip,
+        }
+    }
+}
+
+impl StreamSpan {
+    fn mp3_route<'x>(
+        &self,
+        payload: &'x [u8],
+        rate_hz: u32,
+        stereo: bool,
+        in_s: i64,
+        out_s: Option<i64>,
+        ideal: f64,
+    ) -> Option<Mp3Route<'x>> {
+        if self.envelope.is_empty() {
+            Some(Mp3Route::Prepared(prep_mp3(payload, rate_hz, in_s, out_s)?))
+        } else {
+            Some(Mp3Route::Encoded(encode_envelope_mp3(
+                payload,
+                rate_hz,
+                stereo,
+                in_s,
+                out_s,
+                self.loops,
+                &self.envelope,
+                self.end - self.start,
+                ideal,
+            )?))
+        }
+    }
 }
 
 /// Preset effects without envelope points gate (preset
@@ -87,7 +135,7 @@ fn collect_spans(layers: &[&Layer]) -> Option<Vec<StreamSpan>> {
     Some(spans)
 }
 
-fn ideal_target(k: usize, ideal: f64) -> i64 {
+pub(crate) fn ideal_target(k: usize, ideal: f64) -> i64 {
     ((k + 1) as f64 * ideal).round() as i64
 }
 
@@ -149,52 +197,55 @@ impl<'a> Lowerer<'a> {
             }
             // MP3 prep (trim inclusion + first-block skip)
             // decides the head LatencySeek (= first block's
-            // SeekSamples per the SWF spec).
-            let mp3_prep = if is_mp3 {
-                if !span.envelope.is_empty() {
-                    // No bake without re-encoding (see
-                    // xfl_stream_loop): MP3 envelopes gate.
-                    return None;
-                }
-                Some(prep_mp3(&payload, rate_hz, in_s, out_s)?)
+            // SeekSamples per the SWF spec). Enveloped MP3
+            // streams take the decode/bake/re-encode route
+            // instead (`xfl_stream_mp3`); its skip seats the
+            // encoder priming.
+            let mp3_route = if is_mp3 {
+                Some(span.mp3_route(&payload, rate_hz, stereo, in_s, out_s, ideal)?)
             } else {
                 None
             };
+            let first_skip = mp3_route.as_ref().map_or(0, Mp3Route::skip);
             let head = swf::SoundStreamHead {
                 stream_format: format.clone(),
                 playback_format: format,
                 num_samples_per_block: per_block,
-                latency_seek: mp3_prep.as_ref().map_or(0, |prep| prep.skip as i16),
+                latency_seek: i16::try_from(first_skip).ok()?,
             };
             by_frame
                 .entry(span.start)
                 .or_default()
                 .push(swf::Tag::SoundStreamHead2(head));
-            if let Some(prep) = &mp3_prep {
-                slice_mp3(span, prep, ideal, &mut by_frame)?;
-            } else {
-                let frame_bytes = (usize::from(is16) + 1) * (usize::from(stereo) + 1);
-                let total = (payload.len() / frame_bytes) as i64;
-                let end_s = out_s.unwrap_or(total).min(total);
-                if in_s >= end_s {
-                    return None;
+            match &mp3_route {
+                Some(Mp3Route::Prepared(prep)) => slice_mp3(span, prep, ideal, &mut by_frame)?,
+                Some(Mp3Route::Encoded(enc)) => {
+                    slice_encoded(span, enc, ideal, &mut by_frame)?;
                 }
-                let lo = (in_s as usize) * frame_bytes;
-                let hi = (end_s as usize) * frame_bytes;
-                let segment = &payload[lo..hi];
-                let seg_samples = end_s - in_s;
-                let needed = ideal_target(span.end - span.start - 1, ideal);
-                let reps = span.loops.repetitions(seg_samples, needed);
-                let take = (needed.min(seg_samples * reps as i64) as usize) * frame_bytes;
-                let mut sequence = Vec::with_capacity(take);
-                while sequence.len() < take {
-                    let room = take - sequence.len();
-                    sequence.extend_from_slice(&segment[..room.min(segment.len())]);
+                None => {
+                    let frame_bytes = (usize::from(is16) + 1) * (usize::from(stereo) + 1);
+                    let total = (payload.len() / frame_bytes) as i64;
+                    let end_s = out_s.unwrap_or(total).min(total);
+                    if in_s >= end_s {
+                        return None;
+                    }
+                    let lo = (in_s as usize) * frame_bytes;
+                    let hi = (end_s as usize) * frame_bytes;
+                    let segment = &payload[lo..hi];
+                    let seg_samples = end_s - in_s;
+                    let needed = ideal_target(span.end - span.start - 1, ideal);
+                    let reps = span.loops.repetitions(seg_samples, needed);
+                    let take = (needed.min(seg_samples * reps as i64) as usize) * frame_bytes;
+                    let mut sequence = Vec::with_capacity(take);
+                    while sequence.len() < take {
+                        let room = take - sequence.len();
+                        sequence.extend_from_slice(&segment[..room.min(segment.len())]);
+                    }
+                    if !span.envelope.is_empty() {
+                        bake_envelope(&mut sequence, is16, stereo, &span.envelope, rate_hz)?;
+                    }
+                    slice_pcm(span, &sequence, is16, stereo, ideal, &mut by_frame);
                 }
-                if !span.envelope.is_empty() {
-                    bake_envelope(&mut sequence, is16, stereo, &span.envelope, rate_hz)?;
-                }
-                slice_pcm(span, &sequence, is16, stereo, ideal, &mut by_frame);
             }
         }
         Some(by_frame)
@@ -234,63 +285,11 @@ fn slice_pcm<'a>(
     }
 }
 
-/// Prepared MP3 trim: whole frames overlapping
-/// `[in_s, out_s)` plus the first block's skip
-/// (`in_s` minus the first included frame's start).
-struct Mp3Prep<'x> {
-    frames: Vec<nanomp3::Frame<'x>>,
-    included: Vec<usize>,
-    skip: i64,
-}
-
-fn prep_mp3(payload: &[u8], rate_hz: u32, in_s: i64, out_s: Option<i64>) -> Option<Mp3Prep<'_>> {
-    // Payload from build_sound MP3 path: [0,0] skip prefix
-    // + stripped frames. Stream blocks re-emit whole frames
-    // from the stripped payload (their own SampleCount +
-    // SeekSamples header replaces the event skip prefix).
-    let stripped = payload.strip_prefix(&[0, 0])?;
-    let frames: Vec<nanomp3::Frame<'_>> = nanomp3::frames(stripped).collect();
-    if frames.is_empty()
-        || frames
-            .iter()
-            .any(|f| f.sample_rate != rate_hz || f.layer != 3)
-    {
-        return None;
-    }
-    // Overlap inclusion (refined in-point): the frame
-    // containing in_s is included and its pre-trim samples
-    // ride the first block's SeekSamples skip. Out-point
-    // tails keep the containing frame whole (under one MP3
-    // frame of tail deviation; no re-encode path exists).
-    let end_limit = out_s.unwrap_or(i64::MAX);
-    let mut acc: i64 = 0;
-    let mut included: Vec<usize> = Vec::new();
-    let mut first_start: i64 = 0;
-    for (i, frame) in frames.iter().enumerate() {
-        let start = acc;
-        acc += frame.samples as i64;
-        if start < end_limit && acc > in_s {
-            if included.is_empty() {
-                first_start = start;
-            }
-            included.push(i);
-        }
-    }
-    if included.is_empty() {
-        return None;
-    }
-    Some(Mp3Prep {
-        frames,
-        included,
-        skip: (in_s - first_start).max(0),
-    })
-}
-
-fn slice_mp3<'a>(
+fn slice_mp3(
     span: &StreamSpan,
     prep: &Mp3Prep<'_>,
     ideal: f64,
-    by_frame: &mut HashMap<usize, Vec<swf::Tag<'a>>>,
+    by_frame: &mut HashMap<usize, Vec<swf::Tag<'_>>>,
 ) -> Option<()> {
     let frames = &prep.frames;
     let seg_samples: i64 = prep
@@ -315,6 +314,42 @@ fn slice_mp3<'a>(
             }
         }
     }
+    let owned: Vec<(i64, &[u8])> = frames.iter().map(|f| (f.samples as i64, f.data)).collect();
+    distribute_mp3(span, &owned, &sequence, prep.skip, ideal, by_frame)
+}
+
+/// Slice a re-encoded envelope-route stream: its frames
+/// already carry the trimmed/loops/baked played sequence
+/// continuously, so they distribute in order with the
+/// encoder-priming skip.
+fn slice_encoded(
+    span: &StreamSpan,
+    enc: &EncodedEnvelope,
+    ideal: f64,
+    by_frame: &mut HashMap<usize, Vec<swf::Tag<'_>>>,
+) -> Option<()> {
+    let frames: Vec<(i64, &[u8])> = enc
+        .frames
+        .iter()
+        .map(|(samples, data)| (*samples, data.as_slice()))
+        .collect();
+    let sequence: Vec<usize> = (0..frames.len()).collect();
+    distribute_mp3(span, &frames, &sequence, enc.skip, ideal, by_frame)
+}
+
+/// Whole-frame distribution over `sequence` indices into
+/// `frames` (`(samples, bytes)`): frames join a block
+/// while the cumulative played total (excluding the
+/// first block's `skip`) stays within the ideal target;
+/// later blocks seat SeekSamples at the ideal drift.
+fn distribute_mp3<'a>(
+    span: &StreamSpan,
+    frames: &[(i64, &[u8])],
+    sequence: &[usize],
+    skip: i64,
+    ideal: f64,
+    by_frame: &mut HashMap<usize, Vec<swf::Tag<'a>>>,
+) -> Option<()> {
     let mut cursor = 0usize;
     // Played samples exclude the first block's skipped head.
     let mut written: i64 = 0;
@@ -327,8 +362,8 @@ fn slice_mp3<'a>(
         let mut count = 0usize;
         let mut count_samples: i64 = 0;
         while cursor + count < sequence.len() {
-            let next = frames[sequence[cursor + count]].samples as i64;
-            let skip_now = if k == 0 { prep.skip } else { 0 };
+            let next = frames[sequence[cursor + count]].0;
+            let skip_now = if k == 0 { skip } else { 0 };
             if written + count_samples + next - skip_now > ideal_end {
                 break;
             }
@@ -336,7 +371,7 @@ fn slice_mp3<'a>(
             count += 1;
         }
         let seek: i16 = if k == 0 {
-            i16::try_from(prep.skip).ok()?
+            i16::try_from(skip).ok()?
         } else {
             i16::try_from(prev_ideal_end - written).ok()?
         };
@@ -345,7 +380,7 @@ fn slice_mp3<'a>(
         block.extend_from_slice(&sample_count.to_le_bytes());
         block.extend_from_slice(&seek.to_le_bytes());
         for &fi in &sequence[cursor..cursor + count] {
-            block.extend_from_slice(frames[fi].data);
+            block.extend_from_slice(frames[fi].1);
         }
         let data: &'a [u8] = Box::leak(block.into_boxed_slice());
         by_frame
@@ -353,7 +388,7 @@ fn slice_mp3<'a>(
             .or_default()
             .push(swf::Tag::SoundStreamBlock(data));
         cursor += count;
-        written += count_samples - if k == 0 { prep.skip } else { 0 };
+        written += count_samples - if k == 0 { skip } else { 0 };
         prev_ideal_end = ideal_end;
     }
     Some(())

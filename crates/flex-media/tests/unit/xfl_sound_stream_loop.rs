@@ -2,13 +2,13 @@
 //! repeat the trimmed segment across the span, PCM
 //! envelopes bake per-sample gain (sorted points,
 //! duplicate marks last-wins, flat past the ends), MP3
-//! in-trims refine through the first block's SeekSamples,
-//! MP3 envelopes gate (no re-encode path).
+//! in-trims refine through the first block's SeekSamples
+//! (MP3 envelope pins: `xfl_sound_stream_mp3`).
 
 use super::xfl_sound_pkg::{mp3_frames, wav_pcm16_mono};
 use super::xfl_sound_stream_pkg::{pcm_stream_package, trim_package};
 
-fn blocks_of<'a>(tags: &'a [swf::Tag<'a>]) -> Vec<&'a [u8]> {
+pub(super) fn blocks_of<'a>(tags: &'a [swf::Tag<'a>]) -> Vec<&'a [u8]> {
     tags.iter()
         .filter_map(|t| match t {
             swf::Tag::SoundStreamBlock(data) => Some(*data),
@@ -124,26 +124,6 @@ fn pcm_stream_envelope_unsorted_duplicate_points_disposition() {
     assert!(
         out.iter().all(|v| *v == 1000),
         "full gain throughout: {out:?}"
-    );
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn mp3_stream_envelope_gates() {
-    // MP3 payloads cannot be gain-baked without re-encoding
-    // (no encoder in this pipeline): envelope on MP3 stream
-    // gates loudly.
-    let mp3 = mp3_frames(2);
-    let (dir, package, doc) = trim_package(
-        "mp3-env",
-        r#"<DOMSoundItem name="beep.wav" soundDataHRef="bin/asset0.dat"/>"#,
-        "",
-        r#"<SoundEnvelope><SoundEnvelopePoint mark44="0" level0="32768" level1="32768"/></SoundEnvelope>"#,
-        &[("bin/asset0.dat", &mp3)],
-    );
-    assert!(
-        flex_media::lower_document_with_package(&doc, &[], &package).is_none(),
-        "mp3 stream envelope gates"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
