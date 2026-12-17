@@ -24,6 +24,7 @@ use crate::ast::{Member, Program};
 
 mod managed;
 mod tree;
+mod zero_lines;
 
 /// A rewrite failure: declaration text that does not parse, or a
 /// class the mini program names but the real tree lacks.

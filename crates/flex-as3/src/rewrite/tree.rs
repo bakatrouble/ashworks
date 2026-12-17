@@ -309,23 +309,13 @@ pub(crate) fn set_initializer(
 }
 
 /// Zero the line of synthetic member declaration/binding spans
-/// (reference `NodeFactory` nodes sit at position 0).
+/// (reference `NodeFactory` nodes sit at position 0). Bodies and
+/// nested expressions zero recursively (`zero_lines`): the ABC
+/// emitter consults statement and per-expression spans, so a
+/// declaration-root-only zeroing still flushes a lone `DebugFile`
+/// for e.g. the synthesized `skinParts` getter.
 pub(crate) fn zero_synthetic_lines(members: &mut [A::Stmt]) {
     for m in members {
-        match m {
-            A::Stmt::Var(v) => {
-                v.span.line = 0;
-                for b in &mut v.bindings {
-                    b.span.line = 0;
-                }
-            }
-            A::Stmt::Function(f) => {
-                f.span.line = 0;
-                if let Some(s) = &mut f.name_span {
-                    s.line = 0;
-                }
-            }
-            _ => {}
-        }
+        super::zero_lines::zero_stmt(m);
     }
 }
