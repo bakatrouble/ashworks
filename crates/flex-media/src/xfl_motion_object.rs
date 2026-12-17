@@ -316,10 +316,10 @@ pub(crate) fn motion_object_element<'x>(
     if !fps.is_finite() || fps <= 0.0 || frame.duration == 0 {
         return None;
     }
+    // Reflected starts admit (follow-up 90): parts_of
+    // folds det<0 into sy<0, and authored Scale_Y
+    // percents are signed in the FFDec write form.
     let base = parts_of(&element.matrix.unwrap_or_default())?;
-    if base.sy < 0.0 {
-        return None;
-    }
     let t_frames = (frame_index - frame.index) as f64;
     let span_frames = f64::from(frame.duration);
     let sx = match evaluated(mo, "Scale_X", t_frames, span_frames, fps)? {
@@ -330,7 +330,9 @@ pub(crate) fn motion_object_element<'x>(
         Some(pct) => pct / 100.0,
         None => base.sy,
     };
-    if !(sx > 0.0 && sy > 0.0 && sx.is_finite() && sy.is_finite()) {
+    // FFDec fit validation bounds: sx<=0 or sy==0 gate;
+    // signed sy (reflection) evaluates.
+    if !(sx > 0.0 && sy.abs() > 0.0 && sx.is_finite() && sy.is_finite()) {
         return None;
     }
     let theta_x = match evaluated(mo, "Rotation_Z", t_frames, span_frames, fps)? {

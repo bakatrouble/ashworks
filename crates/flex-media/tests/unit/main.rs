@@ -84,6 +84,7 @@ mod xfl_merge;
 mod xfl_motion_filter;
 mod xfl_motion_gradient;
 mod xfl_motion_object;
+mod xfl_motion_reflect;
 mod xfl_plain_tween;
 mod xfl_prim_pkg;
 mod xfl_publish;
