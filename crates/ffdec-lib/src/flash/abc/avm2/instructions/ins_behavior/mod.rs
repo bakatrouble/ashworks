@@ -15,6 +15,10 @@
 //! overrides read (the `AbcIndexing` field lands with
 //! that slice).
 
+pub mod multiname_to_type;
+
+pub use multiname_to_type::{default_verify, multiname_to_type};
+
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -24,9 +28,7 @@ use abc::structured::{Abc, MethodBody};
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
-use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::{
-    Avm2VerifyErrorException, CPOOL_INDEX_OUT_OF_RANGE,
-};
+use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
 use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
@@ -38,12 +40,10 @@ use super::avm2_instruction::Avm2Instruction;
 use super::avm2_instructions;
 use super::bitwise;
 use super::comparison;
-use super::generated::definition_table::{
-    DAT_DECIMAL_INDEX, DAT_DOUBLE_INDEX, DAT_FLOAT_INDEX, DAT_FLOAT4_INDEX, DAT_INT_INDEX,
-    DAT_MULTINAME_INDEX, DAT_NAMESPACE_INDEX, DAT_STRING_INDEX, DAT_UINT_INDEX,
-};
 use super::instruction_definition::InstructionDefinition;
+use super::localregs;
 use super::stack;
+use super::types;
 
 /// Translation context for one instruction (Java
 /// `translate(AVM2LocalData, TranslateStack,
@@ -179,52 +179,13 @@ pub trait InsBehavior: Send + Sync {
     fn scope_stack_delta(&self, _ins: &Avm2Instruction, _abc: Option<&Abc>) -> i32 {
         0
     }
-}
 
-/// Default verify (Java `InstructionDefinition.verify`):
-/// constant-pool index range checks per DAT operand
-/// type. Note the upstream namespace/float float4/
-/// decimal branches mistakenly report the string count
-/// in the message params — preserved as written.
-pub fn default_verify(
-    definition: &InstructionDefinition,
-    lda: &LocalDataArea,
-    constants: &Avm2ConstantPool,
-    ins: &Avm2Instruction,
-) -> Result<(), Avm2VerifyErrorException> {
-    for (i, operand_type) in definition.operands.iter().enumerate() {
-        let idx = ins.operands.get(i).copied().unwrap_or(0);
-        let count = match *operand_type {
-            DAT_MULTINAME_INDEX => Some(constants.get_multiname_count()),
-            DAT_DOUBLE_INDEX => Some(constants.get_double_count()),
-            DAT_INT_INDEX => Some(constants.get_int_count()),
-            DAT_UINT_INDEX => Some(constants.get_uint_count()),
-            DAT_STRING_INDEX => Some(constants.get_string_count()),
-            DAT_NAMESPACE_INDEX => Some(constants.get_namespace_count()),
-            DAT_FLOAT_INDEX => Some(constants.get_float_count()),
-            DAT_FLOAT4_INDEX => Some(constants.get_float4_count()),
-            DAT_DECIMAL_INDEX => Some(constants.get_decimal_count()),
-            _ => None,
-        };
-        if let Some(count) = count
-            && (idx <= 0 || idx >= count)
-        {
-            let reported = if matches!(
-                *operand_type,
-                DAT_NAMESPACE_INDEX | DAT_FLOAT_INDEX | DAT_FLOAT4_INDEX | DAT_DECIMAL_INDEX
-            ) {
-                constants.get_string_count()
-            } else {
-                count
-            };
-            return Err(Avm2VerifyErrorException::with_params(
-                CPOOL_INDEX_OUT_OF_RANGE,
-                lda.is_debug(),
-                &[idx.to_string(), reported.to_string()],
-            ));
-        }
+    /// Coerce/convert target type (Java
+    /// `CoerceOrConvertTypeIns.getTargetType`); `None`
+    /// for non-coerce instructions.
+    fn target_type(&self, _ctx: &InsTranslateCtx) -> Option<Box<dyn GraphTargetItem>> {
+        None
     }
-    Ok(())
 }
 
 /// Pops runtime name/namespace operands a multiname
@@ -321,6 +282,30 @@ pub fn behavior_for(code: i32) -> Option<&'static dyn InsBehavior> {
         avm2_instructions::PushUndefined => Some(&stack::push_undefined_ins::PushUndefinedIns),
         avm2_instructions::PushNan => Some(&stack::push_nan_ins::PushNanIns),
         avm2_instructions::PushNamespace => Some(&stack::push_namespace_ins::PushNamespaceIns),
+
+        avm2_instructions::Coerce => Some(&types::coerce_ins::CoerceIns),
+        avm2_instructions::CoerceA => Some(&types::coerce_a_ins::CoerceAIns),
+        avm2_instructions::CoerceO => Some(&types::coerce_o_ins::CoerceOIns),
+        avm2_instructions::CoerceS => Some(&types::coerce_s_ins::CoerceSIns),
+        avm2_instructions::ConvertB => Some(&types::convert_b_ins::ConvertBIns),
+        avm2_instructions::ConvertD => Some(&types::convert_d_ins::ConvertDIns),
+        avm2_instructions::ConvertI => Some(&types::convert_i_ins::ConvertIIns),
+        avm2_instructions::ConvertO => Some(&types::convert_o_ins::ConvertOIns),
+        avm2_instructions::ConvertS => Some(&types::convert_s_ins::ConvertSIns),
+        avm2_instructions::ConvertU => Some(&types::convert_u_ins::ConvertUIns),
+        avm2_instructions::AsType => Some(&types::as_type_ins::AsTypeIns),
+        avm2_instructions::AsTypeLate => Some(&types::as_type_late_ins::AsTypeLateIns),
+        avm2_instructions::IsType => Some(&types::is_type_ins::IsTypeIns),
+        avm2_instructions::IsTypeLate => Some(&types::is_type_late_ins::IsTypeLateIns),
+        avm2_instructions::InstanceOf => Some(&types::instance_of_ins::InstanceOfIns),
+        avm2_instructions::TypeOf => Some(&types::type_of_ins::TypeOfIns),
+        avm2_instructions::ApplyType => Some(&types::apply_type_ins::ApplyTypeIns),
+
+        avm2_instructions::IncLocal => Some(&localregs::inc_local_ins::IncLocalIns),
+        avm2_instructions::IncLocalI => Some(&localregs::inc_local_i_ins::IncLocalIIns),
+        avm2_instructions::DecLocal => Some(&localregs::dec_local_ins::DecLocalIns),
+        avm2_instructions::DecLocalI => Some(&localregs::dec_local_i_ins::DecLocalIIns),
+        avm2_instructions::Kill => Some(&localregs::kill_ins::KillIns),
         _ => None,
     }
 }

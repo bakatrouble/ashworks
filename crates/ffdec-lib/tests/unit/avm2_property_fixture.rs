@@ -2,15 +2,21 @@
 //! Shared ABC fixture for the AVM2 property-item tests
 //! (`avm2_property_items_test`, `avm2_get_set_items_test`).
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use abc::constant_pool::{ConstantPool, Multiname};
 use abc::structured::{Abc, Class, Instance, Method, Trait};
 
 use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::{InsTranslateCtx, behavior_for};
 use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::local_data::LocalData;
+use ffdec_lib::graph::scope_stack::ScopeStack;
+use ffdec_lib::graph::translate_stack::TranslateStack;
 
 /// Pool layout:
 /// strings 1="myProp", 2="com.example", 3="", 4="Foo", 5="bar"
@@ -110,4 +116,69 @@ pub fn render(item: &dyn GraphTargetItem, local_data: &LocalData) -> String {
     let mut writer = GraphTextWriter::new();
     item.append_to(&mut writer, local_data);
     writer.as_str().to_string()
+}
+
+/// Shared instruction-translation fixture for InsBehavior tests.
+pub struct InsFixture {
+    pub local_data: LocalData,
+    pub stack: TranslateStack,
+    pub local_regs: HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub local_reg_types: HashMap<i32, Box<dyn GraphTargetItem>>,
+    pub scope_stack: ScopeStack,
+    pub local_scope_stack: ScopeStack,
+    pub output: Vec<Box<dyn GraphTargetItem>>,
+    pub max_temp_index: i32,
+    pub local_reg_assignment_ips: HashMap<i32, i32>,
+}
+
+impl InsFixture {
+    pub fn new() -> Self {
+        Self {
+            local_data: make_local_data(&Rc::new(make_abc())),
+            stack: TranslateStack::new(Some("test".to_string())),
+            local_regs: HashMap::new(),
+            local_reg_types: HashMap::new(),
+            scope_stack: ScopeStack::default(),
+            local_scope_stack: ScopeStack::default(),
+            output: Vec::new(),
+            max_temp_index: 0,
+            local_reg_assignment_ips: HashMap::new(),
+        }
+    }
+
+    pub fn translate(&mut self, code: i32, operands: Vec<i32>) {
+        let Some(behavior) = behavior_for(code) else {
+            panic!("behavior registered for arithmetic opcode");
+        };
+        let ins = Rc::new(Avm2Instruction::new_with_code(0, code, operands));
+        let mut ctx = InsTranslateCtx {
+            local_data: &mut self.local_data,
+            stack: &mut self.stack,
+            ins,
+            output: &mut self.output,
+            path: "test",
+            line_start_instruction: None,
+            local_regs: &mut self.local_regs,
+            local_reg_types: &mut self.local_reg_types,
+            scope_stack: &mut self.scope_stack,
+            local_scope_stack: &mut self.local_scope_stack,
+            method_body: None,
+            is_static: false,
+            ip: 0,
+            max_temp_index: &mut self.max_temp_index,
+            set_local_pos_to_get_local_pos: Rc::new(RefCell::new(HashMap::new())),
+            bottom_set_locals: Rc::new(RefCell::new(Vec::new())),
+            this_has_default_to_primitive: false,
+            local_reg_assignment_ips: &mut self.local_reg_assignment_ips,
+            code: None,
+        };
+        behavior.translate(&mut ctx);
+    }
+
+    pub fn pop_rendered(&mut self) -> String {
+        let Some(item) = self.stack.pop() else {
+            panic!("stack item present");
+        };
+        render(item.as_ref(), &self.local_data)
+    }
 }

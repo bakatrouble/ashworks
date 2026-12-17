@@ -14,6 +14,104 @@ pub fn objects_value_equals(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) ->
     a.value_equals(b)
 }
 
+/// Whether two item references denote the same object
+/// (Java `==`): data-pointer compare (see the AVM2
+/// identity-walk note on fat pointers).
+#[must_use]
+pub fn same_item_object(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
+    std::ptr::from_ref(a).cast::<()>() == std::ptr::from_ref(b).cast::<()>()
+}
+
+/// Java `GraphTargetItem.checkDup`.
+pub fn check_dup(
+    stack: &mut crate::graph::translate_stack::TranslateStack,
+    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    dup_source: &dyn GraphTargetItem,
+    dup: &dyn GraphTargetItem,
+) {
+    use crate::graph::model::duplicate_item::DuplicateItem;
+    use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
+    use crate::graph::model::set_temporary_item::SetTemporaryItem;
+
+    if output.is_empty() {
+        return;
+    }
+    if output
+        .last()
+        .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
+        .is_none()
+    {
+        return;
+    }
+    let dup_source = dup_source.get_not_coerced_no_dup();
+    let Some(ds) = dup_source.as_any().downcast_ref::<DuplicateSourceItem>() else {
+        return;
+    };
+    let dup = dup.get_not_coerced_no_dup();
+    let Some(d) = dup.as_any().downcast_ref::<DuplicateItem>() else {
+        return;
+    };
+    let Some(st) = output
+        .last()
+        .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
+    else {
+        return;
+    };
+    if ds.temp_index != d.temp_index || d.temp_index != st.temp_index {
+        return;
+    }
+    output.pop();
+    stack.move_to_stack(output);
+}
+
+/// Java `GraphTargetItem.checkDup2`: `-2` no duplicate,
+/// `-1` identical items, otherwise the temp index.
+pub fn check_dup2(
+    item1: &dyn GraphTargetItem,
+    item2: &dyn GraphTargetItem,
+    output: &mut Vec<Box<dyn GraphTargetItem>>,
+    stack: &mut crate::graph::translate_stack::TranslateStack,
+) -> i32 {
+    use crate::graph::model::duplicate_item::DuplicateItem;
+    use crate::graph::model::duplicate_source_item::DuplicateSourceItem;
+    use crate::graph::model::has_temp_index::temp_index_of;
+    use crate::graph::model::set_temporary_item::SetTemporaryItem;
+
+    if same_item_object(item1, item2) {
+        return -1;
+    }
+    let pair = (
+        item1
+            .as_any()
+            .downcast_ref::<DuplicateSourceItem>()
+            .is_some()
+            && item2.as_any().downcast_ref::<DuplicateItem>().is_some(),
+        item1.as_any().downcast_ref::<DuplicateItem>().is_some()
+            && item2
+                .as_any()
+                .downcast_ref::<DuplicateSourceItem>()
+                .is_some(),
+    );
+    if !pair.0 && !pair.1 {
+        return -2;
+    }
+    let Some(temp) = temp_index_of(item1) else {
+        return -2;
+    };
+    if temp_index_of(item2) != Some(temp) {
+        return -2;
+    }
+    if let Some(st) = output
+        .last()
+        .and_then(|item| item.as_any().downcast_ref::<SetTemporaryItem>())
+        && st.temp_index == temp
+    {
+        output.pop();
+        stack.move_to_stack(output);
+    }
+    temp
+}
+
 /// Java `GraphTargetItem.simplifySomething`: simplifies a
 /// compile-time item to its dialect's literal item under the
 /// implicit coerce. Null dialect or null result keeps the item

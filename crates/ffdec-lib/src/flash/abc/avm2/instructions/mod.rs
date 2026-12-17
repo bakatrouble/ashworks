@@ -17,7 +17,10 @@ pub mod comparison;
 pub mod generated;
 pub mod ins_behavior;
 pub mod instruction_definition;
+pub mod localregs;
+pub mod set_type_ins;
 pub mod stack;
+pub mod types;
 
 pub use avm2_instruction::Avm2Instruction;
 pub use avm2_instruction_flag::Avm2InstructionFlag;

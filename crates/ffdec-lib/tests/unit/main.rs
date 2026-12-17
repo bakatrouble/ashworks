@@ -18,6 +18,7 @@ mod avm2_model_items_test;
 mod avm2_operations_items_test;
 mod avm2_property_fixture;
 mod avm2_property_items_test;
+mod avm2_types_localregs_test;
 mod avm2_value_items_test;
 mod conditional_tails_test;
 mod final_process_test;
