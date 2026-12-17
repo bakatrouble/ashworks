@@ -76,6 +76,27 @@ impl RemoveObjectTag {
     pub fn get_export_file_name(&self) -> String {
         self.remove_export_file_name(self.tag.get_export_file_name())
     }
+
+    /// Name properties with the export name
+    /// resolved via `SWF.getExportName`
+    /// (Java `RemoveTag.getNameProperties`,
+    /// RemoveTag.java:44-57).
+    #[must_use]
+    pub fn get_name_properties_with_export(
+        &self,
+        export_name: Option<&str>,
+    ) -> HashMap<String, String> {
+        self.remove_name_properties_with_export(&self.tag.get_name_properties(), export_name)
+    }
+
+    /// Export file name with the export name
+    /// resolved via `SWF.getExportName`
+    /// (Java `RemoveTag.getExportFileName`,
+    /// RemoveTag.java:60-73).
+    #[must_use]
+    pub fn get_export_file_name_with_export(&self, export_name: Option<&str>) -> String {
+        self.remove_export_file_name_with_export(self.tag.get_export_file_name(), export_name)
+    }
 }
 
 impl Default for RemoveObjectTag {

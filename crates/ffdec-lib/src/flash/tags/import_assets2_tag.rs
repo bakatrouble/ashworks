@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
-//! `com.jpexs.decompiler.flash.tags.ImportAssets2Tag`.
-//! Documented deferral: same `getNameProperties`
-//! export-name segment as `ImportAssetsTag`.
+//! `com.jpexs.decompiler.flash.tags.ImportAssets2Tag`
+//! (single-asset `imp` segment landed FLEX-218
+//! tags2 slice 3; see `base::import_tag`).
+
+use std::collections::HashMap;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
@@ -91,6 +93,13 @@ impl ImportAssets2Tag {
     pub fn set_url(&mut self, url: &str) {
         self.url = url.to_string();
         self.tag.set_modified(true);
+    }
+
+    /// Name properties (Java `getNameProperties`,
+    /// ImportAssets2Tag.java:158-171).
+    #[must_use]
+    pub fn get_name_properties(&self) -> HashMap<String, String> {
+        self.import_name_properties(&self.tag.get_name_properties())
     }
 }
 
