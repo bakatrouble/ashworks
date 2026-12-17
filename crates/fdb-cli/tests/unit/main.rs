@@ -1,0 +1,11 @@
+//! Unit tests for the fdb CLI (command tables, help, REPL).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod commands;
+mod help;
+mod repl;
