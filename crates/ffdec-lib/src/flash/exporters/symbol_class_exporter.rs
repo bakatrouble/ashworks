@@ -57,7 +57,7 @@ pub fn export_symbol_class_csv(sources: &[SymbolClassSource<'_>]) -> Option<Expo
     for src in sources {
         for (id, name) in src.ids().iter().zip(src.names()) {
             let escaped = escape_pcode_string(name).replace('"', "\"\"");
-            out.push_str(&format!("{id};\"{escaped}\"\n"));
+            let _ = core::fmt::Write::write_fmt(&mut out, format_args!("{id};\"{escaped}\"\n"));
         }
     }
     Some(ExportedFile {

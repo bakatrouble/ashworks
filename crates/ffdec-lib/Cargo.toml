@@ -21,6 +21,9 @@ sha2 = { workspace = true }
 # Raw LZMA1 decoding for ZWS/ABC signatures (the
 # Java side uses the 7-Zip LZMA decoder jar).
 lzma-rust2 = "0.25"
+# Image encode/decode for the image exporter (JPEG/PNG/GIF/BMP);
+# same crate/version as flex-media's transcoder stack.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
 # ZLib inflate for CWS decompression (SWF container).
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 

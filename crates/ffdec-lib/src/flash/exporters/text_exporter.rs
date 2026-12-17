@@ -101,10 +101,10 @@ pub fn get_texts(
     let mut current: Option<Vec<i32>> = None;
     let mut ret = Vec::new();
     for record in records {
-        if record.style_flags_has_font {
-            if let Some(table) = font_code_table(record.font_id) {
-                current = Some(table);
-            }
+        if record.style_flags_has_font
+            && let Some(table) = font_code_table(record.font_id)
+        {
+            current = Some(table);
         }
         match &current {
             Some(table) => ret.push(record_text(record, table)),
@@ -141,7 +141,8 @@ pub fn export_texts(
         let mut out = String::new();
         for (stem, tag) in tags {
             let _ = stem;
-            out.push_str(&format!("ID: {}\n", tag.character_id()));
+            let _ =
+                core::fmt::Write::write_fmt(&mut out, format_args!("ID: {}\n", tag.character_id()));
             let texts = get_texts(tag.text_records(), &mut font_code_table);
             out.push_str(&joined_records(&texts));
             out.push_str(&format!("\n{file_separator}\n"));
@@ -171,17 +172,18 @@ mod tests {
     use crate::flash::types::text_record::TextRecord;
 
     fn record(font: bool, font_id: i32, glyphs: &[i32]) -> TextRecord {
-        let mut r = TextRecord::default();
-        r.style_flags_has_font = font;
-        r.font_id = font_id;
-        r.glyph_entries = glyphs
-            .iter()
-            .map(|&g| GlyphEntry {
-                glyph_index: g,
-                glyph_advance: 0,
-            })
-            .collect();
-        r
+        TextRecord {
+            style_flags_has_font: font,
+            font_id,
+            glyph_entries: glyphs
+                .iter()
+                .map(|&g| GlyphEntry {
+                    glyph_index: g,
+                    glyph_advance: 0,
+                })
+                .collect(),
+            ..TextRecord::default()
+        }
     }
 
     #[test]

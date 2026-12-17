@@ -5,6 +5,8 @@
 
 pub mod binary_data_exporter;
 pub mod exported_file;
+pub mod image_exporter;
+pub mod image_pixel_data;
 pub mod modes;
 pub mod script;
 pub mod settings;

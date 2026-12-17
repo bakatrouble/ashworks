@@ -43,7 +43,7 @@ pub fn make_file_name(name: &str) -> String {
         let invalid =
             code < 32 || matches!(ch, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|');
         if code < 256 && invalid {
-            sb.push_str(&format!("%{code:02X}"));
+            let _ = core::fmt::Write::write_fmt(&mut sb, format_args!("%{code:02X}"));
         } else {
             sb.push(ch);
         }
