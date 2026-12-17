@@ -40,6 +40,7 @@ mod avm2_construction_test;
 mod avm2_convert_coerce_set_local_test;
 mod avm2_debug_xml_test;
 mod avm2_decode_test;
+mod avm2_deobfuscation_test;
 mod avm2_executing_test;
 mod avm2_final_hooks_test;
 mod avm2_final_process_test;

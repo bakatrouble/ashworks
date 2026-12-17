@@ -4,6 +4,7 @@
 
 pub mod avm2_code;
 pub mod avm2_constant_pool;
+pub mod avm2_deobfuscation;
 pub mod avm2_final_process_local_data;
 pub mod avm2_runtime;
 pub mod avm2_runtime_info;

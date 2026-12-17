@@ -34,16 +34,29 @@ use abc::constant_pool::Multiname;
 use abc::structured::Abc;
 
 /// AVM2 constant pool adapter (Java `AVM2ConstantPool` core).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Avm2ConstantPool {
     abc: Rc<Abc>,
+    /// String replacements by pool index (Java
+    /// `setString` mutation overlay; the wrapped
+    /// in-tree ABC is immutable, so renames live
+    /// here and read back through `get_string`).
+    /// Shared across clones (Java pool identity).
+    string_overrides: Rc<std::cell::RefCell<std::collections::HashMap<i32, String>>>,
+    /// Appended strings (Java `addString`); their
+    /// indices follow the base pool strings.
+    added_strings: Rc<std::cell::RefCell<Vec<String>>>,
 }
 
 impl Avm2ConstantPool {
     /// Wraps an in-tree ABC (Java constructor from `ABC`).
     #[must_use]
     pub fn new(abc: Rc<Abc>) -> Self {
-        Self { abc }
+        Self {
+            abc,
+            string_overrides: Rc::new(std::cell::RefCell::new(std::collections::HashMap::new())),
+            added_strings: Rc::new(std::cell::RefCell::new(Vec::new())),
+        }
     }
 
     /// The wrapped ABC.
@@ -90,10 +103,12 @@ impl Avm2ConstantPool {
     }
 
     /// Number of strings in the pool (Java
-    /// `getStringCount`).
+    /// `getStringCount`), including appended
+    /// strings from `add_string`.
     #[must_use]
     pub fn get_string_count(&self) -> i32 {
-        i32::try_from(self.abc.pool.strings.len()).unwrap_or(i32::MAX)
+        i32::try_from(self.abc.pool.strings.len() + self.added_strings.borrow().len())
+            .unwrap_or(i32::MAX)
     }
 
     /// Number of namespaces in the pool (Java
@@ -191,21 +206,71 @@ impl Avm2ConstantPool {
     }
 
     /// String at a pool index (Java `getString`); empty for
-    /// index 0 / out-of-range / invalid UTF-8.
+    /// index 0 / out-of-range / invalid UTF-8. Reads
+    /// through the mutation overlay (`set_string` /
+    /// `add_string`).
     #[must_use]
     pub fn get_string(&self, index: i32) -> String {
         if index <= 0 {
             return String::new();
         }
-        let Some(entry) = self
-            .abc
-            .pool
-            .strings
-            .get(usize::try_from(index).unwrap_or(usize::MAX))
-        else {
+        if let Some(replacement) = self.string_overrides.borrow().get(&index) {
+            return replacement.clone();
+        }
+        let base_len = self.abc.pool.strings.len();
+        let position = usize::try_from(index).unwrap_or(usize::MAX);
+        if position >= base_len {
+            return self
+                .added_strings
+                .borrow()
+                .get(position - base_len)
+                .cloned()
+                .unwrap_or_default();
+        }
+        let Some(entry) = self.abc.pool.strings.get(position) else {
             return String::new();
         };
         String::from_utf8_lossy(entry).into_owned()
+    }
+
+    /// Appends a string and returns its index (Java
+    /// `addString`, AVM2ConstantPool.java:430;
+    /// never deduplicates).
+    #[must_use]
+    pub fn add_string(&self, value: &str) -> i32 {
+        let mut added = self.added_strings.borrow_mut();
+        added.push(value.to_string());
+        i32::try_from(self.abc.pool.strings.len() + added.len() - 1).unwrap_or(i32::MAX)
+    }
+
+    /// Replaces the string at an index (Java
+    /// `setString`, :551); recorded in the overlay
+    /// (out-of-range indexes are kept rather than
+    /// throwing, as elsewhere in this adapter).
+    pub fn set_string(&self, index: i32, value: &str) {
+        self.string_overrides
+            .borrow_mut()
+            .insert(index, value.to_string());
+    }
+
+    /// Index of the first string equal to `value`
+    /// (Java `getStringId`, :987): `0` for the empty
+    /// dummy slot, `-1` when absent and `add` is
+    /// false.
+    #[must_use]
+    pub fn get_string_id(&self, value: &str, add: bool) -> i32 {
+        let count = self.get_string_count();
+        for index in 0..count {
+            let candidate = if index == 0 {
+                String::new()
+            } else {
+                self.get_string(index)
+            };
+            if candidate == value {
+                return index;
+            }
+        }
+        if add { self.add_string(value) } else { -1 }
     }
 
     /// Whether the multiname displays its
