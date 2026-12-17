@@ -23,6 +23,15 @@ use crate::reader::{Error, Reader, Writer};
 /// `minor >= 17` (Flex emits `minor = 16`, so real SWF ABC has none).
 pub const MINOR_WITH_DECIMAL: u16 = 17;
 
+/// FFDec `ABC.hasFloatSupport` (`ABC.java:920`): the float pool
+/// section (after decimals, before strings) is present iff the
+/// ABC version is at least (47, 16). The float4 pool section is
+/// never read (`hasFloat4Support()` is always false upstream).
+#[must_use]
+pub const fn has_float_support(major: u16, minor: u16) -> bool {
+    major > 47 || (major == 47 && minor >= 16)
+}
+
 // Constant kinds (`ActionBlockConstants`).
 pub const C_UTF8: u8 = 0x01;
 pub const C_DECIMAL: u8 = 0x02;
@@ -190,6 +199,29 @@ impl ConstantPool {
 
     /// Decode one pool section; mirrors `Scanner.scan*Constants`.
     pub fn decode(r: &mut Reader<'_>, has_decimal: bool) -> Result<Self, Error> {
+        Ok(Self::decode_inner(r, has_decimal, false)?.0)
+    }
+
+    /// Decode with the float pool section consumed when
+    /// `has_float` (see [`has_float_support`]); returns the pool
+    /// plus the 1-based f32-bits float entries (empty when the
+    /// section is absent). Floats live outside `ConstantPool`
+    /// so existing pool literals are unaffected (FFDec keeps
+    /// them in its pool object; the structured model carries
+    /// them on the side).
+    pub fn decode_with_floats(
+        r: &mut Reader<'_>,
+        has_decimal: bool,
+        has_float: bool,
+    ) -> Result<(Self, Vec<u32>), Error> {
+        Self::decode_inner(r, has_decimal, has_float)
+    }
+
+    fn decode_inner(
+        r: &mut Reader<'_>,
+        has_decimal: bool,
+        has_float: bool,
+    ) -> Result<(Self, Vec<u32>), Error> {
         let mut ints = vec![0i32; Self::read_count(r)?];
         for v in ints.iter_mut().skip(1) {
             *v = r.read_int()?;
@@ -210,6 +242,19 @@ impl ConstantPool {
             Some(v)
         } else {
             None
+        };
+        // Float pool (FFDec `ABC.java:1065`): u30 count, then
+        // count-1 little-endian f32 bit patterns (`readFloat` =
+        // `Float.intBitsToFloat(readUI32())`).
+        let floats = if has_float {
+            let mut v = vec![0u32; Self::read_count(r)?];
+            for item in v.iter_mut().skip(1) {
+                let b = r.read_bytes(4)?;
+                *item = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+            }
+            v
+        } else {
+            Vec::new()
         };
         let mut strings = vec![Vec::new(); Self::read_count(r)?];
         for v in strings.iter_mut().skip(1) {
@@ -237,16 +282,19 @@ impl ConstantPool {
         for v in multinames.iter_mut().skip(1) {
             *v = Multiname::decode(r)?;
         }
-        Ok(Self {
-            ints,
-            uints,
-            doubles,
-            decimals,
-            strings,
-            namespaces,
-            ns_sets,
-            multinames,
-        })
+        Ok((
+            Self {
+                ints,
+                uints,
+                doubles,
+                decimals,
+                strings,
+                namespaces,
+                ns_sets,
+                multinames,
+            },
+            floats,
+        ))
     }
 
     /// Canonical re-encode (minimal `u30`s, raw string/double bytes).
@@ -255,6 +303,19 @@ impl ConstantPool {
     /// encode as count `0` (no dummy entry); populated pools count the
     /// index-0 dummy like everything else.
     pub fn encode(&self, w: &mut Writer) {
+        self.encode_inner(w, None);
+    }
+
+    /// Encode with a float pool section written between the
+    /// decimal and string sections (the wire position FFDec
+    /// reads/writes under `hasFloatSupport`); `floats` is the
+    /// 1-based entry list from [`Self::decode_with_floats`]
+    /// (empty writes count 0 after the gate).
+    pub fn encode_with_floats(&self, w: &mut Writer, floats: &[u32]) {
+        self.encode_inner(w, Some(floats));
+    }
+
+    fn encode_inner(&self, w: &mut Writer, floats: Option<&[u32]>) {
         w.write_u30(pool_count(self.ints.len()));
         for v in self.ints.iter().skip(1) {
             w.write_int(*v);
@@ -271,6 +332,12 @@ impl ConstantPool {
             w.write_u30(decimals.len() as u32);
             for d in decimals.iter().skip(1) {
                 w.write_bytes(d);
+            }
+        }
+        if let Some(floats) = floats {
+            w.write_u30(floats.len() as u32);
+            for v in floats.iter().skip(1) {
+                w.write_bytes(&v.to_le_bytes());
             }
         }
         w.write_u30(self.strings.len() as u32);

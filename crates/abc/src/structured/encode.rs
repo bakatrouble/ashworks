@@ -15,7 +15,13 @@ pub fn encode_abc(abc: &Abc) -> Result<Vec<u8>, Error> {
     let mut w = Writer::new();
     w.write_u16(abc.minor);
     w.write_u16(abc.major);
-    abc.pool.encode(&mut w);
+    // Float section is written iff the version gates it in
+    // (FFDec `ABC.java` write side mirrors the read gate).
+    if crate::constant_pool::has_float_support(abc.major, abc.minor) {
+        abc.pool.encode_with_floats(&mut w, &abc.floats);
+    } else {
+        abc.pool.encode(&mut w);
+    }
     encode_methods(&mut w, &abc.methods)?;
     encode_metadata(&mut w, &abc.metadata)?;
     encode_instances(&mut w, abc)?;

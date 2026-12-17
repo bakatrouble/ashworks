@@ -138,6 +138,7 @@ fn encode_rejects_bad_trait_tag() {
         minor: 16,
         major: 46,
         pool: empty_pool(),
+        floats: vec![],
         methods: vec![],
         metadata: vec![],
         instances: vec![],
@@ -166,6 +167,7 @@ fn decimal_pool_cannot_convert_to_swf() {
         minor: 17,
         major: 46,
         pool: empty_pool(),
+        floats: vec![],
         methods: vec![],
         metadata: vec![],
         instances: vec![],
@@ -176,4 +178,29 @@ fn decimal_pool_cannot_convert_to_swf() {
     abc.pool.decimals = Some(vec![[0; 16], [1; 16]]);
     let err = abc.to_swf_abc().expect_err("decimal pool must not convert");
     assert!(err.to_string().contains("decimal"), "err: {err}");
+}
+
+#[test]
+fn float_pool_round_trips_at_gated_version() {
+    // FFDec `ABC.java:920` hasFloatSupport: version >= (47,16)
+    // carries a float pool section (after decimals, before
+    // strings); structured decode/encode preserve it.
+    let floats = vec![0u32, 1.5f32.to_bits(), (-0.25f32).to_bits()];
+    let abc = Abc {
+        minor: 16,
+        major: 47,
+        pool: empty_pool(),
+        floats: floats.clone(),
+        methods: vec![],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        bodies: vec![],
+    };
+    let bytes = encode_abc(&abc).expect("float ABC must encode");
+    let back = decode_abc(&bytes).expect("float ABC must decode");
+    assert_eq!(back.floats, floats);
+    let bytes2 = encode_abc(&back).expect("re-encode must succeed");
+    assert_eq!(bytes2, bytes, "float section re-encodes byte-identically");
 }

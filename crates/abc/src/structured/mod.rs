@@ -161,6 +161,11 @@ pub struct Abc {
     pub minor: u16,
     pub major: u16,
     pub pool: ConstantPool,
+    /// 1-based f32-bits float pool entries; populated only
+    /// when the version gates the section in
+    /// (`constant_pool::has_float_support`, FFDec
+    /// `ABC.java:920`), empty otherwise.
+    pub floats: Vec<u32>,
     pub methods: Vec<Method>,
     pub metadata: Vec<Metadata>,
     pub instances: Vec<Instance>,
@@ -181,6 +186,7 @@ fn from_decoded(d: Decoded) -> Abc {
         minor: d.minor,
         major: d.major,
         pool: d.pool,
+        floats: d.floats,
         methods: d.methods.into_iter().map(from_method).collect(),
         metadata: d
             .metadata

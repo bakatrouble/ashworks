@@ -15,14 +15,19 @@ use swf::avm2::types::{
 
 impl Abc {
     /// Convert to the `swf` crate's structured ABC. Fails when the
-    /// model carries a decimal pool (no `swf` representation) or a
-    /// kind byte outside the mappings above.
+    /// model carries a decimal or float pool (no `swf`
+    /// representation) or a kind byte outside the mappings above.
     pub fn to_swf_abc(&self) -> Result<SwfAbcFile, Error> {
         if let Some(decimals) = &self.pool.decimals
             && decimals.len() > 1
         {
             return Err(conv_err(
                 "decimal pool cannot be represented in swf::avm2::types::ConstantPool",
+            ));
+        }
+        if self.floats.len() > 1 {
+            return Err(conv_err(
+                "float pool cannot be represented in swf::avm2::types::ConstantPool",
             ));
         }
         let mut methods: Vec<SwfMethod> = Vec::with_capacity(self.methods.len());
@@ -90,6 +95,8 @@ impl Abc {
             minor: abc.minor_version,
             major: abc.major_version,
             pool: pool_from_swf(&abc.constant_pool),
+            // The `swf` crate pool has no float section.
+            floats: Vec::new(),
             methods: abc
                 .methods
                 .iter()

@@ -86,6 +86,9 @@ pub(crate) struct Decoded {
     pub(crate) minor: u16,
     pub(crate) major: u16,
     pub(crate) pool: ConstantPool,
+    /// 1-based f32-bits float pool entries (empty unless the
+    /// version gates the section in; see `has_float_support`).
+    pub(crate) floats: Vec<u32>,
     pub(crate) methods: Vec<Method>,
     pub(crate) metadata: Vec<Meta>,
     pub(crate) instances: Vec<Instance>,
@@ -300,7 +303,8 @@ pub(crate) fn decode_one(buf: &[u8]) -> Result<Decoded, MergeError> {
     let minor = r.read_u16()?;
     let major = r.read_u16()?;
     let has_decimal = minor >= crate::constant_pool::MINOR_WITH_DECIMAL;
-    let pool = ConstantPool::decode(&mut r, has_decimal)?;
+    let has_float = crate::constant_pool::has_float_support(major, minor);
+    let (pool, floats) = ConstantPool::decode_with_floats(&mut r, has_decimal, has_float)?;
 
     let methods = decode_methods(&mut r)?;
     let metadata = decode_metadata(&mut r)?;
@@ -317,6 +321,7 @@ pub(crate) fn decode_one(buf: &[u8]) -> Result<Decoded, MergeError> {
         minor,
         major,
         pool,
+        floats,
         methods,
         metadata,
         instances,

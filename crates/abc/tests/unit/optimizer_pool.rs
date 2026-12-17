@@ -136,6 +136,7 @@ pub(crate) fn fixture() -> Abc {
         minor: 16,
         major: 46,
         pool,
+        floats: vec![],
         methods: vec![Method {
             return_type: 1,
             params: vec![8],
@@ -303,6 +304,7 @@ fn no_orphans_entry0_and_empty_pools_preserved() {
                 Multiname::QName { ns: 1, name: 2 },
             ],
         },
+        floats: vec![],
         methods: vec![Method {
             return_type: 1,
             params: vec![],
