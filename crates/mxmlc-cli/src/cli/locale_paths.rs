@@ -57,6 +57,40 @@ pub(crate) fn locale_library_path_error(
     None
 }
 
+/// Config-commit path checks (`expandTokens`): declared
+/// external/library entries, then `{locale}` expansions. `true` when
+/// the compile must stop (the report already printed the block).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one-pass commit check over the resolved driver inputs"
+)]
+pub(crate) fn report_commit_path_errors(
+    parsed: &super::config_args::mxmlc_args::MxmlcArgs,
+    config: &flex_config::FlexConfig,
+    config_texts: &[String],
+    loaded: &[String],
+    tokens: &flex_config::TokenContext,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> bool {
+    report_config_path_error(
+        config,
+        config_texts,
+        loaded,
+        &tokens.flexlib,
+        crate::staging::swc_side::player_version(parsed, config),
+        stdout,
+        stderr,
+    ) || report_locale_error(
+        config,
+        config_texts,
+        loaded,
+        &tokens.flexlib,
+        stdout,
+        stderr,
+    )
+}
+
 /// Report the first unopenable config-declared entry (with
 /// `StartMessage`, no help suffix) when one applies; `true` when the
 /// compile must stop. Java validates path-list entries at config

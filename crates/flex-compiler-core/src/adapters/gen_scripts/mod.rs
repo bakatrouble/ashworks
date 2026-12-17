@@ -9,6 +9,14 @@ use super::gen_errors::collect_scripts;
 use super::{embed, report};
 use crate::{CompileError, Source};
 
+mod ctors;
+pub(super) mod import_gate;
+mod resolver;
+
+pub(super) use import_gate::{
+    is_external_family, path_family, provable_families, unresolved_import_package,
+};
+
 /// Inputs for [`check_generated_scripts`]: the MXML source plus its
 /// generated AS3 text and parsed program.
 #[derive(Clone, Copy)]
@@ -35,7 +43,7 @@ pub(crate) struct GeneratedScriptInput<'a> {
 /// `[gen_start, gen_start + lines)` map to MXML lines starting at
 /// `mxml_start` (the script tag line; body segment `i` sits on MXML
 /// line `mxml_start + i`, mirroring `gen_errors::remap_line`).
-struct ScriptSegment {
+pub(super) struct ScriptSegment {
     gen_start: usize,
     lines: usize,
     mxml_start: u32,
@@ -86,7 +94,7 @@ pub(crate) fn check_generated_scripts(
     // constructor-shaped function (only reachable from `<Script/>`
     // code, which embeds after the generated constructor) errors
     // and pre-empts the ASC analysis diagnostics.
-    if let Some(blocks) = multiple_constructor_blocks(&input, &segments) {
+    if let Some(blocks) = ctors::multiple_constructor_blocks(&input, &segments) {
         return Err(CompileError::ReportedDiagnostics {
             source: input.source.name.clone(),
             errors: blocks.len(),
@@ -118,64 +126,6 @@ fn root_line(doc: &flex_mxml::dom::Document) -> i32 {
 
 /// `MultipleConstructorDefs` blocks for constructors after the
 /// first whose name span lands inside a Script segment.
-fn multiple_constructor_blocks(
-    input: &GeneratedScriptInput<'_>,
-    segments: &[ScriptSegment],
-) -> Option<Vec<String>> {
-    use asc_frontend::ast::{PackageItem, Stmt};
-    let mut blocks = Vec::new();
-    let path = embed::display_path(input.source);
-    let lines: Vec<&str> = input.text.lines().collect();
-    for pkg in &input.program.packages {
-        for item in &pkg.items {
-            let PackageItem::Stmt(stmt) = item else {
-                continue;
-            };
-            let Stmt::Class(class) = stmt.as_ref() else {
-                continue;
-            };
-            let mut seen_constructor = false;
-            for member in &class.members {
-                let Stmt::Function(f) = member else { continue };
-                if f.name.as_deref() != Some(class.name.as_str()) {
-                    continue;
-                }
-                if !seen_constructor {
-                    seen_constructor = true;
-                    continue;
-                }
-                let gen_line =
-                    usize::try_from(f.name_span.unwrap_or(f.span).line).unwrap_or(usize::MAX);
-                let Some(segment) = segments
-                    .iter()
-                    .find(|s| gen_line >= s.gen_start && gen_line < s.gen_start + s.lines)
-                else {
-                    continue;
-                };
-                let mxml_line = segment.mxml_start
-                    + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX);
-                // Flex `CompilerMessage` formatting (single space),
-                // unlike the two-space ASC diagnostic format.
-                blocks.push(report::generic(
-                    &path,
-                    i32::try_from(mxml_line).unwrap_or(i32::MAX),
-                    false,
-                    "Multiple constructor definitions found. Constructor may not be defined in <Script/> code.",
-                    &lines,
-                ));
-            }
-        }
-    }
-    (!blocks.is_empty()).then_some(blocks)
-}
-
-/// Script-embed segments of the generated code, in document order.
-/// Bodies inside `<fx:Private>` never reach the reference generated
-/// class (the scanner skips everything between the Private elements,
-/// `MxmlScanner.java:300-313`), so they produce no segment and no
-/// diagnostic ever surfaces for them; the body still advances both
-/// search cursors so a later identical public body matches its own
-/// generated occurrence.
 fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
     let mut scripts = Vec::new();
     collect_scripts(root, &mut scripts, false);
@@ -246,110 +196,6 @@ fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
     segments
 }
 
-/// Top-level package families (`flash`, `mx`, `spark`, …) the catalog
-/// proves resolvable: at least one definition under the family whose
-/// source is a real (on-disk) `.swc` file. This is the
-/// import-resolution provability gate: hermetic provisions mark stub
-/// definitions with the literal source `framework.swc` (not a file),
-/// and partial real catalogs (a lone custom library SWC, no
-/// playerglobal/framework globals) cannot prove a missing framework
-/// or player package absent either. Only a catalog seeded from the
-/// actual globals SWCs (production staging) proves absence.
-pub(crate) fn provable_families(symbols: &crate::SymbolTable) -> std::collections::HashSet<String> {
-    let mut families = std::collections::HashSet::new();
-    for (qname, source) in &symbols.definitions {
-        if source.to_ascii_lowercase().ends_with(".swc") && std::path::Path::new(source).is_file() {
-            let family = qname
-                .split(['.', ':'])
-                .next()
-                .unwrap_or_default()
-                .to_string();
-            if !family.is_empty() {
-                families.insert(family);
-            }
-        }
-    }
-    families
-}
-
-/// Top-level family of a package/definition path (`flash.data` →
-/// `flash`).
-pub(crate) fn path_family(path: &str) -> &str {
-    path.split('.').next().unwrap_or(path)
-}
-
-/// Whether a package sits under an external prefix
-/// (`asc-frontend` `EXTERNAL_PREFIXES`: `flash.`, `mx.`, `spark.`,
-/// `fl.`, `air.`, `__AS3__.` — the packages resolved from the loaded
-/// globals/framework SWCs rather than the source path). Only these
-/// are subject to the provability gate: a non-external import
-/// (`import a.B;`) resolves against the source path alone, so its
-/// absence is always provable.
-pub(crate) fn is_external_family(pkg: &str) -> bool {
-    matches!(
-        path_family(pkg),
-        "flash" | "mx" | "spark" | "fl" | "air" | "__AS3__"
-    )
-}
-
-/// Run the resolver over the generated program against the catalog.
-/// The second result is the thin-catalog flag: with no SWC-seeded
-/// definitions the catalog cannot answer framework/player name
-/// resolution, so name-resolution diagnostics stay silent (the ASC
-/// adapter takes the same thin path for generated factories). The
-/// third is [`provable_families`] for the import blocks.
-fn run_generated_resolver(
-    source: &Source,
-    program: &asc_frontend::ast::Program,
-    symbols: &crate::SymbolTable,
-    abc: &crate::resolve::AbcCache,
-    strict: bool,
-    strip_trace: bool,
-    source_path: Option<&crate::SourcePath>,
-) -> (
-    asc_frontend::semantics::Resolution,
-    bool,
-    std::collections::HashSet<String>,
-) {
-    // Under omit-trace the reference drops bare `trace(...)`
-    // statements before analysis (`NodeFactory.callExpression`
-    // with `omitTrace`), so Script trace arguments stay silent.
-    let mut stripped;
-    let program = if strip_trace {
-        stripped = program.clone();
-        super::asc::strip_trace::strip_trace_statements(&mut stripped);
-        &stripped
-    } else {
-        program
-    };
-    let mut resolver = asc_frontend::semantics::Resolver::new();
-    resolver.set_strict(strict);
-    // Generated classes wildcard-import the player/framework packages;
-    // the reference ASC resolves those against the real package
-    // tables, so bare script loads must consult the catalog instead
-    // of the open-world wildcard shortcut.
-    resolver.set_wildcard_strict(true);
-    resolver.set_generated(true);
-    resolver.add_source(&source.name, program);
-    // Thin configs (no SWC seeds, hermetic driver tests) provision
-    // the same factory stubs as the ASC adapter (`adapters/asc/
-    // symbols.rs`): catalog-completeness diagnostics stay silent
-    // there, exactly like the plain-AS path — the reference resolves
-    // them against the real SWC context. Coercion and
-    // inherited-conflict diagnostics still surface.
-    let augmented = super::asc::augmented_symbols(symbols);
-    let has_swc_seeds = symbols
-        .definitions
-        .values()
-        .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
-    let thin = !has_swc_seeds;
-    let catalog_symbols = augmented.as_ref().unwrap_or(symbols);
-    let catalog = crate::resolve::SymbolCatalog::with_source_path(catalog_symbols, source_path);
-    let tables = crate::resolve::AbcMemberTables::new(catalog_symbols, abc);
-    let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
-    (resolution, thin, provable_families(symbols))
-}
-
 /// Filter resolver diagnostics to the Script segments, remap them to
 /// MXML lines, and apply the log-adapter last-message-per-line dedup.
 #[allow(
@@ -368,7 +214,7 @@ fn render_script_diagnostics(
     root_anchor: i32,
     unit: &mut crate::CompilationUnit,
 ) -> Result<(), CompileError> {
-    let (resolution, thin, provable) = run_generated_resolver(
+    let (resolution, thin, provable) = resolver::run_generated_resolver(
         input.source,
         input.program,
         symbols,
@@ -526,18 +372,4 @@ fn render_script_diagnostics(
         body: report::join_blocks(&blocks),
         errors: blocks.len(),
     })
-}
-
-/// Package/definition name out of an `unresolved import \`…\`` resolver
-/// message (wildcard `.*` stripped, matching the reference's
-/// `Definition {pkg} could not be found.` naming).
-pub(crate) fn unresolved_import_package(message: &str) -> Option<String> {
-    let start = message.find('`')? + 1;
-    let end = message[start..].find('`')? + start;
-    Some(
-        message[start..end]
-            .strip_suffix(".*")
-            .unwrap_or(&message[start..end])
-            .to_string(),
-    )
 }

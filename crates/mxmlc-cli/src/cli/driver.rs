@@ -95,40 +95,6 @@ type LoadedDriverConfig = (
     Vec<super::multi_target::TargetSpec>,
 );
 
-/// Config-commit path checks (`expandTokens`): declared
-/// external/library entries, then `{locale}` expansions. `true` when
-/// the compile must stop (the report already printed the block).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one-pass commit check over the resolved driver inputs"
-)]
-fn report_commit_path_errors(
-    parsed: &MxmlcArgs,
-    config: &flex_config::FlexConfig,
-    config_texts: &[String],
-    loaded: &[String],
-    tokens: &TokenContext,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> bool {
-    super::locale_paths::report_config_path_error(
-        config,
-        config_texts,
-        loaded,
-        &tokens.flexlib,
-        crate::staging::swc_side::player_version(parsed, config),
-        stdout,
-        stderr,
-    ) || super::locale_paths::report_locale_error(
-        config,
-        config_texts,
-        loaded,
-        &tokens.flexlib,
-        stdout,
-        stderr,
-    )
-}
-
 /// Load the layered config, print the reference `Loading ...` lines, and
 /// resolve the target list: multi-target specs when `--target` was
 /// given, else exactly one file-spec (`Mxmlc`: OnlyOneSource /
@@ -214,7 +180,7 @@ fn load_driver_config(
     // Config-declared external/library entries must open at config
     // commit (Java `expandTokens`), before the missing-target check
     // below; `{locale}` expansions ride the same pass.
-    if report_commit_path_errors(
+    if super::locale_paths::report_commit_path_errors(
         parsed,
         &config,
         &config_texts,
