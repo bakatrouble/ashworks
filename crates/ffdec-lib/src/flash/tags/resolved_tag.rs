@@ -24,6 +24,8 @@ use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
 use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
 use super::define_shape_tag::DefineShapeTag;
+use super::define_shape2_tag::DefineShape2Tag;
+use super::define_shape3_tag::DefineShape3Tag;
 use super::define_sound_tag::DefineSoundTag;
 use super::define_text_format_tag::DefineTextFormatTag;
 use super::define_video_stream_tag::DefineVideoStreamTag;
@@ -214,6 +216,10 @@ pub enum ResolvedTag {
     DefineButton2(DefineButton2Tag),
     /// DefineShape tag (id 2).
     DefineShape(DefineShapeTag),
+    /// DefineShape2 tag (id 22).
+    DefineShape2(DefineShape2Tag),
+    /// DefineShape3 tag (id 32).
+    DefineShape3(DefineShape3Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -294,6 +300,8 @@ impl ResolvedTag {
             Self::DefineButton(tag) => &tag.tag,
             Self::DefineButton2(tag) => &tag.tag,
             Self::DefineShape(tag) => &tag.tag,
+            Self::DefineShape2(tag) => &tag.tag,
+            Self::DefineShape3(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -370,6 +378,8 @@ impl ResolvedTag {
             Self::DefineButton(tag) => &mut tag.tag,
             Self::DefineButton2(tag) => &mut tag.tag,
             Self::DefineShape(tag) => &mut tag.tag,
+            Self::DefineShape2(tag) => &mut tag.tag,
+            Self::DefineShape3(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }
