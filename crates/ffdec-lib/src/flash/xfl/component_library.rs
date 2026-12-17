@@ -202,6 +202,34 @@ fn is_queueable(tag: &ResolvedTag) -> bool {
         || matches!(tag, ResolvedTag::DefineSprite(_))
 }
 
+/// Sprite sound/video reference ids (Java
+/// `DefineSpriteTag.getNeededCharacters`
+/// :486-497 folds StartSound / StartSound2
+/// by sound class / VideoFrame references,
+/// which the timeline builder does not
+/// surface).
+fn sprite_sound_video_ids(
+    swf: &Swf,
+    sprite: &crate::flash::tags::define_sprite_tag::DefineSpriteTag,
+) -> Vec<i32> {
+    let mut ids: Vec<i32> = Vec::new();
+    for sub_tag in &sprite.sub_tags {
+        match sub_tag {
+            ResolvedTag::StartSound(sound) => ids.push(sound.sound_id),
+            ResolvedTag::StartSound2(sound) => {
+                if let Some(dep) = swf.get_character_by_class(&sound.sound_class_name)
+                    && let Some(id) = crate::flash::xfl::converter::character::character_id(dep)
+                {
+                    ids.push(id);
+                }
+            }
+            ResolvedTag::VideoFrame(frame) => ids.push(frame.stream_id),
+            _ => {}
+        }
+    }
+    ids
+}
+
 /// Direct needed character ids for one tag
 /// (Java `getNeededCharacters` approximation
 /// over the port's resolved tags).
@@ -229,25 +257,8 @@ pub fn needed_ids(swf: &Swf, tag: &ResolvedTag) -> Vec<i32> {
                     }
                 }
             }
-            // Java DefineSpriteTag.getNeededCharacters
-            // (:486-497) also folds StartSound /
-            // StartSound2 (by sound class) /
-            // VideoFrame references, which the
-            // timeline builder does not surface.
-            for sub_tag in &sprite.sub_tags {
-                match sub_tag {
-                    ResolvedTag::StartSound(sound) => push(sound.sound_id),
-                    ResolvedTag::StartSound2(sound) => {
-                        if let Some(dep) = swf.get_character_by_class(&sound.sound_class_name)
-                            && let Some(id) =
-                                crate::flash::xfl::converter::character::character_id(dep)
-                        {
-                            push(id);
-                        }
-                    }
-                    ResolvedTag::VideoFrame(frame) => push(frame.stream_id),
-                    _ => {}
-                }
+            for id in sprite_sound_video_ids(swf, sprite) {
+                push(id);
             }
         }
         ResolvedTag::DefineButton(button) => {
