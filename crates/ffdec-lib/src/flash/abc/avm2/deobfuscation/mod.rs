@@ -3,13 +3,13 @@
 //! trap removers invoked from
 //! `AVM2Code.removeTraps`.
 //!
-//! Documented deviations: `AVM2DeobfuscatorGetSet`,
-//! `AVM2DeobfuscatorSimpleOld`, and
-//! `AVM2DeobfuscatorRegistersOld` are
+//! Documented deviations: `AVM2DeobfuscatorSimpleOld`
+//! and `AVM2DeobfuscatorRegistersOld` are
 //! follow-up slices; `AVM2Code.remove_traps`
 //! calls the landed removers only.
 
 pub mod deobfuscation_level;
+pub mod get_set;
 pub mod jumps;
 pub mod push_false_if_false;
 pub mod zero_jumps_null_pushes;

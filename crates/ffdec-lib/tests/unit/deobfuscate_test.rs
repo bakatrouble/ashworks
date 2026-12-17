@@ -4,6 +4,7 @@
 
 use abc::structured::MethodBody;
 use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
+use ffdec_lib::flash::abc::avm2::deobfuscation::get_set;
 use ffdec_lib::flash::abc::avm2::deobfuscation::jumps;
 use ffdec_lib::flash::abc::avm2::deobfuscation::push_false_if_false;
 use ffdec_lib::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes;
@@ -70,6 +71,48 @@ fn zero_jumps_and_null_pushes_removed() {
     zero_jumps_null_pushes::avm2_code_remove_traps(&mut code, &mut method_body);
     assert_eq!(code.code.len(), 1, "{:?}", code.code.len());
     assert_eq!(code.code[0].definition.name, "returnvoid");
+}
+
+#[test]
+fn get_set_same_register_becomes_pop() {
+    // getlocal1 (0xD1); setlocal1 (0xD5);
+    // returnvoid. The setlocal is a trap
+    // (stack top is the getlocal result).
+    let mut method_body = body(vec![0xD1, 0xD5, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    let abc = std::rc::Rc::new(abc::structured::Abc {
+        minor: 16,
+        major: 46,
+        pool: abc::constant_pool::ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![Vec::new()],
+            namespaces: vec![(0, 0)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![abc::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+        },
+        methods: vec![abc::structured::Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        bodies: vec![],
+    });
+    get_set::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
+    assert_eq!(
+        code.code[1].definition.name, "pop",
+        "{:?}",
+        code.code[1].definition.name
+    );
 }
 
 #[test]
