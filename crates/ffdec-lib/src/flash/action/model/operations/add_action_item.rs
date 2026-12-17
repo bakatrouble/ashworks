@@ -115,6 +115,10 @@ impl GraphTargetItem for AddActionItem {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
     }
 
+    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+        self.binary_base().needed_sources(self)
+    }
+
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         // Java AddActionItem.appendTo: when the right
         // precedence reaches this precedence, parenthesize

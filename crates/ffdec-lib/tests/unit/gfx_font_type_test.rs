@@ -187,3 +187,40 @@ fn define_compacted_font_parses_font_type() {
         other => panic!("expected DefineCompactedFont, got {other:?}"),
     }
 }
+
+#[test]
+fn glyph_from_records_bounds_and_contours() {
+    use ffdec_lib::flash::types::gfx::glyph_type::GlyphType;
+    use ffdec_lib::flash::types::shaperecords::curved_edge_record::CurvedEdgeRecord;
+    use ffdec_lib::flash::types::shaperecords::straight_edge_record::StraightEdgeRecord;
+    use ffdec_lib::flash::types::shaperecords::style_change_record::StyleChangeRecord;
+
+    let records = vec![
+        ShapeRecord::StyleChange(StyleChangeRecord {
+            state_move_to: true,
+            move_delta_x: 10,
+            move_delta_y: 20,
+            ..StyleChangeRecord::default()
+        }),
+        ShapeRecord::Straight(StraightEdgeRecord {
+            num_bits: 0,
+            general_line_flag: true,
+            vert_line_flag: false,
+            delta_x: 30,
+            delta_y: 0,
+        }),
+        ShapeRecord::Curved(CurvedEdgeRecord {
+            num_bits: 0,
+            control_delta_x: 10,
+            control_delta_y: 10,
+            anchor_delta_x: 10,
+            anchor_delta_y: 0,
+        }),
+    ];
+    let glyph = GlyphType::from_records(records);
+    assert_eq!(glyph.bounding_box, [10, 20, 60, 30]);
+    assert_eq!(glyph.contours.len(), 1);
+    assert_eq!(glyph.contours[0].move_to_x, 10);
+    assert_eq!(glyph.contours[0].move_to_y, 20);
+    assert_eq!(glyph.contours[0].edges.len(), 2);
+}

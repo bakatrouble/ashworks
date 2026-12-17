@@ -50,6 +50,13 @@ impl StyleChangeRecord {
     /// Type flag (Java `typeFlag`).
     pub const TYPE_FLAG: bool = false;
 
+    /// Whether the record moves the pen (Java
+    /// `isMove`).
+    #[must_use]
+    pub const fn is_move(&self) -> bool {
+        self.state_move_to
+    }
+
     /// X after the record (Java `changeX`: the
     /// absolute move target when `stateMoveTo`).
     #[must_use]

@@ -109,3 +109,31 @@ fn calculate_all_event_flags_unions_records() {
     assert!(flags.clip_event_initialize);
     assert!(!flags.clip_event_key_up);
 }
+
+#[test]
+fn get_header_and_key_names() {
+    use ffdec_lib::flash::types::clip_actions::{ClipActionRecord, key_to_string, string_to_key};
+    let load = ClipEventFlags {
+        clip_event_load: true,
+        ..ClipEventFlags::default()
+    };
+    assert_eq!(load.get_header(0, false), "onClipEvent(load)");
+    let multi_wins = ClipEventFlags {
+        clip_event_load: true,
+        clip_event_press: true,
+        ..ClipEventFlags::default()
+    };
+    assert_eq!(multi_wins.get_header(0, false), "on(press)");
+    let key_press = ClipEventFlags {
+        clip_event_key_press: true,
+        ..ClipEventFlags::default()
+    };
+    assert_eq!(key_press.get_header(13, false), "on(keyPress \"<Enter>\")");
+    assert_eq!(key_press.get_header(13, true), "on(keyPress Enter)");
+    assert_eq!(key_to_string(18), "<Tab>");
+    assert_eq!(ClipActionRecord::key_to_string(32), "<Space>");
+    assert_eq!(key_to_string(65), "A");
+    assert_eq!(string_to_key("<Tab>"), Some(18));
+    assert_eq!(string_to_key("x"), Some(120));
+    assert_eq!(string_to_key("ab"), None);
+}

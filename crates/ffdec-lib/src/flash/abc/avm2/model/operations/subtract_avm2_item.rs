@@ -87,6 +87,10 @@ impl GraphTargetItem for SubtractAvm2Item {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
     }
 
+    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+        self.binary_base().needed_sources(self)
+    }
+
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         let bin = self.binary_base();
         if bin.right_side.get_precedence() >= bin.base().precedence {

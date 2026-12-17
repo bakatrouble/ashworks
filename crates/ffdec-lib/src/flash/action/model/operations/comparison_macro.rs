@@ -86,6 +86,12 @@ macro_rules! comparison_item {
                 <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
             }
 
+            fn get_needed_sources(
+                &self,
+            ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+                self.binary_base().needed_sources(self)
+            }
+
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 self.bin.append_binary_to(writer, local_data);
             }
@@ -253,6 +259,12 @@ macro_rules! comparison_item {
 
             fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
                 <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
+            }
+
+            fn get_needed_sources(
+                &self,
+            ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+                self.binary_base().needed_sources(self)
             }
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {

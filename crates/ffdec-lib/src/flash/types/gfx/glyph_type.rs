@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (parse + `toSHAPE`) of
+//! Port (parse + `toSHAPE` + records constructor)
+//! of
 //! `com.jpexs.decompiler.flash.types.gfx.GlyphType`
-//! (`write` deferred with GFx serialization).
-//! Documented deferral: the
-//! `(List<SHAPERECORD>)` constructor needs
-//! `SHAPERECORD.getBounds` (shape bounds walk
-//! not yet ported).
+//! (`write` landed with the tags lane GFx writes).
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::flash::types::line_style_array::LineStyleArray;
 use crate::flash::types::shape::Shape;
 use crate::flash::types::shaperecords::end_shape_record::EndShapeRecord;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
@@ -36,6 +34,33 @@ impl Default for GlyphType {
 }
 
 impl GlyphType {
+    /// Constructs from shape records (Java
+    /// `(List<SHAPERECORD>)` constructor): bounds
+    /// from `SHAPERECORD.getBounds`, contours split
+    /// at move-to style changes.
+    #[must_use]
+    pub fn from_records(records: Vec<ShapeRecord>) -> Self {
+        let bounds = ShapeRecord::get_bounds(&records, &LineStyleArray::V1(Vec::new()), 1, false);
+        let mut contours: Vec<ContourType> = Vec::new();
+        let mut cont: Vec<ShapeRecord> = Vec::new();
+        for record in records {
+            if matches!(&record, ShapeRecord::StyleChange(style) if style.state_move_to)
+                && !cont.is_empty()
+            {
+                contours.push(ContourType::from_records(&cont));
+                cont.clear();
+            }
+            cont.push(record);
+        }
+        if !cont.is_empty() {
+            contours.push(ContourType::from_records(&cont));
+        }
+        Self {
+            bounding_box: [bounds.x_min, bounds.y_min, bounds.x_max, bounds.y_max],
+            contours,
+        }
+    }
+
     /// Constructs from stream (Java `(sis,
     /// fontOffset)` constructor).
     pub fn from_data(

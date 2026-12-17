@@ -94,6 +94,10 @@ impl GraphTargetItem for BitXorActionItem {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
     }
 
+    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+        self.base.bin.needed_sources(self)
+    }
+
     #[allow(
         clippy::float_cmp,
         reason = "Java Double.equals(4.294967295E9) exact-value check for the NOT pattern"

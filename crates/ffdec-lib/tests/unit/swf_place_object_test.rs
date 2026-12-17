@@ -134,3 +134,21 @@ fn assert_translate_matrix(m: &Matrix) {
     assert_eq!(m.translate_y, -3);
     assert_eq!(m.apply_point((5, 7)), (15, 4));
 }
+
+#[test]
+fn matrix_display_uses_java_float_formatting() {
+    let plain = Matrix::default();
+    assert_eq!(
+        plain.to_string(),
+        "[MATRIX scale:1.0,1.0 rotate:0.0,0.0 translate:0,0]"
+    );
+    let tiny = Matrix {
+        has_scale: true,
+        scale_x: 1.0 / 65536.0,
+        ..Matrix::default()
+    };
+    assert_eq!(
+        tiny.to_string(),
+        "[MATRIX scale:1.5258789E-5,0.0 rotate:0.0,0.0 translate:0,0]"
+    );
+}

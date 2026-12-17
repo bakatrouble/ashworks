@@ -180,6 +180,97 @@ impl ClipActionRecord {
     pub fn get_actions(&self, version: i32) -> ActionList {
         read_action_list_from_bytes(&self.action_bytes.get_range_data(), version)
     }
+
+    /// Key code to display name (Java static
+    /// `keyToString`).
+    #[must_use]
+    pub fn key_to_string(key: i32) -> String {
+        key_to_string(key)
+    }
+
+    /// Display name to key code (Java static
+    /// `stringToKey`).
+    #[must_use]
+    pub fn string_to_key(text: &str) -> Option<i32> {
+        string_to_key(text)
+    }
+}
+
+/// Key names by code (Java `KEYNAMES`; `None`
+/// slots are unnamed codes).
+pub const KEY_NAMES: [Option<&str>; 33] = [
+    None,
+    Some("<Left>"),
+    Some("<Right>"),
+    Some("<Home>"),
+    Some("<End>"),
+    Some("<Insert>"),
+    Some("<Delete>"),
+    None,
+    Some("<Backspace>"),
+    None,
+    None,
+    None,
+    None,
+    Some("<Enter>"),
+    Some("<Up>"),
+    Some("<Down>"),
+    Some("<PageUp>"),
+    Some("<PageDown>"),
+    Some("<Tab>"),
+    Some("<Escape>"),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    Some("<Space>"),
+];
+
+/// Key code to display name (Java
+/// `CLIPACTIONRECORD.keyToString`): named codes
+/// use [`KEY_NAMES`], others render as the raw
+/// character (Java `(char) key` cast, lossy over
+/// one UTF-16 unit in the port).
+#[must_use]
+pub fn key_to_string(key: i32) -> String {
+    if key > 0
+        && let Some(Some(name)) = KEY_NAMES.get(usize::try_from(key).unwrap_or(usize::MAX))
+    {
+        return (*name).to_string();
+    }
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "Java (char) cast truncates to one UTF-16 unit"
+    )]
+    let unit = key as u16;
+    String::from_utf16_lossy(&[unit])
+}
+
+/// Display name to key code (Java
+/// `CLIPACTIONRECORD.stringToKey`).
+#[must_use]
+pub fn string_to_key(text: &str) -> Option<i32> {
+    for (index, name) in KEY_NAMES.iter().enumerate() {
+        if let Some(name) = name
+            && *name == text
+        {
+            return i32::try_from(index).ok();
+        }
+    }
+    let mut units = text.encode_utf16();
+    match (units.next(), units.next()) {
+        (Some(unit), None) => Some(i32::from(unit)),
+        _ => None,
+    }
 }
 
 impl Default for ClipActionRecord {

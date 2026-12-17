@@ -4,8 +4,12 @@
 //! [`UnaryOpItemBase`] embedding the Java `value` in
 //! `TargetBase.value`, exactly as Java's `super(..., value)` does).
 //!
-//! `simplify`/`getNeededSources` land with the simplification
-//! slice (see `binary_op_item.rs` note).
+//! `getNeededSources` needs no override: the value
+//! rides in the base slot, so the trait default
+//! already extends it (Java `UnaryOpItem` adds
+//! `value` after `super`). `simplify` lands with
+//! the simplification slice (see `binary_op_item.rs`
+//! note).
 
 use std::any::Any;
 use std::rc::Rc;

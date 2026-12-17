@@ -87,6 +87,10 @@ impl GraphTargetItem for URShiftAvm2Item {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
     }
 
+    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+        self.binary_base().needed_sources(self)
+    }
+
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         self.binary_base().append_binary_to(writer, local_data);
     }

@@ -178,20 +178,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// then `moreSrc`, then the wrapped value's. Java admits a
     /// null-`src` entry; here a missing `src` adds no entry.
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
-        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
-        if let Some(src) = &self.base().src {
-            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
-        }
-        ret.extend(
-            self.base()
-                .more_src
-                .iter()
-                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
-        );
-        if let Some(value) = &self.base().value {
-            ret.extend(value.get_needed_sources());
-        }
-        ret
+        default_needed_sources(self)
     }
 
     /// Whether a semicolon is needed (Java `needsSemicolon()`,
@@ -393,7 +380,9 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
 }
 
 pub mod helpers;
+mod needed_sources;
 
 pub use helpers::{
     append_block, append_commands, objects_value_equals, simplify_something, to_string_semicoloned,
 };
+pub use needed_sources::default_needed_sources;

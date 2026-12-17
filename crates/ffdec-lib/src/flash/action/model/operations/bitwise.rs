@@ -115,6 +115,12 @@ macro_rules! bitwise_op_item {
                 <BinaryOpItemBase as GraphTargetItem>::visit_children(self.binary_base(), visitor);
             }
 
+            fn get_needed_sources(
+                &self,
+            ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+                self.base.bin.needed_sources(self)
+            }
+
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 append_binary_bitwise(self.binary_base(), writer, local_data);
             }

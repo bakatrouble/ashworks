@@ -198,3 +198,25 @@ fn comparison_results_invert_and_if_definitions() {
     let ge_inverted = ge.invert(None);
     assert_eq!(ge_inverted.get_result(), Some(EcmaValue::Bool(true)));
 }
+
+#[test]
+fn binary_op_needed_sources_include_sides() {
+    use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions;
+
+    let ins = Rc::new(Avm2Instruction::new_with_code(
+        7,
+        avm2_instructions::PushByte,
+        vec![1],
+    ));
+    let left = IntegerValueAvm2Item::new(Some(ins), None, 1);
+    let right = IntegerValueAvm2Item::new(None, None, 2);
+    let add = AddAvm2Item::new(None, None, Box::new(left), Box::new(right));
+    let sources = add.get_needed_sources();
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].pos, 0);
+    // No sources anywhere: empty (Java admits null-src
+    // entries; the port suppresses them).
+    let bare = AddAvm2Item::new(None, None, int_item(1), int_item(2));
+    assert!(bare.get_needed_sources().is_empty());
+}

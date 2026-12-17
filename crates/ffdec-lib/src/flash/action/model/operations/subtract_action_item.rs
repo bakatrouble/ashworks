@@ -112,6 +112,10 @@ impl GraphTargetItem for SubtractActionItem {
         <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
     }
 
+    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+        self.binary_base().needed_sources(self)
+    }
+
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         // Java SubtractActionItem.appendTo (coerce
         // arguments of nested toString dropped, as in

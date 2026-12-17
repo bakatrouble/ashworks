@@ -5,12 +5,15 @@
 //! their first field, plus a direct `GraphTargetItem`/`BinaryOp`
 //! impl usable where a bare binary operation is needed).
 //!
-//! Java `simplify`/`getNeededSources` land with the
-//! `GraphTargetItem` simplification slice (they need
-//! `simplifySomething` coercion rules); `appendTo` parenthesis
-//! rules are ported as written (`operand.toString(writer,
-//! localData, "", false)` is `append_to` here — the implicit-coerce
-//! parameter has no effect without the simplification pass).
+//! Java `getNeededSources` is ported (6e-90, via
+//! [`BinaryOpItemBase::needed_sources`]); `simplify`
+//! lands with the `GraphTargetItem` simplification
+//! slice (it needs `simplifySomething` coercion
+//! rules); `appendTo` parenthesis rules are ported
+//! as written (`operand.toString(writer, localData,
+//! "", false)` is `append_to` here — the
+//! implicit-coerce parameter has no effect without
+//! the simplification pass).
 
 use std::any::Any;
 use std::rc::Rc;
@@ -91,6 +94,19 @@ impl BinaryOpItemBase {
     /// Mutable shared base state.
     pub fn base_mut(&mut self) -> &mut TargetBase {
         &mut self.base
+    }
+
+    /// Java `BinaryOpItem.getNeededSources`: the
+    /// base item's needed sources plus both sides'.
+    #[must_use]
+    pub fn needed_sources(
+        &self,
+        item: &dyn GraphTargetItem,
+    ) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+        let mut ret = crate::graph::graph_target_item::default_needed_sources(item);
+        ret.extend(self.left_side.get_needed_sources());
+        ret.extend(self.right_side.get_needed_sources());
+        ret
     }
 
     /// Java `appendTo` parenthesis rules (left: `>` wraps, right:

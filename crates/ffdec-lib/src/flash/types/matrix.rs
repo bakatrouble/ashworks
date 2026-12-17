@@ -262,12 +262,53 @@ impl fmt::Display for Matrix {
         write!(
             f,
             "[MATRIX scale:{},{} rotate:{},{} translate:{},{}]",
-            self.get_scale_x_float(),
-            self.get_scale_y_float(),
-            self.get_rotate_skew0_float(),
-            self.get_rotate_skew1_float(),
+            java_float_to_string(self.get_scale_x_float()),
+            java_float_to_string(self.get_scale_y_float()),
+            java_float_to_string(self.get_rotate_skew0_float()),
+            java_float_to_string(self.get_rotate_skew1_float()),
             self.translate_x,
             self.translate_y
         )
+    }
+}
+
+/// Java `Float.toString`: shortest round-trip
+/// digits, plain notation in `[1e-3, 1e7)` (with
+/// a trailing `.0` for integral values), otherwise
+/// scientific `d.dddE<exp>`.
+fn java_float_to_string(value: f32) -> String {
+    if value.is_nan() {
+        return "NaN".to_string();
+    }
+    if value.is_infinite() {
+        return if value > 0.0 {
+            "Infinity".to_string()
+        } else {
+            "-Infinity".to_string()
+        };
+    }
+    if value == 0.0 {
+        return if value.is_sign_negative() {
+            "-0.0".to_string()
+        } else {
+            "0.0".to_string()
+        };
+    }
+    let magnitude = value.abs();
+    if (0.001..10_000_000.0).contains(&magnitude) {
+        format!("{value:?}")
+    } else {
+        let scientific = format!("{value:e}");
+        match scientific.split_once('e') {
+            Some((mantissa, exponent)) => {
+                let mantissa = if mantissa.contains('.') {
+                    mantissa.to_string()
+                } else {
+                    format!("{mantissa}.0")
+                };
+                format!("{mantissa}E{exponent}")
+            }
+            None => format!("{value:?}"),
+        }
     }
 }
