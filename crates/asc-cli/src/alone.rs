@@ -45,6 +45,10 @@ pub struct SiteRef<'a> {
 pub struct Group<'a> {
     pub start: usize,
     pub refs: Vec<SiteRef<'a>>,
+    /// `-import`ed programs' packages are available to the main
+    /// program (`Main.java` `-import` help): the merged group
+    /// falls back to the union pool when its own slice misses.
+    pub see_pool: bool,
 }
 
 /// Explicit `import` paths of a program (package-level and
@@ -126,7 +130,13 @@ fn resolve_ref(
         }
     }
     let group_sites = &pool[group.start..group.start + group.refs.len()];
-    resolve_scoped(group_sites, &site.package, written).map(|i| group.start + i)
+    if let Some(i) = resolve_scoped(group_sites, &site.package, written) {
+        return Some(group.start + i);
+    }
+    if group.see_pool {
+        return resolve_scoped(pool, &site.package, written);
+    }
+    None
 }
 
 fn base_row(

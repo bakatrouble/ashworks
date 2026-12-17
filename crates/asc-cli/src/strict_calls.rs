@@ -32,23 +32,44 @@ pub fn undefined_calls(
     main_display: &str,
     main_text: &str,
 ) -> Vec<(DiagRow, bool)> {
+    // `-import`ed programs' top-level names (source or `.abc`
+    // traits) are in scope for every other program: the
+    // reference registers them before evaluating any body.
+    let mut external: BTreeSet<String> = BTreeSet::new();
+    for imp in imported {
+        if let Some(program) = &imp.program {
+            external.extend(program_scope(program));
+        }
+        if let Some(abc) = &imp.abc {
+            external.extend(abc.names.iter().cloned());
+            external.extend(abc.types.iter().cloned());
+        }
+    }
     let mut rows = Vec::new();
     for imp in imported {
         if let Some(program) = &imp.program {
-            scan_program(program, &imp.display, &imp.text, &mut rows);
+            scan_program(program, &imp.display, &imp.text, &external, &mut rows);
         }
     }
     for (spec, inc_text, program) in included {
         if let Some(program) = program {
-            scan_program(program, spec, inc_text, &mut rows);
+            scan_program(program, spec, inc_text, &external, &mut rows);
         }
     }
-    scan_program(main_program, main_display, main_text, &mut rows);
+    scan_program(main_program, main_display, main_text, &external, &mut rows);
     rows
 }
 
-fn scan_program(program: &Program, file: &str, text: &str, rows: &mut Vec<(DiagRow, bool)>) {
-    let mut scopes = vec![program_scope(program)];
+fn scan_program(
+    program: &Program,
+    file: &str,
+    text: &str,
+    external: &BTreeSet<String>,
+    rows: &mut Vec<(DiagRow, bool)>,
+) {
+    let mut base = program_scope(program);
+    base.extend(external.iter().cloned());
+    let mut scopes = vec![base];
     walk_stmts(&program.statements, &mut scopes, file, text, false, rows);
     for pkg in &program.packages {
         for item in &pkg.items {

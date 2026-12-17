@@ -38,6 +38,7 @@ pub struct BaseRef {
 
 /// One class/interface definition site within a program (or, for
 /// spliced `-in` includes, within the merged main program).
+#[derive(Clone)]
 pub struct DefSite {
     pub name: String,
     /// `package.name` (or bare `name` at top level): the key the
@@ -56,6 +57,31 @@ pub struct DefSite {
     /// Dependency names as written (implicit `Object` included),
     /// in graph-add order.
     deps: Vec<String>,
+}
+
+impl DefSite {
+    /// Site for a type registered from an imported `.abc` image:
+    /// resolvable by the main program, but carrying no written
+    /// base references (ABC-internal registration already
+    /// happened in the producing compile).
+    #[must_use]
+    pub fn external(package: &str, name: &str) -> Self {
+        Self {
+            qualified: qualified(package, name),
+            name: name.to_string(),
+            package: package.to_string(),
+            is_interface: false,
+            span: Span {
+                offset: 0,
+                len: 0,
+                line: 1,
+                column: 1,
+            },
+            refs: Vec::new(),
+            synthetic_object: false,
+            deps: Vec::new(),
+        }
+    }
 }
 
 fn qualified(package: &str, name: &str) -> String {

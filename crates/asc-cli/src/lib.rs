@@ -11,6 +11,7 @@
 //! empty `-o2` optimizer configs) exit 1. See
 //! `docs/workflow/small-tools.md` for the behavior map and gaps.
 
+pub mod abc_import;
 pub mod alone;
 pub mod classify;
 pub mod compile;

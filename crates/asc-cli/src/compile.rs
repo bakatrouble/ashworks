@@ -23,12 +23,13 @@ pub enum Flow {
 }
 
 /// One `-import` filespec after its parse attempt (`.abc`
-/// imports carry no program: their names are not registered —
-/// see the gap notes in `docs/workflow/small-tools.md`).
+/// imports carry no program; their harvested names/types
+/// register instead, `AbcParser.java` semantics).
 pub struct Imported {
     pub display: String,
     pub text: String,
     pub program: Option<Program>,
+    pub abc: Option<crate::abc_import::AbcHarvest>,
 }
 
 /// One `-in` filespec: `(filespec, text, parsed program)`.
@@ -166,6 +167,7 @@ fn parse_imports(
                             display: spec.clone(),
                             text: String::new(),
                             program: None,
+                            abc: Some(crate::abc_import::harvest(&abc_bytes)),
                         });
                     }
                 }
@@ -186,6 +188,7 @@ fn parse_imports(
                             display: spec.clone(),
                             text: import_text,
                             program: Some(program),
+                            abc: None,
                         });
                     }
                     Err(errors) => {
@@ -194,6 +197,7 @@ fn parse_imports(
                             display: spec.clone(),
                             text: import_text,
                             program: None,
+                            abc: None,
                         });
                     }
                 }

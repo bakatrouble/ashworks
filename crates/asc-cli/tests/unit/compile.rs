@@ -312,6 +312,59 @@ fn circular_in_imported_file_aborts_main_compile() {
     assert!(!temp.path.join("src/Main.abc").exists());
 }
 
+/// Emit `src` to `.abc` bytes through the shared abc emitter
+/// (the producing compile's resolution is asc-alone strict, so
+/// fixtures are generated directly).
+fn emit_abc(src: &str) -> Vec<u8> {
+    let program = asc_frontend::parser::parse(src).expect("parse fixture");
+    let mut emitter = abc::Emitter::new();
+    emitter
+        .emit_program_with(&program, None)
+        .expect("emit fixture");
+    emitter.finish()
+}
+
+#[test]
+fn abc_import_registers_script_names_in_strict_mode() {
+    let temp = TempDir::new("abcimp");
+    let lib = emit_abc(
+        "package {\n  public function libfn() { return 7; }\n  public var libvar = 3;\n}\n",
+    );
+    std::fs::write(temp.path.join("src/Lib.abc"), &lib).expect("write abc");
+    let harvest = asc_cli::abc_import::harvest(&lib);
+    assert!(harvest.names.contains("libfn"), "{:?}", harvest.names);
+    assert!(harvest.names.contains("libvar"), "{:?}", harvest.names);
+    temp.write_src(
+        "Main.as",
+        "package {\n  public function main() {\n    var v = libfn();\n    var w = libvar;\n    return v;\n  }\n}\n",
+    );
+    let (_, _, err) = compile(&temp, &["-strict", "-import", "src/Lib.abc", "src/Main.as"]);
+    assert!(!err.contains("#1180"), "{err}");
+    assert!(!err.contains("#1120"), "{err}");
+}
+
+#[test]
+fn abc_import_registers_class_types_and_bases() {
+    let temp = TempDir::new("abccls");
+    let lib = emit_abc(
+        "package {\n  public class Lib {\n    public static function help() { return 42; }\n  }\n}\n",
+    );
+    std::fs::write(temp.path.join("src/Lib.abc"), &lib).expect("write abc");
+    let harvest = asc_cli::abc_import::harvest(&lib);
+    assert!(harvest.types.contains("Lib"), "{:?}", harvest.types);
+    assert_eq!(harvest.sites.len(), 1);
+    assert_eq!(harvest.sites[0].qualified, "Lib");
+    temp.write_src(
+        "Main.as",
+        "package {\n  public class Main extends Lib {\n    public function go():Lib { var w:Lib; return w; }\n  }\n}\n",
+    );
+    let (code, _, err) = compile(&temp, &["-import", "src/Lib.abc", "src/Main.as"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(!err.contains("#1017"), "{err}");
+    assert!(!err.contains("#1046"), "{err}");
+    assert!(temp.path.join("src/Main.abc").exists(), "{err}");
+}
+
 #[test]
 fn empty_and_extension_variants() {
     let temp = TempDir::new("empty");

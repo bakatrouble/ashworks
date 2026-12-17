@@ -43,9 +43,27 @@ fn build_pool<'a>(
     let mut groups: Vec<Group<'a>> = Vec::new();
     for (i, imp) in imported.iter().enumerate() {
         let Some(program) = &imp.program else {
+            // `.abc` imports contribute harvested type sites only.
+            let start = pool.len();
+            let sites: Vec<DefSite> = imp
+                .abc
+                .as_ref()
+                .map_or_else(Vec::new, |abc| abc.sites.clone());
+            let refs: Vec<SiteRef<'a>> = sites
+                .iter()
+                .enumerate()
+                .map(|(j, _)| SiteRef {
+                    pool_idx: start + j,
+                    file: &imp.display,
+                    text: &imp.text,
+                    imports: &import_sets[i],
+                })
+                .collect();
+            pool.extend(sites);
             groups.push(Group {
-                start: pool.len(),
-                refs: Vec::new(),
+                start,
+                refs,
+                see_pool: false,
             });
             continue;
         };
@@ -62,7 +80,11 @@ fn build_pool<'a>(
             })
             .collect();
         pool.extend(sites);
-        groups.push(Group { start, refs });
+        groups.push(Group {
+            start,
+            refs,
+            see_pool: false,
+        });
     }
     let start = pool.len();
     let mut refs: Vec<SiteRef<'a>> = Vec::new();
@@ -87,7 +109,11 @@ fn build_pool<'a>(
         imports: &merged_import_sets[included.len()],
     }));
     pool.extend(main_sites);
-    groups.push(Group { start, refs });
+    groups.push(Group {
+        start,
+        refs,
+        see_pool: true,
+    });
     (pool, groups)
 }
 
@@ -187,7 +213,25 @@ pub fn resolve_all(
     resolver.add_source(display, main_program);
     let resolution = resolver.finish();
 
-    let classified = classify(&resolution.diagnostics, flags, &texts);
+    let mut classified = classify(&resolution.diagnostics, flags, &texts);
+    // Imported `.abc` names register (`AbcParser` programs):
+    // the resolver never saw those sources, so drop undefined
+    // name/call rows naming a harvested script trait.
+    let abc_names: HashSet<&str> = imported
+        .iter()
+        .flat_map(|imp| {
+            imp.abc.as_ref().map_or_else(Vec::new, |abc| {
+                abc.names.iter().map(String::as_str).collect()
+            })
+        })
+        .collect();
+    if !abc_names.is_empty() {
+        let keep = |row: &DiagRow| {
+            !(matches!(row.code, Some(1120 | 1180)) && abc_names.contains(row.arg1.as_str()))
+        };
+        classified.errors.retain(keep);
+        classified.calls.retain(keep);
+    }
 
     // Main phase: base-family rows in topological order. The
     // resolver's own unresolved-base rows are consumed here
@@ -248,7 +292,12 @@ fn ce_segment_rows(
     segments.push((main_program, display, text));
 
     let all_programs: Vec<&Program> = segments.iter().map(|(p, _, _)| *p).collect();
-    let defined = names::defined_type_names(&all_programs);
+    let mut defined = names::defined_type_names(&all_programs);
+    for imp in imported {
+        if let Some(abc) = &imp.abc {
+            defined.extend(abc.types.iter().cloned());
+        }
+    }
     let mut rows: Vec<DiagRow> = Vec::new();
     if let Some((_, first_file, first_text)) = segments.first() {
         rows.extend(alone::namespace_rows(
