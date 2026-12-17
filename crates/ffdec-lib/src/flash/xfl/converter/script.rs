@@ -23,9 +23,11 @@
 //! - `IdentifiersDeobfuscation` script-replacement
 //!   footer is omitted (the `used_deobfuscations`
 //!   set is still threaded into `LocalData`).
-//! - Button/clip-action `on(...)` wrappers and
-//!   AS3 frame-script recovery land in follow-up
-//!   slices of this seam (see port map).
+//! - AS3 frame-script recovery lands in a
+//!   follow-up slice of this seam (see port map).
+//!   Button/clip-action `on(...)` wrappers render
+//!   through the same writer (Java
+//!   `getActionSourcePrefix`/`Suffix`).
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -38,6 +40,8 @@ use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::swf::Swf;
 use crate::flash::tags::do_action_tag::DoActionTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::types::button_cond_action::ButtonCondAction;
+use crate::flash::types::clip_actions::ClipActions;
 use crate::graph::graph::Graph;
 use crate::graph::model::local_data::LocalData;
 
@@ -87,6 +91,33 @@ pub fn actions_to_script(
     needs_detection: bool,
     path: &str,
 ) -> Option<String> {
+    let mut writer = GraphTextWriter::new();
+    if append_actions(
+        &mut writer,
+        bytes,
+        version,
+        inside_do_init_action,
+        needs_detection,
+        path,
+    ) {
+        Some(writer.as_str().to_string())
+    } else {
+        None
+    }
+}
+
+/// Parses, cleans, translates and renders action
+/// bytes into an existing writer (Java
+/// `actionsToSource` render step); `false` on
+/// conversion failure.
+fn append_actions(
+    writer: &mut GraphTextWriter,
+    bytes: &[u8],
+    version: i32,
+    inside_do_init_action: bool,
+    needs_detection: bool,
+    path: &str,
+) -> bool {
     let list = read_action_list_from_bytes(bytes, version);
     let params = TranslateViaGraphParams {
         used_deobfuscations: HashSet::new(),
@@ -114,16 +145,90 @@ pub fn actions_to_script(
             // mirroring the detector entry pattern.
             let mut retry = params.clone();
             retry.second_pass_data = Some(failure.data);
-            crate::flash::action::action_graph::translate::translate_via_graph(&retry).ok()?
+            match crate::flash::action::action_graph::translate::translate_via_graph(&retry) {
+                Ok(tree) => tree,
+                Err(_) => return false,
+            }
         }
     };
-    let mut writer = GraphTextWriter::new();
     let mut local_data = LocalData::new();
     local_data
         .used_deobfuscations
         .clone_from(&params.used_deobfuscations);
-    Graph::graph_to_string(&tree, &mut writer, &local_data);
+    Graph::graph_to_string(&tree, writer, &local_data);
+    true
+}
+
+/// `header { ... }` wrapped conversion (Java
+/// `getActionSourcePrefix`/`Suffix` of
+/// `BUTTONCONDACTION`/`CLIPACTIONRECORD`:
+/// header + `{` + newline + indent, body,
+/// unindent + `}` + newline).
+fn wrapped_actions_to_script(bytes: &[u8], version: i32, header: &str) -> Option<String> {
+    let mut writer = GraphTextWriter::new();
+    writer.append(header);
+    writer.append("{");
+    writer.new_line();
+    writer.indent();
+    if !append_actions(&mut writer, bytes, version, false, false, "-") {
+        return None;
+    }
+    writer.unindent();
+    writer.append("}");
+    writer.new_line();
     Some(writer.as_str().to_string())
+}
+
+/// DefineButton (v1) button actions (Java
+/// `XFLConverter.java:1847-1855`: the writer
+/// emits `on(press){\r\n` + converted
+/// `ButtonAction` + `}`; ButtonAction's own
+/// prefix/suffix are identity,
+/// `ButtonAction.java:152-160`).
+#[must_use]
+pub fn button1_actionscript(bytes: &[u8], version: i32) -> Option<String> {
+    let script = actions_to_script(bytes, version, false, false, "-")?;
+    Some(format!("on(press){{\r\n{script}}}"))
+}
+
+/// DefineButton2 cond actions (Java
+/// `XFLConverter.java:1856-1869`: each
+/// `BUTTONCONDACTION` converted in order,
+/// prefix from its condition header).
+#[must_use]
+pub fn button2_actionscript(actions: &[ButtonCondAction], version: i32) -> Option<String> {
+    let mut out = String::new();
+    for action in actions {
+        let bytes = action.action_bytes.get_range_data();
+        if let Some(script) = wrapped_actions_to_script(&bytes, version, &action.header()) {
+            out.push_str(&script);
+        }
+    }
+    if out.is_empty() { None } else { Some(out) }
+}
+
+/// Placement clip actions (Java
+/// `XFLConverter.java:1871-1885`: each
+/// `CLIPACTIONRECORD` converted with its
+/// event-flags header; records consumed by AS2
+/// component analysis are skipped upstream —
+/// that analysis is the documented sibling seam,
+/// so no record is consumed here).
+#[must_use]
+pub fn clip_actionscript(clip_actions: &ClipActions, version: i32) -> Option<String> {
+    let mut out = String::new();
+    for record in clip_actions.records(version) {
+        if let Some(script) = wrapped_actions_to_script(
+            &record.action_bytes.get_range_data(),
+            version,
+            &record
+                .event_flags
+                .get_header(record.key_code.unwrap_or(0), false),
+        ) {
+            out.push_str(&script);
+        }
+    }
+    if out.is_empty() { None } else { Some(out) }
 }
 
 /// AS3 frame scripts by absolute frame index
@@ -166,4 +271,28 @@ pub fn initclip_script(swf: &Swf, sprite_id: i32) -> String {
         return out;
     }
     format!("#initclip\r\n{out}#endinitclip\r\n")
+}
+
+/// Button + clip instance scripts for one placed
+/// character (Java convertSymbolInstance
+/// `<Actionscript>` children,
+/// `XFLConverter.java:1847-1885`): button actions
+/// from the placed button tag, clip-event actions
+/// from the placement's clip actions when present.
+#[must_use]
+pub fn instance_actionscripts(
+    tag: &ResolvedTag,
+    clip_actions: Option<&ClipActions>,
+    version: i32,
+) -> (Option<String>, Option<String>) {
+    let button = match tag {
+        ResolvedTag::DefineButton(button) => {
+            let bytes = button.action_bytes.get_range_data();
+            button1_actionscript(&bytes, version)
+        }
+        ResolvedTag::DefineButton2(button) => button2_actionscript(&button.actions, version),
+        _ => None,
+    };
+    let clip = clip_actions.and_then(|actions| clip_actionscript(actions, version));
+    (button, clip)
 }

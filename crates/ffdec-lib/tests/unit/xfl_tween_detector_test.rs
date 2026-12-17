@@ -43,6 +43,8 @@ fn instance_frame(index: usize, matrix: Matrix2d, filters: Vec<FilterEntry>) -> 
             text: None,
             shape: None,
             filters,
+            button_actionscript: None,
+            clip_actionscript: None,
             members: Vec::new(),
             raw_attrs: RawAttrs::new(),
         }],

@@ -85,6 +85,7 @@ fn record_elements(
         filters,
         true,
         false,
+        None,
     )]
 }
 

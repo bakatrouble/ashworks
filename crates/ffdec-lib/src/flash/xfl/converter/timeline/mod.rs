@@ -148,6 +148,7 @@ pub fn symbol_instance_element(
     filters: Vec<flex_xfl::FilterEntry>,
     is_visible: bool,
     small: bool,
+    clip_actions: Option<&crate::flash::types::clip_actions::ClipActions>,
 ) -> TimelineElement {
     let mut raw_attrs = RawAttrs::new();
     if let Some(blend) = BLEND_MODES
@@ -202,30 +203,12 @@ pub fn symbol_instance_element(
         mat = scaled_matrix(&mat, 1.0 / 20.0);
     }
     let _ = resolved_id;
-    // Component instance marker (Java
-    // `convertInstances` DOMComponentInstance
-    // rename; initializer values are the
-    // deferred AVM2/action analysis seam, so
-    // definition defaults render here).
-    let component_definition = if converter.is_as3 {
-        converter.components.definition(character_id).cloned()
-    } else {
-        converter.as2_components.definition(character_id).cloned()
-    };
-    if let Some(definition) = &component_definition {
-        converter.component_instance_counter =
-            converter.component_instance_counter.saturating_add(1);
-        let unique_id = converter.component_instance_counter;
-        raw_attrs.insert("componentInstance".to_string(), "true".to_string());
-        raw_attrs.insert("uniqueID".to_string(), unique_id.to_string());
-        raw_attrs.insert(
-            "parametersAsXML".to_string(),
-            crate::flash::xfl::component_converter::parameter_xml(
-                definition,
-                &std::collections::BTreeMap::new(),
-            ),
-        );
-    }
+    super::component_payload::mark_component_instance(converter, character_id, &mut raw_attrs);
+    // Button/clip instance scripts (Java
+    // convertSymbolInstance <Actionscript>
+    // children, XFLConverter.java:1847-1885).
+    let (button_actionscript, clip_actionscript) =
+        super::script::instance_actionscripts(tag, clip_actions, converter.swf.version);
     TimelineElement {
         kind: ElementKind::SymbolInstance,
         library_item_ref: Some(converter.symbol_name(character_id, "Symbol")),
@@ -238,6 +221,8 @@ pub fn symbol_instance_element(
         text: None,
         shape: None,
         filters,
+        button_actionscript,
+        clip_actionscript,
         members: Vec::new(),
         raw_attrs,
     }
@@ -297,6 +282,8 @@ pub fn image_instance_element(
         text: None,
         shape: None,
         filters: Vec::new(),
+        button_actionscript: None,
+        clip_actionscript: None,
         members: Vec::new(),
         raw_attrs: RawAttrs::new(),
     }
@@ -338,6 +325,8 @@ pub fn video_instance_element(
         text: None,
         shape: None,
         filters: Vec::new(),
+        button_actionscript: None,
+        clip_actionscript: None,
         members: Vec::new(),
         raw_attrs,
     })
@@ -379,6 +368,8 @@ fn shape_element(interior: flex_xfl::ShapeInterior) -> TimelineElement {
         text: None,
         shape: Some(Box::new(interior)),
         filters: Vec::new(),
+        button_actionscript: None,
+        clip_actionscript: None,
         members: Vec::new(),
         raw_attrs: RawAttrs::from([("isFloating".to_string(), "true".to_string())]),
     }

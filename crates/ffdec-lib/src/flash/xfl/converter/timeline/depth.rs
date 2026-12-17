@@ -181,6 +181,8 @@ pub(super) fn depth_elements(
             text: None,
             shape: None,
             filters: Vec::new(),
+            button_actionscript: None,
+            clip_actionscript: None,
             members: Vec::new(),
             raw_attrs: RawAttrs::new(),
         }];
@@ -247,6 +249,7 @@ pub(super) fn depth_elements(
         convert_filters(&state.filters),
         state.is_visible,
         small,
+        state.clip_actions.as_ref(),
     )]
 }
 

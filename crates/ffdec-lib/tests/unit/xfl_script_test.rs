@@ -164,3 +164,148 @@ fn sprite_do_init_action_becomes_initclip_script() {
         scripts[0]
     );
 }
+
+// ---- S2: button/clip instance <Actionscript> ----
+
+fn bytes_range(bytes: Vec<u8>) -> ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange {
+    ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange::new(std::rc::Rc::from(bytes))
+}
+
+fn placed_instance(
+    export: &ffdec_lib::flash::xfl::converter::XflExport,
+) -> &flex_xfl::TimelineElement {
+    export.document.timelines[0]
+        .layers
+        .iter()
+        .flat_map(|l| &l.frames)
+        .flat_map(|f| &f.elements)
+        .find(|e| e.kind == flex_xfl::ElementKind::SymbolInstance)
+        .unwrap_or_else(|| panic!("placed symbol instance present"))
+}
+
+#[test]
+fn define_button2_cond_action_becomes_instance_actionscript() {
+    use ffdec_lib::flash::tags::define_button2_tag::DefineButton2Tag;
+    use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+    use ffdec_lib::flash::types::button_cond_action::ButtonCondAction;
+
+    let mut action = ButtonCondAction::new();
+    action.is_last = true;
+    action.cond_over_up_to_over_down = true;
+    action.action_bytes = bytes_range(trace_actions("btn2 press"));
+    let mut button = DefineButton2Tag::new();
+    button.button_id = 5;
+    button.actions = vec![action];
+    let payload = ResolvedTag::DefineButton2(button)
+        .get_data_bytes(10)
+        .unwrap_or_else(|e| panic!("button2 payload serializes: {e:?}"));
+
+    let mut placed = vec![0x02];
+    placed.extend(1_u16.to_le_bytes());
+    placed.extend(5_u16.to_le_bytes());
+    let bytes = swf_with_tags(&[(69, AS2_ATTRIBUTES), (34, &payload), (26, &placed)]);
+    let export = convert(&bytes);
+    let element = placed_instance(&export);
+    let script = element
+        .button_actionscript
+        .as_deref()
+        .unwrap_or_else(|| panic!("button actionscript present: {element:?}"));
+    assert!(script.contains("on(press)"), "cond header: {script}");
+    assert!(script.contains("trace"), "trace call: {script}");
+    assert!(
+        script.contains("\"btn2 press\""),
+        "string rendered: {script}"
+    );
+}
+
+#[test]
+fn define_button1_actions_wrap_on_press() {
+    use ffdec_lib::flash::tags::define_button_tag::DefineButtonTag;
+    use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+
+    let mut button = DefineButtonTag::new();
+    button.button_id = 6;
+    button.action_bytes = bytes_range(trace_actions("btn1"));
+    let payload = ResolvedTag::DefineButton(button)
+        .get_data_bytes(10)
+        .unwrap_or_else(|e| panic!("button1 payload serializes: {e:?}"));
+
+    let mut placed = vec![0x02];
+    placed.extend(1_u16.to_le_bytes());
+    placed.extend(6_u16.to_le_bytes());
+    let bytes = swf_with_tags(&[(69, AS2_ATTRIBUTES), (7, &payload), (26, &placed)]);
+    let export = convert(&bytes);
+    let element = placed_instance(&export);
+    let script = element
+        .button_actionscript
+        .as_deref()
+        .unwrap_or_else(|| panic!("button1 actionscript present: {element:?}"));
+    assert!(
+        script.starts_with("on(press){\r\n"),
+        "v1 wrap opens on(press): {script:?}"
+    );
+    assert!(script.contains("\"btn1\""), "string rendered: {script}");
+    assert!(script.ends_with('}'), "v1 wrap closes: {script:?}");
+}
+
+#[test]
+fn placement_clip_actions_become_clip_actionscript() {
+    use ffdec_lib::flash::tags::place_object2_tag::PlaceObject2Tag;
+    use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+    use ffdec_lib::flash::types::clip_actions::ClipActions;
+    use ffdec_lib::flash::types::clip_event_flags::ClipEventFlags;
+
+    // Sprite 2 with one ShowFrame.
+    let mut sprite_payload = Vec::new();
+    sprite_payload.extend(2_u16.to_le_bytes());
+    sprite_payload.extend(1_u16.to_le_bytes());
+    sprite_payload.extend(tag(1, &[]));
+    sprite_payload.extend(tag(0, &[]));
+
+    // One load-event record + clear terminator, in
+    // the port reader's 16-bit flags layout.
+    let actions = trace_actions("clip load");
+    let mut records = vec![0x01, 0x00];
+    records.extend(u32::try_from(actions.len()).unwrap_or(0).to_le_bytes());
+    records.extend_from_slice(&actions);
+    records.extend([0x00, 0x00]);
+    let flags = ClipEventFlags {
+        clip_event_load: true,
+        ..Default::default()
+    };
+    let clip_actions = ClipActions {
+        reserved: 0,
+        all_event_flags: flags,
+        records_data: bytes_range(records),
+    };
+    let mut place = PlaceObject2Tag::new();
+    place.place_flag_has_character = true;
+    place.place_flag_has_clip_actions = true;
+    place.depth = 1;
+    place.character_id = 2;
+    place.clip_actions = Some(clip_actions);
+    let place_payload = ResolvedTag::PlaceObject2(place)
+        .get_data_bytes(10)
+        .unwrap_or_else(|e| panic!("placement serializes: {e:?}"));
+
+    let bytes = swf_with_tags(&[
+        (69, AS2_ATTRIBUTES),
+        (39, &sprite_payload),
+        (26, &place_payload),
+    ]);
+    let export = convert(&bytes);
+    let element = placed_instance(&export);
+    let script = element
+        .clip_actionscript
+        .as_deref()
+        .unwrap_or_else(|| panic!("clip actionscript present: {element:?}"));
+    assert!(
+        script.contains("onClipEvent(load)"),
+        "clip header: {script}"
+    );
+    assert!(script.contains("trace"), "trace call: {script}");
+    assert!(
+        script.contains("\"clip load\""),
+        "string rendered: {script}"
+    );
+}

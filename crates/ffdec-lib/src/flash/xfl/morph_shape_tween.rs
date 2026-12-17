@@ -262,6 +262,8 @@ pub fn sample_element(sample: &MorphSample) -> TimelineElement {
             }],
         })),
         filters: Vec::new(),
+        button_actionscript: None,
+        clip_actionscript: None,
         members: Vec::new(),
         raw_attrs: RawAttrs::new(),
     }

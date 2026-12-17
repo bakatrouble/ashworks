@@ -160,6 +160,16 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
                 raw_attrs: raw_attrs(c),
             }
         });
+    // Instance <Actionscript> children in authored
+    // order: button actions first, clip actions
+    // second (FFDec convertSymbolInstance writes
+    // them in that order).
+    let mut inst_scripts = node
+        .children()
+        .filter(|c| local(*c) == "Actionscript")
+        .filter_map(|a| child(a, "script").and_then(|s| s.text().map(str::to_string)));
+    let button_actionscript = inst_scripts.next();
+    let clip_actionscript = inst_scripts.next();
     Ok(TimelineElement {
         kind,
         library_item_ref: attr(node, "libraryItemRef")
@@ -194,6 +204,8 @@ fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> 
             None
         },
         filters: crate::filters::parse_filters(node),
+        button_actionscript,
+        clip_actionscript,
         members: if is_group {
             child(node, "members").map_or_else(
                 || Ok(Vec::new()),

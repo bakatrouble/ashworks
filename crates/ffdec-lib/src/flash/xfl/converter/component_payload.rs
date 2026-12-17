@@ -5,7 +5,7 @@
 //! Live-preview `.swf` generation is a deferred
 //! seam (preview attrs omitted).
 
-use flex_xfl::{SymbolItem, SymbolType};
+use flex_xfl::{RawAttrs, SymbolItem, SymbolType};
 
 use crate::flash::swf::Swf;
 
@@ -110,5 +110,36 @@ pub(super) fn apply_component_names(converter: &mut Converter<'_>, swf: &Swf) {
         for folder in folders {
             converter.folders.insert(folder);
         }
+    }
+}
+
+/// Component-instance marker (Java
+/// `convertInstances` DOMComponentInstance
+/// rename; initializer values are the deferred
+/// AVM2/action analysis seam, so definition
+/// defaults render here).
+pub(super) fn mark_component_instance(
+    converter: &mut Converter<'_>,
+    character_id: i32,
+    raw_attrs: &mut RawAttrs,
+) {
+    let component_definition = if converter.is_as3 {
+        converter.components.definition(character_id).cloned()
+    } else {
+        converter.as2_components.definition(character_id).cloned()
+    };
+    if let Some(definition) = &component_definition {
+        converter.component_instance_counter =
+            converter.component_instance_counter.saturating_add(1);
+        let unique_id = converter.component_instance_counter;
+        raw_attrs.insert("componentInstance".to_string(), "true".to_string());
+        raw_attrs.insert("uniqueID".to_string(), unique_id.to_string());
+        raw_attrs.insert(
+            "parametersAsXML".to_string(),
+            crate::flash::xfl::component_converter::parameter_xml(
+                definition,
+                &std::collections::BTreeMap::new(),
+            ),
+        );
     }
 }

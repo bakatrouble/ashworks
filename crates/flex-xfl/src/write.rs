@@ -166,6 +166,8 @@ fn element_has_children(element: &TimelineElement) -> bool {
         || element.color.is_some()
         || !element.members.is_empty()
         || !element.filters.is_empty()
+        || element.button_actionscript.is_some()
+        || element.clip_actionscript.is_some()
         || element.shape.is_some()
         || element
             .text
@@ -185,6 +187,16 @@ fn element_children_xml(element: &TimelineElement, out: &mut String) {
         out.push_str(&color_xml(color));
     }
     crate::write_filters::filters_xml(&element.filters, out);
+    for script in [&element.button_actionscript, &element.clip_actionscript]
+        .into_iter()
+        .flatten()
+    {
+        let safe = script.replace("]]>", "]]]]><![CDATA[>");
+        let _ = write!(
+            out,
+            "<Actionscript><script><![CDATA[{safe}]]></script></Actionscript>"
+        );
+    }
     if let Some(shape) = &element.shape {
         crate::write_interior::shape_interior_xml(shape, out);
     }

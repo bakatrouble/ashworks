@@ -111,6 +111,8 @@ fn shape_element() -> TimelineElement {
             }),
             raw_attrs: BTreeMap::new(),
         }],
+        button_actionscript: None,
+        clip_actionscript: None,
         members: Vec::new(),
         raw_attrs: BTreeMap::new(),
     }
@@ -146,6 +148,8 @@ fn text_element() -> TimelineElement {
         }),
         shape: None,
         filters: Vec::new(),
+        button_actionscript: None,
+        clip_actionscript: None,
         members: Vec::new(),
         raw_attrs: BTreeMap::new(),
     }

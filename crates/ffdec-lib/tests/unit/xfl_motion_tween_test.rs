@@ -37,6 +37,8 @@ fn translate_frame(index: usize, tx: f64) -> Frame {
             text: None,
             shape: None,
             filters: Vec::new(),
+            button_actionscript: None,
+            clip_actionscript: None,
             members: Vec::new(),
             raw_attrs: RawAttrs::new(),
         }],

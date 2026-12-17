@@ -63,6 +63,8 @@ pub(crate) fn base_element(
         text: None,
         shape: None,
         filters: Vec::new(),
+        button_actionscript: None,
+        clip_actionscript: None,
         members: Vec::new(),
         raw_attrs,
     }

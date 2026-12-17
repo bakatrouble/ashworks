@@ -77,3 +77,44 @@ impl Default for ButtonCondAction {
         Self::new()
     }
 }
+
+impl ButtonCondAction {
+    /// `on(...)` header text (Java
+    /// `BUTTONCONDACTION.getHeader(false)`,
+    /// BUTTONCONDACTION.java:310-348).
+    #[must_use]
+    pub fn header(&self) -> String {
+        use super::clip_actions::key_to_string;
+        use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+
+        let mut events: Vec<String> = Vec::new();
+        if self.cond_over_up_to_over_down {
+            events.push("press".to_string());
+        }
+        if self.cond_over_down_to_over_up {
+            events.push("release".to_string());
+        }
+        if self.cond_out_down_to_idle {
+            events.push("releaseOutside".to_string());
+        }
+        if self.cond_idle_to_over_up {
+            events.push("rollOver".to_string());
+        }
+        if self.cond_over_up_to_iddle {
+            events.push("rollOut".to_string());
+        }
+        if self.cond_over_down_to_out_down || self.cond_over_down_to_idle {
+            events.push("dragOut".to_string());
+        }
+        if self.cond_out_down_to_over_down || self.cond_idle_to_over_down {
+            events.push("dragOver".to_string());
+        }
+        if self.cond_key_press > 0 {
+            events.push(format!(
+                "keyPress \"{}\"",
+                escape_action_script_string(&key_to_string(self.cond_key_press))
+            ));
+        }
+        format!("on({})", events.join(", "))
+    }
+}

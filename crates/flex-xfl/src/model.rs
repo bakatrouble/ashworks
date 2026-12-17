@@ -311,6 +311,15 @@ pub struct TimelineElement {
     pub shape: Option<Box<ShapeInterior>>,
     /// `<filters>` entries when present (placement filters).
     pub filters: Vec<FilterEntry>,
+    /// Button-action `<Actionscript>` script text
+    /// (placed DefineButton/DefineButton2 actions;
+    /// FFDec convertSymbolInstance,
+    /// XFLConverter.java:1847-1869).
+    pub button_actionscript: Option<String>,
+    /// Clip-action `<Actionscript>` script text
+    /// (placement clip events; emitted after the
+    /// button element, XFLConverter.java:1871-1885).
+    pub clip_actionscript: Option<String>,
     /// Nested elements for `DOMGroup` (`<members>` children, recursive).
     pub members: Vec<TimelineElement>,
     pub raw_attrs: RawAttrs,
