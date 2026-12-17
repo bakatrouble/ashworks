@@ -16,8 +16,9 @@ path = "src/lib.rs"
 [dependencies]
 abc = { workspace = true }
 thiserror = { workspace = true }
+# ZLib inflate for CWS decompression (SWF container).
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
 
-# Test-only (SDT.swf probe inflates the CWS container).
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 

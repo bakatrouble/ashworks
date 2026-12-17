@@ -11,9 +11,9 @@
 //!   port; same stance as the decode slice).
 //! - Charset is always UTF-8 (lossy decode); SWF
 //!   charset detection lands with the `SWF` port.
-//! - `readAmf3Object`, byte-range reads and zlib
-//!   byte reads are deferred (AMF3/`ByteArrayRange`
-//!   ports and the decompression slice pending).
+//! - `readAmf3Object` and byte-range reads are
+//!   deferred (AMF3/`ByteArrayRange` ports pending).
+//!   Zlib byte reads are ported (flate2).
 //! - The `InputStream` constructor (old-GFX hack)
 //!   is not ported: byte slices only.
 //! - Negative seek clamps to 0 (Java delegates to
@@ -342,5 +342,38 @@ impl<'a> SwfInputStream<'a> {
     /// (Java `skipBytes`; SEVERE log skipped).
     pub fn skip_bytes(&mut self, count: i64) {
         let _ = self.skip_bytes_ex(count);
+    }
+
+    /// Reads count bytes and zlib-inflates them
+    /// (Java `readBytesZlib`).
+    pub fn read_bytes_zlib(
+        &mut self,
+        count: i64,
+    ) -> Result<Vec<u8>, crate::flash::swf_open_exception::SwfOpenException> {
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        let data = self
+            .read_bytes_internal_ex(count)
+            .map_err(|end| crate::flash::swf_open_exception::SwfOpenException::new(&end.message))?;
+        Self::uncompress_byte_array(&data, 0, data.len())
+    }
+
+    /// Java static `SWFInputStream.uncompressByteArray`.
+    pub fn uncompress_byte_array(
+        data: &[u8],
+        offset: usize,
+        length: usize,
+    ) -> Result<Vec<u8>, crate::flash::swf_open_exception::SwfOpenException> {
+        use std::io::Read as _;
+        let slice = data
+            .get(offset..offset.saturating_add(length))
+            .unwrap_or(&[]);
+        let mut decoder = flate2::read::ZlibDecoder::new(slice);
+        let mut out: Vec<u8> = Vec::new();
+        decoder.read_to_end(&mut out).map_err(|_| {
+            crate::flash::swf_open_exception::SwfOpenException::new("Invalid compressed data")
+        })?;
+        Ok(out)
     }
 }

@@ -14,6 +14,7 @@ pub mod end_of_stream_exception;
 pub mod final_process_local_data;
 pub mod helpers;
 pub mod source_generator_local_data;
+pub mod swf;
 pub mod swf_compression;
 pub mod swf_header;
 pub mod swf_input_stream;
