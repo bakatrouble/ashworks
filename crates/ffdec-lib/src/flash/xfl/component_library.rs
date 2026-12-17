@@ -9,10 +9,12 @@
 //! Deviations (documented): needed-character
 //! walks use the port's per-tag references
 //! (sprite placements via the timeline
-//! builder, button records, shape bitmap
-//! fills) instead of Java `getNeededCharacters`
-//! per tag; imported characters do not exist
-//! in the port model (never skipped as such).
+//! builder plus direct StartSound/StartSound2/
+//! VideoFrame scans, button records, shape
+//! bitmap fills, text fonts) instead of Java
+//! `getNeededCharacters` per tag; imported
+//! characters do not exist in the port model
+//! (never skipped as such).
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
@@ -225,6 +227,26 @@ pub fn needed_ids(swf: &Swf, tag: &ResolvedTag) -> Vec<i32> {
                     {
                         push(id);
                     }
+                }
+            }
+            // Java DefineSpriteTag.getNeededCharacters
+            // (:486-497) also folds StartSound /
+            // StartSound2 (by sound class) /
+            // VideoFrame references, which the
+            // timeline builder does not surface.
+            for sub_tag in &sprite.sub_tags {
+                match sub_tag {
+                    ResolvedTag::StartSound(sound) => push(sound.sound_id),
+                    ResolvedTag::StartSound2(sound) => {
+                        if let Some(dep) = swf.get_character_by_class(&sound.sound_class_name)
+                            && let Some(id) =
+                                crate::flash::xfl::converter::character::character_id(dep)
+                        {
+                            push(id);
+                        }
+                    }
+                    ResolvedTag::VideoFrame(frame) => push(frame.stream_id),
+                    _ => {}
                 }
             }
         }

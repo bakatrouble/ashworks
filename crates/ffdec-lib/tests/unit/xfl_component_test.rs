@@ -334,6 +334,27 @@ fn smart_clip_signatures_include_clip_actions() {
 }
 
 #[test]
+fn needed_ids_include_sprite_sound_and_video_refs() {
+    use ffdec_lib::flash::xfl::component_library::needed_ids;
+
+    // StartSound (id 15): soundId 9 + zero
+    // SOUNDINFO; VideoFrame (id 61): streamId
+    // 11, frameNum 1, one data byte.
+    let start_sound: &[u8] = &[9, 0, 0, 0, 0];
+    let video_frame: &[u8] = &[11, 0, 1, 0, 0xFF];
+    let sprite = define_sprite(2, &[(15, start_sound), (61, video_frame), (1, &[])]);
+    let bytes = swf_with_tags(&[(69, AS2_ATTRIBUTES), (39, &sprite)]);
+    let swf = Swf::from_bytes(&bytes).expect("probe SWF parses");
+    let ResolvedTag::DefineSprite(tag) = swf.get_character(2).expect("sprite character present")
+    else {
+        panic!("character 2 is not a sprite");
+    };
+    let needed = needed_ids(&swf, &ResolvedTag::DefineSprite(tag.clone()));
+    assert!(needed.contains(&9), "StartSound dep collected: {needed:?}");
+    assert!(needed.contains(&11), "VideoFrame dep collected: {needed:?}");
+}
+
+#[test]
 fn collection_serialize_pins_cs6_format() {
     let schema = ComponentParameter {
         id: "dataProvider".to_string(),
