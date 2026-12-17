@@ -16,6 +16,7 @@
 //! `convert(...)` family (needs
 //! `AVM2SourceGenerator`).
 
+pub mod trait_convert;
 pub mod trait_type;
 
 use core::fmt;
