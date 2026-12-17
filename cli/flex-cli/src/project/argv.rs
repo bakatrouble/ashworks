@@ -2,7 +2,7 @@
 //! project option becomes the exact `--flag=value` an equivalent
 //! CLI invocation would pass, in the pipeline project's own
 //! emission order (`scalar_head` then lists — see
-//! `crates/mxmlc-cli/src/cli/project/argv.rs`) with the flex-only
+//! `cli/mxmlc-cli/src/cli/project/argv.rs`) with the flex-only
 //! keys slotted beside their CLI-order neighbours. Scalar keys
 //! present in `cli_scalars` (set explicitly on the real command
 //! line) drop their project value entirely; lists always pass
