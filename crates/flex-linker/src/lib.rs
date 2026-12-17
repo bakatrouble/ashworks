@@ -6,9 +6,6 @@
 //! [`link::minimal_abc_bytes`] — producing a loadable SWF for one minimal
 //! fixture (see `link::tests::stub_link_produces_loadable_swf`).
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-linker";
-
 pub mod define_dedup;
 pub mod framework;
 pub mod inheritance;

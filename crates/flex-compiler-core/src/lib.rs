@@ -84,6 +84,3 @@ pub use unit::{
     CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitEmbedClass, UnitImage,
 };
 pub use workflow::Workflow;
-
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-compiler-core";

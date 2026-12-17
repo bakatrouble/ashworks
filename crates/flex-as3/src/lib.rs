@@ -24,9 +24,6 @@ pub mod signature;
 pub mod skin_part;
 pub mod style;
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-as3";
-
 /// The eight extension states after a full pipeline run: plans the
 /// rewrite step mirrors onto the real tree.
 #[derive(Default)]

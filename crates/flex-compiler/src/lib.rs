@@ -21,6 +21,3 @@ pub use diagnostics::{
     Diagnostic, Diagnostics, INVALID_PROJECT_CODE, OUTPUT_UNREADABLE_CODE, Severity,
 };
 pub use project::{Project, TargetKind};
-
-/// Crate identifier, mirroring the Java package family it wraps.
-pub const CRATE_NAME: &str = "flex-compiler";

@@ -49,9 +49,6 @@ pub mod normalize;
 // ourselves for the shared `defs` groups.
 extern crate self as flex_config;
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-config";
-
 /// Where a resolved value came from. Later sources win:
 /// `Defaults < File < Cli`, mirroring `Mxmlc.processConfiguration`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -26,6 +26,3 @@ pub use r#gen::{
 };
 pub use r#gen::{GenError, GenOptions, Generated, generate, parse_and_generate};
 pub use parser::{ParseError, parse, parse_all};
-
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-mxml";

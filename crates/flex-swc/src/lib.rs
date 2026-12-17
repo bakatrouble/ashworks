@@ -89,6 +89,3 @@ pub use write::{
     library_swf_with_payloads, minimal_abc, parse_catalog_ordered, persist_export, render,
     render_export_catalog, set_library_digest,
 };
-
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-swc";

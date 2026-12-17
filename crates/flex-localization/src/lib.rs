@@ -27,9 +27,6 @@ include!("catalog_sv.generated.rs");
 include!("catalog_zh_CN.generated.rs");
 include!("catalog_zh_TW.generated.rs");
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-localization";
-
 /// Default locale used when none was set on this thread.
 pub const DEFAULT_LOCALE: &str = "en";
 

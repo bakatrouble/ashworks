@@ -7,9 +7,6 @@
 //! crate (per `docs/plan-mxmlc-rs.md` §1.2) and returns a stub tag hint
 //! the linker can emit.
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-media";
-
 pub mod embed_check;
 pub mod font;
 pub mod fxg;

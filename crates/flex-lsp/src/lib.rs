@@ -31,7 +31,4 @@ pub mod swc;
 mod diagnostics;
 mod formatting;
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-lsp";
-
 pub use server::run;

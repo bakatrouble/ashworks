@@ -6,9 +6,6 @@
 //! (see [`roundtrip`]) plus borrowed raw-tag passthrough that preserves
 //! payloads and short/long header forms byte-for-byte (see [`raw`]).
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "flex-swf";
-
 /// Decompress → parse → re-encode over Ruffle `swf` 0.4.
 ///
 /// Parse/write only — no player, no AVM execution. See [`roundtrip`] for the

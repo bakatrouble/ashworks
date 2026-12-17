@@ -21,7 +21,4 @@ pub mod semantics;
 pub mod type_lattice;
 pub mod typed;
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "asc-frontend";
-
 pub use diag::AscCode;

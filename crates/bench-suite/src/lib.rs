@@ -10,9 +10,6 @@
 
 use std::path::PathBuf;
 
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "bench-suite";
-
 /// Medium ActionScript fixture: package + imports, an interface, a
 /// class with metadata, typed members, accessors, control flow, a
 /// closure, collection literals, and an E4X literal. Sized to exercise

@@ -72,6 +72,3 @@ pub use swc::{
     LibraryDiff, LibraryDiffKind, ParsedSwc, SwcDiffReport, SwcEntryInfo, SwcLibraryInfo,
     diff_parsed_swcs, diff_swc_bytes, diff_swc_files, parse_swc_bytes, parse_swc_file,
 };
-
-/// Crate identifier.
-pub const CRATE_NAME: &str = "swf-inspect";

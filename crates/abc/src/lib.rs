@@ -30,6 +30,3 @@ pub use optimizer::{
 };
 pub use reader::{Error, Reader, Writer};
 pub use verify::{VerifyError, VerifyReport, verify_abc, verify_body};
-
-/// Crate identifier, mirroring the Java package family it ports.
-pub const CRATE_NAME: &str = "abc";
