@@ -23,11 +23,11 @@ use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Ite
 use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
+use crate::flash::abc::types::method_body::convert_method_body_items;
 use crate::flash::abc::types::traits::trait_convert::script_pack::{
     ScriptPack, find_body_rc, is_package_kind, script_packs, simple_kind,
 };
-use crate::flash::helpers::graph_text_writer::{GraphTextWriter, TRAIT_INSTANCE_INITIALIZER};
+use crate::flash::helpers::graph_text_writer::TRAIT_INSTANCE_INITIALIZER;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
@@ -191,7 +191,7 @@ fn add_frame_script_calls(
 /// Whether an item is a `__setTab_*`/`__setAcc_*`
 /// call removed from frame scripts upstream
 /// (XFLConverter.java:4163-4178).
-fn is_set_tab_call(item: &dyn crate::graph::graph_target_item::GraphTargetItem) -> bool {
+pub(super) fn is_set_tab_call(item: &dyn crate::graph::graph_target_item::GraphTargetItem) -> bool {
     let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
         return false;
     };
@@ -220,6 +220,7 @@ pub fn frame_scripts_from_pack(
     indexing: &AbcIndexing,
     version: i32,
     class_name: &str,
+    threads: usize,
 ) -> BTreeMap<i32, String> {
     let mut ret: BTreeMap<i32, String> = BTreeMap::new();
     let Some((pack, class_index)) = find_pack(indexing, class_name) else {
@@ -272,50 +273,52 @@ pub fn frame_scripts_from_pack(
             by_name.insert(name, trait_.method_info());
         }
     }
-    for (frame, trait_name) in frame_traits {
-        let Some(method_idx) = by_name.get(&trait_name) else {
+    // Resolve jobs serially (trait-name lookup
+    // order preserved), then render parallel
+    // when more than one body is present.
+    let mut jobs: Vec<super::script_as3_par::FrameBodyJob> = Vec::new();
+    for (frame, trait_name) in &frame_traits {
+        let Some(method_idx) = by_name.get(trait_name) else {
             continue;
         };
-        let Some(body) = find_body_rc(abc, *method_idx) else {
+        if find_body_rc(abc, *method_idx).is_some() {
+            jobs.push(super::script_as3_par::FrameBodyJob {
+                frame: *frame,
+                method_index: *method_idx,
+            });
+        }
+    }
+    if threads > 1 && jobs.len() > 1 {
+        let index_abcs: Vec<Rc<abc::structured::Abc>> = indexing.abcs().to_vec();
+        let rendered = super::script_as3_par::render_frame_bodies_parallel(
+            &jobs,
+            &index_abcs,
+            abc.as_ref(),
+            version,
+            pack.script_index,
+            class_index,
+            threads,
+        );
+        for (job, text) in jobs.iter().zip(rendered) {
+            if let Some(text) = text {
+                ret.insert(job.frame, text);
+            }
+        }
+        return ret;
+    }
+    for job in &jobs {
+        let Some(body) = find_body_rc(abc, job.method_index) else {
             continue;
         };
-        let mut seen_methods: HashSet<i32> = HashSet::new();
-        let used_deobfuscations: HashSet<String> = HashSet::new();
-        let mut items = convert_method_body_items(
+        let text = super::script_as3_par::render_frame_body(
             abc,
             indexing,
             &body,
             version,
             pack.script_index,
             class_index,
-            &mut ConvertData::new(),
-            vec![body.clone()],
-            "??",
-            &[],
-            false,
-            0,
-            Some(Vec::new()),
-            &mut seen_methods,
-            &used_deobfuscations,
         );
-        items.retain(|item| !is_set_tab_call(item.as_ref()));
-        let mut writer = GraphTextWriter::new();
-        writer.indent().indent().indent();
-        write_method_body_items(
-            &mut writer,
-            abc,
-            &body,
-            &items,
-            version,
-            pack.script_index,
-            class_index,
-            vec![body.clone()],
-            &[],
-            &seen_methods,
-            &used_deobfuscations,
-        );
-        writer.unindent().unindent().unindent();
-        ret.insert(frame, writer.to_string());
+        ret.insert(job.frame, text);
     }
     ret
 }
@@ -347,7 +350,12 @@ pub(super) fn merge_as3_frame_scripts(
     let Some(indexing) = &converter.abc_indexing else {
         return;
     };
-    for (frame_index, script) in frame_scripts_from_pack(indexing, version, &class_name) {
+    let threads = if converter.settings.threads > 0 {
+        converter.settings.threads
+    } else {
+        std::thread::available_parallelism().map_or(1, |n| n.get().min(16))
+    };
+    for (frame_index, script) in frame_scripts_from_pack(indexing, version, &class_name, threads) {
         if let Ok(offset) = usize::try_from(frame_index)
             && (scene_range.0..=scene_range.1).contains(&offset)
         {

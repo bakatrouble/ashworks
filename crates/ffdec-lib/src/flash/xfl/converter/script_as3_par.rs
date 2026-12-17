@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Parallel frame-script body rendering
+//! (split from `script_as3` for the layout
+//! gate; FLEX-157 audit sub-phase): collected
+//! frame method bodies render on a rayon pool
+//! against a per-call owned snapshot of the
+//! SWF-wide ABC set, with per-thread indexing
+//! built once per call (thread-local cache
+//! keyed by batch id — `AbcIndexing` is
+//! `Rc`-bound and cannot cross threads).
+//! Each body renders through the exact
+//! sequential calls (fresh `ConvertData`/seen
+//! sets, `__setTab_` filtering, triple-indent
+//! writer), so outputs are identical to the
+//! sequential loop in `script_as3`.
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use abc::structured::{Abc, MethodBody};
+use rayon::prelude::*;
+
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+
+use super::script_as3::is_set_tab_call;
+
+/// One resolved frame-body job (frame index +
+/// method index into the pack ABC).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct FrameBodyJob {
+    /// Absolute frame index (Java registration frame).
+    pub(super) frame: i32,
+    /// Frame method index (Java trait method).
+    pub(super) method_index: u32,
+}
+
+/// Renders one frame body (Java
+/// `getFrameScriptsFromPack` per-body tail,
+/// XFLConverter.java:4163-4195): convert,
+/// drop `__setTab_`/`__setAcc_` calls, render
+/// triple-indented. Shared by the sequential
+/// loop and the parallel workers.
+pub(super) fn render_frame_body(
+    abc: &Rc<Abc>,
+    indexing: &AbcIndexing,
+    body: &MethodBody,
+    version: i32,
+    script_index: i32,
+    class_index: i32,
+) -> String {
+    let mut seen_methods: HashSet<i32> = HashSet::new();
+    let used_deobfuscations: HashSet<String> = HashSet::new();
+    let mut items = convert_method_body_items(
+        abc,
+        indexing,
+        body,
+        version,
+        script_index,
+        class_index,
+        &mut ConvertData::new(),
+        vec![Rc::new(body.clone())],
+        "??",
+        &[],
+        false,
+        0,
+        Some(Vec::new()),
+        &mut seen_methods,
+        &used_deobfuscations,
+    );
+    items.retain(|item| !is_set_tab_call(item.as_ref()));
+    let mut writer = GraphTextWriter::new();
+    writer.indent().indent().indent();
+    write_method_body_items(
+        &mut writer,
+        abc,
+        body,
+        &items,
+        version,
+        script_index,
+        class_index,
+        vec![Rc::new(body.clone())],
+        &[],
+        &seen_methods,
+        &used_deobfuscations,
+    );
+    writer.unindent().unindent().unindent();
+    writer.to_string()
+}
+
+/// Per-thread worker state: snapshot pack ABC
+/// plus the SWF-wide indexing built from the
+/// same snapshot set.
+struct WorkerCache {
+    pack_abc: Rc<Abc>,
+    indexing: Rc<AbcIndexing>,
+}
+
+static FRAME_BATCH_SEQ: AtomicUsize = AtomicUsize::new(1);
+
+thread_local! {
+    /// Per-thread worker cache keyed by batch
+    /// id (built once per worker per call from
+    /// the shared snapshot; content-identical
+    /// across workers — position-keyed lookups,
+    /// same construction as the sequential
+    /// `AbcIndexing` over the SWF ABC list).
+    static WORKER_CACHE: RefCell<Option<(usize, Rc<WorkerCache>)>> =
+        const { RefCell::new(None) };
+}
+
+fn worker_cache(batch_id: usize, shared: &[Abc], pack_pos: usize) -> Rc<WorkerCache> {
+    WORKER_CACHE.with(|cache| {
+        let mut slot = cache.borrow_mut();
+        if let Some((id, worker)) = slot.as_ref()
+            && *id == batch_id
+        {
+            return worker.clone();
+        }
+        let rcs: Vec<Rc<Abc>> = shared.iter().map(|abc| Rc::new(abc.clone())).collect();
+        let worker = Rc::new(WorkerCache {
+            pack_abc: rcs[pack_pos].clone(),
+            indexing: Rc::new(AbcIndexing::with_abcs(None, &rcs)),
+        });
+        *slot = Some((batch_id, worker.clone()));
+        worker
+    })
+}
+
+/// Renders all jobs in parallel, index-ordered
+/// (one outcome slot per job; `None` only if a
+/// pre-resolved body vanished from the snapshot,
+/// which cannot happen for content-equal
+/// snapshots). `index_abcs` is the SWF-wide
+/// ABC list the sequential indexing was built
+/// from; `pack_abc` positions into it by `Rc`
+/// identity (the pack came from that list).
+pub(super) fn render_frame_bodies_parallel(
+    jobs: &[FrameBodyJob],
+    index_abcs: &[Rc<Abc>],
+    pack_abc: &Abc,
+    version: i32,
+    script_index: i32,
+    class_index: i32,
+    threads: usize,
+) -> Vec<Option<String>> {
+    let mut shared: Vec<Abc> = index_abcs.iter().map(|abc| abc.as_ref().clone()).collect();
+    let pack_pos = if let Some(pos) = index_abcs.iter().position(|abc| abc.as_ref() == pack_abc) {
+        pos
+    } else {
+        shared.push(pack_abc.clone());
+        shared.len() - 1
+    };
+    let batch_id = FRAME_BATCH_SEQ.fetch_add(1, Ordering::Relaxed);
+    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+        // Sequential fallback on the caller thread
+        // against a freshly built indexing.
+        let rcs: Vec<Rc<Abc>> = shared.iter().map(|abc| Rc::new(abc.clone())).collect();
+        let indexing = AbcIndexing::with_abcs(None, &rcs);
+        let pack_rc = &rcs[pack_pos];
+        return jobs
+            .iter()
+            .map(|job| {
+                render_frame_body_opt(pack_rc, &indexing, *job, version, script_index, class_index)
+            })
+            .collect();
+    };
+    pool.install(|| {
+        jobs.par_iter()
+            .map(|job| {
+                let worker = worker_cache(batch_id, &shared, pack_pos);
+                render_frame_body_opt(
+                    &worker.pack_abc,
+                    &worker.indexing,
+                    *job,
+                    version,
+                    script_index,
+                    class_index,
+                )
+            })
+            .collect::<Vec<Option<String>>>()
+    })
+}
+
+fn render_frame_body_opt(
+    pack_abc: &Rc<Abc>,
+    indexing: &AbcIndexing,
+    job: FrameBodyJob,
+    version: i32,
+    script_index: i32,
+    class_index: i32,
+) -> Option<String> {
+    let body = pack_abc
+        .bodies
+        .iter()
+        .find(|body| body.method == job.method_index)?;
+    Some(render_frame_body(
+        pack_abc,
+        indexing,
+        body,
+        version,
+        script_index,
+        class_index,
+    ))
+}

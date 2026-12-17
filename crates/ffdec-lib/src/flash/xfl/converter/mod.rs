@@ -33,6 +33,7 @@ pub mod publish_sections;
 pub mod publish_settings;
 pub mod script;
 pub mod script_as3;
+pub mod script_as3_par;
 pub mod shape;
 pub mod shape_styles;
 pub mod text;
