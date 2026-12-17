@@ -21,6 +21,7 @@ use std::rc::Rc;
 
 pub mod debug_file_line;
 pub mod declarations;
+pub mod decode;
 pub mod execute;
 pub mod inject_begin_declarations;
 pub mod inject_declaration_handlers;
