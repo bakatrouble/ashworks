@@ -3,23 +3,30 @@
 //! `As2ComponentConverter` ctor, lines
 //! 109-242 subset), ported onto resolved tags.
 //!
-//! Deferred seams (documented, owning lanes):
-//! - `hasRegistration` (compiled/legacy
-//!   definitions) needs the AS1/2 action tree
-//!   over DoInitAction scripts (main ffdecport
-//!   lane): compiled and legacy definitions do
-//!   not match in this slice.
-//! - `analyze` (clip-action initializer
-//!   consumption) likewise deferred: matched
-//!   components keep definition-default
-//!   parameters and their clip actions stay
-//!   ordinary symbol scripts.
+//! Consumption seams (FLEX-219):
+//! - `hasRegistration` gates compiled/legacy
+//!   matching via the landed `as2_registration`
+//!   scan, and `analyze` runs over the selected
+//!   set (its false result clears components,
+//!   Java ctor tail). Legacy/bundled deep walks
+//!   (`getNeededCharactersDeep`) are not ported:
+//!   those sets stay empty here.
+//! - Clip-action initializer *consumption* into
+//!   instance parameters is keyed by
+//!   (owner, tag index, record index) in the
+//!   registration analysis; timeline conversion
+//!   does not retain source tag indices per
+//!   placement, so matched instances keep
+//!   definition-default parameters and clip
+//!   actions stay ordinary symbol scripts
+//!   (recorded blocker, timeline-builder seam).
 //!
 //! Smart Clip matching via `SmartClipRuntime`
 //! signatures and non-compiled export-name
 //! matching are ported.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -50,6 +57,10 @@ pub struct As2State {
     pub bundled: HashSet<i32>,
     /// Legacy asset character ids.
     pub legacy_assets: HashSet<i32>,
+    /// Registration analysis outcome (Java
+    /// `initializers` after the ctor-tail gate;
+    /// empty when analysis declined).
+    pub registration: crate::flash::xfl::as2_registration::As2RegistrationAnalysis,
 }
 
 impl As2State {
@@ -95,12 +106,6 @@ impl As2State {
                 }
                 continue;
             }
-            // Compiled/legacy matching requires the
-            // DoInitAction registration analysis
-            // (deferred seam, see module doc).
-            if definition.compiled || definition.legacy {
-                continue;
-            }
             let Some(&character_id) = swf.export_name_to_character.get(&definition.export_name)
             else {
                 continue;
@@ -108,7 +113,30 @@ impl As2State {
             let Some(ResolvedTag::DefineSprite(sprite)) = swf.get_character(character_id) else {
                 continue;
             };
-            if sprite.sub_tags.len() < 2 {
+            // Java ctor gates (:176-184): compiled needs
+            // the `__Packages.<class>` character plus a
+            // registration; legacy needs a registration;
+            // non-compiled needs at least 2 sprite tags.
+            if definition.compiled {
+                let packages_name = format!("__Packages.{}", definition.class_name);
+                if !swf.export_name_to_character.contains_key(&packages_name)
+                    || !crate::flash::xfl::as2_registration::registration::has_registration(
+                        swf,
+                        character_id,
+                        &definition,
+                    )
+                {
+                    continue;
+                }
+            } else if definition.legacy {
+                if !crate::flash::xfl::as2_registration::registration::has_registration(
+                    swf,
+                    character_id,
+                    &definition,
+                ) {
+                    continue;
+                }
+            } else if sprite.sub_tags.len() < 2 {
                 continue;
             }
             let dependencies_present = definition.required_classes.split(',').all(|dependency| {
@@ -123,7 +151,38 @@ impl As2State {
                     .insert(character_id, definition.name.clone());
             }
         }
+        state.apply_registration_tail(swf);
         state
+    }
+
+    /// Ctor tail (Java :235 `analyze(swf)` gate): run
+    /// registration analysis over the selected set; a
+    /// false result clears components (initializers and
+    /// bundled likewise discarded; legacy registrations
+    /// stay, as in Java).
+    fn apply_registration_tail(&mut self, swf: &Swf) {
+        if self.components.is_empty() {
+            return;
+        }
+        let components: HashMap<i32, Rc<ComponentDefinition>> = self
+            .components
+            .iter()
+            .filter_map(|(id, name)| {
+                self.definitions
+                    .get(name)
+                    .map(|def| (*id, Rc::new(def.clone())))
+            })
+            .collect();
+        let mut analysis = crate::flash::xfl::as2_registration::As2RegistrationAnalysis::new(
+            components,
+            HashSet::new(),
+            HashSet::new(),
+        );
+        if analysis.analyze(swf) {
+            self.registration = analysis;
+        } else {
+            self.components.clear();
+        }
     }
 
     /// Whether a character is a matched AS2 component.
