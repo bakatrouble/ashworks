@@ -304,6 +304,28 @@ fn driver_details_verbose_includes_batch_boundary_marks() {
 }
 
 #[test]
+fn batch1_emits_no_per_source_marks() {
+    // Java batch1 has no benchmark calls (`CompilerAPI.java:252-386`):
+    // conservative compiles keep coarse marks but never per-source
+    // lines, even at details > 4 (slice 16).
+    let lines = compile_with(CompileConfig {
+        conservative: true,
+        benchmark_details: 5,
+        ..CompileConfig::default()
+    });
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with("Compiling phase batch... ")),
+        "coarse batch mark present: {lines:?}"
+    );
+    assert!(
+        lines.iter().all(|l| !l.contains(", phase ")),
+        "no per-source lines on batch1: {lines:?}"
+    );
+}
+
+#[test]
 fn driver_details_zero_emits_no_lines() {
     let lines = compile_with(CompileConfig::default());
     assert!(lines.is_empty(), "disabled details emit nothing: {lines:?}");

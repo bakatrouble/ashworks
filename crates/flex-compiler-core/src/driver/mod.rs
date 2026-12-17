@@ -130,7 +130,11 @@ impl<'a> Driver<'a> {
     }
 
     fn mark_source(&mut self, stage: Stage, source: &str) {
-        if self.config.benchmark_details > 4 {
+        // Java batch1 emits no per-source marks (batch2-only,
+        // `CompilerAPI.java:404-586`); the conservative path stays
+        // silent here so a future `-conservative` CLI wiring
+        // inherits the Java shape (slice 16).
+        if self.config.benchmark_details > 4 && !self.config.conservative {
             self.benchmark.mark_source(&format!("{stage:?}"), source);
         }
     }
