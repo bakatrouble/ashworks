@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.operations.BitNotAVM2Item.java`
+//! Java overrides `operandToString` for large
+//! integer operands (hex form); ported in `append_to`.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::unary_op::UnaryOp;
+use crate::graph::model::unary_op_item::UnaryOpItemBase;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// BitNotAvm2Item (Java `BitNotAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct BitNotAvm2Item {
+    unary: UnaryOpItemBase,
+}
+
+impl BitNotAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        value: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            unary: UnaryOpItemBase::new(
+                Some(Avm2GraphTargetDialect::instance()),
+                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                PRECEDENCE_UNARY,
+                Some(value),
+                "~",
+                Some("int".to_string()),
+            ),
+        }
+    }
+
+    /// Shared unary-operation state.
+    #[must_use]
+    pub fn unary_base(&self) -> &UnaryOpItemBase {
+        &self.unary
+    }
+
+    /// Mutable shared unary-operation state.
+    pub fn unary_base_mut(&mut self) -> &mut UnaryOpItemBase {
+        &mut self.unary
+    }
+}
+
+impl GraphTargetItem for BitNotAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        self.unary.base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.unary.base_mut()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        <UnaryOpItemBase as GraphTargetItem>::visit_children(&self.unary, visitor);
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append(&self.unary.operator);
+        match self.unary.get_value() {
+            Some(value) => {
+                let hex = value
+                    .as_any()
+                    .downcast_ref::<crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item>()
+                    .and_then(|int_item| {
+                        if int_item.value > 9 {
+                            let mut hex = format!("{:X}", int_item.value);
+                            if hex.len() % 2 == 1 {
+                                hex = format!("0{hex}");
+                            }
+                            Some(hex)
+                        } else {
+                            None
+                        }
+                    });
+                match hex {
+                    Some(hex) => {
+                        writer.append("0x");
+                        writer.append(&hex);
+                    }
+                    None => {
+                        value.append_to(writer, local_data);
+                    }
+                }
+            }
+            None => {
+                writer.append("null");
+            }
+        }
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        reason = "Java (long)(double)/(int)(double) casts mirror EcmaScript numeric conversion"
+    )]
+    fn get_result(&self) -> Option<EcmaValue> {
+        let value = self.unary.get_value()?;
+        Some(EcmaValue::Number(
+            !(value.get_result()?.to_number() as i64) as f64,
+        ))
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.unary.has_side_effect()
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::int())
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<BitNotAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<BitNotAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
+    }
+}
+
+impl UnaryOp for BitNotAvm2Item {
+    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.unary.get_value()
+    }
+
+    fn get_precedence(&self) -> i32 {
+        <UnaryOpItemBase as UnaryOp>::get_precedence(&self.unary)
+    }
+}
+
+impl SimpleValue for BitNotAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

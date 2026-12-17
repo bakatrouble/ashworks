@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.operations.TypeOfAVM2Item.java`
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::unary_op::UnaryOp;
+use crate::graph::model::unary_op_item::UnaryOpItemBase;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// TypeOfAvm2Item (Java `TypeOfAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct TypeOfAvm2Item {
+    unary: UnaryOpItemBase,
+}
+
+impl TypeOfAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        value: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            unary: UnaryOpItemBase::new(
+                Some(Avm2GraphTargetDialect::instance()),
+                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                PRECEDENCE_UNARY,
+                Some(value),
+                "typeof ",
+                None,
+            ),
+        }
+    }
+
+    /// Shared unary-operation state.
+    #[must_use]
+    pub fn unary_base(&self) -> &UnaryOpItemBase {
+        &self.unary
+    }
+
+    /// Mutable shared unary-operation state.
+    pub fn unary_base_mut(&mut self) -> &mut UnaryOpItemBase {
+        &mut self.unary
+    }
+}
+
+impl GraphTargetItem for TypeOfAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        self.unary.base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.unary.base_mut()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        <UnaryOpItemBase as GraphTargetItem>::visit_children(&self.unary, visitor);
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        self.unary.append_unary_to(writer, local_data);
+    }
+
+    fn is_compile_time(&self) -> bool {
+        // Java dependency-set guard has no port trait
+        // equivalent; delegates to the value as Java's
+        // fallback does.
+        self.unary
+            .get_value()
+            .is_some_and(crate::graph::graph_target_item::GraphTargetItem::is_compile_time)
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java: EcmaScript.type(result) switch; a null
+        // result types as NULL ("object"), mirrored here.
+        let text = match self
+            .unary
+            .get_value()
+            .and_then(crate::graph::graph_target_item::GraphTargetItem::get_result)
+        {
+            Some(EcmaValue::Undefined) => "undefined",
+            Some(EcmaValue::Bool(_)) => "Boolean",
+            Some(EcmaValue::Number(_)) => "number",
+            Some(EcmaValue::Str(_)) => "string",
+            _ => "object",
+        };
+        Some(EcmaValue::Str(text.to_string()))
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.unary.has_side_effect()
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::string())
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<TypeOfAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<TypeOfAvm2Item>()
+            .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
+    }
+}
+
+impl UnaryOp for TypeOfAvm2Item {
+    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.unary.get_value()
+    }
+
+    fn get_precedence(&self) -> i32 {
+        <UnaryOpItemBase as UnaryOp>::get_precedence(&self.unary)
+    }
+}
+
+impl SimpleValue for TypeOfAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6c-7 tests: operations family arithmetic /
+//! bitwise / shifts / unary / relational items.
+
+use std::rc::Rc;
+
+use ffdec_lib::flash::EcmaValue;
+use ffdec_lib::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::add_avm2_item::AddAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::as_type_avm2_item::AsTypeAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::bit_not_avm2_item::BitNotAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::delete_property_avm2_item::DeletePropertyAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::instance_of_avm2_item::InstanceOfAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::neg_avm2_item::NegAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::type_of_avm2_item::TypeOfAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::un_plus_avm2_item::UnPlusAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::urshift_avm2_item::URShiftAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::type_item::TypeItem;
+
+use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+
+fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(IntegerValueAvm2Item::new(None, None, value))
+}
+
+fn local_reg(reg: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+}
+
+#[test]
+fn arithmetic_results_and_printing() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let add = AddAvm2Item::new(None, None, int_item(1), local_reg(2));
+    assert_eq!(render(&add, &local_data), "1 + reg2");
+    let literal_add = AddAvm2Item::new(None, None, int_item(1), int_item(2));
+    assert_eq!(literal_add.get_result(), Some(EcmaValue::Number(3.0)));
+
+    let string_add = AddAvm2Item::new(
+        None,
+        None,
+        int_item(1),
+        Box::new(StringAvm2Item::new(None, None, "x".to_string())),
+    );
+    assert_eq!(
+        string_add.get_result(),
+        Some(EcmaValue::Str("1x".to_string()))
+    );
+
+    let subtract = SubtractAvm2Item::new(None, None, int_item(10), int_item(3));
+    assert_eq!(subtract.get_result(), Some(EcmaValue::Number(7.0)));
+    let multiply = MultiplyAvm2Item::new(None, None, int_item(2), int_item(3));
+    assert_eq!(multiply.get_result(), Some(EcmaValue::Number(6.0)));
+    let divide = DivideAvm2Item::new(None, None, int_item(1), int_item(0));
+    assert_eq!(divide.get_result(), Some(EcmaValue::Number(f64::INFINITY)));
+    let modulo = ModuloAvm2Item::new(None, None, int_item(10), int_item(3));
+    assert_eq!(modulo.get_result(), Some(EcmaValue::Number(1.0)));
+    let modulo_zero = ModuloAvm2Item::new(None, None, int_item(10), int_item(0));
+    assert!(matches!(
+        modulo_zero.get_result(),
+        Some(EcmaValue::Number(n)) if n.is_nan()
+    ));
+}
+
+#[test]
+fn bitwise_and_shift_results() {
+    let bit_and = BitAndAvm2Item::new(None, None, int_item(12), int_item(10));
+    assert_eq!(bit_and.get_result(), Some(EcmaValue::Number(8.0)));
+
+    let lshift = LShiftAvm2Item::new(None, None, int_item(1), int_item(3));
+    assert_eq!(lshift.get_result(), Some(EcmaValue::Number(8.0)));
+
+    let urshift = URShiftAvm2Item::new(None, None, int_item(-1), int_item(28));
+    // Java long >>>: -1L >>> 28 = 0xF_FFFF_FFFF.
+    assert_eq!(
+        urshift.get_result(),
+        Some(EcmaValue::Number(68_719_476_735.0))
+    );
+
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+    let bit_not = BitNotAvm2Item::new(None, None, int_item(255));
+    assert_eq!(render(&bit_not, &local_data), "~0xFF");
+    assert_eq!(bit_not.get_result(), Some(EcmaValue::Number(-256.0)));
+}
+
+#[test]
+fn unary_and_relational_items() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let neg = NegAvm2Item::new(None, None, int_item(5));
+    assert_eq!(render(&neg, &local_data), "-5");
+    assert_eq!(neg.get_result(), Some(EcmaValue::Number(-5.0)));
+
+    let un_plus = UnPlusAvm2Item::new(None, None, int_item(5));
+    assert_eq!(un_plus.get_result(), Some(EcmaValue::Number(5.0)));
+
+    let type_of = TypeOfAvm2Item::new(
+        None,
+        None,
+        Box::new(StringAvm2Item::new(None, None, "x".to_string())),
+    );
+    assert_eq!(
+        type_of.get_result(),
+        Some(EcmaValue::Str("string".to_string()))
+    );
+
+    let pre_increment = PreIncrementAvm2Item::new(None, None, local_reg(1), None);
+    assert_eq!(render(&pre_increment, &local_data), "++reg1");
+
+    let instance_of = InstanceOfAvm2Item::new(None, None, local_reg(1), local_reg(2));
+    assert_eq!(render(&instance_of, &local_data), "reg1 instanceof reg2");
+    let instance_type = instance_of.return_type();
+    let bool_type = instance_type
+        .as_ref()
+        .as_any()
+        .downcast_ref::<TypeItem>()
+        .expect("boolean type item");
+    assert_eq!(bool_type.full_type_name.to_raw_string(), "Boolean");
+
+    let as_type = AsTypeAvm2Item::new(None, None, local_reg(1), int_item(0));
+    let as_return = as_type.return_type();
+    let as_type_item = as_return
+        .as_ref()
+        .as_any()
+        .downcast_ref::<TypeItem>()
+        .expect("int type item");
+    assert_eq!(as_type_item.full_type_name.to_raw_string(), "int");
+
+    let delete_property = DeletePropertyAvm2Item::new(
+        None,
+        None,
+        local_reg(1),
+        Some(Box::new(FullMultinameAvm2Item::new_no_name(
+            true, None, None, 1, None,
+        ))),
+        false,
+    );
+    assert_eq!(render(&delete_property, &local_data), "delete reg1.myProp");
+}

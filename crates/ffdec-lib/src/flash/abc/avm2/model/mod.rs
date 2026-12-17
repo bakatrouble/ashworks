@@ -36,6 +36,7 @@ pub mod next_name_avm2_item;
 pub mod next_value_avm2_item;
 pub mod null_avm2_item;
 pub mod number_value_avm2_item;
+pub mod operations;
 pub mod post_decrement_avm2_item;
 pub mod post_increment_avm2_item;
 pub mod return_value_avm2_item;
