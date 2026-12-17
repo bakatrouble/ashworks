@@ -505,13 +505,13 @@ fn sprite_action_assets_round_trip() {
     let abc_bytes: Vec<u8> = vec![
         16, 0, 46, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
     ];
-    assert_exact(72, &abc_bytes, 10);
+    assert_round_trip(72, &abc_bytes, 10); // model re-encode: stable, not byte-exact
     // DoABC2 (82): flags UI32 + name + abc bytes.
     let mut abc2: Vec<u8> = Vec::new();
     abc2.extend_from_slice(&1u32.to_le_bytes());
     abc2.extend_from_slice(b"pkg\0");
     abc2.extend_from_slice(&abc_bytes);
-    assert_exact(82, &abc2, 10);
+    assert_round_trip(82, &abc2, 10);
     // DoAction (12) raw.
     assert_exact(12, &[0x96, 0x05, 0x00], 10);
     // DoInitAction (59): spriteId + raw.
@@ -614,4 +614,68 @@ fn gfx_simple_family_round_trip() {
     let payload = [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0];
     let bytes = assert_gfx_stable(1008, &payload);
     assert_eq!(bytes, payload);
+}
+
+#[test]
+fn write_tag_with_matrix_and_clone_undo() {
+    use ffdec_lib::flash::swf_output_stream::SwfOutputStream;
+    use ffdec_lib::flash::types::matrix::Matrix;
+    // PlaceObject2 (26): character + matrix flags.
+    // flags 0x06: matrix+character (MSB-first bit order)
+    let payload = [0x06, 0x02, 0x00, 0x09, 0x00, 0x0a, 0xae, 0x80];
+    let mut tag = resolve(26, &payload, 10);
+    let replacement = Matrix {
+        translate_x: 777,
+        translate_y: -5,
+        ..Matrix::default()
+    };
+    let mut sos = SwfOutputStream::new(10, "UTF-8");
+    tag.write_tag_with_matrix(&mut sos, &replacement)
+        .expect("writeTagWithMatrix");
+    let bytes = sos.finish();
+    // Original tag state untouched by the substituted write.
+    match &tag {
+        ResolvedTag::PlaceObject2(t) => {
+            assert_ne!(t.matrix.clone().unwrap_or_default().translate_x, 777);
+            assert!(!t.tag.is_modified());
+        }
+        other => panic!("expected PlaceObject2, got {other:?}"),
+    }
+    let reparsed = resolve(26, &bytes[2..], 10);
+    match reparsed {
+        ResolvedTag::PlaceObject2(t) => {
+            assert_eq!(t.matrix.expect("matrix").translate_x, 777);
+        }
+        other => panic!("expected PlaceObject2 reparsed, got {other:?}"),
+    }
+    // clone_tag round-trips through serialization.
+    let cloned = tag.clone_tag(10).expect("clone");
+    assert_eq!(
+        cloned.get_data_bytes(10).expect("clone bytes"),
+        tag.get_data_bytes(10).expect("orig bytes")
+    );
+    // undo restores the originally parsed fields.
+    match &mut tag {
+        ResolvedTag::PlaceObject2(t) => {
+            t.depth = 42;
+            t.tag.set_modified(true);
+        }
+        other => panic!("expected PlaceObject2, got {other:?}"),
+    }
+    assert!(tag.undo(10).expect("undo"));
+    match tag {
+        ResolvedTag::PlaceObject2(t) => {
+            assert_eq!(t.depth, 2);
+            assert!(!t.tag.is_modified());
+        }
+        other => panic!("expected PlaceObject2 after undo, got {other:?}"),
+    }
+    // Unsupported variant errors like the Java abstract method's absence.
+    let mut other_tag = resolve(9, &[1, 2, 3], 10);
+    let mut sos = SwfOutputStream::new(10, "UTF-8");
+    assert!(
+        other_tag
+            .write_tag_with_matrix(&mut sos, &replacement)
+            .is_err()
+    );
 }

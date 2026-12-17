@@ -54,10 +54,29 @@ pub fn write_define_sprite_header(
     sos.write_ui16(tag.frame_count)
 }
 
-/// DoABCTag.getData (:89; raw `abc_data` in
-/// place of `abc.saveToStream`).
+/// DoABCTag.getData (:89): `abc.saveToStream`
+/// re-encodes the decoded model (in-tree
+/// `abc::structured::encode_abc`); the raw
+/// payload is the fallback for model-less tags.
 pub fn write_do_abc(tag: &DoAbcTag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
-    sos.write_range(&tag.abc_data);
+    write_abc_payload(tag.abc.as_ref(), &tag.abc_data, sos)
+}
+
+/// DoABC2Tag.getData (:110) payload half
+/// (`abc.saveToStream`, same fallback).
+fn write_abc_payload(
+    abc: Option<&abc::structured::Abc>,
+    raw: &crate::flash::helpers::byte_array_range::ByteArrayRange,
+    sos: &mut SwfOutputStream,
+) -> SwfOutputResult<()> {
+    if let Some(model) = abc {
+        let encoded = abc::structured::encode_abc(model).map_err(|ex| {
+            crate::flash::swf_output_stream::SwfOutputException::Message(ex.to_string())
+        })?;
+        sos.write_bytes(&encoded);
+    } else {
+        sos.write_range(raw);
+    }
     Ok(())
 }
 
@@ -65,8 +84,7 @@ pub fn write_do_abc(tag: &DoAbcTag, sos: &mut SwfOutputStream) -> SwfOutputResul
 pub fn write_do_abc2(tag: &DoAbc2Tag, sos: &mut SwfOutputStream) -> SwfOutputResult<()> {
     sos.write_ui32(tag.flags)?;
     sos.write_string(&tag.name)?;
-    sos.write_range(&tag.abc_data);
-    Ok(())
+    write_abc_payload(tag.abc.as_ref(), &tag.abc_data, sos)
 }
 
 /// DoActionTag.getData (:123).

@@ -296,6 +296,96 @@ impl ResolvedTag {
         sos.write_bytes(&data);
         Ok(())
     }
+
+    /// Writes with a substituted place matrix (Java
+    /// `writeTagWithMatrix`, PlaceObjectTag.java:252
+    /// and siblings via PlaceObjectTypeTag.java:182):
+    /// the matrix is swapped in, the tag is forced
+    /// modified for the write, then both are restored.
+    /// Non-place variants have no Java override.
+    pub fn write_tag_with_matrix(
+        &mut self,
+        sos: &mut SwfOutputStream,
+        matrix: &crate::flash::types::matrix::Matrix,
+    ) -> SwfOutputResult<()> {
+        use crate::flash::swf_output_stream::SwfOutputException;
+        // Java swaps the field in place, writes, and
+        // restores; the port writes a swapped clone
+        // (same observable bytes and state).
+        let mut swapped = self.clone();
+        match &mut swapped {
+            Self::PlaceObject(tag) => tag.matrix = matrix.clone(),
+            Self::PlaceObject2(tag) => tag.matrix = Some(matrix.clone()),
+            Self::PlaceObject3(tag) => tag.matrix = Some(matrix.clone()),
+            Self::PlaceObject4(tag) => tag.matrix = Some(matrix.clone()),
+            _ => {
+                return Err(SwfOutputException::Message(
+                    "writeTagWithMatrix is only defined for PlaceObject tags".to_string(),
+                ));
+            }
+        }
+        swapped.tag_mut().set_modified(true);
+        swapped.write_tag(sos)
+    }
+
+    /// Clones the tag through serialization (Java
+    /// `cloneTag`, Tag.java:636): serialize, re-resolve.
+    #[must_use = "cloned tag is returned for inspection or insertion"]
+    pub fn clone_tag(&self, version: i32) -> SwfOutputResult<ResolvedTag> {
+        use crate::flash::swf_input_stream::SwfInputStream;
+        use crate::flash::tags::resolve_tag::resolve_tag_with_version;
+        let data = self.get_data_bytes(version)?;
+        let header = self
+            .tag()
+            .get_header(i64::try_from(data.len()).unwrap_or(0), version);
+        let mut bytes = header.clone();
+        bytes.extend_from_slice(&data);
+        let rc: std::rc::Rc<[u8]> = std::rc::Rc::from(bytes);
+        let mut stream = SwfInputStream::new(&rc);
+        let stub = crate::flash::tags::tag_stub::read_tag_stub(&rc, &mut stream).map_err(|ex| {
+            crate::flash::swf_output_stream::SwfOutputException::Message(ex.to_string())
+        })?;
+        let mut cloned = resolve_tag_with_version(&stub, Some(version));
+        cloned.tag_mut().force_write_as_long = self.tag().force_write_as_long;
+        Ok(cloned)
+    }
+
+    /// Resolves the tag as originally read (Java
+    /// `getOriginalTag`, Tag.java:653). `None` when
+    /// the tag has no original range.
+    #[must_use]
+    pub fn get_original_tag(&self, version: i32) -> Option<ResolvedTag> {
+        use crate::flash::tags::resolve_tag::resolve_tag_with_version;
+        let base = self.tag();
+        let range = base.original_range.clone()?;
+        let data_length = usize::try_from(base.get_original_data_length().max(0)).unwrap_or(0);
+        let data_offset = usize::try_from(base.get_data_pos().max(0)).unwrap_or(0);
+        let mut tag =
+            crate::flash::tags::tag::Tag::new(base.get_original_id(), "Unresolved", Some(range));
+        tag.force_write_as_long = base.force_write_as_long;
+        let stub = crate::flash::tags::tag_stub::TagStub::new(tag, data_offset, data_length);
+        Some(resolve_tag_with_version(&stub, Some(version)))
+    }
+
+    /// Undoes modifications (Java `undo`,
+    /// Tag.java:680). The Java parent-replacement
+    /// (id-changed case) collapses to replacing
+    /// `self` in the port (no timelined parent).
+    /// Returns whether an undo happened.
+    pub fn undo(&mut self, version: i32) -> SwfOutputResult<bool> {
+        if !self.tag().can_undo() {
+            return Ok(false);
+        }
+        let Some(original) = self.get_original_tag(version) else {
+            return Ok(false);
+        };
+        let original_id = original.tag().id;
+        *self = original;
+        if self.tag().id == original_id {
+            self.tag_mut().set_modified(false);
+        }
+        Ok(true)
+    }
 }
 
 /// Writes a tag list (Java `SWFOutputStream.writeTags`,
