@@ -5,8 +5,14 @@
 //! Ported: fields, constructors, `equals` (name + kind),
 //! `hashCode` (= 7), `isResolved`, `forceResolve`,
 //! `getCpoolIndex`, `getCpoolSetIndex`, `toString`.
-//! Deferred: `resolveCustomNs` (needs the
-//! `PropertyAVM2Item` parser-script port).
+//! Named-blocked: `resolveCustomNs`
+//! (NamespaceItem.java:140-188) needs the
+//! `PropertyAVM2Item` parser/script port (still TODO
+//! on the abcindexing base) for its custom-kind
+//! `prop.resolve(...)` branch
+//! (NamespaceItem.java:149-155); the
+//! `findScriptProperty` fallback
+//! (NamespaceItem.java:161-180) exists in-tree.
 //!
 //! Documented deviation: Java resolves through the
 //! selected ABC's mutable constant pool with
