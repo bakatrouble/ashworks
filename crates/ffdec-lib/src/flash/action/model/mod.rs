@@ -8,14 +8,21 @@
 
 pub mod action_item;
 pub mod as2_class_member_scope;
+pub mod call_function_action_item;
+pub mod call_method_action_item;
 pub mod compoundable_binary_op_as12;
 pub mod constant_pool;
 pub mod direct_value_action_item;
 pub mod enumerated_value_action_item;
+pub mod function_action_item;
 pub mod get_member_action_item;
 pub mod get_property_action_item;
 pub mod get_variable_action_item;
 pub mod increment_action_item;
+pub mod init_array_action_item;
+pub mod init_object_action_item;
+pub mod new_method_action_item;
+pub mod new_object_action_item;
 pub mod operations;
 pub mod post_increment_action_item;
 pub mod random_number_action_item;
@@ -30,14 +37,21 @@ pub mod unary_action_items;
 
 pub use action_item::{ActionItem, ActionItemBase};
 pub use as2_class_member_scope::As2ClassMemberScope;
+pub use call_function_action_item::CallFunctionActionItem;
+pub use call_method_action_item::CallMethodActionItem;
 pub use compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 pub use constant_pool::ConstantPool;
 pub use direct_value_action_item::DirectValueActionItem;
 pub use enumerated_value_action_item::EnumeratedValueActionItem;
+pub use function_action_item::FunctionActionItem;
 pub use get_member_action_item::GetMemberActionItem;
 pub use get_property_action_item::GetPropertyActionItem;
 pub use get_variable_action_item::GetVariableActionItem;
 pub use increment_action_item::{DecrementActionItem, IncrementActionItem};
+pub use init_array_action_item::InitArrayActionItem;
+pub use init_object_action_item::InitObjectActionItem;
+pub use new_method_action_item::NewMethodActionItem;
+pub use new_object_action_item::NewObjectActionItem;
 pub use post_increment_action_item::{
     PostDecrementActionItem, PostIncrementActionItem, is_set_type_action_item,
 };

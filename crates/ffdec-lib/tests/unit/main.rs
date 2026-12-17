@@ -5,6 +5,7 @@
 
 mod abc_indexing_test;
 mod action_access_test;
+mod action_call_test;
 mod action_model_test;
 mod action_test;
 mod action_unary_test;

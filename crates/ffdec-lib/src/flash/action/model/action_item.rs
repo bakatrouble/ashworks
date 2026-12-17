@@ -19,7 +19,9 @@ use std::rc::Rc;
 
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
-use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::graph_target_item::{
+    GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
+};
 use crate::graph::model::local_data::LocalData;
 
 use super::super::action_graph_target_dialect::ActionGraphTargetDialect;
@@ -205,6 +207,64 @@ pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
 /// does (Java `ActionItem.stripQuotes`): direct string
 /// and constant values print unquoted, everything else
 /// delegates to the item's own `appendTo`.
+/// Appends without quotes (Java `appendToNoQuotes`:
+/// the default delegates to `appendTo`;
+/// `DirectValueActionItem` overrides it).
+pub fn append_no_quotes(
+    target: &dyn GraphTargetItem,
+    local_data: &LocalData,
+    writer: &mut GraphTextWriter,
+) {
+    match target.as_any().downcast_ref::<DirectValueActionItem>() {
+        Some(item) => item.append_to_no_quotes(writer, local_data),
+        None => target.append_to(writer, local_data),
+    }
+}
+
+/// Unquoted string form (Java `toStringNoQuotes`).
+#[must_use]
+pub fn to_string_no_quotes_text(target: &dyn GraphTargetItem, local_data: &LocalData) -> String {
+    let mut writer = GraphTextWriter::new();
+    append_no_quotes(target, local_data, &mut writer);
+    writer.as_str().to_string()
+}
+
+/// Appends with a trailing newline when the item
+/// needs one (Java `toStringNL`).
+pub fn append_nl(
+    target: &dyn GraphTargetItem,
+    local_data: &LocalData,
+    writer: &mut GraphTextWriter,
+) {
+    target.append_try(writer, local_data);
+    if target.needs_new_line() {
+        writer.new_line();
+    }
+}
+
+/// Pairwise list equality (Java `List.equals` over
+/// item `equals`).
+#[must_use]
+pub fn items_list_equals(a: &[Box<dyn GraphTargetItem>], b: &[Box<dyn GraphTargetItem>]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b.iter())
+            .all(|(left, right)| left.item_equals(right.as_ref()))
+}
+
+/// Pairwise list value equality (Java
+/// `objectsValueEquals` over lists).
+#[must_use]
+pub fn items_list_value_equals(
+    a: &[Box<dyn GraphTargetItem>],
+    b: &[Box<dyn GraphTargetItem>],
+) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b.iter())
+            .all(|(left, right)| objects_value_equals(left.as_ref(), right.as_ref()))
+}
+
 pub fn strip_quotes(
     target: &dyn GraphTargetItem,
     local_data: &LocalData,

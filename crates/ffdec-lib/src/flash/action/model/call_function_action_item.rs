@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.CallFunctionActionItem`
+//! (`toSource` deferred with `ActionSourceGenerator`).
+//!
+//! Documented deviations: highlight data dropped;
+//! `spaceBeforeCallParenthesis` dropped (no plain-core
+//! writer equivalent); name validation uses the
+//! documented `is_valid_name` stand-in.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{
+    ActionItem, ActionItemBase, append_nl, append_no_quotes, is_valid_name, items_list_equals,
+    items_list_value_equals, to_string_no_quotes_text,
+};
+use super::direct_value_action_item::DirectValueActionItem;
+
+/// Call function (Java `CallFunctionActionItem`).
+#[derive(Debug)]
+pub struct CallFunctionActionItem {
+    action_item: ActionItemBase,
+    /// Function name item (Java `functionName`).
+    pub function_name: Box<dyn GraphTargetItem>,
+    /// Arguments (Java `arguments`).
+    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+    /// Resolved function item (Java
+    /// `calculatedFunction`).
+    pub calculated_function: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl Clone for CallFunctionActionItem {
+    fn clone(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            function_name: self.function_name.clone_box(),
+            arguments: self.arguments.iter().map(|arg| arg.clone_box()).collect(),
+            calculated_function: self
+                .calculated_function
+                .as_ref()
+                .map(|item| item.clone_box()),
+        }
+    }
+}
+
+impl CallFunctionActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        function_name: Box<dyn GraphTargetItem>,
+        arguments: Vec<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_precedence(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+            ),
+            function_name,
+            arguments,
+            calculated_function: None,
+        }
+    }
+}
+
+impl GraphTargetItem for CallFunctionActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit_all(&self.arguments);
+        visitor.visit(self.function_name.as_ref());
+    }
+
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
+        if let Some(src) = &self.base().src {
+            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+        }
+        ret.extend(
+            self.base()
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+        );
+        ret.extend(self.function_name.get_needed_sources());
+        for arg in &self.arguments {
+            ret.extend(arg.get_needed_sources());
+        }
+        ret
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        if self
+            .function_name
+            .as_any()
+            .downcast_ref::<DirectValueActionItem>()
+            .is_some()
+        {
+            if is_valid_name(
+                &to_string_no_quotes_text(self.function_name.as_ref(), local_data),
+                &[],
+            ) {
+                append_no_quotes(self.function_name.as_ref(), local_data, writer);
+            } else {
+                self.function_name.append_to(writer, local_data);
+            }
+        } else {
+            let wrap = self.function_name.get_precedence() > self.get_precedence();
+            if wrap {
+                writer.append("(");
+            }
+            self.function_name.append_try(writer, local_data);
+            if wrap {
+                writer.append(")");
+            }
+        }
+        writer.append("(");
+        for (index, arg) in self.arguments.iter().enumerate() {
+            if index > 0 {
+                writer.append(",");
+            }
+            append_nl(arg.as_ref(), local_data, writer);
+        }
+        writer.append(")");
+    }
+
+    fn is_compile_time(&self) -> bool {
+        // Java: the resolved function's compile-time
+        // status (dependency-cycle guard dropped; port
+        // box trees cannot cycle).
+        self.calculated_function
+            .as_ref()
+            .is_some_and(|item| item.is_compile_time())
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        self.calculated_function
+            .as_ref()
+            .and_then(|item| item.get_result())
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<CallFunctionActionItem>() {
+            Some(other_item) => {
+                self.function_name
+                    .item_equals(other_item.function_name.as_ref())
+                    && items_list_equals(&self.arguments, &other_item.arguments)
+            }
+            None => false,
+        }
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<CallFunctionActionItem>() {
+            Some(other_item) => {
+                crate::graph::graph_target_item::objects_value_equals(
+                    self.function_name.as_ref(),
+                    other_item.function_name.as_ref(),
+                ) && items_list_value_equals(&self.arguments, &other_item.arguments)
+            }
+            None => false,
+        }
+    }
+}
+
+impl ActionItem for CallFunctionActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for CallFunctionActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
