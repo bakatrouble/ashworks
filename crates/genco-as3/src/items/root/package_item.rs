@@ -1,7 +1,7 @@
 //! `PackageItem` language item.
 
 use crate::items::ItemFormat;
-use crate::{FormatOptions, Import, Tokens};
+use crate::{FormatOptions, Import, ImportDirectiveItem, Tokens};
 use genco::fmt;
 
 /// Structured `package` language item.
@@ -9,6 +9,9 @@ use genco::fmt;
 pub struct PackageItem {
     pub name: String,
     pub imports: Vec<String>,
+    /// Explicit import directives (including unterminated ones), used
+    /// in place of [`Self::imports`] when non-empty.
+    pub directives: Vec<ImportDirectiveItem>,
     pub body: Tokens,
 }
 
@@ -26,11 +29,19 @@ impl ItemFormat for PackageItem {
             let body = &this.body;
             let imports = imports.as_slice();
             let mut contents = Tokens::new();
-            for import in imports {
-                contents.push();
-                contents.append(Import((*import).to_owned()));
-            }
-            if !imports.is_empty() {
+            if this.directives.is_empty() {
+                for import in imports {
+                    contents.push();
+                    contents.append(Import((*import).to_owned()));
+                }
+                if !imports.is_empty() {
+                    contents.push();
+                }
+            } else {
+                for directive in &this.directives {
+                    contents.push();
+                    contents.append(directive.clone());
+                }
                 contents.push();
             }
             contents.append(body);
@@ -82,8 +93,33 @@ impl PackageItem {
         PackageItem {
             name: name.to_owned(),
             imports: imports.iter().map(|s| (*s).to_owned()).collect(),
+            directives: Vec::new(),
             body: body.clone(),
         }
+    }
+
+    /// Construct a package from explicit import directives, so
+    /// individual imports can be unterminated (ASI-reliant templates).
+    #[must_use]
+    pub fn with_directives(name: &str, directives: &[ImportDirectiveItem], body: &Tokens) -> Self {
+        PackageItem {
+            name: name.to_owned(),
+            imports: Vec::new(),
+            directives: directives.to_vec(),
+            body: body.clone(),
+        }
+    }
+
+    /// Construct the directives form and wrap it in a token stream.
+    #[must_use]
+    pub fn tokens_with_directives(
+        name: &str,
+        directives: &[ImportDirectiveItem],
+        body: &Tokens,
+    ) -> Tokens {
+        let mut result = Tokens::new();
+        result.append(Self::with_directives(name, directives, body));
+        result
     }
 
     /// Construct the item and wrap it in a token stream.

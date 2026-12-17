@@ -2,7 +2,9 @@
 
 pub use crate::items::declarations::bindings_item::{Binding, BindingsItem, OwnedBinding};
 pub use crate::items::declarations::class_item::ClassItem;
-pub use crate::items::declarations::function_item::{FunctionItem, OwnedParameter, Parameter};
+pub use crate::items::declarations::function_item::{
+    FunctionItem, FunctionKind, OwnedParameter, Parameter,
+};
 pub use crate::items::declarations::import_directive_item::ImportDirectiveItem;
 pub use crate::items::declarations::include_item::IncludeItem;
 pub use crate::items::declarations::interface_item::InterfaceItem;

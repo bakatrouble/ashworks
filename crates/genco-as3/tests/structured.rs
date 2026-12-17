@@ -279,6 +279,84 @@ fn include_quotes_paths() {
 }
 
 #[test]
+fn getter_and_setter_accessors_render_without_function_keyword() {
+    let opts = genco_as3::FormatOptions {
+        indent_package_contents: false,
+        open_brace_new_line: true,
+        insert_space_after_type_colon: false,
+        ..genco_as3::FormatOptions::default()
+    };
+    let getter = h::FunctionItem::getter_tokens(
+        "public",
+        "preloadedRSLs",
+        Some("Dictionary"),
+        &h::ReturnItem::tokens(Some(&quote!(null))),
+    );
+    let setter = h::FunctionItem::setter_tokens(
+        "public",
+        "preloadedRSLs",
+        &h::Parameter {
+            name: "value",
+            ty: Some("Dictionary"),
+            default: None,
+        },
+        Some("void"),
+        &h::ReturnItem::tokens(None),
+    );
+    let class = h::ClassItem::tokens(
+        "public",
+        "Example",
+        None,
+        &[],
+        &h::SequenceItem::tokens(&[getter, setter]),
+    );
+    let source = opts
+        .format(&PackageItem::tokens("", &[], &class))
+        .expect("format");
+    assert!(
+        source.contains("public function get preloadedRSLs():Dictionary"),
+        "{source}"
+    );
+    assert!(
+        source.contains("public function set preloadedRSLs(value:Dictionary):void"),
+        "{source}"
+    );
+    parses(&source);
+}
+
+#[test]
+fn unterminated_imports_render_without_semicolon() {
+    let opts = genco_as3::FormatOptions {
+        indent_package_contents: false,
+        open_brace_new_line: true,
+        insert_space_after_type_colon: false,
+        ..genco_as3::FormatOptions::default()
+    };
+    let directives = [
+        h::ImportDirectiveItem::new_unterminated("flash.events.Event"),
+        h::ImportDirectiveItem::new("flash.display.LoaderInfo"),
+        h::ImportDirectiveItem::new_unterminated("flash.system.Security"),
+    ];
+    let class = h::ClassItem::tokens("public", "Example", None, &[], &Tokens::new());
+    let source = opts
+        .format(&PackageItem::tokens_with_directives(
+            "",
+            &directives,
+            &class,
+        ))
+        .expect("format");
+    assert!(
+        source.contains("import flash.events.Event\nimport flash.display.LoaderInfo;\n"),
+        "{source}"
+    );
+    assert!(
+        source.contains("import flash.system.Security\n"),
+        "{source}"
+    );
+    parses(&source);
+}
+
+#[test]
 fn type_operators_type_application_and_comma_expressions() {
     let applied = h::ApplyTypeItem::tokens(&quote!(Vector), &["String"]);
     let cast = h::TypeOperatorItem::tokens(&quote!(value), "as", "String");

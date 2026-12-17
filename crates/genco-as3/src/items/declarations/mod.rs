@@ -34,4 +34,4 @@ pub(crate) mod variables_item;
 pub use variables_item::VariablesItem;
 
 pub(crate) mod function_item;
-pub use function_item::{FunctionItem, OwnedParameter, Parameter};
+pub use function_item::{FunctionItem, FunctionKind, OwnedParameter, Parameter};

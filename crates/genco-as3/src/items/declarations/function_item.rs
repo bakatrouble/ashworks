@@ -4,6 +4,18 @@ use crate::items::ItemFormat;
 use crate::{FormatOptions, Tokens};
 use genco::fmt;
 
+/// Whether a [`FunctionItem`] is a plain function or an accessor.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FunctionKind {
+    /// A plain `function` declaration or expression.
+    #[default]
+    Function,
+    /// A getter accessor (`function get name()`).
+    Getter,
+    /// A setter accessor (`function set name(param)`).
+    Setter,
+}
+
 /// A function declaration or expression and its body.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FunctionItem {
@@ -12,6 +24,8 @@ pub struct FunctionItem {
     pub parameters: Vec<OwnedParameter>,
     pub return_type: Option<String>,
     pub body: Tokens,
+    /// Plain function (default) or getter/setter accessor.
+    pub kind: FunctionKind,
 }
 
 impl ItemFormat for FunctionItem {
@@ -26,9 +40,17 @@ impl ItemFormat for FunctionItem {
             header.push_str(&self.modifiers);
             header.push(' ');
         }
-        header.push_str("function");
-        if !self.name.is_empty() || config.insert_space_anonymous_function_keyword {
-            header.push(' ');
+        match self.kind {
+            FunctionKind::Function => {
+                header.push_str("function");
+                if !self.name.is_empty() || config.insert_space_anonymous_function_keyword {
+                    header.push(' ');
+                }
+            }
+            // AS3 accessors keep the `function` keyword:
+            // `public function get name()` / `function set name(v)`.
+            FunctionKind::Getter => header.push_str("function get "),
+            FunctionKind::Setter => header.push_str("function set "),
         }
         header.push_str(&self.name);
         header.push('(');
@@ -105,7 +127,62 @@ impl FunctionItem {
                 .collect(),
             return_type: return_type.map(str::to_owned),
             body: body.clone(),
+            kind: FunctionKind::Function,
         }
+    }
+
+    /// Construct a getter accessor (`{modifiers} function get {name}(): {ret}`).
+    ///
+    /// `modifiers`, `name` and `return_type` are trusted AS3 source.
+    #[must_use]
+    pub fn getter(modifiers: &str, name: &str, return_type: Option<&str>, body: &Tokens) -> Self {
+        let mut item = Self::new(modifiers, name, &[], return_type, body);
+        item.kind = FunctionKind::Getter;
+        item
+    }
+
+    /// Construct a getter accessor item and wrap it in a token stream.
+    #[must_use]
+    pub fn getter_tokens(
+        modifiers: &str,
+        name: &str,
+        return_type: Option<&str>,
+        body: &Tokens,
+    ) -> Tokens {
+        let mut result = Tokens::new();
+        result.append(Self::getter(modifiers, name, return_type, body));
+        result
+    }
+
+    /// Construct a setter accessor (`{modifiers} set {name}({param})`).
+    ///
+    /// `modifiers`, `name`, the parameter name/type and `return_type`
+    /// are trusted AS3 source.
+    #[must_use]
+    pub fn setter(
+        modifiers: &str,
+        name: &str,
+        parameter: &Parameter<'_>,
+        return_type: Option<&str>,
+        body: &Tokens,
+    ) -> Self {
+        let mut item = Self::new(modifiers, name, &[*parameter], return_type, body);
+        item.kind = FunctionKind::Setter;
+        item
+    }
+
+    /// Construct a setter accessor item and wrap it in a token stream.
+    #[must_use]
+    pub fn setter_tokens(
+        modifiers: &str,
+        name: &str,
+        parameter: &Parameter<'_>,
+        return_type: Option<&str>,
+        body: &Tokens,
+    ) -> Tokens {
+        let mut result = Tokens::new();
+        result.append(Self::setter(modifiers, name, parameter, return_type, body));
+        result
     }
 
     /// Construct the item and wrap it in a token stream.

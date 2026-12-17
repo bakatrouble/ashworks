@@ -11,6 +11,9 @@ path = "src/lib.rs"
 
 [dependencies]
 rayon = { workspace = true }
+genco = { workspace = true }
+genco-as3 = { workspace = true }
+genco-xml = { workspace = true }
 # Watch-mode signal flags only (shared by mxmlc/compc `--watch`):
 # std has no signal API and the workspace forbids unsafe_code, so
 # hand-rolled FFI handlers are unavailable; minimal safe surface.
