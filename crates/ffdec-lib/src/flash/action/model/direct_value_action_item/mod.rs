@@ -74,6 +74,26 @@ impl Clone for DirectValueActionItem {
     }
 }
 
+/// Printed register name (Java
+/// `IdentifiersDeobfuscation.printIdentifier(swf,
+/// used, false, register.translate())`,
+/// DirectValueActionItem.java:149-151/:175/:208;
+/// SWF None + cloned used set — see
+/// FindDefAVM2Item doc, 6e-97).
+fn printed_register(
+    register: &crate::flash::action::swf4::push::RegisterNumber,
+    local_data: &LocalData,
+) -> String {
+    let mut used = local_data.used_deobfuscations.clone();
+    crate::flash::identifiers_deobfuscation::print::print_identifier(
+        None,
+        &mut used,
+        false,
+        &register.translate(),
+        &[],
+    )
+}
+
 impl DirectValueActionItem {
     /// Constructs from a bare value (Java `(Object)`
     /// constructor).
@@ -149,22 +169,22 @@ impl DirectValueActionItem {
 
     /// Unquoted rendering (Java `toStringNoQuotes` /
     /// `appendToNoQuotes`).
-    pub fn append_to_no_quotes(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+    pub fn append_to_no_quotes(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         match &self.value {
             PushValue::Str(value) => writer.append(value),
             PushValue::Constant(index) => writer.append(&self.resolve_constant(index.index)),
-            PushValue::Register(register) => writer.append(&register.translate()),
+            PushValue::Register(register) => writer.append(&printed_register(register, local_data)),
             other => writer.append(&push_value_to_ecma(other).to_string_value()),
         };
     }
 
     /// Unquoted string form (Java `toStringNoQuotes`).
     #[must_use]
-    pub fn to_string_no_quotes(&self, _local_data: &LocalData) -> String {
+    pub fn to_string_no_quotes(&self, local_data: &LocalData) -> String {
         match &self.value {
             PushValue::Str(value) => value.clone(),
             PushValue::Constant(index) => self.resolve_constant(index.index),
-            PushValue::Register(register) => register.translate(),
+            PushValue::Register(register) => printed_register(register, local_data),
             other => push_value_to_ecma(other).to_string_value(),
         }
     }
@@ -244,7 +264,7 @@ impl GraphTargetItem for DirectValueActionItem {
         &mut self.action_item.base
     }
 
-    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         match &self.value {
             PushValue::Str(text) => {
                 writer.append("\"");
@@ -259,7 +279,10 @@ impl GraphTargetItem for DirectValueActionItem {
                 writer.append("\"");
             }
             PushValue::Register(register) => {
-                writer.append(&register.translate());
+                // Java also records HighlightData src
+                // (localName/regIndex); the port writer
+                // has no highlight-data hook (deferred).
+                writer.append(&printed_register(register, local_data));
             }
             other => {
                 writer.append(&push_value_to_ecma(other).to_string_value());

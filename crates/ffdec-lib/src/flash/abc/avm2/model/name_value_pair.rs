@@ -122,9 +122,27 @@ impl GraphTargetItem for NameValuePair {
         if needs_parents {
             writer.append("(");
         }
-        // Java unwraps a ConvertAVM2Item string name
-        // here; deferred with that item.
-        self.name.append_to(writer, local_data);
+        // Java NameValuePair.appendTo (:63-66): a
+        // ConvertAVM2Item name typed STRING unwraps to
+        // its inner value before printing.
+        let unwrapped = self
+            .name
+            .as_any()
+            .downcast_ref::<super::convert_avm2_item::ConvertAvm2Item>()
+            .filter(|convert| {
+                convert
+                    .type_item
+                    .as_any()
+                    .downcast_ref::<crate::graph::type_item::TypeItem>()
+                    .is_some_and(|type_item| {
+                        type_item.type_eq(&crate::graph::type_item::TypeItem::string())
+                    })
+            })
+            .and_then(|convert| convert.get_value());
+        match unwrapped {
+            Some(inner) => inner.append_to(writer, local_data),
+            None => self.name.append_to(writer, local_data),
+        }
         if needs_parents {
             writer.append(")");
         }

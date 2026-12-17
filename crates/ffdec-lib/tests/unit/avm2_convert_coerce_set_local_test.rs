@@ -128,3 +128,35 @@ fn set_local_printing_hide_value_and_compound() {
     let object = plain.get_object();
     assert_eq!(render(object.as_ref(), &local_data), "_loc2_");
 }
+
+#[test]
+fn dialect_copy_coerce_rewraps_convert_and_coerce() {
+    use ffdec_lib::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+    use ffdec_lib::graph::graph_target_dialect::GraphTargetDialect;
+
+    let dialect = Avm2GraphTargetDialect;
+    // Convert arm: new value re-wrapped as Convert.
+    let convert = ConvertAvm2Item::new(None, None, int_item(5), type_box(TypeItem::int()));
+    let copied = dialect.copy_coerce(&convert, int_item(9));
+    assert!(
+        copied.as_any().downcast_ref::<ConvertAvm2Item>().is_some(),
+        "convert copy must stay Convert"
+    );
+    // Coerce arm: new value re-wrapped as Coerce.
+    let coerce = CoerceAvm2Item::new(None, None, int_item(5), type_box(TypeItem::int()));
+    let copied = dialect.copy_coerce(&coerce, int_item(9));
+    assert!(
+        copied.as_any().downcast_ref::<CoerceAvm2Item>().is_some(),
+        "coerce copy must stay Coerce"
+    );
+    // Other items: identity (new value returned as-is).
+    let plain = IntegerValueAvm2Item::new(None, None, 5);
+    let copied = dialect.copy_coerce(&plain, int_item(9));
+    assert!(
+        copied
+            .as_any()
+            .downcast_ref::<IntegerValueAvm2Item>()
+            .is_some(),
+        "plain copy stays plain"
+    );
+}

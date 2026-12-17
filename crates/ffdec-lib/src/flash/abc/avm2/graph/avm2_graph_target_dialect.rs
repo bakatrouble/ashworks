@@ -2,8 +2,9 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.graph.AVM2GraphTargetDialect`.
 //!
-//! `copy_coerce` arms for `ConvertAVM2Item`/`CoerceAVM2Item`
-//! land with those model items. Numeric `val_to_item`:
+//! `copy_coerce` arms for `ConvertAVM2Item`/
+//! `CoerceAVM2Item` landed with the model items
+//! (6e-97). Numeric `val_to_item`:
 //! Java distinguishes Long/Integer/Double by the Java type
 //! of the value; the port's `EcmaValue::Number(f64)` has no
 //! such distinction — integral values in i32 range map to
@@ -100,6 +101,36 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
         value.append_try(writer, local_data);
     }
 
-    // copy_coerce: ConvertAVM2Item/CoerceAVM2Item arms land
-    // with the model slice; base identity until then.
+    /// Copy coerce (Java `copyCoerce`,
+    /// AVM2GraphTargetDialect.java:129-137): re-wrap the
+    /// new value in the original item's convert/coerce
+    /// kind with its src/line-start/type; identity
+    /// otherwise (base `GraphTargetDialect.copyCoerce`).
+    fn copy_coerce(
+        &self,
+        coerced_original: &dyn GraphTargetItem,
+        new_value: Box<dyn GraphTargetItem>,
+    ) -> Box<dyn GraphTargetItem> {
+        use crate::flash::abc::avm2::model::avm2_item::Avm2Item;
+        use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
+        use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
+
+        if let Some(convert) = coerced_original.as_any().downcast_ref::<ConvertAvm2Item>() {
+            return Box::new(ConvertAvm2Item::new(
+                convert.typed_instruction(),
+                convert.typed_line_start(),
+                new_value,
+                convert.type_item.clone_box(),
+            ));
+        }
+        if let Some(coerce) = coerced_original.as_any().downcast_ref::<CoerceAvm2Item>() {
+            return Box::new(CoerceAvm2Item::new(
+                coerce.typed_instruction(),
+                coerce.typed_line_start(),
+                new_value,
+                coerce.type_obj.clone_box(),
+            ));
+        }
+        new_value
+    }
 }
