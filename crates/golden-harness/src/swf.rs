@@ -315,6 +315,74 @@ pub fn swf_tag_payloads(swf: &[u8]) -> Option<Vec<(u16, Vec<u8>)>> {
     tag_payloads(&body)
 }
 
+/// `METADATA-DATE-SIZE` guard for the fabricated tag-size compare:
+/// a live `Metadata` (tag 77) payload whose RDF/XML holds exactly
+/// one `<dc:date>` in MEDIUM-US form (`Jan 1, 1970` / `Dec 17, 2026`)
+/// excuses a stored blessed size equal to the live size with the
+/// date text re-rendered at the other MEDIUM width (11 or 12
+/// chars). The reference stamps the bless-day wall clock
+/// (`MetadataConfiguration.java:121` `DateFormat.getDateInstance()
+/// .format(new Date())`, emitted at `:124`); the port stamps the
+/// reproducible epoch (`flex_linker::movie::metadata_xml` /
+/// `current_metadata_date`, FLEX-8), whose day width need not match
+/// the bless day's. Fingerprints store no blessed Metadata bytes,
+/// so — like `SVG-SHAPE-SCALE` — acceptance is live-structure plus
+/// stored-size arithmetic only; any other delta, a non-MEDIUM date,
+/// or a payload without exactly one date stays byte-exact.
+#[must_use]
+pub fn metadata_date_size_excused(payload: &[u8], want_size: u64, got_size: u64) -> bool {
+    if u64::try_from(payload.len()).ok() != Some(got_size) {
+        return false;
+    }
+    let text_bytes = payload.strip_suffix(&[0]).unwrap_or(payload);
+    let Ok(text) = std::str::from_utf8(text_bytes) else {
+        return false;
+    };
+    if !text.starts_with("<rdf:RDF") || !text.ends_with("</rdf:RDF>") {
+        return false;
+    }
+    if text.matches("<dc:date>").count() != 1 || text.matches("</dc:date>").count() != 1 {
+        return false;
+    }
+    let Some(start) = text.find("<dc:date>") else {
+        return false;
+    };
+    let date_start = start + "<dc:date>".len();
+    let Some(rel) = text[date_start..].find("</dc:date>") else {
+        return false;
+    };
+    let date = &text[date_start..date_start + rel];
+    if !is_medium_us_date(date) {
+        return false;
+    }
+    let alt_len = i128::try_from(date.len())
+        .ok()
+        .map(|live_len| live_len + i128::from(want_size) - i128::from(got_size));
+    [11, 12].contains(&alt_len.unwrap_or(-1))
+}
+
+/// MEDIUM-US date shape (`Dec 17, 2026`): 3-letter month, space,
+/// 1-2 digit day without a leading zero, `, `, 4-digit year.
+fn is_medium_us_date(date: &str) -> bool {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let Some(rest) = MONTHS
+        .iter()
+        .find_map(|m| date.strip_prefix(m).and_then(|r| r.strip_prefix(' ')))
+    else {
+        return false;
+    };
+    let Some((day, year)) = rest.split_once(", ") else {
+        return false;
+    };
+    let day_ok = (1..=2).contains(&day.len())
+        && day.bytes().all(|b| b.is_ascii_digit())
+        && !day.starts_with('0');
+    let year_ok = year.len() == 4 && year.bytes().all(|b| b.is_ascii_digit());
+    day_ok && year_ok
+}
+
 /// Payload of tag `index` in a (possibly zlib-compressed) SWF,
 /// matching the fabricated runner's tag indexing.
 #[must_use]

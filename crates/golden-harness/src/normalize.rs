@@ -111,6 +111,19 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
         "DefineSprite PlaceObject3 encodings equal modulo matrix/blend spelling: absent scale ≡ explicit identity (65536,65536) (Java `Matrix.setScale` always writes scale, Matrix.java:127; `TagEncoder.encodeMatrix`, TagEncoder.java:552-578) and blend byte 0 ≡ 1 (both Normal, BlendMode.java:26-45). Fabricated size compare (no stored sprite bytes) excuses a live sprite only when every placement is PlaceObject3 with character/matrix/blend flags only, blend byte in {0,1}, fully consumed, and re-encoding its decoded matrix at Java `minBits` widths (SwfEncoder.java:331-341) lands exactly on the stored blessed payload length (`sprite3_cmp::live_define_sprite3_java_len`). Anything else stays byte-exact",
     ),
     (
+        "METADATA-DATE-SIZE",
+        "Metadata (tag 77) size in the fabricated tag compare excused when the live payload is \
+         RDF/XML with exactly one `<dc:date>` in MEDIUM-US form and the stored blessed size \
+         equals the live size with the date re-rendered at the other MEDIUM width (11-char \
+         `Jan 1, 1970` vs 12-char `Dec 17, 2026`). The reference stamps the bless-day wall \
+         clock (`MetadataConfiguration.java:121` `DateFormat.getDateInstance().format(new \
+         Date())`, emitted at `:124`); the port stamps the reproducible epoch (FLEX-8, \
+         `flex_linker::movie::metadata_xml`), so the raw size flipped on the ambient \
+         SOURCE_DATE_EPOCH day width. Comparator-only structural excuse like SVG-SHAPE-SCALE \
+         (`swf::metadata_date_size_excused`): fingerprints store no blessed Metadata bytes, \
+         and any other delta, non-MEDIUM date, or multi-date payload stays byte-exact",
+    ),
+    (
         "SWC-MASKED-BODY",
         "SWC `.swf` entries with a stored masked digest compare by decompressed masked-body hash instead of compressed size (`swf::masked_swf_digest`): ProductInfo date, EnableDebugger2 reserved u16 and `<dc:date>` masked tag-aware, DoABC by canonical hash (pool-order-free, debug paths masked), sorted by hash within a frame segment. Absent digest keeps size equality",
     ),

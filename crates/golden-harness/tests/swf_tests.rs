@@ -4,7 +4,7 @@
 use golden_harness::corpus::case_dir;
 use golden_harness::inflate::swf_uncompressed;
 use golden_harness::sha256::sha256_hex;
-use golden_harness::swf::mask_swf;
+use golden_harness::swf::{mask_swf, metadata_date_size_excused};
 use golden_harness::swf_diff::{describe_live_tag, describe_swf_diff};
 
 #[test]
@@ -99,6 +99,43 @@ fn swf_diff_equal_and_malformed() {
     assert!(live.contains("code=82(DoAbc2)"), "{live}");
     assert!(live.contains("abc_unit=0"), "{live}");
     assert!(live.contains("bodies=1"), "{live}");
+}
+
+#[test]
+fn metadata_date_size_guard_widths() {
+    let payload =
+        |date: &str| format!("<rdf:RDF><dc:date>{date}</dc:date></rdf:RDF>\0").into_bytes();
+    // 11-char live vs 12-char blessed (+1) and the reverse (-1).
+    let epoch = payload("Jan 1, 1970");
+    let got = epoch.len() as u64;
+    assert!(metadata_date_size_excused(&epoch, got + 1, got));
+    let two_digit = payload("Dec 17, 2026");
+    let got12 = two_digit.len() as u64;
+    assert!(metadata_date_size_excused(&two_digit, got12 - 1, got12));
+    // Wrong delta, non-MEDIUM date, leading-zero day, and a second
+    // date element all stay rejected.
+    assert!(!metadata_date_size_excused(&epoch, got + 2, got));
+    let iso = payload("1970-01-01");
+    assert!(!metadata_date_size_excused(
+        &iso,
+        iso.len() as u64 - 1,
+        iso.len() as u64
+    ));
+    let padded = payload("Jan 01, 1970");
+    assert!(!metadata_date_size_excused(
+        &padded,
+        padded.len() as u64 - 1,
+        padded.len() as u64
+    ));
+    let mut two = payload("Jan 1, 1970");
+    two.extend_from_slice(b"<dc:date>Jan 1, 1970</dc:date>");
+    assert!(!metadata_date_size_excused(
+        &two,
+        two.len() as u64 + 1,
+        two.len() as u64
+    ));
+    // Payload length must agree with the caller's live size.
+    assert!(!metadata_date_size_excused(&epoch, got + 1, got + 1));
 }
 
 #[test]

@@ -43,6 +43,7 @@ mod exec;
 mod json;
 mod link;
 mod mask_fallback;
+mod metadata_mask;
 mod norm;
 mod outcome;
 mod phaseout_fallback;
