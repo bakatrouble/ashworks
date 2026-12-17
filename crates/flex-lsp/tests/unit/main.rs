@@ -21,6 +21,7 @@ mod lifecycle;
 mod mxml_script;
 mod position_encodings;
 mod positions;
+mod project_context;
 mod references;
 mod rename;
 mod signature_help;

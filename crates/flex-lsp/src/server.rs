@@ -67,6 +67,8 @@ pub struct Server {
     /// SWC-backed symbols from `initializationOptions.swcPaths`
     /// (empty until `initialize` loads them).
     swc: crate::swc::SwcIndex,
+    /// On-disk project context (`initializationOptions.sourcePaths`).
+    project: crate::project::Project,
 }
 
 impl Server {
@@ -131,6 +133,11 @@ impl Server {
         params: &Value,
         writer: &mut dyn Write,
     ) -> Result<(), framing::TransportError> {
+        if method != "initialize" {
+            // Requests see the full project file set (the flag
+            // makes this a no-op unless the store changed).
+            self.project.ensure(&mut self.documents);
+        }
         match method {
             "initialize" => {
                 if self.initialize_received {
@@ -141,6 +148,7 @@ impl Server {
                     crate::documents::hierarchical_document_symbols(params);
                 self.position_encoding = crate::positions::negotiate_position_encoding(params);
                 self.swc = crate::swc::SwcIndex::load(params);
+                self.project = crate::project::Project::load(params);
                 send_result(writer, id, &initialize_result(self.position_encoding))
             }
             "shutdown" => {
@@ -307,6 +315,7 @@ impl Server {
         let version = document.get("version").and_then(Value::as_i64);
         let document = Document::new(uri.to_string(), language_id, version, text.to_string());
         self.documents.insert(document.uri.clone(), document);
+        self.project.mark_dirty();
         self.publish_affected(writer, uri)
     }
 
@@ -329,6 +338,7 @@ impl Server {
                 .and_then(Value::as_i64)
                 .or(document.version);
         }
+        self.project.mark_dirty();
         self.publish_affected(writer, &uri)
     }
 
@@ -341,6 +351,7 @@ impl Server {
             return Ok(());
         };
         self.documents.remove(&uri);
+        self.project.mark_dirty();
         send_notification(
             writer,
             "textDocument/publishDiagnostics",
@@ -362,6 +373,8 @@ impl Server {
         writer: &mut dyn Write,
         changed: &str,
     ) -> Result<(), framing::TransportError> {
+        // Diagnostics see disk-loaded siblings too.
+        self.project.ensure(&mut self.documents);
         if !changed.is_empty() && !self.documents.contains_key(changed) {
             return self.publish(writer, changed);
         }

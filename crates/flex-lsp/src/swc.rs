@@ -315,7 +315,8 @@ pub fn type_candidates(declared: &str, program: &asc_frontend::ast::Program) -> 
 }
 
 /// Directory relative `swcPaths` entries resolve against.
-fn root_base(params: &Value) -> Option<PathBuf> {
+/// `pub(crate)` so project source paths resolve the same way.
+pub(crate) fn root_base(params: &Value) -> Option<PathBuf> {
     if let Some(uri) = params.get("rootUri").and_then(Value::as_str) {
         let path = uri_to_path(uri);
         if !path.is_empty() && path != uri {
@@ -328,7 +329,7 @@ fn root_base(params: &Value) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-fn resolve_path(raw: &str, base: Option<&Path>) -> PathBuf {
+pub(crate) fn resolve_path(raw: &str, base: Option<&Path>) -> PathBuf {
     let path = Path::new(raw);
     if path.is_absolute() {
         path.to_path_buf()
