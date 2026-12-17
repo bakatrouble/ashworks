@@ -62,6 +62,40 @@ impl AbcMergePostLink {
             keep_metadata,
         }
     }
+
+    fn merge_options(&self) -> abc::MergeOptions {
+        abc::MergeOptions {
+            debug: self.debug,
+            keep_metadata: self.keep_metadata.clone(),
+            // `PostLink.merge` runs the peephole only when `optimize` is on.
+            peephole: self.optimize,
+            jobs: 1,
+        }
+    }
+
+    /// `PostLink.run(ConsoleApplication)` (`PostLink.java:68-89`):
+    /// merge the console ABC list exactly like the movie frames —
+    /// optimize merges every ABC into one (`abcList.clear();
+    /// abcList.add(abc)`, `:689-690`), no-optimize re-encodes each
+    /// ABC in place. A failed merge leaves the list untouched
+    /// (`skipFrame`), mirroring the byte-level [`PostLink::run`].
+    pub fn run_console_abcs(&self, abcs: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
+        if abcs.is_empty() {
+            return abcs;
+        }
+        let options = self.merge_options();
+        if self.optimize {
+            let refs: Vec<&[u8]> = abcs.iter().map(Vec::as_slice).collect();
+            match abc::merge_abcs(&refs, &options) {
+                Ok(merged) => vec![merged],
+                Err(_) => abcs,
+            }
+        } else {
+            abcs.into_iter()
+                .map(|abc| abc::merge_abcs(&[abc.as_slice()], &options).unwrap_or(abc))
+                .collect()
+        }
+    }
 }
 
 impl PostLink for AbcMergePostLink {
@@ -150,13 +184,7 @@ fn merge_frame(
 fn try_merge(swf_bytes: &[u8], cfg: &AbcMergePostLink) -> Option<Vec<u8>> {
     let buf = swf::decompress_swf(swf_bytes).ok()?;
     let movie = swf::parse_swf(&buf).ok()?;
-    let options = abc::MergeOptions {
-        debug: cfg.debug,
-        keep_metadata: cfg.keep_metadata.clone(),
-        // `PostLink.merge` runs the peephole only when `optimize` is on.
-        peephole: cfg.optimize,
-        jobs: 1,
-    };
+    let options = cfg.merge_options();
     let frames = frame_ranges(&movie.tags);
     // Per frame: collect the `DoABC2` positions and merge their payloads.
     let mut merges: Vec<OwnedMerge> = Vec::new();

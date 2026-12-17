@@ -69,6 +69,52 @@ fn no_optimize_keeps_names() {
 }
 
 #[test]
+fn console_optimize_merges_to_single_abc() {
+    // `PostLink.run(ConsoleApplication)` optimize path: the whole
+    // list merges into one ABC (`PostLink.java:73-76,689-690`).
+    let abcs = vec![minimal_abc_bytes(), minimal_abc_bytes()];
+    let out = AbcMergePostLink::default().run_console_abcs(abcs);
+    assert_eq!(out.len(), 1, "console optimize merges to one ABC");
+    // Still a well-formed ABC header (minor 16 / major 46).
+    assert_eq!(&out[0][..4], &[16, 0, 46, 0]);
+}
+
+#[test]
+fn console_no_optimize_keeps_list_shape() {
+    // No-optimize: per-ABC re-encode in place, count preserved
+    // (`PostLink.java:78-88`).
+    let abcs = vec![minimal_abc_bytes(), minimal_abc_bytes()];
+    let out = AbcMergePostLink {
+        optimize: false,
+        ..Default::default()
+    }
+    .run_console_abcs(abcs);
+    assert_eq!(out.len(), 2);
+    for abc in &out {
+        assert_eq!(&abc[..4], &[16, 0, 46, 0]);
+    }
+}
+
+#[test]
+fn console_merge_failures_pass_through() {
+    // Unparseable ABCs: merge fails (`skipFrame`), list untouched.
+    let garbage = vec![b"not an abc".to_vec(), b"also not".to_vec()];
+    let out = AbcMergePostLink::default().run_console_abcs(garbage.clone());
+    assert_eq!(out, garbage);
+    let out = AbcMergePostLink {
+        optimize: false,
+        ..Default::default()
+    }
+    .run_console_abcs(garbage.clone());
+    assert_eq!(out, garbage);
+    assert!(
+        AbcMergePostLink::default()
+            .run_console_abcs(Vec::new())
+            .is_empty()
+    );
+}
+
+#[test]
 fn unparseable_bytes_pass_through() {
     // Retained exact equality: input we cannot parse is preserved
     // untouched (no re-encode) — that preservation is the contract.
