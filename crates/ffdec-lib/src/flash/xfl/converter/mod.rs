@@ -27,6 +27,7 @@ pub mod image_data;
 pub mod library;
 pub mod media;
 pub mod media_sound;
+pub mod morph_wrapper;
 pub mod publish_sections;
 pub mod publish_settings;
 pub mod script;

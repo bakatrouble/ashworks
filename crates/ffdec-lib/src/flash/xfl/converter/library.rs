@@ -6,11 +6,14 @@
 //!
 //! Deviations (documented): iteration order is
 //! character-id order (Java HashSet order is
-//! JVM-dependent); morph-shape symbol
-//! extraction, multi-level clip extraction
+//! JVM-dependent); multi-level clip extraction
 //! and generator templates are deferred
 //! residuals; stream-sound ranges use the
-//! first head's fields per container.
+//! first head's fields per container. Wrapped
+//! morphs (Java `MorphShapeSymbols`) convert
+//! as movie-clip wrappers with one frame per
+//! visible ratio (tag-level wrapper timeline
+//! in Java; inline poses per frame here).
 
 use flex_xfl::{Layer, MediaItem, RawAttrs, SymbolItem, SymbolType};
 
@@ -206,6 +209,25 @@ pub fn convert_symbols(converter: &mut Converter<'_>, timestamp: i64) -> Vec<(St
                 timestamp,
             );
             symbol.timeline = Some(graphic_symbol_timeline(converter, character_id, &tag));
+            let href = symbol.name.clone().unwrap_or_default();
+            symbols.push((href, symbol));
+        } else if super::character::is_morph_shape(&tag)
+            && converter.morph_symbols.contains(character_id)
+        {
+            // Wrapped morph (Java MorphShapeSymbols):
+            // reused/colored morphs become library
+            // movie clips with one frame per ratio.
+            let mut symbol = symbol_base(
+                converter,
+                character_id,
+                "Symbol",
+                SymbolType::MovieClip,
+                timestamp,
+            );
+            symbol.timeline = Some(super::morph_wrapper::morph_wrapper_timeline(
+                converter,
+                character_id,
+            ));
             let href = symbol.name.clone().unwrap_or_default();
             symbols.push((href, symbol));
         } else if super::character::is_button(&tag) {

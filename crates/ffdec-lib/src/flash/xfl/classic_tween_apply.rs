@@ -60,7 +60,13 @@ pub fn apply_classic_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher
     let has_classic = tweens
         .iter()
         .any(|tween| matches!(tween.kind, DetectedKind::Classic { .. }));
-    if has_motion && has_classic {
+    // Shape-tween frames already applied to this layer count as
+    // classic-side spans for the compatible-layer rule (Java checks
+    // `tweenType="shape"` in the same result string).
+    let has_shape = frames
+        .iter()
+        .any(|frame| frame.tween_type.as_deref() == Some("shape"));
+    if has_motion && (has_classic || has_shape) {
         tweens.retain(|tween| matches!(tween.kind, DetectedKind::Classic { .. }));
     }
     let by_start: HashMap<usize, DetectedTween> = tweens

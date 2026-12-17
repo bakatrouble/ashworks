@@ -43,6 +43,9 @@ pub struct TweenRange {
     pub start_position: i32,
     /// End frame (zero-based).
     pub end_position: i32,
+    /// Whether this range describes interpolation of a morph shape
+    /// (Java `TweenRange.shapeTween`).
+    pub shape_tween: bool,
 }
 
 /// Recovered tween payload (classic fit or
@@ -218,6 +221,7 @@ pub fn detect_ranges<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
                     TweenRange {
                         start_position: i32::try_from(start).unwrap_or(i32::MAX),
                         end_position,
+                        shape_tween: false,
                     }
                 })
                 .collect()

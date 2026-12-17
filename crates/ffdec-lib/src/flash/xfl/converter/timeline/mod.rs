@@ -32,12 +32,15 @@ use super::context::Converter;
 use super::shape::matrix_to_2d;
 
 mod depth;
+mod depth_collapse;
 mod morph;
 mod morph_records;
 mod scene;
 mod scene_layers;
 
 use depth::sprite_rect_wh;
+
+pub(crate) use morph::morph_pose;
 
 pub use scene::convert_scene;
 pub use scene_layers::convert_timeline_scenes;

@@ -20,14 +20,13 @@ use crate::flash::xfl::character_library_names::{
 };
 use crate::flash::xfl::export_settings::XflExportSettings;
 use crate::flash::xfl::fla_version::FlaVersion;
+use crate::flash::xfl::morph_shape_symbols::MorphShapeSymbols;
 
 use super::character::library_kind;
 
 use super::context_usages;
 
-/// Conversion error (Java `IllegalArgumentException`
-/// for the AS-version guard,
-/// `XFLConverter.java:6075` area).
+/// Conversion error (Java `IllegalArgumentException` for the AS-version guard).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConvertError {
     /// FLA version does not support AS1/2.
@@ -66,14 +65,11 @@ pub struct Converter<'a> {
     pub settings: XflExportSettings,
     /// Target FLA version.
     pub fla_version: FlaVersion,
-    /// Library names by character id (Java
-    /// `characterNameMap`).
+    /// Library names by character id (Java `characterNameMap`).
     pub names: BTreeMap<i32, String>,
-    /// Imported-name counter (Java
-    /// `lastImportedId`).
+    /// Imported-name counter (Java `lastImportedId`).
     pub imported_counter: i32,
-    /// Item-id counter (Java
-    /// `lastItemIdNumber`).
+    /// Item-id counter (Java `lastItemIdNumber`).
     pub item_counter: i32,
     /// Library files written under `LIBRARY/`
     /// (Java `files`): media payloads keyed by
@@ -107,9 +103,10 @@ pub struct Converter<'a> {
     /// Library folders in authored order (Java
     /// `libraryFolders`).
     pub folders: IndexSet<String>,
-    /// Multi-usage morph shape ids (Java
-    /// `MorphShapeSymbols` multi-usage set).
+    /// Multi-usage morph shape ids (Java `MorphShapeSymbols` set).
     pub morph_multi_usage: HashSet<i32>,
+    /// Wrapped morph profiles (Java `MorphShapeSymbols`).
+    pub morph_symbols: MorphShapeSymbols,
     /// Placed character ids (Java
     /// `placedCharacters` from
     /// `collectPlacedCharacters`).
@@ -167,6 +164,7 @@ impl<'a> Converter<'a> {
             small_shapes: HashSet::new(),
             folders: IndexSet::new(),
             morph_multi_usage: HashSet::new(),
+            morph_symbols: MorphShapeSymbols::default(),
             placed_characters: HashSet::new(),
             outline_seed: (0x7B ^ JAVA_RANDOM_MULTIPLIER) & ((1u64 << 48) - 1),
         };
@@ -247,6 +245,8 @@ impl<'a> Converter<'a> {
         self.small_shapes = context_usages::small_shapes(self.swf);
         self.placed_characters = context_usages::collect_placed_characters(&self.swf.tags);
         self.morph_multi_usage = context_usages::multi_usage_morph_shapes(&self.swf.tags);
+        self.morph_symbols =
+            MorphShapeSymbols::collect(self.swf, &self.swf.tags, &self.morph_multi_usage);
         // Names (Java CharacterLibraryNames.initialize
         // + folders from the names).
         let requested = collect_requested_names(&self.swf.tags);

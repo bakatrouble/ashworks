@@ -14,7 +14,7 @@ use super::morph_records::morph_records;
 use super::shape_element;
 use crate::flash::xfl::converter::context::Converter;
 
-fn morph_pose(
+pub(crate) fn morph_pose(
     tag: &ResolvedTag,
     ratio: i32,
 ) -> Option<(Vec<ShapeRecord>, Vec<FillStyle>, LineStyleArray, i32)> {

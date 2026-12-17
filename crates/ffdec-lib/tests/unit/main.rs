@@ -147,5 +147,7 @@ mod variable_scope_test;
 mod write_imports_test;
 mod xfl_character_names_test;
 mod xfl_export_test;
+mod xfl_morph_tween_test;
+mod xfl_motion_tween_test;
 mod xfl_tween_budget_test;
 mod xfl_tween_detector_test;

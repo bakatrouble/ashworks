@@ -203,6 +203,26 @@ fn element_xml(element: &TimelineElement, out: &mut String) {
     let _ = write!(out, "</{tag}>");
 }
 
+/// Morph hint coordinate pair in signed 24.8
+/// hex form (Java `MorphShapeTween.coordinate`:
+/// `#%X.%02X` of the twip value).
+fn hint_coordinate(x: f64, y: f64) -> String {
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "twip coordinates rounded to the signed 24.8 grid"
+    )]
+    fn one(value: f64) -> String {
+        let v = value.round() as i32;
+        format!(
+            "#{:X}.{:02X}",
+            ((v >> 8) & 0xFF_FFFF) as u32,
+            (v & 0xFF) as u32
+        )
+    }
+    format!("{}, {}", one(x), one(y))
+}
+
 fn frame_xml(frame: &Frame, out: &mut String) {
     out.push_str("<DOMFrame");
     write_attrs_excluding(
@@ -235,6 +255,24 @@ fn frame_xml(frame: &Frame, out: &mut String) {
     }
     if let Some(motion) = &frame.motion_object {
         crate::write_motion::motion_object_xml(motion, out);
+    }
+    if frame.has_morph_hints {
+        out.push_str("<morphHintsList>");
+        for hint in &frame.morph_hints {
+            out.push_str("<MorphHint");
+            if let Some((x, y)) = hint.start_point {
+                let _ = write!(
+                    out,
+                    " startPoint=\"{}\"",
+                    escape_attr(&hint_coordinate(x, y))
+                );
+            }
+            if let Some((x, y)) = hint.end_point {
+                let _ = write!(out, " endPoint=\"{}\"", escape_attr(&hint_coordinate(x, y)));
+            }
+            let _ = write!(out, " key=\"{}\"/>", escape_attr(&hint.key));
+        }
+        out.push_str("</morphHintsList>");
     }
     if !frame.elements.is_empty() {
         out.push_str("<elements>");
