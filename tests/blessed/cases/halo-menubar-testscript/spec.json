@@ -1,0 +1,21 @@
+{
+  "name": "halo-menubar-testscript",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/scripts/MenuBarTestScript.mxml",
+  "src_sha256": "475fab4523733b5d3c2b30f1e1a79f00a0f5512d8bfd58c2e8d341a39c187db3",
+  "src_bytes": 4185,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "264b785d7210f0c54aa0e4c1939ebacbf3d33ea80028b5e1632afd298ff72b2d",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

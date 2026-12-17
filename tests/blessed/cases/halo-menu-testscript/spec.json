@@ -1,0 +1,21 @@
+{
+  "name": "halo-menu-testscript",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/scripts/MenuTestScript.mxml",
+  "src_sha256": "b753adb2ea5ae58c168fe42a797002c91c03701a31c0fa8d388a5a7e8890371b",
+  "src_bytes": 4434,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "90695213f9ad048ac9e8e8cac5c3356a1730e6d1a898d84fe46fa4ce76f40309",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

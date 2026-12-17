@@ -1,0 +1,21 @@
+{
+  "name": "spark-currencyvalidator-testscript",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/scripts/CurrencyValidatorTestScript.mxml",
+  "src_sha256": "86bdac4707b75bb438c1dda2ac6f8e073a80723053b924c7dde72794ce0fea07",
+  "src_bytes": 4733,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "74ec7156164335032063077e716c3de0c54155b468d84c8d64f6e8e255141dc6",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

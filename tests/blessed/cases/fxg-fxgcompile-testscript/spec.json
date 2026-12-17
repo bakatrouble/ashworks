@@ -1,0 +1,21 @@
+{
+  "name": "fxg-fxgcompile-testscript",
+  "tier": 2,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/fxg/scripts/FXGCompileTestScript.mxml",
+  "src_sha256": "1c58c646b53ab9f4c8ceb37485eeb7ab0d0c4475cd631957997f540d2e1f7249",
+  "src_bytes": 1718,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "91f249fd39adbf44c46036d41b906599cb4ce2e04cf64dba0c43e52c22de9521",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

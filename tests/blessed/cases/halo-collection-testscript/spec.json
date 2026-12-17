@@ -1,0 +1,21 @@
+{
+  "name": "halo-collection-testscript",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/scripts/CollectionTestScript.mxml",
+  "src_sha256": "0a9900e6488db60be4f85fb02b083280d5d61dfad33bfb046e556e220642d26e",
+  "src_bytes": 3452,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "40e56c9d35a1fcb73daed43f6ff236aa5084562e9dde5a7e2c58fe261bd99f80",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

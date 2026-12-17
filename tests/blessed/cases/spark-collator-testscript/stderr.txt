@@ -1,0 +1,1 @@
+<WORKDIR>/CollatorTestScript.mxml: Error: Unable to locate specified base class 'UnitTester' for component class 'CollatorTestScript'.

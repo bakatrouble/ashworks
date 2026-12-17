@@ -1,0 +1,21 @@
+{
+  "name": "spark-buttonbar-testscript",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/scripts/ButtonBarTestScript.mxml",
+  "src_sha256": "95f80d59556e22e9ad34dbd6875b99d4da0ad42db710923f293dc02d6457307b",
+  "src_bytes": 2444,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "6ed912254d43d5a767ba9aa385dfd16c59ea1503dcd870b9c13a89448023d910",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

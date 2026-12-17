@@ -5,18 +5,18 @@ use golden_harness::corpus::{blessed_dir, case_dir, corpus, sdk_src_dir, workspa
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_two_hundred_and_ninety_eight_cases() {
+fn corpus_has_three_hundred_and_sixty_six_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        298,
+        366,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 298, "duplicate case names");
+    assert_eq!(names.len(), 366, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {

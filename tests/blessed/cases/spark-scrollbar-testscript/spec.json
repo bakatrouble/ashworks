@@ -1,0 +1,21 @@
+{
+  "name": "spark-scrollbar-testscript",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/scripts/ScrollBarTestScript.mxml",
+  "src_sha256": "70b246cf75b20f77bffde6a87d20ce2db83b1619af72fc004f1ae80286116721",
+  "src_bytes": 2259,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "51159dbb9dfb8afe0f19ab2baacfb5c9373d44a1535e2bf3d5937a07ce09608d",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
