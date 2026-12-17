@@ -14,6 +14,7 @@ mod avm2_convert_coerce_set_local_test;
 mod avm2_debug_xml_test;
 mod avm2_executing_test;
 mod avm2_final_hooks_test;
+mod avm2_final_process_test;
 mod avm2_foundations_test;
 mod avm2_get_set_items_test;
 mod avm2_graph_source_test;

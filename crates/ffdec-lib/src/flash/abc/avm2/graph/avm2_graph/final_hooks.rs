@@ -31,7 +31,7 @@ use super::check_enumeration_helpers::set_type_value;
 /// Object of a set-type item (Java
 /// `SetTypeAVM2Item.getObject` over the five concrete
 /// set items).
-fn set_type_object(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
+pub(super) fn set_type_object_full(item: &dyn GraphTargetItem) -> Box<dyn GraphTargetItem> {
     let any = item.as_any();
     if let Some(set_local) = any.downcast_ref::<SetLocalAvm2Item>() {
         set_local.get_object()
@@ -128,7 +128,7 @@ impl Avm2Graph {
             return None;
         }
         let compound = set_type_compound_value(item)?;
-        Some(vec![set_type_object(item), compound])
+        Some(vec![set_type_object_full(item), compound])
     }
 
     /// Java `finalProcessAfter`: base pass, then drop

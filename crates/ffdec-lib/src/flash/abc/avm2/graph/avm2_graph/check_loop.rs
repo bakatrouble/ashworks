@@ -79,11 +79,11 @@ impl Avm2Graph {
             let mut w = w;
             let mut loop_index = i32::try_from(output.borrow().len()).unwrap_or(0) - 1;
             return Some(self.check_enumeration_loop(
-                output,
+                &super::check_enumeration::MarkedOutput(output),
                 &mut loop_index,
                 &mut w,
                 &hn,
-                local_data,
+                &|ip| local_data.get_set_local_usages(ip),
             ));
         };
         self.filtered_check_path(

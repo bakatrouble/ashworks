@@ -288,6 +288,19 @@ impl GraphHooks for Avm2Graph {
         self.get_printed_children_impl(item)
     }
 
+    /// Java `finalProcess`.
+    fn final_process(
+        &self,
+        graph: &mut Graph,
+        parent: Option<&dyn GraphTargetItem>,
+        list: &mut Vec<Box<dyn GraphTargetItem>>,
+        level: i32,
+        local_data: &mut FinalProcessLocalData,
+        path: Option<&str>,
+    ) {
+        self.final_process_impl(graph, parent, list, level, local_data, path);
+    }
+
     /// Java `finalProcessAfter`.
     fn final_process_after(
         &self,

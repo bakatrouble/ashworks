@@ -16,7 +16,6 @@ use crate::flash::abc::avm2::model::has_next_avm2_item::HasNextAvm2Item;
 use crate::flash::abc::avm2::model::in_avm2_item::InAvm2Item;
 use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
-use crate::flash::abc::avm2_local_data::Avm2LocalData;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_target_item::{GraphTargetItem, objects_value_equals};
 use crate::graph::model::loop_item::LoopItem;
@@ -30,10 +29,52 @@ use super::check_enumeration_helpers::{
 
 /// Clones an optional item or an `AnyItem` stand-in
 /// (Java passes the nullable `hn` fields through).
-fn clone_or_any(item: Option<&dyn GraphTargetItem>) -> Box<dyn GraphTargetItem> {
+pub(super) fn clone_or_any(item: Option<&dyn GraphTargetItem>) -> Box<dyn GraphTargetItem> {
     match item {
         Some(item) => item.clone_box(),
         None => Box::new(crate::graph::model::any_item::AnyItem::new()),
+    }
+}
+
+/// Output list access for the enumeration scans
+/// (Java `List<GraphTargetItem>`; the port's live
+/// marked output cell and plain final-process lists
+/// both adapt to this view).
+pub(super) trait EnumOutput {
+    /// Cloned item at `index` (Java `output.get(i)`).
+    fn enum_clone_at(&self, index: usize) -> Option<Box<dyn GraphTargetItem>>;
+    /// Removes the item at `index` (Java
+    /// `output.remove(i)`).
+    fn enum_remove_at(&self, index: usize);
+}
+
+/// Marked command-list output (Java printGraph list).
+pub(super) struct MarkedOutput<'a>(pub(super) &'a CmdList);
+
+impl EnumOutput for MarkedOutput<'_> {
+    fn enum_clone_at(&self, index: usize) -> Option<Box<dyn GraphTargetItem>> {
+        self.0
+            .borrow()
+            .items()
+            .get(index)
+            .map(|item| item.clone_box())
+    }
+
+    fn enum_remove_at(&self, index: usize) {
+        self.0.borrow_mut().remove_at(index);
+    }
+}
+
+/// Plain list output cell (Java finalProcess list).
+pub(super) struct PlainOutput<'a>(pub(super) &'a std::cell::RefCell<Vec<Box<dyn GraphTargetItem>>>);
+
+impl EnumOutput for PlainOutput<'_> {
+    fn enum_clone_at(&self, index: usize) -> Option<Box<dyn GraphTargetItem>> {
+        self.0.borrow().get(index).map(|item| item.clone_box())
+    }
+
+    fn enum_remove_at(&self, index: usize) {
+        self.0.borrow_mut().remove(index);
     }
 }
 
@@ -48,11 +89,11 @@ impl Avm2Graph {
     )]
     pub(super) fn check_enumeration_loop(
         &self,
-        output: &CmdList,
+        output: &dyn EnumOutput,
         loop_index: &mut i32,
         w: &mut WhileItem,
         hn: &HasNextAvm2Item,
-        local_data: &Avm2LocalData,
+        usages_of: &dyn Fn(i32) -> HashSet<i32>,
     ) -> Box<dyn GraphTargetItem> {
         let loop_ref = w.loop_ref().clone();
         let w_src = w.base().src.clone();
@@ -102,14 +143,13 @@ impl Avm2Graph {
                 let scan_reg =
                     |reg_index: i32,
                      side: NextUsageSide,
-                     output: &CmdList,
+                     output: &dyn EnumOutput,
                      loop_index: &mut i32,
                      collection: &mut Option<Box<dyn GraphTargetItem>>| {
                         let mut i = *loop_index - 1;
                         while i >= 0 {
                             let (is_set_local, set_local_reg, set_local_value, set_local_ip) = {
-                                let borrowed = output.borrow();
-                                match borrowed.items().get(usize::try_from(i).unwrap_or(0)) {
+                                match output.enum_clone_at(usize::try_from(i).unwrap_or(0)) {
                                     Some(item) => {
                                         let any = item.as_any();
                                         if let Some(set_local) =
@@ -141,17 +181,14 @@ impl Avm2Graph {
                                 break;
                             }
                             if set_local_reg == reg_index {
-                                let mut usages: HashSet<i32> =
-                                    local_data.get_set_local_usages(set_local_ip);
+                                let mut usages: HashSet<i32> = usages_of(set_local_ip);
                                 let hn_ip = hn.base().src.as_ref().map_or(-1, |src| {
                                     self.code.borrow().adr2pos(src.get_address()).unwrap_or(-1)
                                 });
                                 usages.remove(&hn_ip);
                                 remove_next_usage(gti.as_ref(), reg_index, &mut usages, self, side);
                                 if usages.is_empty() {
-                                    output
-                                        .borrow_mut()
-                                        .remove_at(usize::try_from(i).unwrap_or(0));
+                                    output.enum_remove_at(usize::try_from(i).unwrap_or(0));
                                     *loop_index -= 1;
                                     if matches!(side, NextUsageSide::Obj) {
                                         *collection = set_local_value;
