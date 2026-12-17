@@ -6,8 +6,8 @@
 //! `abc::structured::Exception`; `NameAVM2Item` catch
 //! declarations and `AssignableAVM2Item` catch variables
 //! are held as generic item lists until the parser/script
-//! slice. The `hilightSpecial` highlight wrapping has no
-//! plain-core writer hook, so catch names/types print
+//! slice. The `hilightSpecial` catch wrapping landed
+//! in 6e-103 (spans dropped port-wide), so catch names/types print
 //! plain.)
 
 use std::any::Any;
@@ -236,10 +236,19 @@ impl GraphTargetItem for TryAvm2Item {
             if local_name.is_empty() {
                 local_name.clone_from(&self.fin_catch_name);
             }
-            writer.append(&local_name);
+            // Java TryAVM2Item (:162-164): hilightSpecial
+            // TRY_NAME (with HighlightData) + TRY_TYPE;
+            // spans dropped port-wide, text kept (6e-103).
+            writer.hilight_special(
+                &local_name,
+                crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType::TryName,
+            );
             writer.append(":");
             let type_name = exception_type_name(exception, local_data);
-            writer.append(&type_name);
+            writer.hilight_special(
+                &type_name,
+                crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType::TryType,
+            );
             writer.append(")");
             let empty: &[Box<dyn GraphTargetItem>] = &[];
             let commands = self.catch_commands.get(index).map_or(empty, Vec::as_slice);

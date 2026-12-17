@@ -93,12 +93,14 @@ impl GraphTargetItem for LocalRegAvm2Item {
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         // Java first delegates to a FilterAVM2Item computed
         // value (clauses slice); otherwise prints the local
-        // name (src-data localName side effect not ported).
+        // name and records it in src-data (Java :95;
+        // landed 6e-103).
         let name = local_reg_name(
             &local_data.local_reg_names,
             self.reg_index,
             &local_data.used_deobfuscations,
         );
+        self.base().src_data_mut().local_name = Some(name.clone());
         writer.append(&name);
     }
 

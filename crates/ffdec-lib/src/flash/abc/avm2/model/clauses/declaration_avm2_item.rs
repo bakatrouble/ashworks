@@ -2,15 +2,17 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.DeclarationAVM2Item`
 //! (`toSource` has no Java counterpart here. The
-//! `HighlightData` source-info assignments have no
-//! plain-core writer hook (as in sibling items), and
-//! the `SetTypeIns.handleSetCoerce` value wrapping is
-//! deferred with the AVM2Code slice — declared values
-//! print directly, as in the port's set items.)
+//! `HighlightData` source-info assignments landed
+//! in 6e-103 over `TargetBase.src_data`; the
+//! `SetTypeIns.handleSetCoerce` value wrapping
+//! remains deferred with the appendTry family
+//! (FLEX-215) — declared values print directly,
+//! as in the port's set items.)
 
 use std::any::Any;
 
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::local_data::LocalData;
@@ -106,6 +108,16 @@ fn type_is_bounded(item: &dyn GraphTargetItem) -> bool {
     }
 }
 
+/// Declared type for src-data (Java
+/// `(type instanceof TypeItem) ? ((TypeItem) type)
+/// .fullTypeName : DottedChain.ALL`).
+fn declared_type_of(type_item: Option<&dyn GraphTargetItem>) -> DottedChain {
+    match type_item.and_then(|item| item.as_any().downcast_ref::<TypeItem>()) {
+        Some(type_item) => type_item.full_type_name.clone(),
+        None => DottedChain::all(),
+    }
+}
+
 impl GraphTargetItem for DeclarationAvm2Item {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -134,6 +146,10 @@ impl GraphTargetItem for DeclarationAvm2Item {
         visitor.visit(self.assignment.as_ref());
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "single Java method port (DeclarationAVM2Item.appendTo branches)"
+    )]
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         let assignment_any = self.assignment.as_any();
         if let Some(local_reg) = assignment_any.downcast_ref::<LocalRegAvm2Item>() {
@@ -142,6 +158,24 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 local_reg.reg_index,
                 &local_data.used_deobfuscations,
             );
+            // Java DeclarationAVM2Item (:108-120).
+            {
+                let mut src_data = self.base().src_data_mut();
+                src_data.local_name = Some(local_name.clone());
+                src_data.declaration = true;
+                src_data.reg_index = local_reg.reg_index;
+                src_data.declared_type = Some(
+                    if self
+                        .type_item
+                        .as_ref()
+                        .is_some_and(|item| type_is_bounded(item.as_ref()))
+                    {
+                        declared_type_of(self.type_item.as_deref())
+                    } else {
+                        DottedChain::all()
+                    },
+                );
+            }
             writer.append("var ");
             writer.append(&local_name);
             if let Some(type_item) = &self.type_item
@@ -153,6 +187,23 @@ impl GraphTargetItem for DeclarationAvm2Item {
             return;
         }
         if let Some(get_slot) = assignment_any.downcast_ref::<GetSlotAvm2Item>() {
+            // Java DeclarationAVM2Item (:127-133).
+            {
+                let mut src_data = self.base().src_data_mut();
+                src_data.local_name = Some(get_slot.get_name_as_str(local_data));
+                src_data.declaration = true;
+                src_data.declared_type = Some(
+                    if self
+                        .type_item
+                        .as_ref()
+                        .is_some_and(|item| type_is_bounded(item.as_ref()))
+                    {
+                        declared_type_of(self.type_item.as_deref())
+                    } else {
+                        DottedChain::all()
+                    },
+                );
+            }
             writer.append("var ");
             get_slot.get_name(writer, local_data);
             if let Some(type_item) = &self.type_item
@@ -169,6 +220,14 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 set_local.reg_index,
                 &local_data.used_deobfuscations,
             );
+            // Java DeclarationAVM2Item (:145-152).
+            {
+                let mut src_data = self.base().src_data_mut();
+                src_data.local_name = Some(local_name.clone());
+                src_data.declaration = true;
+                src_data.reg_index = set_local.reg_index;
+                src_data.declared_type = Some(declared_type_of(self.type_item.as_deref()));
+            }
             writer.append("var ");
             writer.append(&local_name);
             writer.append(":");
@@ -184,6 +243,13 @@ impl GraphTargetItem for DeclarationAvm2Item {
             return;
         }
         if let Some(set_slot) = assignment_any.downcast_ref::<SetSlotAvm2Item>() {
+            // Java DeclarationAVM2Item (:163-169).
+            {
+                let mut src_data = self.base().src_data_mut();
+                src_data.local_name = Some(set_slot.get_name_as_str(local_data));
+                src_data.declaration = true;
+                src_data.declared_type = Some(declared_type_of(self.type_item.as_deref()));
+            }
             writer.append("var ");
             set_slot.get_name(writer, local_data);
             writer.append(":");
@@ -203,10 +269,27 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 .property_name
                 .as_any()
                 .downcast_ref::<FullMultinameAvm2Item>()
-                .and_then(|item| item.resolved_multiname_name.clone())
-                .unwrap_or_default();
+                .and_then(|item| item.resolved_multiname_name.clone());
+            // Java DeclarationAVM2Item (:184-190): src-data
+            // localName = resolvedMultinameName; printed via
+            // printIdentifier (SWF None + cloned used set).
+            {
+                let mut src_data = self.base().src_data_mut();
+                src_data.local_name.clone_from(&resolved_name);
+                src_data.declaration = true;
+                src_data.declared_type = Some(declared_type_of(self.type_item.as_deref()));
+            }
             writer.append("var ");
-            writer.append(&resolved_name);
+            let mut used = local_data.used_deobfuscations.clone();
+            writer.append(
+                &crate::flash::identifiers_deobfuscation::print::print_identifier(
+                    None,
+                    &mut used,
+                    true,
+                    resolved_name.as_deref().unwrap_or(""),
+                    &[],
+                ),
+            );
             writer.append(":");
             if let Some(type_item) = &self.type_item {
                 type_item.append_try(writer, local_data);
