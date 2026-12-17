@@ -329,4 +329,39 @@ impl PlaceObjectTypeTag for PlaceObject4Tag {
             None
         }
     }
+
+    /// Java `getClipActions` (PlaceObject4Tag.java:721-727).
+    fn get_clip_actions(&self) -> Option<&ClipActions> {
+        if self.place_flag_has_clip_actions {
+            self.clip_actions.as_ref()
+        } else {
+            None
+        }
+    }
+
+    /// Java `setClipActions` (PlaceObject4Tag.java:765-767).
+    fn set_clip_actions(&mut self, clip_actions: Option<ClipActions>) {
+        self.clip_actions = clip_actions;
+    }
+
+    /// Java `setPlaceFlagHasClipActions`
+    /// (PlaceObject4Tag.java:770-772).
+    fn set_place_flag_has_clip_actions(&mut self, value: bool) {
+        self.place_flag_has_clip_actions = value;
+    }
+
+    /// Java `getBackgroundColor`
+    /// (PlaceObject4Tag.java:678-683).
+    fn get_background_color(&self) -> Option<&Rgba> {
+        if self.place_flag_opaque_background {
+            self.background_color.as_ref()
+        } else {
+            None
+        }
+    }
+
+    /// Java `getAmfData` (PlaceObject4Tag.java:744-746).
+    fn get_amf_data(&self) -> Option<&Amf3Value> {
+        self.amf_data.as_ref()
+    }
 }

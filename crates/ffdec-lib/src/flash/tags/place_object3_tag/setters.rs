@@ -318,4 +318,34 @@ impl PlaceObjectTypeTag for PlaceObject3Tag {
             None
         }
     }
+
+    /// Java `getClipActions` (PlaceObject3Tag.java:708-714).
+    fn get_clip_actions(&self) -> Option<&ClipActions> {
+        if self.place_flag_has_clip_actions {
+            self.clip_actions.as_ref()
+        } else {
+            None
+        }
+    }
+
+    /// Java `setClipActions` (PlaceObject3Tag.java:744-746).
+    fn set_clip_actions(&mut self, clip_actions: Option<ClipActions>) {
+        self.clip_actions = clip_actions;
+    }
+
+    /// Java `setPlaceFlagHasClipActions`
+    /// (PlaceObject3Tag.java:749-751).
+    fn set_place_flag_has_clip_actions(&mut self, value: bool) {
+        self.place_flag_has_clip_actions = value;
+    }
+
+    /// Java `getBackgroundColor`
+    /// (PlaceObject3Tag.java:665-670).
+    fn get_background_color(&self) -> Option<&Rgba> {
+        if self.place_flag_opaque_background {
+            self.background_color.as_ref()
+        } else {
+            None
+        }
+    }
 }

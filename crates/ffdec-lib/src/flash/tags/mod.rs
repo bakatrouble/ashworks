@@ -71,6 +71,7 @@ pub mod name_character_tag;
 pub mod paths_are_post_script_tag;
 pub mod place_image_private_tag;
 pub mod place_object2_tag;
+pub mod place_object2_trait;
 pub mod place_object3_tag;
 pub mod place_object4_tag;
 pub mod place_object_tag;

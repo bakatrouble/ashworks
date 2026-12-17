@@ -5,14 +5,20 @@
 //! `ImportAssetsTag.java:139-152`,
 //! `Helper.escapeExportname` Helper.java:251-256).
 
+use ffdec_lib::flash::amf::amf3::amf3_value::Amf3Value;
+use ffdec_lib::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use ffdec_lib::flash::tags::base::remove_tag::escape_exportname;
 use ffdec_lib::flash::tags::import_assets_tag::ImportAssetsTag;
 use ffdec_lib::flash::tags::import_assets2_tag::ImportAssets2Tag;
+use ffdec_lib::flash::tags::place_object3_tag::PlaceObject3Tag;
+use ffdec_lib::flash::tags::place_object4_tag::PlaceObject4Tag;
 use ffdec_lib::flash::tags::remove_object_tag::RemoveObjectTag;
 use ffdec_lib::flash::tags::remove_object2_tag::RemoveObject2Tag;
 use ffdec_lib::flash::tags::tag::Tag;
 use ffdec_lib::flash::tags::tag_stub::TagStub;
 use ffdec_lib::flash::tags::tag_type_info::{KNOWN_TAG_CLASS_ROWS, known_tag_class_name};
+use ffdec_lib::flash::types::clip_actions::ClipActions;
+use ffdec_lib::flash::types::rgba::Rgba;
 
 #[test]
 fn remove_object_exp_segment() {
@@ -146,4 +152,64 @@ fn tag_stub_tcl_name_properties() {
     let props = stub.get_name_properties();
     assert!(!props.contains_key("tcl"));
     assert_eq!(props.get("tid").map(String::as_str), Some("41"));
+}
+
+/// PlaceObjectTypeTag typed accessors (FLEX-218
+/// tags2 slice 6; Java `getClipActions` flag
+/// gates, `getBackgroundColor` opaque gate,
+/// `getAmfData` PlaceObject4 field).
+#[test]
+fn place_object_typed_accessors() {
+    // PlaceObject3: flag-gated clip actions +
+    // background color.
+    let mut tag = PlaceObject3Tag::new();
+    tag.clip_actions = Some(ClipActions::new());
+    assert!(
+        tag.get_clip_actions().is_none(),
+        "flag off hides stored clip actions (Java)"
+    );
+    tag.set_place_flag_has_clip_actions(true);
+    assert!(tag.get_clip_actions().is_some());
+    tag.set_clip_actions(None);
+    assert!(
+        tag.get_clip_actions().is_none(),
+        "cleared field reads None even with flag on"
+    );
+
+    tag.background_color = Some(Rgba::new(1, 2, 3, 255));
+    assert!(tag.get_background_color().is_none(), "opaque flag off");
+    tag.place_flag_opaque_background = true;
+    assert_eq!(
+        tag.get_background_color().map(|c| (c.red, c.green, c.blue)),
+        Some((1, 2, 3))
+    );
+    assert!(tag.get_amf_data().is_none(), "v3 AMF data is null upstream");
+
+    // PlaceObject4: AMF data field verbatim.
+    let mut tag4 = PlaceObject4Tag::new();
+    assert!(tag4.get_amf_data().is_none());
+    tag4.amf_data = Some(
+        Amf3Value::with_value(Some(&ffdec_lib::flash::amf::amf3::Amf3Value::Str(
+            "tail".to_string(),
+        )))
+        .expect("string AMF value valid"),
+    );
+    // Qualified: PlaceObject4Tag's inherent
+    // `get_amf_data -> &Option<..>` shadows the trait method.
+    assert_eq!(
+        PlaceObjectTypeTag::get_amf_data(&tag4).map(|value| value.data().to_string()),
+        Some("\"tail\"".to_string())
+    );
+
+    // PlaceObject (v1) defaults: null / no-op setters.
+    let mut tag1 = ffdec_lib::flash::tags::place_object_tag::PlaceObjectTag::new();
+    assert!(tag1.get_clip_actions().is_none());
+    assert!(tag1.get_background_color().is_none());
+    assert!(tag1.get_amf_data().is_none());
+    tag1.set_clip_actions(Some(ClipActions::new()));
+    tag1.set_place_flag_has_clip_actions(true);
+    assert!(
+        tag1.get_clip_actions().is_none(),
+        "v1 setters are no-ops upstream"
+    );
 }
