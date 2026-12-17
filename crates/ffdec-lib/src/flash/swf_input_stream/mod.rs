@@ -24,6 +24,7 @@
 pub mod bit_reads;
 pub mod button_reads;
 pub mod filter_reads;
+pub mod morph_reads;
 pub mod shape_reads;
 pub mod text_reads;
 

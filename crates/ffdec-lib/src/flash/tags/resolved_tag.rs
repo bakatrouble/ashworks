@@ -21,6 +21,8 @@ use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
 use super::define_font_info_tag::DefineFontInfoTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
+use super::define_morph_shape_tag::DefineMorphShapeTag;
+use super::define_morph_shape2_tag::DefineMorphShape2Tag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
 use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
 use super::define_shape_tag::DefineShapeTag;
@@ -209,7 +211,6 @@ pub enum ResolvedTag {
     DefineFontInfo(DefineFontInfoTag),
     /// PlaceObject3 tag (id 70).
     PlaceObject3(PlaceObject3Tag),
-    /// PlaceObject4 tag (id 94).
     PlaceObject4(PlaceObject4Tag),
     /// DefineButton tag (id 7).
     DefineButton(DefineButtonTag),
@@ -221,8 +222,9 @@ pub enum ResolvedTag {
     DefineShape2(DefineShape2Tag),
     /// DefineShape3 tag (id 32).
     DefineShape3(DefineShape3Tag),
-    /// DefineShape4 tag (id 83).
     DefineShape4(DefineShape4Tag),
+    DefineMorphShape(DefineMorphShapeTag),
+    DefineMorphShape2(DefineMorphShape2Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -306,6 +308,8 @@ impl ResolvedTag {
             Self::DefineShape2(tag) => &tag.tag,
             Self::DefineShape3(tag) => &tag.tag,
             Self::DefineShape4(tag) => &tag.tag,
+            Self::DefineMorphShape(tag) => &tag.tag,
+            Self::DefineMorphShape2(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -385,6 +389,8 @@ impl ResolvedTag {
             Self::DefineShape2(tag) => &mut tag.tag,
             Self::DefineShape3(tag) => &mut tag.tag,
             Self::DefineShape4(tag) => &mut tag.tag,
+            Self::DefineMorphShape2(tag) => &mut tag.tag,
+            Self::DefineMorphShape(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }
