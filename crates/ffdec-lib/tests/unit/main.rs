@@ -166,6 +166,7 @@ mod swf_tag_test;
 mod switched_fixer_test;
 mod tag_naming_test;
 mod tag_write_gaps_test;
+mod text_formatted_test;
 mod timeline_test;
 mod trait_class_test;
 mod trait_convert_test;

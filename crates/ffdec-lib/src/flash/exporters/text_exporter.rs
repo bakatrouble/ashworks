@@ -6,11 +6,15 @@
 //! text mode (per-record strings joined with the configured
 //! record separator, optionally into one file).
 //!
-//! Documented deferrals: FORMATTED mode
-//! (`getFormattedText` highlighted-span rendering,
-//! `StaticTextTag.java:275+`) and SVG mode (needs the
-//! `SVGExporter`/`toSVG` rendering surface) return
-//! [`TextExportError::UnportedMode`]; the two
+//! Documented deferrals: SVG mode (needs the
+//! `SVGExporter`/`toSVG` rendering surface)
+//! returns [`TextExportError::UnportedMode`];
+//! FORMATTED mode lands as
+//! [`export_texts_formatted`] over
+//! `text_formatted::get_formatted_text` (the
+//! richer [`super::text_formatted::FormattedFont`]
+//! resolver does not fit the PLAIN code-table
+//! callback shape); the two
 //! `Configuration` separator strings are parameters (the
 //! configuration classes are app-level, not ported);
 //! ShiftJIS/ANSI code-table charset conversion
@@ -65,6 +69,33 @@ impl StaticText<'_> {
         match self {
             Self::DefineText(t) => &t.text_records,
             Self::DefineText2(t) => &t.text_records,
+        }
+    }
+
+    /// Text bounds (Java `StaticTextTag.textBounds`).
+    #[must_use]
+    pub fn text_bounds(&self) -> &crate::flash::types::rect::Rect {
+        match self {
+            Self::DefineText(t) => &t.text_bounds,
+            Self::DefineText2(t) => &t.text_bounds,
+        }
+    }
+
+    /// Text matrix (Java `StaticTextTag.textMatrix`).
+    #[must_use]
+    pub fn text_matrix(&self) -> &crate::flash::types::matrix::Matrix {
+        match self {
+            Self::DefineText(t) => &t.text_matrix,
+            Self::DefineText2(t) => &t.text_matrix,
+        }
+    }
+
+    /// Text number (Java `getTextNum`).
+    #[must_use]
+    pub fn text_num(&self) -> i32 {
+        match self {
+            Self::DefineText(t) => t.get_text_num(),
+            Self::DefineText2(t) => t.get_text_num(),
         }
     }
 }
@@ -161,4 +192,39 @@ pub fn export_texts(
         });
     }
     Ok(ret)
+}
+
+/// Export texts in FORMATTED mode (Java
+/// `exportTexts` FORMATTED arms,
+/// TextExporter.java:105-178: single-file layout
+/// with `ID:` headers and file separators, or
+/// one `<stem>.txt` per tag carrying the
+/// formatted text verbatim).
+pub fn export_texts_formatted(
+    tags: &[(String, StaticText<'_>)],
+    single_file: bool,
+    file_separator: &str,
+    mut font: impl FnMut(i32) -> Option<super::text_formatted::FormattedFont>,
+) -> Vec<ExportedFile> {
+    if single_file {
+        let mut out = String::new();
+        for (_stem, tag) in tags {
+            let _ =
+                core::fmt::Write::write_fmt(&mut out, format_args!("ID: {}\n", tag.character_id()));
+            out.push_str(&super::text_formatted::get_formatted_text(
+                *tag, false, &mut font,
+            ));
+            let _ = core::fmt::Write::write_fmt(&mut out, format_args!("\n{file_separator}\n"));
+        }
+        return vec![ExportedFile {
+            file_name: TEXT_EXPORT_FILENAME_FORMATTED.to_string(),
+            data: out.into_bytes(),
+        }];
+    }
+    tags.iter()
+        .map(|(stem, tag)| ExportedFile {
+            file_name: make_file_name(&format!("{stem}.txt")),
+            data: super::text_formatted::get_formatted_text(*tag, false, &mut font).into_bytes(),
+        })
+        .collect()
 }
