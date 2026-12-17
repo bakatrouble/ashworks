@@ -124,6 +124,20 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
          and any other delta, non-MEDIUM date, or multi-date payload stays byte-exact",
     ),
     (
+        "DEFINEFONT3-ENCODING",
+        "DefineFont3 (tag 75) payloads equal modulo encoding spellings: the font name carries \
+         its NUL terminator inside the length byte (`SwfEncoder.java:278-288` \
+         `writeLengthString`), glyph shape headers use 2 fill bits (`TagEncoder.java:846-850` \
+         `minBits(1, 0)` with caller counts `(1, 0)` at `:1196`; `SwfEncoder.minBits` \
+         `SwfEncoder.java:331-345`), and layout bounds RECTs floor field width at 1 bit \
+         (`Rect.java:66-70`). Fabricated size compare (no stored font bytes) excuses a live \
+         font only when it decodes in the guard class (wide codes, no styles-redefining \
+         records, fill indices fitting 2 bits, line index 0) and its Java-form re-encoded \
+         length — name with NUL, Java shape/edge/move/rect widths — equals the stored \
+         blessed size, multiset over all tag-75 payloads (`font3_cmp::live_define_font3_java_len`). \
+         Anything else stays byte-exact",
+    ),
+    (
         "SWC-MASKED-BODY",
         "SWC `.swf` entries with a stored masked digest compare by decompressed masked-body hash instead of compressed size (`swf::masked_swf_digest`): ProductInfo date, EnableDebugger2 reserved u16 and `<dc:date>` masked tag-aware, DoABC by canonical hash (pool-order-free, debug paths masked), sorted by hash within a frame segment. Absent digest keeps size equality",
     ),

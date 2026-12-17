@@ -1,8 +1,8 @@
 //! Fabricated-comparator structural fallbacks (`ABC-DEBUG-PATH` stale
-//! hashes are in `abc_cmp`; `SVG-SHAPE-SCALE`, `SPRITE-PO3-ENCODING`
-//! and `METADATA-DATE-SIZE` size excuses live here) plus their
-//! synthetic tests. Fingerprints
-//! store no blessed shape or ABC bytes, so these acceptances are
+//! hashes are in `abc_cmp`; `SVG-SHAPE-SCALE`, `SPRITE-PO3-ENCODING`,
+//! `METADATA-DATE-SIZE` and `DEFINEFONT3-ENCODING` size excuses live
+//! here) plus their synthetic tests. Fingerprints store no blessed
+//! shape or ABC bytes, so these acceptances are
 //! live-structure + stored-size consistency only; the both-sides
 //! sensitivity (record kinds/counts, fill/line structure, basenames)
 //! is pinned by the golden-harness unit tests for `shape_cmp` and the
@@ -22,9 +22,8 @@
 /// `SVG-SHAPE-SCALE` live-side excuse for one size mismatch: a
 /// DefineShape3 inside the guard class with a larger blessed size, or
 /// the DefineSprite right after it holding exactly one guarded
-/// PlaceObject2 placing that shape. A `Metadata`/`EnableDebugger`
-/// (tag 77) size is excused under `METADATA-DATE-SIZE` (see
-/// `golden_harness::swf::metadata_date_size_excused`).
+/// PlaceObject2 placing that shape. Tag-77/75 sizes: see the
+/// `METADATA-DATE-SIZE` / `DEFINEFONT3-ENCODING` arms below.
 pub(crate) fn shape_size_excused(
     name: &str,
     at: usize,
@@ -58,6 +57,10 @@ pub(crate) fn shape_size_excused(
             };
             golden_harness::swf::metadata_date_size_excused(&payload, want_size, got_size)
         }
+        "DefineFont3" | "DefineFontInfo2" => golden_harness::swf::swf_tag_payloads(bytes)
+            .is_some_and(|tags| {
+                golden_harness::font3_cmp::define_font3_sizes_match(&tags, want_tags)
+            }),
         _ => false,
     }
 }

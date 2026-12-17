@@ -40,6 +40,7 @@ mod compc;
 mod compc_tests;
 mod diag_shape;
 mod exec;
+mod font3_mask;
 mod json;
 mod link;
 mod mask_fallback;
