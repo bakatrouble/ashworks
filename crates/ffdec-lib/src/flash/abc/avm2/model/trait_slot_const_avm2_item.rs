@@ -1,7 +1,7 @@
 //! // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.TraitSlotConstAVM2Item`
-//! (`toSource` has no Java counterpart here; Java `returnType()` returns null — the port substitutes the unbounded type. The trait-declaration printing in `appendTo` needs the ABC trait printer slice and is deferred (prints nothing). Equality covers the scalar fields and assigned value; the in-tree `Trait` has no equality to compare.)
+//! (`toSource` has no Java counterpart here; Java `returnType()` returns null — the port substitutes the unbounded type. The trait-declaration printing in `appendTo` landed in 6e-98 over `trait_convert::slot_const_to_string`; the writer trait/method marker calls around it (endMethod/startTrait/...) have no plain-core hooks (port-wide drops). Equality covers the scalar fields and assigned value; the in-tree `Trait` has no equality to compare.)
 
 use std::any::Any;
 use std::rc::Rc;
@@ -169,13 +169,78 @@ impl GraphTargetItem for TraitSlotConstAvm2Item {
         }
     }
 
-    fn append_to(&self, _writer: &mut GraphTextWriter, local_data: &LocalData) {
-        // Java prints the trait declaration through the
-        // ABC trait printer (writer startTrait/endMethod
-        // hooks and ConvertData), none of which the
-        // plain-core writer ports yet; like other
-        // deferred-printing items this prints nothing.
-        let _ = local_data;
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        // Java TraitSlotConstAVM2Item.appendTo (:89-135):
+        // visibility gate, then the trait declaration via
+        // Trait.toString with a fabricated ConvertData
+        // carrying this item's AssignedValue. The
+        // surrounding endMethod/endTrait/startTrait/
+        // startMethod marker calls have no plain-core
+        // writer hooks (dropped, port-wide).
+        let Some(abc) = &local_data.abc else {
+            return;
+        };
+        let pool = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc.clone());
+        let name_index = i32::try_from(self.trait_.name).unwrap_or(0);
+        // TraitSlotConst.isVisible (:347-365) at the
+        // shipped handleSkinPartsAutomatically=true
+        // default: hide a private static `_skinParts`
+        // slot. KIND_PRIVATE = 5.
+        let hide_skin_parts = self.is_static
+            && self.trait_.tag() == 0
+            && pool.multiname_get_name(
+                name_index,
+                &std::collections::HashSet::new(),
+                &[],
+                true,
+                true,
+            ) == "_skinParts"
+            && pool.multiname_simple_namespace_kind(name_index) == 5;
+        if hide_skin_parts {
+            return;
+        }
+        let mut convert_data = crate::flash::abc::types::convert_data::ConvertData::new();
+        if let Some(value) = &self.assigned_value {
+            // Java puts AssignedValue(null, assignedValue,
+            // initializer, methodIndex). Documented
+            // deviation: a None assigned value (Java null)
+            // puts no entry here, so the constant rendering
+            // stands in.
+            convert_data.put_assigned_value(
+                crate::flash::abc::types::convert_data::TraitKey::of(&self.trait_),
+                crate::flash::abc::types::assigned_value::AssignedValue::new(
+                    None,
+                    value.clone_box(),
+                    self.initializer,
+                    self.method_index,
+                ),
+            );
+        }
+        let inside_interface = self.class_index > -1
+            && abc
+                .instances
+                .get(usize::try_from(self.class_index).unwrap_or(usize::MAX))
+                .is_some_and(|instance| instance.flags & 0x04 != 0);
+        let empty_index;
+        let indexing = if let Some(index) = &local_data.abc_index {
+            index.as_ref()
+        } else {
+            empty_index = crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing::new();
+            &empty_index
+        };
+        crate::flash::abc::types::traits::trait_convert::slot_const_to_string(
+            writer,
+            abc,
+            indexing,
+            &self.trait_,
+            &convert_data,
+            local_data.swf_version,
+            self.is_static,
+            self.class_index,
+            self.script_index,
+            inside_interface,
+            &local_data.fully_qualified_names,
+        );
     }
 
     fn needs_semicolon(&self) -> bool {

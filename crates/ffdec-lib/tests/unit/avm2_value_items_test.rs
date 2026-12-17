@@ -139,7 +139,13 @@ fn init_vector_and_trait_slot_const() {
         0,
         0,
     );
-    assert_eq!(render(&trait_item, &local_data), "");
+    // Declaration printing landed in 6e-98
+    // (slot_const_to_string over the fabricated
+    // ConvertData carrying the assigned value).
+    assert_eq!(
+        render(&trait_item, &local_data),
+        "public var myProp:* = 7;\n"
+    );
     assert!(!trait_item.needs_semicolon());
     assert!(trait_item.handles_new_line());
     assert!(trait_item.has_single_new_line_around());

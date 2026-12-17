@@ -140,8 +140,17 @@ impl GraphTargetItem for ConstructAvm2Item {
                 writer.append(")");
             }
         }
-        // Java returns early for InitVectorAVM2Item
-        // objects (that item is not ported yet).
+        // Java ConstructAVM2Item.appendTo (:121-124):
+        // after the object (and spaceBeforeCallParenthesis,
+        // which has no plain-core writer hook), an
+        // InitVectorAVM2Item object returns without the
+        // argument list.
+        if object_any
+            .downcast_ref::<super::init_vector_avm2_item::InitVectorAvm2Item>()
+            .is_some()
+        {
+            return;
+        }
         writer.append("(");
         for (i, arg) in self.args.iter().enumerate() {
             if i > 0 {

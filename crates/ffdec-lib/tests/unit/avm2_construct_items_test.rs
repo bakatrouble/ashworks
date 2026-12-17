@@ -183,3 +183,89 @@ fn return_and_throw_items() {
     assert_eq!(render(&throw, &local_data), "throw \"x\"");
     assert!(is_exit_item(&throw));
 }
+
+#[test]
+fn new_function_prints_params_and_body() {
+    use abc::constant_pool::ConstantPool;
+    use abc::structured::{Abc, Method, MethodBody};
+    use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+    use ffdec_lib::graph::model::local_data::LocalData;
+
+    let method = |name: u32, ret: u32, params: Vec<u32>| Method {
+        return_type: ret,
+        params,
+        name,
+        flags: 0,
+        optional: vec![],
+        param_names: vec![],
+    };
+    let body = |method_index: u32, code: Vec<u8>| MethodBody {
+        method: method_index,
+        max_stack: 2,
+        max_locals: 2,
+        init_scope_depth: 1,
+        max_scope_depth: 1,
+        code,
+        exceptions: vec![],
+        traits: vec![],
+    };
+    // Inner function (method 1): pushbyte 5; returnvoid.
+    let abc_rc = Rc::new(Abc {
+        minor: 16,
+        major: 46,
+        pool: ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![b"".to_vec(), b"void".to_vec()],
+            namespaces: vec![(0, 0)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![],
+        },
+        methods: vec![method(0, 0, vec![]), method(0, 0, vec![0])],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        bodies: vec![body(0, vec![0x47]), body(1, vec![0x24, 5, 0x47])],
+    });
+    let item = NewFunctionAvm2Item::new(
+        None,
+        None,
+        "foo".to_string(),
+        "test".to_string(),
+        false,
+        0,
+        -1,
+        abc_rc.clone(),
+        1,
+        None,
+    );
+    let mut local_data = LocalData::new();
+    local_data.abc = Some(abc_rc);
+    let mut writer = GraphTextWriter::new();
+    item.append_to(&mut writer, &local_data);
+    let text = writer.to_string();
+    assert!(text.contains("function foo("), "{text:?}");
+    assert!(text.contains("param1"), "{text:?}");
+    assert!(text.contains('5'), "{text:?}");
+}
+
+#[test]
+fn construct_init_vector_skips_arguments() {
+    use ffdec_lib::flash::abc::avm2::model::init_vector_avm2_item::InitVectorAvm2Item;
+    use ffdec_lib::graph::type_item::TypeItem;
+
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+    let object = Box::new(InitVectorAvm2Item::new(
+        None,
+        None,
+        Box::new(TypeItem::int()),
+        vec![int_item(1), int_item(2)],
+    ));
+    let construct = ConstructAvm2Item::new(None, None, object, vec![int_item(9)]);
+    // Java early-out: object printed, argument list skipped.
+    assert_eq!(render(&construct, &local_data), "new <int>[1,2]");
+}
