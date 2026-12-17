@@ -16,3 +16,27 @@ pub struct MorphGradRecord {
     /// End color (Java `endColor`).
     pub end_color: Rgba,
 }
+
+impl MorphGradRecord {
+    /// Start record (Java `getStartRecord`,
+    /// MORPHGRADRECORD.java:55-60).
+    #[must_use]
+    pub fn get_start_record(&self) -> super::grad_record::GradRecord {
+        super::grad_record::GradRecord {
+            ratio: self.start_ratio,
+            in_shape3: false,
+            color: self.start_color,
+        }
+    }
+
+    /// End record (Java `getEndRecord`,
+    /// MORPHGRADRECORD.java:66-71).
+    #[must_use]
+    pub fn get_end_record(&self) -> super::grad_record::GradRecord {
+        super::grad_record::GradRecord {
+            ratio: self.end_ratio,
+            in_shape3: false,
+            color: self.end_color,
+        }
+    }
+}

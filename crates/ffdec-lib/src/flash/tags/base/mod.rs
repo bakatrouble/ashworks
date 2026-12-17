@@ -12,6 +12,7 @@ pub mod font_info_tag;
 pub mod has_separate_alpha_channel;
 pub mod image_tag;
 pub mod import_tag;
+pub mod morph_shape_tag;
 pub mod password_tag;
 pub mod place_object_type_tag;
 pub mod remove_tag;

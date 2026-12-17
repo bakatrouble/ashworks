@@ -113,6 +113,44 @@ fn paints_splits_fills_and_strokes() {
 }
 
 #[test]
+fn morph_overlap_probes_ratios_via_get_shape_at_ratio() {
+    use std::cell::RefCell;
+
+    // Fewer than two morph fills: Java returns
+    // false without probing any ratio.
+    assert!(!ShapePaints::has_overlapping_fills_morph(1, 1, |_: i32| {
+        panic!("ratio must not be probed")
+    }));
+
+    // Ratios probe in order 0, 32768, 65535 with
+    // shapeNum 3 (morph 1 -> 3); overlap appears
+    // only at the midpoint shape.
+    let probed: RefCell<Vec<i32>> = RefCell::new(Vec::new());
+    let found = ShapePaints::has_overlapping_fills_morph(1, 2, |ratio: i32| {
+        probed.borrow_mut().push(ratio);
+        two_fill_shape(ratio == 32768)
+    });
+    assert!(found);
+    assert_eq!(*probed.borrow(), vec![0, 32768]);
+
+    // Morph 2 maps to shapeNum 4 (V2 line array);
+    // a real tag closure interpolates through the
+    // ported MorphShapeTag.getShapeAtRatio.
+    let mut tag = ffdec_lib::flash::tags::define_morph_shape_tag::DefineMorphShapeTag::new();
+    tag.morph_fill_styles.fill_styles = vec![
+        ffdec_lib::flash::types::morph_fill_style::MorphFillStyle::default(),
+        ffdec_lib::flash::types::morph_fill_style::MorphFillStyle::default(),
+    ];
+    let probed2: RefCell<Vec<i32>> = RefCell::new(Vec::new());
+    let none_found = ShapePaints::has_overlapping_fills_morph(1, 2, |ratio: i32| {
+        probed2.borrow_mut().push(ratio);
+        tag.get_shape_at_ratio(ratio)
+    });
+    assert!(!none_found);
+    assert_eq!(*probed2.borrow(), vec![0, 32768, 65535]);
+}
+
+#[test]
 fn coincident_fill_edges_detected() {
     let mut records = vec![
         ShapeRecord::StyleChange(StyleChangeRecord {

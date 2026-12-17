@@ -30,6 +30,20 @@ pub enum ShapeRecord {
 }
 
 impl ShapeRecord {
+    /// Converts a straight edge to a curved edge
+    /// through its midpoint (Java static
+    /// `straightToCurve`, SHAPERECORD.java:199-207).
+    #[must_use]
+    pub fn straight_to_curve(ser: &StraightEdgeRecord) -> CurvedEdgeRecord {
+        let mut ret = CurvedEdgeRecord::default();
+        ret.control_delta_x = ser.delta_x / 2;
+        ret.control_delta_y = ser.delta_y / 2;
+        ret.anchor_delta_x = ser.delta_x - ret.control_delta_x;
+        ret.anchor_delta_y = ser.delta_y - ret.control_delta_y;
+        ret.calculate_bits();
+        ret
+    }
+
     /// End-of-shape marker (Java
     /// `instanceof EndShapeRecord`).
     #[must_use]

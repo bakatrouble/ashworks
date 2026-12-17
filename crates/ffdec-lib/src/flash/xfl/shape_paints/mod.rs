@@ -12,12 +12,14 @@
 //! `build_shape_export_data` edge maps (the
 //! Java `PathExporter.exportFillStyle`/
 //! `exportLineStyle` statics). The morph
-//! overload's `MorphShapeTag.getShapeAtRatio`
-//! interpolation is a tags-lane residual (not
-//! ported); `has_overlapping_fills_at_ratios`
-//! takes precomputed ratio shapes instead.
+//! overload consumes the ported
+//! `MorphShapeTag.getShapeAtRatio` through a
+//! caller closure (the two morph tag structs
+//! have no shared Rust base type).
 //! Cubic segments reaching `records` throw
 //! like the Java `IllegalArgumentException`.
+
+pub mod morph;
 
 use std::collections::HashSet;
 
@@ -325,21 +327,6 @@ impl ShapePaints {
             areas.push(area);
         }
         false
-    }
-
-    /// Morph-ratio overlap probe (Java
-    /// `hasOverlappingFills(MorphShapeTag)`
-    /// checks ratios 0/32768/65535 via
-    /// `getShapeAtRatio`, a tags-lane residual;
-    /// callers pass the ratio shapes).
-    #[must_use]
-    pub fn has_overlapping_fills_at_ratios(
-        shape_num: i32,
-        shapes_at_ratios: &[ShapeWithStyle],
-    ) -> bool {
-        shapes_at_ratios
-            .iter()
-            .any(|shape| Self::has_overlapping_fills(shape_num, shape, WindingRule::EvenOdd))
     }
 
     /// Paints with even-odd winding (Java

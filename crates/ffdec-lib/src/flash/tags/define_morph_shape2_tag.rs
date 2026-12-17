@@ -135,6 +135,23 @@ impl DefineMorphShape2Tag {
         })
     }
 
+    /// Shape at a ratio (Java `MorphShapeTag`
+    /// `getShapeAtRatio`, MorphShapeTag.java:284).
+    #[must_use]
+    pub fn get_shape_at_ratio(
+        &self,
+        ratio: i32,
+    ) -> crate::flash::types::shape_with_style::ShapeWithStyle {
+        super::base::morph_shape_tag::get_shape_at_ratio(
+            &self.morph_fill_styles,
+            &self.morph_line_styles,
+            Self::MORPH_SHAPE_NUM,
+            &self.start_edges,
+            &self.end_edges,
+            ratio,
+        )
+    }
+
     /// Needed characters (Java `MorphShapeTag`:
     /// morph fill bitmap ids — documented core).
     pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
