@@ -241,8 +241,8 @@ fn translate_via_graph_once(
     }
 }
 
-/// `ActionGraph.translate` override (Java): detector
-/// hook (deferred, see module doc), then
+/// `ActionGraph.translate` override (Java): class
+/// detector + re-promotion inside DoInitAction, then
 /// define-registers-up.
 pub fn action_translate(
     graph: &mut crate::graph::graph::Graph,
@@ -254,9 +254,19 @@ pub fn action_translate(
 {
     let mut ret = graph.translate(local_data, static_operation, path)?;
     if state.inside_do_init_action && !state.inside_function {
-        // Java: ActionScript2ClassDetector.checkClass(...)
-        // (deferred with the AS2 class-model slice), then
-        // promoteUnpoppedPushItemsToCommands(ret) again.
+        // Java ActionGraph.translate: detector.checkClass,
+        // then promoteUnpoppedPushItemsToCommands(ret) again.
+        let path_text = path.unwrap_or("");
+        {
+            let uninitialized = state.uninitialized_class_traits.borrow();
+            let variables = state.source.variables.borrow();
+            super::super::as2::class_detector::ActionScript2ClassDetector::check_class(
+                &uninitialized,
+                &mut ret,
+                &variables,
+                path_text,
+            );
+        }
         graph.promote_unpopped_push_items_to_commands(&mut ret);
         // Configuration.skipDetectionOfUninitializedClassFields
         // defaults false upstream (no comment item).

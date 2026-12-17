@@ -4,13 +4,14 @@
 //! index (`ActionScript2Classes`), and generated tables
 //! parsed from the upstream `as2_classes.txt` resource.
 //!
-//! Deferred to later slices (documented): the class
-//! detectors (`ActionScript2ClassDetector`,
-//! `ActionScript2ClassDetectorCrippled`,
-//! `UninitializedClassFieldsDetector`).
+//! Deferred to later slices (documented):
+//! `ActionScript2ClassDetectorCrippled` and
+//! `UninitializedClassFieldsDetector`.
 
 /// Built-in class index (Java `ActionScript2Classes`).
 pub mod action_script2_classes;
+/// AS2 class detector (Java `ActionScript2ClassDetector`).
+pub mod class_detector;
 /// Generated builtin-class tables.
 pub mod generated;
 /// AS2 method trait (Java `Method`).
@@ -21,6 +22,7 @@ pub mod trait_;
 pub mod variable;
 
 pub use action_script2_classes::ActionScript2Classes;
+pub use class_detector::ActionScript2ClassDetector;
 pub use method::Method;
 pub use trait_::Trait;
 pub use variable::Variable;
