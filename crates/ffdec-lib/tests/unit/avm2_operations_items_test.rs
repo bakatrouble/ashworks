@@ -14,12 +14,19 @@ use ffdec_lib::flash::abc::avm2::model::operations::bit_and_avm2_item::BitAndAvm
 use ffdec_lib::flash::abc::avm2::model::operations::bit_not_avm2_item::BitNotAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::delete_property_avm2_item::DeletePropertyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::divide_avm2_item::DivideAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::eq_avm2_item::EqAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::ge_avm2_item::GeAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::gt_avm2_item::GtAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::if_condition::IfCondition;
 use ffdec_lib::flash::abc::avm2::model::operations::instance_of_avm2_item::InstanceOfAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::le_avm2_item::LeAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::lshift_avm2_item::LShiftAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::lt_avm2_item::LtAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::modulo_avm2_item::ModuloAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::multiply_avm2_item::MultiplyAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::neg_avm2_item::NegAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::pre_increment_avm2_item::PreIncrementAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::operations::strict_eq_avm2_item::StrictEqAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::subtract_avm2_item::SubtractAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::type_of_avm2_item::TypeOfAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::operations::un_plus_avm2_item::UnPlusAvm2Item;
@@ -150,4 +157,44 @@ fn unary_and_relational_items() {
         false,
     );
     assert_eq!(render(&delete_property, &local_data), "delete reg1.myProp");
+}
+
+#[test]
+fn comparison_results_invert_and_if_definitions() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let eq = EqAvm2Item::new(None, None, int_item(1), int_item(1));
+    assert_eq!(eq.get_result(), Some(EcmaValue::Bool(true)));
+    assert_eq!(eq.get_if_definition(), 0x13);
+    assert_eq!(eq.get_if_not_definition(), 0x14);
+    let inverted = eq.invert(None);
+    assert_eq!(render(inverted.as_ref(), &local_data), "1 != 1");
+
+    let loose = EqAvm2Item::new(
+        None,
+        None,
+        int_item(1),
+        Box::new(StringAvm2Item::new(None, None, "1".to_string())),
+    );
+    assert_eq!(loose.get_result(), Some(EcmaValue::Bool(true)));
+
+    let strict = StrictEqAvm2Item::new(
+        None,
+        None,
+        int_item(1),
+        Box::new(StringAvm2Item::new(None, None, "1".to_string())),
+    );
+    assert_eq!(strict.get_result(), Some(EcmaValue::Bool(false)));
+
+    let lt = LtAvm2Item::new(None, None, int_item(1), int_item(2));
+    assert_eq!(lt.get_result(), Some(EcmaValue::Bool(true)));
+    let gt = GtAvm2Item::new(None, None, int_item(2), int_item(1));
+    assert_eq!(gt.get_result(), Some(EcmaValue::Bool(true)));
+    let le = LeAvm2Item::new(None, None, int_item(2), int_item(2));
+    assert_eq!(le.get_result(), Some(EcmaValue::Bool(true)));
+    let ge = GeAvm2Item::new(None, None, int_item(1), int_item(2));
+    assert_eq!(ge.get_result(), Some(EcmaValue::Bool(false)));
+    let ge_inverted = ge.invert(None);
+    assert_eq!(ge_inverted.get_result(), Some(EcmaValue::Bool(true)));
 }

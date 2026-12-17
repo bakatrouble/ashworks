@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.operations.LtAVM2Item.java`
+//! (`toSource` deferred with `AVM2SourceGenerator`;
+//! compile-time results use the primitive-domain ECMA
+//! helpers in `flash::ecma`).
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::ecma::ecma_compare;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_RELATIONAL, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::binary_op::BinaryOp;
+use crate::graph::model::binary_op_item::BinaryOpItemBase;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::logical_op_item::LogicalOpItem;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::ge_avm2_item::GeAvm2Item;
+use super::if_condition::IfCondition;
+
+/// LtAvm2Item (Java `LtAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct LtAvm2Item {
+    bin: BinaryOpItemBase,
+}
+
+impl LtAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        left_side: Box<dyn GraphTargetItem>,
+        right_side: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            bin: BinaryOpItemBase::new(
+                Some(Avm2GraphTargetDialect::instance()),
+                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                PRECEDENCE_RELATIONAL,
+                left_side,
+                right_side,
+                "<",
+                None,
+                None,
+            ),
+        }
+    }
+
+    /// Constructs from shared binary state (used by the
+    /// counterpart's `invert`).
+    #[must_use]
+    pub(crate) fn with_binary_base(bin: BinaryOpItemBase) -> Self {
+        Self { bin }
+    }
+
+    /// Shared binary-operation state.
+    #[must_use]
+    pub fn binary_base(&self) -> &BinaryOpItemBase {
+        &self.bin
+    }
+
+    /// Mutable shared binary-operation state.
+    pub fn binary_base_mut(&mut self) -> &mut BinaryOpItemBase {
+        &mut self.bin
+    }
+}
+
+impl GraphTargetItem for LtAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        self.bin.base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.bin.base_mut()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        <BinaryOpItemBase as GraphTargetItem>::visit_children(&self.bin, visitor);
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        self.bin.append_binary_to(writer, local_data);
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.bin.is_compile_time()
+    }
+
+    fn is_variable_computed(&self) -> bool {
+        self.bin.is_variable_computed()
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        let left = self.bin.left_side.get_result()?;
+        let right = self.bin.right_side.get_result()?;
+        match ecma_compare(&left, &right) {
+            None => Some(EcmaValue::Undefined),
+            Some(cmp) => Some(EcmaValue::Bool(cmp == -1)),
+        }
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.bin.has_side_effect()
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::boolean())
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<LtAvm2Item>()
+            .is_some_and(|other_item| self.bin.base_equals(&other_item.bin))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<LtAvm2Item>()
+            .is_some_and(|other_item| self.bin.base_value_equals(&other_item.bin))
+    }
+
+    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        <Self as LogicalOpItem>::invert(self, None)
+    }
+}
+
+impl BinaryOp for LtAvm2Item {
+    fn get_left_side(&self) -> &dyn GraphTargetItem {
+        self.bin.get_left_side()
+    }
+
+    fn get_right_side(&self) -> &dyn GraphTargetItem {
+        self.bin.get_right_side()
+    }
+
+    fn set_left_side(&mut self, value: Box<dyn GraphTargetItem>) {
+        self.bin.set_left_side(value);
+    }
+
+    fn set_right_side(&mut self, value: Box<dyn GraphTargetItem>) {
+        self.bin.set_right_side(value);
+    }
+
+    fn get_precedence(&self) -> i32 {
+        <BinaryOpItemBase as BinaryOp>::get_precedence(&self.bin)
+    }
+
+    fn get_all_sub_items(&self) -> Vec<Box<dyn GraphTargetItem>> {
+        <BinaryOpItemBase as BinaryOp>::get_all_sub_items(&self.bin)
+    }
+
+    fn get_operator(&self) -> &str {
+        self.bin.get_operator()
+    }
+
+    fn get_operator_instruction(&self) -> Vec<Rc<dyn GraphSourceItem>> {
+        vec![Rc::new(crate::flash::abc::avm2::model::avm2_item::ins(
+            crate::flash::abc::avm2::instructions::avm2_instructions::LessThan,
+            &[],
+        )) as Rc<dyn GraphSourceItem>]
+    }
+}
+
+impl IfCondition for LtAvm2Item {
+    fn get_if_definition(&self) -> i32 {
+        crate::flash::abc::avm2::instructions::avm2_instructions::IfLt
+    }
+
+    fn get_if_not_definition(&self) -> i32 {
+        crate::flash::abc::avm2::instructions::avm2_instructions::IfNLt
+    }
+}
+
+impl LogicalOpItem for LtAvm2Item {
+    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        let other_bin = BinaryOpItemBase::new(
+            Some(Avm2GraphTargetDialect::instance()),
+            self.bin.base().src.clone(),
+            self.bin.base().line_start_item.clone(),
+            PRECEDENCE_RELATIONAL,
+            self.bin.left_side.clone_box(),
+            self.bin.right_side.clone_box(),
+            ">=",
+            None,
+            None,
+        );
+        Box::new(GeAvm2Item::with_binary_base(other_bin))
+    }
+}
+
+impl SimpleValue for LtAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

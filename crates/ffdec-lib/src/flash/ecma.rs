@@ -5,6 +5,8 @@
 //! primitive/object/array classes land with the graph simplification
 //! slice that consumes them.
 
+use crate::flash::EcmaValue;
+
 /// ECMAScript `Number::toString` for a double (radix 10).
 ///
 /// Port of the algorithm in FFDec's `EcmaScript.toString(double)`
@@ -26,4 +28,61 @@ pub fn number_to_string(value: f64) -> String {
     }
     let s = format!("{value}");
     s
+}
+
+/// ECMAScript abstract equality (`EcmaScript.equals`) over
+/// the port's primitive domain (`EcmaValue` has no object
+/// variants; Java object/array cases land with the ecma
+/// ObjectType port).
+#[must_use]
+#[allow(
+    clippy::float_cmp,
+    reason = "ECMAScript abstract equality compares numbers by exact value"
+)]
+pub fn ecma_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
+    use EcmaValue::{Bool, Null, Number, Str, Undefined};
+    match (left, right) {
+        (Bool(_), _) => ecma_equals(&Number(left.to_number()), right),
+        (_, Bool(_)) => ecma_equals(left, &Number(right.to_number())),
+        (Null, Undefined) | (Undefined, Null) => true,
+        (Number(left_num), Number(right_num)) => left_num == right_num,
+        (Str(left_str), Str(right_str)) => left_str == right_str,
+        (Number(num), Str(_)) | (Str(_), Number(num)) => {
+            // Mixed number/string: compare numerically.
+            let other = if matches!(left, Number(_)) {
+                right
+            } else {
+                left
+            };
+            *num == other.to_number()
+        }
+        _ => left == right,
+    }
+}
+
+/// ECMAScript relational compare (`EcmaScript.compare`):
+/// `-1`/`0`/`1`, or `None` for Java's `Undefined` result
+/// (NaN involved). String pairs compare by UTF-16 code
+/// units, as Java `String.compareTo`.
+#[must_use]
+pub fn ecma_compare(left: &EcmaValue, right: &EcmaValue) -> Option<i32> {
+    if let (EcmaValue::Str(left_str), EcmaValue::Str(right_str)) = (left, right) {
+        let left_units: Vec<u16> = left_str.encode_utf16().collect();
+        let right_units: Vec<u16> = right_str.encode_utf16().collect();
+        return Some(match left_units.cmp(&right_units) {
+            std::cmp::Ordering::Less => -1,
+            std::cmp::Ordering::Equal => 0,
+            std::cmp::Ordering::Greater => 1,
+        });
+    }
+    let left_num = left.to_number();
+    let right_num = right.to_number();
+    if left_num.is_nan() || right_num.is_nan() {
+        return None;
+    }
+    Some(match left_num.partial_cmp(&right_num) {
+        Some(std::cmp::Ordering::Less) => -1,
+        Some(std::cmp::Ordering::Equal) => 0,
+        _ => 1,
+    })
 }
