@@ -101,3 +101,33 @@ fn container_from_uncompressed_and_errors() {
     assert!(Swf::from_bytes(b"FWS").is_err());
     assert!(Swf::from_bytes(b"XXX\x01\x08\x00\x00\x00").is_err());
 }
+
+/// FLEX-157 slice 0: DefineBitsLossless2 (tag id 36)
+/// characters are collected by `character_tag_id`
+/// (Java `CharacterTag` branch in `parseCharacters`).
+#[test]
+fn container_lossless2_character_collected() {
+    let mut data: Vec<u8> = Vec::new();
+    data.extend_from_slice(b"FWS");
+    data.push(10);
+    data.extend_from_slice(&0u32.to_le_bytes());
+    data.extend_from_slice(&[0x28, 0x45, 0xf1, 0x80]);
+    data.extend_from_slice(&6144u16.to_le_bytes());
+    data.extend_from_slice(&2u16.to_le_bytes());
+    // Tag 36, characterId 42, format 5 (32-bit ARGB),
+    // width 1, height 1, zlib stub bytes [1, 2].
+    data.extend_from_slice(&tag_bytes(36, &[42, 0, 5, 1, 0, 1, 0, 1, 2]));
+    data.extend_from_slice(&tag_bytes(1, &[]));
+    data.extend_from_slice(&tag_header_word(0, 0));
+    let file_size = u32::try_from(data.len()).unwrap();
+    data[4..8].copy_from_slice(&file_size.to_le_bytes());
+    let swf = Swf::from_bytes(&data).unwrap();
+    assert_eq!(swf.character_ids(), vec![42]);
+    match swf.get_character(42) {
+        Some(ResolvedTag::DefineBitsLossless2(tag)) => {
+            assert_eq!(tag.character_id, 42);
+            assert_eq!(tag.bitmap_format, 5);
+        }
+        other => panic!("expected DefineBitsLossless2 id 42, got {other:?}"),
+    }
+}

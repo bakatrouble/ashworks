@@ -215,6 +215,7 @@ fn character_tag_id(tag: &ResolvedTag) -> Option<i32> {
         ResolvedTag::DefineBinaryData(t) => t.get_character_id(),
         ResolvedTag::DefineBits(t) => t.get_character_id(),
         ResolvedTag::DefineBitsLossless(t) => t.get_character_id(),
+        ResolvedTag::DefineBitsLossless2(t) => t.get_character_id(),
         ResolvedTag::DefineBitsJpeg2(t) => t.get_character_id(),
         ResolvedTag::DefineBitsJpeg3(t) => t.get_character_id(),
         ResolvedTag::DefineBitsJpeg4(t) => t.get_character_id(),
