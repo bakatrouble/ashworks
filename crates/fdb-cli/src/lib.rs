@@ -11,14 +11,19 @@
 //! protocol and the `GATE-LIVE-PLAYER` gate.
 
 pub mod commands;
+pub(crate) mod halted;
 pub mod help;
 pub mod ids;
+pub(crate) mod inspect;
+pub(crate) mod offline;
 pub mod protocol;
 pub(crate) mod reader;
 pub mod repl;
+pub(crate) mod requests;
 pub mod session;
 pub(crate) mod session_repl;
 pub mod state;
+pub mod variables;
 
 use std::io::BufRead as _;
 use std::process::ExitCode;

@@ -65,6 +65,16 @@ fn spawn_player() -> (u16, std::thread::JoinHandle<Recorded>) {
                     .expect("script");
                     send_break(&mut stream);
                 }
+                ids::OUT_SET_BREAKPOINTS => {
+                    write_message(
+                        &mut stream,
+                        &Message {
+                            command: ids::IN_SET_BREAKPOINT,
+                            payload: Vec::new(),
+                        },
+                    )
+                    .expect("set breakpoint reply");
+                }
                 ids::OUT_CONTINUE => {
                     let mut trace = PayloadWriter::new(4);
                     trace.string("after continue");
@@ -179,17 +189,19 @@ fn quit_confirmation_declined_keeps_session() {
 }
 
 #[test]
-fn break_command_records_client_breakpoint() {
-    // While halted, `break` is slice-5 gated on DManager file tables;
-    // offline it reports the no-session line (covered in repl tests).
-    let (out, _, _) = drive_player(&[
+fn break_command_sets_wire_breakpoint() {
+    let (out, state, (commands, _)) = drive_player(&[
         "connect {PORT}".to_string(),
         "break MyApp.mxml:29".to_string(),
+        "info breakpoints".to_string(),
         "quit".to_string(),
         "y".to_string(),
     ]);
     assert!(
-        out.contains("Command not supported in this context."),
+        out.contains("Breakpoint 1: file MyApp.mxml, line 29"),
         "{out}"
     );
+    assert!(out.contains("MyApp.mxml:29"), "{out}");
+    assert!(commands.contains(&ids::OUT_SET_BREAKPOINTS), "{commands:?}");
+    assert_eq!(state.breakpoints.len(), 1);
 }

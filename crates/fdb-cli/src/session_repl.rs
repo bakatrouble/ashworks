@@ -182,6 +182,12 @@ impl Repl<'_> {
             }
             SessionEvent::Break(frames) => {
                 self.frames = frames;
+                self.display_frame = 0;
+                if let Some(first) = self.frames.first() {
+                    // dumpBreakLine's setListingPosition.
+                    self.list_module = first.file;
+                    self.list_line = first.line;
+                }
                 self.print_halt_banner();
                 true
             }

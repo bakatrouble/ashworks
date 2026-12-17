@@ -42,6 +42,13 @@ pub struct Repl<'w> {
     pub(crate) scripts: BTreeMap<u32, ScriptInfo>,
     pub(crate) frames: Vec<FrameInfo>,
     pub(crate) pending_confirm: Option<Confirm>,
+    /// Frame selected by `up`/`down`/`frame` ($displayframenumber).
+    pub(crate) display_frame: usize,
+    /// Listing position ($listmodule/$listline).
+    pub(crate) list_module: u32,
+    pub(crate) list_line: u32,
+    /// `print` result history (`$1`, `$2`, …).
+    pub(crate) print_history: Vec<String>,
 }
 
 impl<'w> Repl<'w> {
@@ -55,6 +62,10 @@ impl<'w> Repl<'w> {
             scripts: BTreeMap::new(),
             frames: Vec::new(),
             pending_confirm: None,
+            display_frame: 0,
+            list_module: 0,
+            list_line: 1,
+            print_history: Vec::new(),
         }
     }
 
@@ -210,18 +221,45 @@ impl<'w> Repl<'w> {
                 self.do_client_tables(name, args);
                 false
             }
+            _ => self.dispatch_secondary(name, args, line),
+        }
+    }
+
+    fn dispatch_secondary(&mut self, name: &str, args: &[&str], line: &str) -> bool {
+        match name {
             "continue" | "step" | "next" | "finish" => {
                 self.repeat_line = Some(line.to_string());
                 self.do_execution_control(name);
                 false
             }
-            "print" | "list" => {
-                if name == "print" {
-                    self.repeat_line = Some(line.to_string());
-                } else {
-                    self.repeat_line = Some("list".to_string());
-                }
-                self.dispatch_halted_only();
+            "print" => {
+                self.repeat_line = Some(line.to_string());
+                self.do_print(args);
+                false
+            }
+            "list" => {
+                self.repeat_line = Some("list".to_string());
+                self.do_list(args);
+                false
+            }
+            "break" => {
+                self.do_break(args);
+                false
+            }
+            "clear" => {
+                self.do_clear(args);
+                false
+            }
+            "cf" => {
+                self.do_cf(args);
+                false
+            }
+            "up" | "down" | "frame" => {
+                self.do_frame_nav(name, args);
+                false
+            }
+            "info stack" => {
+                self.do_info_halted("stack", args);
                 false
             }
             _ => {
@@ -238,149 +276,9 @@ impl<'w> Repl<'w> {
     pub(crate) fn no_session(&mut self) {
         self.println(NO_SESSION);
     }
-
-    fn do_help(&mut self, args: &[&str]) {
-        let mut topic = "help".to_string();
-        if let Some(first) = args.first() {
-            match commands::determine(commands::COMMANDS, first) {
-                Match::Hit(index) => {
-                    let name = commands::COMMANDS[index];
-                    topic = name.to_string();
-                    if name == "info"
-                        && let Some(second) = args.get(1)
-                    {
-                        topic = format!("info {}", sub_name(commands::INFO_COMMANDS, second));
-                    } else if name == "show"
-                        && let Some(second) = args.get(1)
-                    {
-                        topic = format!("show {}", sub_name(commands::SHOW_COMMANDS, second));
-                    }
-                }
-                _ => topic = "?".to_string(),
-            }
-        }
-        self.println(&crate::help::topic(&topic));
-    }
-
-    fn do_directory(&mut self, args: &[&str], line: &str) {
-        if args.is_empty() {
-            // Restore defaults: compiled-in dir, then cwd. Offline we
-            // only know the cwd half.
-            self.state.source_directories.clear();
-            let cwd = self.state.working_directory.clone();
-            if !cwd.is_empty() {
-                self.state.source_directories.push(cwd);
-            }
-            return;
-        }
-        let rest = line
-            .split_once(char::is_whitespace)
-            .map_or("", |(_, rest)| rest)
-            .trim();
-        let mut position = 0;
-        for chunk in rest.split(':') {
-            let dir = chunk.trim().trim_matches('"');
-            if !dir.is_empty() {
-                self.state
-                    .source_directories
-                    .insert(position, dir.to_string());
-                position += 1;
-            }
-        }
-    }
-
-    fn do_show(&mut self, args: &[&str]) {
-        let Some(first) = args.first() else {
-            self.println(&crate::help::topic("show"));
-            return;
-        };
-        match commands::determine(commands::SHOW_COMMANDS, first) {
-            Match::Hit(index) => match commands::SHOW_COMMANDS[index] {
-                "directories" => {
-                    self.println("Source directories searched:");
-                    for dir in self.state.source_directories.clone() {
-                        self.println(&format!("  {dir}"));
-                    }
-                }
-                "properties" => {
-                    let lines: Vec<String> = self
-                        .state
-                        .properties
-                        .iter()
-                        .map(|(name, value)| format!("{name} = {value}"))
-                        .collect();
-                    for line in lines {
-                        self.println(&line);
-                    }
-                }
-                "memory" => self.println("Used 0 - free 0 - total 0"),
-                _ => self.no_session(),
-            },
-            Match::Unknown | Match::Ambiguous(_) => {
-                self.println(&crate::help::topic("show"));
-            }
-        }
-    }
-
-    fn do_set(&mut self, line: &str) {
-        let rest = line[3..].trim_start();
-        if rest.is_empty() {
-            self.println("Set command requires a variable followed by an expression");
-            return;
-        }
-        let Some((lhs, rhs)) = rest.split_once('=') else {
-            self.println("Expression must contain '=' operator.");
-            return;
-        };
-        let name = lhs.trim();
-        if name.starts_with('$') {
-            self.state
-                .properties
-                .insert(name.to_string(), rhs.trim().to_string());
-        }
-        // Plain variables evaluate against the player (slice 5); the
-        // reference surfaces NotConnectedException silently offline.
-    }
-
-    fn do_source(&mut self, args: &[&str]) {
-        let Some(name) = args.first() else {
-            self.println("'source' command requires pathname of file to source.");
-            return;
-        };
-        match std::fs::read_to_string(name) {
-            Ok(text) => {
-                let lines: Vec<String> = text.lines().map(ToString::to_string).collect();
-                let mut all = lines;
-                all.append(&mut self.extra_lines);
-                self.extra_lines = all;
-            }
-            Err(_) => self.println(&format!("{name}: No such file or directory.")),
-        }
-    }
-
-    fn do_info(&mut self, args: &[&str]) {
-        let Some(first) = args.first() else {
-            self.println(&crate::help::topic("info"));
-            return;
-        };
-        match commands::determine(commands::INFO_COMMANDS, first) {
-            Match::Hit(index) if commands::INFO_COMMANDS[index] == "display" => {
-                if self.state.displays.is_empty() {
-                    self.println("No display expressions.");
-                } else {
-                    for entry in self.state.displays.clone() {
-                        self.println(&format!("{}: {}", entry.number, entry.expression));
-                    }
-                }
-            }
-            Match::Hit(_) => self.no_session(),
-            Match::Unknown | Match::Ambiguous(_) => {
-                self.println(&crate::help::topic("info"));
-            }
-        }
-    }
 }
-fn sub_name(table: &[&str], input: &str) -> String {
+
+pub(crate) fn sub_name(table: &[&str], input: &str) -> String {
     match commands::determine(table, input) {
         Match::Hit(index) => table[index].to_string(),
         _ => "?".to_string(),
