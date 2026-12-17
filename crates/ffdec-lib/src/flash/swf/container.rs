@@ -14,6 +14,7 @@ use crate::flash::types::has_character_id::HasCharacterId;
 use crate::flash::types::rect::Rect;
 
 use super::decompress::decompress;
+use super::save::{check_invalid_sprites_in, sha256_hex};
 use super::tag_list::{SwfTagList, parse_tag_list};
 
 /// SWF container (Java `SWF` core fields; Java
@@ -52,6 +53,17 @@ pub struct Swf {
     /// map; first definition wins, duplicates are
     /// logged and skipped upstream).
     characters: HashMap<i32, Vec<usize>>,
+    /// SHA-256 hex of the uncompressed data (Java
+    /// `hashSha256`, SWF.java:708; refreshed on save).
+    pub hash_sha256: String,
+    /// Export name -> character id (Java
+    /// `exportNameToCharacter`, populated by
+    /// `assignExportNamesToSymbols`).
+    pub(crate) export_name_to_character: HashMap<String, i32>,
+    /// Class name -> character id (Java
+    /// `classToCharacterId`, populated by
+    /// `assignClassesToSymbols`).
+    pub(crate) class_to_character_id: HashMap<String, i32>,
 }
 
 impl Swf {
@@ -75,7 +87,7 @@ impl Swf {
     }
 
     fn build(header: SwfHeader, list: &SwfTagList, data: Rc<[u8]>) -> Self {
-        let tags: Vec<ResolvedTag> = list
+        let mut tags: Vec<ResolvedTag> = list
             .tags
             .iter()
             .map(|stub| {
@@ -86,9 +98,14 @@ impl Swf {
                 }
             })
             .collect();
+        // Java constructor order (SWF.java:2515):
+        // checkInvalidSprites, characters,
+        // export/class assignment.
+        check_invalid_sprites_in(&mut tags);
         let mut characters: HashMap<i32, Vec<usize>> = HashMap::new();
         collect_characters(&tags, &mut Vec::new(), &mut characters);
-        Self {
+        let hash_sha256 = sha256_hex(&data);
+        let mut swf = Self {
             version: header.version,
             file_size: header.file_size,
             compression: header.compression,
@@ -102,7 +119,13 @@ impl Swf {
             has_end_tag: list.has_end_tag,
             uncompressed_data: data,
             characters,
-        }
+            hash_sha256,
+            export_name_to_character: HashMap::new(),
+            class_to_character_id: HashMap::new(),
+        };
+        swf.assign_export_names_to_symbols();
+        swf.assign_classes_to_symbols();
+        swf
     }
 
     /// Character by id (Java `getCharacters().get(id)`;

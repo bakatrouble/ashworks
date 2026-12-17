@@ -8,8 +8,10 @@
 
 pub mod container;
 pub mod decompress;
+pub mod save;
 pub mod tag_list;
 
 pub use container::Swf;
 pub use decompress::{decompress, get_header_bytes};
+pub use save::compress;
 pub use tag_list::{SwfTagList, parse_tag_list};
