@@ -1,7 +1,15 @@
-//! Generated bundle source emission (`I18nCompiler.transform`).
+//! Generated bundle source emission (`I18nCompiler.transform`),
+//! built as genco-as3 tokens (FLEX-231).
+
+use genco::quote;
+use genco_as3::helpers::{
+    ClassItem, ExpressionStatementItem, FunctionItem, ImportDirectiveItem, MetadataItem,
+    PackageItem, ReturnItem, SuperCallItem, VariableItem,
+};
 
 use super::bundle_class_name;
 use super::props::{PropEntry, PropValue};
+use crate::codegen::genco_render::{Tokens, braced, quoted, raw, render, seq};
 
 /// Escape a value for an AS3 double-quoted string literal.
 ///
@@ -19,6 +27,14 @@ use super::props::{PropEntry, PropValue};
 ///   `\uXXXX`, not Java's `\x<N>X` (which ASC reads as literal text,
 ///   e.g. `x1X`). The named `\b`/`\f`/`\v` escapes are kept because
 ///   the ASC scanner resolves them (`InputBuffer.java:618-631`).
+///
+/// The bundle emitters below now render string literals through
+/// genco-as3 `quoted` tokens, whose writer spells the same named
+/// escapes and `\uXXXX` controls (including `\u2028`/`\u2029` and
+/// DEL, which this helper leaves raw): decoded values are
+/// identical, verified by the escaping round-trip tests and the
+/// FLEX-231 token-compare probe. This helper remains the public,
+/// pinned spelling for callers that need the literal text.
 #[must_use]
 pub fn escape_as_string(value: &str) -> String {
     use std::fmt::Write as _;
@@ -41,6 +57,80 @@ pub fn escape_as_string(value: &str) -> String {
     out
 }
 
+/// A verbatim double-quoted literal token (`"value"` with the value
+/// inserted unescaped): the flex2-compatible emission arm, where
+/// the reference writes key/value text raw between quotes.
+fn verbatim_quoted(value: &str) -> Tokens {
+    let mut tokens = Tokens::new();
+    tokens.append(raw("\""));
+    tokens.append(raw(value));
+    tokens.append(raw("\""));
+    tokens
+}
+
+/// One bundle class (`[ExcludeClass] class … extends ResourceBundle`)
+/// with constructor + `getContent()` object fields.
+fn bundle_class(
+    locale: &str,
+    short: &str,
+    resource_hack: bool,
+    fields: &[(Tokens, Tokens)],
+) -> Tokens {
+    let class_name = bundle_class_name(locale, short);
+    let super_call = if resource_hack {
+        ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[]))
+    } else {
+        ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[quoted(locale), quoted(short)]))
+    };
+    let ctor = FunctionItem::tokens("public", &class_name, &[], None, &super_call);
+    let field_tokens: Vec<Tokens> = fields
+        .iter()
+        .enumerate()
+        .map(|(index, (key, value))| {
+            let mut field = key.clone();
+            field.append(": ");
+            field.append(value);
+            if index + 1 < fields.len() {
+                field.append(",");
+            }
+            field
+        })
+        .collect();
+    let get_content = FunctionItem::tokens(
+        "override protected",
+        "getContent",
+        &[],
+        Some("Object"),
+        &seq(&[
+            VariableItem::tokens(
+                "",
+                false,
+                "content",
+                Some("Object"),
+                Some(&braced(&field_tokens)),
+            ),
+            ReturnItem::tokens(Some(&quote!(content))),
+        ]),
+    );
+    let class = ClassItem::tokens(
+        "public",
+        &class_name,
+        Some("ResourceBundle"),
+        &[],
+        &seq(&[ctor, get_content]),
+    );
+    MetadataItem::tokens("ExcludeClass", &[], &class)
+}
+
+/// Assemble one package with one bundle class per locale.
+fn bundle_package(package: &str, imports: &[ImportDirectiveItem], classes: &[Tokens]) -> String {
+    render(&PackageItem::tokens_with_directives(
+        package,
+        imports,
+        &seq(classes),
+    ))
+}
+
 /// Emit typed bundle source (`I18nCompiler.transform` +
 /// `codegenContent`/`codegenImports`/`codegenSuper`,
 /// `I18nCompiler.java:310-474`): `ClassReference` values render as the
@@ -55,11 +145,7 @@ pub fn emit_bundle_source_typed(
     resource_hack: bool,
     flex2_compatible: bool,
 ) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::new();
-    let _ = writeln!(out, "package {package}");
-    out.push_str("{\n\n");
-    out.push_str("import mx.resources.ResourceBundle;\n");
+    let mut imports = vec![ImportDirectiveItem::new("mx.resources.ResourceBundle")];
     if let Some((_, entries)) = per_locale.first() {
         let mut seen: Vec<&str> = Vec::new();
         for entry in entries {
@@ -67,59 +153,43 @@ pub fn emit_bundle_source_typed(
                 && !seen.contains(&name.as_str())
             {
                 seen.push(name.as_str());
-                let _ = writeln!(out, "import {name};");
+                imports.push(ImportDirectiveItem::new(name));
             }
         }
     }
-    out.push('\n');
-    for (locale, entries) in per_locale {
-        let class_name = bundle_class_name(locale, short);
-        out.push_str("[ExcludeClass]\n\n");
-        let _ = writeln!(out, "public class {class_name} extends ResourceBundle");
-        out.push_str("{\n");
-        let _ = writeln!(out, "    public function {class_name}()");
-        out.push_str("    {\n");
-        if resource_hack {
-            out.push_str("        super();\n");
-        } else {
-            let _ = writeln!(out, "        super(\"{locale}\", \"{short}\");");
-        }
-        out.push_str("    }\n\n");
-        out.push_str("    override protected function getContent():Object\n");
-        out.push_str("    {\n");
-        out.push_str("        var content:Object =\n");
-        out.push_str("        {\n");
-        // File (entry) order: bundle content is an object literal
-        // keyed by name, so key order is not behavioral; this
-        // replaces the reference `Properties`/`ConcurrentHashMap`
-        // bucket walk.
-        for (index, entry) in entries.iter().enumerate() {
-            let comma = if index + 1 < entries.len() { "," } else { "" };
-            let key = if flex2_compatible {
-                entry.key.clone()
-            } else {
-                escape_as_string(&entry.key)
-            };
-            let rendered = match &entry.value {
-                PropValue::Text(value) | PropValue::Embed(value) => {
-                    if flex2_compatible {
-                        format!("\"{value}\"")
+    let classes: Vec<Tokens> = per_locale
+        .iter()
+        .map(|(locale, entries)| {
+            // File (entry) order: bundle content is an object literal
+            // keyed by name, so key order is not behavioral; this
+            // replaces the reference `Properties`/`ConcurrentHashMap`
+            // bucket walk.
+            let fields: Vec<(Tokens, Tokens)> = entries
+                .iter()
+                .map(|entry| {
+                    let key = if flex2_compatible {
+                        verbatim_quoted(&entry.key)
                     } else {
-                        format!("\"{}\"", escape_as_string(value))
-                    }
-                }
-                PropValue::ClassRef(Some(name)) => name.clone(),
-                PropValue::ClassRef(None) => "null".to_string(),
-            };
-            let _ = writeln!(out, "            \"{key}\": {rendered}{comma}");
-        }
-        out.push_str("        };\n");
-        out.push_str("        return content;\n");
-        out.push_str("    }\n");
-        out.push_str("}\n\n");
-    }
-    out.push_str("}\n");
-    out
+                        quoted(&entry.key)
+                    };
+                    let value = match &entry.value {
+                        PropValue::Text(value) | PropValue::Embed(value) => {
+                            if flex2_compatible {
+                                verbatim_quoted(value)
+                            } else {
+                                quoted(value)
+                            }
+                        }
+                        PropValue::ClassRef(Some(name)) => raw(name),
+                        PropValue::ClassRef(None) => quote!(null),
+                    };
+                    (key, value)
+                })
+                .collect();
+            bundle_class(locale, short, resource_hack, &fields)
+        })
+        .collect();
+    bundle_package(package, &imports, &classes)
 }
 
 /// Emit the generated AS3 for one bundle short name across locales: a
@@ -131,50 +201,31 @@ pub fn emit_bundle_source(
     short: &str,
     per_locale: &[(String, Vec<(String, String)>)],
 ) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::new();
-    let _ = writeln!(out, "package {package}");
-    out.push_str("{\n\n");
-    out.push_str("import mx.resources.ResourceBundle;\n\n");
-    for (locale, entries) in per_locale {
-        let class_name = bundle_class_name(locale, short);
-        out.push_str("[ExcludeClass]\n\n");
-        let _ = writeln!(out, "public class {class_name} extends ResourceBundle");
-        out.push_str("{\n");
-        let _ = writeln!(out, "    public function {class_name}()");
-        out.push_str("    {\n");
-        let _ = writeln!(out, "        super(\"{locale}\", \"{short}\");");
-        out.push_str("    }\n\n");
-        out.push_str("    override protected function getContent():Object\n");
-        out.push_str("    {\n");
-        out.push_str("        var content:Object =\n");
-        out.push_str("        {\n");
-        // First-seen key order (later duplicates overwrite in
-        // place): bundle content is an object literal keyed by
-        // name, so key order is not behavioral; this replaces the
-        // reference `Properties`/`ConcurrentHashMap` bucket walk.
-        let mut deduped: Vec<(String, String)> = Vec::new();
-        for (key, value) in entries {
-            if let Some(slot) = deduped.iter_mut().find(|(known, _)| known == key) {
-                slot.1.clone_from(value);
-            } else {
-                deduped.push((key.clone(), value.clone()));
+    let classes: Vec<Tokens> = per_locale
+        .iter()
+        .map(|(locale, entries)| {
+            // First-seen key order (later duplicates overwrite in
+            // place): bundle content is an object literal keyed by
+            // name, so key order is not behavioral; this replaces the
+            // reference `Properties`/`ConcurrentHashMap` bucket walk.
+            let mut deduped: Vec<(String, String)> = Vec::new();
+            for (key, value) in entries {
+                if let Some(slot) = deduped.iter_mut().find(|(known, _)| known == key) {
+                    slot.1.clone_from(value);
+                } else {
+                    deduped.push((key.clone(), value.clone()));
+                }
             }
-        }
-        for (index, (key, value)) in deduped.iter().enumerate() {
-            let comma = if index + 1 < deduped.len() { "," } else { "" };
-            let _ = writeln!(
-                out,
-                "            \"{}\": \"{}\"{comma}",
-                escape_as_string(key),
-                escape_as_string(value)
-            );
-        }
-        out.push_str("        };\n");
-        out.push_str("        return content;\n");
-        out.push_str("    }\n");
-        out.push_str("}\n\n");
-    }
-    out.push_str("}\n");
-    out
+            let fields: Vec<(Tokens, Tokens)> = deduped
+                .iter()
+                .map(|(key, value)| (quoted(key), quoted(value)))
+                .collect();
+            bundle_class(locale, short, false, &fields)
+        })
+        .collect();
+    bundle_package(
+        package,
+        &[ImportDirectiveItem::new("mx.resources.ResourceBundle")],
+        &classes,
+    )
 }

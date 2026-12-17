@@ -65,6 +65,7 @@ mod fxg;
 mod gen_imports;
 mod gen_includes;
 mod gen_kinds;
+mod gencode231;
 mod generated;
 mod generated_loader;
 mod generated_loaders;

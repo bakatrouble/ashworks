@@ -22,10 +22,10 @@ use genco::tokens::quoted as quoted_lit;
 use genco_as3::helpers::SequenceItem;
 
 /// Token stream type for generated AS3 in this module tree.
-pub(super) type Tokens = genco_as3::Tokens;
+pub(crate) type Tokens = genco_as3::Tokens;
 
 /// Formatting options for generated units (see module docs).
-pub(super) fn options() -> genco_as3::FormatOptions {
+pub(crate) fn options() -> genco_as3::FormatOptions {
     genco_as3::FormatOptions {
         indent_package_contents: false,
         open_brace_new_line: true,
@@ -37,25 +37,25 @@ pub(super) fn options() -> genco_as3::FormatOptions {
 /// Render a token stream as a complete generated source file.
 /// Formatting failures yield an empty string (the parse/analyze
 /// tests surface that loudly; static templates do not fail).
-pub(super) fn render(tokens: &Tokens) -> String {
+pub(crate) fn render(tokens: &Tokens) -> String {
     options().format_file(tokens).unwrap_or_default()
 }
 
 /// A double-quoted AS3 string literal token (genco AS3 escaping:
 /// `\"`, `\\`, `\n`/`\r`/`\t`/`\b`/`\f`, `\uXXXX` controls — the
 /// value round-trips through the ASC lexer).
-pub(super) fn quoted(value: &str) -> Tokens {
+pub(crate) fn quoted(value: &str) -> Tokens {
     quote!($(quoted_lit(value)))
 }
 
 /// Join items each starting on its own line (`SequenceItem`).
-pub(super) fn seq(items: &[Tokens]) -> Tokens {
+pub(crate) fn seq(items: &[Tokens]) -> Tokens {
     SequenceItem::tokens(items)
 }
 
 /// A braced block body: `{`, indented items one per line, `}`.
 /// Used for object literals the templates write multi-line.
-pub(super) fn braced(items: &[Tokens]) -> Tokens {
+pub(crate) fn braced(items: &[Tokens]) -> Tokens {
     let mut tokens = Tokens::new();
     tokens.append("{");
     tokens.indent();
@@ -72,7 +72,7 @@ pub(super) fn braced(items: &[Tokens]) -> Tokens {
 /// Raw source fragment token (block comments, pre-generated carrier
 /// text such as splash `@Embed` vars, already-rewritten expression
 /// fragments): emitted verbatim as one token stream.
-pub(super) fn raw(text: &str) -> Tokens {
+pub(crate) fn raw(text: &str) -> Tokens {
     let mut tokens = Tokens::new();
     tokens.append(text.to_string());
     tokens
@@ -81,7 +81,7 @@ pub(super) fn raw(text: &str) -> Tokens {
 /// `/** … */` doc-comment token from bare comment lines (the
 /// reference templates' literal `/**\n *  …\n */` shape; comments
 /// carry no AS3 tokens).
-pub(super) fn doc_comment(lines: &[&str]) -> Tokens {
+pub(crate) fn doc_comment(lines: &[&str]) -> Tokens {
     let mut text = String::from("/**");
     for line_text in lines {
         text.push_str("\n     *  ");
@@ -92,13 +92,13 @@ pub(super) fn doc_comment(lines: &[&str]) -> Tokens {
 }
 
 /// Append `item` on its own line to `tokens`.
-pub(super) fn line(tokens: &mut Tokens, item: Tokens) {
+pub(crate) fn line(tokens: &mut Tokens, item: Tokens) {
     tokens.push();
     tokens.append(item);
 }
 
 /// Blank-line separated append (paragraph break between members).
-pub(super) fn blank_line(tokens: &mut Tokens, item: Tokens) {
+pub(crate) fn blank_line(tokens: &mut Tokens, item: Tokens) {
     tokens.push();
     tokens.push();
     tokens.append(item);
