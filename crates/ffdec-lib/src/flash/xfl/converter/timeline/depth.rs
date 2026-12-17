@@ -274,8 +274,11 @@ fn is_instance_start(timeline: &Timeline, frame_index: usize, depth: i32) -> boo
     }
 }
 
-/// Collapse per-frame elements into keyframes
-/// (Java `convertFrames` duration logic).
+/// Collapse per-frame elements into keyframes (Java `convertFrames` duration logic).
+#[allow(
+    clippy::too_many_lines,
+    reason = "mirrors the Java per-depth frame collapse plus tween wiring"
+)]
 pub(super) fn collapse_depth_frames(
     converter: &mut Converter<'_>,
     timeline: &Timeline,
@@ -284,6 +287,8 @@ pub(super) fn collapse_depth_frames(
 ) -> Vec<XflFrame> {
     let mut frames: Vec<XflFrame> = Vec::new();
     let mut instance_starts: std::collections::HashSet<i32> = std::collections::HashSet::new();
+    let mut registration_points: std::collections::HashMap<String, (f64, f64)> =
+        std::collections::HashMap::new();
     let mut last_tween_instance: Option<i64> = None;
     let mut last_elements: Vec<TimelineElement> = Vec::new();
     let mut last_index: Option<usize> = None;
@@ -326,6 +331,38 @@ pub(super) fn collapse_depth_frames(
         if current_instance.is_some() && current_instance != last_tween_instance {
             instance_starts.insert(i32::try_from(offset).unwrap_or(i32::MAX));
             last_tween_instance = current_instance;
+            // Registration point for motion fitting (Java
+            // `registrationPoints`, XFLConverter.java:770-775):
+            // (-Xmin/width, -Ymin/height), 0 on a zero extent.
+            if let Some(state) = timeline
+                .frames
+                .get(offset)
+                .and_then(|frame| frame.layer(depth))
+                && state.character_id > 0
+            {
+                let char_id = state.character_id;
+                let name = converter.symbol_name(char_id, "Symbol");
+                let mut visited = std::collections::HashSet::new();
+                if let Some((x_min, y_min, x_max, y_max)) =
+                    character_bounds(converter, char_id, &mut visited)
+                {
+                    let width = x_max - x_min;
+                    let height = y_max - y_min;
+                    let point = (
+                        if width == 0 {
+                            0.0
+                        } else {
+                            -f64::from(x_min) / f64::from(width)
+                        },
+                        if height == 0 {
+                            0.0
+                        } else {
+                            -f64::from(y_min) / f64::from(height)
+                        },
+                    );
+                    registration_points.entry(name).or_insert(point);
+                }
+            }
         }
         if let Some(prev_index) = last_index {
             if elements != last_elements || start {
@@ -357,5 +394,7 @@ pub(super) fn collapse_depth_frames(
         frames,
         &instance_starts,
         converter.settings.tween_detection_quality,
+        f64::from(converter.swf.frame_rate),
+        &registration_points,
     )
 }

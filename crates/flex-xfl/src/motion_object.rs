@@ -41,6 +41,9 @@ pub struct MotionSettings {
 /// One property keyframe: `time` in AnimationCore time
 /// units, `anchor` value, and `previous`/`next` handle
 /// points as (time-offset, value) from this keyframe.
+/// Color/gradient filter keyframes carry packed
+/// `value`/`colors`/`indexes` attrs instead of
+/// anchor/handles (FFDec `FilterTweenDetector.write`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct MotionKeyframe {
     pub time: f64,

@@ -18,6 +18,7 @@
 
 pub mod bin_data_output_stream;
 pub mod character_library_names;
+pub mod classic_tween_apply;
 pub mod classic_tween_detector;
 pub mod classic_tween_fit;
 pub mod component_definition;
@@ -28,6 +29,16 @@ pub mod filter_tween_detector;
 pub mod filter_tween_identity;
 pub mod filter_tween_values;
 pub mod fla_version;
+pub mod motion_tween_alpha;
+pub mod motion_tween_build;
+pub mod motion_tween_detector;
+pub mod motion_tween_filter_write;
+pub mod motion_tween_fit;
+pub mod motion_tween_native;
+pub mod motion_tween_segments;
+pub mod motion_tween_write;
+pub mod native_time_map;
+pub mod preset_easing;
 pub mod tween_detection_budget;
 
 pub use bin_data_output_stream::BinDataOutputStream;

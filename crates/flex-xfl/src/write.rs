@@ -221,7 +221,7 @@ fn frame_xml(frame: &Frame, out: &mut String) {
     if let Some(tween_type) = &frame.tween_type {
         let _ = write!(out, " tweenType=\"{}\"", escape_attr(tween_type));
     }
-    if frame.elements.is_empty() && frame.script.is_none() {
+    if frame.elements.is_empty() && frame.script.is_none() && frame.motion_object.is_none() {
         out.push_str("/>");
         return;
     }
@@ -232,6 +232,9 @@ fn frame_xml(frame: &Frame, out: &mut String) {
             out,
             "<Actionscript><script><![CDATA[{safe}]]></script></Actionscript>"
         );
+    }
+    if let Some(motion) = &frame.motion_object {
+        crate::write_motion::motion_object_xml(motion, out);
     }
     if !frame.elements.is_empty() {
         out.push_str("<elements>");

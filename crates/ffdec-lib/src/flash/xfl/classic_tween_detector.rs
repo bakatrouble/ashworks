@@ -9,11 +9,18 @@
 //! single classic tween, allowing SWF
 //! quantization.
 //!
-//! Deviations (documented): the motion-object
-//! fit branch (`MotionTweenDetector.fit`,
-//! `compatibleLayerTweens`) is deferred with
-//! the motion slice — spans that only fit a
-//! motion object stay explicit keyframes.
+//! The motion-object fit branch (Java lines
+//! 180-185, signature at 42-93) runs after a
+//! failed classic fit when a frame rate and
+//! registration point are available; spans
+//! only fitting a motion object become
+//! `tweenType="motion object"` frames with a
+//! flex-xfl `MotionObject` payload. The
+//! compatible-layer rule (Java
+//! `compatibleLayerTweens`, lines 255-295)
+//! drops motion spans when the layer also
+//! contains classic tweens (shape-tween spans
+//! join that check with the morph slice).
 //! Frame eligibility maps Java's XML attr
 //! count to the model (`raw_attrs` holds only
 //! `keyMode` on collapsed frames). Budget
@@ -22,7 +29,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_xfl::{ElementKind, Frame as XflFrame, Matrix2d, TimelineElement};
+use flex_xfl::{ElementKind, Frame as XflFrame, TimelineElement};
 
 use crate::flash::xfl::classic_tween_fit::fit;
 use crate::flash::xfl::filter_tween_detector::{FilterChannel, normalize_identity, read};
@@ -38,16 +45,33 @@ pub struct TweenRange {
     pub end_position: i32,
 }
 
-/// One recovered classic tween (sample-range
-/// form used by `apply_classic_tweens`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Recovered tween payload (classic fit or
+/// motion-object fit).
+#[derive(Debug, Clone, PartialEq)]
+pub enum DetectedKind {
+    /// Classic tween with XFL acceleration
+    /// (opposite sign to SWF ease).
+    Classic {
+        /// Acceleration value.
+        acceleration: i32,
+    },
+    /// Motion-object span payload.
+    Motion {
+        /// AnimationCore model.
+        object: flex_xfl::MotionObject,
+    },
+}
+
+/// One recovered tween (sample-range form
+/// used by `apply_classic_tweens`).
+#[derive(Debug, Clone, PartialEq)]
 pub struct DetectedTween {
     /// First sample index in the frame list.
     pub start: usize,
-    /// Endpoint sample index (kept as keyframe).
+    /// Endpoint sample index.
     pub end: usize,
-    /// XFL acceleration (opposite sign to SWF ease).
-    pub acceleration: i32,
+    /// Recovered payload.
+    pub kind: DetectedKind,
 }
 
 /// Sampled instance state (Java
@@ -162,12 +186,21 @@ pub fn read_sample(frame: &XflFrame) -> Sample {
 /// Quality outside `0..=100` yields empty
 /// (the converter validates settings first).
 #[must_use]
-pub fn detect_ranges<S: std::hash::BuildHasher>(
+pub fn detect_ranges<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
     frames: &[XflFrame],
     instance_starts: &HashSet<i32, S>,
     quality: i32,
+    frame_rate: f64,
+    registration_points: &HashMap<String, (f64, f64), T>,
 ) -> Vec<TweenRange> {
-    detect_tweens(frames, instance_starts, quality).map_or_else(
+    detect_tweens(
+        frames,
+        instance_starts,
+        quality,
+        frame_rate,
+        registration_points,
+    )
+    .map_or_else(
         |_| Vec::new(),
         |tweens| {
             tweens
@@ -175,9 +208,16 @@ pub fn detect_ranges<S: std::hash::BuildHasher>(
                 .map(|tween| {
                     let start = frames[tween.start].index;
                     let end = frames[tween.end].index;
+                    // Classic ranges end at the final interpolated frame
+                    // (end.index - 1); motion spans include the endpoint
+                    // sample (duration = span + 1, Java lines 207-208).
+                    let end_position = match tween.kind {
+                        DetectedKind::Classic { .. } => i32::try_from(end).unwrap_or(i32::MAX) - 1,
+                        DetectedKind::Motion { .. } => i32::try_from(end).unwrap_or(i32::MAX),
+                    };
                     TweenRange {
                         start_position: i32::try_from(start).unwrap_or(i32::MAX),
-                        end_position: i32::try_from(end).unwrap_or(i32::MAX) - 1,
+                        end_position,
                     }
                 })
                 .collect()
@@ -190,10 +230,12 @@ pub fn detect_ranges<S: std::hash::BuildHasher>(
 ///
 /// # Errors
 /// [`BudgetExhausted`] on budget exhaustion.
-pub fn detect_tweens<S: std::hash::BuildHasher>(
+pub fn detect_tweens<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
     frames: &[XflFrame],
     instance_starts: &HashSet<i32, S>,
     quality: i32,
+    frame_rate: f64,
+    registration_points: &HashMap<String, (f64, f64), T>,
 ) -> Result<Vec<DetectedTween>, BudgetExhausted> {
     if !(0..=100).contains(&quality) || quality == 0 {
         return Ok(Vec::new());
@@ -205,29 +247,60 @@ pub fn detect_tweens<S: std::hash::BuildHasher>(
     let mut budget = TweenDetectionBudget::new(quality, samples.len());
     let mut tweens = Vec::new();
     let mut start = 0_usize;
+    let mut motion_cache = crate::flash::xfl::motion_tween_segments::FitCache::new();
+    let mut cached_run_end: Option<usize> = None;
     while start < samples.len() {
         let limit = run_ends[start];
+        if cached_run_end != Some(limit) {
+            motion_cache = crate::flash::xfl::motion_tween_segments::FitCache::new();
+            cached_run_end = Some(limit);
+        }
         let mut end = budget.last_candidate(&indices, start, limit);
-        let mut acceleration = None;
+        let mut found: Option<DetectedKind> = None;
         // At least two intermediate samples are
         // required to distinguish a tween from an
         // arbitrary change between adjacent keyframes.
         while end >= start + 3 {
-            acceleration = fit(&samples, start, end, &mut budget)?;
-            if acceleration.is_some() {
+            if let Some(acceleration) = fit(&samples, start, end, &mut budget)? {
+                found = Some(DetectedKind::Classic { acceleration });
+                break;
+            }
+            if frame_rate > 0.0
+                && let Some(point) = samples[start]
+                    .identity
+                    .as_ref()
+                    .and_then(|identity| {
+                        identity
+                            .library_item_ref
+                            .as_ref()
+                            .or(identity.name.as_ref())
+                    })
+                    .and_then(|name| registration_points.get(name))
+                && let Some(object) = crate::flash::xfl::motion_tween_detector::fit(
+                    &samples,
+                    start,
+                    end,
+                    frame_rate,
+                    *point,
+                    &mut motion_cache,
+                    &mut budget,
+                )?
+            {
+                found = Some(DetectedKind::Motion { object });
                 break;
             }
             end -= 1;
         }
-        if let Some(acceleration) = acceleration {
-            tweens.push(DetectedTween {
-                start,
-                end,
-                acceleration,
-            });
-            start = end; // Keep the endpoint as a keyframe.
-        } else {
-            start += 1;
+        match found {
+            Some(kind @ DetectedKind::Classic { .. }) => {
+                tweens.push(DetectedTween { start, end, kind });
+                start = end; // Keep the endpoint as a keyframe.
+            }
+            Some(kind @ DetectedKind::Motion { .. }) => {
+                tweens.push(DetectedTween { start, end, kind });
+                start = end + 1; // Motion spans consume the endpoint.
+            }
+            None => start += 1,
         }
     }
     Ok(tweens)
@@ -276,68 +349,4 @@ fn compute_run_ends<S: std::hash::BuildHasher>(
     run_ends
 }
 
-/// Apply classic-tween detection to collapsed
-/// depth frames (Java XML rewrite, lines
-/// 233-250): each fit span becomes one
-/// `tweenType="motion"` frame with
-/// `acceleration`/`motionTweenScale` attrs and
-/// classic `keyMode`; the endpoint stays a
-/// keyframe. Returns frames unchanged when
-/// quality is 0, there are fewer than 4
-/// samples, or the budget is exhausted.
-#[must_use]
-pub fn apply_classic_tweens<S: std::hash::BuildHasher>(
-    frames: Vec<XflFrame>,
-    instance_starts: &HashSet<i32, S>,
-    quality: i32,
-) -> Vec<XflFrame> {
-    if quality == 0 || frames.len() < 4 {
-        return frames;
-    }
-    let Ok(tweens) = detect_tweens(&frames, instance_starts, quality) else {
-        return frames;
-    };
-    if tweens.is_empty() {
-        return frames;
-    }
-    let by_start: HashMap<usize, DetectedTween> = tweens.iter().map(|t| (t.start, *t)).collect();
-    let mut out: Vec<XflFrame> = Vec::with_capacity(frames.len());
-    let mut i = 0_usize;
-    while i < frames.len() {
-        if let Some(tween) = by_start.get(&i) {
-            let mut frame = frames[i].clone();
-            frame.duration =
-                u32::try_from(frames[tween.end].index - frames[i].index).unwrap_or(u32::MAX);
-            frame.tween_type = Some("motion".to_string());
-            frame.raw_attrs.insert(
-                "keyMode".to_string(),
-                crate::flash::xfl::converter::timeline::KEY_MODE_CLASSIC_TWEEN.to_string(),
-            );
-            frame
-                .raw_attrs
-                .insert("acceleration".to_string(), tween.acceleration.to_string());
-            frame
-                .raw_attrs
-                .insert("motionTweenScale".to_string(), "true".to_string());
-            let first = &frames[i];
-            let last = &frames[tween.end];
-            let rotated = |f: &XflFrame| -> bool {
-                f.elements
-                    .first()
-                    .and_then(|e| e.matrix)
-                    .is_some_and(|m: Matrix2d| m.b != 0.0 || m.c != 0.0)
-            };
-            if rotated(first) || rotated(last) {
-                frame
-                    .raw_attrs
-                    .insert("motionTweenRotate".to_string(), "auto".to_string());
-            }
-            out.push(frame);
-            i = tween.end; // Keep the endpoint as a keyframe.
-        } else {
-            out.push(frames[i].clone());
-            i += 1;
-        }
-    }
-    out
-}
+pub use super::classic_tween_apply::apply_classic_tweens;
