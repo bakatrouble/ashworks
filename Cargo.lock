@@ -906,6 +906,7 @@ dependencies = [
  "image",
  "indexmap",
  "lzma-rust2",
+ "num-bigint",
  "rayon",
  "roxmltree",
  "sha2",

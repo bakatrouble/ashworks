@@ -6,40 +6,50 @@
 
 pub mod array_type;
 pub mod ecma_type;
+pub mod number_to_string;
 pub mod object_type;
 
 use crate::flash::EcmaValue;
 
 pub use self::ecma_type::EcmaType;
 
-/// ECMAScript `Number::toString` for a double (radix 10).
-///
-/// Port of the algorithm in FFDec's `EcmaScript.toString(double)`
-/// (used via `EcmaNumberToString`): integral values print without a
-/// fraction, others use the shortest round-trip decimal (Rust's
-/// `{}` formatting for `f64` matches Java `Double.toString` on the
-/// values that reach this path; exponent form differs and is
-/// normalized in the ecma slice).
+/// ECMAScript `Number::toString` for a double (radix 10):
+/// Java `EcmaScript.toString(Object)` number arm
+/// (EcmaScript.java:585-619) — the `(int)dn == dn`
+/// shortcut first, then infinities/NaN, then
+/// `EcmaNumberToString.stringFor` (faithful port in
+/// `number_to_string`, landed FLEX-229).
 #[must_use]
 pub fn number_to_string(value: f64) -> String {
-    if value.is_nan() {
+    let dn = value;
+    // Java `(int) dn` saturates (NaN -> 0); Rust `as i32`
+    // saturates identically.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Java (int) narrowing cast replicated"
+    )]
+    let as_int = dn as i32;
+    #[allow(
+        clippy::float_cmp,
+        reason = "Java `(int) dn == dn` exact comparison replicated (EcmaScript.java:595)"
+    )]
+    if f64::from(as_int) == dn {
+        return as_int.to_string();
+    }
+    if dn == f64::INFINITY {
+        return "Infinity".to_string();
+    }
+    if dn == f64::NEG_INFINITY {
+        return "-Infinity".to_string();
+    }
+    if dn.is_nan() {
         return "NaN".to_string();
     }
-    if value.is_infinite() {
-        return if value > 0.0 { "Infinity" } else { "-Infinity" }.to_string();
-    }
-    if value == 0.0 {
-        return "0".to_string();
-    }
-    let s = format!("{value}");
-    s
+    self::number_to_string::string_for(dn)
 }
 
-/// AS2 number conversion (`EcmaScript.toNumberAs2`):
-/// null and the empty string are NaN, everything else
-/// delegates to the port number conversion.
-#[must_use]
 /// JavaScript truthiness (Java `EcmaScript.toBoolean`).
+#[must_use]
 pub fn to_boolean(value: &EcmaValue) -> bool {
     match value {
         EcmaValue::Bool(b) => *b,
@@ -65,6 +75,9 @@ pub fn ecma_type_of(value: Option<&EcmaValue>) -> EcmaType {
     }
 }
 
+/// AS2 number conversion (`EcmaScript.toNumberAs2`,
+/// EcmaScript.java:169-176): null and the empty string
+/// are NaN, everything else delegates to `toNumber`.
 #[must_use]
 pub fn to_number_as2(value: &EcmaValue) -> f64 {
     match value {

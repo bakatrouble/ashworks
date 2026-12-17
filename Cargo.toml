@@ -78,6 +78,11 @@ signal-hook = "0.4"
 # remains the fallback (init failure, FLEX_WATCH_NATIVE=0, non-unix);
 # every native wakeup is still verified by a content-hash snapshot.
 notify = "8"
+# Arbitrary-precision integers for the faithful EcmaNumberToString
+# digit-generation port (ffdec-lib; Java BigInteger arithmetic in
+# the hard case). Behavioral justification: ECMA number formatting
+# (exponent thresholds) is observable in decompiled source text.
+num-bigint = "0.4"
 swf = "0.5"
 toml = "1.2.3"
 thiserror = "2.0.21"

@@ -79,6 +79,7 @@ mod configuration_simplify_gate_test;
 mod deobfuscate_new_test;
 mod deobfuscate_test;
 mod dotted_chain_printable_test;
+mod ecma_number_to_string_test;
 mod ecma_types_test;
 mod execute_test;
 mod exporters_core_test;
