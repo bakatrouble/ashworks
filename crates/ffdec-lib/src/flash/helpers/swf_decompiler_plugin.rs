@@ -67,6 +67,12 @@ pub trait SWFDecompilerListener {
         _body: &mut MethodBody,
     ) {
     }
+
+    /// Action-list-parsed hook (Java
+    /// `actionListParsed`); cleansers such as the
+    /// DefineFunction push-register cleaner override
+    /// it. `swf` is `None` where Java passes null.
+    fn action_list_parsed(&self, _actions: &mut ActionList, _swf: Option<&Swf>) {}
 }
 
 thread_local! {
@@ -213,6 +219,19 @@ pub fn fire_avm2_code_remove_traps(
             method_info,
             body,
         );
+    }
+    has_listeners
+}
+
+/// Fires `actionListParsed` on all listeners
+/// (Java `fireActionListParsed`); returns whether
+/// any listener exists.
+pub fn fire_action_list_parsed(actions: &mut ActionList, swf: Option<&Swf>) -> bool {
+    let listeners: Vec<Rc<dyn SWFDecompilerListener>> =
+        LISTENERS.with(|listeners| listeners.borrow().clone());
+    let has_listeners = !listeners.is_empty();
+    for listener in &listeners {
+        listener.action_list_parsed(actions, swf);
     }
     has_listeners
 }

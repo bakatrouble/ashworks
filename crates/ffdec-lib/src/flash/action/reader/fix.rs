@@ -159,10 +159,10 @@ fn update_action_lengths(actions: &mut [ActionBox]) {
     }
 }
 
-/// Java `updateAddresses` (from 0; non-last End counts
-/// as a deobfuscate jump placeholder).
-fn update_addresses(actions: &mut [ActionBox], charset: &str) {
-    let mut address: i64 = 0;
+/// Java `updateAddresses` (from `start_ip`; non-last
+/// End counts as a deobfuscate jump placeholder).
+fn update_addresses(actions: &mut [ActionBox], start_ip: i64, charset: &str) {
+    let mut address: i64 = start_ip;
     let last_index = actions.len().saturating_sub(1);
     for (index, action) in actions.iter_mut().enumerate() {
         action.set_address(address);
@@ -280,9 +280,28 @@ pub(crate) fn refix(
     if actions.is_empty() {
         return;
     }
+    refix_with(actions, jumps, lasts, charset, 0, None);
+}
+
+/// Lengths/addresses/jumps/stores/sizes pipeline with
+/// an explicit start address and jump-fallback end
+/// address (Java `addAction`/`removeAction` call
+/// `updateAddresses(actions, startIp, ...)` and pass
+/// the pre-edit end address to `updateJumps`).
+pub(crate) fn refix_with(
+    actions: &mut [ActionBox],
+    jumps: &[Option<usize>],
+    lasts: &[(usize, Vec<Option<usize>>)],
+    charset: &str,
+    start_ip: i64,
+    end_address: Option<i64>,
+) {
+    if actions.is_empty() {
+        return;
+    }
     update_action_lengths(actions);
-    update_addresses(actions, charset);
-    let end_address = actions[actions.len() - 1].get_address();
+    update_addresses(actions, start_ip, charset);
+    let end_address = end_address.unwrap_or_else(|| actions[actions.len() - 1].get_address());
     update_jumps(actions, jumps, end_address, charset);
     update_action_stores(actions, jumps);
     update_container_sizes(actions, lasts);

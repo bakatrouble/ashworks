@@ -273,6 +273,7 @@ pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn
 pub mod entry;
 pub mod fix;
 pub mod list;
+pub mod mutate;
 pub mod pools;
 
 pub use entry::{get_original_actions, read_action_list, read_action_list_from_bytes};

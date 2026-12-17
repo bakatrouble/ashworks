@@ -30,6 +30,7 @@ pub mod action_local_data;
 pub mod action_register_usage;
 pub mod action_second_pass;
 pub mod as2;
+pub mod cleaners;
 pub mod constant_pool_aware_action;
 pub mod constant_pool_too_big_exception;
 pub mod fastactionlist;

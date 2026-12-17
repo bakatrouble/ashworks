@@ -102,6 +102,37 @@ impl ActionList {
     pub fn set_actions(&mut self, actions: Vec<Box<dyn Action>>) {
         self.actions = actions;
     }
+
+    /// Adds an action at an index, renumbering the
+    /// list (Java `addAction(index, action)` =
+    /// `ActionListReader.addAction(this, index,
+    /// action, false, false)`).
+    pub fn add_action(&mut self, index: usize, action: Box<dyn Action>) -> bool {
+        let charset = self.charset.clone();
+        super::reader::mutate::add_action(&mut self.actions, &charset, index, action, false, false)
+    }
+
+    /// Removes the action at an index, renumbering
+    /// the list (Java `removeAction(index)` =
+    /// `ActionListReader.removeAction(this, index,
+    /// true)`).
+    pub fn remove_action(&mut self, index: usize) -> bool {
+        let charset = self.charset.clone();
+        super::reader::mutate::remove_action(&mut self.actions, &charset, index, true)
+    }
+
+    /// Removes `count` actions starting at `index`
+    /// (Java `removeAction(index, count)` with its
+    /// end-of-list clamp).
+    pub fn remove_action_count(&mut self, index: usize, count: usize) {
+        let mut count = count;
+        if self.actions.len() <= index + count.saturating_sub(1) {
+            count = self.actions.len().saturating_sub(index);
+        }
+        for _ in 0..count {
+            self.remove_action(index);
+        }
+    }
 }
 
 /// Converts an action index to its address (Java

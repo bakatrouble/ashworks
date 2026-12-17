@@ -117,6 +117,20 @@ impl<'a> FastActionListIterator<'a> {
         self.list.move_item_after(Some(prev_prev), index);
     }
 
+    /// Action at an arena index (Java shares the
+    /// `ActionItem` nodes with the iterator).
+    #[must_use]
+    pub fn action_of(&self, index: usize) -> &dyn Action {
+        self.list.item(index).action.as_ref()
+    }
+
+    /// Jump target of an arena index, if any (Java
+    /// `ActionItem.getJumpTarget`).
+    #[must_use]
+    pub fn jump_target_of(&self, index: usize) -> Option<usize> {
+        self.list.item(index).get_jump_target()
+    }
+
     /// Item at forward offset from the cursor (Java
     /// `peek`).
     #[must_use]
