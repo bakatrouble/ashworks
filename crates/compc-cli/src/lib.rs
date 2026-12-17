@@ -21,6 +21,25 @@ pub(crate) mod watch;
 
 use std::process::ExitCode;
 
+/// `bin/acompc` equivalent: the reference launcher execs
+/// `compc +configname=air "$@"`, so AIR library compiles load
+/// `${flexlib}/air-config.xml`. A user-supplied configname wins
+/// (Java token buffer, last set wins), mirroring `amxmlc`'s
+/// injection rule in `mxmlc-cli`.
+pub fn run_air(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    if flex_config::normalize::has_configname_token(raw) {
+        return run(raw, stdout, stderr);
+    }
+    let mut argv: Vec<String> = Vec::with_capacity(raw.len() + 1);
+    argv.push("+configname=air".to_string());
+    argv.extend(raw.iter().cloned());
+    run(&argv, stdout, stderr)
+}
+
 /// Run one `compc` invocation writing to the given streams.
 pub fn run(
     raw: &[String],

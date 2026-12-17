@@ -22,6 +22,65 @@ pub(crate) fn run_to_string(args: &[&str]) -> (u8, String, String) {
     (n, out, err)
 }
 
+fn run_air_to_string(args: &[&str]) -> (u8, String, String) {
+    let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
+    let mut out = String::new();
+    let mut err = String::new();
+    let code = mxmlc_cli::cli::run_air(&owned, &mut out, &mut err);
+    let n = if code == ExitCode::SUCCESS {
+        0
+    } else if code == ExitCode::from(1) {
+        1
+    } else {
+        2
+    };
+    (n, out, err)
+}
+
+#[test]
+fn amxmlc_launcher_injects_air_configname_user_wins() {
+    // `bin/amxmlc` = `mxmlc +configname=air "$@"`: the preset must
+    // load by default, and a user configname later in argv wins
+    // (Java last-set-wins; the port errors on duplicate tokens, so
+    // the launcher injects only when the user named none).
+    let dir = std::env::temp_dir().join(format!(
+        "mxmlc-amxmlc-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos())
+    ));
+    let frameworks = dir.join("frameworks");
+    std::fs::create_dir_all(&frameworks).expect("create frameworks");
+    std::fs::write(frameworks.join("flex-config.xml"), "<flex-config/>\n").expect("flex config");
+    std::fs::write(frameworks.join("air-config.xml"), "<flex-config/>\n").expect("air config");
+    let flexlib = frameworks.to_string_lossy().into_owned();
+    let target = dir.join("Main.mxml").to_string_lossy().into_owned();
+
+    let (_, out, _) = run_air_to_string(&["--flexlib", &flexlib, &target]);
+    assert!(
+        out.contains("air-config.xml"),
+        "amxmlc must load air-config.xml, stdout was: {out}"
+    );
+    assert!(
+        !out.contains("flex-config.xml"),
+        "amxmlc must not load flex-config.xml, stdout was: {out}"
+    );
+
+    let (_, out, _) = run_air_to_string(&["--flexlib", &flexlib, "+configname=flex", &target]);
+    assert!(
+        out.contains("flex-config.xml") && !out.contains("air-config.xml"),
+        "user configname must win, stdout was: {out}"
+    );
+
+    let (_, out, _) = run_to_string(&["--flexlib", &flexlib, &target]);
+    assert!(
+        out.contains("flex-config.xml"),
+        "plain mxmlc keeps the flex preset, stdout was: {out}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn version_prints_build_stamp_placeholder() {
     // Reference `VersionInfo.buildMessage` (4.16.1 build 20171115).

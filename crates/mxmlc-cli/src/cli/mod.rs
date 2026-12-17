@@ -143,6 +143,27 @@ pub fn run(
     driver::run_inner(&filtered, stdout, stderr, !had_bare, &custom_tokens)
 }
 
+/// `bin/amxmlc` equivalent: the reference launcher execs
+/// `mxmlc +configname=air "$@"` (`bin/amxmlc` shell script), so AIR
+/// compiles load `${flexlib}/air-config.xml` instead of the flex
+/// preset. A user-supplied configname anywhere in argv wins (Java
+/// token buffer, last set wins — the script puts `+configname=air`
+/// first); the port's duplicate-token rule errors when both are
+/// present, so inject only when the user named none.
+pub fn run_air(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    if flex_config::normalize::has_configname_token(raw) {
+        return run(raw, stdout, stderr);
+    }
+    let mut argv: Vec<String> = Vec::with_capacity(raw.len() + 1);
+    argv.push("+configname=air".to_string());
+    argv.extend(raw.iter().cloned());
+    run(&argv, stdout, stderr)
+}
+
 /// Split `+name[=value]` / `++name[=value]` token definitions out of
 /// the raw argv (before `--`). Returns the filtered argv plus the
 /// `(name, value)` tokens in argv order; `Err(name)` for a bare token

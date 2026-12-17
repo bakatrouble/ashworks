@@ -9,6 +9,10 @@ license.workspace = true
 name = "compc-cli"
 path = "src/main.rs"
 
+[[bin]]
+name = "acompc-cli"
+path = "src/acompc_main.rs"
+
 [lib]
 name = "compc_cli"
 path = "src/lib.rs"

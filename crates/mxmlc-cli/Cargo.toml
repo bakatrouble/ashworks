@@ -9,6 +9,10 @@ license.workspace = true
 name = "mxmlc-cli"
 path = "src/main.rs"
 
+[[bin]]
+name = "amxmlc-cli"
+path = "src/amxmlc_main.rs"
+
 [lib]
 name = "mxmlc_cli"
 path = "src/lib.rs"

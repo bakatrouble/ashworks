@@ -86,6 +86,33 @@ fn scan_locale_occurrences_preserves_order_and_append() {
 }
 
 #[test]
+fn has_configname_token_spellings() {
+    use flex_config::normalize::has_configname_token;
+    for yes in [
+        "+configname=air",
+        "++configname=air",
+        "+configname",
+        "-configname=air",
+        "--configname",
+        "--configname=airmobile",
+    ] {
+        assert!(has_configname_token(&argv(&[yes])), "{yes} must count");
+    }
+    for no in [
+        "Main.mxml",
+        "configname",
+        "-output=x",
+        "+confignamex=1",
+        "-compiler.x=1",
+    ] {
+        assert!(!has_configname_token(&argv(&[no])), "{no} must not count");
+    }
+    // After `--` everything is a file spec.
+    assert!(!has_configname_token(&argv(&["--", "+configname=air"])));
+    assert!(has_configname_token(&argv(&["+configname=air", "--"])));
+}
+
+#[test]
 fn plus_tokens_map_to_long_flags() {
     assert_eq!(
         normalize_java_flags(&argv(&["+flexlib=/opt/fx"])),

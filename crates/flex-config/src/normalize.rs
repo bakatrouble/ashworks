@@ -69,6 +69,31 @@ pub const JAVA_LONG_FLAGS: &[&str] = &[
 /// consulted for bare names; dotted/dashed/multi-char names are longs
 /// regardless, as in the original).
 #[must_use]
+/// Whether the raw argv already sets the `configname` token (any
+/// spelling: `+configname[=v]`, `++configname`, `-configname`,
+/// `--configname`), scanning stops at `--`. The AIR launchers
+/// (`bin/amxmlc` = `mxmlc +configname=air "$@"`) rely on it: a
+/// user-supplied configname later in argv wins over the injected
+/// `+configname=air` (Java token buffer, last set wins), so the
+/// port injects only when the user did not name one.
+#[must_use]
+pub fn has_configname_token(args: &[String]) -> bool {
+    for arg in args {
+        if arg == "--" {
+            return false;
+        }
+        if !arg.starts_with('+') && !arg.starts_with('-') {
+            continue;
+        }
+        let rest = arg.trim_start_matches(['+', '-']);
+        let name = rest.split('=').next().unwrap_or(rest);
+        if name == "configname" {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn normalize_java_flags(args: &[String]) -> Vec<String> {
     normalize_with_flags(args, JAVA_LONG_FLAGS)
 }
