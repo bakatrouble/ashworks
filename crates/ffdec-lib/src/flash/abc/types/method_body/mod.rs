@@ -32,7 +32,7 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
 use crate::graph::graph_source_item::GraphSourceItem;
 
-pub use to_source::to_source_method_body;
+pub use to_source::{convert_method_body_items, to_source_method_body, write_method_body_items};
 
 /// Method flags (Java `MethodInfo` flag bits).
 const FLAG_NEED_ARGUMENTS: u8 = 0x01;

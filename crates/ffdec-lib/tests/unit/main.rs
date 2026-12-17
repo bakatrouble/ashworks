@@ -91,5 +91,6 @@ mod swf_simple_tags_test;
 mod swf_sound_tags_test;
 mod swf_tag_test;
 mod trait_convert_test;
+mod trait_method_test;
 mod translate_stack_test;
 mod translate_test;

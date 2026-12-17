@@ -43,7 +43,10 @@ pub const METADATA_DEFINITION: &str = "__go_to_definition_help";
 /// Metadata name skipped by `getMetaData`.
 pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
 
+pub mod method_trait;
 pub mod value_kind;
+
+pub use method_trait::{function_trait_to_string, method_trait_to_string};
 
 pub use value_kind::{is_namespace_value_kind, value_kind_as_string};
 

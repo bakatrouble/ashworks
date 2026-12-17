@@ -101,7 +101,7 @@ fn to_source_pushbyte_returnvoid() {
     let abc = fixture_abc();
     let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
     let method_body = body(0, vec![0x24, 5, 0x47]);
-    let text = to_source_method_body(&abc, &index, &method_body, 10, 0, -1);
+    let text = to_source_method_body(&abc, &index, &method_body, 10, 0, -1, &[]);
     assert!(text.contains('5'), "expected literal in source: {text:?}");
     let _names: HashMap<i32, String> = HashMap::new();
 }

@@ -2,14 +2,20 @@
 //! `MethodInfo.toASMSource` header rendering
 //! (layout split of `asm_source`).
 
-use abc::structured::{Abc, Method};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
+use abc::structured::{Abc, Method, MethodBody};
+
+use super::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::instructions::asm_render::escape_pcode_string;
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+use crate::flash::abc::types::traits::trait_convert::value_kind_as_string;
 use crate::flash::ecma::number_to_string;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
+use crate::graph::dotted_chain::DottedChain;
 
 use crate::flash::abc::avm2::instructions::multiname_render::multiname_to_string;
 
@@ -145,4 +151,124 @@ pub fn method_to_asm_source(
         HighlightSpecialType::Returns,
     );
     writer.new_line();
+}
+
+/// Method flag bits (Java `MethodInfo`).
+const FLAG_NEED_REST: u8 = 0x04;
+const FLAG_HAS_OPTIONAL: u8 = 0x08;
+const FLAG_HAS_PARAMNAMES: u8 = 0x80;
+
+/// Return type raw name (Java
+/// `getReturnTypeRaw`).
+#[must_use]
+pub fn return_type_raw(
+    constants: &Avm2ConstantPool,
+    method: &Method,
+    fully_qualified_names: &[DottedChain],
+) -> String {
+    if method.return_type == 0 {
+        return String::from("*");
+    }
+    let index = i32::try_from(method.return_type).unwrap_or(0);
+    let is_typename = constants.get_multiname(index).is_some_and(|multiname| {
+        matches!(multiname, abc::constant_pool::Multiname::TypeName { .. })
+    });
+    if !is_typename {
+        let name_index = constants.multiname_name_index(index);
+        if name_index > 0 && constants.get_string(name_index) == "void" {
+            return String::from("void");
+        }
+    }
+    constants.multiname_get_name(index, &HashSet::new(), fully_qualified_names, false, true)
+}
+
+/// Writes the return type (Java
+/// `getReturnTypeStr`).
+pub fn write_return_type_str(
+    writer: &mut GraphTextWriter,
+    constants: &Avm2ConstantPool,
+    method: &Method,
+    fully_qualified_names: &[DottedChain],
+) {
+    let rname = return_type_raw(constants, method, fully_qualified_names);
+    writer.hilight_special(&rname, HighlightSpecialType::Returns);
+}
+
+/// Writes the parameter list (Java
+/// `getParamStr`). Highlight declaration data
+/// is dropped (port-wide); Configuration
+/// stand-ins at assumed shipped defaults
+/// (`paramNamesEnable`, debug names on).
+pub fn write_param_str(
+    writer: &mut GraphTextWriter,
+    constants: &Avm2ConstantPool,
+    abc: &Rc<Abc>,
+    method: &Method,
+    body: Option<&MethodBody>,
+    fully_qualified_names: &[DottedChain],
+) {
+    let debug_names: HashMap<i32, String> = body.map_or_else(HashMap::new, |method_body| {
+        let code = Avm2Code::from_code_bytes(&method_body.code, Some(method_body));
+        code.get_local_reg_names_from_debug(abc, method_body.max_locals.cast_signed())
+    });
+    let has_debug = !debug_names.is_empty();
+
+    for (index, param_type) in method.params.iter().enumerate() {
+        if index > 0 {
+            writer.append(", ");
+        }
+        let reg = i32::try_from(index + 1).unwrap_or(i32::MAX);
+        let param_name = if has_debug {
+            debug_names
+                .get(&reg)
+                .cloned()
+                .unwrap_or_else(|| format!("param{}", index + 1))
+        } else if method.flags & FLAG_HAS_PARAMNAMES != 0
+            && method
+                .param_names
+                .get(index)
+                .is_some_and(|name_index| *name_index != 0)
+        {
+            let name_index = i32::try_from(method.param_names[index]).unwrap_or(0);
+            constants.get_string(name_index)
+        } else {
+            format!("param{}", index + 1)
+        };
+        writer.hilight_special(&param_name, HighlightSpecialType::ParamName);
+        writer.append(":");
+        if *param_type == 0 {
+            writer.hilight_special("*", HighlightSpecialType::Param);
+        } else {
+            let type_name = constants.multiname_get_name(
+                i32::try_from(*param_type).unwrap_or(0),
+                &HashSet::new(),
+                fully_qualified_names,
+                false,
+                true,
+            );
+            writer.hilight_special(&type_name, HighlightSpecialType::Param);
+        }
+        if method.flags & FLAG_HAS_OPTIONAL != 0 && !method.optional.is_empty() {
+            let offset = method.params.len().saturating_sub(method.optional.len());
+            if index >= offset
+                && let Some((value_index, kind)) = method.optional.get(index - offset)
+            {
+                writer.append(" = ");
+                let rendered = value_kind_as_string(constants, abc, *value_index, *kind);
+                writer.hilight_special(&rendered, HighlightSpecialType::Optional);
+            }
+        }
+    }
+    if method.flags & FLAG_NEED_REST != 0 {
+        if !method.params.is_empty() {
+            writer.append(", ");
+        }
+        writer.append("... ");
+        let rest_reg = i32::try_from(method.params.len() + 1).unwrap_or(i32::MAX);
+        let rest_name = debug_names
+            .get(&rest_reg)
+            .cloned()
+            .unwrap_or_else(|| String::from("rest"));
+        writer.hilight_special(&rest_name, HighlightSpecialType::FlagNeedRest);
+    }
 }
