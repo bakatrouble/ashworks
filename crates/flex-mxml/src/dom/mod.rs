@@ -91,8 +91,10 @@ pub enum Node {
     Script {
         attributes: Vec<Attribute>,
         text: String,
-        /// 1-based source line of the element's `<` (the `source` include
-        /// site: ASC reports fragment errors at this line).
+        /// 1-based source line of the first body character (the
+        /// CDATA/text token's begin line, `rep/Script.java:37-42`):
+        /// body segment 0 sits on this line for ASC fragment errors,
+        /// debug-line mapping, and `source` include anchoring.
         line: u32,
     },
     Style {

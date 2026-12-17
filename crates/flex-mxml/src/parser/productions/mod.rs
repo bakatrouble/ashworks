@@ -160,22 +160,25 @@ fn parse_ui_child_ex(
     match open.lang {
         None => parse_ui_component(cursor, open),
         Some(Lang::Script) => {
-            let line = open.tag.line;
-            parse_leaf_text(cursor, open).map(|(attrs, text)| Node::Script {
+            // `Script.xmlLineNumber` is the CDATA/text token's begin
+            // line (`rep/Script.java:37-42`): segment 0 of the body
+            // sits on that line, not on the `<fx:Script>` tag line.
+            let tag_line = open.tag.line;
+            parse_leaf_text(cursor, open).map(|(attrs, text, first)| Node::Script {
                 attributes: attrs,
                 text,
-                line,
+                line: first.unwrap_or(tag_line),
             })
         }
         Some(Lang::Style) => {
             let line = open.tag.line;
-            parse_leaf_text(cursor, open).map(|(attrs, text)| Node::Style {
+            parse_leaf_text(cursor, open).map(|(attrs, text, _)| Node::Style {
                 attributes: attrs,
                 text,
                 line,
             })
         }
-        Some(Lang::Metadata) => parse_leaf_text(cursor, open).map(|(attrs, text)| Node::Metadata {
+        Some(Lang::Metadata) => parse_leaf_text(cursor, open).map(|(attrs, text, _)| Node::Metadata {
             attributes: attrs,
             text,
         }),
@@ -241,11 +244,12 @@ fn parse_ui_child_ex(
 fn parse_leaf_text(
     cursor: &mut Cursor,
     open: Open,
-) -> Result<(Vec<Attribute>, String), ParseError> {
+) -> Result<(Vec<Attribute>, String, Option<u32>), ParseError> {
     let qual = open.tag.qualified();
     let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut text: Option<String> = None;
+    let mut first_line: Option<u32> = None;
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
@@ -256,6 +260,7 @@ fn parse_leaf_text(
                     if let Some(first) = &text {
                         return Err(invalid_token(first.clone(), t, tline, tcol));
                     }
+                    first_line = Some(tline);
                     text = Some(t);
                 }
             }
@@ -279,7 +284,7 @@ fn parse_leaf_text(
         }
     }
     cursor.expect_close(&qual, expected_lang)?;
-    Ok((attrs, text.unwrap_or_default()))
+    Ok((attrs, text.unwrap_or_default(), first_line))
 }
 
 fn parse_primitive(
@@ -288,7 +293,7 @@ fn parse_primitive(
     kind: PrimitiveKind,
 ) -> Result<Node, ParseError> {
     let line = open.tag.line;
-    parse_leaf_text(cursor, open).map(|(attributes, text)| Node::Primitive {
+    parse_leaf_text(cursor, open).map(|(attributes, text, _)| Node::Primitive {
         kind,
         attributes,
         text,
