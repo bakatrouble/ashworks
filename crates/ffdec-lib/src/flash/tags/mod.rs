@@ -62,6 +62,7 @@ pub mod frame_label_tag;
 pub mod free_all_tag;
 pub mod free_character_tag;
 pub mod gen_command_tag;
+pub mod gfx;
 pub mod import_assets2_tag;
 pub mod import_assets_tag;
 pub mod jpeg_tables_tag;

@@ -56,6 +56,16 @@ use super::frame_label_tag::FrameLabelTag;
 use super::free_all_tag::FreeAllTag;
 use super::free_character_tag::FreeCharacterTag;
 use super::gen_command_tag::GenCommandTag;
+use super::gfx::define_compacted_font::DefineCompactedFont;
+use super::gfx::define_external_gradient::DefineExternalGradient;
+use super::gfx::define_external_image::DefineExternalImage;
+use super::gfx::define_external_image2::DefineExternalImage2;
+use super::gfx::define_external_sound::DefineExternalSound;
+use super::gfx::define_external_stream_sound::DefineExternalStreamSound;
+use super::gfx::define_gradient_map::DefineGradientMap;
+use super::gfx::define_sub_image::DefineSubImage;
+use super::gfx::exporter_info::ExporterInfo;
+use super::gfx::font_texture_info::FontTextureInfo;
 use super::import_assets_tag::ImportAssetsTag;
 use super::import_assets2_tag::ImportAssets2Tag;
 use super::jpeg_tables_tag::JpegTablesTag;
@@ -248,6 +258,26 @@ pub enum ResolvedTag {
     DefineSprite(DefineSpriteTag),
     /// DefineEditText tag (id 37).
     DefineEditText(DefineEditTextTag),
+    /// ExporterInfo GFX tag (id 1000).
+    ExporterInfo(ExporterInfo),
+    /// DefineExternalImage GFX tag (id 1001).
+    DefineExternalImage(DefineExternalImage),
+    /// FontTextureInfo GFX tag (id 1002).
+    FontTextureInfo(FontTextureInfo),
+    /// DefineExternalGradient GFX tag (id 1003).
+    DefineExternalGradient(DefineExternalGradient),
+    /// DefineGradientMap GFX tag (id 1004).
+    DefineGradientMap(DefineGradientMap),
+    /// DefineCompactedFont GFX tag (id 1005).
+    DefineCompactedFont(DefineCompactedFont),
+    /// DefineExternalSound GFX tag (id 1006).
+    DefineExternalSound(DefineExternalSound),
+    /// DefineExternalStreamSound GFX tag (id 1007).
+    DefineExternalStreamSound(DefineExternalStreamSound),
+    /// DefineSubImage GFX tag (id 1008).
+    DefineSubImage(DefineSubImage),
+    /// DefineExternalImage2 GFX tag (id 1009).
+    DefineExternalImage2(DefineExternalImage2),
     /// DefineMorphShape tag (id 46).
     DefineMorphShape(DefineMorphShapeTag),
     /// DefineMorphShape2 tag (id 84).

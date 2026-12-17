@@ -12,6 +12,7 @@ pub mod fill_style;
 pub mod fill_style_array;
 pub mod filters;
 pub mod focal_gradient;
+pub mod gfx;
 pub mod glyph_entry;
 pub mod grad_record;
 pub mod gradient;
