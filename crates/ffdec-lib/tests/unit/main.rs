@@ -63,6 +63,7 @@ mod swf_define_button_test;
 mod swf_define_shape23_test;
 mod swf_define_shape4_test;
 mod swf_define_shape_test;
+mod swf_define_text_test;
 mod swf_filter_test;
 mod swf_font_info_tag_test;
 mod swf_input_stream_test;

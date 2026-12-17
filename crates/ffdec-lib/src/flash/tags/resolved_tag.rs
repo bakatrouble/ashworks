@@ -31,6 +31,8 @@ use super::define_shape3_tag::DefineShape3Tag;
 use super::define_shape4_tag::DefineShape4Tag;
 use super::define_sound_tag::DefineSoundTag;
 use super::define_text_format_tag::DefineTextFormatTag;
+use super::define_text_tag::DefineTextTag;
+use super::define_text2_tag::DefineText2Tag;
 use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
@@ -75,7 +77,6 @@ use super::start_sound_tag::StartSoundTag;
 use super::start_sound2_tag::StartSound2Tag;
 use super::symbol_class_tag::SymbolClassTag;
 use super::sync_frame_tag::SyncFrameTag;
-use super::tag::Tag;
 use super::tag_stub::TagStub;
 use super::unknown_tag::UnknownTag;
 use super::video_frame_tag::VideoFrameTag;
@@ -211,6 +212,7 @@ pub enum ResolvedTag {
     DefineFontInfo(DefineFontInfoTag),
     /// PlaceObject3 tag (id 70).
     PlaceObject3(PlaceObject3Tag),
+    /// PlaceObject4 tag (id 94).
     PlaceObject4(PlaceObject4Tag),
     /// DefineButton tag (id 7).
     DefineButton(DefineButtonTag),
@@ -222,177 +224,19 @@ pub enum ResolvedTag {
     DefineShape2(DefineShape2Tag),
     /// DefineShape3 tag (id 32).
     DefineShape3(DefineShape3Tag),
+    /// DefineShape4 tag (id 83).
     DefineShape4(DefineShape4Tag),
+    /// DefineText tag (id 11).
+    DefineText(DefineTextTag),
+    /// DefineText2 tag (id 33).
+    DefineText2(DefineText2Tag),
+    /// DefineMorphShape tag (id 46).
     DefineMorphShape(DefineMorphShapeTag),
+    /// DefineMorphShape2 tag (id 84).
     DefineMorphShape2(DefineMorphShape2Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
     /// Fallback for unported ids.
     Unknown(UnknownTag),
-}
-
-impl ResolvedTag {
-    /// Base tag state.
-    #[must_use]
-    pub fn tag(&self) -> &Tag {
-        match self {
-            Self::End(tag) => &tag.tag,
-            Self::ShowFrame(tag) => &tag.tag,
-            Self::FreeCharacter(tag) => &tag.tag,
-            Self::RemoveObject(tag) => &tag.tag,
-            Self::JpegTables(tag) => &tag.tag,
-            Self::SetBackgroundColor(tag) => &tag.tag,
-            Self::Protect(tag) => &tag.tag,
-            Self::PathsArePostScript(tag) => &tag.tag,
-            Self::RemoveObject2(tag) => &tag.tag,
-            Self::SyncFrame(tag) => &tag.tag,
-            Self::FreeAll(tag) => &tag.tag,
-            Self::NameCharacter(tag) => &tag.tag,
-            Self::FrameLabel(tag) => &tag.tag,
-            Self::GenCommand(tag) => &tag.tag,
-            Self::FontRef(tag) => &tag.tag,
-            Self::EnableDebugger(tag) => &tag.tag,
-            Self::ScriptLimits(tag) => &tag.tag,
-            Self::FileAttributes(tag) => &tag.tag,
-            Self::DoAbc(tag) => &tag.tag,
-            Self::DefineScalingGrid(tag) => &tag.tag,
-            Self::DoAbc2(tag) => &tag.tag,
-            Self::DefineBinaryData(tag) => &tag.tag,
-            Self::DefineVideo(tag) => &tag.tag,
-            Self::ExportAssets(tag) => &tag.tag,
-            Self::ImportAssets(tag) => &tag.tag,
-            Self::VideoFrame(tag) => &tag.tag,
-            Self::DebugId(tag) => &tag.tag,
-            Self::SetTabIndex(tag) => &tag.tag,
-            Self::ImportAssets2(tag) => &tag.tag,
-            Self::SymbolClass(tag) => &tag.tag,
-            Self::Metadata(tag) => &tag.tag,
-            Self::DefineSceneAndFrameLabelData(tag) => &tag.tag,
-            Self::DefineFontName(tag) => &tag.tag,
-            Self::EnableTelemetry(tag) => &tag.tag,
-            Self::StartSound(tag) => &tag.tag,
-            Self::SoundStreamHead(tag) => &tag.tag,
-            Self::SoundStreamBlock(tag) => &tag.tag,
-            Self::SoundStreamHead2(tag) => &tag.tag,
-            Self::DoInitAction(tag) => &tag.tag,
-            Self::DefineVideoStream(tag) => &tag.tag,
-            Self::DefineFontInfo2(tag) => &tag.tag,
-            Self::DefineFontAlignZones(tag) => &tag.tag,
-            Self::CsmSettings(tag) => &tag.tag,
-            Self::StartSound2(tag) => &tag.tag,
-            Self::DefineBits(tag) => &tag.tag,
-            Self::DefineSound(tag) => &tag.tag,
-            Self::DefineBitsLossless(tag) => &tag.tag,
-            Self::DefineBitsJpeg2(tag) => &tag.tag,
-            Self::DefineBitsJpeg3(tag) => &tag.tag,
-            Self::DefineBitsLossless2(tag) => &tag.tag,
-            Self::PlaceImagePrivate(tag) => &tag.tag,
-            Self::DefineBitsJpeg4(tag) => &tag.tag,
-            Self::DoAction(tag) => &tag.tag,
-            Self::DefineButtonSound(tag) => &tag.tag,
-            Self::DefineButtonCxform(tag) => &tag.tag,
-            Self::ProductInfo(tag) => &tag.tag,
-            Self::SerialNumber(tag) => &tag.tag,
-            Self::CharacterSet(tag) => &tag.tag,
-            Self::PlaceObject(tag) => &tag.tag,
-            Self::EnableDebugger2(tag) => &tag.tag,
-            Self::PlaceObject2(tag) => &tag.tag,
-            Self::DefineTextFormat(tag) => &tag.tag,
-            Self::DefineFontInfo(tag) => &tag.tag,
-            Self::PlaceObject3(tag) => &tag.tag,
-            Self::PlaceObject4(tag) => &tag.tag,
-            Self::DefineButton(tag) => &tag.tag,
-            Self::DefineButton2(tag) => &tag.tag,
-            Self::DefineShape(tag) => &tag.tag,
-            Self::DefineShape2(tag) => &tag.tag,
-            Self::DefineShape3(tag) => &tag.tag,
-            Self::DefineShape4(tag) => &tag.tag,
-            Self::DefineMorphShape(tag) => &tag.tag,
-            Self::DefineMorphShape2(tag) => &tag.tag,
-            Self::Error(stub) => &stub.tag,
-            Self::Unknown(tag) => &tag.tag,
-        }
-    }
-
-    /// Mutable base tag state.
-    pub fn tag_mut(&mut self) -> &mut Tag {
-        match self {
-            Self::End(tag) => &mut tag.tag,
-            Self::ShowFrame(tag) => &mut tag.tag,
-            Self::FreeCharacter(tag) => &mut tag.tag,
-            Self::RemoveObject(tag) => &mut tag.tag,
-            Self::JpegTables(tag) => &mut tag.tag,
-            Self::SetBackgroundColor(tag) => &mut tag.tag,
-            Self::Protect(tag) => &mut tag.tag,
-            Self::PathsArePostScript(tag) => &mut tag.tag,
-            Self::RemoveObject2(tag) => &mut tag.tag,
-            Self::SyncFrame(tag) => &mut tag.tag,
-            Self::FreeAll(tag) => &mut tag.tag,
-            Self::NameCharacter(tag) => &mut tag.tag,
-            Self::FrameLabel(tag) => &mut tag.tag,
-            Self::GenCommand(tag) => &mut tag.tag,
-            Self::FontRef(tag) => &mut tag.tag,
-            Self::EnableDebugger(tag) => &mut tag.tag,
-            Self::ScriptLimits(tag) => &mut tag.tag,
-            Self::FileAttributes(tag) => &mut tag.tag,
-            Self::DoAbc(tag) => &mut tag.tag,
-            Self::DefineScalingGrid(tag) => &mut tag.tag,
-            Self::DoAbc2(tag) => &mut tag.tag,
-            Self::DefineBinaryData(tag) => &mut tag.tag,
-            Self::DefineVideo(tag) => &mut tag.tag,
-            Self::ExportAssets(tag) => &mut tag.tag,
-            Self::ImportAssets(tag) => &mut tag.tag,
-            Self::VideoFrame(tag) => &mut tag.tag,
-            Self::DebugId(tag) => &mut tag.tag,
-            Self::SetTabIndex(tag) => &mut tag.tag,
-            Self::ImportAssets2(tag) => &mut tag.tag,
-            Self::SymbolClass(tag) => &mut tag.tag,
-            Self::Metadata(tag) => &mut tag.tag,
-            Self::DefineSceneAndFrameLabelData(tag) => &mut tag.tag,
-            Self::DefineFontName(tag) => &mut tag.tag,
-            Self::EnableTelemetry(tag) => &mut tag.tag,
-            Self::StartSound(tag) => &mut tag.tag,
-            Self::SoundStreamHead(tag) => &mut tag.tag,
-            Self::SoundStreamBlock(tag) => &mut tag.tag,
-            Self::SoundStreamHead2(tag) => &mut tag.tag,
-            Self::DoInitAction(tag) => &mut tag.tag,
-            Self::DefineVideoStream(tag) => &mut tag.tag,
-            Self::DefineFontInfo2(tag) => &mut tag.tag,
-            Self::DefineFontAlignZones(tag) => &mut tag.tag,
-            Self::CsmSettings(tag) => &mut tag.tag,
-            Self::StartSound2(tag) => &mut tag.tag,
-            Self::DefineBits(tag) => &mut tag.tag,
-            Self::DefineSound(tag) => &mut tag.tag,
-            Self::DefineBitsLossless(tag) => &mut tag.tag,
-            Self::DefineBitsJpeg2(tag) => &mut tag.tag,
-            Self::DefineBitsJpeg3(tag) => &mut tag.tag,
-            Self::DefineBitsLossless2(tag) => &mut tag.tag,
-            Self::PlaceImagePrivate(tag) => &mut tag.tag,
-            Self::DefineBitsJpeg4(tag) => &mut tag.tag,
-            Self::DoAction(tag) => &mut tag.tag,
-            Self::DefineButtonSound(tag) => &mut tag.tag,
-            Self::DefineButtonCxform(tag) => &mut tag.tag,
-            Self::ProductInfo(tag) => &mut tag.tag,
-            Self::SerialNumber(tag) => &mut tag.tag,
-            Self::CharacterSet(tag) => &mut tag.tag,
-            Self::PlaceObject(tag) => &mut tag.tag,
-            Self::EnableDebugger2(tag) => &mut tag.tag,
-            Self::PlaceObject2(tag) => &mut tag.tag,
-            Self::DefineTextFormat(tag) => &mut tag.tag,
-            Self::DefineFontInfo(tag) => &mut tag.tag,
-            Self::PlaceObject3(tag) => &mut tag.tag,
-            Self::PlaceObject4(tag) => &mut tag.tag,
-            Self::DefineButton(tag) => &mut tag.tag,
-            Self::DefineButton2(tag) => &mut tag.tag,
-            Self::DefineShape(tag) => &mut tag.tag,
-            Self::DefineShape2(tag) => &mut tag.tag,
-            Self::DefineShape3(tag) => &mut tag.tag,
-            Self::DefineShape4(tag) => &mut tag.tag,
-            Self::DefineMorphShape2(tag) => &mut tag.tag,
-            Self::DefineMorphShape(tag) => &mut tag.tag,
-            Self::Error(stub) => &mut stub.tag,
-            Self::Unknown(tag) => &mut tag.tag,
-        }
-    }
 }

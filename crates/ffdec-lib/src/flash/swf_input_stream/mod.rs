@@ -27,6 +27,7 @@ pub mod filter_reads;
 pub mod morph_reads;
 pub mod shape_reads;
 pub mod text_reads;
+pub mod text_record_reads;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 
