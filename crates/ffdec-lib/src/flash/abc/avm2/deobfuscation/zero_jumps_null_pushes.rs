@@ -31,7 +31,34 @@ fn is_simple_push(code: i32) -> bool {
     )
 }
 
-fn remove_zero_jumps(code: &mut Avm2Code, body: &mut MethodBody) -> bool {
+pub(super) fn remove_zero_jumps_with_ref(
+    code: &mut Avm2Code,
+    body: &mut MethodBody,
+    min_changed_ip_ref: &crate::helpers::reference::Reference<i32>,
+) -> bool {
+    let mut min_changed_ip = -1_i32;
+    let removed: Vec<_> = code
+        .code
+        .iter()
+        .enumerate()
+        .filter(|(_, ins)| {
+            ins.definition.code == op::Jump && ins.operands.first().copied() == Some(0)
+        })
+        .map(|(index, ins)| {
+            if min_changed_ip == -1 {
+                min_changed_ip = i32::try_from(index).unwrap_or(i32::MAX);
+            }
+            ins.clone()
+        })
+        .collect();
+    min_changed_ip_ref.set_val(min_changed_ip);
+    if !removed.is_empty() {
+        code.remove_instructions(&removed, Some(body));
+    }
+    !removed.is_empty()
+}
+
+pub(super) fn remove_zero_jumps(code: &mut Avm2Code, body: &mut MethodBody) -> bool {
     let removed: Vec<_> = code
         .code
         .iter()
@@ -44,7 +71,7 @@ fn remove_zero_jumps(code: &mut Avm2Code, body: &mut MethodBody) -> bool {
     !removed.is_empty()
 }
 
-fn remove_null_pushes(code: &mut Avm2Code, body: &mut MethodBody) -> bool {
+pub(super) fn remove_null_pushes(code: &mut Avm2Code, body: &mut MethodBody) -> bool {
     let candidate = (1..code.code.len()).any(|i| {
         code.code[i].definition.code == op::Pop
             && (is_simple_push(code.code[i - 1].definition.code)
