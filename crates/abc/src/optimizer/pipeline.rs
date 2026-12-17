@@ -39,8 +39,36 @@ struct BodyOutcome {
     jumps_removed: u32,
     dead_removed: u32,
     pure_pops_removed: u32,
+    const_folds: u32,
+    const_branches: u32,
     skipped_bodies: u32,
     rejected: Option<String>,
+}
+
+impl BodyOutcome {
+    fn unchanged(
+        emitted: Result<MethodBody, IrError>,
+        ran_passes: PassSelection,
+        skips: Vec<PassSkip>,
+        skipped_bodies: u32,
+        rejected: Option<String>,
+    ) -> Self {
+        Self {
+            emitted,
+            ran_passes,
+            skips,
+            transformed: false,
+            nops_removed: 0,
+            jumps_threaded: 0,
+            jumps_removed: 0,
+            dead_removed: 0,
+            pure_pops_removed: 0,
+            const_folds: 0,
+            const_branches: 0,
+            skipped_bodies,
+            rejected,
+        }
+    }
 }
 
 /// Pure per-body work of the serial loop: same calls, same
@@ -62,54 +90,37 @@ fn pipeline_body(
                     emit_verified(pool, abc, ir, i),
                 ),
             };
+            let keep = |v: u32| if transformed { v } else { 0 };
             BodyOutcome {
                 emitted,
                 ran_passes: mstats.ran_passes,
                 skips: mstats.skips,
                 transformed,
-                nops_removed: if transformed { mstats.nops_removed } else { 0 },
-                jumps_threaded: if transformed {
-                    mstats.jumps_threaded
-                } else {
-                    0
-                },
-                jumps_removed: if transformed { mstats.jumps_removed } else { 0 },
-                dead_removed: if transformed { mstats.dead_removed } else { 0 },
-                pure_pops_removed: if transformed {
-                    mstats.pure_pops_removed
-                } else {
-                    0
-                },
+                nops_removed: keep(mstats.nops_removed),
+                jumps_threaded: keep(mstats.jumps_threaded),
+                jumps_removed: keep(mstats.jumps_removed),
+                dead_removed: keep(mstats.dead_removed),
+                pure_pops_removed: keep(mstats.pure_pops_removed),
+                const_folds: keep(mstats.const_folds),
+                const_branches: keep(mstats.const_branches),
                 skipped_bodies: u32::from(!transformed),
                 rejected,
             }
         }
-        Ok((_, mstats)) => BodyOutcome {
-            emitted: emit_verified(pool, abc, ir, i),
-            ran_passes: mstats.ran_passes,
-            skips: mstats.skips,
-            transformed: false,
-            nops_removed: 0,
-            jumps_threaded: 0,
-            jumps_removed: 0,
-            dead_removed: 0,
-            pure_pops_removed: 0,
-            skipped_bodies: u32::from(mstats.passes_skipped > 0),
-            rejected: None,
-        },
-        Err(error) => BodyOutcome {
-            emitted: emit_verified(pool, abc, ir, i),
-            ran_passes: PassSelection::NONE,
-            skips: Vec::new(),
-            transformed: false,
-            nops_removed: 0,
-            jumps_threaded: 0,
-            jumps_removed: 0,
-            dead_removed: 0,
-            pure_pops_removed: 0,
-            skipped_bodies: 1,
-            rejected: Some(error.to_string()),
-        },
+        Ok((_, mstats)) => BodyOutcome::unchanged(
+            emit_verified(pool, abc, ir, i),
+            mstats.ran_passes,
+            mstats.skips,
+            u32::from(mstats.passes_skipped > 0),
+            None,
+        ),
+        Err(error) => BodyOutcome::unchanged(
+            emit_verified(pool, abc, ir, i),
+            PassSelection::NONE,
+            Vec::new(),
+            1,
+            Some(error.to_string()),
+        ),
     }
 }
 
@@ -151,6 +162,8 @@ fn run_pipeline_parallel(
             stats.pure_pops_removed = stats
                 .pure_pops_removed
                 .saturating_add(outcome.pure_pops_removed);
+            stats.const_folds = stats.const_folds.saturating_add(outcome.const_folds);
+            stats.const_branches = stats.const_branches.saturating_add(outcome.const_branches);
         }
         stats.skipped_bodies = stats.skipped_bodies.saturating_add(outcome.skipped_bodies);
         if let Some(reason) = outcome.rejected {
@@ -232,6 +245,10 @@ fn run_pipeline_serial(
                             stats.pure_pops_removed = stats
                                 .pure_pops_removed
                                 .saturating_add(mstats.pure_pops_removed);
+                            stats.const_folds =
+                                stats.const_folds.saturating_add(mstats.const_folds);
+                            stats.const_branches =
+                                stats.const_branches.saturating_add(mstats.const_branches);
                             emitted = Some(e);
                         }
                         Err(error) => {
@@ -355,41 +372,4 @@ fn pool_remap_irs_serial(
         validate(ir)?;
     }
     Ok(new_irs)
-}
-
-/// Emit+verify every body against the cleaned pool (slice 19):
-/// concurrent at `jobs > 1` (collect in body order, first
-/// error in body order — the caller collapses any error to
-/// the same bounded skip), else the exact serial loop.
-pub(super) fn emit_bodies(
-    new_abc: &Abc,
-    irs: &[IrMethod],
-    jobs: usize,
-) -> Result<Vec<MethodBody>, IrError> {
-    if jobs > 1
-        && irs.len() > 1
-        && let Some(pool) = crate::merge::cached_pool(jobs.min(irs.len()))
-    {
-        let results: Vec<Result<MethodBody, IrError>> = pool.install(|| {
-            use rayon::prelude::*;
-            let pool_ref = &new_abc.pool;
-            irs.par_iter()
-                .enumerate()
-                .map(|(i, ir)| emit_verified(pool_ref, new_abc, ir, i))
-                .collect()
-        });
-        let mut out = Vec::with_capacity(results.len());
-        for result in results {
-            out.push(result?);
-        }
-        return Ok(out);
-    }
-    let mut out = Vec::with_capacity(irs.len());
-    {
-        let pool = &new_abc.pool;
-        for (i, ir) in irs.iter().enumerate() {
-            out.push(emit_verified(pool, new_abc, ir, i)?);
-        }
-    }
-    Ok(out)
 }

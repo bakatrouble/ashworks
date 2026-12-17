@@ -22,9 +22,12 @@
 //!    Everything else — dynamic property/scope lookups, calls,
 //!    allocations, iterators, `pushscope`, `dup`, conversions —
 //!    is excluded by the closed list, however pure it may look.
-//! 2. `i + 1` is exactly `pop`: no `debug`, `label`, conversion, or
-//!    any other instruction sits between producer and pop, so no
-//!    coercion of the produced value can run.
+//! 2. The next non-`debug`/`label`/`nop` instruction after the
+//!    producer is exactly `pop`: those three are stack/scope
+//!    neutral and cannot read or coerce the produced value, so
+//!    looking through them cannot run a coercion. (Kept in place —
+//!    reachable `debug` information survives the removal.) Any
+//!    other instruction between producer and pop declines.
 //! 3. Both instructions are in the same basic block. Block leaders
 //!    are branch/switch targets, fallthroughs after terminators,
 //!    and exception `from`/`to`/handler positions, so this proves
@@ -53,15 +56,16 @@ use std::collections::HashSet;
 
 use crate::constant_pool::ConstantPool;
 use crate::op::{
-    OP_GETLOCAL, OP_GETLOCAL0, OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_POP, OP_PUSHBYTE,
-    OP_PUSHDOUBLE, OP_PUSHFALSE, OP_PUSHINT, OP_PUSHNAMESPACE, OP_PUSHNAN, OP_PUSHNULL,
-    OP_PUSHSHORT, OP_PUSHSTRING, OP_PUSHTRUE, OP_PUSHUINT, OP_PUSHUNDEFINED,
+    OP_BKPTLINE, OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE, OP_GETLOCAL, OP_GETLOCAL0, OP_GETLOCAL1,
+    OP_GETLOCAL2, OP_GETLOCAL3, OP_LABEL, OP_NOP, OP_POP, OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHFALSE,
+    OP_PUSHINT, OP_PUSHNAMESPACE, OP_PUSHNAN, OP_PUSHNULL, OP_PUSHSHORT, OP_PUSHSTRING,
+    OP_PUSHTRUE, OP_PUSHUINT, OP_PUSHUNDEFINED,
 };
 
 use super::analysis::validate;
 use super::ir::{IrError, IrMethod};
 use super::passes::PassOutcome;
-use super::rewrite::{Removal, remove_instructions};
+use super::rewrite::{Removal, covering_exceptions, remove_instructions};
 
 /// Pass name reported in `super::OptimizeReport`.
 pub const PASS_PURE_POP: &str = "pure-pop";
@@ -90,49 +94,55 @@ fn is_pure_producer(op: u8) -> bool {
     )
 }
 
-/// Per-instruction covering-exception lists (obligation 6).
-fn covering_exceptions(ir: &IrMethod) -> Vec<Vec<u32>> {
-    let len = ir.instrs.len();
-    (0..len)
-        .map(|idx| {
-            ir.exceptions
-                .iter()
-                .enumerate()
-                .filter_map(|(ei, e)| {
-                    let from = e.from.index(len);
-                    let to = e.to.index(len);
-                    let idx = u32::try_from(idx).unwrap_or(u32::MAX);
-                    (from <= idx && idx < to).then(|| u32::try_from(ei).unwrap_or(u32::MAX))
-                })
-                .collect()
-        })
-        .collect()
+/// Instructions the producer→`pop` scan may look through
+/// (obligation 2): stack/scope-neutral annotations that neither
+/// read the produced value nor can throw. They stay in place;
+/// only the producer and the `pop` are removed. `bkpt` (0xf3) is
+/// deliberately not in the set: it is an explicit debugger stop.
+fn is_look_through(op: u8) -> bool {
+    matches!(
+        op,
+        OP_NOP | OP_LABEL | OP_DEBUG | OP_DEBUGLINE | OP_DEBUGFILE | OP_BKPTLINE
+    )
 }
 
-fn pair_is_removable(
+/// If the pure producer at `i` is removable, returns the index of
+/// its `pop` (after any look-through instructions).
+fn removable_pop(
     ir: &IrMethod,
     handlers: &HashSet<u32>,
     covering: &[Vec<u32>],
     i: usize,
-) -> bool {
+) -> Option<usize> {
     let len = ir.instrs.len();
-    if i + 1 >= len || !is_pure_producer(ir.instrs[i].op) || ir.instrs[i + 1].op != OP_POP {
-        return false;
+    if !is_pure_producer(ir.instrs[i].op) {
+        return None;
     }
-    let idx = u32::try_from(i).unwrap_or(u32::MAX);
-    let (Some(b0), Some(b1)) = (ir.block_of(idx), ir.block_of(idx.saturating_add(1))) else {
-        return false;
-    };
-    if b0 != b1 || !ir.blocks[b0 as usize].reachable || handlers.contains(&idx) {
-        return false;
+    let mut j = i + 1;
+    while j < len && is_look_through(ir.instrs[j].op) {
+        j += 1;
     }
-    if covering.get(i) != covering.get(i + 1) {
-        return false;
+    if j >= len || ir.instrs[j].op != OP_POP {
+        return None;
     }
-    // A range covering exactly the pair would empty under removal.
-    !ir.exceptions
+    let idx = |k: usize| u32::try_from(k).unwrap_or(u32::MAX);
+    let first = ir.block_of(idx(i))?;
+    if handlers.contains(&idx(i)) || !ir.blocks[first as usize].reachable {
+        return None;
+    }
+    if !(i..=j).all(|k| ir.block_of(idx(k)) == Some(first)) {
+        return None;
+    }
+    if covering.get(i) != covering.get(j) {
+        return None;
+    }
+    // A range covering exactly producer..=pop would shrink to the
+    // look-through instructions only; decline it pair-wise.
+    let exact = ir
+        .exceptions
         .iter()
-        .any(|e| e.from.index(len) == idx && e.to.index(len) == idx.saturating_add(2))
+        .any(|e| e.from.index(len) == idx(i) && e.to.index(len) == idx(j + 1));
+    (!exact).then_some(j)
 }
 
 /// Remove every qualifying pure producer + `pop` pair. Validates
@@ -150,14 +160,15 @@ pub fn remove_pure_pops(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutcom
     let mut remove = vec![false; ir.instrs.len()];
     let mut marked = false;
     let mut i = 0;
-    while i + 1 < ir.instrs.len() {
-        if pair_is_removable(ir, &handlers, &covering, i) {
-            remove[i] = true;
-            remove[i + 1] = true;
-            marked = true;
-            i += 2;
-        } else {
-            i += 1;
+    while i < ir.instrs.len() {
+        match removable_pop(ir, &handlers, &covering, i) {
+            Some(pop_idx) => {
+                remove[i] = true;
+                remove[pop_idx] = true;
+                marked = true;
+                i = pop_idx + 1;
+            }
+            None => i += 1,
         }
     }
     if !marked {
@@ -166,6 +177,7 @@ pub fn remove_pure_pops(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutcom
             changed: false,
             removed: 0,
             retargeted: 0,
+            simplified: 0,
             skipped: None,
         });
     }
@@ -175,6 +187,7 @@ pub fn remove_pure_pops(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutcom
             changed: removed > 0,
             removed,
             retargeted: 0,
+            simplified: 0,
             skipped: None,
         }),
         Removal::Skipped(reason) => Ok(PassOutcome {
@@ -182,6 +195,7 @@ pub fn remove_pure_pops(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutcom
             changed: false,
             removed: 0,
             retargeted: 0,
+            simplified: 0,
             skipped: Some(reason),
         }),
     }

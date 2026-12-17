@@ -72,7 +72,7 @@ pub fn abc_optimizer_config(args: &MxmlcArgs) -> Result<Option<OptimizeConfig>, 
     }
     if passes_present && names.is_empty() {
         return Err("configuration variable 'optimizer.passes' names no passes \
-             (known: nop-removal, pure-pop, jump-simplification, dead-code, tree-shaking, pool-cleanup)"
+             (known: nop-removal, const-fold, const-branch, pure-pop, jump-simplification, dead-code, tree-shaking, pool-cleanup)"
             .to_string());
     }
     let selection = |names: &[String]| -> Result<PassSelection, String> {

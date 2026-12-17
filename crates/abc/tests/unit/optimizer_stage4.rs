@@ -135,7 +135,7 @@ fn enabled_applies_and_reports_truthfully() {
     assert_eq!(report.executed_passes, report.selected_passes);
     for name in report.applied_pass_names() {
         assert!(
-            report.selected_passes.contains(name),
+            report.selected_passes.contains(&name),
             "applied pass {name} was not selected"
         );
     }

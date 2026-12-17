@@ -59,6 +59,27 @@ pub(crate) enum Removal {
     Skipped(&'static str),
 }
 
+/// Per-instruction covering-exception index lists, in instruction
+/// order. Passes that delete reachable instructions require identical
+/// coverage across the deleted span (see `pure_pop`, `const_fold`).
+pub(crate) fn covering_exceptions(ir: &IrMethod) -> Vec<Vec<u32>> {
+    let len = ir.instrs.len();
+    (0..len)
+        .map(|idx| {
+            ir.exceptions
+                .iter()
+                .enumerate()
+                .filter_map(|(ei, e)| {
+                    let from = e.from.index(len);
+                    let to = e.to.index(len);
+                    let idx = u32::try_from(idx).unwrap_or(u32::MAX);
+                    (from <= idx && idx < to).then(|| u32::try_from(ei).unwrap_or(u32::MAX))
+                })
+                .collect()
+        })
+        .collect()
+}
+
 fn map_target(
     t: TargetRef,
     old_to_new: &[Option<u32>],

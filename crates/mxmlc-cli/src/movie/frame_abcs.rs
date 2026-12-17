@@ -74,6 +74,8 @@ fn optimize_blob(
                 jumps_removed: 0,
                 dead_removed: 0,
                 pure_pops_removed: 0,
+                const_folds: 0,
+                const_branches: 0,
                 classes_removed: 0,
                 methods_removed: 0,
                 pool_entries_removed: 0,

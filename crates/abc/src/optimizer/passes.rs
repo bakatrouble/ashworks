@@ -40,8 +40,6 @@ pub const PASS_TREE_SHAKING: &str = "tree-shaking";
 /// never in the default `PassSelection::ALL` — explicit only).
 pub const PASS_POOL_CLEANUP: &str = "pool-cleanup";
 
-const MAX_CYCLES: usize = 8;
-
 pub use super::selection::{OptimizePass, PassSelection, UnknownOptimizePass};
 
 /// Outcome of one pass on one body. `skipped` names why the pass made
@@ -54,6 +52,10 @@ pub struct PassOutcome {
     pub removed: u32,
     /// Branch/switch targets retargeted by jump threading.
     pub retargeted: u32,
+    /// Source-level simplifications performed (const folds /
+    /// const branches): patterns rewritten, independent of how
+    /// many instructions each deletion removed.
+    pub simplified: u32,
     pub skipped: Option<&'static str>,
 }
 
@@ -64,6 +66,7 @@ impl PassOutcome {
             changed: false,
             removed: 0,
             retargeted: 0,
+            simplified: 0,
             skipped,
         }
     }
@@ -77,51 +80,6 @@ pub struct PassSkip {
     pub pass: &'static str,
     /// Why it skipped (fixed strings from the rewrite engine).
     pub reason: &'static str,
-}
-
-impl Default for MethodStats {
-    fn default() -> Self {
-        Self {
-            nops_removed: 0,
-            jumps_threaded: 0,
-            jumps_removed: 0,
-            dead_removed: 0,
-            pure_pops_removed: 0,
-            passes_skipped: 0,
-            // Not `PassSelection::default()` (which is `ALL`): nothing
-            // has run yet.
-            ran_passes: PassSelection::NONE,
-            skips: Vec::new(),
-        }
-    }
-}
-
-/// Aggregate counts for [`optimize_method`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MethodStats {
-    pub nops_removed: u32,
-    pub jumps_threaded: u32,
-    pub jumps_removed: u32,
-    pub dead_removed: u32,
-    /// Pure producer+`pop` pairs removed.
-    pub pure_pops_removed: u32,
-    pub passes_skipped: u32,
-    /// Passes that ran to completion at least once on this body.
-    pub ran_passes: PassSelection,
-    /// Pass-skip events (the same reason may repeat across cycles).
-    pub skips: Vec<PassSkip>,
-}
-
-impl MethodStats {
-    #[must_use]
-    pub fn any_change(&self) -> bool {
-        self.nops_removed
-            + self.jumps_threaded
-            + self.jumps_removed
-            + self.dead_removed
-            + self.pure_pops_removed
-            > 0
-    }
 }
 
 /// (c) `nop` removal. Preconditions: `nop` (0x02) is stack/scope
@@ -139,6 +97,7 @@ pub fn remove_nops(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutcome, Ir
             changed: removed > 0,
             removed,
             retargeted: 0,
+            simplified: 0,
             skipped: None,
         }),
         Removal::Skipped(reason) => {
@@ -167,6 +126,7 @@ pub fn remove_unreachable(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutc
             changed: removed > 0,
             removed,
             retargeted: 0,
+            simplified: 0,
             skipped: None,
         }),
         Removal::Skipped(reason) => {
@@ -299,100 +259,12 @@ pub fn simplify_jumps(pool: &ConstantPool, ir: &IrMethod) -> Result<PassOutcome,
         ir: final_ir,
         removed,
         retargeted,
+        simplified: 0,
         skipped,
     })
 }
 
-/// Run all stage 3 passes on one method to a fixpoint (bounded):
-/// nop removal, jump simplification, dead-code removal, repeated
-/// until a full cycle changes nothing. Each pass validates before and
-/// after (via rebuild); an `Err` aborts the whole method transform
-/// and the caller falls back to the untransformed IR.
-pub fn optimize_method(
-    pool: &ConstantPool,
-    ir: &IrMethod,
-) -> Result<(IrMethod, MethodStats), IrError> {
-    optimize_method_with(pool, ir, PassSelection::ALL)
-}
-
-/// Like [`optimize_method`] with an explicit pass selection: only the
-/// selected passes run (in pipeline order), so an unselected pass can
-/// neither transform nor be reported as executed for this body.
-pub fn optimize_method_with(
-    pool: &ConstantPool,
-    ir: &IrMethod,
-    selection: PassSelection,
-) -> Result<(IrMethod, MethodStats), IrError> {
-    validate(ir)?;
-    let mut cur = ir.clone();
-    let mut stats = MethodStats::default();
-    for _ in 0..MAX_CYCLES {
-        let mut any = false;
-        if selection.contains(OptimizePass::NopRemoval) {
-            let nops = remove_nops(pool, &cur)?;
-            stats.ran_passes = stats.ran_passes.with(OptimizePass::NopRemoval);
-            if nops.changed {
-                stats.nops_removed = stats.nops_removed.saturating_add(nops.removed);
-                cur = nops.ir;
-                any = true;
-            } else if let Some(reason) = nops.skipped {
-                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
-                stats.skips.push(PassSkip {
-                    pass: PASS_NOP_REMOVAL,
-                    reason,
-                });
-            }
-        }
-        if selection.contains(OptimizePass::PurePop) {
-            let pops = super::pure_pop::remove_pure_pops(pool, &cur)?;
-            stats.ran_passes = stats.ran_passes.with(OptimizePass::PurePop);
-            if pops.changed {
-                stats.pure_pops_removed = stats.pure_pops_removed.saturating_add(pops.removed / 2);
-                cur = pops.ir;
-                any = true;
-            } else if let Some(reason) = pops.skipped {
-                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
-                stats.skips.push(PassSkip {
-                    pass: super::pure_pop::PASS_PURE_POP,
-                    reason,
-                });
-            }
-        }
-        if selection.contains(OptimizePass::JumpSimplification) {
-            let jumps = simplify_jumps(pool, &cur)?;
-            stats.ran_passes = stats.ran_passes.with(OptimizePass::JumpSimplification);
-            if jumps.changed {
-                stats.jumps_threaded = stats.jumps_threaded.saturating_add(jumps.retargeted);
-                stats.jumps_removed = stats.jumps_removed.saturating_add(jumps.removed);
-                cur = jumps.ir;
-                any = true;
-            }
-            if let Some(reason) = jumps.skipped {
-                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
-                stats.skips.push(PassSkip {
-                    pass: PASS_JUMP_SIMPLIFICATION,
-                    reason,
-                });
-            }
-        }
-        if selection.contains(OptimizePass::DeadCode) {
-            let dead = remove_unreachable(pool, &cur)?;
-            stats.ran_passes = stats.ran_passes.with(OptimizePass::DeadCode);
-            if dead.changed {
-                stats.dead_removed = stats.dead_removed.saturating_add(dead.removed);
-                cur = dead.ir;
-                any = true;
-            } else if let Some(reason) = dead.skipped {
-                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
-                stats.skips.push(PassSkip {
-                    pass: PASS_DEAD_CODE,
-                    reason,
-                });
-            }
-        }
-        if !any {
-            break;
-        }
-    }
-    Ok((cur, stats))
-}
+/// Fixpoint driver + per-body stats live in `super::driver`
+/// (layout cap); re-exported here so existing paths
+/// (`passes::optimize_method_with`, `passes::MethodStats`) hold.
+pub use super::driver::{MethodStats, optimize_method, optimize_method_with};

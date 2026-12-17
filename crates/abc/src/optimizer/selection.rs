@@ -3,6 +3,8 @@
 //! unrecognized name. Split from `passes` for the layout cap;
 //! pass names still live in `passes::PASS_*`.
 
+use super::const_branch::PASS_CONST_BRANCH;
+use super::const_fold::PASS_CONST_FOLD;
 use super::passes::{
     PASS_DEAD_CODE, PASS_JUMP_SIMPLIFICATION, PASS_NOP_REMOVAL, PASS_POOL_CLEANUP,
     PASS_TREE_SHAKING,
@@ -15,6 +17,16 @@ use super::pure_pop::PASS_PURE_POP;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OptimizePass {
     NopRemoval,
+    /// Constant folding of literal int arithmetic/comparisons
+    /// (see `super::const_fold`). Per-body like the stage 3
+    /// passes, but never in `PassSelection::ALL` yet — explicit
+    /// naming only, until differential evidence accrues.
+    ConstFold,
+    /// Constant-branch simplification: a literal push (or pair of
+    /// literal int pushes) feeding `iftrue`/`iffalse`/comparison
+    /// branches with a provable outcome (see
+    /// `super::const_branch`). Likewise explicit naming only.
+    ConstBranch,
     /// Pure-pop elimination: a provably effect-free producer
     /// (constant push / local load) immediately popped in the same
     /// reachable block (see `super::pure_pop`). Per-body like the
@@ -37,8 +49,10 @@ pub enum OptimizePass {
 impl OptimizePass {
     /// Every pass, in pipeline order (for name parsing/iteration;
     /// `PassSelection::ALL` deliberately remains the stage 3 set).
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::NopRemoval,
+        Self::ConstFold,
+        Self::ConstBranch,
         Self::PurePop,
         Self::JumpSimplification,
         Self::DeadCode,
@@ -51,6 +65,8 @@ impl OptimizePass {
     pub fn name(self) -> &'static str {
         match self {
             Self::NopRemoval => PASS_NOP_REMOVAL,
+            Self::ConstFold => PASS_CONST_FOLD,
+            Self::ConstBranch => PASS_CONST_BRANCH,
             Self::PurePop => PASS_PURE_POP,
             Self::JumpSimplification => PASS_JUMP_SIMPLIFICATION,
             Self::DeadCode => PASS_DEAD_CODE,
@@ -78,6 +94,8 @@ impl OptimizePass {
             Self::TreeShaking => 1 << 3,
             Self::PoolCleanup => 1 << 4,
             Self::PurePop => 1 << 5,
+            Self::ConstFold => 1 << 6,
+            Self::ConstBranch => 1 << 7,
         }
     }
 }
@@ -85,7 +103,7 @@ impl OptimizePass {
 /// Bounded error for an unrecognized pass-selection name.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "unknown optimizer pass '{name}' (known: nop-removal, pure-pop, jump-simplification, dead-code, tree-shaking, pool-cleanup)"
+    "unknown optimizer pass '{name}' (known: nop-removal, const-fold, const-branch, pure-pop, jump-simplification, dead-code, tree-shaking, pool-cleanup)"
 )]
 pub struct UnknownOptimizePass {
     /// The unrecognized name, verbatim (bounded by the caller's input).

@@ -63,6 +63,13 @@
 //! `PassSelection::ALL` — counted in
 //! [`OptimizeReport::pure_pops_removed`].
 //!
+//! ## Constant folding / branches (explicit opt-in per-body passes)
+//!
+//! [`const_fold::fold_constants`] / [`const_branch::simplify_const_branches`]
+//! fold literal int patterns and simplify literal branches under
+//! closed-list proof obligations (see their module docs).
+//! Selectable by name only, never in `PassSelection::ALL`.
+//!
 //! ## Stage 4 integration (opt-in reporting + pass selection)
 //!
 //! `docs/workflow/optimizer-stage4.md` documents the explicit
@@ -108,7 +115,10 @@
 
 pub mod analysis;
 pub(crate) mod cfg;
+pub mod const_branch;
+pub mod const_fold;
 pub mod decode;
+pub(crate) mod driver;
 pub mod emit;
 pub mod file;
 pub mod ir;
@@ -319,6 +329,8 @@ impl OptimizeConfig {
             jumps_removed: 0,
             dead_removed: 0,
             pure_pops_removed: 0,
+            const_folds: 0,
+            const_branches: 0,
             classes_removed: 0,
             methods_removed: 0,
             pool_entries_removed: 0,
@@ -365,6 +377,8 @@ impl OptimizeConfig {
         report.jumps_removed = stats.jumps_removed;
         report.dead_removed = stats.dead_removed;
         report.pure_pops_removed = stats.pure_pops_removed;
+        report.const_folds = stats.const_folds;
+        report.const_branches = stats.const_branches;
         report.classes_removed = stats.classes_removed;
         report.methods_removed = stats.methods_removed;
         report.pool_entries_removed = stats.pool_entries_removed;

@@ -14,8 +14,9 @@
 
 use crate::constant_pool::{ConstantPool, Multiname};
 use crate::structured::{Abc, Trait, encode_abc};
+use crate::verify::MethodBody;
 
-use super::file::apply_emitted;
+use super::file::{apply_emitted, emit_verified};
 use super::ir::{IrError, IrMethod};
 use super::pool::{Family, PoolDecision, PoolPlan};
 use super::pool_live::default_value_family;
@@ -298,7 +299,7 @@ pub fn cleanup_output_with_jobs(bytes: &[u8], jobs: usize) -> PoolCleanupOutcome
         return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);
     };
     let mut new_abc = applied.abc;
-    let Ok(emitteds) = super::pipeline::emit_bodies(&new_abc, &applied.irs, jobs) else {
+    let Ok(emitteds) = emit_bodies(&new_abc, &applied.irs, jobs) else {
         return PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED);
     };
     for (i, emitted) in emitteds.into_iter().enumerate() {
@@ -316,4 +317,42 @@ pub fn cleanup_output_with_jobs(bytes: &[u8], jobs: usize) -> PoolCleanupOutcome
         },
         _ => PoolCleanupOutcome::Skipped(SKIP_CANDIDATE_REJECTED),
     }
+}
+
+/// Emit+verify every body against the cleaned pool (slice 19;
+/// moved from `super::pipeline` for the layout cap): concurrent
+/// at `jobs > 1`, collect in body order, first error in body
+/// order — the caller collapses any error to the same bounded
+/// skip — else the exact serial loop.
+pub(super) fn emit_bodies(
+    new_abc: &Abc,
+    irs: &[IrMethod],
+    jobs: usize,
+) -> Result<Vec<MethodBody>, IrError> {
+    if jobs > 1
+        && irs.len() > 1
+        && let Some(pool) = crate::merge::cached_pool(jobs.min(irs.len()))
+    {
+        let results: Vec<Result<MethodBody, IrError>> = pool.install(|| {
+            use rayon::prelude::*;
+            let pool_ref = &new_abc.pool;
+            irs.par_iter()
+                .enumerate()
+                .map(|(i, ir)| emit_verified(pool_ref, new_abc, ir, i))
+                .collect()
+        });
+        let mut out = Vec::with_capacity(results.len());
+        for result in results {
+            out.push(result?);
+        }
+        return Ok(out);
+    }
+    let mut out = Vec::with_capacity(irs.len());
+    {
+        let pool = &new_abc.pool;
+        for (i, ir) in irs.iter().enumerate() {
+            out.push(emit_verified(pool, new_abc, ir, i)?);
+        }
+    }
+    Ok(out)
 }

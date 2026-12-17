@@ -163,7 +163,7 @@ fn pure_pair_inside_try_keeps_coverage_and_handler() {
 }
 
 #[test]
-fn dynamic_coercing_scope_and_debug_shapes_never_fire() {
+fn dynamic_coercing_and_scope_shapes_never_fire() {
     // getproperty can throw / invoke a getter: producer not pure.
     assert_unchanged(vec![0x20, 0x66, 2, 0x29, 0x47], vec![]);
     // findpropstrict performs a scope search that can throw.
@@ -172,8 +172,45 @@ fn dynamic_coercing_scope_and_debug_shapes_never_fire() {
     assert_unchanged(vec![0x2d, 1, 0x73, 0x29, 0x47], vec![]);
     // pushscope changes the scope stack; a following pop is not a pair.
     assert_unchanged(vec![0x24, 1, 0x24, 2, 0x30, 0x29, 0x1d, 0x47], vec![]);
-    // debug between producer and pop breaks exact adjacency.
-    assert_unchanged(vec![0x24, 1, 0xef, 0, 2, 0, 7, 0x29, 0x47], vec![]);
+    // bkpt (0xf3) is an explicit debugger stop: the scan does not
+    // look through it.
+    assert_unchanged(vec![0x24, 1, 0xf3, 0x29, 0x47], vec![]);
+}
+
+#[test]
+fn look_through_debug_label_nop_keeps_annotations_and_verifies() {
+    // pushbyte 1; debug(kind0,name2,slot0,line7); label; nop; pop;
+    // returnvoid -- producer+pop removed, annotations kept in place.
+    let ir = decode(&body(vec![
+        0x24, 1, 0xef, 0, 2, 0, 7, 0x09, 0x02, 0x29, 0x47,
+    ]));
+    let out = remove_pure_pops(&pool(), &ir).expect("pass");
+    assert!(out.changed);
+    assert_eq!(out.removed, 2, "producer + pop only");
+    assert_eq!(ops(&out.ir), vec![0xef, 0x09, 0x02, 0x47]);
+    assert_eq!(
+        emit_code(VOID, &out.ir),
+        vec![0xef, 0, 2, 0, 7, 0x09, 0x02, 0x47]
+    );
+    // debugline (0xf0, u30 operand) is in the look-through set too.
+    let ir = decode(&body(vec![0x24, 1, 0xf0, 7, 0x29, 0x47]));
+    let out = remove_pure_pops(&pool(), &ir).expect("pass");
+    assert!(out.changed);
+    assert_eq!(ops(&out.ir), vec![0xf0, 0x47]);
+    assert_eq!(emit_code(VOID, &out.ir), vec![0xf0, 7, 0x47]);
+}
+
+#[test]
+fn look_through_never_crosses_coercion_or_block_boundary() {
+    // convert_i between producer and pop still declines (the scan
+    // stops at the first non-annotation instruction).
+    assert_unchanged(vec![0x24, 1, 0x73, 0x29, 0x47], vec![]);
+    // Jump onto the pop after a look-through run: the scan stops
+    // at the jump (not a pop), so the pair declines.
+    assert_unchanged(
+        vec![0x24, 1, 0xef, 0, 2, 0, 7, 0x10, 0, 0, 0, 0x29, 0x47],
+        vec![],
+    );
 }
 
 #[test]
