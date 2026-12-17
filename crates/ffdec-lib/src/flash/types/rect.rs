@@ -125,7 +125,7 @@ fn enlarge_bit_count_s(current_bit_count: i32, value: i32) -> i32 {
 
 /// Java `SWFOutputStream.getNeededBitsS(int, int...)`
 /// (line 731).
-fn get_needed_bits_s(values: &[i32]) -> i32 {
+pub(crate) fn get_needed_bits_s(values: &[i32]) -> i32 {
     let mut n_bits: i32 = 0;
     for value in values {
         n_bits = enlarge_bit_count_s(n_bits, *value);
@@ -134,7 +134,7 @@ fn get_needed_bits_s(values: &[i32]) -> i32 {
 }
 
 /// Java `SWFOutputStream.fitsInUB` (line 590).
-fn fits_in_ub(n_bits: i32, value: i64) -> bool {
+pub(crate) fn fits_in_ub(n_bits: i32, value: i64) -> bool {
     let max = (1i64 << n_bits) - 1;
     value >= 0 && value <= max
 }

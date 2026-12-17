@@ -59,15 +59,15 @@ fn resolve_end_captures_remaining_payload() {
 
 #[test]
 fn resolve_unknown_captures_payload_as_unknown_data() {
-    // Id 2 (DefineShape) is not ported yet -> Unknown fallback.
-    let stub = stub_for(2, &[5, 6]);
+    // Id 10 (DefineFont) is not ported yet -> Unknown fallback.
+    let stub = stub_for(10, &[5, 6]);
     match resolve_tag(&stub) {
         ResolvedTag::Unknown(tag) => {
             assert_eq!(tag.tag.get_tag_name(), "Unknown");
-            assert_eq!(tag.tag.id, 2);
+            assert_eq!(tag.tag.id, 10);
             assert_eq!(tag.get_data(), vec![5, 6]);
             assert!(tag.tag.remaining_data.is_none());
-            assert_eq!(tag.get_name(), "Unknown (tid: 2)");
+            assert_eq!(tag.get_name(), "Unknown (tid: 10)");
         }
         other => panic!("expected Unknown, got {other:?}"),
     }

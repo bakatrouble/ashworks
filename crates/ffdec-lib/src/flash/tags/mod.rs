@@ -29,6 +29,7 @@ pub mod define_font_info_tag;
 pub mod define_font_name_tag;
 pub mod define_scaling_grid_tag;
 pub mod define_scene_and_frame_label_data_tag;
+pub mod define_shape_tag;
 pub mod define_sound_tag;
 pub mod define_text_format_tag;
 pub mod define_video_stream_tag;
