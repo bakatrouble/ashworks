@@ -5,6 +5,8 @@
 //! conversions, `ObjectType`/`ArrayType`/`EcmaType` (6e-108).
 
 pub mod array_type;
+pub mod ecma_script;
+pub mod ecma_script_uri;
 pub mod ecma_type;
 pub mod number_to_string;
 pub mod object_type;

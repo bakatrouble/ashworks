@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.CallAVM2Item`
-//! (compile-time evaluation of bundled ECMA functions is
-//! deferred until the `EcmaScript` port lands —
-//! `get_result` stays `None`; the bundled-name check in
-//! `isCompileTime` ports directly; `Callable` function
-//! items have no ported implementors yet).
+//! (bundled ECMA function evaluation landed FLEX-229 via
+//! the `ecma_script` port — parseInt/parseFloat/Number/
+//! isNaN/int/uint + the URI family; the `Callable`
+//! function branch has no port implementors yet, as
+//! upstream only `RegExpAvm2Item` qualifies).
 
 use std::any::Any;
 use std::rc::Rc;
@@ -153,6 +153,37 @@ impl GraphTargetItem for CallAvm2Item {
         writer.append(")");
     }
 
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+        // Java CallAVM2Item.getResult (:175-195): gated on
+        // isCompileTime; a null argument result returns
+        // Boolean.FALSE (upstream quirk, preserved).
+        use crate::flash::EcmaValue;
+        if !self.is_compile_time() {
+            return None;
+        }
+        let mut oargs: Vec<EcmaValue> = Vec::new();
+        for argument in &self.arguments {
+            match argument.get_result() {
+                Some(result) => oargs.push(result),
+                // Java: `if (r == null) return false;`
+                None => return Some(EcmaValue::Bool(false)),
+            }
+        }
+        if let Some(get_lex) = self
+            .function
+            .as_ref()
+            .as_any()
+            .downcast_ref::<GetLexAvm2Item>()
+        {
+            let prop_name = get_lex.get_raw_property_name();
+            return bundled_call(&prop_name, &oargs);
+        }
+        // Callable-function branch (Java :192-194): no port
+        // items implement Callable yet (RegExpAvm2Item.call
+        // upstream; see module doc).
+        None
+    }
+
     fn is_compile_time(&self) -> bool {
         if !self
             .arguments
@@ -218,6 +249,44 @@ impl GraphTargetItem for CallAvm2Item {
                     )
             })
     }
+}
+
+/// Java `bundledFunctions` dispatch (CallAVM2Item.java
+/// :64-150): evaluates the named ECMA builtin over the
+/// port domain. `args[0]` indexing mirrors the Java
+/// `args.get(0)` (throws `IndexOutOfBoundsException` on
+/// empty args upstream). The `parseInt` radix reads
+/// `args.get(0)` again instead of `args.get(1)` when a
+/// second argument is present (:70-72) — preserved
+/// verbatim.
+fn bundled_call(name: &str, args: &[crate::flash::EcmaValue]) -> Option<crate::flash::EcmaValue> {
+    use crate::flash::EcmaValue;
+    use crate::flash::ecma::ecma_script as es;
+    use crate::flash::ecma::ecma_script_uri as uri;
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "i32/u32 values are exact in f64 (< 2^53)"
+    )]
+    let result = match name {
+        "parseInt" => {
+            let zero = EcmaValue::Number(0.0);
+            let radix = if args.len() > 1 { &args[0] } else { &zero };
+            es::parse_int(&args[0], radix)
+        }
+        "parseFloat" => EcmaValue::Number(es::parse_float(&args[0])),
+        "Number" => EcmaValue::Number(es::to_number(&args[0])),
+        "isNaN" => EcmaValue::Bool(es::is_nan(&args[0])),
+        "int" => EcmaValue::Number(f64::from(es::to_int32(&args[0]))),
+        "uint" => EcmaValue::Number(f64::from(es::to_uint32(&args[0]))),
+        "encodeURI" => EcmaValue::Str(uri::encode_uri(&args[0])),
+        "decodeURI" => EcmaValue::Str(uri::decode_uri(&args[0])),
+        "encodeURIComponent" => EcmaValue::Str(uri::encode_uri_component(&args[0])),
+        "decodeURIComponent" => EcmaValue::Str(uri::decode_uri_component(&args[0])),
+        "escape" => EcmaValue::Str(uri::escape(&args[0])),
+        "unescape" => EcmaValue::Str(uri::unescape(&args[0])),
+        _ => return None,
+    };
+    Some(result)
 }
 
 impl Avm2Item for CallAvm2Item {

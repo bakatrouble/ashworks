@@ -89,33 +89,29 @@ impl EcmaValue {
             Self::Bool(true) => 1.0,
             Self::Null | Self::Bool(false) => 0.0,
             Self::Number(n) => *n,
-            Self::Str(s) => s.trim().parse::<f64>().unwrap_or(f64::NAN),
+            // Java Double.valueOf grammar (EcmaScript.toNumber
+            // string arm, EcmaScript.java:74-84; empty -> 0).
+            Self::Str(s) => {
+                if s.is_empty() {
+                    0.0
+                } else {
+                    crate::flash::ecma::ecma_script::java_parse_double(s)
+                }
+            }
             // Java ObjectType.valueOf/ArrayType: toNumber(toString()).
             Self::Object(object) => Self::Str(object.display_string().to_string()).to_number(),
             Self::Array(array) => Self::Str(array.display_string()).to_number(),
         }
     }
 
-    /// ECMAScript ToInt32 (`EcmaScript.toInt32` semantics for the
-    /// primitive cases).
+    /// ECMAScript ToInt32 (`EcmaScript.toInt32` =
+    /// `(int) toUint32` with Java `(long)` saturation;
+    /// delegated to the `ecma_script` port, FLEX-229 —
+    /// the previous modulo-2^32 form diverged for
+    /// |value| >= 2^63).
     #[must_use]
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "ToInt32 result is in i32 range by construction (modulo 2^32 signed wrap)"
-    )]
     pub fn to_int32(&self) -> i32 {
-        let n = self.to_number();
-        if n.is_nan() || n.is_infinite() || n == 0.0 {
-            return 0;
-        }
-        let truncated = n.trunc();
-        let modulo = truncated % 4_294_967_296.0;
-        let signed = if modulo >= 2_147_483_648.0 {
-            modulo - 4_294_967_296.0
-        } else {
-            modulo
-        };
-        signed as i32
+        crate::flash::ecma::ecma_script::to_int32(self)
     }
 
     /// ECMAScript string conversion (`EcmaPrimitive.toString` semantics

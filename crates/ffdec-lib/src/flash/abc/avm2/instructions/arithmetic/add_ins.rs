@@ -45,8 +45,12 @@ impl InsBehavior for AddIns {
         _constants: &Avm2ConstantPool,
         _ins: &Avm2Instruction,
     ) -> Result<bool, Avm2ExecutionException> {
-        let right = pop_operand(lda);
-        let left = pop_operand(lda);
+        // Java AddIns.execute (AddIns.java:47-59): both
+        // operands pass through EcmaScript.toPrimitive(x, "")
+        // (objects become their toString form) before the
+        // string/numeric branch.
+        let right = crate::flash::ecma::ecma_script::to_primitive(&pop_operand(lda), "");
+        let left = crate::flash::ecma::ecma_script::to_primitive(&pop_operand(lda), "");
         if matches!(left, EcmaValue::Str(_)) || matches!(right, EcmaValue::Str(_)) {
             lda.operand_stack.push(EcmaValue::Str(format!(
                 "{}{}",
@@ -54,8 +58,10 @@ impl InsBehavior for AddIns {
                 right.to_string_value()
             )));
         } else {
-            lda.operand_stack
-                .push(EcmaValue::Number(left.to_number() + right.to_number()));
+            lda.operand_stack.push(EcmaValue::Number(
+                crate::flash::ecma::ecma_script::to_number(&left)
+                    + crate::flash::ecma::ecma_script::to_number(&right),
+            ));
         }
         Ok(true)
     }

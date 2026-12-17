@@ -121,11 +121,15 @@ impl GraphTargetItem for AddAvm2Item {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        // Java: EcmaScript.toPrimitive(x, "") is identity
-        // for the port's primitive EcmaValue; string
-        // concatenation when either side is a string.
-        let left = self.binary_base().left_side.get_result()?;
-        let right = self.binary_base().right_side.get_result()?;
+        // Java AddAVM2Item.getResult (:78-87): both results
+        // pass through EcmaScript.toPrimitive(x, "")
+        // (objects become their toString form); string
+        // concatenation when either side is a string,
+        // else numeric addition.
+        let left_raw = self.binary_base().left_side.get_result()?;
+        let right_raw = self.binary_base().right_side.get_result()?;
+        let left = crate::flash::ecma::ecma_script::to_primitive(&left_raw, "");
+        let right = crate::flash::ecma::ecma_script::to_primitive(&right_raw, "");
         if matches!(left, EcmaValue::Str(_)) || matches!(right, EcmaValue::Str(_)) {
             return Some(EcmaValue::Str(format!(
                 "{}{}",
@@ -133,7 +137,10 @@ impl GraphTargetItem for AddAvm2Item {
                 right.to_string_value()
             )));
         }
-        Some(EcmaValue::Number(left.to_number() + right.to_number()))
+        Some(EcmaValue::Number(
+            crate::flash::ecma::ecma_script::to_number(&left)
+                + crate::flash::ecma::ecma_script::to_number(&right),
+        ))
     }
 
     fn has_side_effect(&self) -> bool {
