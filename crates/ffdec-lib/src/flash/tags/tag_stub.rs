@@ -6,9 +6,13 @@
 //! payload in the main stream and yields the stub.
 //!
 //! Documented deferrals: tag resolution
-//! (`resolveTag` into the 175 concrete classes),
-//! the `tcl` name property (needs the known-class
-//! registry) and the limited-streams' dump tree.
+//! (`resolveTag` into the 175 concrete classes)
+//! and the limited-streams' dump tree. The `tcl`
+//! name property lands FLEX-218 tags2 slice 4
+//! (`get_name_properties_with_version` over the
+//! `tag_type_info` known-class registry; the
+//! version-less form keeps upstream's `tid` only
+//! because Java reads `getSwf().version`).
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -78,11 +82,26 @@ impl TagStub {
     }
 
     /// Name properties (Java `getNameProperties`:
-    /// base + `tid`; the `tcl` class-name entry is
-    /// deferred pending the known-class registry).
+    /// base + `tid`; the `tcl` class-name entry
+    /// needs the SWF version — see
+    /// `get_name_properties_with_version`).
     #[must_use]
     pub fn get_name_properties(&self) -> HashMap<String, String> {
         let mut props = self.tag.get_name_properties();
+        props.insert("tid".to_string(), self.tag.id.to_string());
+        props
+    }
+
+    /// Name properties at an SWF version (Java
+    /// `getNameProperties`, TagStub.java:81-96:
+    /// base + `tcl` known-class name when the id
+    /// is registered + `tid`).
+    #[must_use]
+    pub fn get_name_properties_with_version(&self, version: i32) -> HashMap<String, String> {
+        let mut props = self.tag.get_name_properties();
+        if let Some(name) = Tag::get_known_tag_class_name(self.tag.id, version) {
+            props.insert("tcl".to_string(), name.to_string());
+        }
         props.insert("tid".to_string(), self.tag.id.to_string());
         props
     }

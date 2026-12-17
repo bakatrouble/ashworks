@@ -99,6 +99,7 @@ pub mod symbol_class_tag;
 pub mod sync_frame_tag;
 pub mod tag;
 pub mod tag_stub;
+pub mod tag_type_info;
 pub mod unknown_tag;
 pub mod video_frame_tag;
 pub mod write;

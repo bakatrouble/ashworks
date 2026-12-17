@@ -276,6 +276,32 @@ impl fmt::Display for Tag {
     }
 }
 
+impl Tag {
+    /// Known classes (Java `getKnownClasses`,
+    /// Tag.java:322-431; the port's table is a
+    /// const instead of the lazy HashMap build —
+    /// see `tag_type_info`).
+    #[must_use]
+    pub const fn get_known_classes() -> &'static [(i32, &'static str, i32, i32)] {
+        super::tag_type_info::KNOWN_TAG_CLASS_ROWS
+    }
+
+    /// Known class by name (Java
+    /// `getKnownClassesByName`, Tag.java:433-441).
+    #[must_use]
+    pub fn get_known_class_by_name(name: &str) -> Option<super::tag_type_info::TagTypeInfo> {
+        super::tag_type_info::known_tag_class_by_name(name)
+    }
+
+    /// Tag class name for `id` at `swf_version`
+    /// (Java `TagStub.getNameProperties`
+    /// selection, TagStub.java:81-96).
+    #[must_use]
+    pub fn get_known_tag_class_name(id: i32, swf_version: i32) -> Option<&'static str> {
+        super::tag_type_info::known_tag_class_name(id, swf_version)
+    }
+}
+
 /// Java `Tag.getName` property suffix formatting.
 pub(crate) fn format_tag_name(tag_name: &str, props: &HashMap<String, String>) -> String {
     if props.is_empty() {
