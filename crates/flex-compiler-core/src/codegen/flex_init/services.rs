@@ -1,6 +1,11 @@
-//! Services-block codegen for the FlexInit mixin (`ServicesDependencies` port).
+//! Services-block codegen for the FlexInit mixin (`ServicesDependencies`
+//! port): AS3 fragments are genco-as3 tokens, the generated
+//! `<services>` document is genco-xml tokens (FLEX-231).
 
-use std::fmt::Write as _;
+use genco::quote;
+use genco_as3::helpers::{ImportDirectiveItem, VariableItem, XmlItem, XmlPart};
+
+use super::super::genco_render::{Tokens, line};
 
 /// Transformed services configuration for the FlexInit services block
 /// (`ServicesDependenciesWrapper` output): the generated `<services>`
@@ -29,37 +34,44 @@ pub fn services_harvest_roots(services: &ServicesConfig) -> Vec<String> {
 
 /// Services imports after the effect-trigger imports (Java
 /// `servicesDependencies.getImports()` position).
-pub(super) fn services_imports(out: &mut String, services: Option<&ServicesConfig>) {
+pub(super) fn services_imports(services: Option<&ServicesConfig>) -> Vec<ImportDirectiveItem> {
+    let mut imports = Vec::new();
     if let Some(services) = services {
-        out.push_str("import mx.messaging.config.ServerConfig;\n");
+        imports.push(ImportDirectiveItem::new("mx.messaging.config.ServerConfig"));
         for channel in &services.channels {
-            let _ = writeln!(out, "import {channel};");
+            imports.push(ImportDirectiveItem::new(channel));
         }
     }
+    imports
 }
 
-/// `ServerConfig.xml = …;` assignment at the end of `init()`.
-pub(super) fn services_xml_init(out: &mut String, services: Option<&ServicesConfig>) {
-    if let Some(services) = services {
-        out.push_str("     ServerConfig.xml =\n");
-        out.push_str(&services.xml);
-        out.push_str(";\n");
-    }
+/// `ServerConfig.xml = …;` assignment at the end of `init()`: the
+/// generated `<services>` document rides as an E4X markup token.
+pub(super) fn services_xml_init(services: Option<&ServicesConfig>) -> Option<Tokens> {
+    services.map(|services| {
+        let xml = XmlItem::tokens(&[XmlPart::Markup(&services.xml)]);
+        quote!(ServerConfig.xml = $xml;)
+    })
 }
 
 /// Channel static-reference vars after `init()` closes.
-pub(super) fn services_refs(out: &mut String, services: Option<&ServicesConfig>) {
+pub(super) fn services_refs(services: Option<&ServicesConfig>) -> Tokens {
+    let mut tokens = Tokens::new();
     if let Some(services) = services {
-        out.push_str("   // static references for configured channels\n");
+        line(
+            &mut tokens,
+            genco_as3::helpers::CommentItem::tokens("static references for configured channels"),
+        );
         for channel in &services.channels {
             let short = channel.rsplit('.').next().unwrap_or(channel);
-            let _ = writeln!(
-                out,
-                "   private static var {}_ref:{short};",
-                channel.replace('.', "_")
+            let name = format!("{}_ref", channel.replace('.', "_"));
+            line(
+                &mut tokens,
+                VariableItem::tokens("private static", false, &name, Some(short), None),
             );
         }
     }
+    tokens
 }
 
 /// Transform a services-config document into the generated `<services>`
@@ -70,59 +82,125 @@ pub(super) fn services_refs(out: &mut String, services: Option<&ServicesConfig>)
 /// `None` when the document has no `<services>` section.
 #[must_use]
 pub fn services_block(content: &str) -> Option<ServicesConfig> {
+    use genco_xml::{Attribute, Element, EmptyElement};
+
     let services = element_blocks(content, "service")?;
-    let mut xml = String::from("<services>\n");
+    let mut root_body = genco_xml::Tokens::new();
     for (service_attrs, service_body) in &services {
         let Some(service_id) = xml_attr(service_attrs, "id") else {
             continue;
         };
-        let _ = writeln!(xml, "\t<service id=\"{service_id}\">");
+        let mut service_tokens = genco_xml::Tokens::new();
         for (dest_attrs, dest_body) in
             element_blocks(service_body, "destination").unwrap_or_default()
         {
             let Some(dest_id) = xml_attr(&dest_attrs, "id") else {
                 continue;
             };
-            let _ = writeln!(xml, "\t\t<destination id=\"{dest_id}\">");
-            xml.push_str("\t\t\t<channels>\n");
+            let mut refs = genco_xml::Tokens::new();
             for (channel_attrs, _) in element_blocks(dest_body, "channel").unwrap_or_default() {
                 if let Some(reference) = xml_attr(&channel_attrs, "ref") {
-                    let _ = writeln!(xml, "\t\t\t\t<channel ref=\"{reference}\"/>");
+                    refs.push();
+                    refs.append(EmptyElement::tokens(
+                        "channel",
+                        &[Attribute {
+                            name: "ref",
+                            value: &reference,
+                        }],
+                    ));
                 }
             }
-            xml.push_str("\t\t\t</channels>\n\t\t</destination>\n");
+            let channels_element = Element::tokens("channels", &[], &refs);
+            service_tokens.push();
+            service_tokens.append(Element::tokens(
+                "destination",
+                &[Attribute {
+                    name: "id",
+                    value: &dest_id,
+                }],
+                &channels_element,
+            ));
         }
-        xml.push_str("\t</service>\n");
+        root_body.push();
+        root_body.append(Element::tokens(
+            "service",
+            &[Attribute {
+                name: "id",
+                value: &service_id,
+            }],
+            &service_tokens,
+        ));
     }
     let mut channels: Vec<String> = Vec::new();
-    let definitions = element_blocks(content, "channel-definition");
-    if let Some(definitions) = &definitions {
-        xml.push_str("\t<channels>\n");
-        for (def_attrs, def_body) in definitions {
-            let (Some(id), Some(class)) = (xml_attr(def_attrs, "id"), xml_attr(def_attrs, "class"))
-            else {
-                continue;
-            };
-            if !channels.contains(&class) {
-                channels.push(class.clone());
+    if let Some(definitions) = element_blocks(content, "channel-definition") {
+        let mut definitions_tokens = genco_xml::Tokens::new();
+        for (def_attrs, def_body) in &definitions {
+            if let Some(token) = channel_definition_token(def_attrs, def_body, &mut channels) {
+                definitions_tokens.push();
+                definitions_tokens.append(token);
             }
-            let _ = writeln!(xml, "\t\t<channel id=\"{id}\" type=\"{class}\">");
-            if let Some(endpoint_attrs) = element_open_tag(def_body, "endpoint")
-                && let Some(uri) = xml_attr(endpoint_attrs, "url")
-            {
-                let _ = writeln!(xml, "\t\t\t<endpoint uri=\"{uri}\"/>");
-            }
-            let properties = element_inner(def_body, "properties").unwrap_or_default();
-            xml.push_str("\t\t\t<properties>\n");
-            if !properties.is_empty() {
-                let _ = writeln!(xml, "{properties}");
-            }
-            xml.push_str("\t\t\t</properties>\n\t\t</channel>\n");
         }
-        xml.push_str("\t</channels>\n");
+        root_body.push();
+        root_body.append(Element::tokens("channels", &[], &definitions_tokens));
     }
-    xml.push_str("</services>");
+    let root = Element::tokens("services", &[], &root_body);
+    let xml = genco_xml::FormatOptions::default().format(&root).ok()?;
     Some(ServicesConfig { xml, channels })
+}
+
+/// One `<channel-definition>` converted to a `<channel>` element
+/// (`id`/`type` attributes, first endpoint `uri`, raw `<properties>`
+/// inner text); `None` when id/class are absent. The channel class
+/// is recorded once, in document order.
+fn channel_definition_token(
+    def_attrs: &str,
+    def_body: &str,
+    channels: &mut Vec<String>,
+) -> Option<genco_xml::Tokens> {
+    use genco_xml::{Attribute, Element, EmptyElement, Interpolated, Part};
+
+    let (id, class) = (xml_attr(def_attrs, "id")?, xml_attr(def_attrs, "class")?);
+    if !channels.contains(&class) {
+        channels.push(class.clone());
+    }
+    let mut body_tokens = genco_xml::Tokens::new();
+    if let Some(endpoint_attrs) = element_open_tag(def_body, "endpoint")
+        && let Some(uri) = xml_attr(endpoint_attrs, "url")
+    {
+        body_tokens.push();
+        body_tokens.append(EmptyElement::tokens(
+            "endpoint",
+            &[Attribute {
+                name: "uri",
+                value: &uri,
+            }],
+        ));
+    }
+    // Raw `<properties>` inner markup rides as an interpolated
+    // markup part (trusted source text, as before).
+    let properties = element_inner(def_body, "properties").unwrap_or_default();
+    let mut properties_body = genco_xml::Tokens::new();
+    properties_body.push();
+    if !properties.is_empty() {
+        properties_body.append(Interpolated::tokens(&[Part::Markup(properties)]));
+        properties_body.push();
+    }
+    body_tokens.push();
+    body_tokens.append(Element::tokens("properties", &[], &properties_body));
+    Some(Element::tokens(
+        "channel",
+        &[
+            Attribute {
+                name: "id",
+                value: &id,
+            },
+            Attribute {
+                name: "type",
+                value: &class,
+            },
+        ],
+        &body_tokens,
+    ))
 }
 
 /// First occurrence of `<name` followed by a tag boundary (so

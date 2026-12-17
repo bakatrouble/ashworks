@@ -1,6 +1,13 @@
-//! The `_<Main>_FlexInit` mixin class (`PreLink.codegenFlexInit` port).
+//! The `_<Main>_FlexInit` mixin class (`PreLink.codegenFlexInit` port),
+//! built as genco-as3 tokens (FLEX-231).
 
-use std::fmt::Write as _;
+use genco::quote;
+use genco_as3::helpers::{
+    ArrayItem, BlockItem, ClassItem, CommentItem, ExpressionStatementItem, ForItem, FunctionItem,
+    IfItem, ImportDirectiveItem, MetadataItem, Parameter, SuperCallItem, TryItem, VariableItem,
+};
+
+use super::genco_render::{Tokens, blank_line, line, quoted, seq};
 
 mod services;
 
@@ -154,39 +161,91 @@ pub struct FlexInitData {
 /// reference text is `this.`-free bare calls only where the analyzer
 /// proves them silent (see module docs).
 #[must_use]
-#[allow(
-    clippy::too_many_lines,
-    reason = "flat codegenFlexInit template walk (single emission sequence)"
-)]
 pub fn emit_flex_init(data: &FlexInitData) -> String {
-    let mut out = String::new();
-    out.push_str("package {\n");
-    out.push_str("import flash.display.DisplayObject;\n");
-    out.push_str("import flash.utils.*;\n");
-    out.push_str("import mx.core.IFlexModuleFactory;\n");
-    out.push_str("import mx.styles.IStyleManager2;\n");
-    out.push_str("import mx.events.Request;\n");
-    out.push_str("import mx.styles.StyleManagerImpl;\n");
-    out.push_str("import mx.managers.systemClasses.ChildManager;\n");
-    out.push_str("import mx.core.TextFieldFactory; TextFieldFactory;\n");
-    out.push_str("import flash.system.*\n");
+    use super::genco_render::render;
+
+    // Package body is a BlockItem (not PackageItem imports) because
+    // the reference template interleaves `TextFieldFactory;` between
+    // imports; token order is preserved exactly.
+    let mut body = Tokens::new();
+    for name in [
+        "flash.display.DisplayObject",
+        "flash.utils.*",
+        "mx.core.IFlexModuleFactory",
+        "mx.styles.IStyleManager2",
+        "mx.events.Request",
+        "mx.styles.StyleManagerImpl",
+        "mx.managers.systemClasses.ChildManager",
+    ] {
+        line(&mut body, ImportDirectiveItem::tokens(name));
+    }
+    line(
+        &mut body,
+        ImportDirectiveItem::tokens("mx.core.TextFieldFactory"),
+    );
+    line(
+        &mut body,
+        ExpressionStatementItem::tokens(&quote!(TextFieldFactory)),
+    );
+    // No semicolon in the reference template (`import flash.system.*`).
+    line(
+        &mut body,
+        ImportDirectiveItem::tokens_unterminated("flash.system.*"),
+    );
     for class in &data.accessibility {
-        let _ = writeln!(out, "import {class};");
+        line(&mut body, ImportDirectiveItem::tokens(class));
     }
     if !data.remote_aliases.is_empty() {
-        out.push_str("import flash.net.registerClassAlias;\nimport flash.net.getClassByAlias;\n");
-        out.push_str("import mx.managers.SystemManagerGlobals;\n");
-        out.push_str("import mx.resources.ResourceManager;\n");
+        for name in [
+            "flash.net.registerClassAlias",
+            "flash.net.getClassByAlias",
+            "mx.managers.SystemManagerGlobals",
+            "mx.resources.ResourceManager",
+        ] {
+            line(&mut body, ImportDirectiveItem::tokens(name));
+        }
     }
     for (class, _) in &data.remote_aliases {
-        let _ = writeln!(out, "import {class};");
+        line(&mut body, ImportDirectiveItem::tokens(class));
     }
     if !data.effect_triggers.is_empty() {
-        out.push_str("import mx.effects.EffectManager;\nimport mx.core.mx_internal;\n");
+        line(
+            &mut body,
+            ImportDirectiveItem::tokens("mx.effects.EffectManager"),
+        );
+        line(
+            &mut body,
+            ImportDirectiveItem::tokens("mx.core.mx_internal"),
+        );
     }
-    services_imports(&mut out, data.services.as_ref());
+    for import in services_imports(data.services.as_ref()) {
+        let mut item = Tokens::new();
+        item.append(import);
+        line(&mut body, item);
+    }
+
+    // Class members: constructor, static init, services refs.
+    let mut members = Tokens::new();
+    line(
+        &mut members,
+        FunctionItem::tokens(
+            "public",
+            &data.class_name,
+            &[],
+            None,
+            &ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[])),
+        ),
+    );
+    blank_line(&mut members, init_function(data));
+    let refs = services_refs(data.services.as_ref());
+    if !refs.is_empty() {
+        blank_line(&mut members, refs);
+    }
+    let class = ClassItem::tokens("public", &data.class_name, None, &[], &members);
+
     // `codegenResourceBundleMetadata(externalResourceBundleNames)`
-    // (PreLink.java:891,2017-2032): sorted `[ResourceBundle]` lines.
+    // (PreLink.java:891,2017-2032): sorted `[ResourceBundle]` lines,
+    // then `[Mixin]`, wrapping the class.
     let mut externals: Vec<&str> = data
         .external_resource_bundles
         .iter()
@@ -194,114 +253,129 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         .collect();
     externals.sort_unstable();
     externals.dedup();
-    for bundle in externals {
-        let _ = writeln!(out, "[ResourceBundle(\"{bundle}\")]");
+    let mut wrapped = MetadataItem::tokens("Mixin", &[], &class);
+    for bundle in externals.iter().rev() {
+        wrapped = MetadataItem::tokens("ResourceBundle", &[quoted(bundle)], &wrapped);
     }
-    out.push_str("\n[Mixin]\n");
-    let _ = writeln!(out, "public class {}", data.class_name);
-    out.push_str("{\n");
-    let _ = writeln!(out, "   public function {}()", data.class_name);
-    out.push_str("   {\n");
-    out.push_str("       super();\n");
-    out.push_str("   }\n");
-    out.push_str("   public static function init(fbs:IFlexModuleFactory):void\n");
-    out.push_str("   {\n");
-    out.push_str("       new ChildManager(fbs);\n");
-    out.push_str("       var styleManager:IStyleManager2;\n");
-    out.push_str("       styleManager = new StyleManagerImpl(fbs);\n");
+    line(&mut body, wrapped);
+    render(&BlockItem::tokens("package", &body))
+}
+
+/// The static `init()` body (`codegenFlexInit` wiring sequence).
+fn init_function(data: &FlexInitData) -> Tokens {
+    let mut body: Vec<Tokens> = vec![
+        ExpressionStatementItem::tokens(&quote!(new ChildManager(fbs))),
+        VariableItem::tokens("", false, "styleManager", Some("IStyleManager2"), None),
+        quote!(styleManager = new StyleManagerImpl(fbs);),
+    ];
     for (trigger, event) in &data.effect_triggers {
-        let _ = writeln!(
-            out,
-            "       EffectManager.mx_internal::registerEffectTrigger(\"{trigger}\", \"{event}\");"
-        );
+        let trigger = quoted(trigger);
+        let event = quoted(event);
+        body.push(quote!(EffectManager.mx_internal::registerEffectTrigger($trigger, $event);));
     }
     if !data.accessibility.is_empty() {
-        out.push_str(
-            "       // trace(\"Flex accessibility startup: \" + Capabilities.hasAccessibility);\n",
-        );
-        out.push_str("       if (Capabilities.hasAccessibility) {\n");
-        for class in &data.accessibility {
-            let _ = writeln!(out, "          {class}.enableAccessibility();");
-        }
-        out.push_str("       }\n");
+        body.push(CommentItem::tokens(
+            "trace(\"Flex accessibility startup: \" + Capabilities.hasAccessibility);",
+        ));
+        let enables: Vec<Tokens> = data
+            .accessibility
+            .iter()
+            .map(|class| quote!($class.enableAccessibility();))
+            .collect();
+        body.push(IfItem::tokens(
+            &quote!(Capabilities.hasAccessibility),
+            &seq(&enables),
+            None,
+        ));
     }
     for (class, alias) in &data.remote_aliases {
-        let _ = writeln!(out, "       // {class}");
-        out.push_str("       try \n");
-        out.push_str("       { \n");
-        let _ = writeln!(
-            out,
-            "           if (flash.net.getClassByAlias(\"{alias}\") != {class}) "
-        );
-        out.push_str("           { \n");
-        let _ = writeln!(
-            out,
-            "               flash.net.registerClassAlias(\"{alias}\", {class}); "
-        );
-        if data.debug {
-            // Java `codegenRemoteClassAliases` debug-only leak trace.
-            out.push_str(
-                "               if (fbs != SystemManagerGlobals.topLevelSystemManagers[0]) \n",
-            );
-            out.push_str("               { \n");
-            out.push_str(
-                "                   trace(ResourceManager.getInstance().getString( \"core\", \n",
-            );
-            out.push_str("                         \"remoteClassMemoryLeak\",\n");
-            let _ = writeln!(
-                out,
-                "                         [\"{class}\",\"{}\",\"{}\"]));",
-                data.main_class, data.class_name
-            );
-            out.push_str("               } \n");
-        }
-        out.push_str("           } \n");
-        out.push_str("       } \n");
-        out.push_str("       catch (e:Error) \n");
-        out.push_str("       { \n");
-        let _ = writeln!(
-            out,
-            "           flash.net.registerClassAlias(\"{alias}\", {class}); "
-        );
-        if data.debug {
-            out.push_str(
-                "           if (fbs != SystemManagerGlobals.topLevelSystemManagers[0]) \n",
-            );
-            out.push_str("           { \n");
-            out.push_str(
-                "               trace(ResourceManager.getInstance().getString( \"core\", \n",
-            );
-            out.push_str("                     \"remoteClassMemoryLeak\",\n");
-            let _ = writeln!(
-                out,
-                "                     [\"{class}\",\"{}\",\"{}\"]));",
-                data.main_class, data.class_name
-            );
-            out.push_str("           } \n");
-        }
-        out.push_str("       } \n");
-        out.push('\n');
+        body.push(remote_alias_block(data, class, alias));
     }
     if !data.inheriting_styles.is_empty() {
-        out.push_str("       var styleNames:Array = [");
-        out.push_str(
-            &data
-                .inheriting_styles
-                .iter()
-                .map(|name| format!("\"{name}\""))
-                .collect::<Vec<_>>()
-                .join(", "),
-        );
-        out.push_str("];\n\n");
-        out.push_str("       for (var i:int = 0; i < styleNames.length; i++)\n");
-        out.push_str("       {\n");
-        out.push_str("          styleManager.registerInheritingStyle(styleNames[i]);\n");
-        out.push_str("       }\n");
+        let names: Vec<Tokens> = data.inheriting_styles.iter().map(|n| quoted(n)).collect();
+        body.push(VariableItem::tokens(
+            "",
+            false,
+            "styleNames",
+            Some("Array"),
+            Some(&ArrayItem::tokens(&names)),
+        ));
+        body.push(ForItem::tokens(
+            &quote!(var i:int = 0),
+            &quote!(i < styleNames.length),
+            &quote!(i++),
+            &ExpressionStatementItem::tokens(&quote!(
+                styleManager.registerInheritingStyle(styleNames[i])
+            )),
+        ));
     }
-    services_xml_init(&mut out, data.services.as_ref());
-    out.push_str("   }\n");
-    services_refs(&mut out, data.services.as_ref());
-    out.push_str("}  // FlexInit\n");
-    out.push_str("}  // package\n");
-    out
+    if let Some(xml_init) = services_xml_init(data.services.as_ref()) {
+        body.push(xml_init);
+    }
+    FunctionItem::tokens(
+        "public static",
+        "init",
+        &[Parameter {
+            name: "fbs",
+            ty: Some("IFlexModuleFactory"),
+            default: None,
+        }],
+        Some("void"),
+        &seq(&body),
+    )
+}
+
+/// Debug-only remote-alias leak trace (`codegenRemoteClassAliases`
+/// debug arm): present in both the try and catch bodies.
+fn debug_leak_trace(data: &FlexInitData, class: &str) -> Option<Tokens> {
+    if !data.debug {
+        return None;
+    }
+    let core = quoted("core");
+    let leak = quoted("remoteClassMemoryLeak");
+    let args = ArrayItem::tokens(&[
+        quoted(class),
+        quoted(&data.main_class),
+        quoted(&data.class_name),
+    ]);
+    Some(IfItem::tokens(
+        &quote!(fbs != SystemManagerGlobals.topLevelSystemManagers[0]),
+        &quote!(trace(ResourceManager.getInstance().getString($core, $leak, $args));),
+        None,
+    ))
+}
+
+/// One `[RemoteClass]` alias registration (`codegenRemoteClassAliases`):
+/// comment, guarded register in `try`, unconditional register in `catch`.
+fn remote_alias_block(data: &FlexInitData, class: &str, alias: &str) -> Tokens {
+    let register = |alias: &str, class: &str| {
+        let alias = quoted(alias);
+        quote!(flash.net.registerClassAlias($alias, $class);)
+    };
+    let mut try_body: Vec<Tokens> = vec![register(alias, class)];
+    if let Some(trace) = debug_leak_trace(data, class) {
+        try_body.push(trace);
+    }
+    let guarded = IfItem::tokens(
+        &{
+            let alias = quoted(alias);
+            quote!(flash.net.getClassByAlias($alias) != $class)
+        },
+        &seq(&try_body),
+        None,
+    );
+    let mut catch_body: Vec<Tokens> = vec![register(alias, class)];
+    if let Some(trace) = debug_leak_trace(data, class) {
+        catch_body.push(trace);
+    }
+    let try_stmt = TryItem::tokens(
+        &guarded,
+        &[genco_as3::helpers::Catch {
+            name: "e",
+            ty: "Error",
+            body: &seq(&catch_body),
+        }],
+        None,
+    );
+    seq(&[CommentItem::tokens(class), try_stmt])
 }

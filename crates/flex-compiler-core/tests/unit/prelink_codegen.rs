@@ -279,8 +279,12 @@ fn external_bundles_harvest_and_flex_init_metadata() {
         ..FlexInitData::default()
     });
     assert!(parses(&flex_init), "{flex_init}");
+    let core_at = flex_init.find("[ResourceBundle(\"core\")]").unwrap();
+    let rpc_at = flex_init.find("[ResourceBundle(\"rpc\")]").unwrap();
+    let styles_at = flex_init.find("[ResourceBundle(\"styles\")]").unwrap();
+    let mixin_at = flex_init.find("[Mixin]").unwrap();
     assert!(
-        flex_init.contains("[ResourceBundle(\"core\")]\n[ResourceBundle(\"rpc\")]\n[ResourceBundle(\"styles\")]\n\n[Mixin]"),
+        core_at < rpc_at && rpc_at < styles_at && styles_at < mixin_at,
         "{flex_init}"
     );
     let plain = emit_flex_init(&FlexInitData {

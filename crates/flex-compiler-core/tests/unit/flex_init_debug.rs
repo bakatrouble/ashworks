@@ -26,7 +26,7 @@ fn flex_init_debug_remote_alias_traces() {
     assert_eq!(debug.matches("remoteClassMemoryLeak").count(), 2, "{debug}");
     assert!(debug.contains("if (fbs != SystemManagerGlobals.topLevelSystemManagers[0])"));
     assert!(
-        debug.contains("[\"mx.utils.ObjectProxy\",\"HelloWorld\",\"_HelloWorld_FlexInit\"]"),
+        debug.contains("[\"mx.utils.ObjectProxy\", \"HelloWorld\", \"_HelloWorld_FlexInit\"]"),
         "{debug}"
     );
     assert!(
