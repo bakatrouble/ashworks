@@ -106,15 +106,10 @@ impl Graph {
     /// pulls label targets out of already-processed blocks
     /// to just after their gotos.
     pub fn process_if_gotos2(
-        &mut self,
         already_processed_blocks: &mut Vec<ListPath>,
         all_gotos: &mut Vec<GotoItem>,
-        list: &mut Vec<Box<dyn GraphTargetItem>>,
         root_list: &mut Vec<Box<dyn GraphTargetItem>>,
     ) {
-        // `list` is the root list at the entry call
-        // (Java passes the same list twice).
-        let _ = list;
         Self::process_if_gotos2_at(root_list, &[], already_processed_blocks, all_gotos);
     }
 

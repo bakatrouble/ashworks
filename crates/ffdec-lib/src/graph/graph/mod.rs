@@ -16,6 +16,7 @@ pub mod finalize;
 pub mod form_if;
 pub mod get_loops;
 pub mod goto_processing;
+pub mod graph_to_string;
 pub mod handle_loop;
 pub mod handle_loop_tail;
 pub mod handle_switch;
@@ -49,6 +50,7 @@ pub mod restructure_while;
 pub mod search_helpers;
 pub mod set_temporary_declarations;
 pub mod tail_checks;
+pub mod translate;
 pub mod translate_part;
 
 use std::rc::Rc;

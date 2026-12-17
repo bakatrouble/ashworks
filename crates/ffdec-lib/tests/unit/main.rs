@@ -19,3 +19,4 @@ mod process_test;
 mod source_generator_test;
 mod structural_items;
 mod translate_stack_test;
+mod translate_test;
