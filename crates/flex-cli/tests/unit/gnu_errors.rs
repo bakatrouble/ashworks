@@ -170,6 +170,13 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "--incremental-cache-dir"],
         "--incremental-cache-dir <dir>",
     ),
+    (&["build", "--tools-locale"], "--tools-locale <locale>"),
+    (&["build", "--projector"], "--projector <file>"),
+    (&["build", "--raw-metadata"], "--raw-metadata <xml>"),
+    (
+        &["build", "--generate-frame-loader=maybe", "X.as"],
+        "invalid value 'maybe' for '--generate-frame-loader[=<bool>]'",
+    ),
     // check has no --output (any spelling): probed exit 2.
     (
         &["check", "--output", "out.swf", "X.as"],

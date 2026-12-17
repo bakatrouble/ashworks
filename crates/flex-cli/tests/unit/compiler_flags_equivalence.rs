@@ -101,6 +101,17 @@ fn translate_compiler_flag_rows_match_mxmlc_canonical() {
             &["--incremental-cache-dir="],
         ),
         (&["build", "--define="], &["--compiler.define="]),
+        // Prefix-less Java extras from mxmlc's DottedExtras group.
+        (
+            &["build", "--generate-frame-loader=false"],
+            &["--generate-frame-loader=false"],
+        ),
+        (
+            &["build", "--tools-locale", "en_US"],
+            &["--tools-locale=en_US"],
+        ),
+        (&["build", "--projector=app.exe"], &["--projector=app.exe"]),
+        (&["build", "--raw-metadata=<x/>"], &["--raw-metadata=<x/>"]),
     ];
     // Empty bool values reject at the flex layer (bool parser).
     assert!(flex_cli::translate(&to_owned(&["build", "--warnings="])).is_err());
@@ -234,6 +245,89 @@ fn check_with_jobs_and_incremental_cache_matches_mxmlc() {
     assert_eq!(flex_out, mx_out, "stdout parity");
     assert_eq!(flex_err, mx_err, "stderr parity");
     assert!(!dir.join("Solo.swf").exists(), "check wrote a SWF");
+}
+
+#[test]
+fn build_with_extras_matches_mxmlc() {
+    let dir = scratch("compiler-flags-extras");
+    let src = write_file(
+        &dir,
+        "Solo.as",
+        "package { public class Solo { public function Solo() {} } }\n",
+    );
+    let src_arg = src.to_string_lossy().into_owned();
+    let out = dir.join("out.swf");
+    let out_arg = out.to_string_lossy().into_owned();
+    // A missing projector stub is the pipeline's plain-SWF
+    // fallback on both sides (the prepend itself is mxmlc's own
+    // surface and not parseable by the masked tag dump).
+    let stub_arg = dir.join("no-such-stub.exe").to_string_lossy().into_owned();
+
+    let mut flex_args = flex_base(&dir, "build");
+    flex_args.extend(to_owned(&[
+        "--generate-frame-loader=false",
+        "--tools-locale=en_US",
+        &format!("--projector={stub_arg}"),
+        "--raw-metadata=<movie/>",
+        &format!("--output={out_arg}"),
+        &src_arg,
+    ]));
+    let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
+    assert_eq!(exit_n(flex_code), 0, "flex stderr: {flex_err}");
+    let flex_swf = std::fs::read(&out).expect("flex wrote out.swf");
+    std::fs::remove_file(&out).expect("remove flex out.swf");
+
+    let mut mxmlc_args = mxmlc_base(&dir);
+    mxmlc_args.extend(to_owned(&[
+        "--generate-frame-loader=false",
+        "--tools-locale=en_US",
+        &format!("--projector={stub_arg}"),
+        "--raw-metadata=<movie/>",
+        &format!("--output={out_arg}"),
+        &src_arg,
+    ]));
+    let (mx_code, mx_out, mx_err) = run_mxmlc(&mxmlc_args);
+    assert_eq!(exit_n(mx_code), 0, "mxmlc stderr: {mx_err}");
+    assert_eq!(flex_err, mx_err, "stderr parity");
+    assert_eq!(
+        stdout_modulo_byte_counts(&flex_out),
+        stdout_modulo_byte_counts(&mx_out),
+        "stdout parity modulo byte count"
+    );
+    let mx_swf = std::fs::read(&out).expect("mxmlc wrote out.swf");
+    assert_eq!(
+        masked_tag_dump(&flex_swf),
+        masked_tag_dump(&mx_swf),
+        "masked SWF parity"
+    );
+}
+
+#[test]
+fn invalid_tools_locale_delegates_pipeline_diagnostic() {
+    let dir = scratch("compiler-flags-tools-locale-err");
+    let src = write_file(
+        &dir,
+        "Solo.as",
+        "package { public class Solo { public function Solo() {} } }\n",
+    );
+    let src_arg = src.to_string_lossy().into_owned();
+
+    let mut flex_args = flex_base(&dir, "build");
+    flex_args.extend(to_owned(&["--tools-locale=xx_YY", &src_arg]));
+    let (flex_code, flex_out, flex_err) = run_flex(&flex_args);
+
+    let mut mxmlc_args = mxmlc_base(&dir);
+    mxmlc_args.extend(to_owned(&["--tools-locale=xx_YY", &src_arg]));
+    let (mx_code, mx_out, mx_err) = run_mxmlc(&mxmlc_args);
+
+    assert_eq!(exit_n(flex_code), exit_n(mx_code), "exit parity");
+    assert_ne!(
+        exit_n(mx_code),
+        0,
+        "pipeline must reject --tools-locale=xx_YY"
+    );
+    assert_eq!(flex_out, mx_out, "stdout parity");
+    assert_eq!(flex_err, mx_err, "stderr parity");
 }
 
 #[test]

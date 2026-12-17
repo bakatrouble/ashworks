@@ -140,4 +140,25 @@ pub struct CompilerFlags {
     /// `--incremental-cache-dir`; absent disables the cache)
     #[flex(compat = "incremental-cache-dir", value_name = "dir")]
     pub incremental_cache_dir: Option<String>,
+
+    /// Generate frame loader (`--generate-frame-loader[=true|false]`,
+    /// Java `-generate-frame-loader`)
+    #[flex(compat = "generate-frame-loader", value_name = "bool")]
+    pub generate_frame_loader: Option<bool>,
+
+    /// Tools locale (`--tools-locale <locale>`, Java
+    /// `-tools-locale`; availability is the pipeline's check)
+    #[flex(compat = "tools-locale", value_name = "locale")]
+    pub tools_locale: Option<String>,
+
+    /// Projector stub file (`--projector <file>`, Java
+    /// `-projector`; an unreadable stub falls back to the plain
+    /// SWF in the pipeline)
+    #[flex(compat = "projector", value_name = "file")]
+    pub projector: Option<String>,
+
+    /// Raw metadata XML (`--raw-metadata <xml>`, Java
+    /// `-raw-metadata`)
+    #[flex(compat = "raw-metadata", value_name = "xml")]
+    pub raw_metadata: Option<String>,
 }

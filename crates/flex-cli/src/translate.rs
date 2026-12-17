@@ -229,6 +229,16 @@ fn push_compiler_flags(argv: &mut Vec<String>, flags: &CompilerFlags) {
     if let Some(value) = &flags.incremental_cache_dir {
         argv.push(format!("--incremental-cache-dir={value}"));
     }
+    push_bool(argv, "generate-frame-loader", flags.generate_frame_loader);
+    if let Some(value) = &flags.tools_locale {
+        argv.push(format!("--tools-locale={value}"));
+    }
+    if let Some(value) = &flags.projector {
+        argv.push(format!("--projector={value}"));
+    }
+    if let Some(value) = &flags.raw_metadata {
+        argv.push(format!("--raw-metadata={value}"));
+    }
 }
 
 /// Emit the path-list flags in canonical order: source-path,
