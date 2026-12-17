@@ -194,6 +194,25 @@ impl Avm2Instruction {
             _ => EcmaValue::Number(f64::from(operand)),
         }
     }
+
+    /// Java `getParamAsLong`: `getParam` cast to `Long`.
+    /// Non-number params (Java would throw
+    /// `ClassCastException`) port as 0.
+    #[must_use]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Java (Long) cast of the double param value truncates the same way"
+    )]
+    pub fn get_param_as_long(
+        &self,
+        constants: &crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool,
+        idx: usize,
+    ) -> i64 {
+        match self.get_param(constants, idx) {
+            crate::flash::EcmaValue::Number(value) => value as i64,
+            _ => 0,
+        }
+    }
 }
 
 fn write_u30(out: &mut Vec<u8>, value: i32) {

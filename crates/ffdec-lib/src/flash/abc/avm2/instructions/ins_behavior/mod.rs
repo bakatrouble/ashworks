@@ -41,6 +41,7 @@ use super::avm2_instructions;
 use super::bitwise;
 use super::comparison;
 use super::instruction_definition::InstructionDefinition;
+use super::jumps;
 use super::localregs;
 use super::stack;
 use super::types;
@@ -317,6 +318,22 @@ pub fn behavior_for(code: i32) -> Option<&'static dyn InsBehavior> {
         avm2_instructions::SetLocal1 => Some(&localregs::set_local1_ins::SetLocal1Ins),
         avm2_instructions::SetLocal2 => Some(&localregs::set_local2_ins::SetLocal2Ins),
         avm2_instructions::SetLocal3 => Some(&localregs::set_local3_ins::SetLocal3Ins),
+        avm2_instructions::Jump => Some(&jumps::jump_ins::JumpIns),
+        avm2_instructions::IfTrue => Some(&jumps::if_true_ins::IfTrueIns),
+        avm2_instructions::IfFalse => Some(&jumps::if_false_ins::IfFalseIns),
+        avm2_instructions::IfEq => Some(&jumps::if_eq_ins::IfEqIns),
+        avm2_instructions::IfNe => Some(&jumps::if_ne_ins::IfNeIns),
+        avm2_instructions::IfLt => Some(&jumps::if_lt_ins::IfLtIns),
+        avm2_instructions::IfLe => Some(&jumps::if_le_ins::IfLeIns),
+        avm2_instructions::IfGt => Some(&jumps::if_gt_ins::IfGtIns),
+        avm2_instructions::IfGe => Some(&jumps::if_ge_ins::IfGeIns),
+        avm2_instructions::IfStrictEq => Some(&jumps::if_strict_eq_ins::IfStrictEqIns),
+        avm2_instructions::IfStrictNe => Some(&jumps::if_strict_ne_ins::IfStrictNeIns),
+        avm2_instructions::IfNLt => Some(&jumps::if_nlt_ins::IfNLtIns),
+        avm2_instructions::IfNLe => Some(&jumps::if_nle_ins::IfNLeIns),
+        avm2_instructions::IfNGt => Some(&jumps::if_ngt_ins::IfNGtIns),
+        avm2_instructions::IfNGe => Some(&jumps::if_nge_ins::IfNGeIns),
+        avm2_instructions::LookupSwitch => Some(&jumps::lookup_switch_ins::LookupSwitchIns),
         _ => None,
     }
 }

@@ -57,8 +57,9 @@ fn arithmetic_translate_dispatch() {
     fx.translate(avm2_instructions::Not, Vec::new());
     assert_eq!(fx.pop_rendered(), "!1");
 
-    // Unregistered opcode has no behavior yet.
-    assert!(behavior_for(avm2_instructions::Jump).is_none());
+    // Unregistered opcode has no behavior yet (Jump was
+    // registered with the jumps package in slice 6d-6).
+    assert!(behavior_for(avm2_instructions::Bkpt).is_none());
 }
 
 #[test]
