@@ -110,7 +110,7 @@ fn call_and_new_function_printing() {
     );
     let rendered = render(&new_function, &local_data);
     assert!(rendered.contains("function foo()"), "got: {rendered}");
-    assert!(new_function.is_empty() == false);
+    assert!(!new_function.is_empty());
 
     let mut seen_data = make_local_data(&abc_rc);
     seen_data.seen_methods = HashSet::from([7]);
