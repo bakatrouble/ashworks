@@ -84,7 +84,7 @@ impl Graph {
     /// `restoreWalkedLocalData` hook; base no-op).
     pub fn restore_walked_local_data(
         &self,
-        local_data: &dyn BaseLocalData,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
         backup: Option<Box<dyn Any>>,
     ) {
         match &self.hooks {

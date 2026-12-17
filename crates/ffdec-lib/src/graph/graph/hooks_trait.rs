@@ -226,11 +226,13 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_backup_walked_local_data(local_data)
     }
 
-    /// Java `restoreWalkedLocalData`.
+    /// Java `restoreWalkedLocalData` (cell because the
+    /// AVM2 override mutates the parsed-exception lists
+    /// in place, like Java's shared lists).
     fn restore_walked_local_data(
         &self,
         graph: &Graph,
-        local_data: &dyn BaseLocalData,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         backup: Option<Box<dyn Any>>,
     ) {
         graph.base_restore_walked_local_data(local_data, backup);

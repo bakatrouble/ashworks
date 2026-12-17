@@ -3,21 +3,17 @@
 //! `canResolvePopsAfterExitIfs`,
 //! `getShortCircuitRightSide`, `canBeBreakCandidate`.
 
+use std::any::Any;
 use std::rc::Rc;
 
-use crate::flash::EcmaValue;
-use crate::flash::abc::avm2::avm2_code::declarations::is_unbounded_type;
-use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
-use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::base_local_data::BaseLocalData;
+use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph::hooks_trait::GraphHooks;
 use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
-use crate::graph::model::pop_item::PopItem;
-use crate::graph::model::push_item::PushItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
@@ -125,46 +121,7 @@ impl GraphHooks for Avm2Graph {
         graph: &Graph,
         commands: &[Box<dyn GraphTargetItem>],
     ) -> Option<Box<dyn GraphTargetItem>> {
-        if commands.len() == 3
-            && commands[0].as_any().downcast_ref::<PopItem>().is_some()
-            && commands[2].as_any().downcast_ref::<PushItem>().is_some()
-            && let Some(assignment) = commands[1].as_any().downcast_ref::<SetLocalAvm2Item>()
-            && let Some(assigned_ref) = assignment.get_value()
-        {
-            let assignment = assignment.clone();
-            let assigned = assigned_ref.clone_box();
-            let mut result = commands[2]
-                .base()
-                .value
-                .as_ref()
-                .map_or_else(|| commands[2].clone_box(), |value| value.clone_box());
-            while result.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
-                && is_unbounded_type(result.return_type().as_ref())
-            {
-                result = result
-                    .base()
-                    .value
-                    .as_ref()
-                    .map_or_else(|| result.clone_box(), |value| value.clone_box());
-            }
-            if assignment.compound_operator.is_none()
-                && assigned.is_compile_time()
-                && result.is_compile_time()
-                && !assigned.has_side_effect()
-                && !result.has_side_effect()
-            {
-                let assigned_value = assigned.get_result();
-                let result_value = result.get_result();
-                if same_result_value(assigned_value.as_ref(), result_value.as_ref()) {
-                    // A compiler temporary can leave the
-                    // assigned constant on the stack
-                    // instead of duplicating the
-                    // assignment itself.
-                    return Some(Box::new(assignment));
-                }
-            }
-        }
-        graph.base_get_short_circuit_right_side(commands)
+        self.get_short_circuit_right_side_impl(graph, commands)
     }
 
     /// Java `beforeGetLoops`.
@@ -312,6 +269,76 @@ impl GraphHooks for Avm2Graph {
         self.check_graph_impl(graph, all_blocks);
     }
 
+    /// Java `processOther`.
+    fn process_other(
+        &self,
+        _graph: &mut Graph,
+        list: &mut Vec<Box<dyn GraphTargetItem>>,
+        last_loop_id: i64,
+    ) {
+        self.process_other_impl(list, last_loop_id);
+    }
+
+    /// Java `getPrintedChildren`.
+    fn get_printed_children(
+        &self,
+        _graph: &Graph,
+        item: &dyn GraphTargetItem,
+    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+        self.get_printed_children_impl(item)
+    }
+
+    /// Java `finalProcessAfter`.
+    fn final_process_after(
+        &self,
+        graph: &mut Graph,
+        list: &mut Vec<Box<dyn GraphTargetItem>>,
+        level: i32,
+        local_data: &mut FinalProcessLocalData,
+        path: Option<&str>,
+    ) {
+        self.final_process_after_impl(graph, list, level, local_data, path);
+    }
+
+    /// Java `getFinalData`.
+    fn get_final_data(
+        &self,
+        _graph: &Graph,
+        local_data: &dyn BaseLocalData,
+        loops: Vec<LoopRef>,
+        _throw_states: &[ThrowState],
+    ) -> FinalProcessLocalData {
+        self.get_final_data_impl(local_data, loops)
+    }
+
+    /// Java `backupWalkedLocalData`.
+    fn backup_walked_local_data(
+        &self,
+        _graph: &Graph,
+        local_data: &dyn BaseLocalData,
+    ) -> Option<Box<dyn Any>> {
+        self.backup_walked_impl(local_data)
+    }
+
+    /// Java `restoreWalkedLocalData`.
+    fn restore_walked_local_data(
+        &self,
+        _graph: &Graph,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        backup: Option<Box<dyn Any>>,
+    ) {
+        self.restore_walked_impl(local_data, backup);
+    }
+
+    /// Java `prepareBranchLocalData`.
+    fn prepare_branch_local_data(
+        &self,
+        _graph: &Graph,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+    ) -> Rc<std::cell::RefCell<dyn BaseLocalData>> {
+        self.prepare_branch_impl(local_data)
+    }
+
     /// Java `checkLoop` (loop-item replacement).
     fn check_loop_item(
         &self,
@@ -346,26 +373,5 @@ impl GraphHooks for Avm2Graph {
             }
         }
         true
-    }
-}
-
-/// Java `sameValue` comparison: numeric results
-/// compare by `Double.doubleToLongBits` (NaN
-/// canonicalized, signed zero distinguished);
-/// other results compare by equality.
-fn same_result_value(left: Option<&EcmaValue>, right: Option<&EcmaValue>) -> bool {
-    match (left, right) {
-        (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) => {
-            java_double_bits(*a) == java_double_bits(*b)
-        }
-        _ => left == right,
-    }
-}
-
-fn java_double_bits(value: f64) -> u64 {
-    if value.is_nan() {
-        0x7ff8_0000_0000_0000
-    } else {
-        value.to_bits()
     }
 }

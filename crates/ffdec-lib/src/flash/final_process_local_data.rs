@@ -18,6 +18,14 @@ pub struct FinalProcessLocalData {
     /// Register usage: map of setLocal ip to set of getLocal ips
     /// (Java `registerUsage`).
     pub register_usage: HashMap<i32, HashSet<i32>>,
+    /// AVM2 bottom-stack set locals by allocation-address key
+    /// (Java `AVM2FinalProcessLocalData.bottomSetLocals`; the
+    /// port holds the base data as one struct, so AVM2 fields
+    /// ride along as extension fields, cf. `LocalData`).
+    pub avm2_bottom_set_locals: Vec<usize>,
+    /// AVM2 local register names (Java
+    /// `AVM2FinalProcessLocalData.localRegNames`).
+    pub avm2_local_reg_names: HashMap<i32, String>,
 }
 
 impl FinalProcessLocalData {
@@ -28,6 +36,8 @@ impl FinalProcessLocalData {
             temporary_registers: HashSet::new(),
             loops,
             register_usage: HashMap::new(),
+            avm2_bottom_set_locals: Vec::new(),
+            avm2_local_reg_names: HashMap::new(),
         }
     }
 

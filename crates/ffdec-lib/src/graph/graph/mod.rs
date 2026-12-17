@@ -241,7 +241,7 @@ impl Graph {
     /// `restoreWalkedLocalData` hook; base no-op).
     pub fn base_restore_walked_local_data(
         &self,
-        _local_data: &dyn BaseLocalData,
+        _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         _backup: Option<Box<dyn std::any::Any>>,
     ) {
     }

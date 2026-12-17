@@ -234,7 +234,7 @@ impl Graph {
                         ts.state = *state_value;
                     }
                 }
-                self.restore_walked_local_data(&*cx.local_data.borrow(), local_backup);
+                self.restore_walked_local_data(cx.local_data, local_backup);
             }
         }
     }

@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6e-3i tests: `AVM2Graph` small final-process
+//! hooks (`processOther`, `getPrintedChildren`,
+//! `finalProcessAfter`, `getFinalData`,
+//! backup/restore walked data, `prepareBranchLocalData`).
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
+use ffdec_lib::flash::abc::avm2::graph::avm2_graph::Avm2Graph;
+use ffdec_lib::flash::abc::avm2::model::clauses::exception_avm2_item::ExceptionAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::clauses::try_avm2_item::TryAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::set_slot_avm2_item::SetSlotAvm2Item;
+use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
+use ffdec_lib::flash::base_local_data::BaseLocalData;
+use ffdec_lib::flash::final_process_local_data::FinalProcessLocalData;
+use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::continue_item::ContinueItem;
+
+use crate::avm2_property_fixture::make_abc;
+
+fn local(reg: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+}
+
+fn cont(loop_id: i64) -> Box<dyn GraphTargetItem> {
+    Box::new(ContinueItem::new(None, None, None, loop_id))
+}
+
+fn avm2_graph() -> (Rc<Avm2Graph>, Graph) {
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(Avm2Code::new())),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 10,
+        abc_index: None,
+    });
+    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks.clone());
+    (hooks, graph)
+}
+
+fn exception_record(from_offset: u32) -> abc::structured::Exception {
+    abc::structured::Exception {
+        from_offset,
+        to_offset: 0,
+        target_offset: 0,
+        type_name: 0,
+        variable_name: 0,
+    }
+}
+
+#[test]
+fn process_other_strips_try_continues() {
+    let (_hooks, mut graph) = avm2_graph();
+    let try_item = TryAvm2Item::new(
+        Some(vec![cont(5), cont(5)]),
+        Vec::new(),
+        vec![vec![cont(5)], vec![cont(9)]],
+        Some(vec![cont(5)]),
+        String::new(),
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(try_item)];
+    graph.process_other(&mut list, 5);
+    let try_item = list[0]
+        .as_any()
+        .downcast_ref::<TryAvm2Item>()
+        .expect("try item kept");
+    assert_eq!(
+        try_item.try_commands.as_ref().map_or(usize::MAX, Vec::len),
+        1,
+        "only the trailing continue is stripped"
+    );
+    assert_eq!(
+        try_item.catch_commands[0].len(),
+        0,
+        "matching catch stripped"
+    );
+    assert_eq!(
+        try_item.catch_commands[1].len(),
+        1,
+        "foreign-loop catch continue kept"
+    );
+    assert_eq!(
+        try_item
+            .finally_commands
+            .as_ref()
+            .map_or(usize::MAX, Vec::len),
+        0,
+        "finally stripped"
+    );
+}
+
+#[test]
+fn printed_children_compound_assignment() {
+    let (_hooks, graph) = avm2_graph();
+    let mut set_local = SetLocalAvm2Item::new(None, None, 3, Some(local(1)), None);
+    assert!(
+        graph.get_printed_children(&set_local).is_none(),
+        "no compound value -> no printed children"
+    );
+    set_local.set_compound_value(Some(local(2)));
+    let printed = graph
+        .get_printed_children(&set_local)
+        .expect("compound assignment prints children");
+    assert_eq!(printed.len(), 2);
+    let object_reg = printed[0]
+        .as_any()
+        .downcast_ref::<LocalRegAvm2Item>()
+        .map(|item| item.reg_index);
+    assert_eq!(object_reg, Some(3), "object is the assigned register");
+    let compound_reg = printed[1]
+        .as_any()
+        .downcast_ref::<LocalRegAvm2Item>()
+        .map(|item| item.reg_index);
+    assert_eq!(compound_reg, Some(2), "second child is the compound value");
+}
+
+#[test]
+fn final_process_after_removes_exception_set_slot() {
+    let (_hooks, mut graph) = avm2_graph();
+    let set_slot = SetSlotAvm2Item::new(
+        None,
+        None,
+        local(0),
+        local(0),
+        1,
+        None,
+        Some(Box::new(ExceptionAvm2Item::new(exception_record(1)))),
+        None,
+    );
+    let mut list: Vec<Box<dyn GraphTargetItem>> = vec![Box::new(set_slot), local(7)];
+    let mut data = FinalProcessLocalData::new(Vec::new());
+    graph.final_process_after(&mut list, 1, &mut data, None);
+    assert_eq!(list.len(), 1, "exception-valued setslot removed");
+    assert!(
+        list[0]
+            .as_any()
+            .downcast_ref::<LocalRegAvm2Item>()
+            .is_some()
+    );
+}
+
+#[test]
+fn get_final_data_carries_avm2_fields() {
+    let (_hooks, graph) = avm2_graph();
+    let mut local_data = Avm2LocalData::new();
+    local_data.local_reg_names.insert(1, "x".to_string());
+    local_data
+        .set_local_pos_to_get_local_pos
+        .borrow_mut()
+        .insert(3, HashSet::from([4]));
+    local_data.bottom_set_locals.borrow_mut().push(42);
+    let data = graph.get_final_data(&local_data, Vec::new(), &[]);
+    assert_eq!(
+        data.avm2_local_reg_names.get(&1).map(String::as_str),
+        Some("x")
+    );
+    assert_eq!(data.register_usage.get(&3), Some(&HashSet::from([4])));
+    assert_eq!(data.avm2_bottom_set_locals, vec![42]);
+}
+
+#[test]
+fn backup_restore_walked_data() {
+    let (_hooks, graph) = avm2_graph();
+    let mut local_data = Avm2LocalData::new();
+    local_data.parsed_exceptions.push(exception_record(1));
+    local_data.parsed_exception_ids.push(7);
+    let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
+    let backup = {
+        let borrowed = cell.borrow();
+        graph.backup_walked_local_data(&*borrowed)
+    };
+    assert!(backup.is_some());
+    {
+        let mut borrowed = cell.borrow_mut();
+        let data = borrowed
+            .as_any_mut()
+            .downcast_mut::<Avm2LocalData>()
+            .expect("avm2 local data");
+        data.parsed_exceptions.push(exception_record(2));
+        data.parsed_exception_ids.push(8);
+    }
+    graph.restore_walked_local_data(&cell, backup);
+    let borrowed = cell.borrow();
+    let data = borrowed
+        .as_any()
+        .downcast_ref::<Avm2LocalData>()
+        .expect("avm2 local data");
+    assert_eq!(data.parsed_exceptions.len(), 1, "exceptions restored");
+    assert_eq!(data.parsed_exception_ids, vec![7], "exception ids restored");
+}
+
+#[test]
+fn prepare_branch_freshens_local_scope_stack() {
+    let (_hooks, graph) = avm2_graph();
+    let local_data = Avm2LocalData::new();
+    local_data.local_scope_stack.borrow_mut().push(local(4));
+    let cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(local_data));
+    let prepared = graph.prepare_branch_local_data(&cell);
+    let borrowed = prepared.borrow();
+    let data = borrowed
+        .as_any()
+        .downcast_ref::<Avm2LocalData>()
+        .expect("avm2 local data");
+    assert_eq!(
+        data.local_scope_stack.borrow().items().len(),
+        1,
+        "scope stack contents copied"
+    );
+    let original = cell.borrow();
+    let original_data = original
+        .as_any()
+        .downcast_ref::<Avm2LocalData>()
+        .expect("avm2 local data");
+    assert!(
+        !Rc::ptr_eq(&data.local_scope_stack, &original_data.local_scope_stack),
+        "local scope stack is a fresh cell"
+    );
+    assert!(
+        Rc::ptr_eq(&data.scope_stack, &original_data.scope_stack),
+        "the shared scope stack stays aliased like Java"
+    );
+}
