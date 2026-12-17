@@ -6,9 +6,9 @@
 //!
 //! Documented deviations from the Java reader:
 //! - Sequential walk only: no jump queue, container
-//!   nesting (define-function/with bodies are skipped
-//!   by `codeSize`, not nested — the container slice
-//!   replaces this), boolean-context reads,
+//!   nesting (define-function/with/try bodies are
+//!   skipped by their declared sizes, not nested —
+//!   the container slice replaces this), boolean-context reads,
 //!   `fixActionList`/`fixConstantPools`/
 //!   `updateActionStores` (so `ActionStore.skipped`
 //!   stays empty and push constant indexes stay
@@ -17,8 +17,8 @@
 //!   action), plugin fire, and the mode-1
 //!   `ActionDeobfuscator` pass. These land with the
 //!   AS1/2 model/graph slices.
-//! - Only SWF1-SWF5 + special codes are dispatched;
-//!   every other code (SWF6/7, flashlite, ...) reads
+//! - All SWF1-SWF7 + flashlite + special codes are
+//!   dispatched; every other code reads
 //!   as `ActionUnknown`, exactly like Java's default
 //!   branch for unhandled codes (profile hook and
 //!   `InvalidActionException` handling deferred).
@@ -60,6 +60,56 @@ use super::swf5::{
     ActionNewMethod, ActionNewObject, ActionPushDuplicate, ActionSetMember, ActionStackSwap,
     ActionTargetPath, ActionToNumber, ActionToString, ActionTypeOf,
 };
+
+use super::flashlite::{ActionFSCommand2, ActionStrictMode};
+use super::swf6::{
+    ActionEnumerate2, ActionGreater, ActionInstanceOf, ActionStrictEquals, ActionStringGreater,
+};
+use super::swf7::field::{ActionDefineFunction2, ActionTry};
+use super::swf7::{ActionCastOp, ActionExtends, ActionImplementsOp, ActionThrow};
+
+/// SWF6/SWF7/flashlite dispatch (Java `readAction`
+/// late cases); `None` when the code is not covered
+/// here. The try-length check mirrors Java's
+/// `InvalidActionException` conversion (see the arm).
+fn read_late_action(
+    action_code: i32,
+    action_length: i32,
+    sis: &mut SwfInputStream<'_>,
+    version: i32,
+) -> Result<Option<Box<dyn Action>>, EndOfStreamException> {
+    let action: Box<dyn Action> = match action_code {
+        // SWF6 actions.
+        0x54 => Box::new(ActionInstanceOf::new()),
+        0x55 => Box::new(ActionEnumerate2::new()),
+        0x66 => Box::new(ActionStrictEquals::new()),
+        0x67 => Box::new(ActionGreater::new()),
+        0x68 => Box::new(ActionStringGreater::new()),
+        // SWF7 actions.
+        0x8E => Box::new(ActionDefineFunction2::from_stream(sis, action_length)?),
+        0x69 => Box::new(ActionExtends::new(UTF8_CHARSET)),
+        0x2B => Box::new(ActionCastOp::new()),
+        0x2C => Box::new(ActionImplementsOp::new(UTF8_CHARSET)),
+        0x8F => {
+            // Java ActionTry throws InvalidActionException
+            // for actionLength < 7; readAction converts
+            // that to a zero-filled ActionUnknown without
+            // consuming the payload (the reader's
+            // seek-to-next alignment below absorbs it).
+            if action_length < 7 {
+                Box::new(ActionUnknown::new(0x8F, action_length, UTF8_CHARSET))
+            } else {
+                Box::new(ActionTry::from_stream(sis, action_length, version)?)
+            }
+        }
+        0x2A => Box::new(ActionThrow::new()),
+        // FlashLite actions.
+        0x2D => Box::new(ActionFSCommand2::new(UTF8_CHARSET)),
+        0x89 => Box::new(ActionStrictMode::from_stream(sis, action_length)?),
+        _ => return Ok(None),
+    };
+    Ok(Some(action))
+}
 
 /// SWF5 dispatch (Java `readAction` SWF5 cases);
 /// `None` when the code is not a SWF5 code.
@@ -128,6 +178,9 @@ fn read_action_inner(
         0
     };
     if let Some(action) = read_swf5_action(action_code, action_length, sis, version)? {
+        return Ok(Some(action));
+    }
+    if let Some(action) = read_late_action(action_code, action_length, sis, version)? {
         return Ok(Some(action));
     }
     let action: Box<dyn Action> = match action_code {
@@ -213,7 +266,7 @@ fn read_action_inner(
 
 /// Reads one action (Java `SWFInputStream.readAction`);
 /// `None` at end of stream (Java `null`). Codes outside
-/// the covered SWF1-SWF5/special set read as
+/// the covered SWF1-SWF7/flashlite/special set read as
 /// `ActionUnknown` until their slices land.
 #[must_use]
 pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn Action>> {
@@ -222,13 +275,17 @@ pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn
 
 /// Body size declared by a container header (Java
 /// `getContainerSizes` single entry), 0 for ordinary
-/// actions. Only define-function/with are covered
-/// until the container slice.
+/// actions. Define-function/with/define-function2/
+/// try are covered until the container slice.
 fn container_body_size(action: &dyn Action) -> i64 {
     if let Some(define_function) = action.as_any().downcast_ref::<ActionDefineFunction>() {
         i64::from(define_function.code_size)
     } else if let Some(with_action) = action.as_any().downcast_ref::<ActionWith>() {
         i64::from(with_action.code_size)
+    } else if let Some(df2) = action.as_any().downcast_ref::<ActionDefineFunction2>() {
+        i64::from(df2.code_size)
+    } else if let Some(try_action) = action.as_any().downcast_ref::<ActionTry>() {
+        try_action.total_body_size()
     } else {
         0
     }
@@ -266,9 +323,11 @@ pub fn read_action_list(
         // container slice).
         let body_skip = container_body_size(action.as_ref());
         next_address = ip + total_length + body_skip;
-        if body_skip > 0 {
-            sis.seek(next_address);
-        }
+        // Java seeks to each action's ip; seeking here
+        // keeps the walk aligned even when a read
+        // consumed fewer bytes than declared (e.g. the
+        // invalid-try ActionUnknown path).
+        sis.seek(next_address);
         let is_end = action.action_code() == 0;
         list.actions.push(action);
         if is_end {

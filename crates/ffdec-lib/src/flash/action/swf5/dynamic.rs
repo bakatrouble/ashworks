@@ -76,10 +76,10 @@ macro_rules! dynamic_action {
                 // Java: result = BASE; if (!stack.isEmpty())
                 // result += MULT * stack.peek().getAsLong().
                 let mut result: i64 = $base_pop;
-                if !stack.is_empty() {
-                    if let Some(top) = stack.peek_ref() {
-                        result += $mult * top.get_as_long();
-                    }
+                if !stack.is_empty()
+                    && let Some(top) = stack.peek_ref()
+                {
+                    result += $mult * top.get_as_long();
                 }
                 i32::try_from(result).unwrap_or(i32::MAX)
             }
@@ -150,10 +150,10 @@ macro_rules! dynamic_action {
                 // Java: result = BASE; if (stack.size() >= D)
                 // result += MULT * stack.peek(D).getAsLong().
                 let mut result: i64 = $base_pop;
-                if stack.size() >= $depth {
-                    if let Some(item) = stack.peek_from_top_ref($depth) {
-                        result += $mult * item.get_as_long();
-                    }
+                if stack.size() >= $depth
+                    && let Some(item) = stack.peek_from_top_ref($depth)
+                {
+                    result += $mult * item.get_as_long();
                 }
                 i32::try_from(result).unwrap_or(i32::MAX)
             }

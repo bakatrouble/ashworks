@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.action` — AS2
-//! pipeline. Slice 6e-59 lands the wire model: the
-//! `Action` base (`action`), the container core
+//! pipeline. Slices 6e-59..6e-61 land the wire model:
+//! the `Action` base (`action`), the container core
 //! (`action_list`), special actions (`special`), the
-//! SWF1-SWF4 concrete read classes (`swf1`, `swf2`,
-//! `swf3`, `swf4`) and the minimal sequential reader
-//! (`reader`, dispatch subset of
+//! SWF1-SWF7 + flashlite concrete read classes
+//! (`swf1`..`swf7`, `flashlite`) and the minimal
+//! sequential reader (`reader`, dispatch subset of
 //! `SWFInputStream.readAction`).
 //!
 //! Documented deferrals (later slices, in dependency
-//! order): SWF6/7 + flashlite read classes and their
-//! dispatch, the full jump-queue/container reader
+//! order): the full jump-queue/container reader
 //! (`fixActionList`, constant-pool resolution,
 //! `ActionStore` filling, boolean contexts,
 //! deobfuscator), per-batch `translate` into the
@@ -24,6 +23,7 @@
 )]
 pub mod action;
 pub mod action_list;
+pub mod flashlite;
 pub mod model;
 pub mod reader;
 pub mod special;
@@ -32,6 +32,8 @@ pub mod swf2;
 pub mod swf3;
 pub mod swf4;
 pub mod swf5;
+pub mod swf6;
+pub mod swf7;
 
 pub use action::{Action, ActionBase};
 pub use action_list::ActionList;

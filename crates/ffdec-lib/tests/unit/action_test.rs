@@ -6,6 +6,7 @@
 use std::collections::HashSet;
 
 use ffdec_lib::flash::action::Action;
+use ffdec_lib::flash::action::flashlite::{ActionFSCommand2, ActionStrictMode};
 use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
 use ffdec_lib::flash::action::special::ActionUnknown;
 use ffdec_lib::flash::action::swf1::ActionGotoFrame;
@@ -14,6 +15,7 @@ use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};
 use ffdec_lib::flash::action::swf4::{ActionGetURL2, ActionGotoFrame2};
 use ffdec_lib::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
 use ffdec_lib::flash::action::swf5::{ActionCallFunction, ActionInitObject};
+use ffdec_lib::flash::action::swf7::field::{ActionDefineFunction2, ActionTry};
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
@@ -85,9 +87,9 @@ fn read_action_list_if_branch_and_stack_counts() {
 
 #[test]
 fn read_unknown_codes_and_empty_list() {
-    // 0x54 (SWF6, uncovered) reads as ActionUnknown with
-    // no payload; 0xFF carries 3 raw bytes; then End.
-    let bytes: [u8; 7] = [0x54, 0xFF, 0x03, 0x00, 0x01, 0x02, 0x03];
+    // 0x02 (no Java dispatch case) reads as ActionUnknown
+    // with no payload; 0xFF carries 3 raw bytes; then End.
+    let bytes: [u8; 7] = [0x02, 0xFF, 0x03, 0x00, 0x01, 0x02, 0x03];
     // Note: no End terminator; the reader appends one.
     let list = read_action_list_from_bytes(&bytes, 8);
     assert_eq!(list.len(), 3);
@@ -226,4 +228,100 @@ fn dynamic_pop_counts_and_store_register() {
     let ret = &list.actions[1];
     assert!(ret.is_exit());
     assert_eq!(ret.get_stack_pop_count(&local_data, &stack), 1);
+}
+
+#[test]
+fn read_define_function2_header_and_body_skip() {
+    // DefineFunction2 "g", 1 param (reg 2, "a"),
+    // registerCount 4, preloadParent + preloadGlobal,
+    // codeSize 2; body Trace/End skipped; Trace; End.
+    let bytes: [u8; 19] = [
+        0x8E, 0x0C, 0x00, b'g', 0x00, 0x01, 0x00, 0x04, 0x80, 0x01, 0x02, b'a', 0x00, 0x02,
+        0x00, // header (payload 12)
+        0x26, 0x00, // body (skipped)
+        0x26, 0x00, // Trace, End
+    ];
+    let list = read_action_list_from_bytes(&bytes, 7);
+    let codes: Vec<i32> = list.actions.iter().map(|a| a.action_code()).collect();
+    assert_eq!(codes, vec![0x8E, 0x26, 0x00]);
+    let df2 = list.actions[0]
+        .as_any()
+        .downcast_ref::<ActionDefineFunction2>()
+        .expect("first action is define function 2");
+    assert_eq!(df2.function_name, "g");
+    assert_eq!(df2.param_names, vec!["a".to_string()]);
+    assert_eq!(df2.param_registers, vec![2]);
+    assert_eq!(df2.register_count, 4);
+    assert!(df2.preload_parent_flag);
+    assert!(df2.preload_global_flag);
+    assert!(!df2.preload_root_flag);
+    assert_eq!(df2.code_size, 2);
+    assert_eq!(df2.get_container_sizes(), vec![2]);
+    assert_eq!(df2.content_bytes_length(), 12);
+    assert_eq!(list.actions[1].get_address(), 17);
+}
+
+#[test]
+fn read_try_catch_in_register_bytes() {
+    // Try: catch-in-register + catch + finally,
+    // sizes 3/2/1, catch register 5; 6 body bytes
+    // skipped; Trace; End.
+    let bytes: [u8; 18] = [
+        0x8F, 0x08, 0x00, 0x07, 0x03, 0x00, 0x02, 0x00, 0x01, 0x00, 0x05, 0x26, 0x17, 0x00, 0x26,
+        0x00, 0x26, // bodies (skipped)
+        0x26, // Trace (End appended by reader)
+    ];
+    // fix length: header 11 + body 6 + trace 1 = 18 -> End appended at 18
+    let list = read_action_list_from_bytes(&bytes, 7);
+    let try_action = list.actions[0]
+        .as_any()
+        .downcast_ref::<ActionTry>()
+        .expect("first action is try");
+    assert!(try_action.catch_in_register_flag);
+    assert!(try_action.catch_block_flag);
+    assert!(try_action.finally_block_flag);
+    assert_eq!(try_action.catch_register, 5);
+    assert_eq!(try_action.try_size, 3);
+    assert_eq!(try_action.catch_size, 2);
+    assert_eq!(try_action.finally_size, 1);
+    assert_eq!(try_action.get_container_sizes(), vec![3, 2, 1]);
+    assert_eq!(try_action.total_body_size(), 6);
+    assert_eq!(try_action.content_bytes_length(), 8);
+    assert_eq!(list.actions[1].action_code(), 0x26);
+    assert_eq!(list.actions[1].get_address(), 17);
+}
+
+#[test]
+fn read_try_invalid_length_becomes_unknown() {
+    // actionLength < 7: Java InvalidActionException ->
+    // zero-filled ActionUnknown, payload not consumed;
+    // the reader's seek alignment lands Trace at 6.
+    let bytes: [u8; 8] = [0x8F, 0x03, 0x00, 9, 9, 9, 0x26, 0x00];
+    let list = read_action_list_from_bytes(&bytes, 7);
+    let unknown = list.actions[0]
+        .as_any()
+        .downcast_ref::<ActionUnknown>()
+        .expect("invalid try reads as unknown");
+    assert_eq!(unknown.action_code(), 0x8F);
+    assert_eq!(unknown.unknown_data.get_range_data(), vec![0, 0, 0]);
+    assert_eq!(list.actions[1].action_code(), 0x26);
+    assert_eq!(list.actions[1].get_address(), 6);
+}
+
+#[test]
+fn read_strict_mode_and_fscommand2_counts() {
+    let local_data = BaseLocalDataBase::new();
+    let stack = TranslateStack::new(None);
+    let fs = ActionFSCommand2::new("UTF-8");
+    assert_eq!(fs.get_stack_pop_count(&local_data, &stack), 2);
+    assert_eq!(fs.get_stack_push_count(&local_data, &stack), 1);
+
+    let bytes: [u8; 5] = [0x89, 0x01, 0x00, 0x01, 0x00];
+    let list = read_action_list_from_bytes(&bytes, 7);
+    let strict = list.actions[0]
+        .as_any()
+        .downcast_ref::<ActionStrictMode>()
+        .expect("first action is strict mode");
+    assert_eq!(strict.mode, 1);
+    assert_eq!(strict.java_to_string(), "StrictMode 1");
 }
