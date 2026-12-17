@@ -63,6 +63,7 @@ mod mxml_object_kinds;
 mod mxml_script_src;
 mod mxml_service_meta;
 mod mxml_styles;
+pub(super) mod mxml_styles_external;
 mod mxml_syntax_checks;
 mod mxml_vector_checks;
 mod parse1_twophase;

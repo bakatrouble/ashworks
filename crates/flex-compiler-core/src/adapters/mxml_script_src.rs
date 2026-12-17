@@ -23,19 +23,44 @@ use flex_mxml::dom::{Attribute, Document, Node};
 use super::report;
 use crate::{CompileError, Source};
 
-/// Validate every `<fx:Script source="…"/>` fragment of `doc`.
-pub(super) fn validate_script_sources(source: &Source, doc: &Document) -> Result<(), CompileError> {
+/// Validate every `<fx:Script source="…"/>` fragment of `doc`
+/// (`SyntaxAnalyzer.script`, `SyntaxAnalyzer.java:591-627`): an
+/// inline body beside `source` warns (`IgnoreInlineScript`), a
+/// binding-expression `source` is a compile-time error, and an
+/// unresolvable `source` logs `ScriptNotFound`
+/// (`Problem finding external file: …`) at the Script line.
+/// Returns the warnings beside the result so the caller can route
+/// them to unit diagnostics even when an error aborts the compile
+/// (the reference logs both in document order).
+pub(super) fn validate_script_sources(
+    source: &Source,
+    text: &str,
+    doc: &Document,
+) -> (Vec<(u32, String)>, Result<(), CompileError>) {
     let base = base_dir(source);
+    let display = super::embed::display_path(source);
+    let lines: Vec<&str> = text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
-    walk(&doc.root, &base, &mut blocks);
+    let mut warnings: Vec<(u32, String)> = Vec::new();
+    walk(
+        &doc.root,
+        &base,
+        &display,
+        &lines,
+        &mut blocks,
+        &mut warnings,
+    );
     if blocks.is_empty() {
-        return Ok(());
+        return (warnings, Ok(()));
     }
-    Err(CompileError::ReportedDiagnostics {
-        source: source.name.clone(),
-        body: blocks.join("\n"),
-        errors: blocks.len(),
-    })
+    (
+        warnings,
+        Err(CompileError::ReportedDiagnostics {
+            source: source.name.clone(),
+            body: blocks.join("\n"),
+            errors: blocks.len(),
+        }),
+    )
 }
 
 fn base_dir(source: &Source) -> PathBuf {
@@ -52,11 +77,26 @@ fn base_dir(source: &Source) -> PathBuf {
 /// EOF cascades past the fragment end (an unclosed brace swallowing
 /// the wrapper closers) map to the fragment end line, mirroring the
 /// include line-map range end in `MxmlLogAdapter`.
-fn walk(node: &Node, base: &Path, blocks: &mut Vec<String>) {
+#[allow(
+    clippy::too_many_arguments,
+    reason = "walk context threaded beside accumulators"
+)]
+fn walk(
+    node: &Node,
+    base: &Path,
+    display: &str,
+    lines: &[&str],
+    blocks: &mut Vec<String>,
+    warnings: &mut Vec<(u32, String)>,
+) {
     match node {
         Node::Script {
-            attributes, line, ..
-        } => check_script(attributes, *line, base, blocks),
+            attributes,
+            text,
+            line,
+        } => check_script(
+            attributes, text, *line, base, display, lines, blocks, warnings,
+        ),
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
@@ -81,22 +121,48 @@ fn walk(node: &Node, base: &Path, blocks: &mut Vec<String>) {
         | Node::Reparent { children, .. }
         | Node::InlineComponent { children, .. } => {
             for child in children {
-                walk(child, base, blocks);
+                walk(child, base, display, lines, blocks, warnings);
             }
         }
         _ => {}
     }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "source context threaded beside accumulators"
+)]
 fn check_script(
     attributes: &[Attribute],
+    inline_text: &str,
     include_line: u32,
     base: &Path,
+    display: &str,
+    lines: &[&str],
     blocks: &mut Vec<String>,
+    warnings: &mut Vec<(u32, String)>,
 ) {
     let Some(attr) = attributes.iter().find(|a| a.name == "source") else {
         return;
     };
+    // `IgnoreInlineScript` (`SyntaxAnalyzer.java:594-597`): logged
+    // before the binding-expression and not-found arms.
+    if !inline_text.trim().is_empty() {
+        warnings.push((
+            include_line,
+            "Ignoring inline script because a source was specified.".to_string(),
+        ));
+    }
+    if flex_mxml::r#gen::is_binding_expression(&attr.value) {
+        blocks.push(report::generic(
+            display,
+            i32::try_from(include_line).unwrap_or(i32::MAX),
+            false,
+            "Data binding expressions not supported with attributes processed at compile time.",
+            lines,
+        ));
+        return;
+    }
     let path = {
         let raw = Path::new(&attr.value);
         if raw.is_absolute() {
@@ -106,6 +172,14 @@ fn check_script(
         }
     };
     let Ok(bytes) = std::fs::read(&path) else {
+        // `ScriptNotFound` (`SyntaxAnalyzer.java:609-613`).
+        blocks.push(report::generic(
+            display,
+            i32::try_from(include_line).unwrap_or(i32::MAX),
+            false,
+            &format!("Problem finding external file: {}", attr.value),
+            lines,
+        ));
         return;
     };
     let text = crate::decode_source_text(&bytes);

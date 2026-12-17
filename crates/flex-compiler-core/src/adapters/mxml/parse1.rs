@@ -26,8 +26,19 @@ impl MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
-        super::super::mxml_styles::check_mxml_styles(source, &text)?;
         let doc = (*self.parse_memoized(source, &text)?).clone();
+        // Style checks run after the DOM parse (`InterfaceCompiler.
+        // parseMXML` scans/grammars first; `SyntaxAnalyzer` analysis
+        // follows), so a grammar rejection pre-empts CSS diagnostics
+        // exactly like the reference.
+        let (style_warnings, style_result) =
+            super::super::mxml_styles::check_mxml_styles(source, &text);
+        if style_result.is_ok() {
+            for warning in style_warnings {
+                unit.diagnostics.push(warning);
+            }
+        }
+        style_result?;
         // `MxmlScanner.processingInstruction` warnings ride the unit
         // diagnostics (file-level shape, printed in driver order).
         for data in &doc.pi_warnings {
@@ -36,10 +47,39 @@ impl MxmlAdapter {
                 "{path}: Warning: Unexpected processing instruction encountered and will be ignored. Found: {data}"
             ));
         }
-        super::super::mxml_script_src::validate_script_sources(source, &doc)?;
+        let (script_warnings, script_result) =
+            super::super::mxml_script_src::validate_script_sources(source, &text, &doc);
+        {
+            let path = embed::display_path(source);
+            let lines: Vec<&str> = text.lines().collect();
+            for (line, message) in &script_warnings {
+                unit.diagnostics.push(super::super::report::generic(
+                    &path,
+                    i32::try_from(*line).unwrap_or(i32::MAX),
+                    true,
+                    message,
+                    &lines,
+                ));
+            }
+        }
+        script_result?;
         // External `<fx:XML source="…">` files resolve at analysis time
         // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.
-        let xml_errors = super::super::external_xml::validate_external_xml(source, &doc);
+        let (xml_errors, xml_warnings) =
+            super::super::external_xml::validate_external_xml(source, &doc);
+        {
+            let path = embed::display_path(source);
+            let lines: Vec<&str> = text.lines().collect();
+            for (line, message) in &xml_warnings {
+                unit.diagnostics.push(super::super::report::generic(
+                    &path,
+                    i32::try_from(*line).unwrap_or(i32::MAX),
+                    true,
+                    message,
+                    &lines,
+                ));
+            }
+        }
         if !xml_errors.is_empty() {
             return Err(mxml_model::render_validation_errors(
                 source,

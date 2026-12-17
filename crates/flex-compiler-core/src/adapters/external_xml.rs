@@ -15,35 +15,115 @@ use flex_mxml::r#gen::ValidationError;
 use super::mxml_model::children_of;
 use crate::Source;
 
-/// Validate every `<fx:XML source="…">` in the document.
-pub fn validate_external_xml(source: &Source, doc: &Document) -> Vec<ValidationError> {
+/// Validate every `<fx:XML source="…">`, `<fx:Model source="…">` and
+/// primitive `source="…"` in the document (`SyntaxAnalyzer.analyze`
+/// for XMLNode/ModelNode/PrimitiveNode, `SyntaxAnalyzer.java:
+/// 180-280,633-669`). Returns `(errors, warnings)`; warnings are
+/// `(line, message)` pairs the caller routes to unit diagnostics.
+pub fn validate_external_xml(
+    source: &Source,
+    doc: &Document,
+) -> (Vec<ValidationError>, Vec<(u32, String)>) {
     let mut errors = Vec::new();
-    walk(source, &doc.root, &mut errors);
-    errors
+    let mut warnings = Vec::new();
+    walk(source, &doc.root, &mut errors, &mut warnings);
+    (errors, warnings)
 }
 
-fn walk(source: &Source, node: &Node, errors: &mut Vec<ValidationError>) {
-    if let Node::Xml {
-        attributes, line, ..
-    } = node
-        && let Some(attr) = attributes.iter().find(|a| a.name == "source")
-    {
-        check_source(source, attr.value.as_str(), *line, errors);
+fn source_attr<'a>(attributes: &'a [flex_mxml::dom::Attribute]) -> Option<&'a str> {
+    attributes
+        .iter()
+        .find(|a| a.name == "source")
+        .map(|a| a.value.as_str())
+}
+
+fn walk(
+    source: &Source,
+    node: &Node,
+    errors: &mut Vec<ValidationError>,
+    warnings: &mut Vec<(u32, String)>,
+) {
+    match node {
+        Node::Xml {
+            attributes,
+            children,
+            line,
+        } => {
+            if let Some(src) = source_attr(attributes) {
+                // `IgnoreInlineXML` (`SyntaxAnalyzer.java:248-251`).
+                if !children.is_empty() {
+                    warnings.push((
+                        *line,
+                        "Ignoring inline XML because a source was specified.".to_string(),
+                    ));
+                }
+                check_source(source, src, *line, "Problem finding external XML", errors);
+            }
+        }
+        Node::Model {
+            attributes,
+            children,
+            line,
+        } => {
+            if let Some(src) = source_attr(attributes) {
+                // `EmptyTagIfSourceSpecified` (`SyntaxAnalyzer.java:
+                // 186-189`).
+                if !children.is_empty() {
+                    warnings.push((
+                        *line,
+                        "Tag must be empty if source attribute is specified.".to_string(),
+                    ));
+                }
+                check_source(source, src, *line, "Problem finding external Model", errors);
+            }
+        }
+        Node::Primitive {
+            kind: _,
+            attributes,
+            text,
+            line,
+        } => {
+            if let Some(src) = source_attr(attributes) {
+                // `IgnoreEmbeddedString` (`SyntaxAnalyzer.java:
+                // 636-639`).
+                if !text.trim().is_empty() {
+                    warnings.push((
+                        *line,
+                        "Ignoring embedded string because a source file was defined.".to_string(),
+                    ));
+                }
+                check_source(source, src, *line, "Problem finding external file", errors);
+            }
+        }
+        _ => {}
     }
     for child in children_of(node) {
-        walk(source, child, errors);
+        walk(source, child, errors, warnings);
     }
 }
 
-fn check_source(source: &Source, src: &str, line: u32, errors: &mut Vec<ValidationError>) {
-    // Binding expressions are diagnosed elsewhere (builder phase).
-    if src.trim_start().starts_with('{') {
+fn check_source(
+    source: &Source,
+    src: &str,
+    line: u32,
+    not_found_prefix: &str,
+    errors: &mut Vec<ValidationError>,
+) {
+    // `CompileTimeAttributeBindingExpressionUnsupported`
+    // (`SyntaxAnalyzer.java:117-120` and siblings).
+    if flex_mxml::r#gen::is_binding_expression(src) {
+        errors.push(ValidationError {
+            line,
+            message:
+                "Data binding expressions not supported with attributes processed at compile time."
+                    .to_string(),
+        });
         return;
     }
     let candidate = resolve_candidate(source, src);
     let err = |message: String| ValidationError { line, message };
     if !candidate.exists() {
-        errors.push(err(format!("Problem finding external XML: {src}")));
+        errors.push(err(format!("{not_found_prefix}: {src}")));
         return;
     }
     let display = display_candidate(&candidate);
@@ -78,6 +158,19 @@ fn check_source(source: &Source, src: &str, line: u32, errors: &mut Vec<Validati
 /// time; generation keeps the inline shape).
 pub(super) fn substitute_model_sources(source: &Source, doc: &mut flex_mxml::dom::Document) {
     fn walk(source: &Source, node: &mut Node) {
+        // `PrimitiveNode.setSourceFile` (`SyntaxAnalyzer.java:
+        // 661-665`): the external file's text replaces the inline
+        // primitive body for codegen.
+        if let Node::Primitive {
+            attributes, text, ..
+        } = node
+            && let Some(attr) = attributes.iter().find(|a| a.name == "source")
+            && !flex_mxml::r#gen::is_binding_expression(&attr.value)
+            && let candidate = resolve_candidate(source, &attr.value)
+            && let Ok(bytes) = std::fs::read(&candidate)
+        {
+            *text = crate::decode_source_text(&bytes);
+        }
         if let Node::Model {
             attributes,
             children,
@@ -152,7 +245,7 @@ fn resolve_candidate(source: &Source, src: &str) -> PathBuf {
 /// Absolute, `.`-segment-free rendering of the resolved candidate —
 /// the reference's `VirtualFile.getName()` shape (the harness masks
 /// the workdir prefix).
-fn display_candidate(candidate: &Path) -> String {
+pub(super) fn display_candidate(candidate: &Path) -> String {
     let absolute = if candidate.is_absolute() {
         candidate.to_path_buf()
     } else {

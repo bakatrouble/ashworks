@@ -7,14 +7,43 @@ use crate::{CompileError, Source};
 
 /// Validate inline `<fx:Style>` / `<mx:Style>` blocks with the
 /// document-mode CSS check (`StyleSheet.parse(mxmlPath, …)` semantics).
-/// Reference-fidelity errors abort the compile with pre-rendered blocks.
-pub(crate) fn check_mxml_styles(source: &Source, text: &str) -> Result<(), CompileError> {
+/// `source=` blocks follow `SyntaxAnalyzer.analyze(StyleNode)`
+/// (`SyntaxAnalyzer.java:107-148`): inline bodies warn
+/// (`IgnoreEmbeddedStylesheet`), binding-expression sources are
+/// compile-time errors, missing files log `StylesheetNotFound`, and
+/// present files are parsed as standalone stylesheets.
+/// Reference-fidelity errors abort the compile with pre-rendered blocks;
+/// the returned warnings (source-ignore + external-file diagnostics)
+/// ride unit diagnostics at the call site. Diagnostics render into
+/// one document-ordered stream: on the error path the whole stream
+/// is the abort body (the reference logs warnings inline with
+/// errors); on success only the external-warning entries surface
+/// (inline warning diagnostics keep their existing drop behavior).
+pub(crate) fn check_mxml_styles(
+    source: &Source,
+    text: &str,
+) -> (Vec<String>, Result<(), CompileError>) {
     use flex_css::CheckLevel;
     let path = embed::display_path(source);
     let file_lines: Vec<&str> = text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
+    // `(surface_on_success, rendered block)` in document order.
+    let mut rendered: Vec<(bool, String)> = Vec::new();
     let mut errors = 0usize;
-    for (style_text, tag_line) in style_blocks(text) {
+    for block in style_blocks(text) {
+        if let Some((src, src_line)) = &block.source {
+            super::mxml_styles_external::check_external_style(
+                source,
+                &path,
+                &file_lines,
+                &block.inner,
+                src,
+                *src_line,
+                &mut rendered,
+                &mut errors,
+            );
+            continue;
+        }
+        let (style_text, tag_line) = (&block.inner, block.tag_line);
         // Style text starts mid-`tag_line` (right after `>`), so style
         // line L maps to file line `tag_line + L - 1`.
         let check =
@@ -23,35 +52,45 @@ pub(crate) fn check_mxml_styles(source: &Source, text: &str) -> Result<(), Compi
             if diag.level == CheckLevel::Error {
                 errors += 1;
             }
-            blocks.push(if diag.sac {
-                embed::css_error_block(&path, &file_lines, diag)
-            } else {
-                embed::generic_block(&path, &file_lines, diag)
-            });
+            rendered.push((
+                false,
+                if diag.sac {
+                    embed::css_error_block(&path, &file_lines, diag)
+                } else {
+                    embed::generic_block(&path, &file_lines, diag)
+                },
+            ));
         }
         if check.parse_error {
             errors += 1;
-            blocks.push(super::report::stylesheet_parse_error(
-                &path,
-                Some((
-                    i32::try_from(tag_line).unwrap_or(i32::MAX),
-                    file_lines
-                        .get(tag_line.saturating_sub(1))
-                        .copied()
-                        .unwrap_or(""),
-                )),
+            rendered.push((
+                false,
+                super::report::stylesheet_parse_error(
+                    &path,
+                    Some((
+                        i32::try_from(tag_line).unwrap_or(i32::MAX),
+                        file_lines
+                            .get(tag_line.saturating_sub(1))
+                            .copied()
+                            .unwrap_or(""),
+                    )),
+                ),
             ));
         }
     }
     if errors > 0 {
-        return Err(embed::css_diagnostics_error(source, &blocks, errors));
+        return super::mxml_styles_external::finish_styles(source, &rendered, errors);
     }
     // `PreLink` root-class background lookup: a `backgroundColor` that
     // stayed a quoted identifier string in the root element's `styleName`
     // class-selector block fails `Integer.decode`
     // (`Invalid background color: "…"` at the declaration).
     if let Some(style_name) = root_style_name(text) {
-        for (style_text, tag_line) in style_blocks(text) {
+        for block in style_blocks(text) {
+            if block.source.is_some() {
+                continue;
+            }
+            let (style_text, tag_line) = (&block.inner, block.tag_line);
             let sheet = flex_css::parse_stylesheet(&style_text);
             for rule in &sheet.rules {
                 let flex_css::Rule::Style(style_rule) = rule else {
@@ -82,17 +121,14 @@ pub(crate) fn check_mxml_styles(source: &Source, text: &str) -> Result<(), Compi
                             sac: false,
                             message: format!("Invalid background color: {raw}"),
                         };
-                        blocks.push(embed::generic_block(&path, &file_lines, &diag));
+                        rendered.push((false, embed::generic_block(&path, &file_lines, &diag)));
                         errors += 1;
                     }
                 }
             }
         }
     }
-    if errors > 0 {
-        return Err(embed::css_diagnostics_error(source, &blocks, errors));
-    }
-    Ok(())
+    super::mxml_styles_external::finish_styles(source, &rendered, errors)
 }
 
 /// The root element's `styleName="…"` value (single or double quotes).
@@ -139,9 +175,19 @@ fn has_class_condition(selector: &str, name: &str) -> bool {
     false
 }
 
-/// Extract `(inner text, 1-based tag line)` for each inline style block.
-/// Blocks with a `source=` attribute are external and skipped.
-fn style_blocks(text: &str) -> Vec<(String, usize)> {
+/// One scraped `<fx:Style>`/`<mx:Style>` block: inner text, 1-based
+/// tag line, and the `source=` value with the line of its attribute
+/// name (`node.getLineNumber("source")`) when present.
+struct StyleBlock {
+    inner: String,
+    tag_line: usize,
+    source: Option<(String, usize)>,
+}
+
+/// Extract each style block. Blocks with a `source=` attribute keep
+/// their (ignored) inner text and the source value/line for the
+/// external-stylesheet arm; inline blocks carry `source: None`.
+fn style_blocks(text: &str) -> Vec<StyleBlock> {
     let mut out = Vec::new();
     let mut search = 0usize;
     while let Some((open, close_tag)) = find_style_open(&text[search..]) {
@@ -153,7 +199,17 @@ fn style_blocks(text: &str) -> Vec<(String, usize)> {
         };
         let tag = &after[..tag_end];
         search = abs_open + tag_end + 1;
-        if tag.contains("source=") || tag.contains("source =") {
+        let self_closing = tag.ends_with('/');
+        let source = style_source_attr(tag).map(|(value, rel)| {
+            let line = tag_line + tag[..rel].bytes().filter(|&b| b == b'\n').count();
+            (value, line)
+        });
+        if self_closing {
+            out.push(StyleBlock {
+                inner: String::new(),
+                tag_line,
+                source,
+            });
             continue;
         }
         let inner_start = search;
@@ -164,9 +220,48 @@ fn style_blocks(text: &str) -> Vec<(String, usize)> {
         };
         let inner = text[inner_start..inner_start + close_rel].to_string();
         search = inner_start + close_rel;
-        out.push((inner, tag_line));
+        out.push(StyleBlock {
+            inner,
+            tag_line,
+            source,
+        });
     }
     out
+}
+
+/// The `source="…"`/`source='…'` attribute of a style start tag:
+/// `(value, byte offset of the attribute name within the tag)`.
+/// Detection mirrors the previous `source=`/`source =` scrape rule
+/// (whitespace before the name).
+fn style_source_attr(tag: &str) -> Option<(String, usize)> {
+    let bytes = tag.as_bytes();
+    let mut i = 0;
+    while i + 6 <= bytes.len() {
+        if bytes[i..].starts_with(b"source")
+            && i > 0
+            && (bytes[i - 1] == b' ' || bytes[i - 1] == b'\t' || bytes[i - 1] == b'\n')
+        {
+            let mut j = i + 6;
+            while j < bytes.len() && (bytes[j] == b' ' || bytes[j] == b'\t') {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'=' {
+                j += 1;
+                while j < bytes.len() && (bytes[j] == b' ' || bytes[j] == b'\t') {
+                    j += 1;
+                }
+                if j < bytes.len() && (bytes[j] == b'"' || bytes[j] == b'\'') {
+                    let quote = bytes[j];
+                    let start = j + 1;
+                    if let Some(end_rel) = tag[start..].find(quote as char) {
+                        return Some((tag[start..start + end_rel].to_string(), i));
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    None
 }
 
 /// Offset of the matching `</fx:Style`/`</mx:Style` end tag in `text`,

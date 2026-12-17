@@ -128,6 +128,7 @@ mod send_sync;
 mod sibling_meta;
 mod sibling_resolution;
 mod skin_embed;
+mod source_diagnostics;
 mod source_identity;
 mod sourcepath;
 mod sourcepath_resolve;
