@@ -12,9 +12,10 @@ use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 use super::AbcIndexing;
 use super::index::TraitMapKind;
+use super::multiname_type::{trait_call_return_type, trait_return_type};
 use super::types::{
     ClassDefKey, ClassIndexRec, KIND_PACKAGE, PropertyDef, PropertyNsDef, TraitIndexRec,
-    trait_call_return_type, trait_return_type, type_name_of,
+    type_name_of,
 };
 
 impl AbcIndexing {

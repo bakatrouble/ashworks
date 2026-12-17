@@ -30,12 +30,13 @@ pub mod class_traits;
 pub mod index;
 pub mod lookup;
 pub mod lookup_types;
+pub mod multiname_type;
 pub mod refresh;
 pub mod types;
 
 pub use index::AbcIndexing;
+pub use multiname_type::{is_cyclic_type_name, multiname_to_type};
 pub use types::{
     ClassDefKey, ClassIndexRec, KIND_NAMESPACE, KIND_PACKAGE, KIND_PACKAGE_INTERNAL, KIND_PRIVATE,
     KIND_PROTECTED, KIND_STATIC_PROTECTED, PropertyDef, PropertyNsDef, TraitIndexRec, TypeRef,
-    is_cyclic_type_name, multiname_to_type,
 };

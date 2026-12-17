@@ -3,7 +3,10 @@
 //! TestNG tests (`libsrc/ffdec_lib/test/...`), one file per Java
 //! test class where ported.
 
+mod abc_indexing_completion_test;
+mod abc_indexing_seam_test;
 mod abc_indexing_test;
+mod abc_usages_test;
 mod action_access_test;
 mod action_call_test;
 mod action_clauses_test;
@@ -53,6 +56,7 @@ mod avm2_traits_test;
 mod avm2_types_localregs_test;
 mod avm2_value_items_test;
 mod conditional_tails_test;
+mod deobfuscate_new_test;
 mod deobfuscate_test;
 mod final_process_test;
 mod foundations;
