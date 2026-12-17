@@ -264,6 +264,75 @@ fn smart_clip_signatures_stable_for_identical_sprites() {
     assert!(!signature(2).is_empty(), "scripted sprite has a signature");
 }
 
+/// PlaceObject2 payload carrying one
+/// `onClipEvent(load)` record with the given
+/// action bytes (v6+ tail layout the port
+/// reader expects: records_data keeps the
+/// 2-byte all-flags tail, then flags+tail,
+/// size, bytes, clear-flag terminator).
+fn place_with_clip_action(action_bytes: &[u8]) -> Vec<u8> {
+    use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
+    use ffdec_lib::flash::tags::place_object2_tag::PlaceObject2Tag;
+    use ffdec_lib::flash::types::clip_actions::ClipActions;
+    use ffdec_lib::flash::types::clip_event_flags::ClipEventFlags;
+
+    let mut records_data: Vec<u8> = vec![0, 0]; // all-flags tail
+    records_data.extend([0x00, 0x01]); // load flag (0x0100 LE)
+    records_data.extend([0, 0]); // record tail
+    records_data.extend(u32::try_from(action_bytes.len()).unwrap_or(0).to_le_bytes());
+    records_data.extend_from_slice(action_bytes);
+    records_data.extend([0, 0, 0, 0]); // clear-flag terminator
+    let mut place = PlaceObject2Tag::new();
+    place.place_flag_has_character = true;
+    place.place_flag_has_clip_actions = true;
+    place.depth = 1;
+    place.character_id = 1;
+    place.clip_actions = Some(ClipActions {
+        reserved: 0,
+        all_event_flags: ClipEventFlags {
+            clip_event_load: true,
+            ..ClipEventFlags::default()
+        },
+        records_data: ByteArrayRange::new(records_data.into()),
+    });
+    ResolvedTag::PlaceObject2(place)
+        .get_data_bytes(10)
+        .unwrap_or_else(|e| panic!("clip placement serializes: {e:?}"))
+}
+
+#[test]
+fn smart_clip_signatures_include_clip_actions() {
+    let sprite_a = define_sprite(2, &[(26, &place_with_clip_action(&[1, 2, 3])), (1, &[])]);
+    let sprite_b = define_sprite(3, &[(26, &place_with_clip_action(&[1, 2, 4])), (1, &[])]);
+    let sprite_c = define_sprite(4, &[(26, &place_with_clip_action(&[1, 2, 3])), (1, &[])]);
+    let bytes = swf_with_tags(&[
+        (69, AS2_ATTRIBUTES),
+        (39, &sprite_a),
+        (39, &sprite_b),
+        (39, &sprite_c),
+    ]);
+    let swf = Swf::from_bytes(&bytes).expect("probe SWF parses");
+    let runtime = SmartClipRuntime::new(&swf);
+    let signature = |id: i32| {
+        let ResolvedTag::DefineSprite(sprite) =
+            swf.get_character(id).expect("sprite character present")
+        else {
+            panic!("character {id} is not a sprite");
+        };
+        runtime.signature(sprite)
+    };
+    assert_eq!(signature(2), signature(4), "identical clip actions match");
+    assert_ne!(
+        signature(2),
+        signature(3),
+        "differing clip-action bytes differ"
+    );
+    assert!(
+        !signature(2).is_empty(),
+        "clip-action sprite has a signature"
+    );
+}
+
 #[test]
 fn collection_serialize_pins_cs6_format() {
     let schema = ComponentParameter {

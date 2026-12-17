@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Smart Clip recognition signatures (Java
 //! `SmartClipRuntime`, `SmartClipRuntime.java:32-108`):
-//! digest of frame scripts and nested sprite
-//! signatures. Clip-action records are skipped
-//! (the port keeps clip actions as raw bytes
-//! pending the AS1/2 action model — documented
-//! deviation; clips using them will not match
-//! upstream runtime signatures).
+//! digest of frame scripts, nested sprite
+//! signatures, and clip-action records
+//! (`frame:depth:eventHeader:` + action bytes,
+//! :75-81) parsed via the landed
+//! `ClipActions::records` (FLEX-219).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -58,6 +57,15 @@ impl<'a> SmartClipRuntime<'a> {
                     let _ = write!(scripts, "{frame}:frame:");
                     append_bytes(&mut scripts, &action.action_bytes.get_range_data());
                 }
+                ResolvedTag::PlaceObject(place) => {
+                    self.append_place(
+                        &mut scripts,
+                        frame,
+                        place.depth,
+                        place.character_id,
+                        visiting,
+                    );
+                }
                 ResolvedTag::PlaceObject2(place) => {
                     self.append_place(
                         &mut scripts,
@@ -65,6 +73,12 @@ impl<'a> SmartClipRuntime<'a> {
                         place.depth,
                         place.character_id,
                         visiting,
+                    );
+                    self.append_clip_actions(
+                        &mut scripts,
+                        frame,
+                        place.depth,
+                        place.clip_actions.as_ref(),
                     );
                 }
                 ResolvedTag::PlaceObject3(place) => {
@@ -75,6 +89,12 @@ impl<'a> SmartClipRuntime<'a> {
                         place.character_id,
                         visiting,
                     );
+                    self.append_clip_actions(
+                        &mut scripts,
+                        frame,
+                        place.depth,
+                        place.clip_actions.as_ref(),
+                    );
                 }
                 ResolvedTag::PlaceObject4(place) => {
                     self.append_place(
@@ -84,14 +104,11 @@ impl<'a> SmartClipRuntime<'a> {
                         place.character_id,
                         visiting,
                     );
-                }
-                ResolvedTag::PlaceObject(place) => {
-                    self.append_place(
+                    self.append_clip_actions(
                         &mut scripts,
                         frame,
                         place.depth,
-                        place.character_id,
-                        visiting,
+                        place.clip_actions.as_ref(),
                     );
                 }
                 _ => {}
@@ -107,6 +124,28 @@ impl<'a> SmartClipRuntime<'a> {
             .borrow_mut()
             .insert(sprite.sprite_id, result.clone());
         result
+    }
+
+    /// Clip-action records of one placement
+    /// (Java :75-81): `frame:depth:header:`
+    /// plus hex action bytes per record.
+    fn append_clip_actions(
+        &self,
+        scripts: &mut String,
+        frame: i32,
+        depth: i32,
+        clip_actions: Option<&crate::flash::types::clip_actions::ClipActions>,
+    ) {
+        let Some(clip_actions) = clip_actions else {
+            return;
+        };
+        for record in clip_actions.records(self.swf.version) {
+            let header = record
+                .event_flags
+                .get_header(record.key_code.unwrap_or(0), false);
+            let _ = write!(scripts, "{frame}:{depth}:{header}:");
+            append_bytes(scripts, &record.action_bytes.get_range_data());
+        }
     }
 
     fn append_place(
