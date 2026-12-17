@@ -62,6 +62,11 @@ impl Avm2Instruction {
         }
     }
 
+    /// Sets address (Java `setAddress`).
+    pub fn set_address(&mut self, address: i64) {
+        self.address = address;
+    }
+
     /// Sets file/line (Java `setFileLine`).
     pub fn set_file_line(&mut self, file: Option<String>, line: i32) {
         self.file = file;
