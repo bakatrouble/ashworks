@@ -12,8 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::codegen::{self, PreLinkConfig};
 use crate::{
-    CompilationUnit, CompilerContext, GeneratedKind, PreLink, Source, SourcePath, SymbolTable,
-    Workflow,
+    CompilationUnit, GeneratedKind, PreLink, Source, SourcePath, SymbolTable, mime,
     resolve::{SwcLibpath, discover_missing_sources},
 };
 
@@ -354,47 +353,19 @@ impl PreLink for DependencyPreLink {
         )]
         let bytes =
             crate::abc_emit::emit_version_stamp_abc().expect("fixed stamp source must emit ABC");
-        units.push(CompilationUnit {
-            source_name: "_framework_version".into(),
-            resolve_state: crate::UnitResolveState::default(),
-            workflow: {
-                let mut workflow = Workflow::default();
-                workflow.mark_done();
-                workflow
-            },
-            context: {
-                let mut context = CompilerContext::default();
-                context.set("prelink.version_stamp", "4.16.1");
-                context.set("abc.bytes", bytes.len().to_string());
-                context
-            },
-            bytes: Some(bytes),
-            definitions: vec!["_FrameworkVersion".to_string()],
-            defined_classes: vec![(String::new(), "_FrameworkVersion".to_string())],
-            referenced_names: std::collections::HashSet::new(),
-            placeholders: Vec::new(),
-            interface_first_dep: false,
-            implements_interfaces: Vec::new(),
-            implements_entry_ordinal: 0,
-            class_census: Vec::new(),
-            external_classes: std::sync::Arc::default(),
-            dependencies: Vec::new(),
-            dependency_kinds: Vec::new(),
-            generated_text: Some("public class _FrameworkVersion {}".to_string()),
-            diagnostics: Vec::new(),
-            mixins: Vec::new(),
-            extra_classes: Vec::new(),
-            resource_bundle_history: Vec::new(),
-            resource_bundles: Vec::new(),
-            assets: Vec::new(),
-            embeds: Vec::new(),
-            embed_classes: Vec::new(),
-            mxml_components: Vec::new(),
-            mxml_known_defs: Vec::new(),
-            parse_probes: Vec::new(),
-            file_includes: Vec::new(),
-            generated_kind: GeneratedKind::FrameworkVersion,
-            file_private_ticket: None,
-        });
+        let mut stamp = CompilationUnit::for_source(&Source::inline(
+            "_framework_version",
+            mime::AS,
+            "public class _FrameworkVersion {}",
+        ));
+        stamp.workflow.mark_done();
+        stamp.context.set("prelink.version_stamp", "4.16.1");
+        stamp.context.set("abc.bytes", bytes.len().to_string());
+        stamp.bytes = Some(bytes);
+        stamp.definitions = vec!["_FrameworkVersion".to_string()];
+        stamp.defined_classes = vec![(String::new(), "_FrameworkVersion".to_string())];
+        stamp.generated_text = Some("public class _FrameworkVersion {}".to_string());
+        stamp.generated_kind = GeneratedKind::FrameworkVersion;
+        units.push(stamp);
     }
 }

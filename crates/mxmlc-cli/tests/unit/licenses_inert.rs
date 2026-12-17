@@ -1,10 +1,12 @@
-//! `-licenses.license` inertness pin (FLEX-74 slice 10, §9
-//! dead-arm): Java threads `licenseMap` through `compile` into
-//! extensions and `getExtraSources` but never reads it in the
-//! licensed arm (`CompilerAPI.java:4316-4344` keys only on
-//! `licensedClassReqs`, which no Apache framework source
-//! produces). The port parses the flag and never consumes it, so
-//! compilation is byte-identical with and without it.
+//! `-licenses.license` inertness pin (FLEX-74 slices 10/14, §9):
+//! Java threads `licenseMap` through `compile` into extensions
+//! and `getExtraSources` but never reads it in the licensed arm
+//! (`CompilerAPI.java:4316-4344` keys only on
+//! `licensedClassReqs`). The port parses the flag and never
+//! consumes it, so compilation is byte-identical with and without
+//! it. The `[RequiresLicense]` metadata arm landed in slice 14
+//! (producer scrape + sweep arm + PreLink pull); the file keeps
+//! its name for the flag pin.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -77,17 +79,14 @@ fn licenses_license_flag_is_inert() {
     let _ = std::fs::remove_dir_all(&licensed_dir);
 }
 
-/// User `[RequiresLicense]` metadata: Java's
+/// User `[RequiresLicense]` metadata (slice 14): Java's
 /// `SyntaxTreeEvaluator.processLicenseMetaData`
 /// (`SyntaxTreeEvaluator.java:221,531-552`) records it and the
-/// `getExtraSources` arm (`CompilerAPI.java:4316-4344`) would
-/// pull the handler or log `UnableToResolveClass`. The port has
-/// no producer, so the metadata is ignored and the compile
-/// succeeds with no handler diagnostic. This pins the current
-/// documented divergence (see `docs/workflow/driver-f74-residue.md`
-/// §9); it is not Java behavior.
+/// `getExtraSources` arm (`CompilerAPI.java:4316-4344`) pulls the
+/// handler or logs `UnableToResolveClass`. With the handler
+/// nowhere to be found the compile fails with that diagnostic.
 #[test]
-fn requires_license_metadata_has_no_producer() {
+fn requires_license_missing_handler_errors() {
     let dir = scratch("meta");
     std::fs::write(
         dir.join("Solo.as"),
@@ -96,10 +95,45 @@ fn requires_license_metadata_has_no_producer() {
          public class Solo {}\n}\n",
     )
     .unwrap();
-    let (code, err, swf) = compile(&dir, &[]);
+    let (code, err, _swf) = compile(&dir, &[]);
+    assert_eq!(code, ExitCode::from(1), "{err}");
+    // Java renders the normalized (colon-folded) handler name.
+    assert!(
+        err.contains(
+            "Unable to resolve a class for RequiresLicense handler: missing:LicenseHandler"
+        ),
+        "{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// With a resolvable handler (a source-path class), the metadata
+/// compiles quietly — handler pulled, no diagnostic (Java
+/// graph-add arm). Bare-attribute defaults resolve id/handler
+/// from the annotated class (`Solo` in the global package:
+/// handler `SoloLicenseHandler`, normalized `SoloLicenseHandler`).
+#[test]
+fn requires_license_resolvable_handler_compiles() {
+    // Source-path entries resolve against the invocation cwd.
+    let dir = scratch("meta-ok");
+    std::fs::write(
+        dir.join("Solo.as"),
+        "package {\n\
+         [RequiresLicense]\n\
+         public class Solo {}\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("SoloLicenseHandler.as"),
+        "package { public class SoloLicenseHandler {} }\n",
+    )
+    .unwrap();
+    let previous = std::env::current_dir().unwrap();
+    std::env::set_current_dir(&dir).expect("chdir scratch");
+    let (code, err, swf) = compile(&dir, &["-source-path=.".to_string()]);
+    std::env::set_current_dir(&previous).expect("restore cwd");
     assert_eq!(code, ExitCode::SUCCESS, "{err}");
     assert!(!err.contains("RequiresLicense"), "{err}");
-    assert!(!err.contains("Unable to resolve"), "{err}");
     assert!(!swf.is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }

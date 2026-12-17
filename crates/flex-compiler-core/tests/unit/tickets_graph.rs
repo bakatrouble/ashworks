@@ -34,6 +34,7 @@ fn unit(
         mixins: Vec::new(),
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
+        licensed_class_reqs: Vec::new(),
         resource_bundles: Vec::new(),
         assets: Vec::new(),
         embeds: Vec::new(),

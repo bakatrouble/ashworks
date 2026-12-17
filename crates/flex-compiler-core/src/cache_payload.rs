@@ -28,6 +28,7 @@ pub(crate) struct UnitPayload {
     pub(crate) implements_entry_ordinal: u64,
     pub(crate) mixins: Vec<String>,
     pub(crate) extra_classes: Vec<String>,
+    pub(crate) licensed_class_reqs: Vec<(String, String)>,
     pub(crate) resource_bundle_history: Vec<String>,
     pub(crate) resource_bundles: Vec<String>,
     pub(crate) embeds: Vec<UnitEmbed>,
@@ -111,6 +112,7 @@ impl UnitPayload {
             implements_entry_ordinal: u64::try_from(unit.implements_entry_ordinal).unwrap_or(0),
             mixins: unit.mixins.clone(),
             extra_classes: unit.extra_classes.clone(),
+            licensed_class_reqs: unit.licensed_class_reqs.clone(),
             resource_bundle_history: unit.resource_bundle_history.clone(),
             resource_bundles: unit.resource_bundles.clone(),
             embeds: unit.embeds.clone(),
@@ -158,6 +160,8 @@ impl UnitPayload {
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
         unit.mixins.clone_from(&self.mixins);
         unit.extra_classes.clone_from(&self.extra_classes);
+        unit.licensed_class_reqs
+            .clone_from(&self.licensed_class_reqs);
         unit.resource_bundle_history
             .clone_from(&self.resource_bundle_history);
         unit.resource_bundles.clone_from(&self.resource_bundles);
@@ -194,6 +198,7 @@ pub(crate) struct ParsedPayload {
     pub(crate) implements_entry_ordinal: u64,
     pub(crate) mixins: Vec<String>,
     pub(crate) extra_classes: Vec<String>,
+    pub(crate) licensed_class_reqs: Vec<(String, String)>,
     pub(crate) resource_bundle_history: Vec<String>,
     pub(crate) resource_bundles: Vec<String>,
     pub(crate) embeds: Vec<UnitEmbed>,
@@ -312,6 +317,7 @@ impl ParsedPayload {
                 .unwrap_or(u64::MAX),
             mixins: unit.mixins.clone(),
             extra_classes: unit.extra_classes.clone(),
+            licensed_class_reqs: unit.licensed_class_reqs.clone(),
             resource_bundle_history: unit.resource_bundle_history.clone(),
             resource_bundles: unit.resource_bundles.clone(),
             embeds: unit.embeds.clone(),
@@ -364,6 +370,8 @@ impl ParsedPayload {
             usize::try_from(self.implements_entry_ordinal).unwrap_or(usize::MAX);
         unit.mixins.clone_from(&self.mixins);
         unit.extra_classes.clone_from(&self.extra_classes);
+        unit.licensed_class_reqs
+            .clone_from(&self.licensed_class_reqs);
         unit.resource_bundle_history
             .clone_from(&self.resource_bundle_history);
         unit.resource_bundles.clone_from(&self.resource_bundles);
