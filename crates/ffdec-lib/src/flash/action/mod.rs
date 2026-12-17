@@ -32,6 +32,7 @@ pub mod action_second_pass;
 pub mod as2;
 pub mod constant_pool_aware_action;
 pub mod constant_pool_too_big_exception;
+pub mod fastactionlist;
 pub mod flashlite;
 pub mod invalid_action_exception;
 pub mod model;

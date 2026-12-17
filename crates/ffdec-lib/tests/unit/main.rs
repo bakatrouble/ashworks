@@ -68,6 +68,7 @@ mod exporters_image_test;
 mod exporters_modes_test;
 mod exporters_settings_test;
 mod exporters_shape_test;
+mod fast_action_list_test;
 mod final_process_test;
 mod foundations;
 mod gfx_font_type_test;
