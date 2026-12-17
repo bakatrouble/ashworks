@@ -19,7 +19,6 @@ use abc::structured::{Abc, MethodBody, Trait};
 
 use crate::flash::action::action_list::ActionList;
 use crate::flash::swf::Swf;
-use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Decompiler plugin listener (Java
 /// `SWFDecompilerListener`; Java adapter = these
@@ -33,14 +32,6 @@ pub trait SWFDecompilerListener {
 
     /// SWF-parsed hook (Java `swfParsed`).
     fn swf_parsed(&self, _swf: &Swf) {}
-
-    /// Action-list-parsed hook (Java
-    /// `actionListParsed`).
-    fn action_list_parsed(&self, _actions: &mut ActionList, _swf: &Swf) {}
-
-    /// Action-tree-created hook (Java
-    /// `actionTreeCreated`).
-    fn action_tree_created(&self, _tree: &mut Vec<Box<dyn GraphTargetItem>>, _swf: &Swf) {}
 
     /// ABC-parsed hook (Java `abcParsed`).
     fn abc_parsed(&self, _abc: &Rc<Abc>, _swf: &Swf) {}
@@ -145,32 +136,6 @@ pub fn fire_swf_parsed(swf: &Swf) -> bool {
     let has_listeners = !listeners.is_empty();
     for listener in &listeners {
         listener.swf_parsed(swf);
-    }
-    has_listeners
-}
-
-/// Fires `actionListParsed` (Java
-/// `fireActionListParsed`); returns whether any
-/// listener exists.
-#[must_use]
-pub fn fire_action_list_parsed(actions: &mut ActionList, swf: &Swf) -> bool {
-    let listeners = snapshot();
-    let has_listeners = !listeners.is_empty();
-    for listener in &listeners {
-        listener.action_list_parsed(actions, swf);
-    }
-    has_listeners
-}
-
-/// Fires `actionTreeCreated` (Java
-/// `fireActionTreeCreated`); returns whether any
-/// listener exists.
-#[must_use]
-pub fn fire_action_tree_created(tree: &mut Vec<Box<dyn GraphTargetItem>>, swf: &Swf) -> bool {
-    let listeners = snapshot();
-    let has_listeners = !listeners.is_empty();
-    for listener in &listeners {
-        listener.action_tree_created(tree, swf);
     }
     has_listeners
 }

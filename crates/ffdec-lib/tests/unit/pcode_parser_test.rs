@@ -11,7 +11,8 @@ use ffdec_lib::flash::action::special::{ActionEnd, ActionNop, ActionUnknown};
 use ffdec_lib::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use ffdec_lib::flash::action::swf4::push::{ActionPush, ConstantIndex, PushValue};
 use ffdec_lib::flash::action::swf4::url::ActionGetURL2;
-use ffdec_lib::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction, ActionWith};
+use ffdec_lib::flash::action::swf5::ActionWith;
+use ffdec_lib::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
 use ffdec_lib::flash::action::swf7::field::ActionDefineFunction2;
 use ffdec_lib::flash::action::swf7::try_action::ActionTry;
 #[test]

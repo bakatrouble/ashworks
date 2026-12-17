@@ -3,7 +3,8 @@
 //! container trait impls behind `ASMParser` divisions.
 
 use ffdec_lib::flash::action::parser::pcode::flasm_lexer::FlasmLexer;
-use ffdec_lib::flash::action::swf5::field::{ActionDefineFunction, ActionWith};
+use ffdec_lib::flash::action::swf5::ActionWith;
+use ffdec_lib::flash::action::swf5::field::ActionDefineFunction;
 use ffdec_lib::flash::action::swf7::field::ActionDefineFunction2;
 use ffdec_lib::flash::action::swf7::try_action::ActionTry;
 use ffdec_lib::graph::graph_source_item_container::GraphSourceItemContainer;
