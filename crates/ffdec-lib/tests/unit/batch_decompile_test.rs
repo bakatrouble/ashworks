@@ -21,7 +21,8 @@ use ffdec_lib::flash::abc::types::method_body::{
 };
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_pack::{
     BatchPackOutcome, BatchPackSettings, to_source_packs_parallel,
-    to_source_packs_parallel_with_settings, to_source_packs_sequential,
+    to_source_packs_parallel_indexed, to_source_packs_parallel_with_settings,
+    to_source_packs_sequential, to_source_packs_sequential_indexed,
     to_source_packs_sequential_with_settings,
 };
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
@@ -179,6 +180,47 @@ fn synthetic_packs_with_settings_parallel_equals_sequential() {
         seq[0].text, defaults[0].text,
         "settings visibly change the document pack (tail)"
     );
+}
+
+/// Indexed batch (exporter shape, SWF-wide
+/// index): parallel == sequential with a
+/// leading unrelated ABC shifting positions,
+/// and results match the non-indexed
+/// settings entry (the extra ABC contributes
+/// no classes, so resolution is unchanged).
+#[test]
+fn synthetic_packs_indexed_parallel_equals_sequential() {
+    let abc = Rc::new(synthetic_abc());
+    let mut packs = script_packs(&abc, 0, None);
+    assert!(!packs.is_empty(), "packs built");
+    let first = packs[0].clone();
+    packs.push(first);
+    let settings = BatchPackSettings {
+        ignore_frame_scripts: true,
+        ignore_accessibility: true,
+        export_embed: false,
+        export_embed_fla_mode: true,
+        assets_dir: Some("/_assets/".to_string()),
+        include_all_classes: false,
+        document_class: None,
+    };
+    // Leading unrelated ABC (position shift) +
+    // a content-equal clone under a fresh Rc
+    // (exercises the equality resolution path).
+    let mut extra_abc = synthetic_abc();
+    extra_abc.minor = 15;
+    let extra = Rc::new(extra_abc);
+    let clone_rc = Rc::new(abc.as_ref().clone());
+    let index_abcs = vec![extra, clone_rc];
+    let seq = to_source_packs_sequential_indexed(&packs, 10, &settings, &index_abcs);
+    let par = to_source_packs_parallel_indexed(&packs, 10, 4, &settings, &index_abcs);
+    assert_eq!(seq, par, "parallel indexed batch must equal sequential");
+    assert!(
+        seq.iter().all(BatchPackOutcome::is_ok),
+        "packs succeed: {seq:?}"
+    );
+    let plain = to_source_packs_sequential_with_settings(&packs, 10, &settings);
+    assert_eq!(seq, plain, "indexed renders match non-indexed renders");
 }
 
 /// DoABC payloads from SWF bytes (test-local scan,

@@ -213,12 +213,18 @@ pub fn export_action_script3(
             document_class: document_class.clone(),
             embed_lines: embed_lines.clone(),
         };
+    // Indexed entry: renders resolve against
+    // the SWF-wide index (same construction as
+    // `indexing` above), not a per-pack
+    // narrowing (audit correction 2026-12-18).
+    let index_abcs = swf.abc_list();
     let outcomes =
-        crate::flash::abc::types::traits::trait_convert::script_pack::to_source_packs_parallel_with_settings(
+        crate::flash::abc::types::traits::trait_convert::script_pack::to_source_packs_parallel_indexed(
             &render_packs,
             swf.version,
-            pack_threads(),
+            pack_threads(&effective_settings),
             &batch_settings,
+            &index_abcs,
         );
 
     // Pass 3: assemble outputs in job order.

@@ -18,6 +18,12 @@ pub struct XflExportSettings {
     /// Tween detection quality 0..=100 (Java
     /// `tweenDetectionQuality`, default 100).
     pub tween_detection_quality: i32,
+    /// Pack-render thread count for the AS3
+    /// script export step (port plumbing;
+    /// Java shares the application pool).
+    /// `0` selects auto (available parallelism
+    /// capped at 16 in the exporter).
+    pub threads: usize,
 }
 
 impl Default for XflExportSettings {
@@ -26,6 +32,7 @@ impl Default for XflExportSettings {
             compressed: false,
             export_script: true,
             tween_detection_quality: 100,
+            threads: 0,
         }
     }
 }

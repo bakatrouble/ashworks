@@ -232,7 +232,7 @@ fn collect_extra_files(converter: &Converter<'_>, swf: &Swf) -> Vec<(String, Vec
         ));
     }
     if converter.is_as3 && converter.settings.export_script {
-        extra_files.extend(as3_class_scripts(swf));
+        extra_files.extend(as3_class_scripts(swf, converter.settings.threads));
     }
     extra_files
 }
@@ -246,7 +246,7 @@ fn collect_extra_files(converter: &Converter<'_>, swf: &Swf) -> Vec<(String, Vec
 /// timelines), `linkAllClasses=false`).
 /// Delegates to the landed `exportActionScript`
 /// AS3 branch (`flash::exporters::script`).
-fn as3_class_scripts(swf: &Swf) -> Vec<(String, Vec<u8>)> {
+fn as3_class_scripts(swf: &Swf, threads: usize) -> Vec<(String, Vec<u8>)> {
     use crate::flash::exporters::modes::script_export_mode::ScriptExportMode;
     use crate::flash::exporters::script::as3_script_exporter::export_action_script;
     use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
@@ -260,6 +260,7 @@ fn as3_class_scripts(swf: &Swf) -> Vec<(String, Vec<u8>)> {
         resample_wav: false,
         assets_dir: Some("/_assets/".to_string()),
         include_all_classes: false,
+        threads,
     };
     export_action_script(swf, None, &script_settings)
         .into_iter()

@@ -89,7 +89,11 @@ pub(crate) fn collect_export_jobs(
 
 /// Parallel pack-render width (Java
 /// `Configuration.getParallelThreadCount`):
+/// explicit `threads` setting wins, else
 /// available parallelism capped at 16.
-pub(crate) fn pack_threads() -> usize {
+pub(crate) fn pack_threads(settings: &ScriptExportSettings) -> usize {
+    if settings.threads > 0 {
+        return settings.threads;
+    }
     std::thread::available_parallelism().map_or(1, |n| n.get().min(16))
 }

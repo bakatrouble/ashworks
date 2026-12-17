@@ -161,6 +161,36 @@ fn doabc_tag(abc: &Abc) -> Vec<u8> {
 }
 
 #[test]
+fn threads_setting_does_not_change_output() {
+    let abc = fixture_abc(vec![script_with(vec![
+        method_trait(1, 1),
+        method_trait(2, 2),
+    ])]);
+    let swf = swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)]);
+    let sequential = export_action_script(
+        &swf,
+        None,
+        &ScriptExportSettings {
+            threads: 1,
+            ..ScriptExportSettings::default()
+        },
+    );
+    let parallel = export_action_script(
+        &swf,
+        None,
+        &ScriptExportSettings {
+            threads: 4,
+            ..ScriptExportSettings::default()
+        },
+    );
+    assert_eq!(
+        sequential, parallel,
+        "threads=1 and threads=4 exports must be byte-identical"
+    );
+    assert!(!sequential.is_empty(), "packs exported");
+}
+
+#[test]
 fn whole_swf_export_writes_pack_files() {
     let abc = fixture_abc(vec![script_with(vec![
         method_trait(1, 1),

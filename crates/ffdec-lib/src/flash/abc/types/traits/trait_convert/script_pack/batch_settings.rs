@@ -258,3 +258,107 @@ pub fn to_source_packs_parallel_with_settings(
             .collect::<Vec<BatchPackOutcome>>()
     })
 }
+
+/// Indexed snapshot: shared set starts from the
+/// caller's SWF-wide ABC list (positions match
+/// `Swf::abc_index()` construction), pack ABCs
+/// resolve by `Rc` pointer first, then by
+/// content equality (distinct `abc_list()`
+/// calls mint distinct `Rc`s), else append.
+fn snapshot_settings_indexed(
+    packs: &[ScriptPack],
+    index_abcs: &[Rc<Abc>],
+) -> (Vec<SettingsSnapshot>, Vec<Abc>) {
+    let mut shared: Vec<Abc> = index_abcs.iter().map(|abc| abc.as_ref().clone()).collect();
+    let mut seen: Vec<(usize, usize)> = Vec::new();
+    let mut snaps = Vec::with_capacity(packs.len());
+    for pack in packs {
+        let ptr = Rc::as_ptr(&pack.abc) as usize;
+        let abc_index = if let Some(pos) = index_abcs
+            .iter()
+            .position(|abc| Rc::as_ptr(abc) as usize == ptr)
+        {
+            pos
+        } else if let Some(&(_, pos)) = seen.iter().find(|&&(p, _)| p == ptr) {
+            pos
+        } else if let Some(pos) = shared.iter().position(|abc| abc == pack.abc.as_ref()) {
+            seen.push((ptr, pos));
+            pos
+        } else {
+            seen.push((ptr, shared.len()));
+            shared.push(pack.abc.as_ref().clone());
+            shared.len() - 1
+        };
+        snaps.push(SettingsSnapshot {
+            package_name: pack.package_name.clone(),
+            script_name: pack.script_name.clone(),
+            namespace_suffix: pack.namespace_suffix.clone(),
+            abc_index,
+            script_index: pack.script_index,
+            trait_indices: pack.trait_indices.clone(),
+            is_simple: pack.is_simple,
+        });
+    }
+    (snaps, shared)
+}
+
+/// Sequential reference for the indexed entry:
+/// SWF-wide shared index built once, packs in
+/// order. Outcomes identical to the parallel
+/// indexed entry below.
+#[must_use]
+pub fn to_source_packs_sequential_indexed(
+    packs: &[ScriptPack],
+    swf_version: i32,
+    settings: &BatchPackSettings,
+    index_abcs: &[Rc<Abc>],
+) -> Vec<BatchPackOutcome> {
+    let (snaps, shared) = snapshot_settings_indexed(packs, index_abcs);
+    let rcs: Vec<Rc<Abc>> = shared.iter().map(|abc| Rc::new(abc.clone())).collect();
+    let indexing = AbcIndexing::with_abcs(None, &rcs);
+    snaps
+        .iter()
+        .enumerate()
+        .map(|(index, snap)| {
+            render_one_with(snap, &shared, &indexing, index, swf_version, settings)
+        })
+        .collect()
+}
+
+/// Parallel indexed batch (exporter shape):
+/// renders against the SWF-wide index set
+/// (`index_abcs`, position-aligned with
+/// `Swf::abc_index()`) instead of narrowing to
+/// the packs' own ABCs — cross-ABC lookups
+/// resolve exactly as the sequential exporter
+/// renders. Index-ordered outcomes identical
+/// to the sequential indexed reference
+/// (`threads <= 1`, fewer than 2 packs, or a
+/// pool that fails to build falls back to it).
+#[must_use]
+pub fn to_source_packs_parallel_indexed(
+    packs: &[ScriptPack],
+    swf_version: i32,
+    threads: usize,
+    settings: &BatchPackSettings,
+    index_abcs: &[Rc<Abc>],
+) -> Vec<BatchPackOutcome> {
+    if threads <= 1 || packs.len() < 2 {
+        return to_source_packs_sequential_indexed(packs, swf_version, settings, index_abcs);
+    }
+    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+        return to_source_packs_sequential_indexed(packs, swf_version, settings, index_abcs);
+    };
+    let (snaps, shared) = snapshot_settings_indexed(packs, index_abcs);
+    let batch_id = BATCH_CALL_SEQ.fetch_add(1, Ordering::Relaxed);
+    pool.install(|| {
+        snaps
+            .par_iter()
+            .enumerate()
+            .map(|(index, snap)| {
+                let indexing = cached_indexing(batch_id, &shared);
+                render_one_with(snap, &shared, &indexing, index, swf_version, settings)
+            })
+            .collect::<Vec<BatchPackOutcome>>()
+    })
+}

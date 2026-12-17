@@ -30,6 +30,11 @@ pub struct ScriptExportSettings {
     pub assets_dir: Option<String>,
     /// (Java `includeAllClasses`).
     pub include_all_classes: bool,
+    /// Pack-render thread count (port plumbing;
+    /// Java shares the application thread pool).
+    /// `0` selects auto (available parallelism
+    /// capped at 16 in the exporter).
+    pub threads: usize,
 }
 
 impl ScriptExportSettings {
@@ -64,6 +69,7 @@ impl ScriptExportSettings {
             resample_wav,
             assets_dir,
             include_all_classes,
+            threads: 0,
         }
     }
 }
@@ -97,6 +103,7 @@ impl Default for ScriptExportSettings {
             resample_wav: false,
             assets_dir: None,
             include_all_classes: true,
+            threads: 0,
         }
     }
 }
