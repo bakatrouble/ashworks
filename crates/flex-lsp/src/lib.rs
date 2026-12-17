@@ -1,7 +1,9 @@
 //! `flex-lsp`: a stdio Language Server for ActionScript 3 and
-//! MXML (lifecycle, document sync, diagnostics, and — for
-//! ActionScript — hover, definition, references, document and
-//! workspace symbols, member completion, and formatting).
+//! MXML (lifecycle, document sync, diagnostics, hover,
+//! definition, references, document and workspace symbols,
+//! member/identifier/MXML-script completion, signature help,
+//! rename, formatting — whole-document and range — plus
+//! SWC-backed symbols and on-disk project context).
 //!
 //! The binary speaks the LSP base protocol over stdio
 //! ([`framing`]). ActionScript diagnostics come from the
@@ -11,11 +13,12 @@
 //! structured-diagnostics records before they become
 //! `textDocument/publishDiagnostics` notifications. Hover,
 //! definition, and references resolve through the `asc-frontend`
-//! resolver ([`nav`]); completion and the remaining feature
-//! requests are not implemented yet — those requests answer
-//! `null`. See
-//! `docs/workflow/lsp.md` for the protocol surface, the
-//! position-mapping rules, and the follow-up map.
+//! resolver ([`nav`]); requests with no honest answer
+//! (unresolvable positions, unsupported features) answer
+//! spec-shaped `null`, never fabricated data. See
+//! `docs/workflow/lsp.md` for the protocol surface and
+//! `docs/workflow/lsp-server.md` for the inventory, gap plan,
+//! and the incremental-caching interface expectation.
 
 pub mod documents;
 pub mod framing;
