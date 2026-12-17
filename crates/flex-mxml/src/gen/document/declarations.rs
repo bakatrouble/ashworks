@@ -39,13 +39,14 @@ impl Codegen<'_> {
             Node::Array {
                 attributes,
                 children,
+                line,
             } => {
                 let id = self.id_value(attributes);
                 let tag = crate::dom::Tag {
                     prefix: String::new(),
                     local: "Array".to_string(),
                     namespace: String::new(),
-                    line: 0,
+                    line: *line,
                     col: 0,
                 };
                 let mark = self.support.len();
@@ -102,6 +103,7 @@ impl Codegen<'_> {
                     .push(super::super::SupportEntry::Def(super::super::SupportDef {
                         name: fname.clone(),
                         ret: class.to_string(),
+                        line: *line,
                         body: vec![
                             format!("var temp : {class} = {expr};"),
                             format!("{id} = temp;"),
@@ -315,6 +317,7 @@ impl Codegen<'_> {
                     format!("mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"),
                     "return temp;".to_string(),
                 ],
+                line: 0,
             }));
         self.decl_calls
             .insert(id.to_string(), format!("{fname}();"));

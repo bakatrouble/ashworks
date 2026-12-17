@@ -271,7 +271,10 @@ pub(crate) fn emit_event_method(e: &mut Emitter, method: &EventMethod) {
     e.push_line(&event_sig);
     e.push_line("{");
     for line in method.body.split('\n') {
-        e.push_line(&format!("\t{line}"));
+        // Handler bodies map to the owning element's line (AST-mode
+        // `EventHandler` position), not the attribute's line.
+        let mxml_line = usize::try_from(method.line).unwrap_or(0);
+        e.embed_text(&format!("\t{line}"), mxml_line);
     }
     e.push_line("}");
 }

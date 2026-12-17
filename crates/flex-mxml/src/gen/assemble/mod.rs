@@ -48,10 +48,10 @@ impl Codegen<'_> {
         if module {
             self.import("mx.core.IFlexModuleFactory");
         }
-        // Declaration calls land sorted by id (`MxmlDocument.declarations` TreeMap).
-        for call in self.decl_calls.values().cloned().collect::<Vec<_>>() {
-            self.body.push(call);
-        }
+        // Declaration calls land sorted by id at the end of the ctor
+        // `// properties` section (`MxmlDocument.declarations`
+        // TreeMap); emitted in `emit_constructor` so each call line
+        // maps to its declaring element's line.
 
         let mut e = Emitter::new();
         header::emit_header(
@@ -299,18 +299,28 @@ impl Codegen<'_> {
             match entry {
                 super::SupportEntry::Def(def) => {
                     // Genco-as3 signature surface with manual
-                    // fallback (FLEX-30 follow-up 2).
-                    if let Some(lines) = super::genco_render::render_support_def(def) {
-                        for line in &lines {
-                            e.push_line(line);
-                        }
-                    } else {
-                        e.push_line(&format!("private function {}() : {}", def.name, def.ret));
-                        e.push_line("{");
-                        for line in &def.body {
-                            e.push_line(&format!("\t{line}"));
-                        }
-                        e.push_line("}");
+                    // fallback (FLEX-30 follow-up 2). Content lines
+                    // map to the built element's line (AST-mode node
+                    // positions); signature/braces and the
+                    // `var temp`/`return`/`temp.document` wiring
+                    // lines stay unmapped.
+                    let lines: Vec<String> =
+                        if let Some(lines) = super::genco_render::render_support_def(def) {
+                            lines
+                        } else {
+                            let mut manual =
+                                vec![format!("private function {}() : {}", def.name, def.ret), "{".to_string()];
+                            manual.extend(def.body.iter().map(|line| format!("\t{line}")));
+                            manual.push("}".to_string());
+                            manual
+                        };
+                    for line in &lines {
+                        let mxml_line = if factory_line_mapped(line, &def.name) {
+                            usize::try_from(def.line).unwrap_or(0)
+                        } else {
+                            0
+                        };
+                        e.embed_text(line, mxml_line);
                     }
                 }
                 super::SupportEntry::Method(method) => {
@@ -319,4 +329,20 @@ impl Codegen<'_> {
             }
         }
     }
+}
+
+/// Whether a factory body line carries the built element's position
+/// in the reference: everything except the signature, braces,
+/// blanks, and the `var temp` / `return temp` / `temp.document`
+/// wiring (mirrors the exclusion set the debug-line heuristic
+/// converged on against reference ABCs).
+fn factory_line_mapped(line: &str, def_name: &str) -> bool {
+    let trimmed = line.trim();
+    !trimmed.is_empty()
+        && trimmed != "{"
+        && trimmed != "}"
+        && !trimmed.starts_with("var temp")
+        && !trimmed.starts_with("return")
+        && !trimmed.contains("temp.document")
+        && !trimmed.contains(&format!("function {def_name}("))
 }

@@ -120,6 +120,8 @@ pub enum Node {
     Array {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Primitive {
         kind: PrimitiveKind,

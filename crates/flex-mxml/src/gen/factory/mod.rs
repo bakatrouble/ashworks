@@ -154,6 +154,7 @@ impl Codegen<'_> {
                 name: fname.clone(),
                 ret: class.clone(),
                 body: Vec::new(),
+                line: tag.line,
             }));
         let (body, methods) = if class == "Object" {
             let (mut stmts, lit) = self.object_value(attributes, children)?;
@@ -322,6 +323,7 @@ impl Codegen<'_> {
                 name: method.clone(),
                 event_ty: ty.clone(),
                 body: attr.value.trim().to_string(),
+                line,
             });
             lines.push(format!("temp.addEventListener(\"{name}\", {method});"));
         }

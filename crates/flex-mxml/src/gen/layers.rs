@@ -200,6 +200,7 @@ impl Codegen<'_> {
             name: fname.clone(),
             ret: "mx.core.DesignLayer".to_string(),
             body,
+            line: 0,
         }));
         for method in methods {
             self.layers.defs.push(SupportEntry::Method(method));

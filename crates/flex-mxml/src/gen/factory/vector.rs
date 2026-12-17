@@ -74,6 +74,7 @@ impl super::super::Codegen<'_> {
                 name: fname.clone(),
                 ret: ty,
                 body: lines,
+                line: tag.line,
             }));
         Ok(format!("{fname}()"))
     }

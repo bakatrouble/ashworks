@@ -23,6 +23,10 @@ pub(crate) struct MemberInfo {
     /// the member line reads `Array` while `ty` keeps the model class
     /// for type-directed lookups (`Model.getType`).
     pub(crate) repeater_array: bool,
+    /// 1-based MXML line of the declaring element's `<` (the ctor
+    /// declaration-call line mapping, `embedText($call $decl.lineRef)`
+    /// analogue); `0` for synthesized declarations.
+    pub(crate) line: u32,
 }
 
 /// One collected data binding: an attribute `{…}` span or an `fx:Binding`
@@ -73,6 +77,10 @@ pub(crate) struct SupportDef {
     pub(crate) name: String,
     pub(crate) ret: String,
     pub(crate) body: Vec<String>,
+    /// 1-based MXML line of the element this factory builds (its
+    /// content lines map there, AST-mode node positions); `0` for
+    /// synthesized definitions without an owning element.
+    pub(crate) line: u32,
 }
 
 /// Ordered support stream: definitions and event methods interleave
@@ -92,4 +100,8 @@ pub(crate) struct EventMethod {
     pub(crate) event_ty: String,
     /// Verbatim handler text from the MXML attribute.
     pub(crate) body: String,
+    /// 1-based MXML line of the owning element's `<` (the handler
+    /// body maps there, not to the attribute line); `0` when the
+    /// owning element is unknown at the construction site.
+    pub(crate) line: u32,
 }

@@ -342,6 +342,16 @@ impl Codegen<'_> {
         for line in &self.body {
             e.push_line(&format!("{INDENT}{line}"));
         }
+        // Declaration calls (`MxmlDocument.declarations` TreeMap
+        // order): each maps to its declaring element's line
+        // (ctor DebugLine for `fx:Array items` is the Array line).
+        for (id, call) in &self.decl_calls {
+            let mxml_line = self
+                .members
+                .get(id)
+                .map_or(0, |member| usize::try_from(member.line).unwrap_or(0));
+            e.embed_text(&format!("{INDENT}{call}"), mxml_line);
+        }
         e.push_blank();
         e.push_blank();
         e.push_line("        // events");

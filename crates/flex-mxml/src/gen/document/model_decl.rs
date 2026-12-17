@@ -85,6 +85,7 @@ impl Codegen<'_> {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
             body,
+            line: 0,
         }));
         self.support.extend(defs.into_iter().map(SupportEntry::Def));
         self.decl_calls
@@ -238,7 +239,7 @@ impl Codegen<'_> {
     /// definition. Attributes on a text leaf build a `Primitive`
     /// whose properties the assignment rendering drops (`:91-101`).
     fn model_value(&mut self, node: &Node, defs: &mut Vec<SupportDef>) -> String {
-        let Some((_, _, _, children)) = element_parts(node) else {
+        let Some((_, mtag, _, children)) = element_parts(node) else {
             return "null".to_string();
         };
         let text: String = children
@@ -267,6 +268,7 @@ impl Codegen<'_> {
             name: fname.clone(),
             ret: OBJECT_PROXY.to_string(),
             body,
+            line: mtag.line,
         });
         defs.extend(subdefs);
         format!("{fname}()")
@@ -285,6 +287,7 @@ impl Codegen<'_> {
             name: fname.clone(),
             ret: "Object".to_string(),
             body: vec![format!("{id} = new Object();"), "return null;".to_string()],
+            line: 0,
         }));
         self.decl_calls
             .insert(id.to_string(), format!("{fname}();"));

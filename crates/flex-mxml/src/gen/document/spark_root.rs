@@ -215,6 +215,7 @@ impl Codegen<'_> {
                             format!("var temp : Array = [{call}];"),
                             "return temp;".to_string(),
                         ],
+                        line: 0,
                     }),
                 );
                 self.root_props_push(format!(

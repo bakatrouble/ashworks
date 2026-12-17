@@ -215,6 +215,7 @@ impl Codegen<'_> {
                             format!("var temp : Array = [{}];", sub_items.join(", ")),
                             "return temp;".to_string(),
                         ],
+                        line: 0,
                     }),
                 );
                 lines.push(format!(
@@ -263,6 +264,7 @@ impl Codegen<'_> {
             Node::Array {
                 attributes,
                 children,
+                line,
             } => {
                 let id = self.id_value(attributes);
                 if id.is_some() {
@@ -270,7 +272,7 @@ impl Codegen<'_> {
                         prefix: String::new(),
                         local: "Array".to_string(),
                         namespace: String::new(),
-                        line: 0,
+                        line: *line,
                         col: 0,
                     };
                     return self.support_component(&tag, attributes, children, id, false, chain);

@@ -139,6 +139,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Array {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "Array", attributes);
             dump_kids(children, indent, out);

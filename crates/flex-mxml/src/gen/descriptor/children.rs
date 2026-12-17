@@ -362,6 +362,7 @@ impl Codegen<'_> {
                         format!("var temp : Array = [{}];", default_items.join(", ")),
                         "return temp;".to_string(),
                     ],
+                    line: 0,
                 }),
             );
             let extra = if transient {
@@ -380,6 +381,7 @@ impl Codegen<'_> {
                         name: rname.clone(),
                         ret: "void".to_string(),
                         body,
+                        line: 0,
                     }),
                 );
                 format!(", {rname}")

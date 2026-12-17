@@ -130,6 +130,7 @@ pub(super) fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
 pub(super) fn parse_array(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let expected_lang = open.lang;
+    let line = open.tag.line;
     let attrs = open.attrs;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
@@ -160,5 +161,6 @@ pub(super) fn parse_array(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
     Ok(Node::Array {
         attributes: attrs,
         children,
+        line,
     })
 }

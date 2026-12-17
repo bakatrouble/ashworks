@@ -63,10 +63,10 @@ impl Emitter {
             self.out.push('\n');
             self.line += 1;
         }
-        // The spike DOM carries no line numbers, so every call site passes
-        // 0 and nothing is recorded — exactly the `(line == 0)` rule from
-        // the ClassDefLib prototype. The API stays so the Codegen phase can
-        // plug real lines in later.
+        // `(line == 0)` rule from the ClassDefLib prototype: callers
+        // without an owning MXML element pass 0 and record nothing;
+        // element-backed lines (factories, handlers, declarations,
+        // scripts) pass the element's DOM line.
         if mxml_line > 0 {
             self.map.push(LineMapping {
                 mxml_line,

@@ -205,6 +205,7 @@ impl Codegen<'_> {
                 name: method.clone(),
                 event_ty: ty.clone(),
                 body: attr.value.trim().to_string(),
+                line: 0,
             });
             self.root_events.push(format!(
                 "{target}.addEventListener(\"{}\", {method});",

@@ -138,6 +138,7 @@ pub(crate) fn named_factory(
             format!("temp.generator = {name};"),
             "return temp;".into(),
         ],
+        line: 0,
     }));
     Ok(Some(format!("{fname}()")))
 }
@@ -175,6 +176,7 @@ pub(crate) fn inline_factory_expr(
             "temp.properties = {outerDocument: this};".into(),
             "return temp;".into(),
         ],
+        line: 0,
     }));
     Ok(Some(format!("{fname}()")))
 }
@@ -258,6 +260,7 @@ pub(crate) fn declaration_inline_unit(
             format!("mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"),
             "return temp;".into(),
         ],
+        line: 0,
     });
     codegen.decl_calls.insert(id.clone(), format!("{fname}();"));
     codegen.decl_defs.entry(id).or_default().push(def);

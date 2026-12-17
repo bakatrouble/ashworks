@@ -297,6 +297,7 @@ impl<'a> Codegen<'a> {
             inspectable,
             bindable: false,
             repeater_array: !self.repeater_stack.is_empty(),
+            line,
         });
         // First declaration fixes the member's repeater parents
         // (`Model.getRepeaterParents` over the model chain).

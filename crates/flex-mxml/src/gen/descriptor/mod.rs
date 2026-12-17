@@ -305,6 +305,7 @@ impl Codegen<'_> {
                     name: method,
                     event_ty: ty.clone(),
                     body: attr.value.trim().to_string(),
+                    line: 0,
                 }));
         }
     }

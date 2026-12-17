@@ -106,6 +106,7 @@ impl Codegen<'_> {
                         name: fname.clone(),
                         ret: op_class.to_string(),
                         body: Vec::new(),
+                        line: 0,
                     }));
                 let (body, methods) = self.fn_body(
                     op_class,
