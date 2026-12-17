@@ -82,6 +82,25 @@ impl Rgba {
         )
     }
 
+    /// Parses `#AARRGGBB` (Java `fromHexARGB`,
+    /// RGBA.java:119-131; Java throws
+    /// `NumberFormatException` on mismatch — the
+    /// port returns `None`).
+    #[must_use]
+    pub fn from_hex_argb(hex: &str) -> Option<Self> {
+        let digits = hex.strip_prefix('#')?;
+        if digits.len() != 8 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        let pair = |i: usize| u8::from_str_radix(&digits[i..i + 2], 16).ok();
+        Some(Self {
+            alpha: i32::from(pair(0)?),
+            red: i32::from(pair(2)?),
+            green: i32::from(pair(4)?),
+            blue: i32::from(pair(6)?),
+        })
+    }
+
     /// Packed ARGB int (Java `toInt`).
     #[must_use]
     pub const fn to_int(&self) -> i32 {

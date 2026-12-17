@@ -151,6 +151,69 @@ impl PlaceObject3Tag {
         }
     }
 
+    /// Parts constructor (Java
+    /// `PlaceObject3Tag(SWF, ...)` :265-303: flags
+    /// derived from nullability/sign of the parts;
+    /// the SWF back-ref is not modeled).
+    #[must_use]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Java parts constructor carries every field"
+    )]
+    pub fn new_with_parts(
+        place_flag_move: bool,
+        depth: i32,
+        class_name: Option<String>,
+        character_id: i32,
+        matrix: Option<Matrix>,
+        color_transform: Option<CxformWithAlpha>,
+        ratio: i32,
+        name: Option<String>,
+        clip_depth: i32,
+        surface_filter_list: Option<Vec<Option<Filter>>>,
+        blend_mode: i32,
+        bitmap_cache: Option<i32>,
+        visible: i32,
+        background_color: Option<Rgba>,
+        clip_actions: Option<ClipActions>,
+        place_flag_has_image: bool,
+    ) -> Self {
+        Self {
+            tag: Tag::new(Self::ID, Self::NAME, None),
+            place_flag_has_clip_actions: clip_actions.is_some(),
+            place_flag_has_clip_depth: clip_depth >= 0,
+            place_flag_has_name: name.is_some(),
+            place_flag_has_ratio: ratio >= 0,
+            place_flag_has_color_transform: color_transform.is_some(),
+            place_flag_has_matrix: matrix.is_some(),
+            place_flag_has_character: character_id >= 0,
+            place_flag_move,
+            reserved: false,
+            place_flag_opaque_background: background_color.is_some(),
+            place_flag_has_visible: visible >= 0,
+            place_flag_has_image,
+            place_flag_has_class_name: class_name.is_some(),
+            place_flag_has_cache_as_bitmap: bitmap_cache.is_some(),
+            place_flag_has_blend_mode: blend_mode >= 0,
+            place_flag_has_filter_list: surface_filter_list.is_some(),
+            depth,
+            class_name,
+            character_id,
+            matrix,
+            color_transform,
+            ratio,
+            name,
+            clip_depth,
+            surface_filter_list,
+            blend_mode,
+            bitmap_cache: bitmap_cache.unwrap_or(0),
+            bitmap_cache_bug: false,
+            visible,
+            background_color,
+            clip_actions,
+        }
+    }
+
     /// From parsed bytes (Java `(sis, data)`
     /// constructor; 16 flag bits then conditional
     /// fields in upstream order).

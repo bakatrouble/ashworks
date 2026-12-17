@@ -213,3 +213,55 @@ fn place_object_typed_accessors() {
         "v1 setters are no-ops upstream"
     );
 }
+
+/// PlaceObject3 parts constructor flag derivation
+/// (FLEX-218 tags2 slice 11; Java
+/// PlaceObject3Tag.java:265-303) + RGBA hex parse.
+#[test]
+fn place_object3_parts_ctor_and_rgba_hex() {
+    let tag = PlaceObject3Tag::new_with_parts(
+        true,
+        4,
+        Some("Cls".to_string()),
+        12,
+        None,
+        None,
+        -1,
+        None,
+        -1,
+        None,
+        -1,
+        None,
+        -1,
+        None,
+        None,
+        true,
+    );
+    assert!(tag.place_flag_move);
+    assert!(tag.place_flag_has_class_name);
+    assert!(tag.place_flag_has_character);
+    assert!(tag.place_flag_has_image);
+    assert!(!tag.place_flag_has_blend_mode, "blendMode -1 clears flag");
+    assert!(!tag.place_flag_has_ratio);
+    assert!(!tag.place_flag_has_visible);
+    assert!(!tag.place_flag_has_cache_as_bitmap);
+    assert_eq!(tag.bitmap_cache, 0);
+    assert_eq!(tag.depth, 4);
+    assert_eq!(tag.character_id, 12);
+}
+
+#[test]
+fn rgba_hex_argb_parse() {
+    assert_eq!(
+        Rgba::from_hex_argb("#01020304"),
+        Some(Rgba::new(2, 3, 4, 1))
+    );
+    assert_eq!(Rgba::from_hex_argb("01020304"), None);
+    assert_eq!(Rgba::from_hex_argb("#0102"), None);
+    assert_eq!(Rgba::from_hex_argb("#zz020304"), None);
+    assert_eq!(
+        Rgba::new(2, 3, 4, 1).to_hex_argb(),
+        "#01020304",
+        "hex round trip"
+    );
+}
