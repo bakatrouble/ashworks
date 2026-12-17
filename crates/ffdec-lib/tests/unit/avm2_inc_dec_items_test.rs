@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6c-6 tests: increment/decrement family
+//! (`Increment`, `Decrement`, `PostIncrement`,
+//! `PostDecrement`, `IncLocal`, `DecLocal`).
+
+use std::rc::Rc;
+
+use ffdec_lib::flash::EcmaValue;
+use ffdec_lib::flash::abc::avm2::model::dec_local_avm2_item::DecLocalAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::decrement_avm2_item::DecrementAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::inc_local_avm2_item::IncLocalAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::increment_avm2_item::IncrementAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::post_decrement_avm2_item::PostDecrementAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::post_increment_avm2_item::PostIncrementAvm2Item;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::type_item::TypeItem;
+
+use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+
+fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(IntegerValueAvm2Item::new(None, None, value))
+}
+
+#[test]
+fn increment_decrement_printing_and_results() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let increment = IncrementAvm2Item::new(None, None, Some(int_item(5)));
+    assert_eq!(render(&increment, &local_data), "5 + 1");
+    assert_eq!(increment.get_result(), Some(EcmaValue::Number(6.0)));
+    assert!(increment.is_compile_time());
+
+    let decrement = DecrementAvm2Item::new(
+        None,
+        None,
+        Some(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
+    );
+    assert_eq!(render(&decrement, &local_data), "reg1 - 1");
+
+    let float_increment = IncrementAvm2Item::new(None, None, Some(int_item(5)));
+    let float_type = float_increment.return_type();
+    let float_type_item = float_type
+        .as_ref()
+        .as_any()
+        .downcast_ref::<TypeItem>()
+        .expect("number type item");
+    assert_eq!(float_type_item.full_type_name.to_raw_string(), "Number");
+}
+
+#[test]
+fn post_and_local_inc_dec_printing() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let post_increment = PostIncrementAvm2Item::new(
+        None,
+        None,
+        Box::new(LocalRegAvm2Item::new(None, None, 2, None, None)),
+        None,
+    );
+    assert_eq!(render(&post_increment, &local_data), "reg2++");
+    assert!(post_increment.has_side_effect());
+
+    let post_decrement = PostDecrementAvm2Item::new(
+        None,
+        None,
+        Box::new(LocalRegAvm2Item::new(None, None, 2, None, None)),
+        None,
+    );
+    assert_eq!(render(&post_decrement, &local_data), "reg2--");
+
+    let inc_local = IncLocalAvm2Item::new(None, None, 3, None);
+    assert_eq!(render(&inc_local, &local_data), "reg3++");
+    assert!(!inc_local.has_return_value());
+
+    let dec_local = DecLocalAvm2Item::new(None, None, 3, None);
+    assert_eq!(render(&dec_local, &local_data), "reg3--");
+    assert!(inc_local.item_equals(&IncLocalAvm2Item::new(None, None, 3, None)));
+    assert!(!inc_local.item_equals(&dec_local));
+}

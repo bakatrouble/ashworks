@@ -270,6 +270,10 @@ pub fn method_needs_activation(abc: &Abc, method_info: u32) -> bool {
         .is_some_and(|method| method.flags & 0x10 != 0)
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one dispatch arm per ported hashCode-owning item type"
+)]
 /// Java `Objects.hashCode(item)` for the ported item
 /// types that define `hashCode`: `None` hashes to 0 and
 /// types without a Java `hashCode` override fall back
@@ -285,9 +289,13 @@ pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
     use super::construct_avm2_item::ConstructAvm2Item;
     use super::construct_prop_avm2_item::ConstructPropAvm2Item;
     use super::construct_super_avm2_item::ConstructSuperAvm2Item;
+    use super::dec_local_avm2_item::DecLocalAvm2Item;
+    use super::decrement_avm2_item::DecrementAvm2Item;
     use super::double_value_avm2_item::DoubleValueAvm2Item;
     use super::find_property_avm2_item::FindPropertyAvm2Item;
     use super::full_multiname_avm2_item::FullMultinameAvm2Item;
+    use super::inc_local_avm2_item::IncLocalAvm2Item;
+    use super::increment_avm2_item::IncrementAvm2Item;
     use super::integer_value_avm2_item::IntegerValueAvm2Item;
     use super::local_reg_avm2_item::LocalRegAvm2Item;
     use super::new_array_avm2_item::NewArrayAvm2Item;
@@ -296,6 +304,8 @@ pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
     use super::next_name_avm2_item::NextNameAvm2Item;
     use super::next_value_avm2_item::NextValueAvm2Item;
     use super::null_avm2_item::NullAvm2Item;
+    use super::post_decrement_avm2_item::PostDecrementAvm2Item;
+    use super::post_increment_avm2_item::PostIncrementAvm2Item;
     use super::string_avm2_item::StringAvm2Item;
     use super::undefined_avm2_item::UndefinedAvm2Item;
 
@@ -352,6 +362,24 @@ pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
         return value.java_hash_code();
     }
     if let Some(value) = any.downcast_ref::<NewObjectAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<PostIncrementAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<PostDecrementAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<IncLocalAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<DecLocalAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<IncrementAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<DecrementAvm2Item>() {
         return value.java_hash_code();
     }
     if any.downcast_ref::<NullAvm2Item>().is_some() {
