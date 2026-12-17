@@ -17,6 +17,9 @@ path = "src/lib.rs"
 abc = { workspace = true }
 thiserror = { workspace = true }
 sha2 = { workspace = true }
+# Raw LZMA1 decoding for ZWS/ABC signatures (the
+# Java side uses the 7-Zip LZMA decoder jar).
+lzma-rust2 = "0.25"
 # ZLib inflate for CWS decompression (SWF container).
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 

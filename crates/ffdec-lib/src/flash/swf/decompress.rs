@@ -2,12 +2,13 @@
 //! `SWF.getHeaderBytes` + `SWF.decompress`
 //! (see `super` module doc for the split).
 //!
-//! Documented deviations: LZMA (`ZWS`/`ABC` and
-//! decrypted `zWS`) still errors (decoder
-//! pending); Java streams to an output stream
-//! (partial output on failure) where the port
-//! returns `Result`; the old-GFX re-read hack
-//! is not ported.
+//! Documented deviations: LZMA1 decoding uses
+//! the `lzma-rust2` crate (behavioral decode;
+//! Java uses the 7-Zip LZMA decoder jar, whose
+//! file-by-file port is deferred); Java streams
+//! to an output stream (partial output on
+//! failure) where the port returns `Result`;
+//! the old-GFX re-read hack is not ported.
 
 use std::io::Read;
 
@@ -41,6 +42,47 @@ pub fn get_header_bytes(compression: SwfCompression, gfx: bool, encrypted: bool)
         ret[0] += 32; // to lowercase (Java)
     }
     ret
+}
+
+/// Decodes a raw LZMA1 stream (Java
+/// `decodeLZMAStream`): properties byte packs
+/// lc/lp/pb (`val % 9`, `val / 9 % 5`, `val / 45`),
+/// followed by the LE u32 dictionary size.
+fn decode_lzma_stream(
+    input: &[u8],
+    properties: [u8; 5],
+    uncomp_size: u64,
+) -> Result<Vec<u8>, SwfOpenException> {
+    let val = u32::from(properties[0]);
+    let lc = val % 9;
+    let remainder = val / 9;
+    let lp = remainder % 5;
+    let pb = remainder / 5;
+    let dict_size =
+        u32::from_le_bytes([properties[1], properties[2], properties[3], properties[4]]);
+    let mut reader = lzma_rust2::LzmaReader::new(input, uncomp_size, lc, lp, pb, dict_size, None)
+        .map_err(|_| SwfOpenException::new("LZMA:Incorrect stream properties"))?;
+    let mut out: Vec<u8> = Vec::new();
+    reader
+        .read_to_end(&mut out)
+        .map_err(|_| SwfOpenException::new("LZMA:Error in data stream"))?;
+    Ok(out)
+}
+
+/// ZWS payload layout (Java `case 'Z'`): UI32
+/// compressed-size field (read and discarded),
+/// 5 property bytes, then the LZMA1 stream.
+/// Returns the decoded bytes and the properties.
+fn decode_zws_payload(
+    input: &[u8],
+    uncomp_size: u64,
+) -> Result<(Vec<u8>, [u8; 5]), SwfOpenException> {
+    if input.len() < 9 {
+        return Err(SwfOpenException::new("LZMA:input .lzma file is too short"));
+    }
+    let properties: [u8; 5] = input[4..9].try_into().unwrap_or_default();
+    let decoded = decode_lzma_stream(&input[9..], properties, uncomp_size)?;
+    Ok((decoded, properties))
 }
 
 /// ZLib-inflates `payload`, truncating to `limit`
@@ -110,8 +152,11 @@ pub fn decompress(
                     header.compression = SwfCompression::Zlib;
                 }
                 b'Z' => {
-                    // Decrypted zWS: LZMA decoding pending.
-                    return Err(SwfOpenException::new("LZMA decompression not supported"));
+                    let uncomp_size = u64::try_from(payload_limit).unwrap_or(u64::MAX);
+                    let (decoded, properties) = decode_zws_payload(&decrypted, uncomp_size)?;
+                    out.extend_from_slice(&decoded);
+                    header.compression = SwfCompression::Lzma;
+                    header.lzma_properties = Some(properties.to_vec());
                 }
                 _ => {
                     if !allow_uncompressed {
@@ -122,9 +167,26 @@ pub fn decompress(
                 }
             }
         }
-        b'Z' | b'A' => {
-            // ZWS / ABC LZMA (decoder port pending).
-            return Err(SwfOpenException::new("LZMA decompression not supported"));
+        b'Z' => {
+            // ZWS: UI32 size + 5 property bytes + LZMA1 stream.
+            let uncomp_size = u64::try_from(payload_limit).unwrap_or(u64::MAX);
+            let (decoded, properties) = decode_zws_payload(payload, uncomp_size)?;
+            out.extend_from_slice(&decoded);
+            header.compression = SwfCompression::Lzma;
+            header.lzma_properties = Some(properties.to_vec());
+        }
+        b'A' => {
+            // ABC: 5 property bytes + UI64 uncompressed length
+            // (read and discarded upstream) + LZMA1 stream.
+            if payload.len() < 13 {
+                return Err(SwfOpenException::new("LZMA:Incorrect stream properties"));
+            }
+            let properties: [u8; 5] = payload[..5].try_into().unwrap_or_default();
+            let uncomp_size = u64::try_from(payload_limit).unwrap_or(u64::MAX);
+            let decoded = decode_lzma_stream(&payload[13..], properties, uncomp_size)?;
+            out.extend_from_slice(&decoded);
+            header.compression = SwfCompression::LzmaAbc;
+            header.lzma_properties = Some(properties.to_vec());
         }
         _ => {
             // FWS / GFX default branch.

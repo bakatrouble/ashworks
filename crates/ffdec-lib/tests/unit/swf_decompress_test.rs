@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Slice-6e-11 tests: SWF header bytes, CWS/FWS
-//! decompression, deferred LZMA/Harman errors,
-//! zlib byte-array helpers.
+//! decompression, garbage LZMA/Harman rejection,
+//! zlib byte-array helpers. Slice-6e-42 adds
+//! ZWS/ABC LZMA fixtures.
 
 use std::io::Write as _;
 
@@ -94,7 +95,7 @@ fn decompress_fws_requires_allow_uncompressed() {
 }
 
 #[test]
-fn decompress_defers_lzma_and_harman() {
+fn decompress_rejects_garbage_lzma_and_harman() {
     let lzma = swf_bytes(*b"ZWS", 13, &[0u8; 16]);
     assert!(decompress(&lzma, true).is_err());
     let abc = swf_bytes(*b"ABC", 13, &[0u8; 16]);
@@ -120,4 +121,63 @@ fn uncompress_byte_array_and_read_bytes_zlib() {
         .unwrap();
     assert_eq!(read_back, original);
     assert_eq!(stream.get_pos(), i64::try_from(compressed.len()).unwrap());
+}
+
+/// LZMA1-alone raw stream for the repeated body
+/// (generated via Python `lzma`, FORMAT_ALONE,
+/// lc=3 lp=0 pb=2 dict=1MiB, header stripped).
+const ZWS_BYTES: [u8; 46] = [
+    0x5a, 0x57, 0x53, 0x0d, 0xa8, 0x00, 0x00, 0x00, 0x26, 0x00, 0x00, 0x00, 0x5d, 0x00, 0x00, 0x10,
+    0x00, 0x00, 0x24, 0x19, 0x49, 0x98, 0x6f, 0x10, 0x0f, 0x06, 0x3e, 0xb5, 0x13, 0x0a, 0x48, 0xae,
+    0xc3, 0x3f, 0x7c, 0x5f, 0x22, 0xb3, 0xf3, 0x9c, 0xaf, 0xff, 0xfe, 0x72, 0x30, 0x00,
+];
+
+const ABC_BYTES: [u8; 50] = [
+    0x41, 0x42, 0x43, 0x0d, 0xa8, 0x00, 0x00, 0x00, 0x5d, 0x00, 0x00, 0x10, 0x00, 0xa0, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x24, 0x19, 0x49, 0x98, 0x6f, 0x10, 0x0f, 0x06, 0x3e, 0xb5,
+    0x13, 0x0a, 0x48, 0xae, 0xc3, 0x3f, 0x7c, 0x5f, 0x22, 0xb3, 0xf3, 0x9c, 0xaf, 0xff, 0xfe, 0x72,
+    0x30, 0x00,
+];
+
+fn lzma_expected() -> Vec<u8> {
+    let mut expected: Vec<u8> = Vec::new();
+    expected.extend_from_slice(b"FWS");
+    expected.push(13);
+    expected.extend_from_slice(&168u32.to_le_bytes());
+    for _ in 0..10 {
+        expected.extend_from_slice(b"Hello LZMA SWF! ");
+    }
+    expected
+}
+
+#[test]
+fn decompress_zws_lzma_fixture() {
+    let (header, out) = decompress(&ZWS_BYTES, true).unwrap();
+    assert_eq!(header.compression, SwfCompression::Lzma);
+    assert_eq!(
+        header.lzma_properties,
+        Some(vec![0x5d, 0x00, 0x00, 0x10, 0x00])
+    );
+    assert_eq!(out, lzma_expected());
+}
+
+#[test]
+fn decompress_abc_lzma_fixture() {
+    let (header, out) = decompress(&ABC_BYTES, true).unwrap();
+    assert_eq!(header.compression, SwfCompression::LzmaAbc);
+    assert_eq!(
+        header.lzma_properties,
+        Some(vec![0x5d, 0x00, 0x00, 0x10, 0x00])
+    );
+    assert_eq!(out, lzma_expected());
+}
+
+#[test]
+fn decompress_harman_zws_round_trip() {
+    let encrypted = ffdec_lib::flash::harman::harman_swf_encrypt::encrypt(&ZWS_BYTES).unwrap();
+    assert_eq!(encrypted[0], b'z');
+    let (header, out) = decompress(&encrypted, true).unwrap();
+    assert!(header.encrypted);
+    assert_eq!(header.compression, SwfCompression::Lzma);
+    assert_eq!(out, lzma_expected());
 }
