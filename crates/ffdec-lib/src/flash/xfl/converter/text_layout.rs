@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Font info and text-record layout metrics
+//! (Java `TextTag` layout accessors subset,
+//! `tags/base/TextTag.java:413-570`).
+
+use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::types::text_record::TextRecord;
+
+use super::context::Converter;
+use super::shape::UNIT_DIVISOR;
+
+/// Default font name fallback (Java
+/// `FontTag.getDefaultFontName` first
+/// preference, `FontTag.java:630`).
+pub const DEFAULT_FONT_NAME: &str = "Times New Roman";
+
+/// Font info resolved from a font character.
+#[derive(Debug, Clone, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "Java FontTag flag accessors (bold/italic/small/hasLayout)"
+)]
+pub struct FontInfo {
+    /// Font name (DefineFontName/intag/default chain).
+    pub name: String,
+    /// Bold flag.
+    pub bold: bool,
+    /// Italic flag.
+    pub italic: bool,
+    /// Small-text flag (Java `isSmall()`).
+    pub small: bool,
+    /// Has layout tables (Java `hasLayout()`).
+    pub has_layout: bool,
+    /// Ascent (layout units).
+    pub ascent: i32,
+    /// Descent (layout units).
+    pub descent: i32,
+    /// Leading (layout units).
+    pub leading: i32,
+    /// Glyph advance table (layout fonts).
+    pub advances: Vec<i32>,
+    /// Kerning pairs (code1, code2, adjustment).
+    pub kerning: Vec<(i32, i32, i32)>,
+    /// Code table (glyph index -> code point).
+    pub codes: Vec<i32>,
+}
+
+/// Resolve font info for a font character id.
+#[must_use]
+pub fn font_info(converter: &Converter<'_>, font_id: i32) -> FontInfo {
+    let mut info = FontInfo {
+        name: DEFAULT_FONT_NAME.to_string(),
+        ..FontInfo::default()
+    };
+    // DefineFontName tag wins (Java getFontNameTag).
+    for tag in &converter.swf.tags {
+        if let ResolvedTag::DefineFontName(dfn) = tag
+            && dfn.font_id == font_id
+        {
+            info.name.clone_from(&dfn.font_name);
+            break;
+        }
+    }
+    let Some(tag) = converter.swf.get_character(font_id) else {
+        return info;
+    };
+    match tag {
+        ResolvedTag::DefineFont2(t) => {
+            fill_layout(
+                &mut info,
+                &t.font_name,
+                t.font_flags_bold,
+                t.font_flags_italic,
+                t.font_flags_small_text,
+                t.font_flags_has_layout,
+                t.font_ascent,
+                t.font_descent,
+                t.font_leading,
+                &t.font_advance_table,
+                &t.font_kerning_table,
+                &t.code_table,
+            );
+        }
+        ResolvedTag::DefineFont3(t) => {
+            fill_layout(
+                &mut info,
+                &t.font_name,
+                t.font_flags_bold,
+                t.font_flags_italic,
+                t.font_flags_small_text,
+                t.font_flags_has_layout,
+                t.font_ascent,
+                t.font_descent,
+                t.font_leading,
+                &t.font_advance_table,
+                &t.font_kerning_table,
+                &t.code_table,
+            );
+        }
+        ResolvedTag::DefineFont4(t) => {
+            // DefineFont4 carries external font data
+            // (no glyph/code/layout tables in-tag).
+            if info.name == DEFAULT_FONT_NAME && !t.font_name.is_empty() {
+                info.name.clone_from(&t.font_name);
+            }
+            info.bold = t.font_flags_bold;
+            info.italic = t.font_flags_italic;
+        }
+        ResolvedTag::DefineFont(_) => {
+            info.codes = converter
+                .swf
+                .tags
+                .iter()
+                .find_map(|tag| match tag {
+                    ResolvedTag::DefineFontInfo(fi) if fi.font_id == font_id => {
+                        info.small = fi.font_flags_small_text;
+                        Some(fi.code_table.clone())
+                    }
+                    _ => None,
+                })
+                .unwrap_or_default();
+            if info.name == DEFAULT_FONT_NAME
+                && let Some(fi) = converter.swf.tags.iter().find_map(|tag| match tag {
+                    ResolvedTag::DefineFontInfo(fi) if fi.font_id == font_id => Some(fi),
+                    _ => None,
+                })
+                && !fi.font_name.is_empty()
+            {
+                info.name.clone_from(&fi.font_name);
+            }
+        }
+        _ => {}
+    }
+    info
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    clippy::fn_params_excessive_bools,
+    reason = "mirrors the Java FontTag layout accessors"
+)]
+fn fill_layout(
+    info: &mut FontInfo,
+    name: &str,
+    bold: bool,
+    italic: bool,
+    small: bool,
+    has_layout: bool,
+    ascent: i32,
+    descent: i32,
+    leading: i32,
+    advances: &[i32],
+    kerning: &[crate::flash::types::kerning_record::KerningRecord],
+    codes: &[i32],
+) {
+    if info.name == DEFAULT_FONT_NAME && !name.is_empty() {
+        info.name.clear();
+        info.name.push_str(name);
+    }
+    info.bold = bold;
+    info.italic = italic;
+    info.small = small;
+    info.has_layout = has_layout;
+    info.ascent = ascent;
+    info.descent = descent;
+    info.leading = leading;
+    info.advances = advances.to_vec();
+    info.kerning = kerning
+        .iter()
+        .map(|k| {
+            (
+                k.font_kerning_code1,
+                k.font_kerning_code2,
+                k.font_kerning_adjustment,
+            )
+        })
+        .collect();
+    info.codes = codes.to_vec();
+}
+
+/// Glyph index -> character (Java
+/// `glyphToChar`; charset conversion skipped,
+/// deviation documented at module level).
+#[must_use]
+pub fn glyph_to_char(info: &FontInfo, glyph_index: i32) -> char {
+    let idx = usize::try_from(glyph_index).unwrap_or(usize::MAX);
+    info.codes
+        .get(idx)
+        .and_then(|code| u32::try_from(*code).ok())
+        .and_then(char::from_u32)
+        .unwrap_or('?')
+}
+
+/// Record text (Java `TEXTRECORD.getText`).
+#[must_use]
+pub fn record_text(info: &FontInfo, record: &TextRecord) -> String {
+    record
+        .glyph_entries
+        .iter()
+        .map(|entry| glyph_to_char(info, entry.glyph_index))
+        .collect()
+}
+
+fn kerning_adjustment(info: &FontInfo, g1: i32, g2: i32) -> i32 {
+    let c1 = info
+        .codes
+        .get(usize::try_from(g1).unwrap_or(usize::MAX))
+        .copied();
+    let c2 = info
+        .codes
+        .get(usize::try_from(g2).unwrap_or(usize::MAX))
+        .copied();
+    if let (Some(c1), Some(c2)) = (c1, c2) {
+        for (k1, k2, adj) in &info.kerning {
+            if *k1 == c1 && *k2 == c2 {
+                return *adj;
+            }
+        }
+    }
+    0
+}
+
+/// Per-record layout attributes (Java
+/// `getTextRecordsAttributes` subset):
+/// (leftMargins, letterSpacings, lineSpacing)
+/// in twips.
+#[must_use]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "Java (int) Math.round casts in layout metrics"
+)]
+pub fn records_attributes(
+    converter: &Converter<'_>,
+    records: &[TextRecord],
+) -> (Vec<i32>, Vec<i32>, i32) {
+    let mut left_margins = Vec::with_capacity(records.len());
+    let mut letter_spacings = Vec::with_capacity(records.len());
+    let mut top = 0.0_f64;
+    let mut ascent = 0.0_f64;
+    let mut descent = 0.0_f64;
+    let mut line_spacing = 0_i32;
+    let mut first_line = true;
+    let mut info = FontInfo::default();
+    for record in records {
+        if record.style_flags_has_font {
+            info = font_info(converter, record.font_id);
+        }
+        let text_height = record.text_height;
+        if info.has_layout {
+            let divider = 1.0_f64;
+            ascent =
+                f64::from(info.ascent) * f64::from(text_height) / 1024.0 / divider / UNIT_DIVISOR;
+            descent =
+                f64::from(info.descent) * f64::from(text_height) / 1024.0 / divider / UNIT_DIVISOR;
+            let _leading =
+                f64::from(info.leading) * f64::from(text_height) / 1024.0 / divider / UNIT_DIVISOR;
+        }
+        let mut current_left_margin = 0;
+        if record.style_flags_has_x_offset {
+            current_left_margin = record.x_offset;
+        }
+        if record.style_flags_has_y_offset {
+            if first_line {
+                top = ascent;
+            } else {
+                top += ascent + descent;
+                #[allow(
+                    clippy::cast_possible_truncation,
+                    reason = "Java (int) Math.round cast"
+                )]
+                let topint = (top * UNIT_DIVISOR).round() as i32;
+                line_spacing = record.y_offset - topint;
+                top += f64::from(line_spacing) / UNIT_DIVISOR;
+            }
+        }
+        first_line = false;
+        left_margins.push(current_left_margin);
+        let mut letter_spacing = i32::MAX;
+        if info.has_layout {
+            for (e, entry) in record.glyph_entries.iter().enumerate() {
+                let kerning = if e + 1 < record.glyph_entries.len() {
+                    kerning_adjustment(
+                        &info,
+                        entry.glyph_index,
+                        record.glyph_entries[e + 1].glyph_index,
+                    )
+                } else {
+                    0
+                };
+                let advance = info
+                    .advances
+                    .get(usize::try_from(entry.glyph_index).unwrap_or(usize::MAX))
+                    .copied()
+                    .unwrap_or(0);
+                let default_advance =
+                    (f64::from(text_height) * f64::from(advance + kerning) / 1024.0).round() as i32;
+                let new_spacing = entry.glyph_advance - default_advance;
+                if record.glyph_entries.len() == 1 {
+                    letter_spacing = 0;
+                } else if e + 1 != record.glyph_entries.len() && new_spacing < letter_spacing {
+                    letter_spacing = new_spacing;
+                }
+            }
+        } else {
+            // Non-layout device fonts: upstream
+            // uses AWT advances (or 0 without
+            // mapped layout); port uses 0.
+            letter_spacing = 0;
+        }
+        letter_spacings.push(letter_spacing);
+    }
+    (left_margins, letter_spacings, line_spacing)
+}

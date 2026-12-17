@@ -145,4 +145,6 @@ mod translate_test;
 mod uninitialized_fields_test;
 mod variable_scope_test;
 mod write_imports_test;
+mod xfl_character_names_test;
 mod xfl_export_test;
+mod xfl_tween_budget_test;

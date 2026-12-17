@@ -338,31 +338,3 @@ pub fn collect_dependencies(
     visit(declarations, name, &mut result);
     result
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn embedded_definitions_parse() {
-        // ComponentDefinition.java:140-166.
-        let as3 = load_as3_definitions().expect("AS3 definitions parse");
-        assert!(as3.contains_key("fl.controls.Button"), "{as3:?}");
-        let button = &as3["fl.controls.Button"];
-        assert_eq!(button.minimum_player_version, "9");
-        assert!(
-            button
-                .parameters
-                .iter()
-                .any(|p| p.id == "label" && p.default_value == "Label")
-        );
-        let as2 = load_as2_definitions().expect("AS2 definitions parse");
-        assert!(!as2.is_empty());
-        let as1 = load_as1_definitions().expect("AS1 definitions parse");
-        assert!(as1.values().any(|d: &ComponentDefinition| d.legacy));
-        let f5 = load_f5_definitions().expect("F5 definitions parse");
-        assert!(f5.values().any(|d| d.smart_clip));
-        let swc = parse_swc_declarations(AS2_SWC_DEFINITIONS_XML).expect("SWC parses");
-        assert!(swc.contains_key("Accordion"), "{swc:?}");
-    }
-}

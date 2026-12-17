@@ -51,6 +51,7 @@ pub use package::{PackageEntry, XflPackage};
 pub use parse::{parse_document, parse_symbol};
 pub use publish::{
     PublishFlashProps, PublishFormatProps, PublishHtmlProps, PublishProfile, PublishSettings,
+    publish_settings_to_xml,
 };
 pub use sound::SoundEnvelopePoint;
 pub use stored_morph::{StoredMorph, StoredMorphCurve, StoredMorphSegment};

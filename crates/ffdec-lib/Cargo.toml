@@ -28,6 +28,9 @@ lzma-rust2 = "0.25"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
 # ZLib inflate for CWS decompression (SWF container).
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
+# JPEG decoding only, for DefineBitsJPEG3/4 alpha merging
+# during XFL export (PNG output is encoded manually).
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
 
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["zlib"] }

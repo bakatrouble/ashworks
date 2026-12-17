@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! SWF -> XFL converter orchestration (Java
+//! `XFLConverter.convertSWF`,
+//! `XFLConverter.java:5982-6890` condensed to
+//! the loose-XFL path; binary FLA output is
+//! not a target).
+//!
+//! Documented deviations from the Java
+//! driver: no progress/abort hooks or export
+//! log; file-modification timestamp is 0
+//! (the port `Swf` carries no mtime);
+//! `TlfTextConverter.unwrap` and morph-shape
+//! ending restoration are deferred residuals;
+//! accuracy/accessibility bags from script
+//! packs are deferred with the script lane.
+
+pub mod bin_data;
+pub mod bin_data_movie;
+pub mod button;
+pub mod character;
+pub mod context;
+pub mod context_morph_usages;
+pub mod context_usages;
+pub mod filter_convert;
+pub mod font;
+pub mod image_data;
+pub mod library;
+pub mod media;
+pub mod media_sound;
+pub mod publish_sections;
+pub mod publish_settings;
+pub mod script;
+pub mod shape;
+pub mod shape_styles;
+pub mod text;
+pub mod text_edit;
+pub mod text_layout;
+pub mod timeline;
+
+use flex_xfl::{DomDocument, RawAttrs, Stage, SymbolItem, publish_settings_to_xml};
+
+use crate::flash::swf::Swf;
+use crate::flash::tags::resolved_tag::ResolvedTag;
+use crate::flash::timeline::build_timeline;
+use crate::flash::xfl::character_library_names::{CharacterLibraryNames, GroupKindTags};
+use crate::flash::xfl::export_settings::XflExportSettings;
+use crate::flash::xfl::fla_version::FlaVersion;
+
+pub use context::{ConvertError, Converter};
+
+/// Full loose-XFL export result.
+#[derive(Debug)]
+pub struct XflExport {
+    /// DOMDocument model.
+    pub document: DomDocument,
+    /// Library symbols in conversion order.
+    pub symbols: Vec<(String, SymbolItem)>,
+    /// Extra package files as
+    /// `(package-relative path, bytes)`
+    /// (`LIBRARY/...` media payloads and
+    /// `bin/...` dat files).
+    pub extra_files: Vec<(String, Vec<u8>)>,
+    /// `PublishSettings.xml` text.
+    pub publish_settings_xml: String,
+    /// `META-INF/metadata.xml` payload when
+    /// the SWF carries metadata.
+    pub metadata_xml: Option<Vec<u8>>,
+}
+
+fn background_color(swf: &Swf) -> String {
+    // Java swf.getBackgroundColor() (6366-6370:
+    // SetBackgroundColorTag else "#ffffff").
+    for tag in &swf.tags {
+        if let ResolvedTag::SetBackgroundColor(bg) = tag {
+            let c = &bg.background_color;
+            return format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue);
+        }
+    }
+    "#ffffff".to_string()
+}
+
+fn document_class(swf: &Swf) -> Option<String> {
+    swf.tags.iter().find_map(|tag| match tag {
+        ResolvedTag::SymbolClass(sc) => sc
+            .tags
+            .iter()
+            .zip(&sc.names)
+            .find(|(id, _)| **id == 0)
+            .map(|(_, name)| name.clone()),
+        _ => None,
+    })
+}
+
+/// Convert a SWF to a loose XFL export
+/// (Java `convertSWF` loose path).
+///
+/// # Errors
+/// [`ConvertError`] for invalid settings or
+/// the FLA-version AS1/2 guard.
+pub fn convert_swf(
+    swf: &Swf,
+    settings: XflExportSettings,
+    fla_version: FlaVersion,
+    base_name: &str,
+) -> Result<XflExport, ConvertError> {
+    let mut converter = Converter::new(swf, settings, fla_version)?;
+    // Library grouping (Java convertSWF:
+    // supportsLibraryFolders + config flag;
+    // port treats the config as enabled,
+    // documented deviation: no user config).
+    if fla_version.supports_library_folders() {
+        let mut grouping = CharacterLibraryNames::new(converter.folders.clone(), &converter.names);
+        let morph_ids = converter.morph_multi_usage.clone();
+        let chars: Vec<(i32, GroupKindTags)> = converter
+            .character_ids()
+            .iter()
+            .map(|id| {
+                let kind = converter
+                    .swf
+                    .get_character(*id)
+                    .map_or(GroupKindTags::Other, character::group_kind);
+                (*id, kind)
+            })
+            .collect();
+        let non_library: Vec<i32> = converter.non_library_shapes.iter().copied().collect();
+        grouping.group_characters(&chars, &mut converter.names, &non_library, &morph_ids);
+        converter.folders = grouping.folders().clone();
+    }
+    let timestamp: i64 = 0;
+    let fonts = font::convert_fonts(&mut converter);
+    let media_items = library::convert_media_all(&mut converter, timestamp);
+    let symbols = library::convert_symbols(&mut converter, timestamp);
+
+    let main_timeline = build_timeline(swf, &swf.tags, 0);
+    let timelines =
+        timeline::convert_timeline_scenes(&mut converter, &main_timeline, true, 0, None);
+
+    let width = f64::from(swf.display_rect.x_max - swf.display_rect.x_min) / 20.0;
+    let height = f64::from(swf.display_rect.y_max - swf.display_rect.y_min) / 20.0;
+    let xfl_version = if fla_version.cfb_fla_version().is_some() && fla_version != FlaVersion::Cc {
+        "2.0"
+    } else {
+        fla_version.xfl_version().unwrap_or("2.0")
+    };
+    let mut doc_raw = RawAttrs::new();
+    for (name, value) in [
+        ("xmlns:xsi", "http://www.w3.org/2001/XMLSchema-instance"),
+        ("xmlns", "http://ns.adobe.com/xfl/2008/"),
+        ("currentTimeline", "1"),
+        ("xflVersion", xfl_version),
+        ("creatorInfo", "JPEXS Free Flash Decompiler"),
+        ("platform", "Windows"),
+        ("versionInfo", "Saved by JPEXS Free Flash Decompiler"),
+        ("majorVersion", "1.0"),
+        ("buildNumber", ""),
+        ("nextSceneIdentifier", "2"),
+        ("playOptionsPlayLoop", "false"),
+        ("playOptionsPlayPages", "false"),
+        ("playOptionsPlayFrameActions", "false"),
+        ("autoSaveHasPrompted", "true"),
+    ] {
+        doc_raw.insert(name.to_string(), value.to_string());
+    }
+    // Accessibility from the document class
+    // script pack needs AbcIndexing (indexing
+    // lane integration point, documented).
+    let _ = document_class(swf);
+    let folders = library::build_folders(&converter.folders, converter.has_import);
+    let document = DomDocument {
+        stage: Stage {
+            width,
+            height,
+            background_color: background_color(swf),
+            frame_rate: f64::from(swf.frame_rate),
+            raw_attrs: RawAttrs::new(),
+        },
+        raw_attrs: doc_raw,
+        folders,
+        media: media_items,
+        fonts,
+        symbol_includes: symbols.iter().map(|(href, _)| href.clone()).collect(),
+        timelines,
+    };
+    let publish = publish_settings::build_publish_settings(swf, fla_version, base_name);
+    let publish_settings_xml = publish_settings_to_xml(&publish);
+    let metadata_xml = swf.tags.iter().find_map(|tag| match tag {
+        ResolvedTag::Metadata(m) if !m.xml_metadata.is_empty() => {
+            Some(m.xml_metadata.clone().into_bytes())
+        }
+        _ => None,
+    });
+    let mut extra_files: Vec<(String, Vec<u8>)> = Vec::new();
+    for (name, bytes) in &converter.files {
+        extra_files.push((format!("LIBRARY/{name}"), bytes.clone()));
+    }
+    for (name, bytes) in &converter.dat_files {
+        extra_files.push((format!("bin/{name}"), bytes.clone()));
+    }
+    Ok(XflExport {
+        document,
+        symbols,
+        extra_files,
+        publish_settings_xml,
+        metadata_xml,
+    })
+}

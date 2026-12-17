@@ -14,6 +14,7 @@
 use crate::error::XflError;
 use crate::model::RawAttrs;
 use crate::timeline::{attr, child, children_named, local, raw_attrs};
+use crate::write::{escape_attr, escape_text, write_attrs};
 use roxmltree::Node;
 use std::collections::BTreeMap;
 
@@ -190,4 +191,51 @@ pub fn parse_publish_settings(text: &str, entry: &str) -> Result<PublishSettings
         });
     }
     Ok(PublishSettings { profiles })
+}
+
+fn section_xml(tag: &str, raw: &BTreeMap<String, String>, out: &mut String) {
+    use std::fmt::Write as _;
+    let _ = write!(out, "<{tag} enabled=\"true\">");
+    for (name, value) in raw {
+        let _ = write!(out, "<{name}>{}</{name}>", escape_text(value));
+    }
+    let _ = write!(out, "</{tag}>");
+}
+
+/// Serialize publish settings to
+/// `PublishSettings.xml` text (writer half of
+/// [`parse_publish_settings`]; section bodies
+/// come from the preserved raw element maps,
+/// so nested structures the parser does not
+/// flatten — `LibraryPath` entries, QT/GIF/
+/// PNG/JPEG/RNWK sections — are not emitted).
+#[must_use]
+pub fn publish_settings_to_xml(settings: &PublishSettings) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<flash_profiles>");
+    for profile in &settings.profiles {
+        out.push_str("<flash_profile");
+        write_attrs(&mut out, &profile.raw_attrs);
+        if let Some(name) = &profile.name
+            && !profile.raw_attrs.contains_key("name")
+        {
+            let _ = write!(out, " name=\"{}\"", escape_attr(name));
+        }
+        if profile.current && !profile.raw_attrs.contains_key("current") {
+            out.push_str(" current=\"true\"");
+        }
+        out.push('>');
+        if let Some(format) = &profile.format {
+            section_xml("PublishFormatProperties", &format.raw, &mut out);
+        }
+        if let Some(flash) = &profile.flash {
+            section_xml("PublishFlashProperties", &flash.raw, &mut out);
+        }
+        if let Some(html) = &profile.html {
+            section_xml("PublishHtmlProperties", &html.raw, &mut out);
+        }
+        out.push_str("</flash_profile>");
+    }
+    out.push_str("</flash_profiles>\n");
+    out
 }
