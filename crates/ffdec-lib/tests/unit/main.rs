@@ -97,6 +97,7 @@ mod profiles_test;
 mod push_registers_cleaner_test;
 mod script_pack_test;
 mod source_generator_test;
+mod store_type_action_test;
 mod structural_items;
 mod swf_bitmap_tags_test;
 mod swf_button_tags_test;

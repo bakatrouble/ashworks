@@ -6,10 +6,9 @@
 //!
 //! Documented deviations: `execute` deferred (see
 //! `action` module doc); `translate` overloads ported
-//! in 6e-71. `ActionStoreRegister`'s
-//! Java `StoreTypeAction` marker (variable-name
-//! resolution over stack/pool) lands with the
-//! translate slice.
+//! in 6e-71. `ActionStoreRegister`'s Java
+//! `StoreTypeAction` impl lives in `store_type_action`
+//! (6e-85).
 
 use std::any::Any;
 

@@ -10,8 +10,7 @@
 //! FlasmLexer constructors deferred (see `action` doc).
 
 //! `ActionStoreRegister` (in `register`) Java `StoreTypeAction`
-//! marker (variable-name resolution over stack/pool)
-//! lands with the translate slice. Constant-pool
+//! impl lives in `store_type_action` (6e-85). Constant-pool
 //! reads stop at the declared action length (Java's
 //! limited stream) and keep partial entries on
 //! end-of-stream, as Java's catch does.

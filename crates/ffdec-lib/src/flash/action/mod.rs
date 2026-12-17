@@ -54,6 +54,7 @@ pub mod script_value;
 pub mod skip_next_action;
 pub mod special;
 pub mod stage;
+pub mod store_type_action;
 pub mod swf1;
 pub mod swf2;
 pub mod swf3;
