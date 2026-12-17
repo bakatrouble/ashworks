@@ -8,7 +8,8 @@
 pub(crate) fn config_include_entries(config_texts: &[String], flexlib: &str) -> Vec<String> {
     let mut out = Vec::new();
     for text in config_texts {
-        let mut rest = text.as_str();
+        let stripped = super::config::strip_xml_comments(text);
+        let mut rest = stripped.as_str();
         while let Some(at) = rest.find("<include-libraries") {
             let body_start = at + "<include-libraries".len();
             let Some(end) = rest[body_start..].find("</include-libraries>") else {
@@ -38,7 +39,8 @@ pub fn config_external_entries(
     let player_home = format!("{flexlib}/libs/player");
     let mut out = Vec::new();
     for text in config_texts {
-        let mut rest = text.as_str();
+        let stripped = super::config::strip_xml_comments(text);
+        let mut rest = stripped.as_str();
         while let Some(at) = rest.find("<external-library-path") {
             let body_start = at + "<external-library-path".len();
             let Some(end) = rest[body_start..].find("</external-library-path>") else {

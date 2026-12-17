@@ -265,8 +265,9 @@ pub(crate) fn collect_extern_symbols(args: &MxmlcArgs, config_texts: &[String]) 
 /// `<symbol>` values inside `<externs>` blocks (hand-rolled scan, same
 /// shape as the other config extras the CLI reads itself).
 fn extern_symbols_in(text: &str) -> Vec<String> {
+    let stripped = super::config::strip_xml_comments(text);
     let mut out = Vec::new();
-    let mut rest = text;
+    let mut rest = stripped.as_str();
     while let Some(at) = rest.find("<externs") {
         let body_start = at + "<externs".len();
         let Some(end_rel) = rest[body_start..].find("</externs>") else {

@@ -1,6 +1,35 @@
 /// Parse the extra sections out of layered config texts (later texts append).
 use super::{ExtraConfig, FrameEntry, RslEntry};
 
+/// Remove `<!-- … -->` spans, preserving line numbers (each span is
+/// replaced by the newlines it contained) so anchors computed over the
+/// stripped text still name original file lines. The hand-rolled scans
+/// below must never see commented-out placeholders (the shipped
+/// `air-config.xml` comments out its theme/source-path blocks with
+/// literal `string` values — live entries after a naive scan).
+/// An unterminated comment drops the rest (the strict validator has
+/// already rejected malformed XML by the time staging scans run).
+#[must_use]
+pub(crate) fn strip_xml_comments(text: &str) -> String {
+    if !text.contains("<!--") {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("<!--") {
+        out.push_str(&rest[..at]);
+        let Some(end_rel) = rest[at + 4..].find("-->") else {
+            out.extend(rest[at..].chars().filter(|c| *c == '\n'));
+            return out;
+        };
+        let span = &rest[at..at + 4 + end_rel + 3];
+        out.extend(span.chars().filter(|c| *c == '\n'));
+        rest = &rest[at + 4 + end_rel + 3..];
+    }
+    out.push_str(rest);
+    out
+}
+
 #[must_use]
 pub fn parse_extra_config(xml_texts: &[&str]) -> ExtraConfig {
     let files: Vec<(&str, Option<&str>)> = xml_texts.iter().map(|text| (*text, None)).collect();
@@ -18,7 +47,9 @@ pub fn parse_extra_config_files(xml_files: &[(&str, Option<&str>)]) -> ExtraConf
         static_link_rsl: true,
         ..ExtraConfig::default()
     };
-    for (text, path) in xml_files {
+    for (raw_text, path) in xml_files {
+        let text_holder = strip_xml_comments(raw_text);
+        let text = text_holder.as_str();
         let dir = path.and_then(|p| {
             std::path::Path::new(p)
                 .parent()

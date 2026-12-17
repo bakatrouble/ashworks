@@ -177,20 +177,10 @@ pub(crate) fn find_tag_values(text: &str, tag: &str) -> Vec<String> {
     out
 }
 
-/// Remove `<!-- … -->` spans (an unterminated comment drops the rest,
-/// like a SAX parser hitting EOF inside one).
+/// Remove `<!-- … -->` spans (shared with the staging scans; the
+/// staging copy additionally preserves line numbers).
 fn strip_xml_comments(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find("<!--") {
-        out.push_str(&rest[..at]);
-        let Some(end_rel) = rest[at + 4..].find("-->") else {
-            return out;
-        };
-        rest = &rest[at + 4 + end_rel + 3..];
-    }
-    out.push_str(rest);
-    out
+    crate::staging::config::strip_xml_comments(text)
 }
 
 pub(crate) fn include_library_error(

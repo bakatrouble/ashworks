@@ -14,6 +14,27 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 #[test]
+fn commented_config_blocks_are_not_live_entries() {
+    // Shipped `air-config.xml` comments out its theme/source-path
+    // blocks with literal `string` placeholders; the staging scans must
+    // not stage them (Java SAX never sees comment content). Likewise a
+    // commented external-library-path contributes no entry.
+    let air_like = "<flex-config><compiler>\n\
+        <!--\n<theme><filename>string</filename><filename>string</filename></theme>\n-->\n\
+        <!-- <external-library-path><path-element>string</path-element></external-library-path> -->\n\
+        </compiler></flex-config>";
+    let extra = mxmlc_cli::staging::config::parse_extra_config(&[air_like]);
+    assert!(extra.themes.is_empty(), "themes: {:?}", extra.themes);
+    let entries =
+        mxmlc_cli::staging::swc_inputs::config_external_entries(&[air_like.to_string()], "/sdk", "11.1");
+    assert!(entries.is_empty(), "externals: {entries:?}");
+    // Live entries after a comment still scan.
+    let mixed = format!("{air_like}<flex-config><compiler><theme><filename>real.css</filename></theme></compiler></flex-config>");
+    let extra = mxmlc_cli::staging::config::parse_extra_config(&[&mixed]);
+    assert_eq!(extra.themes, vec!["real.css".to_string()]);
+}
+
+#[test]
 fn config_external_path_expands_playerglobal_tokens() {
     // `frameworks/flex-config.xml`: `{playerglobalHome}/{targetPlayerMajorVersion}.
     // {targetPlayerMinorVersion}/playerglobal.swc` for target 11.1.
