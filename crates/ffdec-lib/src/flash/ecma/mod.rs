@@ -8,6 +8,7 @@ pub mod array_type;
 pub mod ecma_script;
 pub mod ecma_script_uri;
 pub mod ecma_type;
+pub mod not_compile_time;
 pub mod number_to_string;
 pub mod object_type;
 
@@ -58,7 +59,7 @@ pub fn to_boolean(value: &EcmaValue) -> bool {
         EcmaValue::Number(n) => *n != 0.0 && !n.is_nan(),
         EcmaValue::Str(s) => !s.is_empty(),
         EcmaValue::Null | EcmaValue::Undefined => false,
-        EcmaValue::Object(_) | EcmaValue::Array(_) => true,
+        EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_) => true,
     }
 }
 
@@ -73,7 +74,11 @@ pub fn ecma_type_of(value: Option<&EcmaValue>) -> EcmaType {
         Some(EcmaValue::Str(_)) => EcmaType::Str,
         Some(EcmaValue::Number(_)) => EcmaType::Number,
         Some(EcmaValue::Bool(_)) => EcmaType::Boolean,
-        Some(EcmaValue::Object(_) | EcmaValue::Array(_)) => EcmaType::Object,
+        // Java EcmaScript.type: NotCompileTime's class is
+        // unmatched, so it falls to OBJECT.
+        Some(EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_)) => {
+            EcmaType::Object
+        }
     }
 }
 
@@ -107,7 +112,7 @@ pub fn to_float_point(value: &EcmaValue) -> f64 {
             }
         }
         EcmaValue::Str(text) => text.trim().parse::<f64>().unwrap_or(f64::NAN),
-        EcmaValue::Object(_) | EcmaValue::Array(_) => 0.0,
+        EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_) => 0.0,
     }
 }
 

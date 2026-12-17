@@ -78,6 +78,12 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
                 None,
                 array.values().iter().map(|v| self.val_to_item(v)).collect(),
             )),
+            // Java valToItem returns null for NotCompileTime
+            // (no instanceof arm matches); the item form is
+            // the port stand-in (FLEX-229 NCT unification).
+            EcmaValue::NotCompileTime(_) => Box::new(
+                crate::graph::not_compile_time_item::NotCompileTimeItem::new(None, None, None),
+            ),
             EcmaValue::Object(object) => {
                 let mut names = Vec::new();
                 let mut values = Vec::new();

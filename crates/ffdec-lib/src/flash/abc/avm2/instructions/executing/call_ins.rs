@@ -127,17 +127,18 @@ impl InsBehavior for CallIns {
         constants: &Avm2ConstantPool,
         ins: &Avm2Instruction,
     ) -> Result<bool, Avm2ExecutionException> {
-        // Java pushes NotCompileTime.INSTANCE as the
-        // result -- outside the port's primitive ECMA
-        // domain. Pops are preserved; execution reports
-        // not-executed (deferred, documented).
+        // Java CallIns.execute (:59-76): pop args, receiver
+        // and function, push NotCompileTime.INSTANCE,
+        // return true (FLEX-229 NCT unification).
         let arg_count = ins.get_param_as_long(constants, 0);
         for _ in 0..arg_count.max(0) {
             lda.operand_stack.pop();
         }
         lda.operand_stack.pop();
         lda.operand_stack.pop();
-        Ok(false)
+        lda.operand_stack
+            .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
+        Ok(true)
     }
 
     fn stack_pop_count(&self, ins: &Avm2Instruction, _abc: Option<&abc::structured::Abc>) -> i32 {

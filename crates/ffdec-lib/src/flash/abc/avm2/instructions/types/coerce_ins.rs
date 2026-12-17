@@ -66,7 +66,9 @@ impl InsBehavior for CoerceIns {
                 lda.operand_stack
                     .push(EcmaValue::Str(value.to_string_value()));
             }
-            EcmaValue::Null | EcmaValue::Str(_) => {
+            // Java CoerceIns OBJECT arm pushes the value
+            // unchanged; NotCompileTime's EcmaType is OBJECT.
+            EcmaValue::Null | EcmaValue::Str(_) | EcmaValue::NotCompileTime(_) => {
                 lda.operand_stack.push(value);
             }
             EcmaValue::Undefined => {

@@ -105,8 +105,9 @@ fn call_execute_pops_operands() {
     let abc_rc = Rc::new(make_abc());
     let constants = Avm2ConstantPool::new(abc_rc);
 
-    // Call: function's NotCompileTime result is
-    // deferred (documented); pops preserved.
+    // Call: Java pops args/receiver/function, pushes
+    // NotCompileTime.INSTANCE, returns true
+    // (CallIns.java:59-76; NCT unification FLEX-229).
     let ins = Avm2Instruction::new_with_code(0, avm2_instructions::Call, vec![1]);
     let mut lda = LocalDataArea::new();
     lda.operand_stack.push(EcmaValue::Number(9.0));
@@ -116,8 +117,12 @@ fn call_execute_pops_operands() {
         .expect("registered")
         .execute(&mut lda, &constants, &ins)
         .expect("execute ok");
-    assert!(!executed);
-    assert!(lda.operand_stack.is_empty());
+    assert!(executed);
+    assert_eq!(lda.operand_stack.len(), 1);
+    assert!(matches!(
+        lda.operand_stack.last(),
+        Some(EcmaValue::NotCompileTime(_))
+    ));
 
     // CallPropVoid executes fully (pushes nothing in
     // Java) and pops args + object.

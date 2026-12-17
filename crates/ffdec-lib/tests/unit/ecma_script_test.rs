@@ -276,3 +276,46 @@ fn bundled_call_evaluation() {
     assert!(!call.is_compile_time());
     assert_eq!(call.get_result(), None);
 }
+
+#[test]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "table of related conversion assertions"
+)]
+fn not_compile_time_value_semantics() {
+    // Java EcmaScript conversions over NotCompileTime
+    // (EcmaScript.java:40-117, :186-218, :507-550, :585-619).
+    let nct = ffdec_lib::flash::ecma::not_compile_time::NotCompileTime::value();
+    assert!(matches!(nct, EcmaValue::NotCompileTime(_)));
+    assert_eq!(
+        ffdec_lib::flash::ecma::ecma_type_of(Some(&nct)),
+        ffdec_lib::flash::ecma::EcmaType::Object
+    );
+    assert_eq!(
+        ffdec_lib::flash::ecma::ecma_script::type_string(Some(&nct)),
+        "object"
+    );
+    assert!(nct.to_boolean());
+    assert!(nct.to_number().is_nan());
+    assert_eq!(nct.to_int32(), 0);
+    assert_eq!(nct.to_string_value(), "not_compile_time");
+    // toPrimitive else-branch -> Undefined.
+    assert_eq!(to_primitive(&nct, "Number"), EcmaValue::Undefined);
+    // Abstract equality: identity only.
+    assert!(ffdec_lib::flash::ecma::ecma_equals(&nct, &nct));
+    assert!(!ffdec_lib::flash::ecma::ecma_equals(
+        &nct,
+        &text("not_compile_time")
+    ));
+    assert!(!ffdec_lib::flash::ecma::ecma_equals(
+        &nct,
+        &EcmaValue::Number(0.0)
+    ));
+    // Relational compare: NaN -> Undefined (None).
+    assert_eq!(ffdec_lib::flash::ecma::ecma_compare(&nct, &nct), None);
+    // Singleton identity (Java INSTANCE).
+    let again = ffdec_lib::flash::ecma::not_compile_time::NotCompileTime::value();
+    assert!(
+        matches!((&nct, &again), (EcmaValue::NotCompileTime(a), EcmaValue::NotCompileTime(b)) if std::rc::Rc::ptr_eq(a, b))
+    );
+}

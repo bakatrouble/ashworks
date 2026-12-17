@@ -42,11 +42,13 @@ impl InsBehavior for FindPropertyStrictIns {
         constants: &Avm2ConstantPool,
         ins: &Avm2Instruction,
     ) -> Result<bool, Avm2ExecutionException> {
-        // Java pushes NotCompileTime (deferred object
-        // domain) and returns true; the runtime
-        // multiname pops are preserved.
+        // Java FindPropertyStrictIns.execute (:53-61):
+        // resolve the multiname, push
+        // NotCompileTime.INSTANCE, return true.
         let multiname_index = ins.operands.first().copied().unwrap_or(0);
         resolve_multiname_lda(lda, constants, multiname_index);
+        lda.operand_stack
+            .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
         Ok(true)
     }
 

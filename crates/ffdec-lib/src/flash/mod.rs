@@ -65,6 +65,9 @@ pub enum EcmaValue {
     Object(Rc<crate::flash::ecma::object_type::ObjectType>),
     /// ECMA array (`ArrayType`).
     Array(Rc<crate::flash::ecma::array_type::ArrayType>),
+    /// Not statically computable sentinel
+    /// (`NotCompileTime.INSTANCE`; unified FLEX-229).
+    NotCompileTime(Rc<crate::flash::ecma::not_compile_time::NotCompileTime>),
 }
 
 impl EcmaValue {
@@ -76,7 +79,9 @@ impl EcmaValue {
             Self::Bool(b) => *b,
             Self::Number(n) => *n != 0.0 && !n.is_nan(),
             Self::Str(s) => !s.is_empty(),
-            Self::Object(_) | Self::Array(_) => true,
+            // Java EcmaScript.toBoolean falls through to
+            // `return true` for NotCompileTime (other Object).
+            Self::Object(_) | Self::Array(_) | Self::NotCompileTime(_) => true,
         }
     }
 
@@ -85,7 +90,8 @@ impl EcmaValue {
     #[must_use]
     pub fn to_number(&self) -> f64 {
         match self {
-            Self::Undefined => f64::NAN,
+            // NotCompileTime: Java toPrimitive else-branch -> Undefined -> NaN.
+            Self::Undefined | Self::NotCompileTime(_) => f64::NAN,
             Self::Bool(true) => 1.0,
             Self::Null | Self::Bool(false) => 0.0,
             Self::Number(n) => *n,
@@ -127,6 +133,8 @@ impl EcmaValue {
             Self::Str(s) => s.clone(),
             Self::Object(object) => object.display_string().to_string(),
             Self::Array(array) => array.display_string(),
+            // Java NotCompileTime.toString().
+            Self::NotCompileTime(_) => "not_compile_time".to_string(),
         }
     }
 }
@@ -135,7 +143,10 @@ impl SimpleValue for EcmaValue {
     fn is_simple_value(&self) -> bool {
         // Java ObjectType/ArrayType values are not simple
         // values; the primitive cases are.
-        !matches!(self, Self::Object(_) | Self::Array(_))
+        !matches!(
+            self,
+            Self::Object(_) | Self::Array(_) | Self::NotCompileTime(_)
+        )
     }
 }
 

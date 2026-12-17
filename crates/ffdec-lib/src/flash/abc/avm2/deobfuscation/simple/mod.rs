@@ -13,10 +13,10 @@
 //!   `ExecutionResult.allItemsFixed` reads as
 //!   "no not-compile-time sentinel on the stack").
 //! - Java's `NotCompileTime.INSTANCE` identity
-//!   checks use the `not_compile_time` sentinel
-//!   string value (its Java `toString`); guards
-//!   are conservative (a real string constant of
-//!   the same content also trips them).
+//!   checks use the unified `EcmaValue::NotCompileTime`
+//!   sentinel (FLEX-229; previously the
+//!   `"not_compile_time"` string stand-in, whose real
+//!   string constants also tripped the guards).
 //! - `makePush` reuses existing pool entries only
 //!   (Java's pool is mutable); integral numbers
 //!   take the Integer push path (the port execute
@@ -48,12 +48,12 @@ pub(crate) const EXECUTION_LIMIT: i32 = 30000;
 /// The not-compile-time sentinel value (Java
 /// `NotCompileTime.INSTANCE`; see module doc).
 pub(crate) fn not_compile_time_value() -> EcmaValue {
-    EcmaValue::Str("not_compile_time".to_string())
+    EcmaValue::NotCompileTime(crate::flash::ecma::not_compile_time::NotCompileTime::instance())
 }
 
 /// Whether a value is the not-compile-time sentinel.
 pub(crate) fn is_not_compile_time(value: &EcmaValue) -> bool {
-    *value == not_compile_time_value()
+    matches!(value, EcmaValue::NotCompileTime(_))
 }
 
 /// Execution result snapshot (Java

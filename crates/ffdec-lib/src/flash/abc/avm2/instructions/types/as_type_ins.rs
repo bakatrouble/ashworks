@@ -2,7 +2,6 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.instructions.types.AsTypeIns`.
 
-use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
@@ -66,9 +65,10 @@ impl InsBehavior for AsTypeIns {
         _ins: &Avm2Instruction,
     ) -> Result<bool, Avm2ExecutionException> {
         let _ = pop_operand(lda);
-        // Java pushes the NotCompileTime sentinel; the
-        // port EcmaValue has no such variant.
-        lda.operand_stack.push(EcmaValue::Undefined);
+        // Java AsTypeIns.execute (:54-62) pushes
+        // NotCompileTime.INSTANCE.
+        lda.operand_stack
+            .push(crate::flash::ecma::not_compile_time::NotCompileTime::value());
         Ok(true)
     }
 

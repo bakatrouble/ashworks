@@ -110,6 +110,8 @@ pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
         }
         Some(EcmaValue::Object(object)) => object.display_string().to_string(),
         Some(EcmaValue::Array(array)) => array.display_string(),
+        // Java falls through to NotCompileTime.toString().
+        Some(EcmaValue::NotCompileTime(_)) => "not_compile_time".to_string(),
     }
 }
 

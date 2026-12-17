@@ -76,7 +76,9 @@ impl TypeOfActionItem {
                 EcmaValue::Number(_) => "number",
                 EcmaValue::Null => "null",
                 EcmaValue::Undefined => "undefined",
-                EcmaValue::Object(_) | EcmaValue::Array(_) => "object",
+                EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_) => {
+                    "object"
+                }
             }
             .to_string(),
         )

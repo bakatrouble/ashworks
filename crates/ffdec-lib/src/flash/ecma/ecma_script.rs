@@ -153,7 +153,9 @@ fn parse_hex_float(body: &str) -> f64 {
 #[must_use]
 pub fn to_number(value: &EcmaValue) -> f64 {
     match value {
-        EcmaValue::Undefined => f64::NAN,
+        // Undefined, and NotCompileTime via toPrimitive's
+        // else-branch (Undefined) -> NaN.
+        EcmaValue::Undefined | EcmaValue::NotCompileTime(_) => f64::NAN,
         EcmaValue::Null | EcmaValue::Bool(false) => 0.0,
         EcmaValue::Bool(true) => 1.0,
         EcmaValue::Number(number) => *number,
@@ -175,6 +177,9 @@ pub fn to_number(value: &EcmaValue) -> f64 {
 pub fn to_primitive(value: &EcmaValue, preferred_type: &str) -> EcmaValue {
     match value {
         EcmaValue::Object(_) | EcmaValue::Array(_) => object_default_value(value, preferred_type),
+        // Java toPrimitive else-branch (NotCompileTime is
+        // not an ObjectType): Undefined.INSTANCE.
+        EcmaValue::NotCompileTime(_) => EcmaValue::Undefined,
         other => other.clone(),
     }
 }
