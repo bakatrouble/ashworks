@@ -65,6 +65,17 @@ pub(super) fn mp3_tone(
     bytes
 }
 
+/// Frame-accurate splice of two encoded MP3s: seg1 bytes
+/// plus seg2 frames past its Info/Xing tag (format-changing
+/// fixture for the FU80 pins).
+pub(super) fn mp3_splice(seg1: &[u8], seg2: &[u8]) -> Vec<u8> {
+    let mut out = seg1.to_vec();
+    for frame in nanomp3::frames(seg2).skip(1) {
+        out.extend_from_slice(frame.data);
+    }
+    out
+}
+
 /// One synthetic MPEG1 Layer-III frame: 128 kbps, 44.1 kHz, stereo.
 pub(super) fn mp3_frames(count: usize) -> Vec<u8> {
     let mut frame = vec![0u8; 417];
@@ -199,6 +210,38 @@ fn mp3_dat_lowers_define_sound() {
     assert_eq!(data.len(), mp3.len() + 2);
     let starts = start_sounds(&tags);
     assert_eq!(starts[0].1, id);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn mp3_format_change_event_embeds_first_frame_rate() {
+    // Java-parity contrast for the FU80 stream gate: the
+    // event route embeds a rate-changing payload verbatim
+    // (first-frame rate/type, SoundTranscoder); bin-SDK
+    // mxmlc accepts the same splice (rate=3, 38016 samples).
+    let seg1 = mp3_tone(44100, true, 22050, 440.0, 12000.0);
+    let seg2 = mp3_tone(22050, true, 11025, 440.0, 12000.0);
+    let splice = mp3_splice(&seg1, &seg2);
+    let rates: Vec<u32> = nanomp3::frames(&splice).map(|f| f.sample_rate).collect();
+    assert!(
+        rates.contains(&44100) && rates.contains(&22050),
+        "{rates:?}"
+    );
+    let (dir, package, doc) = synth_sound_package(
+        "mp3-fmtchange-event",
+        r#"<DOMSoundItem name="song.mp3" soundDataHRef="bin/asset0.dat"/>"#,
+        r#"soundName="song.mp3""#,
+        "",
+        &[("bin/asset0.dat", &splice)],
+    );
+    let tags = flex_media::lower_document_with_package(&doc, &[], &package).expect("splice lowers");
+    let (id, format, num_samples, data) = define_sound(&tags);
+    assert_eq!(format.sample_rate, 44100, "first-frame rate");
+    assert!(format.is_stereo);
+    assert_eq!(num_samples, 38016, "per-frame-header frame walk");
+    assert_eq!(&data[..2], &[0, 0]);
+    assert_eq!(data.len(), splice.len() + 2, "verbatim embed");
+    assert_eq!(start_sounds(&tags)[0].1, id);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

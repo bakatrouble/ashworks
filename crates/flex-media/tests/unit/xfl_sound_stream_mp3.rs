@@ -4,7 +4,7 @@
 //! nanomp3 and assert gain, seek/head priming seating,
 //! trim/loop behavior, and malformed-envelope gates.
 
-use super::xfl_sound_pkg::{mp3_frames, mp3_tone};
+use super::xfl_sound_pkg::{mp3_frames, mp3_splice, mp3_tone};
 use super::xfl_sound_stream_loop::blocks_of;
 use super::xfl_sound_stream_pkg::trim_package;
 
@@ -153,6 +153,71 @@ fn mp3_stream_envelope_mono_mpeg2_reencodes() {
     let (headers, decoded) = decode_blocks_at(&tags, 22050);
     assert_eq!(headers[0].1, 528);
     assert!(rms(&decoded[1500..2500]) > 3000.0, "mono tone preserved");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn mp3_stream_envelope_format_change_gates() {
+    // FU80 permanent gate: mid-stream rate/channel changes
+    // gate on the envelope route (decode/bake/re-encode
+    // needs one declared-rate PCM domain; no reference
+    // decode-domain semantics exist — see the FU80 note in
+    // docs/workflow/xfl-compilation.md). Fixtures are
+    // frame-verified mixed-format splices.
+    let seg1 = mp3_tone(44100, true, 22050, 440.0, 12000.0);
+    let rate_splice = mp3_splice(&seg1, &mp3_tone(22050, true, 11025, 440.0, 12000.0));
+    let chan_splice = mp3_splice(&seg1, &mp3_tone(44100, false, 22050, 440.0, 12000.0));
+    let rates: Vec<u32> = nanomp3::frames(&rate_splice)
+        .map(|f| f.sample_rate)
+        .collect();
+    assert!(
+        rates.contains(&44100) && rates.contains(&22050),
+        "{rates:?}"
+    );
+    let chans: Vec<bool> = nanomp3::frames(&chan_splice)
+        .map(|f| matches!(f.channels, nanomp3::Channels::Stereo))
+        .collect();
+    assert!(chans.contains(&true) && chans.contains(&false), "{chans:?}");
+    assert!(nanomp3::decode_all::<i16>(&rate_splice).format_changed);
+    assert!(nanomp3::decode_all::<i16>(&chan_splice).format_changed);
+    let env = r#"<SoundEnvelope><SoundEnvelopePoint mark44="0" level0="32768" level1="32768"/></SoundEnvelope>"#;
+    for (tag, payload) in [
+        ("mp3-env-ratechange", rate_splice.as_slice()),
+        ("mp3-env-chanchange", chan_splice.as_slice()),
+    ] {
+        let (dir, package, doc) = trim_package(
+            tag,
+            r#"<DOMSoundItem name="beep.wav" soundDataHRef="bin/asset0.dat"/>"#,
+            "",
+            env,
+            &[("bin/asset0.dat", payload)],
+        );
+        assert!(
+            flex_media::lower_document_with_package(&doc, &[], &package).is_none(),
+            "{tag} gates"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[test]
+fn mp3_stream_plain_rate_change_gates() {
+    // Plain route re-verified: prep_mp3's per-frame rate
+    // gate rejects the same rate splice (whole-frame
+    // pass-through cannot honor the head's declared rate).
+    let seg1 = mp3_tone(44100, true, 22050, 440.0, 12000.0);
+    let splice = mp3_splice(&seg1, &mp3_tone(22050, true, 11025, 440.0, 12000.0));
+    let (dir, package, doc) = trim_package(
+        "mp3-plain-ratechange",
+        r#"<DOMSoundItem name="beep.wav" soundDataHRef="bin/asset0.dat"/>"#,
+        "",
+        "",
+        &[("bin/asset0.dat", &splice)],
+    );
+    assert!(
+        flex_media::lower_document_with_package(&doc, &[], &package).is_none(),
+        "plain rate-change gates"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
