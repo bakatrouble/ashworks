@@ -49,11 +49,6 @@ pub fn class_trait_to_string(
     let class_index = i32::try_from(class_pos).unwrap_or(i32::MAX);
     let is_interface = instance.flags & 0x04 != 0;
     let pool = Avm2ConstantPool::new(abc.clone());
-    super::super::write_meta_data(writer, abc, &pool, trait_);
-    // Synthesized [Embed] lines by raw class name
-    // (Java InstanceInfo.java:175-176, TraitClass.java:257
-    // via getClassHeaderStr; precomputed into
-    // ConvertData by the exporter, see convert_data.rs).
     let raw_class_name = pool
         .multiname_get_name_with_namespace(
             i32::try_from(instance.name).unwrap_or(0),
@@ -61,6 +56,20 @@ pub fn class_trait_to_string(
             false,
         )
         .to_raw_string();
+    // Synthesized [SWF(...)] document-class line
+    // (Java TraitClass.java:220 + :711-744; precomputed
+    // into ConvertData by the exporter, see
+    // convert_data.rs). Prints before trait metadata,
+    // as upstream.
+    if let Some(line) = convert_data.swf_metadata_lines.get(&raw_class_name) {
+        writer.append(line);
+        writer.new_line();
+    }
+    super::super::write_meta_data(writer, abc, &pool, trait_);
+    // Synthesized [Embed] lines by raw class name
+    // (Java InstanceInfo.java:175-176, TraitClass.java:257
+    // via getClassHeaderStr; precomputed into
+    // ConvertData by the exporter, see convert_data.rs).
     let embed_lines: Vec<String> = convert_data
         .embed_lines
         .get(&raw_class_name)

@@ -4,8 +4,10 @@
 //! class header over in-tree records.
 //!
 //! Documented deviations:
-//! - `[SWF(...)]` document-class metadata is
-//!   deferred. `[Embed(...)]` headers are the
+//! - `[SWF(...)]` document-class metadata prints
+//!   from `ConvertData.swf_metadata_lines`
+//!   (exporter-precomputed, FLEX-229 slice 3c).
+//!   `[Embed(...)]` headers are the
 //!   synthesized ones from `InstanceInfo`
 //!   (see `embed` module), looked up by raw
 //!   class name in `ConvertData.embed_lines`
@@ -259,4 +261,4 @@ pub mod class_body;
 pub mod embed;
 
 pub use class_body::class_trait_to_string;
-pub use embed::embed_lines_by_class;
+pub use embed::{embed_lines_by_class, swf_metadata_line_by_class};

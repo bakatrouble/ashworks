@@ -40,6 +40,61 @@ use crate::flash::swf::Swf;
 use crate::flash::tags::define_binary_data_tag::DefineBinaryDataTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 
+/// Synthesized `[SWF(width=...,height=...,...)]`
+/// document-class line (Java
+/// `TraitClass.appendDocumentClassSwfMetadata`,
+/// TraitClass.java:711-744): keyed by the SWF
+/// document-class raw name; empty map when the SWF
+/// has no document class. Width/height are twips
+/// `/ 20` rounded (`SWF.unitDivisor`); background
+/// color from the first `SetBackgroundColor` tag;
+/// frame rate formatted as Java `Float.toString`
+/// (integer-valued rates print as integers;
+/// Rust `f32` Display is the shortest f32 form,
+/// matching for sane frame rates).
+#[must_use]
+pub fn swf_metadata_line_by_class(swf: &Swf) -> HashMap<String, String> {
+    let mut result: HashMap<String, String> = HashMap::new();
+    let Some(document_class) = swf.get_document_class() else {
+        return result;
+    };
+    let width = (f64::from(swf.display_rect.x_max - swf.display_rect.x_min) / 20.0).round();
+    let height = (f64::from(swf.display_rect.y_max - swf.display_rect.y_min) / 20.0).round();
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Java (int) Math.round(...) narrowing"
+    )]
+    let (width, height) = (width as i32, height as i32);
+    let mut line = format!("[SWF(width=\"{width}\",height=\"{height}\"");
+    for tag in &swf.tags {
+        if let ResolvedTag::SetBackgroundColor(tag) = tag {
+            use std::fmt::Write as _;
+            let _ = write!(
+                line,
+                ",backgroundColor=\"{}\"",
+                tag.background_color.to_hex_rgb()
+            );
+            break;
+        }
+    }
+    let frame_rate = swf.frame_rate;
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Java Math.round float -> int narrowing for integer frame rates"
+    )]
+    let frame_rate_text = if (frame_rate - frame_rate.round()).abs() < 0.001 {
+        format!("{}", frame_rate.round() as i32)
+    } else {
+        format!("{frame_rate}")
+    };
+    {
+        use std::fmt::Write as _;
+        let _ = write!(line, ",frameRate=\"{frame_rate_text}\")]");
+    }
+    result.insert(document_class, line);
+    result
+}
+
 /// `[Embed(...)]` lines by raw class name for
 /// every SWF class bound to a character tag
 /// (Java TraitClass.java:225-257 allowEmbed gate

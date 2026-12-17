@@ -52,7 +52,9 @@ use std::fmt::Write as _;
 
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use crate::flash::abc::types::convert_data::ConvertData;
-use crate::flash::abc::types::traits::trait_convert::{ScriptPack, embed_lines_by_class};
+use crate::flash::abc::types::traits::trait_convert::{
+    ScriptPack, embed_lines_by_class, swf_metadata_line_by_class,
+};
 use crate::flash::exporters::exported_file::ExportedFile;
 use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
@@ -293,6 +295,11 @@ fn render_pack(
     convert_data.export_embed = settings.export_embed;
     convert_data.export_embed_fla_mode = settings.export_embed_fla_mode;
     convert_data.embed_lines.clone_from(embed_lines);
+    // Synthesized [SWF(...)] document-class line
+    // (TraitClass.java:220, :711-744; see convert_data.rs).
+    convert_data
+        .swf_metadata_lines
+        .clone_from(&swf_metadata_line_by_class(swf));
     if let Some(assets_dir) = &settings.assets_dir {
         convert_data.assets_dir.clone_from(assets_dir);
     }

@@ -179,3 +179,86 @@ fn convert_pack_detects_empty_script_initializer() {
         "pushstring/pop sinit must not be empty"
     );
 }
+
+#[test]
+fn convert_pack_prepasses_traits_before_printing() {
+    // FLEX-229 slice 3b: convert_pack runs the Java
+    // NulWriter pre-pass over pack traits (here a
+    // package-kind method trait) into the shared
+    // ConvertData; printing afterwards still emits the
+    // trait exactly once and a second pre-pass does not
+    // duplicate assigned values or panic.
+    let abc = fixture_abc(vec![method_trait(3, 2)], vec![0x47]);
+    let pack: &ScriptPack = &script_packs(&abc, 0, None)[0];
+    let index = AbcIndexing::new();
+    let mut convert_data = ConvertData::new();
+    assert!(
+        pack.convert_pack(&index, &mut convert_data, 10, &HashSet::new()),
+        "returnvoid-only sinit must be empty"
+    );
+    let assigned_after_first = convert_data.assigned_values.len();
+    assert!(
+        pack.convert_pack(&index, &mut convert_data, 10, &HashSet::new()),
+        "second pre-pass keeps sinit emptiness"
+    );
+    assert_eq!(
+        convert_data.assigned_values.len(),
+        assigned_after_first,
+        "pre-pass is idempotent for assigned values"
+    );
+    let mut writer = GraphTextWriter::new();
+    pack.to_source_pack(
+        &mut writer,
+        &index,
+        &mut convert_data,
+        10,
+        true,
+        &HashSet::new(),
+    );
+    let text = writer.to_string();
+    assert_eq!(text.matches("function go").count(), 1, "{text:?}");
+}
+
+#[test]
+fn class_trait_emits_swf_metadata_line() {
+    // FLEX-229 slice 3c: the synthesized [SWF(...)]
+    // document-class line (ConvertData.swf_metadata_lines,
+    // Java TraitClass.java:220) prints before the class
+    // header when the raw class name matches.
+    use ffdec_lib::flash::abc::types::traits::trait_convert::class_trait_to_string;
+
+    let abc_rc = crate::avm2_property_fixture::make_abc();
+    let abc_rc = Rc::new(abc_rc);
+    let index = AbcIndexing::new();
+    let trait_ = Trait {
+        name: 3,
+        kind: 4,
+        slot_or_disp: 0,
+        type_or_target: 0,
+        value: 0,
+        value_kind: 0,
+        metadata: None,
+    };
+    let mut convert_data = ConvertData::new();
+    convert_data.swf_metadata_lines.insert(
+        "com.example.Foo".to_string(),
+        "[SWF(width=\"550\",height=\"400\",backgroundColor=\"#FFFFFF\",frameRate=\"24\")]"
+            .to_string(),
+    );
+    let mut writer = GraphTextWriter::new();
+    class_trait_to_string(
+        &mut writer,
+        &abc_rc,
+        &index,
+        &trait_,
+        &mut convert_data,
+        10,
+        0,
+        &[],
+    );
+    let text = writer.to_string();
+    let swf_pos = text.find("[SWF(").expect("[SWF] line emitted");
+    let class_pos = text.find("class Foo").expect("class header emitted");
+    assert!(swf_pos < class_pos, "{text:?}");
+    assert!(text.contains("frameRate=\"24\""), "{text:?}");
+}

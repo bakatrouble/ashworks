@@ -9,13 +9,16 @@
 //! - `Trait.writeImports` runs with its
 //!   method-info branch deferred (see
 //!   `super::write_imports` module doc).
-//! - Trait `convert()` passes run lazily at
-//!   print time (the script-initializer
-//!   pre-convert still runs for assigned
-//!   values); Java pre-converts everything
-//!   into the `NulWriter` first.
-//! - `[SWF]`/document-class tails and
-//!   identifier replacement tables deferred.
+//! - Trait `convert()` pre-pass runs in
+//!   `convert_pack` (scratch writer, shared
+//!   `ConvertData`) before printing, as Java's
+//!   `NulWriter` pass (landed FLEX-229 slice 3b;
+//!   deviations: per-trait fresh fqn lists match
+//!   upstream, but the parallel convert task
+//!   fan-out stays sequential here).
+//! - identifier replacement tables deferred
+//!   (`[SWF]` document-class lines landed 3c via
+//!   `ConvertData.swf_metadata_lines`).
 //!   (`[Embed]` headers print from
 //!   `ConvertData.embed_lines`, see
 //!   `super::class_trait::embed`.)

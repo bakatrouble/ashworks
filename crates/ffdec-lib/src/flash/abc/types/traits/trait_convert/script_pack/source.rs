@@ -23,9 +23,17 @@ use super::phases::{write_bare_traits, write_include_lines, write_slotconst_trai
 use super::{ScriptPack, find_body_rc, is_package_kind, simple_kind};
 
 impl ScriptPack {
-    /// Pre-converts the script initializer
-    /// (Java `ScriptPack.convert` core);
-    /// returns whether it is empty.
+    /// Pre-converts into a scratch writer (Java
+    /// `ScriptPack.convert`, ScriptPack.java:262-290;
+    /// the NulWriter pre-pass landed FLEX-229 slice 3b —
+    /// previously only the script initializer pre-converted
+    /// and trait bodies converted lazily at print time):
+    /// the script initializer when simple/empty, then
+    /// every pack trait (`convertPackaged` for
+    /// package-kind names, `convert` otherwise), populating
+    /// the shared `ConvertData` before `to_source_pack`
+    /// prints. Returns whether the script initializer
+    /// is empty.
     pub fn convert_pack(
         &self,
         abc_index: &AbcIndexing,
@@ -40,31 +48,66 @@ impl ScriptPack {
         else {
             return true;
         };
-        if !(self.is_simple || self.trait_indices.is_empty()) {
-            return true;
+        let mut script_initializer_is_empty = true;
+        if (self.is_simple || self.trait_indices.is_empty())
+            && let Some(body_rc) = find_body_rc(&self.abc, script.init_method)
+        {
+            let mut seen: HashSet<i32> = HashSet::new();
+            let items = convert_method_body_items(
+                &self.abc,
+                abc_index,
+                &body_rc,
+                swf_version,
+                self.script_index,
+                -1,
+                convert_data,
+                vec![body_rc.clone()],
+                "",
+                &[],
+                true,
+                TRAIT_SCRIPT_INITIALIZER,
+                Some(script.traits.clone()),
+                &mut seen,
+                used_deobfuscations,
+            );
+            script_initializer_is_empty = items.iter().all(|item| item.is_empty());
         }
-        let Some(body_rc) = find_body_rc(&self.abc, script.init_method) else {
-            return true;
-        };
-        let mut seen: HashSet<i32> = HashSet::new();
-        let items = convert_method_body_items(
-            &self.abc,
-            abc_index,
-            &body_rc,
-            swf_version,
-            self.script_index,
-            -1,
-            convert_data,
-            vec![body_rc.clone()],
-            "",
-            &[],
-            true,
-            TRAIT_SCRIPT_INITIALIZER,
-            Some(script.traits.clone()),
-            &mut seen,
-            used_deobfuscations,
-        );
-        items.iter().all(|item| item.is_empty())
+        // Trait convert loop (ScriptPack.java:280-290):
+        // package-kind names go through convertPackaged
+        // (Trait.toStringPackaged), the rest through
+        // convert; both with a fresh fully-qualified-name
+        // list per trait, into the scratch writer.
+        let pool = Avm2ConstantPool::new(self.abc.clone());
+        let mut scratch = GraphTextWriter::new();
+        for trait_index in &self.trait_indices {
+            let Some(trait_) = script.traits.get(*trait_index).cloned() else {
+                continue;
+            };
+            if is_package_kind(simple_kind(&pool, &trait_)) {
+                let mut fresh_fqn: Vec<DottedChain> = Vec::new();
+                self.write_packaged(
+                    &mut scratch,
+                    abc_index,
+                    &trait_,
+                    convert_data,
+                    swf_version,
+                    &mut fresh_fqn,
+                );
+            } else {
+                write_trait_dispatch(
+                    &mut scratch,
+                    &self.abc,
+                    abc_index,
+                    &trait_,
+                    convert_data,
+                    swf_version,
+                    self.script_index,
+                    &DottedChain::empty(),
+                    &[],
+                );
+            }
+        }
+        script_initializer_is_empty
     }
 
     /// Writes the packaged form of one trait

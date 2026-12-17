@@ -101,6 +101,13 @@ pub struct ConvertData {
     /// exporter precomputes them here). Empty =
     /// no SWF (Java `abc.getSwf() == null`).
     pub embed_lines: HashMap<String, Vec<String>>,
+    /// Synthesized `[SWF(...)]` document-class line by
+    /// raw class name (Java TraitClass.java:220,
+    /// :711-744 reconstructs it from `abc.getSwf()`
+    /// header data at print time; the port ABC has no
+    /// SWF back-ref, so the exporter precomputes it
+    /// here like `embed_lines`). Empty = no SWF.
+    pub swf_metadata_lines: HashMap<String, String>,
 }
 
 use std::rc::Rc;
@@ -129,6 +136,7 @@ impl ConvertData {
             export_embed_fla_mode: false,
             assets_dir: "/_assets/".to_string(),
             embed_lines: HashMap::new(),
+            swf_metadata_lines: HashMap::new(),
         }
     }
 
