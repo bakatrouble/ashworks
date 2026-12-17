@@ -3,6 +3,8 @@
 
 use std::rc::Rc;
 
+use ffdec_lib::flash::amf::amf3::Amf3Value as Amf3EnumValue;
+use ffdec_lib::flash::importers::amf::amf3::ImportedValue;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag};
@@ -29,17 +31,21 @@ fn stub_for(id: i32, payload: &[u8]) -> ffdec_lib::flash::tags::tag_stub::TagStu
 }
 
 #[test]
-fn place_object4_amf_tail_captured_raw() {
+fn place_object4_amf_tail_read_as_amf3_object() {
     // flags1 0x02 (character), flags2 0x00, depth 3,
-    // character 9, trailing raw AMF bytes.
-    let payload = [0x02, 0x00, 0x03, 0x00, 0x09, 0x00, 0x0a, 0x03, b'x'];
+    // character 9, trailing AMF3 string "x"
+    // (marker 0x06, U29VR length-1 header 0x03, 'x').
+    let payload = [0x02, 0x00, 0x03, 0x00, 0x09, 0x00, 0x06, 0x03, b'x'];
     match resolve_tag(&stub_for(94, &payload)) {
         ResolvedTag::PlaceObject4(tag) => {
             assert_eq!(tag.get_place_object_num(), 4);
             assert_eq!(tag.depth, 3);
             assert_eq!(tag.get_character_id(), 9);
             let amf = tag.get_amf_data().clone().unwrap();
-            assert_eq!(amf.get_range_data(), vec![0x0a, 0x03, b'x']);
+            assert_eq!(
+                amf.get_value(),
+                ImportedValue::Amf(Amf3EnumValue::Str("x".to_string()))
+            );
         }
         other => panic!("expected PlaceObject4, got {other:?}"),
     }

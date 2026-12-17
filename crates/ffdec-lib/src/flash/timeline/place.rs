@@ -6,6 +6,7 @@
 use std::collections::HashSet;
 
 use crate::flash::swf::Swf;
+use crate::flash::swf_output_stream::SwfOutputStream;
 use crate::flash::tags::base::depth_tag::DepthTag;
 use crate::flash::tags::base::place_object_type_tag::PlaceObjectTypeTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
@@ -103,7 +104,7 @@ pub(super) fn place_object(
         has_image,
         place_num,
         amf_data,
-    ) = extract_place(tag);
+    ) = extract_place(tag, swf.version);
     let state = frame.layers.entry(depth).or_insert_with(|| {
         let mut created = DepthState::new(frame.frame, frame.frame);
         created.depth = depth;
@@ -196,6 +197,21 @@ pub(super) fn place_object(
     }
 }
 
+/// DepthState AMF bytes (Java `DepthState.amfData`
+/// is `byte[]`, DepthState.java:114): the typed
+/// PlaceObject4 value re-encodes through
+/// `write_amf3_object`; an unencodable externalized
+/// value yields no bytes (state byte field unset).
+fn amf_data_bytes(
+    amf_data: Option<&crate::flash::amf::amf3::amf3_value::Amf3Value>,
+    version: i32,
+) -> Option<Vec<u8>> {
+    let amf_data = amf_data?;
+    let mut sos = SwfOutputStream::new(version, "UTF-8");
+    sos.write_amf3_object(amf_data).ok()?;
+    Some(sos.finish())
+}
+
 #[allow(
     clippy::type_complexity,
     reason = "extracted place fields mirror the Java getter set"
@@ -208,6 +224,7 @@ pub(super) fn place_object(
 )]
 fn extract_place(
     tag: &ResolvedTag,
+    version: i32,
 ) -> (
     i32,
     i32,
@@ -313,9 +330,7 @@ fn extract_place(
             po.flag_move(),
             po.has_image(),
             po.get_place_object_num(),
-            po.amf_data
-                .as_ref()
-                .map(crate::flash::helpers::byte_array_range::ByteArrayRange::get_range_data),
+            amf_data_bytes(po.amf_data.as_ref(), version),
         ),
         _ => (
             -1, -1, None, None, None, None, None, false, 0, None, -1, -1, None, true, false, false,

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `getData`/`getDataNoScript` writers: place
 //! family (Java per-tag writers; citations
-//! inline). PlaceObject4 AMF data: the port
-//! stores the raw trailing bytes, written
-//! verbatim in place of Java's AMF3 re-encode.
+//! inline). PlaceObject4 AMF data re-encodes
+//! through `write_amf3_object` like Java
+//! (PlaceObject4Tag.java:458-464).
 
-use crate::flash::swf_output_stream::{SwfOutputResult, SwfOutputStream};
+use crate::flash::swf_output_stream::{SwfOutputException, SwfOutputResult, SwfOutputStream};
 use crate::flash::tags::place_image_private_tag::PlaceImagePrivateTag;
 use crate::flash::tags::place_object_tag::PlaceObjectTag;
 use crate::flash::tags::place_object2_tag::PlaceObject2Tag;
@@ -243,8 +243,20 @@ pub fn write_place_object4(
     {
         sos.write_clip_actions(actions)?;
     }
+    // Java getData tail (PlaceObject4Tag.java:458-464):
+    // a missing serializer surfaces as the Java
+    // IOException message, not the AMF error text.
     if let Some(amf_data) = &tag.amf_data {
-        sos.write_range(amf_data);
+        sos.write_amf3_object(amf_data).map_err(|error| {
+            if let Some(nse) = error.as_no_serializer() {
+                SwfOutputException::Message(format!(
+                    "Class \"{}\" implements IExternalizable, it cannot be saved",
+                    nse.get_class_name()
+                ))
+            } else {
+                SwfOutputException::Message(error.to_string())
+            }
+        })?;
     }
     Ok(())
 }

@@ -11,7 +11,7 @@ use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
 use crate::flash::types::filters::filter::Filter;
 use crate::flash::types::rgba::Rgba;
 
-use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::flash::amf::amf3::amf3_value::Amf3Value;
 
 use super::PlaceObject4Tag;
 use crate::flash::types::has_character_id::HasCharacterId;
@@ -176,10 +176,10 @@ impl PlaceObject4Tag {
 }
 
 impl PlaceObject4Tag {
-    /// Trailing AMF3 data (Java `getAmfData`; raw
-    /// bytes — AMF3 parsing deferred).
+    /// Trailing AMF3 data (Java `getAmfData`,
+    /// PlaceObject4Tag.java:744).
     #[must_use]
-    pub const fn get_amf_data(&self) -> &Option<ByteArrayRange> {
+    pub const fn get_amf_data(&self) -> &Option<Amf3Value> {
         &self.amf_data
     }
 }

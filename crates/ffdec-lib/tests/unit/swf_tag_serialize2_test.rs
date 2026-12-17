@@ -148,14 +148,24 @@ fn place_family_round_trip() {
     payload3.extend_from_slice(&[0x05, 0x01, 0x00]);
     payload3.extend_from_slice(&[1, 2, 3, 4]);
     assert_round_trip(70, &payload3, 10);
-    // PlaceObject4 (94): same layout + raw AMF tail.
+    // PlaceObject4 (94): same layout + AMF3 string
+    // tail; the typed value re-encodes byte-identical.
     let mut payload4 = payload3.clone();
-    payload4.extend_from_slice(&[0xaa, 0xbb]);
-    let tag = assert_round_trip(94, &payload4, 10).0;
+    payload4.extend_from_slice(&[0x06, 0x03, b'x']);
+    let (tag, bytes4) = assert_round_trip(94, &payload4, 10);
+    assert_eq!(
+        bytes4, payload4,
+        "PlaceObject4 AMF tail must re-encode verbatim"
+    );
     match tag {
         ResolvedTag::PlaceObject4(t) => {
             let amf = t.amf_data.clone().expect("amf tail");
-            assert_eq!(amf.get_range_data(), vec![0xaa, 0xbb]);
+            assert_eq!(
+                amf.get_value(),
+                ffdec_lib::flash::importers::amf::amf3::ImportedValue::Amf(
+                    ffdec_lib::flash::amf::amf3::Amf3Value::Str("x".to_string())
+                )
+            );
         }
         other => panic!("expected PlaceObject4, got {other:?}"),
     }

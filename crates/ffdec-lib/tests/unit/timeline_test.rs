@@ -72,3 +72,35 @@ fn timeline_builds_frames_labels_and_layers() {
     // the last-full-frame record is 1.
     assert_eq!(timeline.depth_max_frame.get(&5), Some(&1), "{timeline:?}");
 }
+
+#[test]
+fn timeline_place_object4_amf_data_bytes_extracted() {
+    // PlaceObject4 (94): character flag, depth 5,
+    // character 1, AMF3 string "x" tail (the typed
+    // value re-encodes into DepthState byte[]).
+    let mut body: Vec<u8> = Vec::new();
+    let mut po4: Vec<u8> = vec![0x02, 0x00];
+    po4.extend(5_u16.to_le_bytes());
+    po4.extend(1_u16.to_le_bytes());
+    po4.extend([0x06, 0x03, b'x']);
+    body.extend(tag_header(94, po4.len()));
+    body.extend(po4);
+    body.extend(tag_header(1, 0));
+    body.extend(tag_header(0, 0));
+
+    let mut out: Vec<u8> = Vec::new();
+    out.extend(b"FWS");
+    out.push(10);
+    let total = 8 + 2 + 2 + 2 + body.len();
+    out.extend(u32::try_from(total).unwrap_or(0).to_le_bytes());
+    out.extend([0x08, 0x00]);
+    out.extend(0x1800_u16.to_le_bytes());
+    out.extend(1_u16.to_le_bytes());
+    out.extend(body);
+
+    let swf = Swf::from_bytes(&out).expect("PlaceObject4 SWF parses");
+    let timeline: Timeline = build_timeline(&swf, &swf.tags, 0);
+    let frame0 = timeline.get_frame(0).expect("frame 0");
+    let state = frame0.layer(5).expect("depth 5 layer");
+    assert_eq!(state.amf_data, Some(vec![0x06, 0x03, b'x']), "{state:?}");
+}

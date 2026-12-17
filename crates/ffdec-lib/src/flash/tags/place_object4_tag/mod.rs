@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.PlaceObject4Tag`
-//! (= PlaceObject3 layout + trailing AMF3 data,
-//! captured raw — AMF3 parsing deferred, see
-//! the `amf_data` field).
-//! Documented deferrals: serialization,
+//! (= PlaceObject3 layout + trailing AMF3 data;
+//! the `amf_data` field is the text-held
+//! `Amf3Value`, read via
+//! `SwfInputStream::read_amf3_object`).
+//! Documented deferrals:
 //! `ASMSourceContainer` script export, class-name
 //! needed-characters resolution (needs the SWF
 //! container; class names go to `needed_classes`),
 //! and CLIPACTIONS record parsing (records raw).
 
+use crate::flash::amf::amf3::amf3_input_stream::Amf3ReadError;
+use crate::flash::amf::amf3::amf3_value::Amf3Value;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
@@ -107,9 +110,9 @@ pub struct PlaceObject4Tag {
     /// raw — deferred).
     pub clip_actions: Option<ClipActions>,
     /// Trailing AMF3 data (Java `amfData`,
-    /// captured raw; AMF3 object parsing deferred
-    /// with the stream reader).
-    pub amf_data: Option<ByteArrayRange>,
+    /// PlaceObject4Tag.java:259; the text-held
+    /// `Amf3Value` wrapper).
+    pub amf_data: Option<Amf3Value>,
 }
 
 impl PlaceObject4Tag {
@@ -255,12 +258,30 @@ impl PlaceObject4Tag {
         } else {
             None
         };
+        // Java readData tail (PlaceObject4Tag.java:382-389):
+        // one AMF3 object when bytes remain; a missing
+        // serializer falls back to the incomplete data.
         let amf_data = if sis.available() > 0 {
-            let consumed = sis.get_pos();
-            let available = sis.available();
-            let captured = super::tag_stub::remaining_payload_range(&data, consumed, available);
-            sis.skip_bytes(available);
-            Some(captured)
+            match sis.read_amf3_object() {
+                Ok(value) => Some(value),
+                Err(error) => {
+                    let incomplete = error
+                        .as_no_serializer()
+                        .map(|nse| nse.get_incomplete_data().clone());
+                    match (incomplete, error) {
+                        (Some(Some(enum_value)), _) => {
+                            Some(Amf3Value::with_value(Some(&enum_value)).unwrap_or_default())
+                        }
+                        (Some(None), _) => Some(Amf3Value::new()),
+                        (_, Amf3ReadError::EndOfStream(eos)) => return Err(eos),
+                        (_, other) => {
+                            return Err(EndOfStreamException {
+                                message: other.to_string(),
+                            });
+                        }
+                    }
+                }
+            }
         } else {
             None
         };
