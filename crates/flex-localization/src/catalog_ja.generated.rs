@@ -2,10 +2,8 @@
 // from catalog/ja/*_ja.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const JA_ENTRY_COUNT: usize = 735;
 pub const JA_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_JA_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "ドキュメントは ${location} に作成されました"),
@@ -744,7 +742,6 @@ pub const LOOKUP_JA_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var}' の使用は ${since} 以降推奨されていません。'${replacement}' を使用してください。"),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "ライセンスファイルをロードできませんでした : ${fileName}"),
 ];
-
 /// `ja` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

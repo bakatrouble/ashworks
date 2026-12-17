@@ -2,10 +2,8 @@
 // from catalog/nl/*_nl.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const NL_ENTRY_COUNT: usize = 735;
 pub const NL_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_NL_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Documentatie is gemaakt in ${location}"),
@@ -744,7 +742,6 @@ pub const LOOKUP_NL_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var}' is afgekeurd sinds ${since}. Gebruik '${replacement}'."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Laden van licentiebestand is mislukt: ${fileName}"),
 ];
-
 /// `nl` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

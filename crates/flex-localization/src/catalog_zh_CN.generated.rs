@@ -2,10 +2,8 @@
 // from catalog/zh_CN/*_zh_CN.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const ZH_CN_ENTRY_COUNT: usize = 735;
 pub const ZH_CN_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_ZH_CN_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "文档创建在“${location}”中"),
@@ -744,7 +742,6 @@ pub const LOOKUP_ZH_CN_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "自 ${since} 以来，已否决“${var}”。请使用“${replacement}”。"),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "加载许可证文件“${fileName}”失败"),
 ];
-
 /// `zh_CN` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

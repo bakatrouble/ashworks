@@ -2,10 +2,8 @@
 // from catalog/ru/*_ru.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const RU_ENTRY_COUNT: usize = 735;
 pub const RU_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_RU_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Документация создана в местоположении ${location}"),
@@ -744,7 +742,6 @@ pub const LOOKUP_RU_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${name} устарел с ${since}. Используйте ${replacement}."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Не удалось загрузить файл лицензии: ${fileName}"),
 ];
-
 /// `ru` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

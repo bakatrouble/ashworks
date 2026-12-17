@@ -2,10 +2,8 @@
 // from catalog/fr/*_fr.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const FR_ENTRY_COUNT: usize = 735;
 pub const FR_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_FR_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "La documentation a été créée sous ${location}."),
@@ -15,7 +13,7 @@ pub const LOOKUP_FR_TABLE: &[(&str, &str)] = &[
     ("Compc.StartMessage", "Apache Flex compc (Component Compiler)\n${buildMessage}\nCopyright 2017 The Apache Software Foundation.\n"),
     ("ConfigurationException.AmbiguousParse", "liste d'arguments ambiguë ; impossible de déterminer la fin des paramètres ${var} et le début des paramètres ${defaultvar} par défaut. Utilisez -- pour terminer la liste de paramètres ou éventuellement la syntaxe -${var}=val[,val]+."),
     ("ConfigurationException.BadAppendValue", "'append' valeur doit être <<true>> ou <<false>>"),
-    ("ConfigurationException.BadApplicationDomainValue", "la variable de configuration ${var} doit avoir l’une des valeurs suivantes\u{a0}: «\u{a0}actif\u{a0}», «\u{a0}par défaut\u{a0}», «\u{a0}parent\u{a0}» ou «\u{a0}supérieur\u{a0}», valeur obtenue «\u{a0}${argument}\u{a0}». La valeur a été spécifiée pour la bibliothèque ${swcPath}."),
+    ("ConfigurationException.BadApplicationDomainValue", "la variable de configuration ${var} doit avoir l’une des valeurs suivantes : « actif », « par défaut », « parent » ou « supérieur », valeur obtenue « ${argument} ». La valeur a été spécifiée pour la bibliothèque ${swcPath}."),
     ("ConfigurationException.BadDefinition", "la variable de configuration ${var} doit être au format suivant : 'NAMESPACE::nom,valeur', got '${argument}'"),
     ("ConfigurationException.BadExcludeDependencies", "impossible d'utiliser exclude-dependencies avec doc-sources."),
     ("ConfigurationException.BadFrameParameters", "${var}' doit être dotée d'un libellé et d'au moins un nom de classe spécifié."),
@@ -295,7 +293,7 @@ pub const LOOKUP_FR_TABLE: &[(&str, &str)] = &[
     ("compiler.media.MovieTranscoder.ScalingGridAlreadyDefined", "la ressource SWF dispose déjà d'une grille de mise à l'échelle"),
     ("compiler.media.MovieTranscoder.ScalingGridRange", "les valeurs de la grille de mise à l'échelle doivent être supérieures à zéro, la valeur de gauche doit être inférieure à celle de droite et la valeur du haut doit être inférieure à celle du bas"),
     ("compiler.media.MovieTranscoder.UnableToBuildRootSprite", "impossible de construire la définition de l'icône animée racine"),
-    ("compiler.media.SVGTranscoder.Deprecated", "L’utilisation de SVG est déconseillée depuis Flex\u{a0}4. Veuillez utiliser  FXG."),
+    ("compiler.media.SVGTranscoder.Deprecated", "L’utilisation de SVG est déconseillée depuis Flex 4. Veuillez utiliser  FXG."),
     ("compiler.media.SkinTranscoder.SkinClassNotFound", "la classe de l'habillage ${className} est introuvable."),
     ("compiler.media.SoundTranscoder.CouldNotDetermineSampleFrameCount", "impossible de déterminer le nombre d'images échantillonnées"),
     ("compiler.media.SoundTranscoder.NotInMP3Format", "le fichier son n'a pas été reconnu comme un fichier MP3."),
@@ -514,7 +512,7 @@ pub const LOOKUP_FR_TABLE: &[(&str, &str)] = &[
     ("compiler.util.ManifestParser.UndefinedClass", "Manifest : erreur de chargement de l'espace de noms ${fileName} : ${line} La classe du composant ${tag} n'est pas définie."),
     ("compiler.util.OrderedProperties.MalformedEncoding", "Le codage de la chaîne en question est mal structuré : ${string}"),
     ("compiler.util.OrderedProperties.RemovedFromProperty", "${string} ne peut pas être contenu dans une propriété et a été supprimé de ${property}."),
-    ("compiler.util.SwcDependencyUtil.DependsOn", "${location} dépend de l'élément suivant\u{a0}:"),
+    ("compiler.util.SwcDependencyUtil.DependsOn", "${location} dépend de l'élément suivant :"),
     ("compiler.util.VelocityException.GenerateException", "Exception lors de la génération à partir de ${template} : ${message}."),
     ("compiler.util.VelocityException.TemplateNotFound", "Impossible de charger le modèle ${template}."),
     ("compiler.util.VelocityException.UnableToWriteGeneratedFile", "Impossible d'écrire le fichier généré (${fileName}) : ${message}."),
@@ -687,7 +685,7 @@ pub const LOOKUP_FR_TABLE: &[(&str, &str)] = &[
     ("configuration.resource-bundle-list", "imprime dans un fichier une liste d'ensembles de ressources à entrer dans le compilateur compc afin de créer un fichier SWC d'ensemble de ressources. "),
     ("configuration.runtime-shared-libraries", "liste des URL de bibliothèques d'exécution partagées à charger avant le démarrage de l'application"),
     ("configuration.runtime-shared-library-path", "spécifie un SWC auquel se lier, une URL RSL à charger avec une URL de fichier de politique facultatif et des URL de basculement facultatives "),
-    ("configuration.runtime-shared-library-settings.application-domain", "remplace le domaine d’application dans lequel un RSL est chargé. Les valeurs prises en charge sont «\u{a0}actif\u{a0}», «\u{a0}par défaut\u{a0}», «\u{a0}parent\u{a0}» et «\u{a0}supérieur\u{a0}»."),
+    ("configuration.runtime-shared-library-settings.application-domain", "remplace le domaine d’application dans lequel un RSL est chargé. Les valeurs prises en charge sont « actif », « par défaut », « parent » et « supérieur »."),
     ("configuration.runtime-shared-library-settings.force-rsls", "forcer le chargement d'une RSL, remplaçant la substitution générée par l'utilisation de l'option supprimer_rsl_inutilisées"),
     ("configuration.size-report", "Produit un rapport au format XML détaillant la taille de tous les codes et données liés dans l'application."),
     ("configuration.static-link-runtime-shared-libraries", "établit un lien statique avec les bibliothèques désignées par l'option -runtime-shared-libraries-path."),
@@ -712,17 +710,17 @@ pub const LOOKUP_FR_TABLE: &[(&str, &str)] = &[
     ("css.StyleParser.DeprecatedWarning", "'${var}' est déconseillé depuis ${since}. Utilisez '${replacement}' à la place.."),
     ("css.StyleParser.StyleSheetInvalidCharset", "La règle @charset contient un codage du jeu de caractères non valide ou non pris en charge, ${charsetName}. Problème trouvé dans la feuille de style ${stylePath}"),
     ("css.StyleParserErrorTranslator.InvalidCSSSyntax", "Syntaxe CSS non valide (${token} inattendu)."),
-    ("css.StyleParserErrorTranslator.InvalidCSSSyntaxArray", "Syntaxe CSS non valide (jeton inattendu\u{a0}: '${token}'). Pour définir des styles de type Tableau, utilisez une liste délimitée par des virgules.  Exemple\u{a0}: { foo: red, blue, green }."),
-    ("css.StyleParserErrorTranslator.InvalidCSSSyntaxToken", "Syntaxe CSS non valide (jeton inattendu\u{a0}: '${token}')."),
+    ("css.StyleParserErrorTranslator.InvalidCSSSyntaxArray", "Syntaxe CSS non valide (jeton inattendu : '${token}'). Pour définir des styles de type Tableau, utilisez une liste délimitée par des virgules.  Exemple : { foo: red, blue, green }."),
+    ("css.StyleParserErrorTranslator.InvalidCSSSyntaxToken", "Syntaxe CSS non valide (jeton inattendu : '${token}')."),
     ("css.StyleParserErrorTranslator.InvalidCSSSyntaxUnits", "Syntaxe CSS non valide (unités de ${token} inattendues)."),
-    ("css.StyleParserErrorTranslator.InvalidIdentifierStartChar", "Caractère non valide détecté dans le fichier CSS. Utilisez des guillemets simples pour entourer les noms de familles de polices. Exemple\u{a0}: '_sans'."),
+    ("css.StyleParserErrorTranslator.InvalidIdentifierStartChar", "Caractère non valide détecté dans le fichier CSS. Utilisez des guillemets simples pour entourer les noms de familles de polices. Exemple : '_sans'."),
     ("css.StyleParserErrorTranslator.UnableToParse", "Impossible d'analyser le fichier CSS."),
     ("linker.LinkerAPI.Linking", "Liaison..."),
     ("linker.LinkerAPI.Optimizing", "Optimisation..."),
     ("tools.Compc.NoUpdateMessage", "${name} est à jour et n'a pas besoin d'être régénéré."),
     ("tools.Compc.OutputMessage", "${name} (${length} octets)"),
-    ("tools.CompcPreLink.HigherMinimumSupportedVersionRequired", "Le fichier SWC «\u{a0}${swc}\u{a0}» nécessite une version prise en charge minimale de ${swcMinimumSupportedVersion}. "),
-    ("tools.CompcPreLink.PotentialForMissingSkins", "Le fichier SWC «\u{a0}${swc}\u{a0}» comporte des valeurs de style par défaut et figure dans le chemin de bibliothèque, les dépendances seront donc liées sans les styles. Par conséquent, les applications qui utilisent le fichier SWC de sortie peuvent présenter des habillages manquants. Le fichier SWC doit être placé dans le chemin de bibliothèque externe."),
+    ("tools.CompcPreLink.HigherMinimumSupportedVersionRequired", "Le fichier SWC « ${swc} » nécessite une version prise en charge minimale de ${swcMinimumSupportedVersion}. "),
+    ("tools.CompcPreLink.PotentialForMissingSkins", "Le fichier SWC « ${swc} » comporte des valeurs de style par défaut et figure dans le chemin de bibliothèque, les dépendances seront donc liées sans les styles. Par conséquent, les applications qui utilisent le fichier SWC de sortie peuvent présenter des habillages manquants. Le fichier SWC doit être placé dans le chemin de bibliothèque externe."),
     ("tools.Compiler.NoUpdateMessage", "${name} est à jour et n'a pas besoin d'être régénéré."),
     ("tools.Mxmlc.OutputMessage", "${name} (${length} octets)"),
     ("tools.Optimizer.NotAValidSwfFile", "${fileName} n'est pas un fichier SWF valide."),
@@ -744,7 +742,6 @@ pub const LOOKUP_FR_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "'${var}' est obsolète depuis ${since}. S'il vous plaît utiliser '${replacement}'."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Impossible de charger le fichier de licence : ${fileName}"),
 ];
-
 /// `fr` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

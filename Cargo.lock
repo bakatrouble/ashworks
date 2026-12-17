@@ -1060,6 +1060,9 @@ dependencies = [
 [[package]]
 name = "flex-localization"
 version = "0.1.0"
+dependencies = [
+ "genco",
+]
 
 [[package]]
 name = "flex-lsp"

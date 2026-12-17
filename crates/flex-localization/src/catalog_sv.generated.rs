@@ -2,10 +2,8 @@
 // from catalog/sv/*_sv.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const SV_ENTRY_COUNT: usize = 735;
 pub const SV_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_SV_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Dokumentationen har skapats i ${location}"),
@@ -744,7 +742,6 @@ pub const LOOKUP_SV_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var}' har ersatt since ${since}. Använd '${replacement}'."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Det gick inte att läsa in licensfilen: ${fileName}"),
 ];
-
 /// `sv` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

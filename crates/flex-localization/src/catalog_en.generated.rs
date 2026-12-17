@@ -2,10 +2,8 @@
 // from catalog/en/*_en.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 15, entries: 740.
-
 pub const EN_ENTRY_COUNT: usize = 740;
 pub const EN_BUNDLE_COUNT: usize = 15;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_EN_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Documentation was created in ${location}"),
@@ -749,7 +747,6 @@ pub const LOOKUP_EN_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "'${var}' has been deprecated since ${since}. Please use '${replacement}'."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Failed to load license file: ${fileName}"),
 ];
-
 /// `en` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

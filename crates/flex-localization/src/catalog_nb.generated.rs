@@ -2,10 +2,8 @@
 // from catalog/nb/*_nb.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const NB_ENTRY_COUNT: usize = 735;
 pub const NB_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_NB_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Dokumentasjon ble opprettet i ${location}"),
@@ -744,7 +742,6 @@ pub const LOOKUP_NB_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var} er avskrevet siden ${since}. Bruk ${replacement}."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Kan ikke laste inn lisensfilen: ${fileName}"),
 ];
-
 /// `nb` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).
