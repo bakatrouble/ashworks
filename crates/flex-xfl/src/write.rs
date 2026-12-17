@@ -9,15 +9,13 @@
 //! (unknown kinds round-trip by local name).
 
 use std::fmt::Write as _;
-use std::path::Path;
 
-use crate::error::XflError;
 use crate::model::{
-    DomDocument, ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, MediaKind,
-    RawAttrs, SymbolItem, SymbolType, Timeline, TimelineElement,
+    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, Timeline,
+    TimelineElement,
 };
 
-fn escape_attr(value: &str) -> String {
+pub(crate) fn escape_attr(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for ch in value.chars() {
         match ch {
@@ -34,7 +32,7 @@ fn escape_attr(value: &str) -> String {
     out
 }
 
-fn escape_text(value: &str) -> String {
+pub(crate) fn escape_text(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for ch in value.chars() {
         match ch {
@@ -47,25 +45,28 @@ fn escape_text(value: &str) -> String {
     out
 }
 
-fn fmt_num(value: f64) -> String {
+pub(crate) fn fmt_num(value: f64) -> String {
     // Rust Display prints integers without a
     // trailing `.0`, matching authored XFL.
     format!("{value}")
 }
 
-fn write_attrs(out: &mut String, attrs: &RawAttrs) {
+pub(crate) fn write_attrs(out: &mut String, attrs: &RawAttrs) {
+    write_attrs_excluding(out, attrs, &[]);
+}
+
+/// Like [`write_attrs`] but skips keys in
+/// `exclude` (typed fields written separately,
+/// so parsed raw maps do not duplicate them).
+pub(crate) fn write_attrs_excluding(out: &mut String, attrs: &RawAttrs, exclude: &[&str]) {
     for (name, value) in attrs {
-        let _ = write!(out, " {name}=\"{}\"", escape_attr(value));
+        if !exclude.contains(&name.as_str()) {
+            let _ = write!(out, " {name}=\"{}\"", escape_attr(value));
+        }
     }
 }
 
-fn attr_if(out: &mut String, present: bool, render: impl FnOnce(&mut String)) {
-    if present {
-        render(out);
-    }
-}
-
-fn matrix_xml(matrix: &Matrix2d) -> String {
+pub(crate) fn matrix_xml(matrix: &Matrix2d) -> String {
     format!(
         "<matrix><Matrix a=\"{}\" b=\"{}\" c=\"{}\" d=\"{}\" tx=\"{}\" ty=\"{}\"/></matrix>",
         fmt_num(matrix.a),
@@ -95,18 +96,36 @@ fn color_xml(color: &InstanceColor) -> String {
     format!("<color><Color{attrs}/></color>")
 }
 
-fn element_xml(element: &TimelineElement, out: &mut String) {
-    let tag = match &element.kind {
+fn element_tag(element: &TimelineElement) -> &str {
+    match &element.kind {
         ElementKind::Shape => "DOMShape",
         ElementKind::Group => "DOMGroup",
         ElementKind::SymbolInstance => "DOMSymbolInstance",
         ElementKind::BitmapInstance => "DOMBitmapInstance",
-        ElementKind::Text => "DOMText",
+        ElementKind::Text => match &element.text {
+            Some(text) if text.input => "DOMInputText",
+            Some(text) if text.dynamic => "DOMDynamicText",
+            Some(_) => "DOMStaticText",
+            None => "DOMText",
+        },
         ElementKind::Primitive => "DOMRectangleObject",
         ElementKind::Unknown(name) => name.as_str(),
-    };
-    let _ = write!(out, "<{tag}");
-    write_attrs(out, &element.raw_attrs);
+    }
+}
+
+fn element_open_attrs(element: &TimelineElement, out: &mut String) {
+    write_attrs_excluding(
+        out,
+        &element.raw_attrs,
+        &[
+            "libraryItemName",
+            "libraryItemRef",
+            "name",
+            "bitmapItemRef",
+            "width",
+            "height",
+        ],
+    );
     if let Some(reference) = &element.library_item_ref {
         let _ = write!(out, " libraryItemName=\"{}\"", escape_attr(reference));
     }
@@ -116,19 +135,45 @@ fn element_xml(element: &TimelineElement, out: &mut String) {
     if let Some(bitmap_ref) = &element.bitmap_item_ref {
         let _ = write!(out, " bitmapItemRef=\"{}\"", escape_attr(bitmap_ref));
     }
-    let has_matrix_or_color =
-        element.matrix.is_some() || element.color.is_some() || !element.members.is_empty();
-    let has_text = element.text_content.as_ref().is_some_and(|t| !t.is_empty());
-    if !has_matrix_or_color && !has_text {
-        out.push_str("/>");
-        return;
+    if let Some(text) = &element.text {
+        if text.width != 0.0 && !element.raw_attrs.contains_key("width") {
+            let _ = write!(out, " width=\"{}\"", fmt_num(text.width));
+        }
+        if text.height != 0.0 && !element.raw_attrs.contains_key("height") {
+            let _ = write!(out, " height=\"{}\"", fmt_num(text.height));
+        }
     }
-    out.push('>');
+}
+
+fn element_has_children(element: &TimelineElement) -> bool {
+    element.matrix.is_some()
+        || element.color.is_some()
+        || !element.members.is_empty()
+        || !element.filters.is_empty()
+        || element.shape.is_some()
+        || element
+            .text
+            .as_ref()
+            .is_some_and(|text| !text.runs.is_empty())
+        || element
+            .text_content
+            .as_ref()
+            .is_some_and(|text| !text.is_empty())
+}
+
+fn element_children_xml(element: &TimelineElement, out: &mut String) {
     if let Some(matrix) = &element.matrix {
         out.push_str(&matrix_xml(matrix));
     }
     if let Some(color) = &element.color {
         out.push_str(&color_xml(color));
+    }
+    crate::write_filters::filters_xml(&element.filters, out);
+    if let Some(shape) = &element.shape {
+        crate::write_interior::shape_interior_xml(shape, out);
+    }
+    if let Some(text) = &element.text {
+        crate::write_interior::text_data_xml(text, out);
     }
     if element.kind == ElementKind::Group {
         out.push_str("<members>");
@@ -137,17 +182,34 @@ fn element_xml(element: &TimelineElement, out: &mut String) {
         }
         out.push_str("</members>");
     }
-    if let Some(text) = &element.text_content
+    if element.text.is_none()
+        && let Some(text) = &element.text_content
         && !text.is_empty()
     {
         out.push_str(&escape_text(text));
     }
+}
+
+fn element_xml(element: &TimelineElement, out: &mut String) {
+    let tag = element_tag(element);
+    let _ = write!(out, "<{tag}");
+    element_open_attrs(element, out);
+    if !element_has_children(element) {
+        out.push_str("/>");
+        return;
+    }
+    out.push('>');
+    element_children_xml(element, out);
     let _ = write!(out, "</{tag}>");
 }
 
 fn frame_xml(frame: &Frame, out: &mut String) {
     out.push_str("<DOMFrame");
-    write_attrs(out, &frame.raw_attrs);
+    write_attrs_excluding(
+        out,
+        &frame.raw_attrs,
+        &["index", "duration", "label", "name", "tweenType"],
+    );
     let _ = write!(
         out,
         " index=\"{}\" duration=\"{}\"",
@@ -155,6 +217,9 @@ fn frame_xml(frame: &Frame, out: &mut String) {
     );
     if let Some(label) = &frame.label {
         let _ = write!(out, " label=\"{}\"", escape_attr(label));
+    }
+    if let Some(tween_type) = &frame.tween_type {
+        let _ = write!(out, " tweenType=\"{}\"", escape_attr(tween_type));
     }
     if frame.elements.is_empty() && frame.script.is_none() {
         out.push_str("/>");
@@ -180,7 +245,11 @@ fn frame_xml(frame: &Frame, out: &mut String) {
 
 fn layer_xml(layer: &Layer, out: &mut String) {
     out.push_str("<DOMLayer");
-    write_attrs(out, &layer.raw_attrs);
+    write_attrs_excluding(
+        out,
+        &layer.raw_attrs,
+        &["name", "layerType", "parentLayerIndex"],
+    );
     if let Some(name) = &layer.name {
         let _ = write!(out, " name=\"{}\"", escape_attr(name));
     }
@@ -216,7 +285,7 @@ fn layer_xml(layer: &Layer, out: &mut String) {
     out.push_str("</DOMLayer>");
 }
 
-fn timeline_xml(timeline: &Timeline, out: &mut String) {
+pub(crate) fn timeline_xml(timeline: &Timeline, out: &mut String) {
     out.push_str("<DOMTimeline");
     write_attrs(out, &timeline.raw_attrs);
     if let Some(name) = &timeline.name {
@@ -233,119 +302,6 @@ fn timeline_xml(timeline: &Timeline, out: &mut String) {
     out.push_str("</DOMTimeline>");
 }
 
-/// Serializes a document to `DOMDocument.xml`
-/// text.
-#[must_use]
-pub fn document_to_xml(document: &DomDocument) -> String {
-    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DOMDocument");
-    write_attrs(&mut out, &document.raw_attrs);
-    let _ = write!(
-        out,
-        " width=\"{}\" height=\"{}\" backgroundColor=\"{}\" frameRate=\"{}\"",
-        fmt_num(document.stage.width),
-        fmt_num(document.stage.height),
-        escape_attr(&document.stage.background_color),
-        fmt_num(document.stage.frame_rate)
-    );
-    out.push('>');
-    out.push_str("<timelines>");
-    for timeline in &document.timelines {
-        timeline_xml(timeline, &mut out);
-    }
-    out.push_str("</timelines>");
-    if !document.symbol_includes.is_empty() {
-        out.push_str("<symbols>");
-        for href in &document.symbol_includes {
-            let _ = write!(out, "<Include href=\"{}\"/>", escape_attr(href));
-        }
-        out.push_str("</symbols>");
-    }
-    if !document.media.is_empty() {
-        out.push_str("<media>");
-        for item in &document.media {
-            let tag = match &item.kind {
-                MediaKind::Bitmap => "DOMBitmapItem",
-                MediaKind::Sound => "DOMSoundItem",
-                MediaKind::Unknown(name) => name.as_str(),
-            };
-            let _ = write!(out, "<{tag}");
-            write_attrs(&mut out, &item.raw_attrs);
-            if let Some(name) = &item.name {
-                let _ = write!(out, " name=\"{}\"", escape_attr(name));
-            }
-            if let Some(href) = &item.href {
-                let _ = write!(out, " href=\"{}\"", escape_attr(href));
-            }
-            if let Some(compression) = &item.compression_type {
-                let _ = write!(out, " compressionType=\"{}\"", escape_attr(compression));
-            }
-            if let Some(quality) = item.quality {
-                let _ = write!(out, " quality=\"{}\"", fmt_num(quality));
-            }
-            out.push_str("/>");
-        }
-        out.push_str("</media>");
-    }
-    if !document.fonts.is_empty() {
-        out.push_str("<fonts>");
-        for font in &document.fonts {
-            out.push_str("<DOMFontItem");
-            write_attrs(&mut out, &font.raw_attrs);
-            if let Some(name) = &font.name {
-                let _ = write!(out, " name=\"{}\"", escape_attr(name));
-            }
-            out.push_str("/>");
-        }
-        out.push_str("</fonts>");
-    }
-    out.push_str("</DOMDocument>\n");
-    out
-}
-
-/// Serializes a symbol to `DOMSymbolItem` XML
-/// text.
-#[must_use]
-pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
-    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<DOMSymbolItem");
-    write_attrs(&mut out, &symbol.raw_attrs);
-    if let Some(name) = &symbol.name {
-        let _ = write!(out, " name=\"{}\"", escape_attr(name));
-    }
-    let type_attr = match &symbol.symbol_type {
-        SymbolType::Graphic => "graphic",
-        SymbolType::Button => "button",
-        SymbolType::MovieClip => "movie clip",
-        SymbolType::Component => "component",
-        SymbolType::Unknown(name) => name.as_str(),
-    };
-    let _ = write!(out, " symbolType=\"{}\"", escape_attr(type_attr));
-    attr_if(&mut out, symbol.timeline.is_some(), |o| o.push('>'));
-    if let Some(timeline) = &symbol.timeline {
-        timeline_xml(timeline, &mut out);
-        out.push_str("</DOMSymbolItem>\n");
-    } else {
-        out.push_str("/>\n");
-    }
-    out
-}
-
-/// Writes a loose XFL package folder:
-/// `DOMDocument.xml` plus `LIBRARY/<href>.xml`
-/// per symbol.
-pub fn write_package_dir(
-    root: &Path,
-    document: &DomDocument,
-    symbols: &[(String, SymbolItem)],
-) -> Result<(), XflError> {
-    std::fs::create_dir_all(root)?;
-    std::fs::write(root.join("DOMDocument.xml"), document_to_xml(document))?;
-    for (href, symbol) in symbols {
-        let rel = format!("LIBRARY/{href}.xml");
-        let target = root.join(&rel);
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(target, symbol_to_xml(symbol))?;
-    }
-    Ok(())
-}
+pub use crate::write_document::{
+    document_to_xml, symbol_to_xml, write_package_dir, write_package_dir_with_files,
+};

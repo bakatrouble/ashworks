@@ -205,6 +205,8 @@ pub fn parse_symbol(text: &str, entry: &str) -> Result<SymbolItem, XflError> {
         }
     };
     let root = found;
+    let payload = crate::component_payload::parse_component_payload(root)
+        .map_err(|e| XflError::Parse(format!("{entry}: {e}")))?;
     let linkage_attrs: RawAttrs = raw_attrs(root)
         .into_iter()
         .filter(|(name, _)| name.starts_with("linkage"))

@@ -76,6 +76,11 @@ pub(crate) fn parse_paint(node: Node) -> FillKind {
             matrix: parse_matrix_child(node),
             entries: gradient_entries(node),
         },
+        "BitmapFill" => FillKind::Bitmap {
+            bitmap_path: attr(node, "bitmapPath").map(str::to_string),
+            bitmap_is_clipped: attr(node, "bitmapIsClipped") == Some("true"),
+            matrix: parse_matrix_child(node),
+        },
         other => FillKind::Unknown(other.to_string()),
     }
 }

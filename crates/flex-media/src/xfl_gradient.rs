@@ -148,7 +148,9 @@ pub fn paint_fill(kind: &FillKind) -> Option<swf::FillStyle> {
                 None => swf::FillStyle::RadialGradient(grad),
             })
         }
-        FillKind::Unknown(_) => None,
+        // Bitmap-pattern fills have no direct SWF
+        // fill-style lowering here yet (gated).
+        FillKind::Bitmap { .. } | FillKind::Unknown(_) => None,
     }
 }
 

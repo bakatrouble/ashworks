@@ -30,6 +30,9 @@ mod timeline;
 mod tlf_format;
 mod tlf_text;
 pub mod write;
+mod write_document;
+mod write_filters;
+mod write_interior;
 
 pub use component_payload::ComponentParam;
 pub use error::XflError;

@@ -110,6 +110,7 @@ impl SymbolType {
         match value {
             Some("graphic") => Self::Graphic,
             Some("button") => Self::Button,
+            Some("component") => Self::Component,
             Some("movie clip") | None => Self::MovieClip,
             Some(other) => Self::Unknown(other.to_string()),
         }
@@ -275,6 +276,19 @@ pub enum FillKind {
         focal_point_ratio: Option<f64>,
         matrix: Option<Matrix2d>,
         entries: Vec<GradientEntry>,
+    },
+    /// `<BitmapFill>`: bitmap pattern paint (FFDec
+    /// `XFLConverter.convertFillStyle` bitmap-fill
+    /// arm writes `bitmapPath`, `bitmapIsClipped`
+    /// and a `<matrix>`).
+    Bitmap {
+        /// `bitmapPath` attribute as authored.
+        bitmap_path: Option<String>,
+        /// `bitmapIsClipped` attribute (clipped vs
+        /// repeating) as authored.
+        bitmap_is_clipped: bool,
+        /// `<matrix>` transform as authored.
+        matrix: Option<Matrix2d>,
     },
     /// Any other paint element, kind name preserved.
     Unknown(String),
