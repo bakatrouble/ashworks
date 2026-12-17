@@ -108,6 +108,12 @@ pub struct Converter<'a> {
     pub components: crate::flash::xfl::component_converter::ComponentState,
     /// AS2 matched components (Java `As2ComponentConverter`).
     pub as2_components: crate::flash::xfl::as2_component_converter::As2State,
+    /// AS3 initializer analysis outcome (Java
+    /// `ComponentConverter` fields `initializers` /
+    /// `blockedClasses` / `ignoredMethods`), computed
+    /// when AS3 components preselect; consumed by the
+    /// component-payload post-pass.
+    pub initializer_analysis: Option<crate::flash::xfl::initializer_analysis::InitializerAnalysis>,
     /// Whether the SWF is AS3 (FileAttributes flag).
     pub is_as3: bool,
     /// Cached ABC index for AS3 frame-script
@@ -176,6 +182,7 @@ impl<'a> Converter<'a> {
             morph_symbols: MorphShapeSymbols::default(),
             components: crate::flash::xfl::component_converter::ComponentState::default(),
             as2_components: crate::flash::xfl::as2_component_converter::As2State::default(),
+            initializer_analysis: None,
             is_as3: use_as3,
             abc_indexing: None,
             component_instance_counter: 0,

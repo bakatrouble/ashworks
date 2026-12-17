@@ -133,11 +133,17 @@ pub fn convert_swf(
     let timestamp: i64 = 0;
     let fonts = font::convert_fonts(&mut converter);
     let media_items = library::convert_media_all(&mut converter, timestamp);
-    let symbols = library::convert_symbols(&mut converter, timestamp);
+    let mut symbols = library::convert_symbols(&mut converter, timestamp);
 
     let main_timeline = build_timeline(swf, &swf.tags, 0);
-    let timelines =
+    let mut timelines =
         timeline::convert_timeline_scenes(&mut converter, &main_timeline, true, 0, None);
+    component_payload::apply_initializer_parameters(
+        &converter,
+        &mut timelines,
+        &mut symbols,
+        swf.get_document_class().as_deref(),
+    );
 
     let width = f64::from(swf.display_rect.x_max - swf.display_rect.x_min) / 20.0;
     let height = f64::from(swf.display_rect.y_max - swf.display_rect.y_min) / 20.0;

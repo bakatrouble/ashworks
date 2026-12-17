@@ -285,6 +285,25 @@ impl super::converter::context::Converter<'_> {
         }
         if self.is_as3 {
             self.components = ComponentState::collect(self.swf);
+            // Initializer analysis consumption (Java
+            // `ComponentConverter` analyze tail): blocked
+            // classes are removed from the preselected set
+            // and per-instance initializer values are kept
+            // for the payload post-pass. Skipped when no
+            // component preselected (analysis would be
+            // empty by construction).
+            if !self.components.components.is_empty() {
+                let packs = self.swf.get_as3_packs();
+                let analysis =
+                    crate::flash::xfl::initializer_analysis::InitializerAnalysis::analyze_as3_components(
+                        self.swf,
+                        &packs,
+                    );
+                self.components
+                    .components
+                    .retain(|_, class| !analysis.blocked_classes.contains(class));
+                self.initializer_analysis = Some(analysis);
+            }
         } else {
             self.as2_components =
                 crate::flash::xfl::as2_component_converter::As2State::collect(self.swf);
