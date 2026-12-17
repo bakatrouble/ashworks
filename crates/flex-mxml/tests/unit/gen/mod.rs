@@ -54,9 +54,10 @@ mod watcher_repeater;
 mod watcher_root_events;
 mod watcher_suppressed;
 mod watcher_xml;
+mod watcher_xmlroot;
 pub mod xml_genco;
 use self::label_model::LabelModel;
-use flex_mxml::r#gen::{GenError, LineMapping};
+use flex_mxml::r#gen::GenError;
 use flex_mxml::{GenOptions, generate, parse};
 #[test]
 fn paren_text_is_property_only_events_listen() {
@@ -89,23 +90,6 @@ fn paren_text_is_property_only_events_listen() {
             "public function ___ParenText_Label1_click(event: flash.events.MouseEvent): void"
         ),
         "event method must name the TagN and type the event:\n{code}"
-    );
-}
-
-#[test]
-fn line_maps_only_when_numbered() {
-    // The spike DOM carries no line numbers, so `generate` records no
-    // mappings — the public surface of the `embed_text(mxml_line > 0)`
-    // rule (was: direct `Emitter` + `LineMapping` assertions).
-    let doc = parse("<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"/>").unwrap();
-    let generated = generate(&doc, &GenOptions::new("", "Mapped")).unwrap();
-    assert!(!generated.code.is_empty());
-    assert!(
-        generated
-            .line_map
-            .iter()
-            .all(|mapping: &LineMapping| mapping.mxml_line > 0),
-        "spike DOM carries no lines, so no mapping may claim one"
     );
 }
 

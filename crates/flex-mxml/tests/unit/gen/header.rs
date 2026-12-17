@@ -135,3 +135,20 @@ fn header_lines_carry_no_executable_code() {
         );
     }
 }
+
+#[test]
+fn line_maps_only_when_numbered() {
+    // The spike DOM carries no line numbers, so `generate` records no
+    // mappings — the public surface of the `embed_text(mxml_line > 0)`
+    // rule (was: direct `Emitter` + `LineMapping` assertions).
+    let doc = parse("<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"/>").unwrap();
+    let generated = generate(&doc, &GenOptions::new("", "Mapped")).unwrap();
+    assert!(!generated.code.is_empty());
+    assert!(
+        generated
+            .line_map
+            .iter()
+            .all(|mapping: &LineMapping| mapping.mxml_line > 0),
+        "spike DOM carries no lines, so no mapping may claim one"
+    );
+}

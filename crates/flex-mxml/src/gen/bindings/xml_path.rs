@@ -11,7 +11,7 @@
 
 use super::super::Codegen;
 use super::sim::Sim;
-use super::watchers_extra::suppressed_segment;
+use super::watchers_extra::{encode_seg, suppressed_segment};
 use super::xml_pred::{PredSide, pred_side_kind, split_pred_sides};
 
 /// One token after the XML root. Child/attribute names may be
@@ -192,12 +192,36 @@ impl Codegen<'_> {
         matches!(ty.as_deref(), Some(t) if matches!(t.rsplit('.').next(), Some("XML" | "XMLList")))
     }
 
+    /// Encoded XML root segment: a suppressed root (a script XML
+    /// var without events) writes itself with its found events
+    /// (none — `@-`) when a written `XMLWatcher` child hangs under
+    /// it (`PropertyWatcher.shouldWriteSelf` effective-written
+    /// rule, `PropertyWatcher.java:39-62`; the XML child never
+    /// suppresses, `findEvents` `:1018-1043`). Bare suppressed
+    /// roots stay silent markers.
+    pub(super) fn xml_root_seg(&self, root: &str, has_written_child: bool) -> String {
+        match self.root_seg_info(root) {
+            Some(info) if !info.suppressed || has_written_child => encode_seg(root, &info, true),
+            Some(_) => suppressed_segment(root),
+            None => {
+                if has_written_child {
+                    format!("{root}@-")
+                } else {
+                    suppressed_segment(root)
+                }
+            }
+        }
+    }
+
     pub(super) fn xml_parts(&self, source: &str) -> Option<(Vec<String>, Vec<Vec<String>>)> {
         let (root, toks) = parse_xml_path(source)?;
         if !self.is_xml_root(&root) {
             return None;
         }
-        let mut chain = vec![format!("{root}@{}", self.root_ev(&root))];
+        let has_child = toks
+            .iter()
+            .any(|t| matches!(t, XmlTok::Child(_) | XmlTok::Attr(_)));
+        let mut chain = vec![self.xml_root_seg(&root, has_child)];
         let mut extras: Vec<Vec<String>> = Vec::new();
         let mut first_seen = false;
         for tok in &toks {
@@ -254,7 +278,10 @@ impl Codegen<'_> {
             return None;
         }
         let root_id = sim.root(&root);
-        let mut annotated = vec![format!("{}:{root_id}", self.root_seg_encode(&root))];
+        let has_child = toks
+            .iter()
+            .any(|t| matches!(t, XmlTok::Child(_) | XmlTok::Attr(_)));
+        let mut annotated = vec![format!("{}:{root_id}", self.xml_root_seg(&root, has_child))];
         let mut extras: Vec<(usize, Vec<String>)> = Vec::new();
         let mut first_seen = false;
         for tok in &toks {
