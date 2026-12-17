@@ -20,10 +20,14 @@ use crate::graph::type_item::TypeItem;
 /// noParenthesis)` (GraphTargetItem.java:551-582): in AS3
 /// (`localData.abc != null`) a mismatched known return type
 /// wraps the item in a `ConvertAVM2Item` to the coerced
-/// type. The `simplify(implicitCoerce)` branch is inert at
-/// shipped defaults (`Configuration.simplifyExpressions`
-/// default false, Configuration.java:647-650) and is not
-/// applied (6e-106).
+/// type. The `simplify(implicitCoerce)` branch
+/// (GraphTargetItem.java:572) then runs on the (possibly
+/// wrapped) item only when
+/// `Configuration.simplifyExpressions` is set (shipped
+/// default false, Configuration.java:647-650; gate landed
+/// FLEX-229 — at the default the branch is inert and the
+/// item prints in place, preserving `appendTo` side
+/// effects on the real item).
 pub fn append_try_coerce<T: GraphTargetItem + ?Sized>(
     item: &T,
     writer: &mut GraphTextWriter,
@@ -56,16 +60,36 @@ pub fn append_try_coerce<T: GraphTargetItem + ?Sized>(
             )));
         }
     }
+    // Java: `if (!implicitCoerce.isEmpty() &&
+    // Configuration.simplifyExpressions.get())
+    // t = t.simplify(implicitCoerce);` on the possibly
+    // wrapped item (GraphTargetItem.java:572-574).
+    let simplify =
+        !implicit_coerce.is_empty() && crate::flash::configuration::simplify_expressions();
     match &wrapped {
         Some(convert) => {
-            if no_parenthesis {
+            if simplify {
+                let simplified = convert.simplify(implicit_coerce);
+                if no_parenthesis {
+                    simplified.append_no_parenthesis(writer, local_data);
+                } else {
+                    simplified.append_to(writer, local_data);
+                }
+            } else if no_parenthesis {
                 convert.append_no_parenthesis(writer, local_data);
             } else {
                 convert.append_to(writer, local_data);
             }
         }
         None => {
-            if no_parenthesis {
+            if simplify {
+                let simplified = item.simplify(implicit_coerce);
+                if no_parenthesis {
+                    simplified.append_no_parenthesis(writer, local_data);
+                } else {
+                    simplified.append_to(writer, local_data);
+                }
+            } else if no_parenthesis {
                 item.append_no_parenthesis(writer, local_data);
             } else {
                 item.append_to(writer, local_data);

@@ -12,8 +12,9 @@
 //! `SkipNextAction` has no ported implementors
 //! (profile-only actions), so the skip-next branch
 //! never fires; `Configuration.simplifyExpressions`
-//! is assumed true (shipped default, as in the AVM2
-//! `toSourceOutput` port); the inner local-data
+//! gates the per-action `stack.simplify()` as in Java
+//! (Action.java:1379; shipped default false — flip
+//! landed FLEX-229, see `flash::configuration`); the inner local-data
 //! `maxTempIndex`/`usedDeobfuscations` sharing is by
 //! value clone (Java shares the cells); container
 //! range failures produce the Java error comment
@@ -121,7 +122,12 @@ pub fn actions_part_to_tree(
             ))));
             break;
         }
-        stack.simplify();
+        // Java Action.java:1379:
+        // `if (Configuration.simplifyExpressions.get())
+        // stack.simplify();` (default false).
+        if crate::flash::configuration::simplify_expressions() {
+            stack.simplify();
+        }
         let action_rc: Rc<dyn GraphSourceItem> = {
             let borrowed = source_actions.borrow();
             let index = usize::try_from(ip).unwrap_or(usize::MAX);

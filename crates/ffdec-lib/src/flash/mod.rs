@@ -12,6 +12,7 @@ pub mod action;
 pub mod amf;
 pub mod app_resources;
 pub mod base_local_data;
+pub mod configuration;
 pub mod deobfuscation_listener;
 pub mod ecma;
 pub mod end_of_stream_exception;

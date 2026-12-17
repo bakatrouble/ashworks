@@ -7,14 +7,12 @@
 //! parameters have no port counterpart yet (the loop
 //! is straight-line; parts are handled by AVM2Graph
 //! once it lands) -- documented omission.
-//! `Configuration.simplifyExpressions` deviation:
-//! the shipped default is FALSE
-//! (`@ConfigurationDefaultBoolean(false)`,
-//! Configuration.java:647-650; single use at
-//! AVM2Code.java:1938), but the port simplifies
-//! unconditionally (assumption since 6e-1; flipping
-//! it changes graph shapes suite-wide and is its
-//! own slice — recorded FLEX-221, 6e-112).
+//! `Configuration.simplifyExpressions` gates the
+//! per-instruction `stack.simplify()` below (Java
+//! AVM2Code.java:1938; shipped default FALSE,
+//! `@ConfigurationDefaultBoolean(false)`,
+//! Configuration.java:647-650 — flip landed FLEX-229,
+//! see `flash::configuration`).
 //! `DEBUG_MODE` is false upstream, so the debug
 //! prints are omitted.
 
@@ -175,9 +173,12 @@ impl Avm2Code {
             if visited[ip] {
                 break;
             }
-            // Configuration.simplifyExpressions: shipped
-            // default false; port deviation (see module doc).
-            params.stack.simplify();
+            // Java AVM2Code.java:1938:
+            // `if (Configuration.simplifyExpressions.get())
+            // stack.simplify();` (default false).
+            if crate::flash::configuration::simplify_expressions() {
+                params.stack.simplify();
+            }
             visited[ip] = true;
 
             let ins = self.code[ip].clone();
