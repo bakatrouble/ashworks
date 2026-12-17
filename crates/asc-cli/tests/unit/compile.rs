@@ -365,6 +365,19 @@ fn abc_import_registers_class_types_and_bases() {
     assert!(temp.path.join("src/Main.abc").exists(), "{err}");
 }
 
+/// `-f` flow-graph dump is a named gate (`FlowGraphEmitter`
+/// has no port): the flag is accepted, prints nothing to
+/// stdout, and the compile otherwise proceeds normally.
+#[test]
+fn flow_flag_is_accepted_and_gated() {
+    let temp = TempDir::new("flowgate");
+    temp.write_src("F.as", "function f() { return 1; }\n");
+    let (code, out, err) = compile(&temp, &["-f", "src/F.as"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.is_empty(), "{out}");
+    assert!(temp.path.join("src/F.abc").exists(), "{err}");
+}
+
 #[test]
 fn empty_and_extension_variants() {
     let temp = TempDir::new("empty");
