@@ -36,6 +36,10 @@ fn happy_path_exits_zero_after_shutdown() {
         json!({"triggerCharacters": ["."], "resolveProvider": false})
     );
     assert_eq!(init["capabilities"]["documentFormattingProvider"], true);
+    assert_eq!(
+        init["capabilities"]["signatureHelpProvider"],
+        json!({"triggerCharacters": ["(", ","], "retriggerCharacters": [","]})
+    );
 
     assert!(result_for(&output, 2).expect("shutdown result").is_null());
 }

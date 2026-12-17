@@ -170,6 +170,12 @@ impl Server {
                         .unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
+            "textDocument/signatureHelp" => {
+                let result =
+                    crate::nav::signature_help(&self.documents, params, self.position_encoding)
+                        .unwrap_or(Value::Null);
+                send_result(writer, id, &result)
+            }
             "textDocument/formatting" => {
                 let result =
                     crate::formatting::formatting(&self.documents, params, self.position_encoding)
@@ -352,6 +358,7 @@ fn initialize_result(encoding: crate::positions::PositionEncoding) -> Value {
             "documentSymbolProvider": true,
             "workspaceSymbolProvider": {"resolveProvider": false},
             "completionProvider": {"triggerCharacters": ["."], "resolveProvider": false},
+            "signatureHelpProvider": {"triggerCharacters": ["(", ","], "retriggerCharacters": [","]},
             "documentFormattingProvider": true,
         },
         "serverInfo": {

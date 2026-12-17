@@ -185,7 +185,9 @@ fn build_completion<'a>(
 }
 
 /// `text` with a dummy identifier inserted at `cursor`.
-fn splice_dummy(text: &str, cursor: usize) -> String {
+/// `pub(super)` so sibling nav features (signature help) reuse
+/// the same mid-typing repair.
+pub(super) fn splice_dummy(text: &str, cursor: usize) -> String {
     let mut dummy = DUMMY.to_string();
     while text.contains(&dummy) {
         dummy.push('_');

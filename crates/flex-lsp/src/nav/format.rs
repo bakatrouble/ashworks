@@ -2,7 +2,7 @@
 //! Everything here renders from real AST fields; defaults and
 //! initializers are sliced from the declaring file's text.
 
-use asc_frontend::ast::{ClassDef, FunctionDef, FunctionSig, InterfaceDef, TypeExpression};
+use asc_frontend::ast::{ClassDef, FunctionDef, FunctionSig, InterfaceDef, Param, TypeExpression};
 use asc_frontend::semantics::{BindingKind, SymbolHit};
 
 /// Fallback signature from the hit alone (kind/name/declared type),
@@ -41,20 +41,23 @@ pub(super) fn source_slice(text: &str, span: asc_frontend::lexer::Span) -> Optio
 pub(super) fn format_params(sig: &FunctionSig, text: &str) -> String {
     sig.params
         .iter()
-        .map(|p| {
-            let rest = if p.rest { "..." } else { "" };
-            let ty =
-                p.ty.as_ref()
-                    .map_or_else(String::new, |t| format!(": {}", t.qualified()));
-            let default = p
-                .default
-                .as_ref()
-                .and_then(|e| source_slice(text, e.span))
-                .map_or_else(String::new, |s| format!(" = {s}"));
-            format!("{rest}{}{ty}{default}", p.name)
-        })
+        .map(|p| format_param(p, text))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// One parameter rendered as written (`...name: Type = default`).
+pub(super) fn format_param(p: &Param, text: &str) -> String {
+    let rest = if p.rest { "..." } else { "" };
+    let ty =
+        p.ty.as_ref()
+            .map_or_else(String::new, |t| format!(": {}", t.qualified()));
+    let default = p
+        .default
+        .as_ref()
+        .and_then(|e| source_slice(text, e.span))
+        .map_or_else(String::new, |s| format!(" = {s}"));
+    format!("{rest}{}{ty}{default}", p.name)
 }
 
 pub(super) fn format_return(sig: &FunctionSig) -> String {

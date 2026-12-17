@@ -22,4 +22,5 @@ mod mxml_script;
 mod position_encodings;
 mod positions;
 mod references;
+mod signature_help;
 mod workspace_symbol;

@@ -34,10 +34,11 @@ mod completion;
 mod document_symbols;
 mod format;
 mod references;
+mod signature;
 
 use format::{
-    attrs_prefix, fallback, format_class, format_function, format_interface, format_params,
-    format_return, source_slice,
+    attrs_prefix, fallback, format_class, format_function, format_interface, format_param,
+    format_params, format_return, source_slice,
 };
 
 /// One parsed open ActionScript document.
@@ -190,6 +191,19 @@ pub(crate) fn workspace_symbols(
     )))
 }
 
+/// `textDocument/signatureHelp` (see [`signature::signature_help`]);
+/// `None` (answered `null`) outside a resolvable call site or
+/// when the params do not name an open document position.
+pub(crate) fn signature_help(
+    docs: &DocumentStore,
+    params: &Value,
+    encoding: PositionEncoding,
+) -> Option<Value> {
+    let (uri, position) = crate::documents::text_position(params)?;
+    let doc = docs.get(&uri)?;
+    signature::signature_help(doc, docs, position, encoding)
+}
+
 /// `textDocument/completion` (see [`completion::completion`]);
 /// `None` (answered `null`) when the params do not name an open
 /// document position. The `context.triggerCharacter`, when
@@ -242,18 +256,7 @@ fn declaration_text(program: &Program, text: &str, hit: &SymbolHit) -> Option<St
                 .map_or_else(String::new, |s| format!(" = {s}"));
             format!("{}{} {}{ty}{init}", attrs_prefix(&v.attrs), head, b.name)
         }
-        Decl::Param(p) => {
-            let rest = if p.rest { "..." } else { "" };
-            let ty =
-                p.ty.as_ref()
-                    .map_or_else(String::new, |t| format!(": {}", t.qualified()));
-            let default = p
-                .default
-                .as_ref()
-                .and_then(|e| source_slice(text, e.span))
-                .map_or_else(String::new, |s| format!(" = {s}"));
-            format!("{rest}{}{ty}{default}", p.name)
-        }
+        Decl::Param(p) => format_param(p, text),
         Decl::Namespace(attrs, name) => {
             format!("{attrs}namespace {name}", attrs = attrs_prefix(attrs))
         }
