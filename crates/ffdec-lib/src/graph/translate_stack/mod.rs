@@ -273,6 +273,14 @@ impl TranslateStack {
     pub fn items_mut(&mut self) -> &mut Vec<Box<dyn GraphTargetItem>> {
         &mut self.items
     }
+
+    /// Java `TranslateStack.simplify`: simplify each
+    /// stack item in place with no implicit coerce.
+    pub fn simplify(&mut self) {
+        for item in &mut self.items {
+            *item = item.simplify("");
+        }
+    }
 }
 
 impl Default for TranslateStack {

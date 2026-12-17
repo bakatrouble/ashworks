@@ -2,22 +2,32 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.abc.avm2.AVM2Code`:
 //! instruction list, address bookkeeping, debug
-//! file/line calculation, and offset utilities.
+//! file/line calculation, offset utilities, the
+//! `execute` loop (`execute` submodule) and the
+//! `toSourceOutput` translation loop
+//! (`to_source_output` submodule).
 //! Deferred to later slices: the `ABCInputStream`
-//! decoding constructor, `execute` (needs the per-opcode
-//! `*Ins` behaviors), `toSourceOutput`/`initToSource`/
-//! `toGraphTargetItems` (the translation loop), and ASM
-//! source export (needs `AVM2Instruction.toString` /
-//! highlighted writer ports). `removeWrongIndices` is a
-//! no-op: its Java body is commented out upstream.
-//! `compact` is a no-op: Java `trimToSize` is
-//! unobservable. The `registerNameFormat` configuration
-//! is assumed at its shipped default `"_loc%d_"`.
+//! decoding constructor, `initToSource`/
+//! `toGraphTargetItems`, and ASM source export (needs
+//! `AVM2Instruction.toString` / highlighted writer
+//! ports). `removeWrongIndices` is a no-op: its Java
+//! body is commented out upstream. `compact` is a
+//! no-op: Java `trimToSize` is unobservable. The
+//! `registerNameFormat` configuration is assumed at
+//! its shipped default `"_loc%d_"`.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 pub mod debug_file_line;
+pub mod execute;
+pub mod kill_segment;
+pub mod new_function_name;
+pub mod to_source_output;
+
+/// Java `AVM2Code.toSourceLimit` (static; -1 = no
+/// limit, the upstream default).
+pub static TO_SOURCE_LIMIT: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 
 use abc::structured::Abc;
 
@@ -35,6 +45,9 @@ use super::instructions::avm2_instructions;
 pub struct Avm2Code {
     /// Instructions (Java `code`).
     pub code: Vec<Avm2Instruction>,
+    /// `toSourceOutput` call counter (Java
+    /// `toSourceCount`; reset by `init_to_source`).
+    pub to_source_count: i32,
 }
 
 /// End offset of an instruction slice (Java
@@ -94,7 +107,10 @@ impl Avm2Code {
     /// Constructs empty code (Java default constructor).
     #[must_use]
     pub fn new() -> Self {
-        Self { code: Vec::new() }
+        Self {
+            code: Vec::new(),
+            to_source_count: 0,
+        }
     }
 
     /// Constructs code with capacity (Java capacity
@@ -103,6 +119,7 @@ impl Avm2Code {
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
             code: Vec::with_capacity(capacity),
+            to_source_count: 0,
         }
     }
 
@@ -110,7 +127,10 @@ impl Avm2Code {
     /// constructor).
     #[must_use]
     pub fn from_instructions(code: Vec<Avm2Instruction>) -> Self {
-        Self { code }
+        Self {
+            code,
+            to_source_count: 0,
+        }
     }
 
     /// Number of instructions.

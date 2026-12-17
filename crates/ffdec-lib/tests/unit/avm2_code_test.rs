@@ -164,6 +164,145 @@ fn calculate_debug_file_line_basic_and_jump() {
 }
 
 #[test]
+fn execute_straight_line_jump_and_not_executed() {
+    use ffdec_lib::flash::EcmaValue;
+
+    let abc_rc = Rc::new(make_abc());
+    let constants = ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(abc_rc);
+
+    // 40 + 2 = 42, returned.
+    let mut code = Avm2Code::new();
+    code.code
+        .push(ins(0, avm2_instructions::PushByte, vec![40]));
+    code.code.push(ins(0, avm2_instructions::PushByte, vec![2]));
+    code.code.push(ins(0, avm2_instructions::Add, Vec::new()));
+    code.code
+        .push(ins(0, avm2_instructions::ReturnValue, Vec::new()));
+    code.mark_offsets();
+    assert_eq!(
+        code.execute(HashMap::new(), &constants)
+            .expect("execute ok"),
+        Some(EcmaValue::Number(42.0))
+    );
+
+    // IfTrue jumps over PushByte+ReturnValue to the
+    // ReturnVoid at the end.
+    let mut code = Avm2Code::new();
+    code.code.push(ins(0, avm2_instructions::PushByte, vec![1]));
+    code.code.push(ins(0, avm2_instructions::IfTrue, vec![3]));
+    code.code.push(ins(0, avm2_instructions::PushByte, vec![9]));
+    code.code
+        .push(ins(0, avm2_instructions::ReturnValue, Vec::new()));
+    code.code
+        .push(ins(0, avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    assert_eq!(
+        code.execute(HashMap::new(), &constants)
+            .expect("execute ok"),
+        Some(EcmaValue::Undefined),
+        "taken jump skips the returnvalue"
+    );
+
+    // Not-executed path: Construct reports false in the
+    // port (deferred object domain) -> Java null -> None.
+    let mut code = Avm2Code::new();
+    code.code.push(ins(0, avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(0, avm2_instructions::Construct, vec![0]));
+    code.mark_offsets();
+    assert_eq!(
+        code.execute(HashMap::new(), &constants)
+            .expect("execute ok"),
+        None
+    );
+
+    // getRegisterCount over set/getlocal mix.
+    let mut code = Avm2Code::new();
+    code.code
+        .push(ins(0, avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(0, avm2_instructions::GetLocal2, Vec::new()));
+    assert_eq!(code.get_register_count(), 3);
+}
+
+#[test]
+fn to_source_output_straight_line() {
+    use std::cell::RefCell;
+
+    use ffdec_lib::flash::abc::avm2::avm2_code::to_source_output::ToSourceParams;
+    use ffdec_lib::graph::scope_stack::ScopeStack;
+    use ffdec_lib::graph::translate_stack::TranslateStack;
+
+    let mut code = Avm2Code::new();
+    code.code.push(ins(0, avm2_instructions::PushByte, vec![5]));
+    code.code
+        .push(ins(0, avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(0, avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+    let end = code.code.len() - 1;
+
+    let abc_rc = Rc::new(make_abc());
+    let mut output = Vec::new();
+    let mut max_temp = 0i32;
+    let mut local_regs = HashMap::new();
+    let mut local_reg_types = HashMap::new();
+    let mut stack = TranslateStack::new(Some("test".to_string()));
+    let mut scope_stack = ScopeStack::allowing_empty();
+    let mut local_scope_stack = ScopeStack::allowing_empty();
+    let mut visited = vec![false; code.code.len()];
+    let mut assignment_ips = HashMap::new();
+    let bottom_locals = Rc::new(RefCell::new(Vec::new()));
+    let mut line_start = None;
+    let mut params = ToSourceParams {
+        max_temp_index: &mut max_temp,
+        output: &mut output,
+        swf_version: 0,
+        call_stack: Vec::new(),
+        set_local_pos_to_get_local_pos: Rc::new(RefCell::new(HashMap::new())),
+        this_has_default_to_primitive: false,
+        line_start_item: &mut line_start,
+        path: "test",
+        is_static: false,
+        script_index: 0,
+        class_index: -1,
+        local_regs: &mut local_regs,
+        stack: &mut stack,
+        scope_stack: &mut scope_stack,
+        local_scope_stack: &mut local_scope_stack,
+        abc: abc_rc,
+        body: None,
+        start: 0,
+        end,
+        local_reg_names: HashMap::new(),
+        local_reg_types: &mut local_reg_types,
+        fully_qualified_names: Vec::new(),
+        visited: Some(&mut visited),
+        local_reg_assignment_ips: &mut assignment_ips,
+        bottom_stack_set_locals: Rc::clone(&bottom_locals),
+        used_deobfuscations: std::collections::HashSet::new(),
+    };
+    code.to_source_output(&mut params)
+        .expect("toSourceOutput ok");
+    assert!(params.local_regs.contains_key(&1));
+    assert!(
+        params
+            .output
+            .iter()
+            .chain(params.stack.output_queue.iter())
+            .any(|item| {
+                item
+                .as_any()
+                .downcast_ref::<
+                    ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item,
+                >()
+                .is_some()
+            }),
+        "setlocal item produced"
+    );
+}
+
+#[test]
 fn ip_through_jump_and_debug_line() {
     let mut code = Avm2Code::new();
     code.code
