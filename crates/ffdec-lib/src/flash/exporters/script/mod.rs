@@ -3,6 +3,7 @@
 //! `flash/exporters/script` dependency
 //! machinery feeding `Trait.writeImports`.
 
+pub mod as3_script_exporter;
 pub mod dependency;
 pub mod dependency_parser;
 pub mod dependency_type;

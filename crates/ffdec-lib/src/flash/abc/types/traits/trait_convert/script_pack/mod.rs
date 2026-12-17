@@ -23,6 +23,9 @@ use std::rc::Rc;
 use abc::structured::{Abc, Trait};
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::exporters::exported_file::make_file_name;
+use crate::flash::swf::Swf;
+use crate::graph::dotted_chain::DottedChain;
 
 pub mod dispatch;
 pub mod phases;
@@ -54,6 +57,54 @@ pub struct ScriptPack {
     /// Single public trait pack (Java
     /// `isSimple`).
     pub is_simple: bool,
+}
+
+impl ScriptPack {
+    /// Class-path chain (Java `ClassPath` =
+    /// `packageStr.add(className, namespaceSuffix)`).
+    #[must_use]
+    pub fn class_path_chain(&self) -> DottedChain {
+        DottedChain::parse_no_suffix(Some(&self.package_name)).add(
+            false,
+            &self.script_name,
+            &self.namespace_suffix,
+        )
+    }
+
+    /// Raw class path (Java
+    /// `ScriptPack.getClassPath().toRawString()`,
+    /// ClassPath.java:82-84).
+    #[must_use]
+    pub fn class_path_raw(&self) -> String {
+        self.class_path_chain().to_raw_string()
+    }
+
+    /// Printable class path (Java
+    /// `ClassPath.toString()` = `toPrintableString`,
+    /// ClassPath.java:73-75).
+    #[must_use]
+    pub fn class_path_printable(&self, used: &mut HashSet<String>, swf: Option<&Swf>) -> String {
+        self.class_path_chain().to_printable_string(used, swf, true)
+    }
+
+    /// Export file name relative to the export
+    /// directory (Java `ScriptPack.getExportFile`,
+    /// ScriptPack.java:226-237: package file path +
+    /// sanitized script name + extension). Documented
+    /// deviation: Java re-derives package/script name
+    /// from the pack traits (`getPathPackage` /
+    /// `getPathScriptName`); the port stores the same
+    /// values on the pack at construction.
+    #[must_use]
+    pub fn export_file_name(&self, extension: &str, swf: Option<&Swf>) -> String {
+        let package_path = DottedChain::parse_no_suffix(Some(&self.package_name)).to_file_path(swf);
+        let file_name = format!("{}{extension}", make_file_name(&self.script_name));
+        if package_path.is_empty() {
+            file_name
+        } else {
+            format!("{package_path}/{file_name}")
+        }
+    }
 }
 
 pub(crate) fn simple_kind(pool: &Avm2ConstantPool, trait_: &Trait) -> i32 {

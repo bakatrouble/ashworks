@@ -27,6 +27,7 @@ mod as2_class_detector_crippled_test;
 mod as2_class_detector_test;
 mod as2_registration_test;
 mod as2_traits_test;
+mod as3_script_exporter_test;
 mod avm2_alchemy_test;
 mod avm2_asm_test;
 mod avm2_branch_hooks_test;

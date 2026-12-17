@@ -68,6 +68,21 @@ impl ScriptExportSettings {
     }
 }
 
+impl ScriptExportSettings {
+    /// Export file extension for the mode (Java
+    /// `getFileExtension`, ScriptExportSettings.java:140-157).
+    #[must_use]
+    pub fn file_extension(&self) -> &'static str {
+        match self.mode {
+            ScriptExportMode::As | ScriptExportMode::AsMethodStubs => ".as",
+            ScriptExportMode::PcodeGraphviz => ".gv",
+            ScriptExportMode::Pcode | ScriptExportMode::PcodeHex => ".pcode",
+            ScriptExportMode::Hex => ".hex",
+            ScriptExportMode::Constants => ".txt",
+        }
+    }
+}
+
 impl Default for ScriptExportSettings {
     /// Java field defaults (`includeAllClasses = true`; the Java
     /// constructor takes `mode` first, so `Default` uses `AS`).

@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Embedded asset export (split of
+//! `AS3ScriptExporter.java`:
+//! `exportEmbeddedAssets`, :604-762).
+//!
+//! Java collects the pack-linked character tags
+//! and runs the BinaryData/Image/Sound/Font/
+//! Font4 exporters into `<outdir><assetsDir>`.
+//! The port delegates binary data, images and
+//! sounds to the landed exporters and returns
+//! their files under the assets directory prefix
+//! (caller owns IO). Documented deferrals:
+//! - Font/Font4 exporters are gated upstream of
+//!   this port (sfntly/fontastic writers; census
+//!   `flash/exporters/{FontExporter,Font4Exporter}`),
+//!   so font tags collected here produce no files.
+//! - The `assets.swf` synthesis (:682-761) needs
+//!   per-tag byte serialization, deferred
+//!   crate-wide; the collected sprite/non-MP3
+//!   sound tags produce no file here.
+//! - Image file names use the character id only:
+//!   the port's image tag records carry no
+//!   export-name/class-names fields (Java
+//!   `CharacterTag` state), and sound names use
+//!   the same stem rule via
+//!   `character_export_file_name` where the tag
+//!   record has the fields.
+//! - Per-tag export failures (image decode,
+//!   unsupported sound decoder) skip the tag
+//!   instead of opening the Java retry dialog.
+
+use std::collections::HashSet;
+
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::abc::types::traits::trait_convert::ScriptPack;
+use crate::flash::exporters::binary_data_exporter::export_binary_data;
+use crate::flash::exporters::exported_file::{
+    ExportedFile, character_export_file_name, make_file_name,
+};
+use crate::flash::exporters::image_exporter::{ImageTagRef, export_image};
+use crate::flash::exporters::modes::image_export_mode::ImageExportMode;
+use crate::flash::exporters::modes::sound_export_mode::SoundExportMode;
+use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
+use crate::flash::exporters::sound_exporter::{export_extension, export_sound};
+use crate::flash::swf::Swf;
+use crate::flash::tags::resolved_tag::ResolvedTag;
+
+use super::{IGNORE_CLIKE_PACKAGES, is_sound_tag};
+
+/// Assets directory prefix for returned file
+/// names (Java `outdir + exportSettings.assetsDir`,
+/// :613; the outdir itself is caller-owned here).
+/// A `None` assets dir uses the Java five-arg
+/// constructor default `/_assets/`.
+fn assets_prefix(settings: &ScriptExportSettings) -> String {
+    let raw = settings.assets_dir.as_deref().unwrap_or("/_assets/");
+    let trimmed = raw.trim_matches('/');
+    if trimmed.is_empty() {
+        String::new()
+    } else {
+        format!("{trimmed}/")
+    }
+}
+
+/// Class index of a pack's class by qualified name
+/// (Java `pack.abc.findClassByName`, :630).
+fn find_class_by_name(pack: &ScriptPack, class_name: &str) -> Option<i32> {
+    let pool = Avm2ConstantPool::new(pack.abc.clone());
+    for (index, instance) in pack.abc.instances.iter().enumerate() {
+        let name_idx = i32::try_from(instance.name).unwrap_or(i32::MAX);
+        let qualified = pool
+            .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
+            .to_raw_string();
+        if qualified == class_name {
+            return i32::try_from(index).ok();
+        }
+    }
+    None
+}
+
+/// Whether the pack class derives from
+/// `flash.display.BitmapData` (Java
+/// `AbcIndexing.isInstanceOf(..., "flash.display.BitmapData")`,
+/// :631-633; an abc absent from the index reads
+/// as not-a-subclass here).
+fn is_bitmap_data_subclass(indexing: &AbcIndexing, pack: &ScriptPack, class_index: i32) -> bool {
+    let Some(pos) = indexing
+        .abcs()
+        .iter()
+        .position(|abc| std::rc::Rc::ptr_eq(abc, &pack.abc))
+    else {
+        return false;
+    };
+    indexing.is_instance_of(
+        pos,
+        usize::try_from(class_index).unwrap_or(usize::MAX),
+        "flash.display.BitmapData",
+    )
+}
+
+/// Export embedded assets (Java
+/// `exportEmbeddedAssets`, AS3ScriptExporter.java:608-681
+/// collection + exporter delegation; see module
+/// doc for the deferred font/assets.swf tails).
+#[must_use]
+pub fn export_embedded_assets(
+    swf: &Swf,
+    packs: &[ScriptPack],
+    settings: &ScriptExportSettings,
+    indexing: &AbcIndexing,
+) -> Vec<ExportedFile> {
+    let prefix = assets_prefix(settings);
+    let mut ret: Vec<ExportedFile> = Vec::new();
+
+    let mut binary_tags = Vec::new();
+    let mut image_tags: Vec<ImageTagRef<'_>> = Vec::new();
+    let mut sound_tags = Vec::new();
+
+    for item in packs {
+        if !item.is_simple && IGNORE_CLIKE_PACKAGES {
+            continue;
+        }
+        let class_name = item.class_path_raw();
+        let Some(character) = swf.get_character_by_class(&class_name) else {
+            continue;
+        };
+        if let ResolvedTag::DefineBinaryData(tag) = character {
+            binary_tags.push(tag);
+        }
+        if let Some(image_ref) = image_tag_ref(character) {
+            let skip = settings.export_embed_fla_mode
+                && find_class_by_name(item, &class_name).is_some_and(|class_index| {
+                    is_bitmap_data_subclass(indexing, item, class_index)
+                });
+            if !skip {
+                image_tags.push(image_ref);
+            }
+        }
+        if !settings.export_embed_fla_mode
+            && is_sound_tag(character)
+            && let ResolvedTag::DefineSound(tag) = character
+        {
+            // Java :640-647: MP3 sounds export
+            // as files; other sounds ride in
+            // assets.swf (deferred, module doc).
+            if tag.sound_format == crate::flash::exporters::sound_exporter::sound_format::MP3 {
+                sound_tags.push(tag);
+            }
+        }
+        // DefineSprite characters and non-MP3
+        // sounds: assets.swf (deferred).
+        // DefineFont/DefineFont4 tags: font
+        // exporters gated (module doc).
+    }
+
+    for file in export_binary_data(&binary_tags, false) {
+        ret.push(ExportedFile {
+            file_name: format!("{prefix}{}", file.file_name),
+            data: file.data,
+        });
+    }
+
+    let jpeg_tables = swf.tags.iter().find_map(|tag| match tag {
+        ResolvedTag::JpegTables(tag) => Some(tag.jpeg_data.get_range_data()),
+        _ => None,
+    });
+    for image_ref in &image_tags {
+        if let Ok(files) = export_image(
+            image_ref,
+            ImageExportMode::PngGifJpeg,
+            jpeg_tables.as_deref(),
+            None,
+            &[],
+            false,
+        ) {
+            for file in files {
+                ret.push(ExportedFile {
+                    file_name: format!("{prefix}{}", file.file_name),
+                    data: file.data,
+                });
+            }
+        }
+    }
+
+    for tag in &sound_tags {
+        if let Ok(data) = export_sound(tag, SoundExportMode::Mp3Wav) {
+            let stem = character_export_file_name(
+                tag.sound_id,
+                tag.export_name.as_deref(),
+                &tag.class_names,
+            );
+            let ext = export_extension(tag.sound_format, SoundExportMode::Mp3Wav);
+            ret.push(ExportedFile {
+                file_name: format!("{prefix}{}", make_file_name(&format!("{stem}{ext}"))),
+                data,
+            });
+        }
+    }
+
+    ret
+}
+
+/// Image tag reference for the exporter (Java
+/// `ImageTag` implementors).
+fn image_tag_ref(tag: &ResolvedTag) -> Option<ImageTagRef<'_>> {
+    match tag {
+        ResolvedTag::DefineBits(t) => Some(ImageTagRef::DefineBits(t)),
+        ResolvedTag::DefineBitsJpeg2(t) => Some(ImageTagRef::DefineBitsJpeg2(t)),
+        ResolvedTag::DefineBitsJpeg3(t) => Some(ImageTagRef::DefineBitsJpeg3(t)),
+        ResolvedTag::DefineBitsJpeg4(t) => Some(ImageTagRef::DefineBitsJpeg4(t)),
+        ResolvedTag::DefineBitsLossless(t) => Some(ImageTagRef::DefineBitsLossless(t)),
+        ResolvedTag::DefineBitsLossless2(t) => Some(ImageTagRef::DefineBitsLossless2(t)),
+        _ => None,
+    }
+}

@@ -264,6 +264,36 @@ impl Swf {
         AbcIndexing::with_abcs(None, &abcs)
     }
 
+    /// Whether this is an AS3 SWF (Java `isAS3`,
+    /// SWF.java:1595-1598): the FileAttributes
+    /// `actionScript3` flag, else (flag tag absent)
+    /// whether any ABC tag is present.
+    #[must_use]
+    pub fn is_as3(&self) -> bool {
+        for tag in &self.tags {
+            if let ResolvedTag::FileAttributes(attrs) = tag {
+                return attrs.action_script3;
+            }
+        }
+        !self.abc_list().is_empty()
+    }
+
+    /// All AS3 script packs (Java `getAS3Packs`,
+    /// SWF.java:3351-3365: every ABC's script packs;
+    /// the duplicate-path warning is a Java log line
+    /// with no port counterpart).
+    #[must_use]
+    pub fn get_as3_packs(&self) -> Vec<ScriptPack> {
+        let mut packs = Vec::new();
+        for abc in self.abc_list() {
+            for script_index in 0..abc.scripts.len() {
+                let script_index = i32::try_from(script_index).unwrap_or(i32::MAX);
+                packs.extend(script_packs(&abc, script_index, None));
+            }
+        }
+        packs
+    }
+
     /// Script packs by class name (Java
     /// `getScriptPacksByClassNames` plain-name form:
     /// pack class path = `package.script`).
