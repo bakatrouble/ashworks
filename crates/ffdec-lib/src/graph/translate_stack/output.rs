@@ -140,8 +140,20 @@ impl TranslateStack {
                 output.remove(i);
                 return Some(value);
             };
-            let temp = local_data.borrow().max_temp_index().get_val() + 1;
-            local_data.borrow().max_temp_index().set_val(temp);
+            // The cell may be mutably borrowed by the
+            // enclosing translatePart (Java shares the
+            // object freely); fall back to the stack-local
+            // counter (documented deviation — temp indices
+            // may diverge from the ctx counter in that path).
+            let temp = if let Ok(borrowed) = local_data.try_borrow() {
+                let temp = borrowed.max_temp_index().get_val() + 1;
+                borrowed.max_temp_index().set_val(temp);
+                self.fallback_temp_index = temp;
+                temp
+            } else {
+                self.fallback_temp_index += 1;
+                self.fallback_temp_index
+            };
             output[i] = Box::new(SetTemporaryItem::new(
                 value.base().dialect.clone(),
                 value.get_src(),

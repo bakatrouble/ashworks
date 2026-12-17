@@ -17,5 +17,9 @@ path = "src/lib.rs"
 abc = { workspace = true }
 thiserror = { workspace = true }
 
+# Test-only (SDT.swf probe inflates the CWS container).
+[dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+
 [lints]
 workspace = true

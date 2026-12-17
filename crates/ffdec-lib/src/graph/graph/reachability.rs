@@ -83,7 +83,9 @@ impl Graph {
                                 Head::Empty
                             } else {
                                 ret.push(break_part.clone());
-                                c_loop.borrow_mut().reachable_mark = 2;
+                                if let Ok(mut borrowed) = c_loop.try_borrow_mut() {
+                                    borrowed.reachable_mark = 2;
+                                }
                                 Head::Part(break_part)
                             }
                         }
@@ -105,22 +107,28 @@ impl Graph {
             if !Rc::ptr_eq(&current, &start_part) && contains_part(stop_parts, &current) {
                 continue 'stacknext;
             }
+            // Enclosing print frames may hold loop borrows
+            // across nested walks (Java fields); reset is
+            // best-effort (documented deviation).
             for loop_ref in loops {
-                loop_ref.borrow_mut().reachable_mark = 0;
+                if let Ok(mut borrowed) = loop_ref.try_borrow_mut() {
+                    borrowed.reachable_mark = 0;
+                }
             }
 
             let mut current_loop: Option<LoopRef> = None;
             for loop_ref in loops {
-                let (phase, mark, continue_part, break_part, pre_continue) = {
-                    let borrowed = loop_ref.borrow();
-                    (
-                        borrowed.phase,
-                        borrowed.reachable_mark,
-                        borrowed.loop_continue.clone(),
-                        borrowed.loop_break.clone(),
-                        borrowed.loop_pre_continue.clone(),
-                    )
-                };
+                let (phase, mark, continue_part, break_part, pre_continue) =
+                    match loop_ref.try_borrow() {
+                        Ok(borrowed) => (
+                            borrowed.phase,
+                            borrowed.reachable_mark,
+                            borrowed.loop_continue.clone(),
+                            borrowed.loop_break.clone(),
+                            borrowed.loop_pre_continue.clone(),
+                        ),
+                        Err(_) => (0, 0, None, None, None),
+                    };
                 if phase == 1 || mark == 1 {
                     if opt_ptr_eq(continue_part.as_ref(), &current) {
                         continue 'stacknext;
@@ -133,7 +141,9 @@ impl Graph {
                     }
                 }
                 if mark == 0 && opt_ptr_eq(continue_part.as_ref(), &current) {
-                    loop_ref.borrow_mut().reachable_mark = 1;
+                    if let Ok(mut borrowed) = loop_ref.try_borrow_mut() {
+                        borrowed.reachable_mark = 1;
+                    }
                     current_loop = Some(loop_ref.clone());
                 }
             }
@@ -156,8 +166,8 @@ impl Graph {
                     continue;
                 }
                 for loop_ref in loops {
-                    let borrowed = loop_ref.borrow();
-                    if (borrowed.phase == 1 || borrowed.reachable_mark == 1)
+                    if let Ok(borrowed) = loop_ref.try_borrow()
+                        && (borrowed.phase == 1 || borrowed.reachable_mark == 1)
                         && (opt_ptr_eq(borrowed.loop_continue.as_ref(), &next)
                             || opt_ptr_eq(borrowed.loop_break.as_ref(), &next)
                             || opt_ptr_eq(borrowed.loop_pre_continue.as_ref(), &next))

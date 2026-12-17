@@ -102,6 +102,7 @@ impl Graph {
                 .downcast_ref::<ContinueItem>()
                 .map(|c| c.loop_id)
             && ifi.on_false.is_empty()
+            && !ifi.on_true.is_empty()
             && continue_loop_id(ifi.on_true[ifi.on_true.len() - 1].as_ref()) == Some(next_id)
         {
             ifi.on_true.pop();

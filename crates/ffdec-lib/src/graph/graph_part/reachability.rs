@@ -156,8 +156,15 @@ pub fn leads_to(
     throw_states: &[ThrowState],
     first_can_be_loop_continue: bool,
 ) -> bool {
+    // The port walk tracks visited parts separately
+    // (`VisitedGraphParts`) and never reads
+    // `leads_to_mark`; reset best-effort so a loop
+    // borrowed by an enclosing print frame (Java
+    // holds fields directly) cannot panic here.
     for loop_ref in loops {
-        loop_ref.borrow_mut().leads_to_mark = 0;
+        if let Ok(mut borrowed) = loop_ref.try_borrow_mut() {
+            borrowed.leads_to_mark = 0;
+        }
     }
     let cached_result = gr.get_cached_reachability(
         local_data,

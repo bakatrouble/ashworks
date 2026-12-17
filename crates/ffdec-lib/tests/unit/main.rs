@@ -32,6 +32,7 @@ mod avm2_operations_items_test;
 mod avm2_other_test;
 mod avm2_property_fixture;
 mod avm2_property_items_test;
+mod avm2_sdt_probe_test;
 mod avm2_subpackages_test;
 mod avm2_to_graph_items_test;
 mod avm2_types_localregs_test;

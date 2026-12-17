@@ -60,6 +60,11 @@ pub struct TranslateStack {
     /// Size of the connected output when connected (Java
     /// `prevOutputSize`); set by `set_connected_output`.
     pub prev_output_size: usize,
+    /// Fallback temp counter used when the local-data
+    /// cell is mutably borrowed elsewhere (port-only;
+    /// Java shares the object freely — see
+    /// `pop_from_output_inner`).
+    pub fallback_temp_index: i32,
 }
 
 impl Clone for TranslateStack {
@@ -93,6 +98,7 @@ impl Clone for TranslateStack {
                 .map(|(name, item)| (name.clone(), item.clone_box()))
                 .collect(),
             prev_output_size: self.prev_output_size,
+            fallback_temp_index: self.fallback_temp_index,
         }
     }
 }
@@ -127,6 +133,7 @@ impl TranslateStack {
             preserve_stack_on_script_end: false,
             marks: HashMap::new(),
             prev_output_size: 0,
+            fallback_temp_index: 0,
         }
     }
 

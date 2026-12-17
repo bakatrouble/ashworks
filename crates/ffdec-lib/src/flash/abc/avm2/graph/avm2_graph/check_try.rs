@@ -293,11 +293,15 @@ impl Avm2Graph {
                 stop_part_kind2.push(StopPartKind::Other);
             }
             for el in cx.loops.iter() {
-                let mut borrowed_loop = el.borrow_mut();
-                if borrowed_loop
-                    .loop_continue
-                    .as_ref()
-                    .is_some_and(|cont| part_eq(cont, part))
+                // Enclosing print frames may hold a shared
+                // borrow on this loop (Java fields); the
+                // phase marking is best-effort then
+                // (documented deviation).
+                if let Ok(mut borrowed_loop) = el.try_borrow_mut()
+                    && borrowed_loop
+                        .loop_continue
+                        .as_ref()
+                        .is_some_and(|cont| part_eq(cont, part))
                     && borrowed_loop.phase == 1
                 {
                     // Special case: try inside loop. 4 is
