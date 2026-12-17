@@ -119,6 +119,42 @@ impl CxformWithAlpha {
         }
     }
 
+    /// Copy via the `(ColorTransform)` constructor
+    /// (Java `new CXFORMWITHALPHA(colorTransform)`
+    /// copy path used by `BUTTONRECORD` copying:
+    /// terms from getters, flags recomputed with
+    /// the upstream `!= 255` multiply test).
+    #[must_use]
+    pub fn copy_of(other: &Self) -> Self {
+        let red_mult_term = other.get_red_multi();
+        let green_mult_term = other.get_green_multi();
+        let blue_mult_term = other.get_blue_multi();
+        let alpha_mult_term = other.get_alpha_multi();
+        let red_add_term = other.get_red_add();
+        let green_add_term = other.get_green_add();
+        let blue_add_term = other.get_blue_add();
+        let alpha_add_term = other.get_alpha_add();
+        Self {
+            has_add_terms: red_add_term != 0
+                || green_add_term != 0
+                || blue_add_term != 0
+                || alpha_add_term != 0,
+            has_mult_terms: red_mult_term != 255
+                || green_mult_term != 255
+                || blue_mult_term != 255
+                || alpha_mult_term != 255,
+            nbits: 0,
+            red_mult_term,
+            green_mult_term,
+            blue_mult_term,
+            alpha_mult_term,
+            red_add_term,
+            green_add_term,
+            blue_add_term,
+            alpha_add_term,
+        }
+    }
+
     /// Red addition (Java `getRedAdd` override).
     #[must_use]
     pub const fn get_red_add(&self) -> i32 {
