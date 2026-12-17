@@ -74,6 +74,10 @@ fn pipeline_target(target: &ResolvedTarget) -> mxmlc_cli::cli::project::TargetCo
             default_frame_rate: opts.default_frame_rate,
             default_script_limits: opts.default_script_limits.clone(),
             jobs: opts.jobs.clone(),
+            benchmark: opts.benchmark,
+            // flex-cli surface does not carry this yet (mxmlc-side
+            // slice 15 only); absent = config/default layer.
+            benchmark_compiler_details: None,
         },
     }
 }
