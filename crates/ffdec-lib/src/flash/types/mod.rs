@@ -6,6 +6,7 @@ pub mod clip_event_flags;
 pub mod color_transform;
 pub mod cxform;
 pub mod cxform_with_alpha;
+pub mod filters;
 pub mod has_character_id;
 pub mod lang_code;
 pub mod matrix;

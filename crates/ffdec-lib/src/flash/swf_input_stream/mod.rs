@@ -22,6 +22,7 @@
 //!   deferred to the tag-model slice.
 
 pub mod bit_reads;
+pub mod filter_reads;
 pub mod text_reads;
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
