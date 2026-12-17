@@ -11,6 +11,9 @@ pub mod path_converter_app;
 pub mod shape_record_advanced;
 pub mod straight_edge_record_advanced;
 pub mod style_change_record_advanced;
+pub mod switched_fill_sides_fixer_float;
+pub mod switched_fill_sides_fixer_float_clean;
+pub mod switched_fill_sides_fixer_float_fix;
 
 pub use curved_edge_record_advanced::CurvedEdgeRecordAdvanced;
 pub use path_area::{Orientation, PathSegment};

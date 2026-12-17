@@ -8,6 +8,7 @@ pub mod bezier_edge;
 pub mod bezier_edge_eval;
 pub mod bezier_edge_intersect;
 pub mod bezier_utils;
+pub mod distances;
 pub mod intersections;
 pub mod intersections_bezier;
 pub mod point2d;
@@ -16,6 +17,7 @@ pub mod polynomial_quartic;
 
 pub use bezier_edge::BezierEdge;
 pub use bezier_utils::BezierUtils;
+pub use distances::Distances;
 pub use intersections::Intersections;
 pub use point2d::{Point2d, Rect2d};
 pub use polynomial::Polynomial;
