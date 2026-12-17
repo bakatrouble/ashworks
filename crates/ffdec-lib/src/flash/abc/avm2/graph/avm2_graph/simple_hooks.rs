@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Simple `AVM2Graph` hook overrides:
-//! `canResolvePopsAfterExitIfs`,
-//! `getShortCircuitRightSide`, `canBeBreakCandidate`.
+//! Simple `AVM2Graph` hook overrides.
 
 use std::any::Any;
 use std::rc::Rc;
@@ -93,6 +91,10 @@ impl GraphHooksCheck for Avm2Graph {
 }
 
 impl GraphHooks for Avm2Graph {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
     /// Java `canResolvePopsAfterExitIfs` (always true).
     fn can_resolve_pops_after_exit_ifs(&self, _graph: &Graph) -> bool {
         true

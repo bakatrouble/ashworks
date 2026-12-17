@@ -256,7 +256,7 @@ impl Graph {
     /// Restores a dialect-cached operand for short-circuit
     /// matching (Java `prepareShortCircuitCondition` hook; base
     /// identity).
-    pub fn prepare_short_circuit_condition(
+    pub fn base_prepare_short_circuit_condition(
         &self,
         condition: Box<dyn GraphTargetItem>,
         _output: &mut Vec<Box<dyn GraphTargetItem>>,
@@ -268,7 +268,7 @@ impl Graph {
     /// Whether the operand stack is shared (Java
     /// `hasSharedOperandStack` hook; base false).
     #[must_use]
-    pub fn has_shared_operand_stack(&self) -> bool {
+    pub fn base_has_shared_operand_stack(&self) -> bool {
         false
     }
 
@@ -299,7 +299,18 @@ impl Graph {
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev_size: usize,
     ) {
+        // Rebinding the same cell while its checkout is pending:
+        // restore into the cell first so the take below re-checks
+        // out pending + directly pushed items in Java order.
+        if stack
+            .connected_origin
+            .as_ref()
+            .is_some_and(|origin| Rc::ptr_eq(origin, list))
+        {
+            self.stack_restore_connected(stack, list);
+        }
         stack.set_connected_output(prev_size, cmd_take_items(list), Some(local_data.clone()));
+        stack.connected_origin = Some((*list).clone());
     }
 
     /// Restores the connected output back into its list cell.
@@ -308,6 +319,7 @@ impl Graph {
     /// (Java lists alias, so both streams interleave in one
     /// list; nothing is dropped).
     pub fn stack_restore_connected(&self, stack: &mut TranslateStack, list: &CmdList) {
+        stack.connected_origin = None;
         if let Some(items) = stack.take_connected_output() {
             let mut borrowed = list.borrow_mut();
             let existing = borrowed.take_all();

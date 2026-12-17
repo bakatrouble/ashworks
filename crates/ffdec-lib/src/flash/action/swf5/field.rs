@@ -6,10 +6,9 @@
 //! `register`;
 //! mapping in the port map).
 //!
-//! Documented deviations: `execute`, `translate`
-//! (model items), ASM export, reg-name/container
-//! translation and FlasmLexer constructors are
-//! deferred to later slices (see `action` module doc).
+//! Documented deviations: `execute`, ASM export and
+//! FlasmLexer constructors deferred (see `action` doc).
+
 //! `ActionStoreRegister` (in `register`) Java `StoreTypeAction`
 //! marker (variable-name resolution over stack/pool)
 //! lands with the translate slice. Constant-pool
@@ -18,12 +17,21 @@
 //! end-of-stream, as Java's catch does.
 
 use std::any::Any;
+use std::rc::Rc;
+
+use crate::graph::graph_source_item::GraphSourceItem;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::pop_item::PopItem;
+
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
+use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
+use super::super::model::clauses::with_action_item::WithActionItem;
+use super::super::model::function_action_item::FunctionActionItem;
 
 /// Constant pool declaration (Java
 /// `ActionConstantPool`).
@@ -199,6 +207,17 @@ impl ActionDefineFunction {
 }
 
 impl Action for ActionDefineFunction {
+    fn action_container_window(&self) -> Option<(i64, Vec<i64>)> {
+        // Java getHeaderSize() = getBytesLength().
+        Some((
+            i64::from(
+                self.base
+                    .bytes_length_for(Action::content_bytes_length(self)),
+            ),
+            self.get_container_sizes(),
+        ))
+    }
+
     fn action_base(&self) -> &ActionBase {
         &self.base
     }
@@ -231,6 +250,41 @@ impl Action for ActionDefineFunction {
 
     fn java_to_string(&self) -> String {
         "DefineFunction".to_string()
+    }
+
+    fn action_translate_container(
+        &self,
+        content: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        stack: &mut crate::graph::translate_stack::TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _reg_names: &SharedRegNames,
+        _variables: &SharedActionItems,
+        functions: &SharedActionItems,
+    ) {
+        // Java translateContainer: function item pushed on
+        // the stack and registered in the functions map.
+        let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
+        let body = content.into_iter().next().unwrap_or_default();
+        let fti = FunctionActionItem::new(
+            Some(self.clone_rc()),
+            line_start_item,
+            self.function_name.clone(),
+            self.param_names.clone(),
+            std::collections::HashMap::new(),
+            body,
+            self.constant_pool.clone().unwrap_or_default(),
+            1,
+            Vec::new(),
+            func_list,
+            false,
+            Vec::new(),
+            None,
+        );
+        functions
+            .borrow_mut()
+            .insert(self.function_name.clone(), Box::new(fti.clone()));
+        stack.push(Box::new(fti));
     }
 }
 
@@ -285,6 +339,16 @@ impl ActionWith {
 }
 
 impl Action for ActionWith {
+    fn action_container_window(&self) -> Option<(i64, Vec<i64>)> {
+        Some((
+            i64::from(
+                self.base
+                    .bytes_length_for(Action::content_bytes_length(self)),
+            ),
+            self.get_container_sizes(),
+        ))
+    }
+
     fn action_base(&self) -> &ActionBase {
         &self.base
     }
@@ -307,5 +371,30 @@ impl Action for ActionWith {
 
     fn content_bytes_length(&self) -> i32 {
         2
+    }
+
+    fn action_translate_container(
+        &self,
+        content: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        stack: &mut crate::graph::translate_stack::TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _reg_names: &SharedRegNames,
+        _variables: &SharedActionItems,
+        _functions: &SharedActionItems,
+    ) {
+        // Java translateContainer: with-item over the
+        // popped scope object goes to the output.
+        let scope = stack
+            .pop()
+            .unwrap_or_else(|| Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>);
+        let body = content.into_iter().next().unwrap_or_default();
+        stack.add_to_output(Box::new(WithActionItem::new(
+            Some(self.clone_rc()),
+            line_start_item,
+            scope,
+            body,
+        )));
+        let _ = output;
     }
 }

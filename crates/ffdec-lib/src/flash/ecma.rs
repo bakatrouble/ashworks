@@ -34,6 +34,18 @@ pub fn number_to_string(value: f64) -> String {
 /// null and the empty string are NaN, everything else
 /// delegates to the port number conversion.
 #[must_use]
+/// JavaScript truthiness (Java `EcmaScript.toBoolean`
+/// over the port's primitive-only domain).
+pub fn to_boolean(value: &EcmaValue) -> bool {
+    match value {
+        EcmaValue::Bool(b) => *b,
+        EcmaValue::Number(n) => *n != 0.0 && !n.is_nan(),
+        EcmaValue::Str(s) => !s.is_empty(),
+        EcmaValue::Null | EcmaValue::Undefined => false,
+    }
+}
+
+#[must_use]
 pub fn to_number_as2(value: &EcmaValue) -> f64 {
     match value {
         EcmaValue::Null => f64::NAN,

@@ -15,7 +15,8 @@ use crate::flash::action::action::Action;
 use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use crate::flash::action::swf4::push::ActionPush;
 use crate::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction, ActionWith};
-use crate::flash::action::swf7::field::{ActionDefineFunction2, ActionTry};
+use crate::flash::action::swf7::field::ActionDefineFunction2;
+use crate::flash::action::swf7::try_action::ActionTry;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use crate::flash::action::special::ActionDeobfuscateJump;
@@ -39,7 +40,7 @@ pub(crate) fn container_sizes(action: &dyn Action) -> Option<Vec<i64>> {
         })
         .or_else(|| {
             any.downcast_ref::<ActionTry>()
-                .map(super::super::swf7::field::ActionTry::get_container_sizes)
+                .map(super::super::swf7::try_action::ActionTry::get_container_sizes)
         })
 }
 

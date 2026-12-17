@@ -158,10 +158,9 @@ impl Graph {
         &self.exceptions
     }
 
-    /// Sub-graphs (Java `getSubGraphs`): empty in the base class
-    /// (subclasses override).
+    /// Base `getSubGraphs` (Java base body: empty).
     #[must_use]
-    pub fn get_sub_graphs(&self) -> Vec<(String, Graph)> {
+    pub fn base_get_sub_graphs(&self) -> Vec<(String, Graph)> {
         Vec::new()
     }
 
@@ -194,9 +193,9 @@ impl Graph {
         Some(part.clone())
     }
 
-    /// Checks an IP (Java `checkIp` hook; base identity).
+    /// Base `checkIp` (Java base body: identity).
     #[must_use]
-    pub fn check_ip(&self, ip: i32) -> i32 {
+    pub fn base_check_ip(&self, ip: i32) -> i32 {
         ip
     }
 

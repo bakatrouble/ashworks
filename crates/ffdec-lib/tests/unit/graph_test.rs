@@ -55,6 +55,10 @@ impl StubInsn {
 }
 
 impl GraphSourceItem for StubInsn {
+    fn source_as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
     fn translate(
         &self,
         _local_data: &mut dyn BaseLocalData,

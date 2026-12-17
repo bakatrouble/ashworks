@@ -74,4 +74,9 @@ pub trait GraphSourceItem: std::fmt::Debug {
     fn container_window(&self) -> Option<(i64, Vec<i64>)> {
         None
     }
+
+    /// Concrete type as `Any` (supports Java `instanceof`
+    /// downcasts on source items, e.g. register-usage
+    /// analysis over AS1/2 actions).
+    fn source_as_any(&self) -> &dyn std::any::Any;
 }

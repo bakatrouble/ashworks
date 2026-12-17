@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6e-73 tests: `ActionGraph.translateViaGraph`
+//! end-to-end over reader-produced action lists
+//! (straight-line, if branch, define-function
+//! nesting, telltarget restructuring),
+//! `ActionRegisterUsage`, and the second-pass
+//! context.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use ffdec_lib::flash::action::action_graph::translate::{
+    TranslateViaGraphParams, translate_via_graph,
+};
+use ffdec_lib::flash::action::action_graph_source::{ActionGraphSource, SharedActions};
+use ffdec_lib::flash::action::action_list::ActionList;
+use ffdec_lib::flash::action::action_register_usage::ActionRegisterUsage;
+use ffdec_lib::flash::action::action_second_pass::ActionSecondPassContext;
+use ffdec_lib::flash::action::model::clauses::tell_target_action_item::TellTargetActionItem;
+use ffdec_lib::flash::action::model::function_action_item::FunctionActionItem;
+use ffdec_lib::flash::action::model::operand_items::TraceActionItem;
+use ffdec_lib::flash::action::reader::read_action_list_from_bytes;
+use ffdec_lib::graph::graph_source::GraphSource;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::if_item::IfItem;
+
+fn params_for(list: ActionList, version: i32) -> TranslateViaGraphParams {
+    TranslateViaGraphParams {
+        used_deobfuscations: HashSet::new(),
+        needs_uninitialized_class_fields_detection: false,
+        uninitialized_class_traits: HashMap::new(),
+        second_pass_data: None,
+        inside_do_init_action: false,
+        inside_function: false,
+        register_names: Rc::new(RefCell::new(HashMap::new())),
+        variables: Rc::new(RefCell::new(HashMap::new())),
+        functions: Rc::new(RefCell::new(HashMap::new())),
+        code: Rc::new(RefCell::new(list.actions)),
+        version,
+        static_operation: 0,
+        path: "test".to_string(),
+        charset: "UTF-8".to_string(),
+        start_ip: 0,
+        register_usage: None,
+        complete_code: None,
+    }
+}
+
+/// Translates, following the second-pass failure
+/// retry (Java `actionsPartToTree` catch shape).
+fn translate_full(params: &TranslateViaGraphParams) -> Vec<Box<dyn GraphTargetItem>> {
+    match translate_via_graph(params) {
+        Ok(ret) => ret,
+        Err(failure) => {
+            let mut retry = params.clone();
+            retry.second_pass_data = Some(failure.data);
+            translate_via_graph(&retry).unwrap_or_default()
+        }
+    }
+}
+
+fn any_item<T: 'static>(items: &[Box<dyn GraphTargetItem>]) -> bool {
+    items
+        .iter()
+        .any(|item| item.as_any().downcast_ref::<T>().is_some())
+}
+
+#[test]
+fn straight_line_trace_translates() {
+    // Push "x"; Trace; End.
+    let bytes: [u8; 8] = [0x96, 0x03, 0x00, 0x00, b'x', 0x00, 0x26, 0x00];
+    let list = read_action_list_from_bytes(&bytes, 4);
+    let params = params_for(list, 4);
+    let ret = translate_full(&params);
+    assert!(any_item::<TraceActionItem>(&ret));
+}
+
+#[test]
+fn if_branch_becomes_if_item() {
+    // Push 1; If +6 -> Pop; Push "a"; Pop; Trace; End.
+    let bytes: [u8; 22] = [
+        0x96, 0x05, 0x00, 0x07, 0x01, 0x00, 0x00, 0x00, // Push int 1 (8)
+        0x9D, 0x02, 0x00, 0x06, 0x00, // If +6 (5) -> 19
+        0x96, 0x03, 0x00, 0x00, b'a', 0x00, // Push "a" (13)
+        0x17, // Pop (19)
+        0x26, // Trace (20)
+        0x00,
+    ];
+    let list = read_action_list_from_bytes(&bytes, 4);
+    let params = params_for(list, 4);
+    let ret = translate_full(&params);
+    assert!(any_item::<IfItem>(&ret));
+}
+
+#[test]
+fn define_function_nests_body() {
+    // DefineFunction "f"() { Push "in"; Return } Push "o"; Trace; End.
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(&[0x9B, 0x06, 0x00]);
+    bytes.extend_from_slice(b"f\0");
+    bytes.extend_from_slice(&[0x00, 0x00]);
+    bytes.extend_from_slice(&[0x08, 0x00]);
+    bytes.extend_from_slice(&[0x96, 0x04, 0x00, 0x00, b'i', b'n', 0x00]);
+    bytes.push(0x3E);
+    bytes.extend_from_slice(&[0x96, 0x03, 0x00, 0x00, b'o', 0x00]);
+    bytes.push(0x26);
+    bytes.push(0x00);
+    let list = read_action_list_from_bytes(&bytes, 5);
+    let params = params_for(list, 5);
+    let ret = translate_full(&params);
+    let funcs: Vec<&FunctionActionItem> = ret
+        .iter()
+        .filter_map(|item| item.as_any().downcast_ref::<FunctionActionItem>())
+        .collect();
+    assert_eq!(funcs.len(), 1);
+    assert_eq!(funcs[0].function_name, "f");
+    assert!(!funcs[0].actions.is_empty());
+    assert!(any_item::<TraceActionItem>(&ret));
+}
+
+#[test]
+fn telltarget_restructures_set_target2_run() {
+    // Push "/mc"; SetTarget2; (
+    // Push "x"; Trace
+    // ); Push ""; SetTarget2; End.
+    let bytes: [u8; 23] = [
+        0x96, 0x05, 0x00, 0x00, b'/', b'm', b'c', 0x00, // Push "/mc"
+        0x20, // SetTarget2
+        0x96, 0x03, 0x00, 0x00, b'x', 0x00, // Push "x"
+        0x26, // Trace
+        0x96, 0x02, 0x00, 0x00, 0x00, // Push ""
+        0x20, // SetTarget2
+        0x00,
+    ];
+    let list = read_action_list_from_bytes(&bytes, 4);
+    let params = params_for(list, 4);
+    let ret = translate_full(&params);
+    assert!(any_item::<TellTargetActionItem>(&ret));
+}
+
+#[test]
+fn register_usage_finds_push_reads() {
+    // StoreRegister 1; Push reg1; Pop; End.
+    let bytes: [u8; 11] = [
+        0x87, 0x01, 0x00, 0x01, // StoreRegister 1
+        0x96, 0x02, 0x00, 0x04, 0x01, // Push register 1
+        0x17, // Pop
+        0x00,
+    ];
+    let list = read_action_list_from_bytes(&bytes, 5);
+    let source = ActionGraphSource::from_actions(
+        "test",
+        false,
+        list.actions,
+        5,
+        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(HashMap::new())),
+        Rc::new(RefCell::new(HashMap::new())),
+        "UTF-8",
+        0,
+    );
+    let usage = ActionRegisterUsage::new(&source, 0);
+    let store = source.get(0);
+    let reads = usage.get_reads(store.as_ref());
+    assert!(reads.is_some_and(|reads| reads.len() == 1 && reads[0].pos == 0));
+    // A non-store action has no recorded reads.
+    let pop = source.get(2);
+    assert!(usage.get_reads(pop.as_ref()).is_none());
+}
+
+#[test]
+fn second_pass_context_labels_and_keys() {
+    let context = ActionSecondPassContext::open();
+    assert!(ActionSecondPassContext::current().is_some());
+    let code: SharedActions = Rc::new(RefCell::new(
+        read_action_list_from_bytes(&[0x26, 0x00], 4).actions,
+    ));
+    let key_a = ActionSecondPassContext::get_key(&code, 0, "p");
+    let key_b = ActionSecondPassContext::get_key(&code, 0, "p");
+    assert_eq!(key_a, key_b);
+    let first = code.borrow()[0].clone_box();
+    let label_a = context.register_external_label(first.as_ref());
+    let label_b = context.register_external_label(first.as_ref());
+    assert_eq!(label_a, label_b);
+    assert!(label_a.starts_with("addr"));
+    assert_eq!(
+        context.get_external_label(first.as_ref()),
+        Some(label_a.clone())
+    );
+    ActionSecondPassContext::close();
+    assert!(ActionSecondPassContext::current().is_none());
+}

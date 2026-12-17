@@ -21,7 +21,15 @@ use std::any::Any;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
+
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
+use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
+use super::super::model::function_action_item::FunctionActionItem;
 
 /// Define function 2 (Java `ActionDefineFunction2`).
 #[derive(Debug, Clone)]
@@ -80,7 +88,10 @@ pub struct ActionDefineFunction2 {
     clippy::cast_possible_truncation,
     reason = "Java (int) cast of the UB long (small bit widths)"
 )]
-fn ub_i32(sis: &mut SwfInputStream<'_>, n_bits: i32) -> Result<i32, EndOfStreamException> {
+pub(super) fn ub_i32(
+    sis: &mut SwfInputStream<'_>,
+    n_bits: i32,
+) -> Result<i32, EndOfStreamException> {
     Ok(sis.read_ub(n_bits)? as i32)
 }
 
@@ -188,9 +199,73 @@ impl ActionDefineFunction2 {
     pub fn get_container_sizes(&self) -> Vec<i64> {
         vec![i64::from(self.code_size)]
     }
+
+    /// Register names (Java `getRegNames`).
+    #[must_use]
+    pub fn get_reg_names(&self) -> HashMap<i32, String> {
+        let mut ret: HashMap<i32, String> = HashMap::new();
+        for (index, reg) in self.param_registers.iter().enumerate() {
+            if *reg != 0
+                && let Some(name) = self.param_names.get(index)
+            {
+                ret.insert(*reg, name.clone());
+            }
+        }
+        let mut pos = 1;
+        let preloads = [
+            (self.preload_this_flag, "this"),
+            (self.preload_arguments_flag, "arguments"),
+            (self.preload_super_flag, "super"),
+            (self.preload_root_flag, "_root"),
+            (self.preload_parent_flag, "_parent"),
+            (self.preload_global_flag, "_global"),
+        ];
+        for (flag, name) in preloads {
+            if flag {
+                ret.insert(pos, name.to_string());
+                pos += 1;
+            }
+        }
+        ret
+    }
+
+    /// First free register (Java `getFirstRegister`).
+    #[must_use]
+    pub const fn get_first_register(&self) -> i32 {
+        let mut pos = 1;
+        if self.preload_this_flag {
+            pos += 1;
+        }
+        if self.preload_arguments_flag {
+            pos += 1;
+        }
+        if self.preload_super_flag {
+            pos += 1;
+        }
+        if self.preload_root_flag {
+            pos += 1;
+        }
+        if self.preload_parent_flag {
+            pos += 1;
+        }
+        if self.preload_global_flag {
+            pos += 1;
+        }
+        pos
+    }
 }
 
 impl Action for ActionDefineFunction2 {
+    fn action_container_window(&self) -> Option<(i64, Vec<i64>)> {
+        Some((
+            i64::from(
+                self.base
+                    .bytes_length_for(Action::content_bytes_length(self)),
+            ),
+            self.get_container_sizes(),
+        ))
+    }
+
     fn action_base(&self) -> &ActionBase {
         &self.base
     }
@@ -222,166 +297,40 @@ impl Action for ActionDefineFunction2 {
         res
     }
 
+    fn action_translate_container(
+        &self,
+        content: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        stack: &mut crate::graph::translate_stack::TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _reg_names: &SharedRegNames,
+        _variables: &SharedActionItems,
+        functions: &SharedActionItems,
+    ) {
+        let func_list = FunctionActionItem::inner_functions_from(&functions.borrow());
+        let body = content.into_iter().next().unwrap_or_default();
+        let fti = FunctionActionItem::new(
+            Some(self.clone_rc()),
+            line_start_item,
+            self.function_name.clone(),
+            self.param_names.clone(),
+            self.get_reg_names(),
+            body,
+            self.constant_pool.clone().unwrap_or_default(),
+            self.get_first_register(),
+            Vec::new(),
+            func_list,
+            false,
+            Vec::new(),
+            Some(self.param_registers.clone()),
+        );
+        functions
+            .borrow_mut()
+            .insert(self.function_name.clone(), Box::new(fti.clone()));
+        stack.push(Box::new(fti));
+    }
+
     fn java_to_string(&self) -> String {
         "DefineFunction2".to_string()
-    }
-}
-
-/// Try/catch/finally (Java `ActionTry`).
-#[derive(Debug, Clone)]
-pub struct ActionTry {
-    /// Shared action state.
-    pub base: ActionBase,
-    /// Reserved bits (Java `reserved`).
-    pub reserved: i32,
-    /// Catch target is a register (Java
-    /// `catchInRegisterFlag`).
-    pub catch_in_register_flag: bool,
-    /// Finally block present (Java `finallyBlockFlag`).
-    pub finally_block_flag: bool,
-    /// Catch block present (Java `catchBlockFlag`).
-    pub catch_block_flag: bool,
-    /// Catch variable name (Java `catchName`, when not
-    /// in a register).
-    pub catch_name: Option<String>,
-    /// Catch register (Java `catchRegister`, when in a
-    /// register).
-    pub catch_register: i32,
-    /// Try body size (Java `trySize`).
-    pub try_size: i64,
-    /// Catch body size (Java `catchSize`).
-    pub catch_size: i64,
-    /// Finally body size (Java `finallySize`).
-    pub finally_size: i64,
-    /// SWF version this was read under (Java
-    /// `version`).
-    pub version: i32,
-}
-
-impl ActionTry {
-    /// Constructs the action (Java 10-argument
-    /// constructor, in Java parameter order).
-    #[must_use]
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "Java constructor arity mirrors the upstream signature"
-    )]
-    pub fn new(
-        catch_in_register_flag: bool,
-        finally_block_flag: bool,
-        catch_block_flag: bool,
-        catch_name: Option<String>,
-        catch_register: i32,
-        try_size: i64,
-        catch_size: i64,
-        finally_size: i64,
-        version: i32,
-        charset: &str,
-    ) -> Self {
-        Self {
-            base: ActionBase::new(0x8F, 0, charset),
-            reserved: 0,
-            catch_in_register_flag,
-            finally_block_flag,
-            catch_block_flag,
-            catch_name,
-            catch_register,
-            try_size,
-            catch_size,
-            finally_size,
-            version,
-        }
-    }
-
-    /// Reads the header (Java `(actionLength, sis,
-    /// version)` constructor); requires
-    /// `action_length >= 7` (see module doc). Bodies
-    /// are not consumed here.
-    pub fn from_stream(
-        sis: &mut SwfInputStream<'_>,
-        action_length: i32,
-        version: i32,
-    ) -> Result<Self, EndOfStreamException> {
-        let reserved = ub_i32(sis, 5)?;
-        let catch_in_register_flag = sis.read_ub(1)? == 1;
-        let finally_block_flag = sis.read_ub(1)? == 1;
-        let catch_block_flag = sis.read_ub(1)? == 1;
-        let try_size = i64::from(sis.read_ui16()?);
-        let catch_size = i64::from(sis.read_ui16()?);
-        let finally_size = i64::from(sis.read_ui16()?);
-        let (catch_name, catch_register) = if catch_in_register_flag {
-            (None, sis.read_ui8()?)
-        } else {
-            (Some(sis.read_string()?), 0)
-        };
-        Ok(Self {
-            base: ActionBase::new(0x8F, action_length, UTF8_CHARSET),
-            reserved,
-            catch_in_register_flag,
-            finally_block_flag,
-            catch_block_flag,
-            catch_name,
-            catch_register,
-            try_size,
-            catch_size,
-            finally_size,
-            version,
-        })
-    }
-
-    /// Container sizes (Java `getContainerSizes`:
-    /// try size, then catch/finally sizes when their
-    /// flags are set).
-    #[must_use]
-    pub fn get_container_sizes(&self) -> Vec<i64> {
-        let mut ret = vec![self.try_size];
-        if self.catch_block_flag {
-            ret.push(self.catch_size);
-        }
-        if self.finally_block_flag {
-            ret.push(self.finally_size);
-        }
-        ret
-    }
-
-    /// Total declared body bytes (sum of all three
-    /// sizes; the minimal reader's skip amount).
-    #[must_use]
-    pub fn total_body_size(&self) -> i64 {
-        self.try_size + self.catch_size + self.finally_size
-    }
-}
-
-impl Action for ActionTry {
-    fn action_base(&self) -> &ActionBase {
-        &self.base
-    }
-
-    fn action_base_mut(&mut self) -> &mut ActionBase {
-        &mut self.base
-    }
-
-    fn clone_box(&self) -> Box<dyn Action> {
-        Box::new(self.clone())
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn content_bytes_length(&self) -> i32 {
-        // Java: 8 (+ name length, no NUL, when the
-        // catch target is a name; the +1 in the base 8
-        // accounts for the register byte or the NUL).
-        let mut res: i32 = 8;
-        if !self.catch_in_register_flag {
-            let name_len = self.catch_name.as_ref().map_or(0, String::len);
-            res += i32::try_from(name_len).unwrap_or(i32::MAX);
-        }
-        res
     }
 }

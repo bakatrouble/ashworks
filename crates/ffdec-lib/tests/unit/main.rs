@@ -12,6 +12,7 @@ mod action_access_test;
 mod action_call_test;
 mod action_clauses_test;
 mod action_command_test;
+mod action_graph_test;
 mod action_model_test;
 mod action_reader_test;
 mod action_test;

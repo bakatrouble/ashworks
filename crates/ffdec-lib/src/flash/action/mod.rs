@@ -22,10 +22,13 @@
     reason = "Java Action -> action::action (file map path), as in graph::graph"
 )]
 pub mod action;
+pub mod action_graph;
 pub mod action_graph_source;
 pub mod action_graph_target_dialect;
 pub mod action_list;
 pub mod action_local_data;
+pub mod action_register_usage;
+pub mod action_second_pass;
 pub mod flashlite;
 pub mod model;
 pub mod reader;

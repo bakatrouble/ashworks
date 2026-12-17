@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! `Action.actionsPartToTree` port: translates one
+//! graph part's action range into target items,
+//! recursing into containers via
+//! `ActionGraph.translateViaGraph` and
+//! `translateContainer`.
+//!
+//! Documented deviations: called from
+//! `ActionGraphSource.translate_part` only when the
+//! graph carries `ActionGraph` hooks (otherwise the
+//! previous sequential delegation stands);
+//! `SkipNextAction` has no ported implementors
+//! (profile-only actions), so the skip-next branch
+//! never fires; `Configuration.simplifyExpressions`
+//! is assumed true (shipped default, as in the AVM2
+//! `toSourceOutput` port); the inner local-data
+//! `maxTempIndex`/`usedDeobfuscations` sharing is by
+//! value clone (Java shares the cells); container
+//! range failures produce the Java error comment
+//! with literal English lines (no AppResources port).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph::Graph;
+use crate::graph::graph_part_change_exception::GraphPartChangeException;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::label_item::LabelItem;
+use crate::graph::model::script_end_item::ScriptEndItem;
+use crate::graph::translate_stack::TranslateStack;
+
+use super::super::action::Action;
+use super::super::action_graph_source::SharedActions;
+use super::super::action_graph_target_dialect::ActionGraphTargetDialect;
+use super::super::action_local_data::ActionLocalData;
+use super::super::action_second_pass::ActionSecondPassContext;
+use super::super::model::function_action_item::FunctionActionItem;
+use super::super::model::string_items::SetTargetActionItem;
+use super::super::model::unload_items::SetTarget2ActionItem;
+use super::super::reader::fix::store_size;
+use super::super::special::ActionStore;
+use super::ActionGraph;
+use super::container::{ContainerOutcome, handle_container};
+
+type ItemList = Vec<Box<dyn GraphTargetItem>>;
+
+/// Java `Action.actionsPartToTree` (called from
+/// `ActionGraphSource.translatePart`).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the Java actionsPartToTree signature"
+)]
+#[allow(clippy::type_complexity, reason = "shared-cell parameters")]
+#[allow(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    reason = "Java actionsPartToTree ported as written"
+)]
+pub fn actions_part_to_tree(
+    state: &ActionGraph,
+    graph: &Graph,
+    output: &mut ItemList,
+    local_data: &Rc<RefCell<dyn BaseLocalData>>,
+    stack: &mut TranslateStack,
+    actions: &SharedActions,
+    start: i32,
+    end: i32,
+    static_operation: i32,
+    path: &str,
+) -> Result<(), GraphPartChangeException> {
+    let source_actions = actions.clone();
+    let (spd_base, spd_action, used_deobfuscations, outer_line_start) = {
+        let borrowed = local_data.borrow();
+        let action_data = borrowed.as_any().downcast_ref::<ActionLocalData>();
+        (
+            borrowed.second_pass_data().cloned(),
+            action_data.and_then(|data| {
+                data.action_second_pass_data.as_ref().map(
+                    crate::flash::action::action_second_pass::ActionSecondPassData::clone_payload,
+                )
+            }),
+            borrowed.used_deobfuscations().clone(),
+            borrowed.line_start_instruction(),
+        )
+    };
+    let mut inner = ActionLocalData::new_with_all(
+        spd_base,
+        state.source.inside_do_init_action,
+        state.source.register_names.clone(),
+        state.source.variables.clone(),
+        state.source.functions.clone(),
+        state.get_uninitialized_class_traits(),
+        used_deobfuscations,
+        Vec::new(),
+        Vec::new(),
+    );
+    inner.action_second_pass_data = spd_action;
+    if let Some(stack_data) = &stack.local_data {
+        let max_temp = stack_data.borrow().max_temp_index().get_val();
+        inner.max_temp_index().set_val(max_temp);
+    }
+    inner.set_line_start_instruction(outer_line_start);
+    let inner_cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(inner));
+
+    let mut ip = start;
+    while ip <= end {
+        if ip > end {
+            break;
+        }
+        let actions_len = i32::try_from(source_actions.borrow().len()).unwrap_or(i32::MAX);
+        if ip >= actions_len {
+            output.push(Box::new(ScriptEndItem::new(Some(
+                ActionGraphTargetDialect::instance(),
+            ))));
+            break;
+        }
+        stack.simplify();
+        let action_rc: Rc<dyn GraphSourceItem> = {
+            let borrowed = source_actions.borrow();
+            let index = usize::try_from(ip).unwrap_or(usize::MAX);
+            match borrowed.get(index) {
+                Some(action) => action.clone_rc(),
+                None => break,
+            }
+        };
+        if let Some(context) = ActionSecondPassContext::current()
+            && let Some(label) = context.get_external_label(action_rc.as_ref())
+        {
+            graph.make_all_commands(output, stack);
+            let line_start = inner_cell.borrow().line_start_instruction();
+            output.push(Box::new(LabelItem::new(
+                Some(ActionGraphTargetDialect::instance()),
+                Some(action_rc.clone()),
+                line_start,
+                label,
+            )));
+        }
+        if action_rc.is_ignored() {
+            ip += 1;
+            continue;
+        }
+        // SkipNextAction: no ported implementors (see doc).
+        let stack_all_functions = (0..stack.size()).all(|index| {
+            stack
+                .get(index)
+                .is_some_and(|item| item.as_any().downcast_ref::<FunctionActionItem>().is_some())
+        });
+        if stack_all_functions {
+            inner_cell
+                .borrow_mut()
+                .set_line_start_instruction(Some(action_rc.clone()));
+        }
+        if let Some((header, sizes)) = action_rc.container_window() {
+            let container_result = handle_container(
+                state,
+                &action_rc,
+                header,
+                &sizes,
+                output,
+                stack,
+                &inner_cell,
+                static_operation,
+                path,
+                ip,
+                end,
+            );
+            match container_result {
+                ContainerOutcome::Continue(next_ip) => {
+                    ip = next_ip;
+                    continue;
+                }
+                ContainerOutcome::Finished => {
+                    break;
+                }
+            }
+        }
+        let checked = graph.check_ip(ip);
+        if checked != ip {
+            ip = checked;
+            if ip > end {
+                break;
+            }
+            let replaced_rc: Rc<dyn GraphSourceItem> = {
+                let borrowed = source_actions.borrow();
+                let index = usize::try_from(ip).unwrap_or(usize::MAX);
+                match borrowed.get(index) {
+                    Some(action) => action.clone_rc(),
+                    None => break,
+                }
+            };
+            let _ = replaced_rc;
+        }
+        fill_action_store(&source_actions, ip);
+        {
+            let action_box = {
+                let borrowed = source_actions.borrow();
+                let index = usize::try_from(ip).unwrap_or(usize::MAX);
+                borrowed.get(index).map(|action| action.clone_box())
+            };
+            if let Some(action_box) = action_box {
+                let mut guard = inner_cell.borrow_mut();
+                action_box.translate(&mut *guard, stack, output, static_operation, path);
+            }
+        }
+        let is_set_target = action_rc
+            .source_as_any()
+            .downcast_ref::<SetTargetActionItem>()
+            .is_some()
+            || action_rc
+                .source_as_any()
+                .downcast_ref::<SetTarget2ActionItem>()
+                .is_some();
+        if is_set_target && !stack.is_empty() {
+            stack.finish_block(output);
+            if let Some(last) = output.pop() {
+                graph.make_all_commands(output, stack);
+                output.push(last);
+            }
+        }
+        ip += 1;
+    }
+    let final_line_start = inner_cell.borrow().line_start_instruction();
+    local_data
+        .borrow_mut()
+        .set_line_start_instruction(final_line_start);
+    if ip > end + 1 {
+        return Err(GraphPartChangeException::new(
+            output.iter().map(|item| item.clone_box()).collect(),
+            ip,
+        ));
+    }
+    Ok(())
+}
+
+fn fill_action_store(actions: &SharedActions, ip: i32) {
+    let index = usize::try_from(ip).unwrap_or(usize::MAX);
+    let store_size = {
+        let borrowed = actions.borrow();
+        borrowed
+            .get(index)
+            .and_then(|action| store_size(action.as_ref()))
+    };
+    let Some(store_size) = store_size else {
+        return;
+    };
+    let count = usize::try_from(store_size).unwrap_or(0);
+    let slice: Vec<Box<dyn Action>> = {
+        let borrowed = actions.borrow();
+        borrowed
+            .iter()
+            .skip(index + 1)
+            .take(count)
+            .map(|item| item.clone_box())
+            .collect()
+    };
+    let mut borrowed = actions.borrow_mut();
+    let Some(action) = borrowed.get_mut(index) else {
+        return;
+    };
+    let any = action.as_any_mut();
+    if let Some(wait) = any.downcast_mut::<crate::flash::action::swf3::ActionWaitForFrame>() {
+        wait.set_store(slice);
+    } else if let Some(wait2) = any.downcast_mut::<super::super::swf4::wait::ActionWaitForFrame2>()
+    {
+        wait2.set_store(slice);
+    }
+}

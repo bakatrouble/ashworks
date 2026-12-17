@@ -20,8 +20,11 @@ use crate::graph::translate_stack::TranslateStack;
 use super::action::{Action, ActionBase, UTF8_CHARSET};
 
 pub mod field;
+pub mod try_action;
+pub mod try_catch_parse;
 
-pub use field::{ActionDefineFunction2, ActionTry};
+pub use field::ActionDefineFunction2;
+pub use try_action::ActionTry;
 
 /// Cast operator (Java `ActionCastOp`).
 #[derive(Debug, Clone)]

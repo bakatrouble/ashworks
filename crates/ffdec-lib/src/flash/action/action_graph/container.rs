@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Container handling for `actionsPartToTree`
+//! (split from `parts_to_tree` for the layout
+//! gate): nested `translateViaGraph` calls and
+//! `translateContainer` dispatch.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::comment_item::CommentItem;
+use crate::graph::translate_stack::TranslateStack;
+
+use super::super::action::Action;
+use super::super::action_graph_source::{ActionGraphSource, SharedActionItems, SharedActions};
+use super::super::action_list::{adr2ip, ip2adr};
+use super::super::swf5::field::{ActionDefineFunction, ActionWith};
+use super::super::swf7::field::ActionDefineFunction2;
+use super::super::swf7::try_action::ActionTry;
+use super::ActionGraph;
+use super::translate::{TranslateViaGraphParams, translate_via_graph};
+
+type ItemList = Vec<Box<dyn GraphTargetItem>>;
+
+pub(super) enum ContainerOutcome {
+    Continue(i32),
+    Finished,
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java container walk state bundle"
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "Java container walk ported as written"
+)]
+pub(super) fn handle_container(
+    state: &ActionGraph,
+    action_rc: &Rc<dyn GraphSourceItem>,
+    header: i64,
+    sizes: &[i64],
+    output: &mut ItemList,
+    stack: &mut TranslateStack,
+    inner_cell: &Rc<RefCell<dyn BaseLocalData>>,
+    static_operation: i32,
+    path: &str,
+    ip: i32,
+    end: i32,
+) -> ContainerOutcome {
+    let source = &state.source;
+    let mut end_addr = action_rc.get_address() + header;
+    let any = action_rc.source_as_any();
+    let is_define_function = any.downcast_ref::<ActionDefineFunction>().is_some()
+        || any.downcast_ref::<ActionDefineFunction2>().is_some();
+    let is_with_or_try =
+        any.downcast_ref::<ActionWith>().is_some() || any.downcast_ref::<ActionTry>().is_some();
+    let cnt_name = container_name(any);
+    let mut outs: Vec<ItemList> = Vec::new();
+    for size in sizes {
+        if *size == 0 {
+            outs.push(Vec::new());
+            continue;
+        }
+        let complete = source.get_complete_actions();
+        let range_start = adr2ip(&complete.borrow(), end_addr);
+        let range_end = adr2ip(&complete.borrow(), end_addr + size);
+        let out: ItemList = if range_start < 0 || range_end < range_start {
+            error_comment_item(&format!(
+                "Invalid action container range {end_addr}-{}",
+                end_addr + size
+            ))
+        } else {
+            let container_actions: SharedActions = Rc::new(RefCell::new(
+                complete
+                    .borrow()
+                    .iter()
+                    .take(usize::try_from(range_end).unwrap_or(complete.borrow().len()))
+                    .map(|item| item.clone_box())
+                    .collect(),
+            ));
+            let variables2 = prepare_variables(is_define_function, &source.variables);
+            let reg_names = container_reg_names(any, source, is_with_or_try);
+            let register_usage = if is_with_or_try {
+                state.get_register_usage()
+            } else {
+                None
+            };
+            let mut full_path = path.to_string();
+            if let Some(name) = &cnt_name {
+                full_path.push('/');
+                full_path.push_str(name);
+            }
+            let make_params =
+                |second_pass_data, variables_cell: SharedActionItems| TranslateViaGraphParams {
+                    used_deobfuscations: inner_cell.borrow().used_deobfuscations().clone(),
+                    needs_uninitialized_class_fields_detection: state
+                        .needs_uninitialized_class_fields_detection,
+                    uninitialized_class_traits: state.get_uninitialized_class_traits(),
+                    second_pass_data,
+                    inside_do_init_action: source.inside_do_init_action,
+                    inside_function: true,
+                    register_names: reg_names.clone(),
+                    variables: variables_cell,
+                    functions: source.functions.clone(),
+                    code: container_actions.clone(),
+                    version: source.version,
+                    static_operation,
+                    path: full_path.clone(),
+                    charset: source.get_charset().to_string(),
+                    start_ip: range_start,
+                    register_usage: register_usage.clone(),
+                    complete_code: Some(complete.clone()),
+                };
+            match translate_via_graph(&make_params(None, variables2.clone())) {
+                Ok(ret) => ret,
+                Err(failure) => {
+                    let retried_variables =
+                        prepare_variables(is_define_function, &source.variables);
+                    translate_via_graph(&make_params(Some(failure.data), retried_variables))
+                        .unwrap_or_default()
+                }
+            }
+        };
+        outs.push(out);
+        end_addr += size;
+    }
+    let line_start = inner_cell.borrow().line_start_instruction();
+    if let Some(action) = find_action_box(action_rc) {
+        action.action_translate_container(
+            outs,
+            line_start,
+            stack,
+            output,
+            &source.register_names,
+            &source.variables,
+            &source.functions,
+        );
+    }
+    if ip == end && is_define_function {
+        return ContainerOutcome::Finished;
+    }
+    let actions_len_addr = {
+        let borrowed = source.get_actions();
+        let guard = borrowed.borrow();
+        ip2adr(&guard, i32::try_from(guard.len()).unwrap_or(i32::MAX))
+    };
+    if end_addr >= actions_len_addr {
+        return ContainerOutcome::Finished;
+    }
+    ContainerOutcome::Continue(adr2ip(&source.actions.borrow(), end_addr))
+}
+
+fn container_name(any: &dyn std::any::Any) -> Option<String> {
+    if let Some(df) = any.downcast_ref::<ActionDefineFunction>() {
+        return Some(df.function_name.clone());
+    }
+    if let Some(df2) = any.downcast_ref::<ActionDefineFunction2>() {
+        return Some(df2.function_name.clone());
+    }
+    None
+}
+
+fn container_reg_names(
+    any: &dyn std::any::Any,
+    source: &ActionGraphSource,
+    merge_with_try: bool,
+) -> crate::flash::action::action_graph_source::SharedRegNames {
+    let mut map: HashMap<i32, String> = HashMap::new();
+    if let Some(df2) = any.downcast_ref::<ActionDefineFunction2>() {
+        map = df2.get_reg_names();
+    }
+    if merge_with_try {
+        for (key, value) in source.register_names.borrow().iter() {
+            map.entry(*key).or_insert_with(|| value.clone());
+        }
+    }
+    Rc::new(RefCell::new(map))
+}
+
+/// Java `prepareVariables`: copy of the variables
+/// map with register entries dropped for functions.
+fn prepare_variables(is_define_function: bool, variables: &SharedActionItems) -> SharedActionItems {
+    let mut copy: std::collections::HashMap<String, Box<dyn GraphTargetItem>> =
+        variables.borrow().clone_items_map();
+    if is_define_function {
+        for reg in 0..256 {
+            copy.remove(&format!("__register{reg}"));
+        }
+    }
+    Rc::new(RefCell::new(copy))
+}
+
+trait CloneItemsMap {
+    fn clone_items_map(&self) -> std::collections::HashMap<String, Box<dyn GraphTargetItem>>;
+}
+
+impl CloneItemsMap for std::collections::HashMap<String, Box<dyn GraphTargetItem>> {
+    fn clone_items_map(&self) -> std::collections::HashMap<String, Box<dyn GraphTargetItem>> {
+        self.iter()
+            .map(|(key, value)| (key.clone(), value.clone_box()))
+            .collect()
+    }
+}
+
+fn find_action_box(action_rc: &Rc<dyn GraphSourceItem>) -> Option<Box<dyn Action>> {
+    let any = action_rc.source_as_any();
+    if let Some(df) = any.downcast_ref::<ActionDefineFunction>() {
+        return Some(Box::new(df.clone()));
+    }
+    if let Some(df2) = any.downcast_ref::<ActionDefineFunction2>() {
+        return Some(Box::new(df2.clone()));
+    }
+    if let Some(w) = any.downcast_ref::<ActionWith>() {
+        return Some(Box::new(w.clone()));
+    }
+    if let Some(t) = any.downcast_ref::<ActionTry>() {
+        return Some(Box::new(t.clone()));
+    }
+    None
+}
+
+fn error_comment_item(detail: &str) -> ItemList {
+    vec![Box::new(CommentItem::from_lines(vec![
+        Some(String::new()),
+        Some(" * Decompilation error".to_string()),
+        Some(" * The script is possibly obfuscated.".to_string()),
+        None,
+        Some(format!(" * {detail}")),
+        Some(String::new()),
+    ]))]
+}

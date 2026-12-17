@@ -194,6 +194,18 @@ impl FunctionActionItem {
         }
     }
 
+    /// Inner functions collected from a functions map
+    /// (Java `translateContainer` funcList build).
+    #[must_use]
+    pub fn inner_functions_from(
+        functions: &std::collections::HashMap<String, Box<dyn GraphTargetItem>>,
+    ) -> Vec<FunctionActionItem> {
+        functions
+            .values()
+            .filter_map(|value| value.as_any().downcast_ref::<FunctionActionItem>().cloned())
+            .collect()
+    }
+
     /// Adds a variable (Java `addVariable`).
     pub fn add_variable(&mut self, variable: Box<dyn GraphTargetItem>) {
         self.variables.push(variable);

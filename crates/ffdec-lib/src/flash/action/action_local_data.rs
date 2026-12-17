@@ -23,6 +23,8 @@ use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::second_pass_data::SecondPassData;
+
+use super::action_second_pass::ActionSecondPassData;
 use crate::helpers::reference::Reference;
 
 /// Shared register-name map (Java `regNames`).
@@ -54,6 +56,11 @@ pub struct ActionLocalData {
     /// Inside a DoInitAction script (Java
     /// `insideDoInitAction`).
     pub inside_do_init_action: bool,
+    /// AS1/2 switch second-pass payload (Java
+    /// `ActionSecondPassData` carried on the base
+    /// `secondPassData` reference; kept beside the
+    /// base payload, synced by `translateViaGraph`).
+    pub action_second_pass_data: Option<ActionSecondPassData>,
 }
 
 impl std::fmt::Debug for ActionLocalData {
@@ -111,6 +118,7 @@ impl ActionLocalData {
             functions: Rc::new(RefCell::new(HashMap::new())),
             line_start_action: None,
             inside_do_init_action,
+            action_second_pass_data: None,
         }
     }
 
@@ -143,6 +151,7 @@ impl ActionLocalData {
             functions: Rc::new(RefCell::new(HashMap::new())),
             line_start_action: None,
             inside_do_init_action,
+            action_second_pass_data: None,
         }
     }
 
@@ -177,6 +186,7 @@ impl ActionLocalData {
             functions,
             line_start_action: None,
             inside_do_init_action,
+            action_second_pass_data: None,
         }
     }
 }

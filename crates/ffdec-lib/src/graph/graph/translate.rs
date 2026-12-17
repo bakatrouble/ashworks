@@ -172,7 +172,7 @@ impl Graph {
 
     /// Prepares second-pass data (Java `prepareSecondPass`;
     /// base always prepares one).
-    pub fn prepare_second_pass(
+    pub fn base_prepare_second_pass(
         &self,
         local_data: &dyn BaseLocalData,
         _loops: &[LoopRef],

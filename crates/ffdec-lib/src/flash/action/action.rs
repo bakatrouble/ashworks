@@ -246,6 +246,31 @@ pub trait Action: GraphSourceItem {
         Vec::new()
     }
 
+    /// Container window (Java `GraphSourceItemContainer`
+    /// header size + part sizes; default none).
+    fn action_container_window(&self) -> Option<(i64, Vec<i64>)> {
+        None
+    }
+
+    /// Container translation (Java `translateContainer`);
+    /// default no-op (non-container actions).
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::type_complexity,
+        reason = "mirrors the Java translateContainer signature"
+    )]
+    fn action_translate_container(
+        &self,
+        _content: Vec<Vec<Box<dyn GraphTargetItem>>>,
+        _line_start_item: Option<Rc<dyn GraphSourceItem>>,
+        _stack: &mut TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _reg_names: &super::action_graph_source::SharedRegNames,
+        _variables: &super::action_graph_source::SharedActionItems,
+        _functions: &super::action_graph_source::SharedActionItems,
+    ) {
+    }
+
     /// Translation (Java per-subclass `translate`);
     /// no-op until the per-batch translate slices land.
     fn action_translate(
@@ -363,5 +388,13 @@ impl<T: Action> GraphSourceItem for T {
 
     fn set_virtual_address(&self, virtual_address: i64) {
         self.action_base().set_virtual_address(virtual_address);
+    }
+
+    fn container_window(&self) -> Option<(i64, Vec<i64>)> {
+        self.action_container_window()
+    }
+
+    fn source_as_any(&self) -> &dyn std::any::Any {
+        Action::as_any(self)
     }
 }

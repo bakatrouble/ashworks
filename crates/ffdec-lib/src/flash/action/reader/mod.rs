@@ -61,7 +61,8 @@ use super::flashlite::{ActionFSCommand2, ActionStrictMode};
 use super::swf6::{
     ActionEnumerate2, ActionGreater, ActionInstanceOf, ActionStrictEquals, ActionStringGreater,
 };
-use super::swf7::field::{ActionDefineFunction2, ActionTry};
+use super::swf7::field::ActionDefineFunction2;
+use super::swf7::try_action::ActionTry;
 use super::swf7::{ActionCastOp, ActionExtends, ActionImplementsOp, ActionThrow};
 
 /// SWF6/SWF7/flashlite dispatch (Java `readAction`

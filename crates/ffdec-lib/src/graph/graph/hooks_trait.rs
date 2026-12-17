@@ -29,6 +29,10 @@ use crate::graph::translate_stack::TranslateStack;
 /// Overridable `Graph` hooks (Java protected methods
 /// overridden by subclasses such as `AVM2Graph`).
 pub trait GraphHooks: GraphHooksCheck {
+    /// Concrete type as `Any` (supports Java downcasts
+    /// of the hooks object, e.g. `ActionGraph`).
+    fn as_any(&self) -> &dyn Any;
+
     /// Java `canResolvePopsAfterExitIfs`.
     fn can_resolve_pops_after_exit_ifs(&self, graph: &Graph) -> bool {
         graph.base_can_resolve_pops_after_exit_ifs()
@@ -327,5 +331,59 @@ pub trait GraphHooks: GraphHooksCheck {
     /// Java `checkGraph`.
     fn check_graph(&self, graph: &Graph, all_blocks: &[GraphPartRef]) {
         graph.base_check_graph(all_blocks);
+    }
+
+    /// Java `prepareShortCircuitCondition`.
+    fn prepare_short_circuit_condition(
+        &self,
+        graph: &Graph,
+        condition: Box<dyn GraphTargetItem>,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        stack: &mut TranslateStack,
+    ) -> Box<dyn GraphTargetItem> {
+        graph.base_prepare_short_circuit_condition(condition, output, stack)
+    }
+
+    /// Java `hasSharedOperandStack`.
+    fn has_shared_operand_stack(&self, graph: &Graph) -> bool {
+        graph.base_has_shared_operand_stack()
+    }
+
+    /// Java `supportsLabeledBreaksAndContinues`.
+    fn supports_labeled_breaks_and_continues(&self, graph: &Graph) -> bool {
+        graph.base_supports_labeled_breaks_and_continues()
+    }
+
+    /// Java `checkIp`.
+    fn check_ip(&self, graph: &Graph, ip: i32) -> i32 {
+        graph.base_check_ip(ip)
+    }
+
+    /// Java `prepareSecondPass`.
+    fn prepare_second_pass(
+        &self,
+        graph: &mut Graph,
+        local_data: &dyn BaseLocalData,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+        list: &[Box<dyn GraphTargetItem>],
+    ) -> Option<crate::graph::second_pass_data::SecondPassData> {
+        graph.base_prepare_second_pass(local_data, loops, throw_states, list)
+    }
+
+    /// Java `finalProcessStack`.
+    fn final_process_stack(
+        &self,
+        graph: &mut Graph,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        path: Option<&str>,
+    ) {
+        graph.base_final_process_stack(stack, output, path);
+    }
+
+    /// Java `getSubGraphs`.
+    fn get_sub_graphs(&self, graph: &Graph) -> Vec<(String, Graph)> {
+        graph.base_get_sub_graphs()
     }
 }

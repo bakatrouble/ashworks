@@ -76,6 +76,11 @@ impl TemporaryRegister {
             .expect("value set by constructor")
     }
 
+    /// Mutable wrapped value (Java field access).
+    pub fn value_mut(&mut self) -> Option<&mut Box<dyn GraphTargetItem>> {
+        self.action_item.base.value.as_mut()
+    }
+
     /// Debug form (Java `toString`).
     #[must_use]
     pub fn debug_string(&self, local_data: &LocalData) -> String {

@@ -7,12 +7,12 @@
 //! - The action list and registry maps are shared
 //!   `Rc<RefCell<...>>` cells (Java shares the list/map
 //!   references with `ActionGraph`).
-//! - `translatePart` is a minimal sequential delegation
-//!   to each action's `translate` hook: Java delegates
-//!   to `Action.actionsPartToTree` (container/loop tree
-//!   structuring in `ActionGraph`, 1882 lines), which
-//!   lands with the AS2 graph slice. The `Graph`
-//!   argument (Java `ActionGraph`) is ignored until then.
+//! - `translatePart` delegates to
+//!   `Action.actionsPartToTree` (ported in
+//!   `action_graph::parts_to_tree`, slice 6e-73)
+//!   when the graph carries `ActionGraph` hooks;
+//!   otherwise the minimal sequential delegation to
+//!   each action's `translate` hook stands.
 //! - `insToString` returns the Java `toString` form
 //!   (Java's default `getASMSource`); PCODE ASM export
 //!   lands with the AS2 export slice.
@@ -54,7 +54,7 @@ pub type SharedActionItems = Rc<RefCell<HashMap<String, Box<dyn GraphTargetItem>
 pub struct ActionGraphSource {
     /// Action list (Java `actions`).
     pub actions: SharedActions,
-    complete_actions: SharedActions,
+    complete_actions: RefCell<SharedActions>,
     /// SWF version (Java `version`).
     pub version: i32,
     /// Register names (Java `registerNames`).
@@ -106,7 +106,7 @@ impl ActionGraphSource {
         start_ip: i32,
     ) -> Self {
         Self {
-            complete_actions: actions.clone(),
+            complete_actions: RefCell::new(actions.clone()),
             actions,
             version,
             register_names,
@@ -189,13 +189,13 @@ impl ActionGraphSource {
     /// `getCompleteActions`).
     #[must_use]
     pub fn get_complete_actions(&self) -> SharedActions {
-        self.complete_actions.clone()
+        self.complete_actions.borrow().clone()
     }
 
     /// Replaces the complete-actions list (Java
     /// `setCompleteActions`).
-    pub fn set_complete_actions(&mut self, complete: SharedActions) {
-        self.complete_actions = complete;
+    pub fn set_complete_actions(&self, complete: SharedActions) {
+        *self.complete_actions.borrow_mut() = complete;
     }
 
     /// Variables handle (Java `getVariables`).
@@ -337,7 +337,7 @@ impl GraphSource for ActionGraphSource {
     fn translate_part(
         &self,
         output: &mut Vec<Box<dyn GraphTargetItem>>,
-        _graph: &Graph,
+        graph: &Graph,
         _part: &GraphPartRef,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         stack: &mut TranslateStack,
@@ -346,6 +346,24 @@ impl GraphSource for ActionGraphSource {
         static_operation: i32,
         path: Option<&str>,
     ) -> Result<(), GraphPartChangeException> {
+        if let Some(hooks) = &graph.hooks
+            && let Some(state) = hooks
+                .as_any()
+                .downcast_ref::<super::action_graph::ActionGraph>()
+        {
+            return super::action_graph::parts_to_tree::actions_part_to_tree(
+                state,
+                graph,
+                output,
+                local_data,
+                stack,
+                &self.actions,
+                start,
+                end,
+                static_operation,
+                path.unwrap_or(""),
+            );
+        }
         // Minimal sequential delegation (see the module
         // doc). Range is clamped to the action list.
         let size = self.size();

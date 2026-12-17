@@ -103,3 +103,38 @@ impl ActionList {
         self.actions = actions;
     }
 }
+
+/// Converts an action index to its address (Java
+/// `Action.ip2adr` static).
+#[must_use]
+pub fn ip2adr(actions: &[Box<dyn Action>], ip: i32) -> i64 {
+    if ip < 0 {
+        return 0;
+    }
+    let index = usize::try_from(ip).unwrap_or(usize::MAX);
+    match actions.get(index) {
+        Some(action) => action.get_address(),
+        None => match actions.last() {
+            None => 0,
+            Some(last) => last.get_address() + i64::from(last.get_total_action_length()),
+        },
+    }
+}
+
+/// Converts an address to an action index (Java
+/// `Action.adr2ip` static).
+#[must_use]
+pub fn adr2ip(actions: &[Box<dyn Action>], addr: i64) -> i32 {
+    for (index, action) in actions.iter().enumerate() {
+        if action.get_address() == addr {
+            return i32::try_from(index).unwrap_or(i32::MAX);
+        }
+    }
+    if let Some(last) = actions.last() {
+        let outpos = last.get_address() + i64::from(last.get_total_action_length());
+        if addr == outpos {
+            return i32::try_from(actions.len()).unwrap_or(i32::MAX);
+        }
+    }
+    -1
+}

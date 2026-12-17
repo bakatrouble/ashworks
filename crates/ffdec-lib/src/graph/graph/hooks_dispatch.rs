@@ -20,6 +20,89 @@ use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
 
 impl Graph {
+    /// Restores a dialect-cached operand for short-circuit
+    /// matching (Java `prepareShortCircuitCondition` hook).
+    pub fn prepare_short_circuit_condition(
+        &self,
+        condition: Box<dyn GraphTargetItem>,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        stack: &mut TranslateStack,
+    ) -> Box<dyn GraphTargetItem> {
+        match &self.hooks {
+            Some(hooks) => hooks.prepare_short_circuit_condition(self, condition, output, stack),
+            None => self.base_prepare_short_circuit_condition(condition, output, stack),
+        }
+    }
+
+    /// Whether the operand stack is shared (Java
+    /// `hasSharedOperandStack` hook; base false).
+    #[must_use]
+    pub fn has_shared_operand_stack(&self) -> bool {
+        match &self.hooks {
+            Some(hooks) => hooks.has_shared_operand_stack(self),
+            None => self.base_has_shared_operand_stack(),
+        }
+    }
+
+    /// Whether labeled breaks/continues are supported
+    /// (Java `supportsLabeledBreaksAndContinues` hook;
+    /// base true).
+    #[must_use]
+    pub fn supports_labeled_breaks_and_continues(&self) -> bool {
+        match &self.hooks {
+            Some(hooks) => hooks.supports_labeled_breaks_and_continues(self),
+            None => self.base_supports_labeled_breaks_and_continues(),
+        }
+    }
+
+    /// Checks an IP (Java `checkIp` hook; base identity).
+    #[must_use]
+    pub fn check_ip(&self, ip: i32) -> i32 {
+        match &self.hooks {
+            Some(hooks) => hooks.check_ip(self, ip),
+            None => self.base_check_ip(ip),
+        }
+    }
+
+    /// Prepares second-pass data (Java `prepareSecondPass`
+    /// hook; base copies switch cases/breaks).
+    pub fn prepare_second_pass(
+        &mut self,
+        local_data: &dyn BaseLocalData,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+        list: &[Box<dyn GraphTargetItem>],
+    ) -> Option<crate::graph::second_pass_data::SecondPassData> {
+        if let Some(hooks) = self.hooks.clone() {
+            return hooks.prepare_second_pass(self, local_data, loops, throw_states, list);
+        }
+        self.base_prepare_second_pass(local_data, loops, throw_states, list)
+    }
+
+    /// Final stack processing (Java `finalProcessStack`
+    /// hook; base no-op).
+    pub fn final_process_stack(
+        &mut self,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        path: Option<&str>,
+    ) {
+        if let Some(hooks) = self.hooks.clone() {
+            hooks.final_process_stack(self, stack, output, path);
+        } else {
+            self.base_final_process_stack(stack, output, path);
+        }
+    }
+
+    /// Sub-graphs (Java `getSubGraphs` hook; base empty).
+    #[must_use]
+    pub fn get_sub_graphs(&self) -> Vec<(String, Graph)> {
+        match &self.hooks {
+            Some(hooks) => hooks.get_sub_graphs(self),
+            None => self.base_get_sub_graphs(),
+        }
+    }
+
     /// Checks a part, possibly substituting another
     /// (Java `checkPart` hook; base returns the part
     /// unchanged).

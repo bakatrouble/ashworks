@@ -87,6 +87,9 @@ struct SwitchHooks;
 impl GraphHooksCheck for SwitchHooks {}
 
 impl GraphHooks for SwitchHooks {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
     fn part_is_switch(&self, _graph: &Graph, _part: &GraphPartRef) -> bool {
         true
     }

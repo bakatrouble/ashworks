@@ -223,7 +223,7 @@ impl Graph {
     /// Whether labeled breaks/continues are supported (Java
     /// `supportsLabeledBreaksAndContinues` hook; base true).
     #[must_use]
-    pub fn supports_labeled_breaks_and_continues(&self) -> bool {
+    pub fn base_supports_labeled_breaks_and_continues(&self) -> bool {
         true
     }
 

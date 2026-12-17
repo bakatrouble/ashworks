@@ -236,6 +236,10 @@ fn write_u30(out: &mut Vec<u8>, value: i32) {
 }
 
 impl GraphSourceItem for Avm2Instruction {
+    fn source_as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
     fn translate(
         &self,
         _local_data: &mut dyn BaseLocalData,
