@@ -5,4 +5,5 @@
 
 pub mod assigned_value;
 pub mod convert_data;
+pub mod method_body;
 pub mod traits;

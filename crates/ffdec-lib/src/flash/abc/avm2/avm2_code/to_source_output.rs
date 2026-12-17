@@ -260,6 +260,20 @@ fn translate_one(
     ip: usize,
 ) {
     let _ = code;
+    // DeobfuscateInvalidIns.translate (Java
+    // definition-polymorphic dispatch; the port
+    // marks the instruction instead).
+    if let Some(reason) = &ins.invalid_reason {
+        let item = crate::flash::abc::avm2::model::invalid_avm2_item::InvalidAvm2Item::new(
+            Some(std::rc::Rc::new(ins.clone())),
+            params.line_start_item.clone(),
+            reason.clone(),
+        );
+        params.stack.finish_block(params.output);
+        params.stack.clear();
+        params.output.push(Box::new(item));
+        return;
+    }
     let Some(behavior) = behavior_for(ins.definition.code) else {
         return;
     };

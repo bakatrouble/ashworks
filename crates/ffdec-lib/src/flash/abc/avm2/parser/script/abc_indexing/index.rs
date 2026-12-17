@@ -10,7 +10,7 @@ use abc::structured::Abc;
 use super::types::{ClassDefKey, ClassIndexRec, PropertyDef, PropertyNsDef, TraitIndexRec};
 
 /// ABC index (Java `AbcIndexing`).
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct AbcIndexing {
     pub(crate) parent: Option<Box<AbcIndexing>>,
     pub(crate) abcs: Vec<Rc<Abc>>,

@@ -30,6 +30,13 @@ pub struct Avm2Instruction {
     address: i64,
     /// Comment (Java `comment`).
     pub comment: Option<String>,
+    /// Deobfuscate-invalid marker (Java
+    /// definition replaced by
+    /// `DeobfuscateInvalidIns`): when set,
+    /// translation yields an `InvalidAVM2Item`
+    /// with this reason instead of the opcode
+    /// behavior.
+    pub invalid_reason: Option<String>,
     ignored: Cell<bool>,
     line: i32,
     file: Option<String>,
@@ -55,6 +62,7 @@ impl Avm2Instruction {
             operands,
             address,
             comment: None,
+            invalid_reason: None,
             ignored: Cell::new(false),
             line: 0,
             file: None,
