@@ -123,7 +123,7 @@ fn anonymous_function_comment_and_semicolon_options_apply() {
 }
 
 #[test]
-fn switch_and_initclip_indentation_options_apply() {
+fn switch_indentation_applies_and_initclip_body_always_indents() {
     let case_body = h::ReturnItem::tokens(Some(&quote!(1)));
     let switch = h::SwitchItem::tokens(
         &quote!(item),
@@ -142,18 +142,12 @@ fn switch_and_initclip_indentation_options_apply() {
     .expect("format");
     assert!(flat.contains("case 1:\n    return 1;"));
 
-    // AS2 adaptation: indent_package_contents governs the #initclip body.
+    // The #initclip body always indents by the standard block rule; AS2
+    // has no package-indent toggle (field omitted, see census doc).
     let variable = VariableItem::tokens("", "value", None, None);
     let initclip = h::InitClipItem::tokens(None, &variable);
     let indented = FormatOptions::default().format(&initclip).expect("format");
     assert!(indented.contains("#initclip\n    var value;\n#endinitclip"));
-    let flat = FormatOptions {
-        indent_package_contents: false,
-        ..FormatOptions::default()
-    }
-    .format(&initclip)
-    .expect("format");
-    assert!(flat.contains("#initclip\nvar value;\n#endinitclip"));
 }
 
 #[test]

@@ -1,8 +1,10 @@
 //! Formatting options modeled after Apache Royale's formatter configuration.
 //!
-//! Field-for-field the same options as `genco-as3`'s `FormatOptions`; see
-//! `docs/workflow/genco-as2.md` for the carried-over vs adapted disposition
-//! of each field under AS2 syntax. Code generation defaults to four-space
+//! The options of `genco-as3`'s `FormatOptions` that have an AS2-relevant
+//! effect, with the same names and defaults; AS3-only options are omitted
+//! rather than carried inert (user decision 2026-12-17). See
+//! `docs/workflow/genco-as2.md` for the final field list and the reason
+//! each omitted field was dropped. Code generation defaults to four-space
 //! indentation and braces on the header line; other defaults follow Royale.
 //! CLI-only options (input selection and config-file loading) are not part
 //! of code-generation configuration.
@@ -58,25 +60,13 @@ pub struct FormatOptions {
     /// Put a space after `:` in type annotations such as `var a: Type`
     /// (default true, matching `genco-as3`).
     pub insert_space_after_type_colon: bool,
-    /// Put a space between metadata attributes
-    /// (Royale `insert-space-meta-attributes`, default true). Retained for
-    /// field parity with `genco-as3`; AS2 has no metadata syntax, so no
-    /// AS2 item consumes this option.
-    pub insert_space_meta_attributes: bool,
     /// Start line comments with `// ` instead of `//`
     /// (Royale `insert-space-line-comment`, default true).
     pub insert_space_line_comment: bool,
     /// Collapse empty blocks (Royale `collapse-empty-blocks`, default false).
     pub collapse_empty_blocks: bool,
-    /// Indent package contents (Royale `indent-package-contents`, default true).
-    /// AS2 adaptation: governs `InitClipItem` body indentation, AS2 having
-    /// no packages.
-    pub indent_package_contents: bool,
     /// Indent switch clause bodies (Royale `indent-switch-contents`, default true).
     pub indent_switch_contents: bool,
-    /// Maximum preserved line breaks (Royale `max-preserve-new-lines`, default 2).
-    /// Generated source does not preserve existing line breaks.
-    pub max_preserve_new_lines: usize,
     /// Semicolon handling (Royale `semicolons`, default `insert`).
     pub semicolons: Semicolons,
     /// End file output with a newline (Royale `insert-final-new-line`;
@@ -99,12 +89,9 @@ impl Default for FormatOptions {
             insert_space_binary_operators: true,
             insert_space_comma_delimiter: true,
             insert_space_after_type_colon: true,
-            insert_space_meta_attributes: true,
             insert_space_line_comment: true,
             collapse_empty_blocks: false,
-            indent_package_contents: true,
             indent_switch_contents: true,
-            max_preserve_new_lines: 2,
             semicolons: Semicolons::Insert,
             insert_final_new_line: true,
         }

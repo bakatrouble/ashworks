@@ -13,10 +13,11 @@ use genco::fmt;
 /// ```
 ///
 /// FFDec wraps `DoInitAction` scripts this way in XFL output, optionally
-/// with a numeric priority on the opening line. Body indentation is
-/// governed by the adapted `indent_package_contents` option (see
-/// `docs/workflow/genco-as2.md`); FFDec's own XFL writer emits the body
-/// flush left, which corresponds to that option set to `false`.
+/// with a numeric priority on the opening line. The body is indented by
+/// the standard block rule (`insert_spaces`/`tab_size`); AS2 has no
+/// package-indent toggle. Note FFDec's own XFL writer emits the body
+/// flush left, so this item's output differs from FFDec XFL in body
+/// indentation only.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct InitClipItem {
     pub priority: Option<String>,
@@ -37,13 +38,9 @@ impl ItemFormat for InitClipItem {
         };
         result.append(header);
         result.push();
-        if config.indent_package_contents {
-            result.indent();
-            result.append(&self.body);
-            result.unindent();
-        } else {
-            result.append(&self.body);
-        }
+        result.indent();
+        result.append(&self.body);
+        result.unindent();
         result.push();
         result.append("#endinitclip");
         crate::Declaration::tokens(result).format(out, config, format)

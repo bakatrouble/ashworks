@@ -34,11 +34,12 @@ Helpers do not prove identifier validity, assignability, or that a
 generated program type-checks. Group a compound call callee explicitly;
 group an object or function literal when used as a statement.
 
-`FormatOptions` is field-for-field `genco-as3`'s options type (same
-Royale-derived names and defaults, including the spaced type-colon
-default). Two fields are adapted under AS2 syntax: `indent_package_contents`
-governs `InitClipItem` body indentation, and `insert_space_meta_attributes`
-is retained but inert (AS2 has no metadata). Use
+`FormatOptions` carries the `genco-as3` options that have an AS2-relevant
+effect, with the same Royale-derived names and defaults (including the
+spaced type-colon default). AS3-only options are omitted, not carried
+inert: `insert_space_meta_attributes`, `indent_package_contents`, and
+`max_preserve_new_lines` do not exist here (see the census doc); the
+`#initclip` body always indents by the standard block rule. Use
 `FormatOptions::format` / `format_file` to supply both the language options
 and the matching Genco indentation configuration.
 
