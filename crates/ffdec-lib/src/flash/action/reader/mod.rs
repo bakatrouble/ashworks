@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Ports (core) of `SWFInputStream.readAction()`
 //! (dispatch, covered codes) and
-//! `ActionListReader.readActionList` (minimal
-//! sequential walk).
+//! `ActionListReader.readActionList` (jump-queue
+//! walk + `fixActionList`, slice 6e-72).
 //!
 //! Documented deviations from the Java reader:
-//! - Sequential walk only: no jump queue, container
-//!   nesting (define-function/with/try bodies are
-//!   skipped by their declared sizes, not nested —
-//!   the container slice replaces this), boolean-context reads,
-//!   `fixActionList`/`fixConstantPools`/
-//!   `updateActionStores` (so `ActionStore.skipped`
-//!   stays empty and push constant indexes stay
-//!   unresolved), entry `ActionDeobfuscateJump`
-//!   insertion (the sequential entry is the first
-//!   action), plugin fire, and the mode-1
-//!   `ActionDeobfuscator` pass. These land with the
-//!   AS1/2 model/graph slices.
+//! - The boolean-context (deobfuscation mode 1) read
+//!   variant and the `ActionDeobfuscator` pass are not
+//!   ported (the port reader has no deobfuscation-mode
+//!   parameter; callers use the plain jump-queue read).
+//! - The `SWFDecompilerPlugin.fireActionListParsed`
+//!   hook is skipped (the port stream carries no `SWF`).
+//! - Jump-queue reading, container nesting,
+//!   `fixActionList` and `fixConstantPools` ported in
+//!   6e-72 (`list`/`pools` submodules).
 //! - All SWF1-SWF7 + flashlite + special codes are
 //!   dispatched; every other code reads
 //!   as `ActionUnknown`, exactly like Java's default
@@ -32,7 +29,6 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use super::action::{Action, UTF8_CHARSET};
-use super::action_list::ActionList;
 use super::special::{ActionEnd, ActionUnknown};
 use super::swf1::{
     ActionGetURL, ActionGotoFrame, ActionNextFrame, ActionPlay, ActionPrevFrame, ActionStop,
@@ -273,84 +269,11 @@ pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn
     read_action_inner(sis, version).ok().flatten()
 }
 
-/// Body size declared by a container header (Java
-/// `getContainerSizes` single entry), 0 for ordinary
-/// actions. Define-function/with/define-function2/
-/// try are covered until the container slice.
-fn container_body_size(action: &dyn Action) -> i64 {
-    if let Some(define_function) = action.as_any().downcast_ref::<ActionDefineFunction>() {
-        i64::from(define_function.code_size)
-    } else if let Some(with_action) = action.as_any().downcast_ref::<ActionWith>() {
-        i64::from(with_action.code_size)
-    } else if let Some(df2) = action.as_any().downcast_ref::<ActionDefineFunction2>() {
-        i64::from(df2.code_size)
-    } else if let Some(try_action) = action.as_any().downcast_ref::<ActionTry>() {
-        try_action.total_body_size()
-    } else {
-        0
-    }
-}
+pub mod entry;
+pub mod fix;
+pub mod list;
+pub mod pools;
 
-/// Reads a sequential action list starting at
-/// `start_ip` (Java `ActionListReader.readActionList`
-/// core; see the module doc for the deferred passes).
-/// An empty read yields an empty list (Java); otherwise
-/// a trailing `ActionEnd` is appended when the last
-/// action is not already one.
-#[must_use]
-pub fn read_action_list(
-    sis: &mut SwfInputStream<'_>,
-    version: i32,
-    start_ip: i64,
-    end_ip: i64,
-) -> ActionList {
-    let mut list = ActionList::new(UTF8_CHARSET, version);
-    sis.seek(start_ip);
-    let mut next_address = start_ip;
-    loop {
-        let ip = sis.get_pos();
-        if end_ip != -1 && ip >= end_ip {
-            break;
-        }
-        let Some(mut action) = read_action(sis, version) else {
-            break;
-        };
-        let total_length = i64::from(action.get_total_action_length());
-        action.set_address(ip);
-        action.action_base_mut().file_offset = ip;
-        // Minimal container handling: skip the body the
-        // header declared (nesting lands with the
-        // container slice).
-        let body_skip = container_body_size(action.as_ref());
-        next_address = ip + total_length + body_skip;
-        // Java seeks to each action's ip; seeking here
-        // keeps the walk aligned even when a read
-        // consumed fewer bytes than declared (e.g. the
-        // invalid-try ActionUnknown path).
-        sis.seek(next_address);
-        let is_end = action.action_code() == 0;
-        list.actions.push(action);
-        if is_end {
-            break;
-        }
-    }
-    let needs_end = list
-        .actions
-        .last()
-        .is_some_and(|last| last.action_code() != 0);
-    if needs_end {
-        let mut end = ActionEnd::new();
-        end.set_address(next_address);
-        end.action_base_mut().file_offset = next_address;
-        list.actions.push(Box::new(end));
-    }
-    list
-}
-
-/// Reads a sequential action list from raw bytes
-/// (addresses are 0-based stream offsets).
-#[must_use]
-pub fn read_action_list_from_bytes(data: &[u8], version: i32) -> ActionList {
-    let mut sis = SwfInputStream::new(data);
-    read_action_list(&mut sis, version, 0, -1)
-}
+pub use entry::{get_original_actions, read_action_list, read_action_list_from_bytes};
+pub use fix::fix_action_list;
+pub use pools::fix_constant_pools;

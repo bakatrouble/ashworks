@@ -63,11 +63,13 @@ fn read_action_list_if_branch_and_stack_counts() {
         .as_any()
         .downcast_ref::<ActionIf>()
         .expect("third action is an if");
-    // Java getTargetAddress: address + 5 + offset.
-    assert_eq!(if_action.get_target_address(), 20);
+    // Java getTargetAddress: address + 5 + offset. The
+    // +2 target (20) has no action, so Java updateJumps
+    // clamps the offset to the last action address (19).
+    assert_eq!(if_action.get_target_address(), 19);
     let mut refs = HashSet::new();
     if_action.get_ref(&mut refs);
-    assert!(refs.contains(&20));
+    assert!(refs.contains(&19));
 
     let local_data = BaseLocalDataBase::new();
     let stack = TranslateStack::new(None);
@@ -160,7 +162,7 @@ fn read_action_eos_yields_none() {
 }
 
 #[test]
-fn read_constant_pool_and_define_function_body_skip() {
+fn read_constant_pool_and_define_function_nested() {
     // ConstantPool ["a", "bb"]; Trace; End.
     let bytes: [u8; 12] = [
         0x88, 0x07, 0x00, // ConstantPool, payload 7
@@ -178,15 +180,15 @@ fn read_constant_pool_and_define_function_body_skip() {
     assert_eq!(list.actions[1].get_address(), 10);
 
     // DefineFunction "f"(["x"], codeSize=3); body
-    // Trace/Pop/End skipped; Trace; End.
+    // Trace/Pop/Return nested in the list; Trace; End.
     let bytes: [u8; 16] = [
         0x9B, 0x08, 0x00, b'f', 0x00, 0x01, 0x00, b'x', 0x00, 0x03, 0x00, // header
-        0x26, 0x17, 0x00, // body (skipped)
+        0x26, 0x17, 0x3E, // body (nested)
         0x26, 0x00, // Trace, End
     ];
     let list = read_action_list_from_bytes(&bytes, 5);
     let codes: Vec<i32> = list.actions.iter().map(|a| a.action_code()).collect();
-    assert_eq!(codes, vec![0x9B, 0x26, 0x00]);
+    assert_eq!(codes, vec![0x9B, 0x26, 0x17, 0x3E, 0x26, 0x00]);
     let df = list.actions[0]
         .as_any()
         .downcast_ref::<ActionDefineFunction>()
@@ -196,7 +198,7 @@ fn read_constant_pool_and_define_function_body_skip() {
     assert_eq!(df.code_size, 3);
     assert_eq!(df.get_container_sizes(), vec![3]);
     assert_eq!(df.get_bytes_length(), 11);
-    assert_eq!(list.actions[1].get_address(), 14);
+    assert_eq!(list.actions[4].get_address(), 14);
 }
 
 #[test]
@@ -231,19 +233,19 @@ fn dynamic_pop_counts_and_store_register() {
 }
 
 #[test]
-fn read_define_function2_header_and_body_skip() {
+fn read_define_function2_header_and_body_nested() {
     // DefineFunction2 "g", 1 param (reg 2, "a"),
     // registerCount 4, preloadParent + preloadGlobal,
-    // codeSize 2; body Trace/End skipped; Trace; End.
+    // codeSize 2; body Trace/Return nested; Trace; End.
     let bytes: [u8; 19] = [
         0x8E, 0x0C, 0x00, b'g', 0x00, 0x01, 0x00, 0x04, 0x80, 0x01, 0x02, b'a', 0x00, 0x02,
         0x00, // header (payload 12)
-        0x26, 0x00, // body (skipped)
+        0x26, 0x3E, // body (nested)
         0x26, 0x00, // Trace, End
     ];
     let list = read_action_list_from_bytes(&bytes, 7);
     let codes: Vec<i32> = list.actions.iter().map(|a| a.action_code()).collect();
-    assert_eq!(codes, vec![0x8E, 0x26, 0x00]);
+    assert_eq!(codes, vec![0x8E, 0x26, 0x3E, 0x26, 0x00]);
     let df2 = list.actions[0]
         .as_any()
         .downcast_ref::<ActionDefineFunction2>()
@@ -258,17 +260,17 @@ fn read_define_function2_header_and_body_skip() {
     assert_eq!(df2.code_size, 2);
     assert_eq!(df2.get_container_sizes(), vec![2]);
     assert_eq!(df2.content_bytes_length(), 12);
-    assert_eq!(list.actions[1].get_address(), 17);
+    assert_eq!(list.actions[3].get_address(), 17);
 }
 
 #[test]
 fn read_try_catch_in_register_bytes() {
     // Try: catch-in-register + catch + finally,
     // sizes 3/2/1, catch register 5; 6 body bytes
-    // skipped; Trace; End.
+    // nested (Return-terminated parts); Trace; End.
     let bytes: [u8; 18] = [
-        0x8F, 0x08, 0x00, 0x07, 0x03, 0x00, 0x02, 0x00, 0x01, 0x00, 0x05, 0x26, 0x17, 0x00, 0x26,
-        0x00, 0x26, // bodies (skipped)
+        0x8F, 0x08, 0x00, 0x07, 0x03, 0x00, 0x02, 0x00, 0x01, 0x00, 0x05, 0x26, 0x17, 0x3E, 0x26,
+        0x3E, 0x26, // bodies (nested)
         0x26, // Trace (End appended by reader)
     ];
     // fix length: header 11 + body 6 + trace 1 = 18 -> End appended at 18
@@ -288,7 +290,9 @@ fn read_try_catch_in_register_bytes() {
     assert_eq!(try_action.total_body_size(), 6);
     assert_eq!(try_action.content_bytes_length(), 8);
     assert_eq!(list.actions[1].action_code(), 0x26);
-    assert_eq!(list.actions[1].get_address(), 17);
+    assert_eq!(list.actions[1].get_address(), 11);
+    assert_eq!(list.actions[7].action_code(), 0x26);
+    assert_eq!(list.actions[7].get_address(), 17);
 }
 
 #[test]

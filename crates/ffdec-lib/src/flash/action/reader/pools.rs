@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Java `ActionListReader.fixConstantPools` port:
+//! walks the (address-indexed) action list propagating
+//! constant pools to pool-aware pushes.
+//!
+//! Documented deviations: the pool-aware set is
+//! `ActionPush` (the only ported `ConstantPoolAwareAction`
+//! implementor); listener progress callbacks dropped.
+
+use std::collections::{HashMap, VecDeque};
+
+use crate::flash::action::action::Action;
+use crate::flash::action::swf4::push::ActionPush;
+use crate::flash::action::swf5::field::ActionConstantPool;
+
+use super::list::{container_sizes, is_jump_action, is_try, jump_offset_of};
+
+type ActionBox = Box<dyn Action>;
+
+enum Act {
+    Push,
+    Pool(Vec<String>),
+    If(i64),
+    Jump(i64),
+    Container(Vec<i64>, bool),
+    Other,
+}
+
+/// Java `fixConstantPools(List, ActionList)` entry:
+/// returns whether anything changed.
+#[must_use]
+pub fn fix_constant_pools(actions: &mut [ActionBox]) -> bool {
+    if actions.is_empty() {
+        return false;
+    }
+    let end_ip = actions[actions.len() - 1].get_address();
+    let mut by_address: HashMap<i64, usize> = HashMap::new();
+    for (index, action) in actions.iter().enumerate() {
+        by_address.entry(action.get_address()).or_insert(index);
+    }
+    let start_ip = actions[0].get_address();
+    let mut visited_map: HashMap<i64, usize> = HashMap::new();
+    let mut visited_containers: Vec<i64> = Vec::new();
+    walk(
+        actions,
+        &by_address,
+        start_ip,
+        start_ip,
+        end_ip,
+        None,
+        &mut visited_map,
+        &mut visited_containers,
+    )
+}
+
+#[allow(clippy::too_many_arguments, reason = "mirrors the Java statics")]
+#[allow(clippy::too_many_lines, reason = "Java walk ported as written")]
+#[allow(clippy::cognitive_complexity, reason = "Java walk ported as written")]
+fn walk(
+    actions: &mut [ActionBox],
+    by_address: &HashMap<i64, usize>,
+    ip_in: i64,
+    start_ip: i64,
+    end_ip: i64,
+    cpool_in: Option<Vec<String>>,
+    visited_map: &mut HashMap<i64, usize>,
+    visited_containers: &mut Vec<i64>,
+) -> bool {
+    if visited_containers.contains(&ip_in) {
+        return false;
+    }
+    visited_containers.push(ip_in);
+    let mut cpool = cpool_in;
+    let mut jump_queue: VecDeque<i64> = VecDeque::new();
+    let mut pool_queue: VecDeque<Option<Vec<String>>> = VecDeque::new();
+    jump_queue.push_back(ip_in);
+    pool_queue.push_back(cpool.clone());
+    let mut ret = false;
+    while let Some(mut ip) = jump_queue.pop_front() {
+        cpool = pool_queue.pop_front().flatten();
+        if ip < start_ip {
+            continue;
+        }
+        while end_ip == -1 || end_ip > ip {
+            let Some(index) = by_address.get(&ip).copied() else {
+                break;
+            };
+            let action_len = i64::from(actions[index].get_total_action_length());
+            if visited_map.contains_key(&ip) {
+                break;
+            }
+            visited_map.insert(ip, index);
+            if actions[index].get_address() != ip {
+                actions[index].set_address(ip);
+                ret = true;
+            }
+            // Classify before mutating (Java else-if).
+            let act = {
+                let action = actions[index].as_ref();
+                if action.as_any().downcast_ref::<ActionPush>().is_some() {
+                    Act::Push
+                } else if let Some(pool_action) =
+                    action.as_any().downcast_ref::<ActionConstantPool>()
+                {
+                    Act::Pool(pool_action.constant_pool.clone())
+                } else if action
+                    .as_any()
+                    .downcast_ref::<crate::flash::action::swf4::jump_if::ActionIf>()
+                    .is_some()
+                {
+                    Act::If(ip + action_len + jump_offset_of(action))
+                } else if is_jump_action(action) {
+                    Act::Jump(ip + action_len + jump_offset_of(action))
+                } else if let Some(sizes) = container_sizes(action) {
+                    Act::Container(sizes, is_try(action))
+                } else {
+                    Act::Other
+                }
+            };
+            let mut current_len = action_len;
+            let mut break_inner = false;
+            match act {
+                Act::Push => {
+                    if let Some(pool) = &cpool
+                        && let Some(push) = actions[index].as_any_mut().downcast_mut::<ActionPush>()
+                        && push.constant_pool.as_ref() != Some(pool)
+                    {
+                        push.constant_pool = Some(pool.clone());
+                        if !pool.is_empty() {
+                            ret = true;
+                        }
+                    }
+                }
+                Act::Pool(pool) => {
+                    cpool = Some(pool);
+                }
+                Act::If(next_ip) => {
+                    if next_ip >= 0 {
+                        jump_queue.push_back(next_ip);
+                        pool_queue.push_back(cpool.clone());
+                    }
+                }
+                Act::Jump(next_ip) => {
+                    if next_ip >= 0 {
+                        jump_queue.push_back(next_ip);
+                        pool_queue.push_back(cpool.clone());
+                    }
+                    break_inner = true;
+                }
+                Act::Container(sizes, try_outer) => {
+                    let _ = try_outer;
+                    for size in sizes {
+                        if size != 0 {
+                            let inner_start = ip + current_len;
+                            let inner_end = ip + current_len + size;
+                            let changed = walk(
+                                actions,
+                                by_address,
+                                inner_start,
+                                start_ip,
+                                inner_end,
+                                cpool.clone(),
+                                visited_map,
+                                visited_containers,
+                            );
+                            ret |= changed;
+                            current_len += size;
+                        }
+                    }
+                }
+                Act::Other => {}
+            }
+            if break_inner {
+                break;
+            }
+            ip += current_len;
+            if actions[index].action_is_exit() {
+                break;
+            }
+        }
+    }
+    ret
+}
