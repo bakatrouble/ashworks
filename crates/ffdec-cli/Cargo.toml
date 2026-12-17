@@ -1,0 +1,36 @@
+[package]
+name = "ffdec-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# LGPL-3.0-or-later on purpose: this crate links `ffdec-lib`
+# (LGPL-3.0-or-later port of JPEXS FFDec `ffdec_lib`), so the CLI
+# binary inherits that license; it must never be linked into the
+# Apache-2.0 compiler crates.
+license = "LGPL-3.0-or-later"
+
+[[bin]]
+name = "ffdec"
+path = "src/main.rs"
+
+[lib]
+name = "ffdec_cli"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+ffdec-lib = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+abc = { workspace = true }
+flex-xfl = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

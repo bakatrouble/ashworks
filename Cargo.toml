@@ -15,6 +15,7 @@ members = [
     "crates/flex-config",
     "crates/flex-css",
     "crates/ffdec-lib",
+    "crates/ffdec-cli",
     "crates/flex-decompiler",
     "crates/flex-linker",
     "crates/flex-localization",
@@ -103,6 +104,7 @@ flex-swc = { path = "crates/flex-swc" }
 flex-swf = { path = "crates/flex-swf" }
 flex-config-derive = { path = "crates/flex-config-derive" }
 flex-xfl = { path = "crates/flex-xfl" }
+ffdec-lib = { path = "crates/ffdec-lib" }
 mxmlc-cli = { path = "crates/mxmlc-cli" }
 swf-inspect = { path = "crates/swf-inspect" }
 

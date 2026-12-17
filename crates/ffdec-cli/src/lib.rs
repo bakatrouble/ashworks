@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! `ffdec-cli`: command-line front end over `ffdec-lib`
+//! (the decompiler port). Thin [`run`] entry mirroring the
+//! other workspace CLIs: argv without the program name in,
+//! human/JSON text on the given writers, exit code out.
+//!
+//! Commands:
+//! - `decompile`: SWF -> loose XFL project directory
+//!   (`flash::xfl::export::export_package_with`).
+//! - `check`: decompile-only validation of every ABC
+//!   method body (the corpus gap-hunt verb; `--json`
+//!   emits exactly one JSON object line).
+//! - `export-as3`: whole-SWF AS3 `.as` export
+//!   (`flash::exporters::script::as3_script_exporter`).
+//!
+//! Exit codes: `0` success, `1` processing failure
+//! (converter rejection, body errors, parse errors,
+//! panics), `2` usage or I/O failure.
+//!
+//! Threads: `--threads N` selects the worker count for
+//! batch decompile seams. `0` or omitted means the
+//! default (available parallelism capped at 16); `1`
+//! means sequential. Batch seams fall back to sequential
+//! on pool-build failure with identical results. The XFL
+//! converter and the AS3 exporter have no batch seam in
+//! this port and run sequentially, so there the flag is
+//! accepted for interface parity and documented as such.
+
+pub mod check;
+pub mod decompile;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+
+/// Default worker count: available parallelism capped
+/// at 16 (documented CLI default for `--threads`).
+#[must_use]
+pub fn default_threads() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get().clamp(1, 16))
+}
+
+/// Resolves a `--threads` value: `0` (or omitted) is the
+/// capped default, any other value passes through.
+#[must_use]
+pub fn resolve_threads(requested: Option<usize>) -> usize {
+    match requested {
+        Some(0) | None => default_threads(),
+        Some(n) => n,
+    }
+}
+
+/// Panic payload to a one-line message (same mapping as
+/// the `ffdec-lib` batch seams).
+pub(crate) fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "unknown panic".to_string()
+    }
+}
+
+/// Collapses whitespace-control runs so a message fits
+/// the one-line human summaries.
+pub(crate) fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Top-level `ffdec` command line.
+#[derive(Debug, Parser)]
+#[command(
+    name = "ffdec",
+    version,
+    about = "Decompile Flash SWF files (ffdec-lib port)",
+    long_about = "Decompile Flash SWF files (ffdec-lib port).\n\nExamples:\n  ffdec decompile movie.swf --output movie-xfl\n  ffdec check movie.swf --json\n  ffdec export-as3 movie.swf --output scripts",
+    arg_required_else_help = true
+)]
+pub struct Cli {
+    /// Subcommand to run.
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+/// `ffdec` subcommands.
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// Decompile a SWF to a loose XFL project directory.
+    Decompile {
+        /// Input SWF file.
+        swf: PathBuf,
+        /// Output XFL project directory (created if needed).
+        #[arg(long, value_name = "DIR")]
+        output: PathBuf,
+        /// Worker threads for batch decompile seams (0 or omitted:
+        /// available parallelism capped at 16; 1: sequential). The
+        /// XFL converter runs sequentially in this port, so the flag
+        /// is accepted for interface parity.
+        #[arg(long, value_name = "N")]
+        threads: Option<usize>,
+    },
+    /// Validate a SWF by decompiling every ABC method body.
+    Check {
+        /// Input SWF file.
+        swf: PathBuf,
+        /// Worker threads for parallel body decompilation (0 or
+        /// omitted: available parallelism capped at 16; 1:
+        /// sequential; pool-build failure falls back to sequential
+        /// with identical results).
+        #[arg(long, value_name = "N")]
+        threads: Option<usize>,
+        /// Emit exactly one JSON object line instead of the
+        /// human summary.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Export all AS3 scripts of a SWF as `.as` files.
+    ExportAs3 {
+        /// Input SWF file.
+        swf: PathBuf,
+        /// Output directory for `.as` files (created if needed).
+        #[arg(long, value_name = "DIR")]
+        output: PathBuf,
+        /// Worker threads for batch decompile seams (0 or omitted:
+        /// available parallelism capped at 16; 1: sequential). The
+        /// AS3 exporter runs sequentially in this port, so the flag
+        /// is accepted for interface parity.
+        #[arg(long, value_name = "N")]
+        threads: Option<usize>,
+    },
+}
+
+/// Runs one `ffdec` invocation (argv without the program
+/// name) writing to the given streams.
+pub fn run(
+    args: &[String],
+    stdout: &mut impl std::fmt::Write,
+    stderr: &mut impl std::fmt::Write,
+) -> ExitCode {
+    run_inner(args, stdout, stderr)
+}
+
+fn run_inner(
+    args: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let full = std::iter::once("ffdec".to_string()).chain(args.iter().cloned());
+    let cli = match Cli::try_parse_from(full) {
+        Ok(cli) => cli,
+        Err(error) => {
+            use clap::error::ErrorKind;
+            let kind = error.kind();
+            let rendered = error.render().to_string();
+            return match kind {
+                ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
+                    let _ = write!(stdout, "{rendered}");
+                    ExitCode::SUCCESS
+                }
+                _ => {
+                    let _ = write!(stderr, "{rendered}");
+                    ExitCode::from(2)
+                }
+            };
+        }
+    };
+    match cli.command {
+        Command::Decompile {
+            swf,
+            output,
+            threads,
+        } => decompile::run_decompile(&swf, &output, resolve_threads(threads), stdout, stderr),
+        Command::Check { swf, threads, json } => {
+            check::run_check(&swf, resolve_threads(threads), json, stdout, stderr)
+        }
+        Command::ExportAs3 {
+            swf,
+            output,
+            threads,
+        } => decompile::run_export_as3(&swf, &output, resolve_threads(threads), stdout, stderr),
+    }
+}

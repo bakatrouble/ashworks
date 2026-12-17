@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! `ffdec decompile` (SWF -> loose XFL project via
+//! `flash::xfl::export::export_package_with`, default
+//! settings; CS6 with the MX2004 fallback for AS1/2
+//! SWFs, mirroring `export_package`) and `ffdec
+//! export-as3` (whole-SWF `.as` export via
+//! `flash::exporters::script::as3_script_exporter`,
+//! files written under the output directory).
+//!
+//! Both run sequentially in this port (no batch seam
+//! exists behind the converter/exporter yet), so the
+//! shared `--threads` flag is accepted for interface
+//! parity. Exit codes: `0` success, `1` converter /
+//! parse / panic failure, `2` I/O failure.
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::{Component, Path};
+use std::process::ExitCode;
+
+use ffdec_lib::flash::exporters::script::as3_script_exporter::export_action_script;
+use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
+use ffdec_lib::flash::swf::Swf;
+use ffdec_lib::flash::xfl::converter::ConvertError;
+use ffdec_lib::flash::xfl::export::{ExportError, export_package_with};
+use ffdec_lib::flash::xfl::{FlaVersion, XflExportSettings};
+
+use crate::panic_message;
+
+/// Reads and parses the input SWF. Read failures are
+/// exit 2, parse failures and panics exit 1.
+fn load_swf(swf_path: &Path, stderr: &mut dyn std::fmt::Write) -> Result<Swf, ExitCode> {
+    let data = match std::fs::read(swf_path) {
+        Ok(data) => data,
+        Err(error) => {
+            let _ = writeln!(stderr, "error: cannot read {}: {error}", swf_path.display());
+            return Err(ExitCode::from(2));
+        }
+    };
+    match catch_unwind(AssertUnwindSafe(|| Swf::from_bytes(&data))) {
+        Ok(Ok(swf)) => Ok(swf),
+        Ok(Err(error)) => {
+            let _ = writeln!(
+                stderr,
+                "error: cannot parse {}: {error}",
+                swf_path.display()
+            );
+            Err(ExitCode::from(1))
+        }
+        Err(payload) => {
+            let _ = writeln!(
+                stderr,
+                "error: cannot parse {}: panic: {}",
+                swf_path.display(),
+                panic_message(&payload)
+            );
+            Err(ExitCode::from(1))
+        }
+    }
+}
+
+/// Runs `ffdec decompile`.
+pub fn run_decompile(
+    swf_path: &Path,
+    output: &Path,
+    _threads: usize,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let swf = match load_swf(swf_path, stderr) {
+        Ok(swf) => swf,
+        Err(code) => return code,
+    };
+    let base_name = swf_path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .filter(|stem| !stem.is_empty())
+        .unwrap_or("Untitled")
+        .to_string();
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        export_package_with(
+            &swf,
+            output,
+            XflExportSettings::default(),
+            FlaVersion::Cs6,
+            &base_name,
+        )
+        .or_else(|error| match error {
+            ExportError::Convert(ConvertError::FlaVersionNoAs12 { .. }) => export_package_with(
+                &swf,
+                output,
+                XflExportSettings::default(),
+                FlaVersion::Mx2004,
+                &base_name,
+            ),
+            other => Err(other),
+        })
+    }));
+    match result {
+        Err(payload) => {
+            let _ = writeln!(
+                stderr,
+                "error: decompile panicked: {}",
+                panic_message(&payload)
+            );
+            ExitCode::from(1)
+        }
+        Ok(Err(ExportError::Convert(error))) => {
+            let _ = writeln!(stderr, "error: {error}");
+            ExitCode::from(1)
+        }
+        Ok(Err(ExportError::Package(error))) => {
+            let _ = writeln!(stderr, "error: {error}");
+            ExitCode::from(2)
+        }
+        Ok(Ok(export)) => {
+            let _ = writeln!(
+                stdout,
+                "decompiled {} -> {} (timelines: {}, symbols: {})",
+                swf_path.display(),
+                output.display(),
+                export.document.timelines.len(),
+                export.symbols.len()
+            );
+            ExitCode::SUCCESS
+        }
+    }
+}
+
+/// Runs `ffdec export-as3`.
+pub fn run_export_as3(
+    swf_path: &Path,
+    output: &Path,
+    _threads: usize,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let swf = match load_swf(swf_path, stderr) {
+        Ok(swf) => swf,
+        Err(code) => return code,
+    };
+    let files = match catch_unwind(AssertUnwindSafe(|| {
+        export_action_script(&swf, None, &ScriptExportSettings::default())
+    })) {
+        Ok(files) => files,
+        Err(payload) => {
+            let _ = writeln!(
+                stderr,
+                "error: export panicked: {}",
+                panic_message(&payload)
+            );
+            return ExitCode::from(1);
+        }
+    };
+    if let Err(error) = std::fs::create_dir_all(output) {
+        let _ = writeln!(stderr, "error: cannot create {}: {error}", output.display());
+        return ExitCode::from(2);
+    }
+    let mut written = 0_usize;
+    for file in &files {
+        if file.file_name.is_empty() {
+            continue;
+        }
+        let relative = Path::new(&file.file_name);
+        if relative.components().any(|component| {
+            matches!(
+                component,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        }) {
+            let _ = writeln!(
+                stderr,
+                "error: refusing unsafe export path {}",
+                file.file_name
+            );
+            return ExitCode::from(1);
+        }
+        let destination = output.join(relative);
+        if let Some(parent) = destination.parent()
+            && let Err(error) = std::fs::create_dir_all(parent)
+        {
+            let _ = writeln!(stderr, "error: cannot create {}: {error}", parent.display());
+            return ExitCode::from(2);
+        }
+        match std::fs::write(&destination, &file.data) {
+            Ok(()) => written += 1,
+            Err(error) => {
+                let _ = writeln!(
+                    stderr,
+                    "error: cannot write {}: {error}",
+                    destination.display()
+                );
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let _ = writeln!(
+        stdout,
+        "exported {written} AS3 file(s) to {}",
+        output.display()
+    );
+    ExitCode::SUCCESS
+}

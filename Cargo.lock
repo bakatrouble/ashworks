@@ -883,6 +883,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ffdec-cli"
+version = "0.1.0"
+dependencies = [
+ "abc",
+ "clap",
+ "ffdec-lib",
+ "flex-xfl",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ffdec-lib"
 version = "0.1.0"
 dependencies = [
