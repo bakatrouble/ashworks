@@ -17,6 +17,8 @@ use std::fmt::Write as _;
 use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
 use crate::graph::dotted_chain::DottedChain;
 
+mod hooks;
+
 /// Trait instance initializer (Java `TRAIT_INSTANCE_INITIALIZER`).
 pub const TRAIT_INSTANCE_INITIALIZER: i32 = -1;
 /// Trait class initializer (Java `TRAIT_CLASS_INITIALIZER`).

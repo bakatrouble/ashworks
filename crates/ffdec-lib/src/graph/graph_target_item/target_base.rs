@@ -3,8 +3,10 @@
 //! `GraphTargetItem.java` at the base-state seam): the fields
 //! every Java subclass carries via `super(...)` constructors.
 
+use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
+use crate::flash::helpers::hilight::highlight_data::HighlightData;
 use crate::graph::graph_part::GraphPartRef;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_source_item_pos::GraphSourceItemPos;
@@ -36,6 +38,10 @@ pub struct TargetBase {
     pub line: i32,
     /// Comment (Java `comment`).
     pub comment: String,
+    /// Highlight source data (Java `srcData`, lazily
+    /// created by `getSrcData()`; interior-mutable
+    /// because printing mutates it through `&self`).
+    pub src_data: RefCell<Option<HighlightData>>,
 }
 
 impl Clone for TargetBase {
@@ -59,6 +65,7 @@ impl Clone for TargetBase {
             output_pos: self.output_pos,
             line: self.line,
             comment: self.comment.clone(),
+            src_data: RefCell::new(self.src_data.borrow().clone()),
         }
     }
 }
@@ -91,7 +98,23 @@ impl TargetBase {
             output_pos: -1,
             line: 0,
             comment: String::new(),
+            src_data: RefCell::new(None),
         }
+    }
+
+    /// Mutable highlight data, created on first use
+    /// (Java `getSrcData()`, GraphTargetItem.java:326-332).
+    pub fn src_data_mut(&self) -> RefMut<'_, HighlightData> {
+        RefMut::map(self.src_data.borrow_mut(), |slot| {
+            slot.get_or_insert_with(HighlightData::default)
+        })
+    }
+
+    /// Snapshot of the highlight data, if created
+    /// (Java field read; no port consumer besides tests).
+    #[must_use]
+    pub fn src_data_snapshot(&self) -> Option<HighlightData> {
+        self.src_data.borrow().clone()
     }
 
     /// Base with `NOPRECEDENCE` and no value (common Java

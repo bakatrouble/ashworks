@@ -214,3 +214,88 @@ fn set_and_init_property_paths() {
             .is_some()
     );
 }
+
+#[test]
+fn get_slot_records_src_data_local_name() {
+    use ffdec_lib::flash::abc::avm2::model::get_slot_avm2_item::GetSlotAvm2Item;
+
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+    let get_slot = GetSlotAvm2Item::new(
+        None,
+        None,
+        Box::new(LocalRegAvm2Item::new(None, None, 0, None, None)),
+        Box::new(LocalRegAvm2Item::new(None, None, 0, None, None)),
+        4,
+        Some(1),
+        None,
+    );
+    assert_eq!(render(&get_slot, &local_data), "myProp");
+    // Java GetSlotAVM2Item.appendTo (:88):
+    // getSrcData().localName = name (6e-101).
+    let snapshot = get_slot.base().src_data_snapshot().expect("src data");
+    assert_eq!(snapshot.local_name.as_deref(), Some("myProp"));
+}
+
+#[test]
+fn get_lex_lexical_branch_records_src_data_local_name() {
+    use abc::constant_pool::{ConstantPool, Multiname};
+    use abc::structured::{Abc, Script, Trait};
+    use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+    use ffdec_lib::graph::model::local_data::LocalData;
+
+    // Pool: strings 1="pkg" 2="bar"; ns1=(package,pkg),
+    // ns2=(namespace,pkg) kind 8; multiname 1 =
+    // namespace::bar (lexical target), 2 = pkg::bar
+    // (script var trait name).
+    let abc_rc = Rc::new(Abc {
+        minor: 16,
+        major: 46,
+        pool: ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![b"".to_vec(), b"pkg".to_vec(), b"bar".to_vec()],
+            namespaces: vec![(0, 0), (22, 1), (8, 1)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![
+                Multiname::QName { ns: 0, name: 0 },
+                Multiname::QName { ns: 2, name: 2 },
+                Multiname::QName { ns: 1, name: 2 },
+            ],
+        },
+        methods: vec![],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![Script {
+            init_method: 0,
+            traits: vec![Trait {
+                name: 2,
+                kind: 0,
+                slot_or_disp: 1,
+                type_or_target: 0,
+                value: 0,
+                value_kind: 0,
+                metadata: None,
+            }],
+        }],
+        bodies: vec![],
+    });
+    let constants = Avm2ConstantPool::new(abc_rc.clone());
+    let indexing = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc_rc));
+    let mut local_data = LocalData::new();
+    local_data.abc = Some(abc_rc.clone());
+    local_data.constants_avm2 = Some(Rc::new(constants.clone()));
+    local_data.abc_index = Some(Rc::new(indexing));
+    local_data.script_index = 0;
+    let used: HashSet<String> = HashSet::new();
+    let get_lex = GetLexAvm2Item::new(None, None, 1, &constants, None, None, false, &used);
+    let text = render(&get_lex, &local_data);
+    assert!(text.contains("bar"), "{text:?}");
+    // Java GetLexAVM2Item.appendTo (:99): lexical branch
+    // records getSrcData().localName = packageProperty.
+    let snapshot = get_lex.base().src_data_snapshot().expect("src data");
+    assert_eq!(snapshot.local_name.as_deref(), Some(text.as_str()));
+}

@@ -146,6 +146,9 @@ impl GraphTargetItem for GetSlotAvm2Item {
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         let name = self.get_name_as_str(local_data);
+        // Java GetSlotAVM2Item.appendTo (:88):
+        // getSrcData().localName = name.
+        self.base().src_data_mut().local_name = Some(name.clone());
         writer.append(&name);
     }
 

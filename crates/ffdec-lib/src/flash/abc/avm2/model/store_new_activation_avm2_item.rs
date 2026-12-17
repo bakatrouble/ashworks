@@ -72,11 +72,17 @@ impl GraphTargetItem for StoreNewActivationAvm2Item {
         &mut self.avm2.base
     }
 
-    fn append_to(&self, _writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        // Java registers HighlightData(activationRegIndex)
-        // with the writer for the debug-info injector; the
-        // plain-core writer has no such hook, so nothing
-        // is printed (as in Java).
+    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        // Java StoreNewActivationAVM2Item.appendTo
+        // (:63-68): registers HighlightData with
+        // activationRegIndex via addCurrentMethodData
+        // (plain-core base no-op, 6e-101); nothing is
+        // printed, as in Java.
+        let data = crate::flash::helpers::hilight::highlight_data::HighlightData {
+            activation_reg_index: self.reg_index,
+            ..Default::default()
+        };
+        writer.add_current_method_data(data);
     }
 
     fn is_empty(&self) -> bool {

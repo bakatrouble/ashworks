@@ -133,6 +133,9 @@ impl GraphTargetItem for GetLexAvm2Item {
         if let Some(package_property) =
             get_lexical_package_property_name(self.multiname_index, local_data)
         {
+            // Java GetLexAVM2Item.appendTo (:99):
+            // getSrcData().localName = packageProperty.
+            self.base().src_data_mut().local_name = Some(package_property.clone());
             writer.append(&package_property);
             return;
         }

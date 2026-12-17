@@ -122,8 +122,11 @@ impl GraphTargetItem for NameSpaceAvm2Item {
             }
         }
         // Java: "new Namespace" + spaceBeforeCallParenthesis(1)
-        // (no plain-core writer hook; see sibling items) + "(".
-        writer.append("new Namespace(");
+        // + "(" (NameSpaceAVM2Item.java:75; hook is a no-op
+        // at shipped formatting defaults, 6e-101).
+        writer.append("new Namespace");
+        writer.space_before_call_parenthesis(1);
+        writer.append("(");
         writer.append("\"");
         writer.append(&escape_action_script_string(&raw_name));
         writer.append("\")");
