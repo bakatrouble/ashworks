@@ -4,8 +4,10 @@
 //! test class where ported.
 
 mod avm2_foundations_test;
+mod avm2_get_set_items_test;
 mod avm2_instructions_test;
 mod avm2_model_items_test;
+mod avm2_property_fixture;
 mod avm2_property_items_test;
 mod conditional_tails_test;
 mod final_process_test;

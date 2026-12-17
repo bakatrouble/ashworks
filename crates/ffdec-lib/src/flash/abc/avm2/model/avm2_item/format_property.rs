@@ -20,9 +20,8 @@
 //! `getShadowedTraitQualifier`'s class/script resolution
 //! runs over the in-tree ABC only; the Java side effect
 //! `fp.propertyName.property = false` is not applied
-//! (printing takes `&self`); `mustStayIntact1/2` return
-//! false until `ExceptionAVM2Item` (clauses) and
-//! `NextNameAVM2Item`/`NextValueAVM2Item` port.
+//! (printing takes `&self`); `mustStayIntact1` returns
+//! false until `ExceptionAVM2Item` (clauses) ports.
 
 use std::collections::HashSet;
 

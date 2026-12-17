@@ -106,11 +106,14 @@ pub fn must_stay_intact1(target: &dyn GraphTargetItem) -> bool {
 
 /// Whether the target must stay intact (Java
 /// `mustStayIntact2`): unwraps coercion, then checks
-/// `NextValueAVM2Item`/`NextNameAVM2Item` — returns
-/// `false` until those model items port (see module
-/// doc).
+/// `NextValueAVM2Item`/`NextNameAVM2Item`.
 #[must_use]
 pub fn must_stay_intact2(target: &dyn GraphTargetItem) -> bool {
-    let _uncoerced = target.get_not_coerced();
-    false
+    use crate::flash::abc::avm2::model::next_name_avm2_item::NextNameAvm2Item;
+    use crate::flash::abc::avm2::model::next_value_avm2_item::NextValueAvm2Item;
+
+    let uncoerced = target.get_not_coerced();
+    let any = uncoerced.as_ref().as_any();
+    any.downcast_ref::<NextValueAvm2Item>().is_some()
+        || any.downcast_ref::<NextNameAvm2Item>().is_some()
 }

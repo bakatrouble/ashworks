@@ -16,8 +16,9 @@
 //! never uses its receiver). Still deferred:
 //! `getLexicalPackagePropertyName` body (needs
 //! `AbcIndexing`; always `None` until then),
-//! `mustStayIntact1/2` type checks (need
-//! `ExceptionAVM2Item` / `NextName`/`NextValue` items),
+//! `mustStayIntact1` type check (needs
+//! `ExceptionAVM2Item`; `mustStayIntact2` resolved with
+//! the NextName/NextValue items),
 //! `getFreeRegister`/`killRegister` (needs
 //! `AVM2SourceGenerator`). `localRegName` uses documented
 //! stand-ins for `IdentifiersDeobfuscation.printIdentifier`
@@ -270,6 +271,8 @@ pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
     use super::full_multiname_avm2_item::FullMultinameAvm2Item;
     use super::integer_value_avm2_item::IntegerValueAvm2Item;
     use super::local_reg_avm2_item::LocalRegAvm2Item;
+    use super::next_name_avm2_item::NextNameAvm2Item;
+    use super::next_value_avm2_item::NextValueAvm2Item;
     use super::null_avm2_item::NullAvm2Item;
     use super::string_avm2_item::StringAvm2Item;
     use super::undefined_avm2_item::UndefinedAvm2Item;
@@ -300,6 +303,12 @@ pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
         return value.java_hash_code();
     }
     if let Some(value) = any.downcast_ref::<ApplyTypeAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<NextNameAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<NextValueAvm2Item>() {
         return value.java_hash_code();
     }
     if any.downcast_ref::<NullAvm2Item>().is_some() {
