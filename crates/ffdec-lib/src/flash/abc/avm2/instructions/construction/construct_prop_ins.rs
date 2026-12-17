@@ -104,12 +104,12 @@ impl InsBehavior for ConstructPropIns {
             return;
         }
 
-        // Java: GetPropertyIns.resolvePropertyType fills
-        // (isStatic, type, callType) here. That helper
-        // lands with the GetPropertyIns slice; until then
-        // the defaults (false, None) are used (documented
-        // deferral).
-        let (is_static, type_item): (bool, Option<Box<dyn GraphTargetItem>>) = (false, None);
+        let resolution = super::super::other::get_property_ins::resolve_property_type(
+            ctx,
+            obj.as_ref(),
+            &multiname,
+        );
+        let (is_static, type_item) = (resolution.is_static, Some(resolution.type_item));
 
         if obj
             .as_any()

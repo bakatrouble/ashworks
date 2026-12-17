@@ -171,6 +171,13 @@ pub trait InsBehavior: Send + Sync {
         self.definition().stack_push
     }
 
+    /// Whether the instruction exits the current block
+    /// (Java `isExitInstruction`; default from the
+    /// definition data).
+    fn is_exit_instruction(&self) -> bool {
+        self.definition().is_exit_instruction
+    }
+
     /// Whether the instruction cannot be statically
     /// computed (Java `isNotCompileTimeSupported`).
     fn is_not_compile_time_supported(&self) -> bool {

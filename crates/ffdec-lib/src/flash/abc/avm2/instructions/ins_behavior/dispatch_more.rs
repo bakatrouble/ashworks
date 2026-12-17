@@ -10,6 +10,7 @@ use crate::flash::abc::avm2::instructions::construction;
 use crate::flash::abc::avm2::instructions::debug;
 use crate::flash::abc::avm2::instructions::executing;
 use crate::flash::abc::avm2::instructions::jumps;
+use crate::flash::abc::avm2::instructions::other;
 use crate::flash::abc::avm2::instructions::xml;
 
 /// Jumps + construction + executing dispatch (split of
@@ -77,6 +78,35 @@ pub fn behavior_for_jumps_construction(code: i32) -> Option<&'static dyn InsBeha
         avm2_instructions::Sxi1 => Some(&alchemy::sxi1_ins::Sxi1Ins),
         avm2_instructions::Sxi8 => Some(&alchemy::sxi8_ins::Sxi8Ins),
         avm2_instructions::Sxi16 => Some(&alchemy::sxi16_ins::Sxi16Ins),
+        avm2_instructions::Bkpt => Some(&other::bkpt_ins::BkptIns),
+        avm2_instructions::BkptLine => Some(&other::bkpt_line_ins::BkptLineIns),
+        avm2_instructions::Label => Some(&other::label_ins::LabelIns),
+        avm2_instructions::Nop => Some(&other::nop_ins::NopIns),
+        avm2_instructions::Timestamp => Some(&other::timestamp_ins::TimestampIns),
+        avm2_instructions::Throw => Some(&other::throw_ins::ThrowIns),
+        avm2_instructions::ReturnValue => Some(&other::return_value_ins::ReturnValueIns),
+        avm2_instructions::ReturnVoid => Some(&other::return_void_ins::ReturnVoidIns),
+        avm2_instructions::FindProperty => Some(&other::find_property_ins::FindPropertyIns),
+        avm2_instructions::FindPropertyStrict => {
+            Some(&other::find_property_strict_ins::FindPropertyStrictIns)
+        }
+        avm2_instructions::FindDef => Some(&other::find_def_ins::FindDefIns),
+        avm2_instructions::DeleteProperty => Some(&other::delete_property_ins::DeletePropertyIns),
+        avm2_instructions::GetDescendants => Some(&other::get_descendants_ins::GetDescendantsIns),
+        avm2_instructions::GetGlobalScope => Some(&other::get_global_scope_ins::GetGlobalScopeIns),
+        avm2_instructions::GetGlobalSlot => Some(&other::get_global_slot_ins::GetGlobalSlotIns),
+        avm2_instructions::GetOuterScope => Some(&other::get_outer_scope_ins::GetOuterScopeIns),
+        avm2_instructions::GetScopeObject => Some(&other::get_scope_object_ins::GetScopeObjectIns),
+        avm2_instructions::GetSlot => Some(&other::get_slot_ins::GetSlotIns),
+        avm2_instructions::GetSuper => Some(&other::get_super_ins::GetSuperIns),
+        avm2_instructions::HasNext => Some(&other::has_next_ins::HasNextIns),
+        avm2_instructions::HasNext2 => Some(&other::has_next2_ins::HasNext2Ins),
+        avm2_instructions::In => Some(&other::in_ins::InIns),
+        avm2_instructions::NextName => Some(&other::next_name_ins::NextNameIns),
+        avm2_instructions::NextValue => Some(&other::next_value_ins::NextValueIns),
+        avm2_instructions::GetProperty => Some(&other::get_property_ins::GetPropertyIns),
+        avm2_instructions::GetLex => Some(&other::get_lex_ins::GetLexIns),
+        avm2_instructions::SetSuper => Some(&other::set_super_ins::SetSuperIns),
         _ => None,
     }
 }

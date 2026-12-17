@@ -21,6 +21,7 @@ mod avm2_jumps_test;
 mod avm2_leaf_items_test;
 mod avm2_model_items_test;
 mod avm2_operations_items_test;
+mod avm2_other_test;
 mod avm2_property_fixture;
 mod avm2_property_items_test;
 mod avm2_types_localregs_test;

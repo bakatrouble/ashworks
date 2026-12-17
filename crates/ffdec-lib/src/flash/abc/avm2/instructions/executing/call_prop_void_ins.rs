@@ -50,9 +50,12 @@ impl InsBehavior for CallPropVoidIns {
         let obj = ctx.pop_required();
         let obj = unwrap_temporary_find_property(ctx, obj);
 
-        // Java: GetPropertyIns.resolvePropertyType
-        // deferred (see CallPropertyIns).
-        let (is_static, call_type): (bool, Option<Box<dyn GraphTargetItem>>) = (false, None);
+        let resolution = super::super::other::get_property_ins::resolve_property_type(
+            ctx,
+            obj.as_ref(),
+            &multiname,
+        );
+        let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
         ctx.stack.add_to_output(Box::new(CallPropertyAvm2Item::new(
             Some(ctx.ins_rc()),

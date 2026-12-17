@@ -33,7 +33,7 @@ fn is_uint(item: &dyn GraphTargetItem) -> bool {
 
 /// Setlocal usages at a position (Java
 /// `AVM2LocalData.getSetLocalUsages`).
-pub(super) fn usages_of(ctx: &InsTranslateCtx, pos: i32) -> std::collections::HashSet<i32> {
+pub(crate) fn usages_of(ctx: &InsTranslateCtx, pos: i32) -> std::collections::HashSet<i32> {
     ctx.set_local_pos_to_get_local_pos
         .borrow()
         .get(&pos)

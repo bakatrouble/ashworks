@@ -25,6 +25,7 @@ pub mod ins_behavior;
 pub mod instruction_definition;
 pub mod jumps;
 pub mod localregs;
+pub mod other;
 pub mod set_type_ins;
 pub mod stack;
 pub mod types;

@@ -49,9 +49,12 @@ impl InsBehavior for CallPropLexIns {
         let multiname = resolve_multiname_translate(ctx, true, multiname_index);
         let obj = ctx.pop_required();
 
-        // Java: GetPropertyIns.resolvePropertyType
-        // deferred (see CallPropertyIns).
-        let (is_static, call_type): (bool, Option<Box<dyn GraphTargetItem>>) = (false, None);
+        let resolution = super::super::other::get_property_ins::resolve_property_type(
+            ctx,
+            obj.as_ref(),
+            &multiname,
+        );
+        let (is_static, call_type) = (resolution.is_static, Some(resolution.call_type));
 
         ctx.stack.push(Box::new(CallPropertyAvm2Item::new(
             Some(ctx.ins_rc()),
