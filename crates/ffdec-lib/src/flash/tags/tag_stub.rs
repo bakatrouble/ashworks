@@ -49,6 +49,16 @@ impl TagStub {
         }
     }
 
+    /// Payload window as a range sharing the array
+    /// (the bytes after the tag header).
+    #[must_use]
+    pub fn payload_range(&self) -> Option<ByteArrayRange> {
+        let range = self.tag.original_range.as_ref()?;
+        let header_len =
+            usize::try_from(range.get_length() - self.tag.get_original_data_length()).unwrap_or(0);
+        Some(range.get_sub_range(header_len, self.data_length))
+    }
+
     /// Payload stream over the shared array (Java
     /// `getDataStream`).
     #[must_use]
