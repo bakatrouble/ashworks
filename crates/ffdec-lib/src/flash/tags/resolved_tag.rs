@@ -49,6 +49,7 @@ use super::paths_are_post_script_tag::PathsArePostScriptTag;
 use super::place_image_private_tag::PlaceImagePrivateTag;
 use super::place_object_tag::PlaceObjectTag;
 use super::place_object2_tag::PlaceObject2Tag;
+use super::place_object3_tag::PlaceObject3Tag;
 use super::product_info_tag::ProductInfoTag;
 use super::protect_tag::ProtectTag;
 use super::remove_object_tag::RemoveObjectTag;
@@ -199,6 +200,8 @@ pub enum ResolvedTag {
     DefineTextFormat(DefineTextFormatTag),
     /// DefineFontInfo tag (id 13).
     DefineFontInfo(DefineFontInfoTag),
+    /// PlaceObject3 tag (id 70).
+    PlaceObject3(PlaceObject3Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -274,6 +277,7 @@ impl ResolvedTag {
             Self::PlaceObject2(tag) => &tag.tag,
             Self::DefineTextFormat(tag) => &tag.tag,
             Self::DefineFontInfo(tag) => &tag.tag,
+            Self::PlaceObject3(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -345,6 +349,7 @@ impl ResolvedTag {
             Self::PlaceObject2(tag) => &mut tag.tag,
             Self::DefineTextFormat(tag) => &mut tag.tag,
             Self::DefineFontInfo(tag) => &mut tag.tag,
+            Self::PlaceObject3(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }

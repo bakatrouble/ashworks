@@ -220,4 +220,8 @@ impl PlaceObjectTypeTag for PlaceObjectTag {
     fn get_ratio(&self) -> i32 {
         -1
     }
+
+    fn get_filters(&self) -> Option<&Vec<Option<crate::flash::types::filters::filter::Filter>>> {
+        None
+    }
 }

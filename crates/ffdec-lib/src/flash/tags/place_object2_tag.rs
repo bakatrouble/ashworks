@@ -219,7 +219,7 @@ impl PlaceObject2Tag {
     /// Reads the CLIPACTIONS header and captures
     /// the records payload raw (Java
     /// `readCLIPACTIONS`; record parsing deferred).
-    fn read_clip_actions(
+    pub(crate) fn read_clip_actions(
         sis: &mut SwfInputStream<'_>,
         data: &ByteArrayRange,
     ) -> Result<ClipActions, EndOfStreamException> {
@@ -381,5 +381,9 @@ impl PlaceObjectTypeTag for PlaceObject2Tag {
         } else {
             -1
         }
+    }
+
+    fn get_filters(&self) -> Option<&Vec<Option<crate::flash::types::filters::filter::Filter>>> {
+        None
     }
 }

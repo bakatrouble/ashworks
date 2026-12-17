@@ -9,6 +9,7 @@
 //! storage contract (character id, depth, matrix,
 //! names, blend/clip/visibility flags) is ported.
 
+use crate::flash::types::filters::filter::Filter;
 use crate::flash::types::matrix::Matrix;
 
 use super::character_id_tag::CharacterIdTag;
@@ -73,4 +74,8 @@ pub trait PlaceObjectTypeTag: CharacterIdTag + DepthTag {
 
     /// Ratio (Java `getRatio`; -1 when unset).
     fn get_ratio(&self) -> i32;
+
+    /// Surface filters (Java `getFilters`; Java
+    /// `null` entries preserved as `None`).
+    fn get_filters(&self) -> Option<&Vec<Option<Filter>>>;
 }
