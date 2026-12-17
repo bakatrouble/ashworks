@@ -16,12 +16,17 @@
 //! `MatteColor`, button instance scripts) are
 //! omitted at those documented gaps.
 
+pub mod as2_component_converter;
 pub mod bin_data_output_stream;
 pub mod character_library_names;
 pub mod classic_tween_apply;
 pub mod classic_tween_detector;
 pub mod classic_tween_fit;
+pub mod component_collection;
+pub mod component_converter;
 pub mod component_definition;
+pub mod component_icons;
+pub mod component_library;
 pub mod converter;
 pub mod easing_detector;
 pub mod export;
@@ -44,6 +49,7 @@ pub mod motion_tween_segments;
 pub mod motion_tween_write;
 pub mod native_time_map;
 pub mod preset_easing;
+pub mod smart_clip_runtime;
 pub mod tween_detection_budget;
 
 pub use bin_data_output_stream::BinDataOutputStream;

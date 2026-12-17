@@ -100,7 +100,17 @@ fn element_tag(element: &TimelineElement) -> &str {
     match &element.kind {
         ElementKind::Shape => "DOMShape",
         ElementKind::Group => "DOMGroup",
-        ElementKind::SymbolInstance => "DOMSymbolInstance",
+        ElementKind::SymbolInstance => {
+            if element
+                .raw_attrs
+                .get("componentInstance")
+                .is_some_and(|v| v == "true")
+            {
+                "DOMComponentInstance"
+            } else {
+                "DOMSymbolInstance"
+            }
+        }
         ElementKind::BitmapInstance => "DOMBitmapInstance",
         ElementKind::Text => match &element.text {
             Some(text) if text.input => "DOMInputText",
@@ -124,6 +134,8 @@ fn element_open_attrs(element: &TimelineElement, out: &mut String) {
             "bitmapItemRef",
             "width",
             "height",
+            "componentInstance",
+            "parametersAsXML",
         ],
     );
     if let Some(reference) = &element.library_item_ref {
@@ -146,7 +158,11 @@ fn element_open_attrs(element: &TimelineElement, out: &mut String) {
 }
 
 fn element_has_children(element: &TimelineElement) -> bool {
-    element.matrix.is_some()
+    element
+        .raw_attrs
+        .get("componentInstance")
+        .is_some_and(|v| v == "true")
+        || element.matrix.is_some()
         || element.color.is_some()
         || !element.members.is_empty()
         || !element.filters.is_empty()
@@ -183,11 +199,24 @@ fn element_children_xml(element: &TimelineElement, out: &mut String) {
         out.push_str("</members>");
     }
     if element.text.is_none()
-        && let Some(text) = &element.text_content
+        && let Some(text) = &document_text_content(element)
         && !text.is_empty()
     {
         out.push_str(&escape_text(text));
     }
+    if element
+        .raw_attrs
+        .get("componentInstance")
+        .is_some_and(|v| v == "true")
+        && let Some(parameters) = element.raw_attrs.get("parametersAsXML")
+    {
+        let safe = parameters.replace("]]>", "]]]]><![CDATA[>");
+        let _ = write!(out, "<parametersAsXML><![CDATA[{safe}]]></parametersAsXML>");
+    }
+}
+
+fn document_text_content(element: &TimelineElement) -> Option<&String> {
+    element.text_content.as_ref()
 }
 
 fn element_xml(element: &TimelineElement, out: &mut String) {

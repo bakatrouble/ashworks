@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Conversion context and naming/linkage
-//! state (Java `XFLConverter` instance fields:
-//! `characterNameMap`, `lastImportedId`,
-//! `lastItemIdNumber`, files/datfiles maps,
-//! `getSymbolName` XFLConverter.java:1693-1731,
-//! `generateItemId` :6987-6992, `writeLinkage`
-//! :2751-2773).
+//! Conversion context and naming/linkage state (Java
+//! `XFLConverter` instance fields: `characterNameMap`,
+//! `lastImportedId`, `lastItemIdNumber`, files/datfiles
+//! maps, `getSymbolName` :1693-1731, `generateItemId`
+//! :6987-6992, `writeLinkage` :2751-2773).
 
 use std::collections::{BTreeMap, HashSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use flex_xfl::RawAttrs;
 use indexmap::IndexSet;
 
 use crate::flash::swf::Swf;
@@ -107,6 +104,14 @@ pub struct Converter<'a> {
     pub morph_multi_usage: HashSet<i32>,
     /// Wrapped morph profiles (Java `MorphShapeSymbols`).
     pub morph_symbols: MorphShapeSymbols,
+    /// AS3 matched components (Java `ComponentConverter`).
+    pub components: crate::flash::xfl::component_converter::ComponentState,
+    /// AS2 matched components (Java `As2ComponentConverter`).
+    pub as2_components: crate::flash::xfl::as2_component_converter::As2State,
+    /// Whether the SWF is AS3 (FileAttributes flag).
+    pub is_as3: bool,
+    /// Component-instance uniqueID counter (Java convertInstances).
+    pub component_instance_counter: u32,
     /// Placed character ids (Java
     /// `placedCharacters` from
     /// `collectPlacedCharacters`).
@@ -165,6 +170,10 @@ impl<'a> Converter<'a> {
             folders: IndexSet::new(),
             morph_multi_usage: HashSet::new(),
             morph_symbols: MorphShapeSymbols::default(),
+            components: crate::flash::xfl::component_converter::ComponentState::default(),
+            as2_components: crate::flash::xfl::as2_component_converter::As2State::default(),
+            is_as3: use_as3,
+            component_instance_counter: 0,
             placed_characters: HashSet::new(),
             outline_seed: (0x7B ^ JAVA_RANDOM_MULTIPLIER) & ((1u64 << 48) - 1),
         };
@@ -247,6 +256,7 @@ impl<'a> Converter<'a> {
         self.morph_multi_usage = context_usages::multi_usage_morph_shapes(&self.swf.tags);
         self.morph_symbols =
             MorphShapeSymbols::collect(self.swf, &self.swf.tags, &self.morph_multi_usage);
+        self.collect_components();
         // Names (Java CharacterLibraryNames.initialize
         // + folders from the names).
         let requested = collect_requested_names(&self.swf.tags);
@@ -326,35 +336,6 @@ impl<'a> Converter<'a> {
     #[must_use]
     pub fn dat_file_name(&self, timestamp: i64) -> String {
         format!("M {} {timestamp}.dat", self.dat_files.len() + 1)
-    }
-
-    /// Linkage attributes for a character
-    /// (Java `writeLinkage`,
-    /// `XFLConverter.java:2751-2773`).
-    #[must_use]
-    pub fn linkage_attrs(&self, id: i32) -> RawAttrs {
-        let mut attrs = RawAttrs::new();
-        let mut export_for_as = false;
-        if let Some(class) = self.classes.get(&id) {
-            export_for_as = true;
-            attrs.insert("linkageClassName".to_string(), class.clone());
-        }
-        if let Some(variable) = self.variables.get(&id) {
-            export_for_as = true;
-            attrs.insert("linkageIdentifier".to_string(), variable.clone());
-        }
-        if let Some(url) = self.import_urls.get(&id) {
-            attrs.insert("linkageImportForRS".to_string(), "true".to_string());
-            attrs.insert("linkageURL".to_string(), url.clone());
-            export_for_as = false;
-        }
-        if export_for_as {
-            if !self.exported_first_frame.contains(&id) {
-                attrs.insert("linkageExportInFirstFrame".to_string(), "false".to_string());
-            }
-            attrs.insert("linkageExportForAS".to_string(), "true".to_string());
-        }
-        attrs
     }
 
     /// Next outline color (Java

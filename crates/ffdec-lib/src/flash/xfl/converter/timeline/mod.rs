@@ -202,6 +202,30 @@ pub fn symbol_instance_element(
         mat = scaled_matrix(&mat, 1.0 / 20.0);
     }
     let _ = resolved_id;
+    // Component instance marker (Java
+    // `convertInstances` DOMComponentInstance
+    // rename; initializer values are the
+    // deferred AVM2/action analysis seam, so
+    // definition defaults render here).
+    let component_definition = if converter.is_as3 {
+        converter.components.definition(character_id).cloned()
+    } else {
+        converter.as2_components.definition(character_id).cloned()
+    };
+    if let Some(definition) = &component_definition {
+        converter.component_instance_counter =
+            converter.component_instance_counter.saturating_add(1);
+        let unique_id = converter.component_instance_counter;
+        raw_attrs.insert("componentInstance".to_string(), "true".to_string());
+        raw_attrs.insert("uniqueID".to_string(), unique_id.to_string());
+        raw_attrs.insert(
+            "parametersAsXML".to_string(),
+            crate::flash::xfl::component_converter::parameter_xml(
+                definition,
+                &std::collections::BTreeMap::new(),
+            ),
+        );
+    }
     TimelineElement {
         kind: ElementKind::SymbolInstance,
         library_item_ref: Some(converter.symbol_name(character_id, "Symbol")),

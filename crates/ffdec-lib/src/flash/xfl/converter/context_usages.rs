@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
+use flex_xfl::RawAttrs;
 use indexmap::IndexSet;
 
 use crate::flash::swf::Swf;
@@ -355,3 +356,34 @@ pub fn collect_placed_characters(tags: &[ResolvedTag]) -> HashSet<i32> {
 }
 
 pub use super::context_morph_usages::{multi_usage_morph_shapes, tag_character_id};
+
+impl Converter<'_> {
+    /// Linkage attributes for a character
+    /// (Java `writeLinkage`,
+    /// `XFLConverter.java:2751-2773`).
+    #[must_use]
+    pub fn linkage_attrs(&self, id: i32) -> RawAttrs {
+        let mut attrs = RawAttrs::new();
+        let mut export_for_as = false;
+        if let Some(class) = self.classes.get(&id) {
+            export_for_as = true;
+            attrs.insert("linkageClassName".to_string(), class.clone());
+        }
+        if let Some(variable) = self.variables.get(&id) {
+            export_for_as = true;
+            attrs.insert("linkageIdentifier".to_string(), variable.clone());
+        }
+        if let Some(url) = self.import_urls.get(&id) {
+            attrs.insert("linkageImportForRS".to_string(), "true".to_string());
+            attrs.insert("linkageURL".to_string(), url.clone());
+            export_for_as = false;
+        }
+        if export_for_as {
+            if !self.exported_first_frame.contains(&id) {
+                attrs.insert("linkageExportInFirstFrame".to_string(), "false".to_string());
+            }
+            attrs.insert("linkageExportForAS".to_string(), "true".to_string());
+        }
+        attrs
+    }
+}

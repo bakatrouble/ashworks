@@ -18,6 +18,7 @@ pub mod bin_data;
 pub mod bin_data_movie;
 pub mod button;
 pub mod character;
+pub mod component_payload;
 pub mod context;
 pub mod context_morph_usages;
 pub mod context_usages;
@@ -105,6 +106,7 @@ pub fn convert_swf(
     base_name: &str,
 ) -> Result<XflExport, ConvertError> {
     let mut converter = Converter::new(swf, settings, fla_version)?;
+    component_payload::apply_component_names(&mut converter, swf);
     // Library grouping (Java convertSWF:
     // supportsLibraryFolders + config flag;
     // port treats the config as enabled,

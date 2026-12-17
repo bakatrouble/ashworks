@@ -265,6 +265,11 @@ pub fn convert_symbols(converter: &mut Converter<'_>, timestamp: i64) -> Vec<(St
                 SymbolType::MovieClip,
                 timestamp,
             );
+            super::component_payload::attach_component_payload(
+                converter,
+                &mut symbol,
+                character_id,
+            );
             let name = symbol.name.clone().unwrap_or_default();
             let timeline = build_timeline(converter.swf, &sprite.sub_tags, character_id);
             let mut scenes = super::timeline::convert_timeline_scenes(
