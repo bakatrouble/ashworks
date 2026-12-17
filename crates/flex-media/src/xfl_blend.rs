@@ -43,7 +43,12 @@ pub(crate) fn authored_blend_mode(element: &TimelineElement) -> AuthoredBlend {
         Some("alpha") => AuthoredBlend::Blend(swf::BlendMode::Alpha),
         Some("erase") => AuthoredBlend::Blend(swf::BlendMode::Erase),
         Some("overlay") => AuthoredBlend::Blend(swf::BlendMode::Overlay),
-        Some("hardlight") => AuthoredBlend::Blend(swf::BlendMode::HardLight),
+        // FFDec's XFL writer emits the upstream
+        // misspelling "hardligh" for blend index 14
+        // (XFLConverter BLEND_MODES table); accept it
+        // alongside the schema spelling so FFDec-
+        // produced projects lower.
+        Some("hardlight" | "hardligh") => AuthoredBlend::Blend(swf::BlendMode::HardLight),
         Some(_) => AuthoredBlend::Gated,
     }
 }

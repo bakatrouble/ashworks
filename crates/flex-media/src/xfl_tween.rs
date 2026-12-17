@@ -272,9 +272,11 @@ fn validate_span(layer: &Layer, frame: &Frame) -> Option<()> {
         return None;
     }
     let morph = frame.tween_type.as_deref() != Some("motion");
-    if morph && end.has_morph_hints {
-        return None;
-    }
+    // The end frame may carry the NEXT span's hints
+    // (chained shape tweens keep the endpoint as the
+    // start of another tween, MorphShapeTween.java:371):
+    // those hints are validated with that span; this
+    // span interpolates from the start frame's hints.
     let scale_attr = frame.raw_attrs.get("motionTweenScale").map(String::as_str);
     // Rotation spec parses (and gates malformed) only on
     // motion spans; morph spans ignore the attrs.

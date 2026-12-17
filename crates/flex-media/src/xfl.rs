@@ -4,12 +4,11 @@
     clippy::cast_sign_loss,
     reason = "XFL user units are small integers/halves; twips conversion rounds before casting, alpha clamped 0..1"
 )]
-//! XFL `DOMShape` lowering (slices A/I/K/M): solid/gradient
-//! fills+strokes (`xfl_gradient`) and decoded `edges`-DSL edges
-//! (incl. `#` morph quads) -> `DefineShape` records, near-flat
-//! quads straightened. Cubics-only edges arrive pre-converted
-//! to quads by flex-xfl; `cubics` edges beside an `edges` edge
-//! are the alternate outline, skipped.
+//! XFL `DOMShape` lowering (slices A/I/K/M): fills+strokes
+//! (`xfl_gradient`) and decoded `edges`-DSL edges (incl. `#`
+//! morph quads) -> `DefineShape` records, near-flat quads
+//! straightened. Cubics-only edges arrive pre-converted by
+//! flex-xfl; a `cubics` edge beside `edges` is skipped.
 
 use flex_xfl::{EdgeSegment, Matrix2d, ShapeInterior};
 use std::collections::HashMap;
@@ -78,12 +77,15 @@ struct StyleSets {
     has_alpha: bool,
 }
 
-fn build_styles(interior: &ShapeInterior) -> Option<StyleSets> {
+fn build_styles(
+    interior: &ShapeInterior,
+    resolve_bitmap: &mut dyn FnMut(&str) -> Option<u16>,
+) -> Option<StyleSets> {
     let mut fill_map: HashMap<u16, u32> = HashMap::new();
     let mut fill_styles = Vec::new();
     let mut has_alpha = false;
     for (pos, entry) in interior.fills.iter().enumerate() {
-        let fill = crate::xfl_gradient::paint_fill(&entry.fill)?;
+        let fill = crate::xfl_gradient::paint_fill_with_bitmap(&entry.fill, resolve_bitmap)?;
         has_alpha |= crate::xfl_gradient::fill_has_alpha(&fill);
         fill_styles.push(fill);
         fill_map.insert(entry.index, (pos + 1) as u32);
@@ -96,7 +98,7 @@ fn build_styles(interior: &ShapeInterior) -> Option<StyleSets> {
         // already twips — the one mixed-unit pair in the schema.
         let width = (entry.weight.unwrap_or(1.0) * 20.0).round();
         max_width_twips = max_width_twips.max(width);
-        let paint = crate::xfl_gradient::paint_fill(&entry.paint)?;
+        let paint = crate::xfl_gradient::paint_fill_with_bitmap(&entry.paint, resolve_bitmap)?;
         has_alpha |= crate::xfl_gradient::fill_has_alpha(&paint);
         line_styles.push(
             swf::LineStyle::new()
@@ -314,24 +316,24 @@ fn emit_records(
 }
 
 /// Lower one `DOMShape` interior to a `DefineShape` (id 0; caller
-/// assigns). `None` for unprovable interiors (undecodable edges,
-/// dangling style references, unmodeled paints).
+/// assigns). `None` for unprovable interiors.
 #[must_use]
 pub fn lower_shape(interior: &ShapeInterior) -> Option<swf::Shape> {
-    lower_shape_impl(interior, true)
+    lower_shape_with(interior, true, &mut |_| None)
 }
 
-/// Like [`lower_shape`] but leaves the shape matrix unbaked (button
-/// records carry the element matrix on the record instead, matching
-/// Flash's button publish).
+/// Like [`lower_shape`] with bitmap-fill resolution (the
+/// `Lowerer` shape routes pass their bitmap-character
+/// resolver; bitmap fills gate when it returns `None`).
+/// `bake` false leaves the matrix unbaked (button records carry it).
 #[must_use]
-pub(crate) fn lower_shape_unbaked(interior: &ShapeInterior) -> Option<swf::Shape> {
-    lower_shape_impl(interior, false)
-}
-
-fn lower_shape_impl(interior: &ShapeInterior, bake_matrix: bool) -> Option<swf::Shape> {
-    let styles = build_styles(interior)?;
-    let matrix = if bake_matrix {
+pub(crate) fn lower_shape_with(
+    interior: &ShapeInterior,
+    bake: bool,
+    resolve_bitmap: &mut dyn FnMut(&str) -> Option<u16>,
+) -> Option<swf::Shape> {
+    let styles = build_styles(interior, resolve_bitmap)?;
+    let matrix = if bake {
         interior.matrix.unwrap_or_default()
     } else {
         Matrix2d::default()

@@ -8,7 +8,7 @@
 //! `xfl_button`, text in `xfl_text`), spans -> transitions, graphic loops baked
 //! (`xfl_graphic`). Gated (`None`): other tweens, scripts, masks.
 
-use crate::xfl::{lower_shape, shape_payload};
+use crate::xfl::shape_payload;
 use crate::xfl_filters::element_filters;
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
 use crate::xfl_place::{
@@ -34,8 +34,10 @@ pub struct Lowerer<'a> {
     pub(crate) graphic_variants: HashMap<(String, u32), u16>,
     pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
     pub(crate) jpeg_ids: HashMap<(u16, u16, Vec<u8>, Vec<u8>), u16>,
+    /// Imported-JPEG passthrough characters by raw bytes.
+    pub(crate) imported_jpeg_ids: HashMap<Vec<u8>, u16>,
     /// Per-item bitmap encoding choice by item name/href; absent keys default lossless.
-    pub(crate) bitmap_media: HashMap<String, crate::xfl_bitmap::BitmapChoice>,
+    pub(crate) bitmap_media: HashMap<String, crate::xfl_bitmap_choice::BitmapChoice>,
     /// Media item name → href when an instance references it by name.
     pub(crate) bitmap_hrefs: HashMap<String, String>,
     /// Sound characters by name: (character id, sample rate Hz).
@@ -78,12 +80,13 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
+    /// Shape lowering with bitmap-fill resolution via this lowerer's chars.
+    fn lower_shape_resolved(&mut self, interior: &ShapeInterior, bake: bool) -> Option<swf::Shape> {
+        crate::xfl::lower_shape_with(interior, bake, &mut |path: &str| self.bitmap_char(path))
+    }
+
     pub(crate) fn shape_char(&mut self, interior: &ShapeInterior, bake: bool) -> Option<u16> {
-        let mut shape = if bake {
-            lower_shape(interior)?
-        } else {
-            crate::xfl::lower_shape_unbaked(interior)?
-        };
+        let mut shape = self.lower_shape_resolved(interior, bake)?;
         let payload = shape_payload(&shape)?;
         if let Some(id) = self.shape_ids.get(&payload) {
             return Some(*id);
@@ -95,12 +98,10 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
-    /// Lower (or fetch deduped) the `DefineButton2` for a button
-    /// symbol. Button timelines carry one frame per state at indices
-    /// 0=Up, 1=Over, 2=Down, 3=HitTest;
-    /// a missing Down/Hit reuses the previous state's records, and a
-    /// missing Down+Hit collapses onto the Over records with combined
-    /// flags.
+    /// Lower (or fetch deduped) the `DefineButton2` for a button symbol.
+    /// Button timelines carry one frame per state (0=Up, 1=Over,
+    /// 2=Down, 3=HitTest); missing Down/Hit reuse the previous state,
+    /// and missing Down+Hit collapse onto Over with combined flags.
     pub(crate) fn timeline_tags(
         &mut self,
         timeline: &'a Timeline,
@@ -300,7 +301,7 @@ impl<'a> Lowerer<'a> {
             ElementKind::Shape | ElementKind::Primitive => {
                 // Held until frame end (merged then, slice J); first reserves its char id now.
                 let interior = element.shape.as_deref()?;
-                let lowered = lower_shape(interior)?;
+                let lowered = self.lower_shape_resolved(interior, true)?;
                 let payload = shape_payload(&lowered)?;
                 let reserved = if frame_shapes.is_empty() && !self.shape_ids.contains_key(&payload)
                 {

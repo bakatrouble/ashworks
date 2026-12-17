@@ -168,6 +168,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             graphic_variants: HashMap::new(),
             bitmap_ids: HashMap::new(),
             jpeg_ids: HashMap::new(),
+            imported_jpeg_ids: HashMap::new(),
             bitmap_media: HashMap::new(),
             bitmap_hrefs: HashMap::new(),
             sound_chars: HashMap::new(),

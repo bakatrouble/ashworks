@@ -5,77 +5,16 @@
 //! missing resolver/file gates as before. Paired byte
 //! reproduction is NOT claimed.
 
+use crate::xfl_bitmap_choice::BitmapChoice;
 use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
 use crate::xfl_scripts::{TimelineClasses, TimelineGenerator, TimelinePrep, TimelineSlot};
 use crate::xfl_sprite::{FileResolver, Lowerer};
 use flex_xfl::{
-    DomDocument, ElementKind, Layer, Matrix2d, MediaItem, MediaKind, SymbolItem, SymbolType,
-    Timeline, TimelineElement,
+    DomDocument, ElementKind, Layer, Matrix2d, MediaItem, SymbolItem, SymbolType, Timeline,
+    TimelineElement,
 };
 use std::collections::HashMap;
-
-/// Per-item bitmap encoding choice from `MediaItem` attrs:
-/// jpeg iff the type says jpeg/jpg, else lossless; quality
-/// rounded+clamped 0..=100 with the supplied default.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct BitmapChoice {
-    pub jpeg: bool,
-    pub quality: u8,
-}
-
-impl BitmapChoice {
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "quality rounded and clamped to 0..=100 before cast"
-    )]
-    fn from_media(item: &MediaItem, default_quality: u8) -> Self {
-        let jpeg = item
-            .compression_type
-            .as_deref()
-            .is_some_and(|t| t.eq_ignore_ascii_case("jpeg") || t.eq_ignore_ascii_case("jpg"));
-        let quality = item.quality.map_or(default_quality, |q| {
-            // `as u8` saturates on overflow and maps NaN to 0;
-            // clamp first for the normal range.
-            q.round().clamp(0.0, 100.0) as u8
-        });
-        Self { jpeg, quality }
-    }
-
-    fn register(
-        map: &mut HashMap<String, BitmapChoice>,
-        hrefs: &mut HashMap<String, String>,
-        item: &MediaItem,
-        overwrite: bool,
-        default_quality: u8,
-    ) {
-        if item.kind != MediaKind::Bitmap {
-            return;
-        }
-        let choice = Self::from_media(item, default_quality);
-        for key in [item.name.as_deref(), item.href.as_deref()]
-            .into_iter()
-            .flatten()
-        {
-            if overwrite {
-                map.insert(key.to_string(), choice);
-            } else {
-                map.entry(key.to_string()).or_insert(choice);
-            }
-        }
-        // Name-form references resolve their file through href.
-        if let (Some(name), Some(href)) = (item.name.as_deref(), item.href.as_deref()) {
-            if overwrite {
-                hrefs.insert(name.to_string(), href.to_string());
-            } else {
-                hrefs
-                    .entry(name.to_string())
-                    .or_insert_with(|| href.to_string());
-            }
-        }
-    }
-}
 
 impl<'a> Lowerer<'a> {
     /// Supply per-item bitmap choices from `MediaItem`s (keyed
@@ -202,6 +141,23 @@ impl<'a> Lowerer<'a> {
         // href-form and unregistered sources read verbatim.
         let file_source = self.bitmap_hrefs.get(source).map_or(source, String::as_str);
         let bytes = self.file_resolver.as_ref()?(file_source)?;
+        if let Some(choice) = self.bitmap_media.get(source).copied()
+            && choice.imported_jpeg
+        {
+            // Imported JPEG bytes publish verbatim.
+            let asset = crate::image::transcode_jpeg(&bytes).ok()?;
+            if let Some(id) = self.imported_jpeg_ids.get(&asset.data) {
+                return Some(*id);
+            }
+            let id = self.alloc()?;
+            self.imported_jpeg_ids.insert(asset.data.clone(), id);
+            let data: &'a [u8] = Box::leak(asset.data.into_boxed_slice());
+            self.defs.push(swf::Tag::DefineBitsJpeg2 {
+                id,
+                jpeg_data: data,
+            });
+            return Some(id);
+        }
         if let Some(choice) = self.bitmap_media.get(source).copied()
             && choice.jpeg
         {

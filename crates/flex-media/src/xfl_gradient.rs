@@ -99,10 +99,16 @@ fn focal_quantized(ratio: f64) -> swf::Fixed8 {
     swf::Fixed8::from_f32(byte as f32 / 256.0)
 }
 
-/// Convert one XFL paint (fill or stroke) to a SWF fill style.
-/// `None` gates shapes with paints outside the modeled forms.
+/// Convert one XFL paint (fill or stroke) to a SWF fill style
+/// with bitmap-fill resolution: the resolver maps a
+/// `BitmapFill` `bitmapPath` to a bitmap character id
+/// (`None` gates that fill, as do paints outside the
+/// modeled forms).
 #[must_use]
-pub fn paint_fill(kind: &FillKind) -> Option<swf::FillStyle> {
+pub fn paint_fill_with_bitmap(
+    kind: &FillKind,
+    resolve_bitmap: &mut dyn FnMut(&str) -> Option<u16>,
+) -> Option<swf::FillStyle> {
     match kind {
         FillKind::Solid { color, alpha } => {
             let (r, g, b) = match color.as_deref() {
@@ -148,9 +154,20 @@ pub fn paint_fill(kind: &FillKind) -> Option<swf::FillStyle> {
                 None => swf::FillStyle::RadialGradient(grad),
             })
         }
-        // Bitmap-pattern fills have no direct SWF
-        // fill-style lowering here yet (gated).
-        FillKind::Bitmap { .. } | FillKind::Unknown(_) => None,
+        FillKind::Bitmap {
+            bitmap_path,
+            bitmap_is_clipped,
+            matrix,
+        } => {
+            let id = resolve_bitmap(bitmap_path.as_deref()?)?;
+            Some(swf::FillStyle::Bitmap {
+                id,
+                matrix: gradient_matrix(*matrix),
+                is_smoothed: true,
+                is_repeating: !bitmap_is_clipped,
+            })
+        }
+        FillKind::Unknown(_) => None,
     }
 }
 
