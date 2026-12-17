@@ -51,6 +51,7 @@ mod svg_clip_mask;
 mod svg_filter_gate;
 mod svg_gradient;
 mod svg_gradient_review;
+mod svg_nested;
 mod svg_pattern;
 mod svg_unresolved_refs;
 mod svg_webp;

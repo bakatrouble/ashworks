@@ -181,7 +181,12 @@ fn svg_tree_with_fonts(
         font: &resolver,
         ..usvg::Resolvers::default()
     };
-    let stripped = strip_empty_mask_refs(xml);
+    // Nested SVG documents inline pre-parse (the viewBox fit rule
+    // is not recoverable from usvg's Image node); empty-mask
+    // stripping then sees the merged document like Batik's paint.
+    let resources_dir = options.resources_dir.clone().unwrap_or_default();
+    let inlined = super::nested::inline_nested_svgs(xml, &resources_dir);
+    let stripped = strip_empty_mask_refs(&inlined);
     Tree::from_data(&stripped, &options, &resolvers).map_err(|e| e.to_string())
 }
 
@@ -303,7 +308,8 @@ pub struct SvgSprite {
 /// callers map `shapes` onto `DefineShape3` emission later.
 pub fn transcode_svg(bytes: &[u8]) -> Result<SvgSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let stripped = strip_empty_mask_refs(&xml);
+    let inlined = super::nested::inline_nested_svgs(&xml, std::path::Path::new(""));
+    let stripped = strip_empty_mask_refs(&inlined);
     let tree = Tree::from_data(
         &stripped,
         &usvg::Options::default(),

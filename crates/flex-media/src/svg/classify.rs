@@ -114,12 +114,15 @@ fn walk_image(img: &usvg::Image, sprite: &mut SvgSprite) {
             NodeMapping::Gated
         }
         usvg::ImageKind::SVG(_) => {
+            // Resolvable nested documents inline pre-parse
+            // (`nested.rs`); a survivor here exceeded the depth
+            // cap. Emission records the same loud gate.
             gate(
                 sprite,
                 img.id(),
                 "nested svg image",
-                "nested SVG subtree: recurse transcode_svg on re-encode, \
-                 not a single DefineBits",
+                "nested SVG subtree survived inlining (depth cap); \
+                 inline it at the image x/y with the viewBox fit rule",
             );
             NodeMapping::Gated
         }

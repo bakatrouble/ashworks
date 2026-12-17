@@ -24,6 +24,7 @@ mod api;
 mod classify;
 mod emit;
 mod gradient;
+mod nested;
 mod paint;
 mod raster;
 mod raster_collect;

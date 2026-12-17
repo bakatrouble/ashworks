@@ -63,7 +63,8 @@ pub fn svg_to_swf(
     raster_id_base: u16,
 ) -> Result<SvgSwfSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let stripped = super::refs::strip_empty_mask_refs(&xml);
+    let inlined = super::nested::inline_nested_svgs(&xml, std::path::Path::new(""));
+    let stripped = super::refs::strip_empty_mask_refs(&inlined);
     let tree = Tree::from_data(
         &stripped,
         &usvg::Options::default(),
