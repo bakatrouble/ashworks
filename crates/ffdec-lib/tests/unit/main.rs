@@ -6,6 +6,7 @@
 mod abc_indexing_completion_test;
 mod abc_indexing_seam_test;
 mod abc_indexing_test;
+mod abc_simple_usages_test;
 mod abc_usages_test;
 mod action_access_test;
 mod action_call_test;

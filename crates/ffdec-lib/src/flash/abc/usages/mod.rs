@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `flash/abc/usages`:
 //! `MultinameUsageDetector` + the multiname usage
-//! records, plus `ABC.getCollidingMultinameUsages`.
-//! The `simple/` detector subpackage
-//! (`ABCSimpleUsageDetector`/`ABCWalker`/`ABCCleaner`)
-//! is not ported (no consumer in this lane).
+//! records, plus `ABC.getCollidingMultinameUsages`,
+//! and the `simple/` subpackage (`ABCWalker` walker
+//! trait, `ABCSimpleUsageDetector`, `ABCCleaner`).
 
 pub mod multiname_usage_detector;
 pub mod multinames;
+pub mod simple;
 pub mod usage;
 
 pub use usage::Usage;
