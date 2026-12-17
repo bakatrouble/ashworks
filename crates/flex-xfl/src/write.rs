@@ -15,6 +15,14 @@ use crate::model::{
     TimelineElement,
 };
 
+/// XML 1.0 valid character (Java
+/// `Helper.containsInvalidXMLCharacter` sister
+/// check; invalid characters are removed by the
+/// escapers like `XFLXmlWriter.escapeAttribute`).
+fn is_valid_xml_char(ch: char) -> bool {
+    matches!(ch, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')
+}
+
 pub(crate) fn escape_attr(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for ch in value.chars() {
@@ -23,10 +31,12 @@ pub(crate) fn escape_attr(value: &str) -> String {
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#x27;"),
             '\t' => out.push_str("&#x9;"),
             '\n' => out.push_str("&#xA;"),
             '\r' => out.push_str("&#xD;"),
-            _ => out.push(ch),
+            _ if is_valid_xml_char(ch) => out.push(ch),
+            _ => {}
         }
     }
     out
@@ -39,7 +49,8 @@ pub(crate) fn escape_text(value: &str) -> String {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
-            _ => out.push(ch),
+            _ if is_valid_xml_char(ch) => out.push(ch),
+            _ => {}
         }
     }
     out

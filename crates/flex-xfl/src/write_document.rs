@@ -119,7 +119,12 @@ pub fn symbol_to_xml(symbol: &SymbolItem) -> String {
         out.push('>');
     }
     if let Some(timeline) = &symbol.timeline {
+        // Symbol timelines nest as
+        // `<timeline><DOMTimeline>` (Java
+        // XFLConverter.java:2022-2024, Flash XFL).
+        out.push_str("<timeline>");
         timeline_xml(timeline, &mut out);
+        out.push_str("</timeline>");
     }
     if let Some(parameters_xml) = &symbol.parameters_xml {
         let safe = parameters_xml.replace("]]>", "]]]]><![CDATA[>");

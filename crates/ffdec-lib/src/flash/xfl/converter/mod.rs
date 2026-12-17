@@ -182,7 +182,7 @@ pub fn convert_swf(
         folders,
         media: media_items,
         fonts,
-        symbol_includes: symbols.iter().map(|(href, _)| href.clone()).collect(),
+        symbol_includes: symbol_include_paths(&symbols),
         timelines,
     };
     let publish = publish_settings::build_publish_settings(swf, fla_version, base_name);
@@ -213,4 +213,15 @@ pub fn convert_swf(
         publish_settings_xml,
         metadata_xml,
     })
+}
+
+/// Authored-include convention (Flash XFL): complete
+/// entry paths `LIBRARY/<href>.xml` (the flex-xfl
+/// writer writes files at exactly those paths; the
+/// reader resolve expects them).
+fn symbol_include_paths(symbols: &[(String, SymbolItem)]) -> Vec<String> {
+    symbols
+        .iter()
+        .map(|(href, _)| format!("LIBRARY/{href}.xml"))
+        .collect()
 }

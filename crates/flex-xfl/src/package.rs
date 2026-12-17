@@ -218,16 +218,20 @@ impl XflPackage {
     /// [`XflError::MissingEntry`] when absent, I/O error otherwise.
     pub fn read(&self, name: &str) -> Result<Vec<u8>, XflError> {
         match &self.backend {
-            Backend::Zip(files) => files
-                .get(name)
-                .or_else(|| {
-                    files
-                        .keys()
-                        .find(|k| k.eq_ignore_ascii_case(name))
-                        .and_then(|k| files.get(k))
-                })
-                .cloned()
-                .ok_or_else(|| XflError::MissingEntry(name.to_string())),
+            Backend::Zip(files) => {
+                for cand in [name.to_string(), format!("LIBRARY/{name}")] {
+                    let hit = files.get(&cand).or_else(|| {
+                        files
+                            .keys()
+                            .find(|k| k.eq_ignore_ascii_case(&cand))
+                            .and_then(|k| files.get(k))
+                    });
+                    if let Some(bytes) = hit {
+                        return Ok(bytes.clone());
+                    }
+                }
+                Err(XflError::MissingEntry(name.to_string()))
+            }
             Backend::Folder(root) => {
                 let rel = Path::new(name);
                 if rel.components().any(|c| {
@@ -238,11 +242,17 @@ impl XflPackage {
                 }) {
                     return Err(XflError::MissingEntry(name.to_string()));
                 }
-                match std::fs::read(root.join(rel)) {
-                    Ok(bytes) => Ok(bytes),
-                    Err(_) => read_folder_folded(root, rel)
-                        .ok_or_else(|| XflError::MissingEntry(name.to_string())),
+                // Library-relative fallback (`Bitmaps/x.jpg` for
+                // `LIBRARY/Bitmaps/x.jpg`), mirroring the zip side.
+                for cand in [rel.to_path_buf(), Path::new("LIBRARY").join(rel)] {
+                    if let Ok(bytes) = std::fs::read(root.join(&cand)) {
+                        return Ok(bytes);
+                    }
+                    if let Some(bytes) = read_folder_folded(root, &cand) {
+                        return Ok(bytes);
+                    }
                 }
+                Err(XflError::MissingEntry(name.to_string()))
             }
         }
     }
@@ -294,7 +304,9 @@ impl XflPackage {
     /// Parse every symbol the document's `<symbols>` includes.
     /// Include hrefs resolve as authored first, then under
     /// `LIBRARY/` (exports write bare library-relative paths such as
-    /// `Arm/hand.xml` for `LIBRARY/Arm/hand.xml`).
+    /// `Arm/hand.xml` for `LIBRARY/Arm/hand.xml`), then with an
+    /// `.xml` suffix appended (bare extensionless library names
+    /// such as `Arm/hand` for `LIBRARY/Arm/hand.xml`).
     ///
     /// # Errors
     /// The first failing include (missing entry or parse error).
@@ -311,7 +323,15 @@ impl XflPackage {
                 // surfaces as-is instead of being masked by a
                 // synthetic double-prefixed miss.
                 Ok(symbol) => Ok(symbol),
-                Err(XflError::MissingEntry(_)) => self.parse_symbol(&format!("LIBRARY/{href}")),
+                Err(XflError::MissingEntry(_)) => {
+                    match self.parse_symbol(&format!("LIBRARY/{href}")) {
+                        Ok(symbol) => Ok(symbol),
+                        Err(XflError::MissingEntry(_)) => {
+                            self.parse_symbol(&format!("LIBRARY/{href}.xml"))
+                        }
+                        Err(e) => Err(e),
+                    }
+                }
                 Err(e) => Err(e),
             })
             .collect()

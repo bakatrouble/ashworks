@@ -224,7 +224,10 @@ pub fn parse_symbol(text: &str, entry: &str) -> Result<SymbolItem, XflError> {
         parameters_xml: payload.parameters_xml,
         class_properties_xml: payload.class_properties_xml,
         custom_icon: payload.custom_icon,
-        timeline: child(root, "timeline").map(parse_timeline).transpose()?,
+        timeline: child(root, "timeline")
+            .or_else(|| child(root, "DOMTimeline"))
+            .map(parse_timeline)
+            .transpose()?,
         raw_attrs: raw_attrs(root),
     })
 }
