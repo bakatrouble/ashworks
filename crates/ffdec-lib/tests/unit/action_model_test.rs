@@ -227,7 +227,7 @@ fn as2_arithmetic_ops_results_and_printing() {
         true,
     );
     assert_eq!(add_v2.get_result(), Some(EcmaValue::Str("a1".to_string())));
-    assert_eq!(add_v2.get_precedence(), 4);
+    assert_eq!(GraphTargetItem::get_precedence(&add_v2), 4);
 }
 
 #[test]
@@ -272,4 +272,114 @@ fn as2_bitwise_and_logical_ops() {
     assert_eq!(or_item.get_result(), Some(EcmaValue::Bool(true)));
     let or_type = or_item.return_type();
     assert_eq!(render(or_type.as_ref()), "Boolean");
+}
+
+use ffdec_lib::flash::action::model::operations::{
+    EqActionItem, GeActionItem, GtActionItem, InActionItem, InstanceOfActionItem, LeActionItem,
+    LtActionItem, NeqActionItem, StrictEqActionItem, StringEqActionItem, StringLtActionItem,
+    StringNeActionItem,
+};
+use ffdec_lib::graph::model::binary_op::BinaryOp;
+use ffdec_lib::graph::model::logical_op_item::LogicalOpItem;
+
+#[test]
+fn as2_equality_ops_results() {
+    let eq_v2 = EqActionItem::new(None, None, int_value(1), int_value(1), true);
+    assert_eq!(eq_v2.get_result(), Some(EcmaValue::Bool(true)));
+    let inverted = eq_v2.invert_item();
+    assert_eq!(render(inverted.as_ref()), "1 != 1");
+
+    let eq_str = EqActionItem::new(
+        None,
+        None,
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "1".to_string(),
+        ))),
+        int_value(1),
+        true,
+    );
+    assert_eq!(eq_str.get_result(), Some(EcmaValue::Bool(true)));
+
+    let neq = NeqActionItem::new(None, None, int_value(1), int_value(2), true);
+    assert_eq!(neq.get_result(), Some(EcmaValue::Bool(true)));
+
+    let strict = StrictEqActionItem::new(
+        None,
+        None,
+        int_value(1),
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "1".to_string(),
+        ))),
+    );
+    assert_eq!(strict.get_result(), Some(EcmaValue::Bool(false)));
+    let inverted = strict.invert_item();
+    assert_eq!(render(inverted.as_ref()), "1 !== \"1\"");
+}
+
+#[test]
+fn as2_relational_ops_results_and_invert() {
+    let lt = LtActionItem::new(None, None, int_value(1), int_value(2), true);
+    assert_eq!(lt.get_result(), Some(EcmaValue::Bool(true)));
+    let inverted = LogicalOpItem::invert(&lt, None);
+    assert_eq!(render(inverted.as_ref()), "1 >= 2");
+
+    let lt_undefined = LtActionItem::new(
+        None,
+        None,
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "x".to_string(),
+        ))),
+        int_value(1),
+        true,
+    );
+    assert_eq!(lt_undefined.get_result(), Some(EcmaValue::Undefined));
+
+    let gt = GtActionItem::new(None, None, int_value(2), int_value(1));
+    assert_eq!(gt.get_result(), Some(EcmaValue::Bool(true)));
+    let le = LeActionItem::new(None, None, int_value(1), int_value(1));
+    assert_eq!(le.get_result(), Some(EcmaValue::Bool(true)));
+    let ge = GeActionItem::new(None, None, int_value(2), int_value(1), false);
+    assert_eq!(ge.get_result(), Some(EcmaValue::Bool(true)));
+}
+
+#[test]
+fn as2_string_comparison_ops() {
+    let string_eq = StringEqActionItem::new(
+        None,
+        None,
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "a".to_string(),
+        ))),
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "a".to_string(),
+        ))),
+    );
+    assert_eq!(string_eq.get_result(), Some(EcmaValue::Bool(true)));
+    assert!(!string_eq.is_compile_time());
+    let inverted = string_eq.invert_item();
+    assert_eq!(render(inverted.as_ref()), "\"a\" ne \"a\"");
+
+    let string_lt = StringLtActionItem::new(
+        None,
+        None,
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "a".to_string(),
+        ))),
+        Box::new(DirectValueActionItem::new_value(PushValue::Str(
+            "b".to_string(),
+        ))),
+    );
+    assert_eq!(string_lt.get_result(), Some(EcmaValue::Bool(true)));
+
+    let string_ne = StringNeActionItem::new(None, None, int_value(1), int_value(2));
+    assert_eq!(string_ne.get_result(), None);
+
+    let in_item = InActionItem::new(None, None, int_value(1), int_value(2));
+    assert_eq!(in_item.get_result(), None);
+    assert_eq!(in_item.get_operator(), "in");
+    assert!(in_item.get_operator_instruction().is_empty());
+
+    let instance_of = InstanceOfActionItem::new(None, None, int_value(1), int_value(2));
+    assert_eq!(instance_of.get_operator(), "instanceof");
+    assert_eq!(instance_of.get_operator_instruction().len(), 1);
 }
