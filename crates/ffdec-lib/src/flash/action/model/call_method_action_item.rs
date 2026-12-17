@@ -4,7 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`).
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! dropped; name validation uses the documented
+//! landed (6e-110); name validation uses the documented
 //! stand-in; Java `value instanceof Long` maps to
 //! `PushValue::Int`.
 
@@ -182,6 +182,7 @@ impl GraphTargetItem for CallMethodActionItem {
             self.method_name.append_try(writer, local_data);
             writer.append("]");
         }
+        writer.space_before_call_parenthesis(self.arguments.len());
         writer.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {

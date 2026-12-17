@@ -72,6 +72,12 @@ fn direct_value_pool_and_register_items() {
         DirectValueActionItem::new_value(PushValue::Register(RegisterNumber::new(3)));
     assert!(!plain_register.is_simple_value());
     assert_eq!(render(&plain_register), "reg3");
+    // Register appendTo records HighlightData src-data
+    // (localName/regIndex, DirectValueActionItem.java:204-208;
+    // landed 6e-110).
+    let src_data = plain_register.base().src_data_snapshot().expect("src-data");
+    assert_eq!(src_data.local_name.as_deref(), Some("reg3"));
+    assert_eq!(src_data.reg_index, 3);
 }
 
 #[test]

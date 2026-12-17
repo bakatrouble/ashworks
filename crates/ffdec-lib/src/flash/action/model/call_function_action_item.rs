@@ -4,8 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`).
 //!
 //! Documented deviations: highlight data dropped;
-//! `spaceBeforeCallParenthesis` dropped (no plain-core
-//! writer equivalent); name validation uses the
+//! `spaceBeforeCallParenthesis` landed (6e-110); name validation uses the
 //! documented `is_valid_name` stand-in.
 
 use std::any::Any;
@@ -145,6 +144,7 @@ impl GraphTargetItem for CallFunctionActionItem {
                 writer.append(")");
             }
         }
+        writer.space_before_call_parenthesis(self.arguments.len());
         writer.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {

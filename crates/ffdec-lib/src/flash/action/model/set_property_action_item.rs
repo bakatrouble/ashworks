@@ -4,7 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`).
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! is dropped (no plain-core writer equivalent); an
+//! landed (6e-110); an
 //! out-of-range property index renders empty where
 //! Java would throw.
 
@@ -155,6 +155,7 @@ impl GraphTargetItem for SetPropertyActionItem {
             self.value().append_to(writer, local_data);
             return;
         }
+        writer.space_before_call_parenthesis(3);
         writer.append("setProperty");
         writer.append("(");
         self.target.append_to(writer, local_data);

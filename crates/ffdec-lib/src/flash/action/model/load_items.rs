@@ -131,6 +131,7 @@ macro_rules! load_like {
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 writer.append($printed);
+                writer.space_before_call_parenthesis(2);
                 writer.append("(");
                 self.url_string.append_to(writer, local_data);
                 writer.append(",");

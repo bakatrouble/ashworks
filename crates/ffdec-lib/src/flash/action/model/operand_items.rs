@@ -5,7 +5,7 @@
 //! `Throw` (exit items). `toSource` deferred throughout.
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! dropped (no plain-core writer equivalent); `Return`
+//! landed (6e-110); `Return`
 //! accepts an optional value (Java null value slot).
 
 use std::any::Any;
@@ -122,6 +122,7 @@ macro_rules! call_like {
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 writer.append($printed);
+                writer.space_before_call_parenthesis(1);
                 writer.append("(");
                 self.value().append_to(writer, local_data);
                 writer.append(")");

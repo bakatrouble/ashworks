@@ -4,7 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`).
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! dropped; identifier printing uses the identity
+//! landed (6e-110); identifier printing uses the identity
 //! stand-in.
 
 use std::any::Any;
@@ -121,6 +121,7 @@ impl GraphTargetItem for NewObjectActionItem {
             self.object_name.as_ref(),
             local_data,
         )));
+        writer.space_before_call_parenthesis(self.arguments.len());
         writer.append("(");
         for (index, arg) in self.arguments.iter().enumerate() {
             if index > 0 {

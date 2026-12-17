@@ -279,10 +279,14 @@ impl GraphTargetItem for DirectValueActionItem {
                 writer.append("\"");
             }
             PushValue::Register(register) => {
-                // Java also records HighlightData src
-                // (localName/regIndex); the port writer
-                // has no highlight-data hook (deferred).
-                writer.append(&printed_register(register, local_data));
+                // Java DirectValueActionItem (:204-208):
+                // HighlightData src (localName/regIndex)
+                // + appendWithData (6e-110).
+                let printed = printed_register(register, local_data);
+                let mut src_data = self.base().src_data_mut();
+                src_data.local_name = Some(register.translate());
+                src_data.reg_index = register.number;
+                writer.append_with_data(&printed, &src_data);
             }
             other => {
                 writer.append(&push_value_to_ecma(other).to_string_value());

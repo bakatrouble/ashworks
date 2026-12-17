@@ -7,8 +7,7 @@
 //! the port map).
 //!
 //! Documented deviations: `toSource` deferred;
-//! `spaceBeforeCallParenthesis` dropped (see
-//! `unary_action_items` doc); `TypeOf.isCompileTime`'s
+//! `spaceBeforeCallParenthesis` landed (6e-110); `TypeOf.isCompileTime`'s
 //! dependency-set cycle guard is dropped (port box
 //! trees cannot cycle).
 
@@ -111,6 +110,7 @@ impl GraphTargetItem for TypeOfActionItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         writer.append("typeof ");
+        writer.space_before_call_parenthesis(1);
         let wrap = self.value().get_precedence() > PRECEDENCE_UNARY;
         if wrap {
             writer.append("(");
@@ -240,6 +240,7 @@ impl GraphTargetItem for MBStringLengthActionItem {
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         writer.append("mblength");
+        writer.space_before_call_parenthesis(1);
         writer.append("(");
         if self.value().get_precedence() > PRECEDENCE_PRIMARY {
             writer.append("(");

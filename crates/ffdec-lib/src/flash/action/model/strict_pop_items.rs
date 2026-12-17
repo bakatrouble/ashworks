@@ -72,6 +72,7 @@ impl GraphTargetItem for StrictModeActionItem {
             writer.append("#strict");
         } else {
             writer.append("§§strict");
+            writer.space_before_call_parenthesis(0);
             writer.append("(");
             writer.append_int(self.mode);
             writer.append(")");

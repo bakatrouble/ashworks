@@ -4,7 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`).
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! is dropped (no plain-core writer equivalent; the
+//! landed (6e-110; the
 //! `useGetPropertyFunction` field is stored but, as in
 //! Java, unused by `appendTo`); an out-of-range
 //! property index renders empty where Java would throw
@@ -128,6 +128,7 @@ impl GraphTargetItem for GetPropertyActionItem {
             writer.append(name);
             return;
         }
+        writer.space_before_call_parenthesis(2);
         writer.append("getProperty");
         writer.append("(");
         self.target.append_to(writer, local_data);

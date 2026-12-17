@@ -4,7 +4,7 @@
 //! (`toSource` deferred with `ActionSourceGenerator`).
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! dropped.
+//! landed (6e-110).
 
 use std::any::Any;
 use std::rc::Rc;
@@ -121,6 +121,7 @@ impl GraphTargetItem for GotoFrame2ActionItem {
         } else {
             "gotoAndStop"
         });
+        writer.space_before_call_parenthesis(1);
         writer.append("(");
         if self.scene_bias_flag {
             writer.append_int(self.scene_bias);

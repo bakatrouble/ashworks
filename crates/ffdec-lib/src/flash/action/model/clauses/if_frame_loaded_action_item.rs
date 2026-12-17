@@ -97,6 +97,7 @@ impl GraphTargetItem for IfFrameLoadedActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.space_before_call_parenthesis(1);
         writer.append("ifFrameLoaded");
         writer.append("(");
         self.frame.append_to(writer, local_data);

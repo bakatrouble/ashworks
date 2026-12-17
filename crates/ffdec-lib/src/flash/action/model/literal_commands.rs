@@ -7,7 +7,7 @@
 //! `toSource` deferred throughout.
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! dropped (no plain-core writer equivalent).
+//! landed (6e-110).
 
 use std::any::Any;
 use std::rc::Rc;
@@ -69,6 +69,10 @@ macro_rules! literal_command {
 
             fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
                 writer.append($printed);
+                // Java spaceBeforeCallParenthesis(0); the shared macro also
+                // covers EnumerationAssignmentValue (no upstream site; inert
+                // at shipped formatting defaults).
+                writer.space_before_call_parenthesis(0);
                 writer.append("()");
             }
 

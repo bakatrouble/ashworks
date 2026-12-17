@@ -5,7 +5,7 @@
 //! deferred with `ActionSourceGenerator`).
 //!
 //! Documented deviations: `spaceBeforeCallParenthesis`
-//! dropped (see `unary_action_items` doc); substring
+//! landed (6e-110); substring
 //! indexing operates on UTF-16 units as Java
 //! `String.substring` does; `getResult` requires all
 //! three operand results (missing-result stance).
@@ -57,7 +57,7 @@ pub fn substring_result(value: &EcmaValue, index: &EcmaValue, count: &EcmaValue)
 }
 
 macro_rules! string_extract_item {
-    ($name:ident, $printed:expr, $doc:expr) => {
+    ($name:ident, $printed:expr, $space_arg:expr, $doc:expr) => {
         #[doc = $doc]
         #[derive(Debug)]
         pub struct $name {
@@ -166,6 +166,7 @@ macro_rules! string_extract_item {
 
             fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
                 writer.append($printed);
+                writer.space_before_call_parenthesis($space_arg);
                 writer.append("(");
                 self.value().append_to(writer, local_data);
                 writer.append(",");
@@ -238,10 +239,12 @@ macro_rules! string_extract_item {
 string_extract_item!(
     StringExtractActionItem,
     "substring",
+    2,
     "String extract (Java `StringExtractActionItem`)."
 );
 string_extract_item!(
     MBStringExtractActionItem,
     "mbsubstring",
+    3,
     "MB string extract (Java `MBStringExtractActionItem`)."
 );

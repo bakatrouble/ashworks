@@ -68,7 +68,9 @@ impl GraphTargetItem for GetTimeActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("getTimer()");
+        writer.append("getTimer");
+        writer.space_before_call_parenthesis(0);
+        writer.append("()");
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
@@ -161,7 +163,9 @@ impl GraphTargetItem for GetVersionActionItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append("getVersion()");
+        writer.append("getVersion");
+        writer.space_before_call_parenthesis(0);
+        writer.append("()");
     }
 
     fn has_return_value(&self) -> bool {
