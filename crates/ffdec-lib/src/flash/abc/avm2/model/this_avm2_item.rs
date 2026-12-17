@@ -121,6 +121,11 @@ impl GraphTargetItem for ThisAvm2Item {
         None
     }
 
+    fn get_result_as_boolean(&self) -> bool {
+        // Java ThisAVM2Item.getResultAsBoolean (:103-105).
+        true
+    }
+
     fn is_converted_compile_time(&self) -> bool {
         self.is_basic_object()
     }

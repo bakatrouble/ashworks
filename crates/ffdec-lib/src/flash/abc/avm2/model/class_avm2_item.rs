@@ -1,7 +1,9 @@
 //! // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.ClassAVM2Item`
-//! (`toSource` has no Java counterpart here; Java `getResultAsBoolean() == true` has no port trait hook and is not represented.)
+//! (`toSource` has no Java counterpart here; Java
+//! `getResultAsBoolean() == true` override landed
+//! with the trait hook in 6e-104.)
 
 use std::any::Any;
 
@@ -110,6 +112,11 @@ impl GraphTargetItem for ClassAvm2Item {
             );
             writer.append(&name);
         }
+    }
+
+    fn get_result_as_boolean(&self) -> bool {
+        // Java ClassAVM2Item.getResultAsBoolean (:86-88).
+        true
     }
 
     fn has_return_value(&self) -> bool {

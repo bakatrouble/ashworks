@@ -153,13 +153,18 @@ impl GraphTargetItem for NotItem {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        // Java: !value.getResultAsBoolean()
-        let value_bool = self
+        // Java: !value.getResultAsBoolean() (via the
+        // trait hook since 6e-104, so Class/This values
+        // negate correctly).
+        Some(EcmaValue::Bool(self.get_result_as_boolean()))
+    }
+
+    fn get_result_as_boolean(&self) -> bool {
+        // Java NotItem.getResultAsBoolean (:54).
+        !self
             .unary
             .value()
-            .and_then(super::super::graph_target_item::GraphTargetItem::get_result)
-            .is_some_and(|result| result.to_boolean());
-        Some(EcmaValue::Bool(!value_bool))
+            .is_some_and(GraphTargetItem::get_result_as_boolean)
     }
 
     fn has_return_value(&self) -> bool {

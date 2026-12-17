@@ -8,7 +8,6 @@ use std::rc::Rc;
 
 use abc::structured::{Abc, MethodBody};
 
-use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::avm2_instructions as op;
@@ -31,12 +30,12 @@ use super::{
 const EXECUTION_LIMIT: i32 = 30000;
 
 pub(super) fn result_as_boolean(item: &dyn GraphTargetItem) -> bool {
-    match item.get_result() {
-        Some(EcmaValue::Bool(value)) => value,
-        Some(EcmaValue::Number(value)) => value != 0.0 && !value.is_nan(),
-        Some(EcmaValue::Str(value)) => !value.is_empty(),
-        _ => false,
-    }
+    // Java AVM2DeobfuscatorSimpleOld calls
+    // top.getResultAsBoolean() (:839); the trait hook
+    // carries the base EcmaScript.toBoolean semantics
+    // plus the Class/This constant-true overrides
+    // (6e-104).
+    item.get_result_as_boolean()
 }
 
 fn pop_definition()

@@ -115,6 +115,9 @@ fn local_reg_naming_and_through_register() {
 fn this_item_rendering() {
     let plain = ThisAvm2Item::new(None, None, None, false, false);
     assert_eq!(render(&plain), "this");
+    // Java ThisAVM2Item.getResultAsBoolean == true
+    // even though getResult is None here (6e-104).
+    assert!(plain.get_result_as_boolean());
     let qualified = ThisAvm2Item::new(
         None,
         None,

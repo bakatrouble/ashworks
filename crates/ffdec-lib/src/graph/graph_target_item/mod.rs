@@ -214,6 +214,14 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         None
     }
 
+    /// Boolean static evaluation (Java
+    /// `getResultAsBoolean`, GraphTargetItem.java:760-762:
+    /// `EcmaScript.toBoolean(getResult())`; a `None`
+    /// result is Java `null` -> false).
+    fn get_result_as_boolean(&self) -> bool {
+        self.get_result().is_some_and(|value| value.to_boolean())
+    }
+
     /// Long value of static evaluation (Java `getAsLong()`, default 0).
     fn get_as_long(&self) -> i64 {
         0

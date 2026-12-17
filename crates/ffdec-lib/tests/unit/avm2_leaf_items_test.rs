@@ -6,6 +6,7 @@
 
 use std::rc::Rc;
 
+use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::d_nan_avm2_item::DNanAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::default_xml_namespace::DefaultXmlNamespace;
@@ -24,11 +25,13 @@ use ffdec_lib::flash::abc::avm2::model::new_activation_avm2_item::NewActivationA
 use ffdec_lib::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::package_avm2_item::PackageAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::store_new_activation_avm2_item::StoreNewActivationAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::unparsed_avm2_item::UnparsedAvm2Item;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::exit_item::is_exit_item;
+use ffdec_lib::graph::model::not_item::NotItem;
 use ffdec_lib::graph::simple_value::SimpleValue;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
@@ -145,6 +148,9 @@ fn class_and_package_items() {
         ClassAvm2Item::new_with_name(DottedChain::parse_with_suffix(Some("com.example.Foo")));
     assert_eq!(render(&by_chain, &local_data), "Foo");
     assert!(!by_chain.has_return_value());
+    // Java ClassAVM2Item.getResultAsBoolean == true
+    // constant override (6e-104).
+    assert!(by_chain.get_result_as_boolean());
 
     let by_index = ClassAvm2Item::new_with_multiname_index(3);
     assert_eq!(render(&by_index, &local_data), "Foo");
@@ -156,6 +162,21 @@ fn class_and_package_items() {
     assert!(!package.needs_semicolon());
     assert!(!package.has_return_value());
     assert_eq!(package.get_package_name(), "com.example");
+
+    // NotItem negation goes through the trait hook:
+    // !this is false (This overrides to constant true),
+    // where the pre-6e-104 result-based computation
+    // gave true. Faithful per NotItem.java:54.
+    let not_this = NotItem::new(
+        None,
+        None,
+        None,
+        Box::new(ThisAvm2Item::new(None, None, None, false, false)),
+    );
+    assert!(!not_this.get_result_as_boolean());
+    assert_eq!(not_this.get_result(), Some(EcmaValue::Bool(false)));
+    let not_zero = NotItem::new(None, None, None, int_item(0));
+    assert!(not_zero.get_result_as_boolean());
 }
 
 #[test]
