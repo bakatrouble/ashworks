@@ -242,6 +242,17 @@ fn host_scope_statements(text: &str, script_programs: &[asc_frontend::ast::Progr
     if let Some(program) = &id_program {
         scope_statements.extend(program.statements.clone());
     }
+    // `[HostComponent("…")]` in `<fx:Metadata>` injects the
+    // `hostComponent` var into the generated class scope
+    // (`HostComponentExtension.parse2`, mirrored for the generated
+    // program in `asc_lower::host_scope_program`), so binding roots
+    // named `hostComponent` resolve like script-declared members.
+    if !declared.iter().any(|d| d == "hostComponent")
+        && regions::metadata_declares_host_component(text)
+        && let Ok(decl) = asc_frontend::parser::parse("var hostComponent:*;")
+    {
+        scope_statements.extend(decl.statements);
+    }
     scope_statements
 }
 

@@ -81,7 +81,8 @@ impl AscAdapter {
         resolver.set_strict(self.strict);
         resolver.set_config_defines(&self.defines);
         resolver.set_generated(source.is_generated());
-        resolver.add_source(&source.name, program);
+        let scoped = super::super::asc_lower::host_scope_program(program);
+        resolver.add_source(&source.name, &scoped);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve
         // here even though analysis stays per-unit.

@@ -1,5 +1,8 @@
 //! ASC lowering onto the `flex-as3` mini AST plus the shared `generate` tail.
 
+pub mod host_scope;
+pub use host_scope::host_scope_program;
+
 use super::external_chains::augmented_types;
 use super::fail;
 use crate::{CompilationUnit, CompileError, Source, Stage};

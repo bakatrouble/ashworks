@@ -217,3 +217,48 @@ fn leading_slash_embed_resolves_under_source_path_root() {
     std::fs::remove_dir_all(&dir).ok();
     result.expect("leading-slash embed resolves under the source-path root");
 }
+
+#[test]
+fn host_component_resolves_in_bindings_and_scripts() {
+    // `[HostComponent("…")]` in `<fx:Metadata>` injects the
+    // `hostComponent` var into the generated class scope at parse2
+    // (`HostComponentExtension.java`; `flex-as3` host-component
+    // pass), so script loads (`hostComponent.label` in a function)
+    // and binding roots (`{hostComponent.label}`) resolve like
+    // script-declared members. Without the metadata the same loads
+    // are undefined.
+    use flex_compiler_core::{AscAdapter, CssAdapter, SwcAdapter};
+    let body = |meta: &str| {
+        format!(
+            "{meta}<fx:Script><![CDATA[public function go():String {{ return hostComponent.label; }}]]></fx:Script>\
+             <s:Label text=\"{{hostComponent.label}}\"/>"
+        )
+    };
+    let meta =
+        "<fx:Metadata><![CDATA[[HostComponent(\"spark.components.Button\")]]]></fx:Metadata>";
+    let (asc, mxml, css, swc) = (
+        AscAdapter::new(),
+        MxmlAdapter::new(),
+        CssAdapter::new(),
+        SwcAdapter::new(),
+    );
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let source = format!("{HEAD}{}</s:Application>", body(meta));
+    let roots = vec![Source::inline("Main.mxml", mime::MXML, source)];
+    driver
+        .compile(roots, &mut symbols, &mut pre)
+        .expect("hostComponent loads must compile with the metadata");
+    let (errors, text) = compile_mxml(&body(""));
+    assert!(errors >= 1, "{text}");
+    assert!(
+        text.contains("Access of undefined property hostComponent."),
+        "{text}"
+    );
+}

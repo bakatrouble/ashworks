@@ -1,6 +1,6 @@
 //! Inline `<fx:Component>` body regions for binding validation.
 
-use super::scrape::tag_end;
+use super::scrape::{find_close_tag, tag_end};
 
 /// One inline `<fx:Component>` / `<mx:Component>` body region in the
 /// masked document text (offsets preserved by blanking).
@@ -77,4 +77,38 @@ pub(crate) fn inline_component_regions(masked: &str) -> Vec<InlineRegion> {
         }
     }
     regions
+}
+
+/// Whether any `<fx:Metadata>` / `<mx:Metadata>` body in `text`
+/// declares `[HostComponent(…)]`: the generated class then carries
+/// the metadata and `HostComponentExtension.parse2` injects the
+/// `hostComponent` var into its scope (`HostComponentExtension.java`
+/// via the `flex-as3` host-component pass), so binding roots named
+/// `hostComponent` resolve exactly like script-declared members.
+/// Bodies end at the matching close tag (the `script_bodies` rule),
+/// so a `[HostComponent(` in Script text or comments never counts.
+pub(crate) fn metadata_declares_host_component(text: &str) -> bool {
+    for prefix in ["fx", "mx"] {
+        let open = format!("<{prefix}:Metadata");
+        let close = format!("</{prefix}:Metadata");
+        let mut i = 0usize;
+        while let Some(rel) = text[i..].find(&open) {
+            let start = i + rel;
+            let Some(tag_stop) = tag_end(text, start) else {
+                break;
+            };
+            if text[start..tag_stop].ends_with("/>") {
+                i = tag_stop;
+                continue;
+            }
+            let Some(close_rel) = find_close_tag(&text[tag_stop..], &close) else {
+                break;
+            };
+            if text[tag_stop..tag_stop + close_rel].contains("[HostComponent(") {
+                return true;
+            }
+            i = tag_stop + close_rel;
+        }
+    }
+    false
 }

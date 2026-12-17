@@ -90,7 +90,7 @@ pub(crate) fn script_bodies(text: &str) -> (Vec<String>, Vec<String>) {
 /// Offset of the matching end tag `close_prefix` (`</fx:Script` etc.)
 /// in `text`, requiring a tag-name boundary (`>`, whitespace, or end
 /// of text) after the prefix so `</fx:Scripture>` never matches.
-fn find_close_tag(text: &str, close_prefix: &str) -> Option<usize> {
+pub(crate) fn find_close_tag(text: &str, close_prefix: &str) -> Option<usize> {
     let mut search = text;
     let mut base = 0usize;
     while let Some(rel) = search.find(close_prefix) {

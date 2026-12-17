@@ -129,6 +129,15 @@ pub(super) fn inline_scope(
     if !id_decls.is_empty() {
         statements.extend(asc_frontend::parser::parse(&id_decls).ok()?.statements);
     }
+    // An inner `[HostComponent(…)]` injects `hostComponent` into the
+    // inner unit's scope exactly as in the host document (see
+    // `host_scope_statements`).
+    if !declared.iter().any(|d| d == "hostComponent")
+        && super::regions::metadata_declares_host_component(slice)
+        && let Ok(decl) = asc_frontend::parser::parse("var hostComponent:*;")
+    {
+        statements.extend(decl.statements);
+    }
     Some(statements)
 }
 

@@ -109,6 +109,17 @@ fn host_component_rewrites_flow_into_abc() {
     assert_eq!(after.methods, before.methods + 7, "{before:?} -> {after:?}");
 }
 
+/// A `[HostComponent]` skin whose script reads `hostComponent`
+/// compiles through the ASC analyze path: parse2 injects the var
+/// before flow analysis (`HostComponentExtension.java`), so the
+/// resolver scope declares it (`asc_lower::host_scope_program`).
+#[test]
+fn host_component_script_loads_resolve() {
+    let hosted = "package com.example { [HostComponent(\"com.example.MyComp\")] public class MySkin { public function go():String { return hostComponent.label; } } public class MyComp { public var label:String; } }";
+    let counts = abc_counts_of(hosted);
+    assert!(counts.methods > 0, "{counts:?}");
+}
+
 /// Signature/Style register but never rewrite: identical structure
 /// apart from the metadata entry the annotation itself contributes
 /// (`[Style]` rides the class trait in the unit).
