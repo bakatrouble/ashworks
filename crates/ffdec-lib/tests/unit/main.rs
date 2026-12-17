@@ -9,6 +9,7 @@ mod avm2_code_test;
 mod avm2_construct_items_test;
 mod avm2_construction_test;
 mod avm2_convert_coerce_set_local_test;
+mod avm2_debug_xml_test;
 mod avm2_executing_test;
 mod avm2_foundations_test;
 mod avm2_get_set_items_test;

@@ -15,6 +15,7 @@ pub mod avm2_instructions;
 pub mod bitwise;
 pub mod comparison;
 pub mod construction;
+pub mod debug;
 pub mod executing;
 pub mod generated;
 pub mod if_type_ins;
@@ -25,6 +26,7 @@ pub mod localregs;
 pub mod set_type_ins;
 pub mod stack;
 pub mod types;
+pub mod xml;
 
 pub use avm2_instruction::Avm2Instruction;
 pub use avm2_instruction_flag::Avm2InstructionFlag;

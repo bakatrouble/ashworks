@@ -6,8 +6,10 @@
 use super::InsBehavior;
 use super::avm2_instructions;
 use crate::flash::abc::avm2::instructions::construction;
+use crate::flash::abc::avm2::instructions::debug;
 use crate::flash::abc::avm2::instructions::executing;
 use crate::flash::abc::avm2::instructions::jumps;
+use crate::flash::abc::avm2::instructions::xml;
 
 /// Jumps + construction + executing dispatch (split of
 /// [`super::behavior_for`] for the line gate).
@@ -53,6 +55,14 @@ pub fn behavior_for_jumps_construction(code: i32) -> Option<&'static dyn InsBeha
         avm2_instructions::CallPropLex => Some(&executing::call_prop_lex_ins::CallPropLexIns),
         avm2_instructions::CallSuperVoid => Some(&executing::call_super_void_ins::CallSuperVoidIns),
         avm2_instructions::CallPropVoid => Some(&executing::call_prop_void_ins::CallPropVoidIns),
+        avm2_instructions::Debug => Some(&debug::debug_ins::DebugIns),
+        avm2_instructions::DebugLine => Some(&debug::debug_line_ins::DebugLineIns),
+        avm2_instructions::DebugFile => Some(&debug::debug_file_ins::DebugFileIns),
+        avm2_instructions::CheckFilter => Some(&xml::check_filter_ins::CheckFilterIns),
+        avm2_instructions::DXNS => Some(&xml::dxns_ins::DxnsIns),
+        avm2_instructions::DXNSLate => Some(&xml::dxns_late_ins::DxnsLateIns),
+        avm2_instructions::EscXElem => Some(&xml::esc_x_elem_ins::EscXElemIns),
+        avm2_instructions::EscXAttr => Some(&xml::esc_x_attr_ins::EscXAttrIns),
         _ => None,
     }
 }
