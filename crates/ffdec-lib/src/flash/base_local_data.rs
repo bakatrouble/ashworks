@@ -38,6 +38,12 @@ pub trait BaseLocalData {
     fn switch_cases(&self) -> &[Vec<GraphPartRef>];
     /// Switch breaks (Java `switchBreaks`).
     fn switch_breaks(&self) -> &[GraphPartRef];
+    /// Appends a switch case list (Java `switchCases.add`).
+    fn add_switch_case(&mut self, cases: Vec<GraphPartRef>);
+    /// Appends a switch break (Java `switchBreaks.add`); a null
+    /// break (Java may add null) is skipped here because the
+    /// Rust list holds non-null parts (documented deviation).
+    fn add_switch_break(&mut self, break_part: Option<GraphPartRef>);
 }
 
 /// Concrete base local data holding exactly the Java base fields.
@@ -142,5 +148,14 @@ impl BaseLocalData for BaseLocalDataBase {
 
     fn switch_breaks(&self) -> &[GraphPartRef] {
         &self.switch_breaks
+    }
+    fn add_switch_case(&mut self, cases: Vec<GraphPartRef>) {
+        self.switch_cases.push(cases);
+    }
+
+    fn add_switch_break(&mut self, break_part: Option<GraphPartRef>) {
+        if let Some(part) = break_part {
+            self.switch_breaks.push(part);
+        }
     }
 }

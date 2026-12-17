@@ -20,6 +20,11 @@ use crate::graph::translate_stack::TranslateStack;
 pub struct LoopLocalData {
     /// Universal loop item being built (Java `loopItem`).
     pub loop_item: Option<Box<dyn GraphTargetItem>>,
+    /// The loop item's command list cell (Java
+    /// `loopItem.commands`, aliased with the printGraph
+    /// `currentRet` of the loop body; Rust carries the cell
+    /// explicitly — documented adaptation).
+    pub commands: CmdList,
     /// Whether currently in a loop (Java `isLoop`).
     pub is_loop: bool,
     /// Current loop item (Java `li`).
@@ -54,6 +59,7 @@ impl LoopLocalData {
         part: Option<GraphPartRef>,
         is_loop: bool,
         loop_item: Option<Box<dyn GraphTargetItem>>,
+        commands: CmdList,
         li: Option<Box<dyn GraphTargetItem>>,
         current_loop: Option<LoopRef>,
         loop_type_found: bool,
@@ -66,6 +72,7 @@ impl LoopLocalData {
     ) -> Self {
         Self {
             loop_item,
+            commands,
             is_loop,
             li,
             current_loop,

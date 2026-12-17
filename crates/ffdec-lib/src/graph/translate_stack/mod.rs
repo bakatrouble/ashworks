@@ -186,6 +186,11 @@ impl TranslateStack {
         self.preceding_output = Some((output, start));
     }
 
+    /// Clears the preceding output (Java `setPrecedingOutput(null, 0)`).
+    pub fn clear_preceding_output(&mut self) {
+        self.preceding_output = None;
+    }
+
     /// Pushes an item (Java `push`, full semantics in
     /// `translate_stack::output`).
     pub fn push(&mut self, item: Box<dyn GraphTargetItem>) {

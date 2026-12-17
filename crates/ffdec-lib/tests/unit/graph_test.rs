@@ -123,6 +123,7 @@ pub(crate) struct StubCode {
     insns: Vec<StubInsn>,
     start_ip: i32,
     push_true: bool,
+    emit_true: bool,
 }
 
 impl StubCode {
@@ -131,6 +132,7 @@ impl StubCode {
             insns,
             start_ip: 0,
             push_true: false,
+            emit_true: false,
         })
     }
 
@@ -139,6 +141,18 @@ impl StubCode {
             insns,
             start_ip: 0,
             push_true: true,
+            emit_true: false,
+        })
+    }
+
+    /// Like `rc`, but `translate_part` emits a `TrueItem` into
+    /// the output per part (for printGraph body-content tests).
+    pub(crate) fn rc_emitting(insns: Vec<StubInsn>) -> Rc<dyn GraphSource> {
+        Rc::new(Self {
+            insns,
+            start_ip: 0,
+            push_true: false,
+            emit_true: true,
         })
     }
 }
@@ -176,7 +190,7 @@ impl GraphSource for StubCode {
     }
     fn translate_part(
         &self,
-        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
         _graph: &Graph,
         _part: &GraphPartRef,
         _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
@@ -188,6 +202,9 @@ impl GraphSource for StubCode {
     ) -> Result<(), ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException> {
         if self.push_true {
             stack.push(Box::new(TrueItem::new(None, None, None)));
+        }
+        if self.emit_true {
+            output.push(Box::new(TrueItem::new(None, None, None)));
         }
         Ok(())
     }

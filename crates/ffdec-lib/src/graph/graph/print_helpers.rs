@@ -9,22 +9,29 @@
 //! `instanceof` checks are concrete downcasts; Java debug
 //! prints are dropped.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::block::is_block_item;
 use crate::graph::graph::Graph;
+use crate::graph::graph::cmd_list::{CmdList, cmd_extend_plain, cmd_take_items};
+use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source::GraphSource;
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
+use crate::graph::model::goto_item::GotoItem;
 use crate::graph::model::has_temp_index::temp_index_of;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
 use crate::graph::model::set_temporary_item::SetTemporaryItem;
+use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
+use crate::helpers::reference::Reference;
 
 fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
@@ -254,5 +261,127 @@ impl Graph {
         _stack: &mut TranslateStack,
     ) -> Box<dyn GraphTargetItem> {
         condition
+    }
+
+    /// Whether the operand stack is shared (Java
+    /// `hasSharedOperandStack` hook; base false).
+    #[must_use]
+    pub fn has_shared_operand_stack(&self) -> bool {
+        false
+    }
+
+    /// Creates a translate stack for a branch (Java private
+    /// `createTranslateStack`).
+    #[must_use]
+    pub fn create_translate_stack(&self, path: Option<&str>) -> TranslateStack {
+        let mut stack = TranslateStack::new(path.map(str::to_string));
+        stack.preserve_stack_on_script_end = self.has_shared_operand_stack();
+        stack
+    }
+
+    /// Moves all stack items into a shared command list (Java
+    /// `makeAllCommands` on a `CmdList`).
+    pub fn make_all_commands_cmd(&self, list: &CmdList, stack: &mut TranslateStack) {
+        let mut drained: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+        stack.finish_block_make_branch(&mut drained, true);
+        cmd_extend_plain(list, drained);
+    }
+
+    /// Checks out a command list into the stack's connected
+    /// output (Java `setConnectedOutput` aliasing; see module
+    /// doc).
+    pub fn stack_set_connected(
+        &self,
+        stack: &mut TranslateStack,
+        list: &CmdList,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
+        prev_size: usize,
+    ) {
+        stack.set_connected_output(prev_size, cmd_take_items(list), Some(local_data.clone()));
+    }
+
+    /// Restores the connected output back into its list cell.
+    /// Items translated directly into the cell between
+    /// checkout and restore stay after the restored items
+    /// (Java lists alias, so both streams interleave in one
+    /// list; nothing is dropped).
+    pub fn stack_restore_connected(&self, stack: &mut TranslateStack, list: &CmdList) {
+        if let Some(items) = stack.take_connected_output() {
+            let mut borrowed = list.borrow_mut();
+            let existing = borrowed.take_all();
+            for item in items {
+                borrowed.add(item);
+            }
+            for item in existing {
+                borrowed.add(item);
+            }
+        }
+    }
+
+    /// Check before decompiling the next section (Java `check`
+    /// hook; base returns null = continue processing).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "mirrors the 21-argument Java check hook"
+    )]
+    pub fn check(
+        &self,
+        _has_empty_stack_pops: &Reference<bool>,
+        _current_ret: &CmdList,
+        _found_gotos: &mut Vec<GotoItem>,
+        _part_codes: &mut Vec<(GraphPartRef, CmdList)>,
+        _part_code_pos: &mut Vec<(GraphPartRef, i32)>,
+        _visited: &mut Vec<GraphPartRef>,
+        _code: &Rc<dyn GraphSource>,
+        _local_data: &Rc<RefCell<dyn BaseLocalData>>,
+        _all_parts: &[GraphPartRef],
+        _stack: &mut TranslateStack,
+        _parent: Option<&GraphPartRef>,
+        _part: &GraphPartRef,
+        _stop_part: &[GraphPartRef],
+        _stop_part_kind: &[StopPartKind],
+        _loops: &[LoopRef],
+        _throw_states: &[ThrowState],
+        _output: &CmdList,
+        _current_loop: Option<&LoopRef>,
+        _static_operation: i32,
+        _path: Option<&str>,
+    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+        None
+    }
+
+    /// Check before processing with output (Java
+    /// `checkPartOutput` hook; base false = continue).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "mirrors the 21-argument Java checkPartOutput hook"
+    )]
+    pub fn check_part_output(
+        &self,
+        _cx: &mut PrintCx<'_>,
+        _current_ret: &CmdList,
+        _stack: &mut TranslateStack,
+        _parent: Option<&GraphPartRef>,
+        _part: &GraphPartRef,
+        _stop_part: &[GraphPartRef],
+        _stop_part_kind: &[StopPartKind],
+        _current_loop: Option<&LoopRef>,
+        _recursion_level: i32,
+    ) -> bool {
+        false
+    }
+
+    /// Check of part with output (Java `checkPartWithOutput`;
+    /// base delegates to `checkPart`).
+    pub fn check_part_with_output(
+        &self,
+        _output: &CmdList,
+        _stack: &TranslateStack,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
+        prev: Option<&GraphPartRef>,
+        part: &GraphPartRef,
+        _all_parts: &[GraphPartRef],
+    ) -> Option<GraphPartRef> {
+        self.check_part(&*local_data.borrow(), prev, part)
     }
 }

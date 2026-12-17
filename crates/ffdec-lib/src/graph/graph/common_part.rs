@@ -35,7 +35,7 @@ impl Graph {
         clippy::too_many_lines,
         reason = "Java getMostCommonPart kept whole (reach counting + TreeSet selection phases)"
     )]
-    fn get_most_common_part_inner(
+    pub(crate) fn get_most_common_part_inner(
         &mut self,
         local_data: &dyn BaseLocalData,
         parts_in: &[GraphPartRef],

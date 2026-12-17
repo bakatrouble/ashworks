@@ -59,6 +59,19 @@ impl UniversalLoopItem {
     }
 
     /// The wrapped while item.
+    /// Takes the commands out (Java `commands` field, initially
+    /// an empty list; taken so `printGraph`/`handleLoop` can
+    /// process them as a checked-out list).
+    pub fn take_commands(&mut self) -> Vec<Box<dyn GraphTargetItem>> {
+        self.while_item.commands.take().unwrap_or_default()
+    }
+
+    /// Puts commands back (Java `commands` field assignment).
+    pub fn set_commands(&mut self, commands: Vec<Box<dyn GraphTargetItem>>) {
+        self.while_item.commands = Some(commands);
+    }
+
+    /// The wrapped while item (Java superclass fields).
     pub fn while_item(&self) -> &WhileItem {
         &self.while_item
     }

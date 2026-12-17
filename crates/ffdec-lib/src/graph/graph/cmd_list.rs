@@ -102,3 +102,31 @@ pub fn cmd_take_items(list: &CmdList) -> Vec<Box<dyn GraphTargetItem>> {
 pub fn cmd_last(list: &CmdList) -> Option<Box<dyn GraphTargetItem>> {
     list.borrow().items().last().map(|item| item.clone_box())
 }
+
+/// Pops the last item (Java `remove(size()-1)`).
+#[must_use]
+pub fn cmd_pop(list: &CmdList) -> Option<Box<dyn GraphTargetItem>> {
+    let mut borrowed = list.borrow_mut();
+    let len = borrowed.len();
+    if len == 0 {
+        None
+    } else {
+        Some(borrowed.remove_at(len - 1))
+    }
+}
+
+/// Whether the list is empty per Java `Graph.isEmpty(List)`:
+/// empty, or a single `MarkItem`.
+#[must_use]
+pub fn cmd_is_empty_list(list: &CmdList) -> bool {
+    let borrowed = list.borrow();
+    if borrowed.is_empty() {
+        return true;
+    }
+    borrowed.len() == 1
+        && borrowed.items().first().is_some_and(|item| {
+            item.as_any()
+                .downcast_ref::<crate::graph::mark_item::MarkItem>()
+                .is_some()
+        })
+}
