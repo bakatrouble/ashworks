@@ -3,10 +3,13 @@
 //! packed-color channels into the placed clone's
 //! filter entries (FFDec FilterTweenDetector).
 
-use crate::xfl_motion_object::{effective_time_map, evaluated, frame_time, property};
+use crate::xfl_motion_object::{effective_time_map, evaluated, property};
 use crate::xfl_timemap::time_map_progress;
-use flex_xfl::MotionObject;
-use flex_xfl::TimelineElement;
+use flex_xfl::{Frame, MotionObject, TimelineElement};
+
+fn frame_time(mo: &MotionObject, time: f64, fps: f64) -> f64 {
+    time / mo.time_scale * fps
+}
 
 #[allow(clippy::option_option, reason = "outer gates, inner = absent property")]
 pub(crate) fn evaluated_packed_color(
@@ -46,6 +49,9 @@ pub(crate) fn apply_filter_curves(
         match &mut entry.kind {
             flex_xfl::FilterKind::Blur(data) => apply_blur(mo, data, t_frames, span_frames, fps)?,
             flex_xfl::FilterKind::Glow(data) => apply_glow(mo, data, t_frames, span_frames, fps)?,
+            flex_xfl::FilterKind::AdjustColor(data) => {
+                apply_adjust(mo, data, t_frames, span_frames, fps)?;
+            }
             flex_xfl::FilterKind::DropShadow(data) => {
                 apply_shadow(mo, data, t_frames, span_frames, fps)?;
             }
@@ -61,6 +67,28 @@ fn ev(mo: &MotionObject, id: &str, t: f64, s: f64, fps: f64) -> Option<Option<f6
 }
 
 #[allow(clippy::unnecessary_wraps, reason = "gate propagation shape")]
+fn apply_adjust(
+    mo: &MotionObject,
+    data: &mut flex_xfl::AdjustColorData,
+    t_frames: f64,
+    span_frames: f64,
+    fps: f64,
+) -> Option<()> {
+    if let Some(v) = ev(mo, "AdjColor_Brightness", t_frames, span_frames, fps)? {
+        data.brightness = Some(v);
+    }
+    if let Some(v) = ev(mo, "AdjColor_Contrast", t_frames, span_frames, fps)? {
+        data.contrast = Some(v);
+    }
+    if let Some(v) = ev(mo, "AdjColor_Saturation", t_frames, span_frames, fps)? {
+        data.saturation = Some(v);
+    }
+    if let Some(v) = ev(mo, "AdjColor_Hue", t_frames, span_frames, fps)? {
+        data.hue = Some(v);
+    }
+    Some(())
+}
+
 fn apply_blur(
     mo: &MotionObject,
     data: &mut flex_xfl::BlurData,
@@ -131,4 +159,92 @@ fn apply_shadow(
         data.alpha = Some(f64::from((packed >> 24) as u8) / 255.0);
     }
     Some(())
+}
+
+pub(crate) fn filter_curves_supported(mo: &MotionObject, frame: &Frame, end: &Frame) -> bool {
+    let props: Vec<&str> = mo
+        .properties
+        .iter()
+        .filter(|p| p.enabled)
+        .map(|p| p.id.as_str())
+        .collect();
+    let blur = props.iter().filter(|id| id.starts_with("Blur_")).count();
+    let glow = props.iter().filter(|id| id.starts_with("Glow_")).count();
+    let shadow = props
+        .iter()
+        .filter(|id| id.starts_with("DropShadow_"))
+        .count();
+    let adjust = props
+        .iter()
+        .filter(|id| id.starts_with("AdjColor_"))
+        .count();
+    if blur + glow + shadow + adjust == 0 {
+        return true;
+    }
+    // One family per span; ids limited to landed channels.
+    let families = [blur > 0, glow > 0, shadow > 0, adjust > 0]
+        .iter()
+        .filter(|b| **b)
+        .count();
+    if families != 1 {
+        return false;
+    }
+    #[allow(
+        clippy::items_after_statements,
+        reason = "channel table local to the gate"
+    )]
+    const ALLOWED: [&str; 16] = [
+        "Blur_BlurX",
+        "Blur_BlurY",
+        "Glow_BlurX",
+        "Glow_BlurY",
+        "Glow_Strength",
+        "Glow_Color",
+        "AdjColor_Brightness",
+        "AdjColor_Contrast",
+        "AdjColor_Saturation",
+        "AdjColor_Hue",
+        "DropShadow_BlurX",
+        "DropShadow_BlurY",
+        "DropShadow_Strength",
+        "DropShadow_Angle",
+        "DropShadow_Distance",
+        "DropShadow_Color",
+    ];
+    let allowed = |id: &str| ALLOWED.contains(&id);
+    if !props
+        .iter()
+        .filter(|id| {
+            id.starts_with("Blur_")
+                || id.starts_with("Glow_")
+                || id.starts_with("DropShadow_")
+                || id.starts_with("AdjColor_")
+        })
+        .all(|id| allowed(id))
+    {
+        return false;
+    }
+    let kind_ok = |f: &flex_xfl::FilterEntry, glow: bool, shadow: bool| {
+        if adjust > 0 {
+            matches!(f.kind, flex_xfl::FilterKind::AdjustColor(_))
+        } else if glow {
+            matches!(f.kind, flex_xfl::FilterKind::Glow(_))
+        } else if shadow {
+            matches!(f.kind, flex_xfl::FilterKind::DropShadow(_))
+        } else {
+            matches!(f.kind, flex_xfl::FilterKind::Blur(_))
+        }
+    };
+    frame.elements.len() == end.elements.len()
+        && frame.elements.iter().zip(&end.elements).all(|(a, b)| {
+            a.filters.len() == b.filters.len()
+                && a.filters.iter().zip(&b.filters).all(|(x, y)| {
+                    kind_ok(x, glow > 0, shadow > 0) == kind_ok(y, glow > 0, shadow > 0)
+                })
+                && a.filters
+                    .iter()
+                    .filter(|x| kind_ok(x, glow > 0, shadow > 0))
+                    .count()
+                    <= 1
+        })
 }

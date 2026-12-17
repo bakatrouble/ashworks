@@ -136,3 +136,62 @@ fn motion_object_glow_filter_curves_evaluate() {
         glows[4].0
     );
 }
+
+#[test]
+fn motion_object_adjustcolor_curves_evaluate() {
+    // AdjColor_Brightness 0 -> 40 (integer-percent
+    // channels): f1 evaluates 10 -> ColorMatrixFilter
+    // brightness term (landed adjust_color mapping).
+    let mut mo = motion_object(vec![
+        linear_prop("AdjColor_Brightness", 0.0, 40.0),
+        linear_prop("AdjColor_Contrast", 0.0, 0.0),
+    ]);
+    for p in &mut mo.properties {
+        p.ignore_time_map = Some(true);
+    }
+    let mut symbols = mover_with(mo, 140.0);
+    for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
+        for el in &mut frame.elements {
+            el.filters = vec![flex_xfl::FilterEntry {
+                kind: flex_xfl::FilterKind::AdjustColor(flex_xfl::AdjustColorData {
+                    brightness: Some(0.0),
+                    contrast: Some(0.0),
+                    saturation: Some(0.0),
+                    hue: Some(0.0),
+                }),
+                raw_attrs: std::collections::BTreeMap::new(),
+            }];
+        }
+    }
+    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
+    let mut lowerer = flex_media::Lowerer::new(symbols);
+    let sprite_id = lowerer
+        .symbol_sprite(&symbols[1])
+        .expect("adjustcolor mover lowers (probe)");
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
+            _ => None,
+        })
+        .expect("mover sprite");
+    let mats: Vec<Vec<f32>> = sprite
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::PlaceObject(p) => {
+                p.filters
+                    .as_ref()
+                    .and_then(|fs| fs.first())
+                    .and_then(|f| match f {
+                        swf::Filter::ColorMatrixFilter(c) => Some(c.matrix.to_vec()),
+                        _ => None,
+                    })
+            }
+            _ => None,
+        })
+        .collect();
+    let offsets: Vec<f32> = mats.iter().map(|m| m[4]).collect();
+    assert_eq!(offsets, [0.0, 10.0, 20.0, 30.0, 0.0], "{offsets:?}");
+}
