@@ -3,4 +3,6 @@
 //! (script export support; see the file map in
 //! `docs/workflow/ffdec-lib-port.md`).
 
+pub mod modes;
 pub mod script;
+pub mod settings;
