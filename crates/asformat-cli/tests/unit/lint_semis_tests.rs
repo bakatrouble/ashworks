@@ -244,8 +244,14 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
         }
     }
     assert_eq!(handwritten_findings, 0, "hand-written corpus must be clean");
-    // Pin moved 939 -> 940 at the a22286b8 rebase: master's
-    // halo-image.as rebless (MXMLGENCO) dropped a `[...]` wrapper
-    // around `source`, adding one grammar-site finding.
-    assert_eq!(generated_findings, 940, "generated-code snapshot pin");
+    // Pin history: 939 -> 940 at the a22286b8 rebase (master's
+    // halo-image.as rebless dropped a `[...]` wrapper around
+    // `source`, +1 grammar-site finding). 940 -> 1036 at the
+    // d5ef77a2 rebase: train2 admitted 24 composite skins
+    // (corpus 234 -> 258, 31897338; colon-spacing rebless
+    // 2325e88c) — 48 new snapshot files contributing exactly
+    // +96 missing-semicolon findings (per-file decomposition
+    // verified: admitted files sum to 96, pre-existing corpus
+    // still totals 940). No formatter behavior change.
+    assert_eq!(generated_findings, 1036, "generated-code snapshot pin");
 }
