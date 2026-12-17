@@ -927,6 +927,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-compiler"
+version = "0.1.0"
+dependencies = [
+ "compc-cli",
+ "flex-compiler-core",
+ "mxmlc-cli",
+]
+
+[[package]]
 name = "flex-compiler-core"
 version = "0.1.0"
 dependencies = [
