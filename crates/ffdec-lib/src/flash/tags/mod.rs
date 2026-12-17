@@ -41,6 +41,7 @@ pub mod define_shape3_tag;
 pub mod define_shape4_tag;
 pub mod define_shape_tag;
 pub mod define_sound_tag;
+pub mod define_sprite_tag;
 pub mod define_text2_tag;
 pub mod define_text_format_tag;
 pub mod define_text_tag;

@@ -66,6 +66,7 @@ mod swf_define_font_test;
 mod swf_define_shape23_test;
 mod swf_define_shape4_test;
 mod swf_define_shape_test;
+mod swf_define_sprite_test;
 mod swf_define_text_test;
 mod swf_filter_test;
 mod swf_font_info_tag_test;

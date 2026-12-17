@@ -35,6 +35,7 @@ use super::define_shape2_tag::DefineShape2Tag;
 use super::define_shape3_tag::DefineShape3Tag;
 use super::define_shape4_tag::DefineShape4Tag;
 use super::define_sound_tag::DefineSoundTag;
+use super::define_sprite_tag::DefineSpriteTag;
 use super::define_text_format_tag::DefineTextFormatTag;
 use super::define_text_tag::DefineTextTag;
 use super::define_text2_tag::DefineText2Tag;
@@ -243,6 +244,8 @@ pub enum ResolvedTag {
     DefineFont3(DefineFont3Tag),
     /// DefineFont4 tag (id 91).
     DefineFont4(DefineFont4Tag),
+    /// DefineSprite tag (id 39).
+    DefineSprite(DefineSpriteTag),
     /// DefineEditText tag (id 37).
     DefineEditText(DefineEditTextTag),
     /// DefineMorphShape tag (id 46).

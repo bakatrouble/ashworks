@@ -20,6 +20,7 @@ use super::define_shape_tag::DefineShapeTag;
 use super::define_shape2_tag::DefineShape2Tag;
 use super::define_shape3_tag::DefineShape3Tag;
 use super::define_shape4_tag::DefineShape4Tag;
+use super::define_sprite_tag::DefineSpriteTag;
 use super::define_text_format_tag::DefineTextFormatTag;
 use super::define_text_tag::DefineTextTag;
 use super::define_text2_tag::DefineText2Tag;
@@ -36,7 +37,7 @@ use super::resolve_helpers::{data_range, resolve_with};
 
 /// Late-batch `resolveTag` arms (Java
 /// `SWFInputStream.resolveTag` cases 2, 4, 7, 10, 12,
-/// 11, 13, 17, 22, 23, 26, 32, 33, 34, 37, 42, 46, 48, 51, 64, 70, 75, 83, 84, 91, 94).
+/// 11, 13, 17, 22, 23, 26, 32, 33, 34, 37, 39, 42, 46, 48, 51, 64, 70, 75, 83, 84, 91, 94).
 #[allow(
     clippy::too_many_lines,
     reason = "mirrors the upstream resolveTag switch arm-for-arm"
@@ -199,6 +200,12 @@ pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
             data,
             |sis, data| Ok(DefineFont4Tag::from_data(sis, data)?),
             ResolvedTag::DefineFont4,
+        )),
+        DefineSpriteTag::ID => Some(resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineSpriteTag::from_data(sis, data)?),
+            ResolvedTag::DefineSprite,
         )),
         _ => None,
     }

@@ -91,6 +91,7 @@ impl ResolvedTag {
             Self::DefineFont2(tag) => &tag.tag,
             Self::DefineFont3(tag) => &tag.tag,
             Self::DefineFont4(tag) => &tag.tag,
+            Self::DefineSprite(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -179,6 +180,7 @@ impl ResolvedTag {
             Self::DefineFont2(tag) => &mut tag.tag,
             Self::DefineFont3(tag) => &mut tag.tag,
             Self::DefineFont4(tag) => &mut tag.tag,
+            Self::DefineSprite(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }
