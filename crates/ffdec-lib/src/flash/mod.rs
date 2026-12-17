@@ -12,6 +12,7 @@ pub mod base_local_data;
 pub mod ecma;
 pub mod end_of_stream_exception;
 pub mod final_process_local_data;
+pub mod harman;
 pub mod helpers;
 pub mod source_generator_local_data;
 pub mod swf;
