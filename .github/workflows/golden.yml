@@ -4,7 +4,9 @@
 > needs the blessed **binary** SDK 4.16.1 provisioned at `$FLEX_HOME`
 > (not vendored, not built by CI — see `docs/workflow/reference-build.md`
 > §6/§7); without it the compare step skips gracefully unless
-> `GOLDEN_REQUIRE_REFERENCE=1`.
+> `GOLDEN_REQUIRE_REFERENCE=1`. The bench job also needs the
+> self-hosted runner (host class must match the baseline recording
+> host) but no SDK checkout.
 
 ```yaml
 name: golden
@@ -42,6 +44,34 @@ jobs:
       - run: bin/mxmlc -version
         working-directory: ${{ env.FLEX_HOME }}
       - run: cargo test -p golden-harness -- --nocapture
+
+  # Bench regression gate: criterion subset vs the recorded baseline
+  # (crates/bench-suite/baseline.tsv). Self-hosted flex-sdk runner only:
+  # the comparison is relative (median delta vs baseline), so the host
+  # class must match the recording host — shared GitHub-hosted runners
+  # make it meaningless. No SDK needed: subset fixtures are embedded
+  # (swc_read excluded — its input depends on $FLEX_HOME presence).
+  # Fails when any bench median regresses past the threshold (default
+  # +100%) or a baseline bench is missing. See docs/workflow/benchmarks.md.
+  bench:
+    runs-on: [self-hosted, flex-sdk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100
+      - name: Run bench subset
+        run: |
+          cargo bench -p bench-suite \
+            --bench asc_parse --bench as3_lowering --bench abc_emit \
+            --bench abc_merge --bench linker_link --bench mxml \
+            -- --sample-size 20 --warm-up-time 1 --measurement-time 2
+      - name: Compare against recorded baseline
+        run: python3 crates/bench-suite/scripts/check-bench-regression.py
+      - name: Upload bench results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-criterion
+          path: target/criterion/
 
   # Optional nightly fuzz (manual): requires the wiring in fuzz/README.md.
   fuzz-smoke:
