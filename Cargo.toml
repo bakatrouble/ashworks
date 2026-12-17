@@ -31,14 +31,14 @@ members = [
     "cli/compc-cli",
     "cli/copylocale-cli",
     "cli/flex-cli",
-    "crates/golden-harness",
+    "test/golden-harness",
     "cli/mxmlc-cli",
     "cli/swcdepends-cli",
     "cli/swf-inspect",
     "cli/digest-cli",
     "cli/fdb-cli",
     "cli/fontswf-cli",
-    "crates/bench-suite",
+    "test/bench-suite",
 ]
 
 [workspace.package]
