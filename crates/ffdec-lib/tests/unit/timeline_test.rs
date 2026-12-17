@@ -12,6 +12,19 @@ fn tag_header(id: u16, len: usize) -> Vec<u8> {
     code.to_le_bytes().to_vec()
 }
 
+fn wrap_swf(body: &[u8], frame_count: u16) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    out.extend(b"FWS");
+    out.push(10);
+    let total = 8 + 2 + 2 + 2 + body.len();
+    out.extend(u32::try_from(total).unwrap_or(0).to_le_bytes());
+    out.extend([0x08, 0x00]);
+    out.extend(0x1800_u16.to_le_bytes());
+    out.extend(frame_count.to_le_bytes());
+    out.extend(body);
+    out
+}
+
 fn minimal_swf() -> Vec<u8> {
     let mut body: Vec<u8> = Vec::new();
     // SetBackgroundColor (9): RGB ff0000.
@@ -41,16 +54,7 @@ fn minimal_swf() -> Vec<u8> {
     body.extend(tag_header(1, 0));
     body.extend(tag_header(0, 0));
 
-    let mut out: Vec<u8> = Vec::new();
-    out.extend(b"FWS");
-    out.push(10);
-    let total = 8 + 2 + 2 + 2 + body.len();
-    out.extend(u32::try_from(total).unwrap_or(0).to_le_bytes());
-    out.extend([0x08, 0x00]); // RECT nbits=1, all zero
-    out.extend(0x1800_u16.to_le_bytes()); // 24.0 fps (8.8 fixed LE)
-    out.extend(2_u16.to_le_bytes()); // frame count
-    out.extend(body);
-    out
+    wrap_swf(&body, 2)
 }
 
 #[test]
@@ -88,16 +92,7 @@ fn timeline_place_object4_amf_data_bytes_extracted() {
     body.extend(tag_header(1, 0));
     body.extend(tag_header(0, 0));
 
-    let mut out: Vec<u8> = Vec::new();
-    out.extend(b"FWS");
-    out.push(10);
-    let total = 8 + 2 + 2 + 2 + body.len();
-    out.extend(u32::try_from(total).unwrap_or(0).to_le_bytes());
-    out.extend([0x08, 0x00]);
-    out.extend(0x1800_u16.to_le_bytes());
-    out.extend(1_u16.to_le_bytes());
-    out.extend(body);
-
+    let out = wrap_swf(&body, 1);
     let swf = Swf::from_bytes(&out).expect("PlaceObject4 SWF parses");
     let timeline: Timeline = build_timeline(&swf, &swf.tags, 0);
     let frame0 = timeline.get_frame(0).expect("frame 0");
@@ -129,16 +124,7 @@ fn sound_stream_head_ranges_and_mp3_bitrate_probe() {
     }
     body.extend(tag_header(0, 0));
 
-    let mut out: Vec<u8> = Vec::new();
-    out.extend(b"FWS");
-    out.push(10);
-    let total = 8 + 2 + 2 + 2 + body.len();
-    out.extend(u32::try_from(total).unwrap_or(0).to_le_bytes());
-    out.extend([0x08, 0x00]);
-    out.extend(0x1800_u16.to_le_bytes());
-    out.extend(2_u16.to_le_bytes());
-    out.extend(body);
-
+    let out = wrap_swf(&body, 2);
     let swf = Swf::from_bytes(&out).expect("sound stream SWF parses");
     let head_tag = swf
         .tags
@@ -279,4 +265,129 @@ fn scene_frame_generation_offsets_and_bounds() {
     let main_scene = Scene::new(0, 1, "Scene 1".to_string());
     let sf = main_scene.get_scene_frame(0).expect("frame 0 scene frame");
     assert!(sf.frame(&timeline).is_some(), "frame 0 resolves");
+}
+
+fn button_swf(record_byte: u8) -> Vec<u8> {
+    // DefineButton (7): id 20, one record
+    // (character 1, depth 5, identity matrix)
+    // when record_byte != 0, end record.
+    let mut body: Vec<u8> = Vec::new();
+    let mut button: Vec<u8> = 20_u16.to_le_bytes().to_vec();
+    if record_byte != 0 {
+        button.push(record_byte);
+        button.extend(1_u16.to_le_bytes());
+        button.extend(5_u16.to_le_bytes());
+        button.push(0x00); // MATRIX: no scale/rotate/translate
+    }
+    button.push(0x00); // end record
+    body.extend(tag_header(7, button.len()));
+    body.extend(button);
+    // PlaceObject2 depth 5 char 1 + matrix, frames 0..1.
+    let mut po: Vec<u8> = vec![0x06];
+    po.extend(5_u16.to_le_bytes());
+    po.extend(1_u16.to_le_bytes());
+    po.extend([0x00, 0x01, 0x00]);
+    body.extend(tag_header(26, po.len()));
+    body.extend(po);
+    body.extend(tag_header(1, 0));
+    body.extend(tag_header(1, 0));
+    body.extend(tag_header(0, 0));
+    wrap_swf(&body, 2)
+}
+
+#[test]
+fn button_empty_frames_and_depth_max_frame_buttons() {
+    use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+
+    // Up-state-only record (flags byte 0x01):
+    // over/down/hit are empty.
+    let swf = Swf::from_bytes(&button_swf(0x01)).expect("button SWF parses");
+    let ResolvedTag::DefineButton(button) =
+        swf.get_character(20).expect("button character present")
+    else {
+        panic!("character 20 is not a button");
+    };
+    let empty = button.get_empty_frames();
+    assert_eq!(
+        empty,
+        std::collections::HashSet::from([1, 2, 3]),
+        "{empty:?}"
+    );
+    let timeline: Timeline = build_timeline(&swf, &swf.tags, 20);
+    assert_eq!(timeline.depth_max_frame.get(&5), Some(&1), "{timeline:?}");
+    assert_eq!(
+        timeline.depth_max_frame_buttons.get(&5),
+        Some(&0),
+        "button map skips empty frames 1..3: {timeline:?}"
+    );
+
+    // No records: every state empty, no entries.
+    let swf2 = Swf::from_bytes(&button_swf(0x00)).expect("empty button parses");
+    let ResolvedTag::DefineButton(button2) =
+        swf2.get_character(20).expect("button character present")
+    else {
+        panic!("character 20 is not a button");
+    };
+    assert_eq!(button2.get_empty_frames().len(), 4);
+    let timeline2: Timeline = build_timeline(&swf2, &swf2.tags, 20);
+    assert!(
+        !timeline2.depth_max_frame_buttons.contains_key(&5),
+        "all frames empty: {timeline2:?}"
+    );
+}
+
+#[test]
+fn as2_packages_flatten_named_and_default() {
+    use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+
+    let mut body: Vec<u8> = Vec::new();
+    let push = |body: &mut Vec<u8>, id: u16, payload: &[u8]| {
+        body.extend(tag_header(id, payload.len()));
+        body.extend_from_slice(payload);
+    };
+    for sprite_id in [20_u16, 21] {
+        let mut sprite: Vec<u8> = sprite_id.to_le_bytes().to_vec();
+        sprite.extend(1_u16.to_le_bytes());
+        sprite.extend(tag_header(1, 0));
+        sprite.extend(tag_header(0, 0));
+        push(&mut body, 39, &sprite);
+    }
+    // SymbolClass (56): two exports.
+    let mut symbols: Vec<u8> = 2_u16.to_le_bytes().to_vec();
+    for (id, name) in [(20_u16, "__Packages.a.b.MyClass"), (21, "Solo")] {
+        symbols.extend(id.to_le_bytes());
+        symbols.extend_from_slice(name.as_bytes());
+        symbols.push(0);
+    }
+    push(&mut body, 56, &symbols);
+    // DoInitAction (59): spriteId + End action.
+    for sprite_id in [20_u16, 21] {
+        let mut init: Vec<u8> = sprite_id.to_le_bytes().to_vec();
+        init.push(0x00);
+        push(&mut body, 59, &init);
+    }
+    body.extend(tag_header(1, 0));
+    body.extend(tag_header(0, 0));
+    let out = wrap_swf(&body, 1);
+    let swf = Swf::from_bytes(&out).expect("AS2 packages SWF parses");
+    let timeline: Timeline = build_timeline(&swf, &swf.tags, 0);
+    let root = &timeline.as2_root_package;
+    let named = root.sub_packages.get("__Packages").expect("__Packages pkg");
+    let flat = named.sub_packages.get("a.b").expect("flat a.b pkg");
+    assert!(flat.flat, "flattened package flagged flat: {flat:?}");
+    let script = flat.scripts.get("MyClass").expect("MyClass script");
+    match script {
+        ResolvedTag::DoInitAction(init) => assert_eq!(init.sprite_id, 20),
+        other => panic!("expected DoInitAction, got {other:?}"),
+    }
+    let default_pkg = root
+        .sub_packages
+        .get("<default package>")
+        .expect("default package");
+    assert!(default_pkg.is_default_package());
+    let solo = default_pkg.scripts.get("Solo").expect("Solo script");
+    match solo {
+        ResolvedTag::DoInitAction(init) => assert_eq!(init.sprite_id, 21),
+        other => panic!("expected DoInitAction, got {other:?}"),
+    }
 }

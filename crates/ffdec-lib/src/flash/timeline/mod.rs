@@ -23,6 +23,7 @@
 //!   match over export/symbol-class data when
 //!   present in the tag list.
 
+pub mod as2_package;
 pub mod builder;
 pub mod depth_state;
 pub mod depth_state_synth;
@@ -32,6 +33,7 @@ pub mod scene;
 pub mod sound;
 pub mod sound_stream_range;
 
+pub use as2_package::{As2Package, create_as_packages};
 pub use builder::{Timeline, build_timeline};
 pub use depth_state::DepthState;
 pub use frame::Frame;

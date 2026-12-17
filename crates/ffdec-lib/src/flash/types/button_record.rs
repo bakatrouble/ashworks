@@ -10,6 +10,7 @@
 //! Documented deferrals: SWF/tag back-references
 //! and tree-item/frame state.
 
+use std::collections::HashSet;
 use std::fmt;
 
 use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
@@ -177,6 +178,43 @@ impl Default for ButtonRecord {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Button "up" frame index (Java
+/// `ButtonTag.FRAME_UP`).
+pub const FRAME_UP: i32 = 0;
+/// Button "over" frame index (Java
+/// `ButtonTag.FRAME_OVER`).
+pub const FRAME_OVER: i32 = 1;
+/// Button "down" frame index (Java
+/// `ButtonTag.FRAME_DOWN`).
+pub const FRAME_DOWN: i32 = 2;
+/// Button hit-test frame index (Java
+/// `ButtonTag.FRAME_HITTEST`).
+pub const FRAME_HITTEST: i32 = 3;
+
+/// Empty button frames (Java
+/// `ButtonTag.getEmptyFrames`, ButtonTag.java:354-375):
+/// all four states minus those present on any
+/// record.
+#[must_use]
+pub fn button_empty_frames(records: &[ButtonRecord]) -> HashSet<i32> {
+    let mut ret: HashSet<i32> = HashSet::from([FRAME_UP, FRAME_OVER, FRAME_DOWN, FRAME_HITTEST]);
+    for record in records {
+        if record.button_state_up {
+            ret.remove(&FRAME_UP);
+        }
+        if record.button_state_over {
+            ret.remove(&FRAME_OVER);
+        }
+        if record.button_state_down {
+            ret.remove(&FRAME_DOWN);
+        }
+        if record.button_state_hit_test {
+            ret.remove(&FRAME_HITTEST);
+        }
+    }
+    ret
 }
 
 impl HasCharacterId for ButtonRecord {

@@ -138,3 +138,13 @@ impl CharacterTag for DefineButton2Tag {
         &mut self.class_names
     }
 }
+
+impl DefineButton2Tag {
+    /// Empty button frames (Java
+    /// `ButtonTag.getEmptyFrames`): states
+    /// with no record.
+    #[must_use]
+    pub fn get_empty_frames(&self) -> std::collections::HashSet<i32> {
+        crate::flash::types::button_record::button_empty_frames(&self.characters)
+    }
+}

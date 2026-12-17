@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `Timeline.java`:
 //! `initialize()` tag walk + getters +
-//! sound-stream ranges over the port's
-//! resolved tags (rendering, AS2 packages,
-//! and button empty-frame maps deferred —
-//! see `super` module doc).
+//! sound-stream ranges + AS2 package tree +
+//! button depth-max-frame map over the
+//! port's resolved tags (rendering deferred
+//! — see `super` module doc).
 
 use std::collections::{HashMap, HashSet};
 
@@ -13,6 +13,7 @@ use crate::flash::tags::base::depth_tag::DepthTag;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::flash::types::has_character_id::HasCharacterId;
 
+use super::as2_package::{As2Package, create_as_packages};
 use super::depth_state::DepthState;
 use super::frame::Frame;
 use super::scene::Scene;
@@ -50,6 +51,10 @@ pub struct Timeline {
     /// Sound stream ranges by container id
     /// (Java `soundStreamRanges`).
     pub sound_stream_ranges: HashMap<i32, Vec<SoundStreamFrameRange>>,
+    /// AS2 package tree (Java
+    /// `as2RootPackage`; filled by
+    /// `create_as_packages` at build end).
+    pub as2_root_package: As2Package,
     /// Container id (Java `id`; 0 = main).
     pub id: i32,
 }
@@ -335,11 +340,14 @@ pub fn build_timeline(swf: &Swf, tags: &[ResolvedTag], id: i32) -> Timeline {
     }
     timeline.depth_max_frame = depth_max_frame;
     timeline.max_depth = timeline.max_depth_internal();
-    // Button empty-frame branch deferred; the
-    // non-button copy always applies here.
-    timeline
-        .depth_max_frame_buttons
-        .clone_from(&timeline.depth_max_frame);
+    timeline.depth_max_frame_buttons = calculate_depth_max_frame_buttons(
+        swf,
+        id,
+        &timeline.frames,
+        timeline.max_depth,
+        &timeline.depth_max_frame,
+    );
+    timeline.as2_root_package = create_as_packages(swf, &timeline.asm_sources);
     if id == 0 {
         populate_sound_stream_blocks(&mut timeline.sound_stream_ranges, -1, tags, swf);
     }
@@ -350,6 +358,37 @@ fn remove_object(frame: &mut Frame, depth: i32, full_depths: &mut HashSet<i32>) 
     full_depths.remove(&depth);
     frame.layers.remove(&depth);
     frame.layers_changed = true;
+}
+
+/// Button depth-max-frame map (Java
+/// `calculateMaxDepthFramesButtons`,
+/// Timeline.java:805-826): button timelines
+/// record the last frame holding each depth
+/// outside the button's empty-frame set;
+/// other timelines copy `depthMaxFrame`.
+fn calculate_depth_max_frame_buttons(
+    swf: &Swf,
+    id: i32,
+    frames: &[Frame],
+    max_depth: i32,
+    fallback: &HashMap<i32, i32>,
+) -> HashMap<i32, i32> {
+    let empty_frames = match swf.get_character(id) {
+        Some(ResolvedTag::DefineButton(button)) => button.get_empty_frames(),
+        Some(ResolvedTag::DefineButton2(button)) => button.get_empty_frames(),
+        _ => return fallback.clone(),
+    };
+    let mut result: HashMap<i32, i32> = HashMap::new();
+    for depth in 0..=max_depth {
+        for (f, frame) in frames.iter().enumerate().rev() {
+            let f_i32 = i32::try_from(f).unwrap_or(i32::MAX);
+            if frame.layers.contains_key(&depth) && !empty_frames.contains(&f_i32) {
+                result.insert(depth, f_i32);
+                break;
+            }
+        }
+    }
+    result
 }
 
 use super::place::place_object;
