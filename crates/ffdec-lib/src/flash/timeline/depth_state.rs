@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `DepthState.java` data core
-//! (constructors + equals/hash; rendering
-//! and tag synthesis deferred — see `super`
-//! module doc).
+//! (constructors + equals/hash +
+//! `to_place_object_tag` synthesis,
+//! FLEX-224; rendering deferred — see
+//! `super` module doc).
 
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -14,6 +15,8 @@ use crate::flash::types::color_transform::ColorTransform;
 use crate::flash::types::filters::Filter;
 use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rgba::Rgba;
+
+use super::depth_state_synth::SynthesizedPlace;
 
 static LAST_INSTANCE_ID: AtomicI64 = AtomicI64::new(0);
 
@@ -161,6 +164,60 @@ impl DepthState {
     #[must_use]
     pub fn cache_as_bitmap(&self) -> bool {
         self.cache_as_bitmap_flag || !self.filters.is_empty()
+    }
+
+    /// Synthesize a placement tag at `depth`
+    /// (Java `toPlaceObjectTag`, DepthState.java:273-287):
+    /// variant chosen by `min_place_object_num`;
+    /// move flag always false. Java quirks kept:
+    /// cache/visible flags always present (Integer
+    /// autoboxed 0/1), PO4 synthesis drops
+    /// `amfData` (null literal upstream), PO1
+    /// matrix falls back to identity when unset.
+    #[must_use]
+    pub fn to_place_object_tag(&self, depth: i32) -> ResolvedTag {
+        use crate::flash::tags::place_object_tag::PlaceObjectTag;
+        use crate::flash::tags::place_object2_tag::PlaceObject2Tag;
+        use crate::flash::tags::tag::Tag;
+        use crate::flash::types::cxform::Cxform;
+        use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
+
+        let cxfa = self
+            .color_trans_form
+            .as_ref()
+            .map(CxformWithAlpha::from_color_transform);
+        if self.min_place_object_num <= 1 {
+            let cx0 = self
+                .color_trans_form
+                .as_ref()
+                .map(Cxform::from_color_transform);
+            return ResolvedTag::PlaceObject(PlaceObjectTag::with_parts(
+                Tag::new(PlaceObjectTag::ID, PlaceObjectTag::NAME, None),
+                self.character_id,
+                depth,
+                self.matrix.clone().unwrap_or_default(),
+                cx0,
+            ));
+        }
+        if self.min_place_object_num == 2 {
+            return ResolvedTag::PlaceObject2(PlaceObject2Tag::with_parts(
+                Tag::new(PlaceObject2Tag::ID, PlaceObject2Tag::NAME, None),
+                false,
+                depth,
+                self.character_id,
+                self.matrix.clone(),
+                cxfa,
+                self.ratio,
+                self.instance_name.clone(),
+                self.clip_depth,
+                self.clip_actions.clone(),
+            ));
+        }
+        let synth = SynthesizedPlace::from_state(self, cxfa);
+        if self.min_place_object_num == 3 {
+            return ResolvedTag::PlaceObject3(synth.into_place3(depth));
+        }
+        ResolvedTag::PlaceObject4(synth.into_place4(depth))
     }
 
     /// Character tag for this state (Java

@@ -104,3 +104,179 @@ fn timeline_place_object4_amf_data_bytes_extracted() {
     let state = frame0.layer(5).expect("depth 5 layer");
     assert_eq!(state.amf_data, Some(vec![0x06, 0x03, b'x']), "{state:?}");
 }
+
+#[test]
+fn sound_stream_head_ranges_and_mp3_bitrate_probe() {
+    use ffdec_lib::flash::tags::base::sound_stream_head_type_tag::SoundStreamHeadTypeTag;
+    use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+
+    // SoundStreamHead (18): rate 44100, 16-bit,
+    // stereo, MP3; sample count 1024; latency 0.
+    // Blocks carry an MPEG1 LayerIII 320 kbps
+    // frame header (FF FB E0 00).
+    let mut body: Vec<u8> = Vec::new();
+    let mut head: Vec<u8> = vec![0x3C, 0x80];
+    head.extend(1024_u16.to_le_bytes());
+    head.extend(0_u16.to_le_bytes());
+    body.extend(tag_header(18, head.len()));
+    body.extend(head);
+    let mut block: Vec<u8> = vec![0xFF, 0xFB, 0xE0, 0x00];
+    block.extend([0_u8; 12]);
+    for _ in 0..2 {
+        body.extend(tag_header(19, block.len()));
+        body.extend(&block);
+        body.extend(tag_header(1, 0));
+    }
+    body.extend(tag_header(0, 0));
+
+    let mut out: Vec<u8> = Vec::new();
+    out.extend(b"FWS");
+    out.push(10);
+    let total = 8 + 2 + 2 + 2 + body.len();
+    out.extend(u32::try_from(total).unwrap_or(0).to_le_bytes());
+    out.extend([0x08, 0x00]);
+    out.extend(0x1800_u16.to_le_bytes());
+    out.extend(2_u16.to_le_bytes());
+    out.extend(body);
+
+    let swf = Swf::from_bytes(&out).expect("sound stream SWF parses");
+    let head_tag = swf
+        .tags
+        .iter()
+        .find_map(|tag| match tag {
+            ResolvedTag::SoundStreamHead(head) => Some(head),
+            _ => None,
+        })
+        .expect("stream head present");
+    let ranges = head_tag.get_ranges(&swf);
+    assert_eq!(ranges.len(), 1, "one assembled range: {ranges:?}");
+    assert_eq!(ranges[0].start_frame, 0, "{ranges:?}");
+    assert_eq!(ranges[0].end_frame, 1, "{ranges:?}");
+    assert_eq!(ranges[0].blocks.len(), 2, "{ranges:?}");
+    assert!(
+        head_tag.is_mp3_higher_than_160_kbps(&swf),
+        "320 kbps first frame exceeds the 160 kbps gate"
+    );
+}
+
+#[test]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "four variant branches pinned in one fixture"
+)]
+fn depth_state_to_place_object_tag_variants() {
+    use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+    use ffdec_lib::flash::timeline::depth_state::DepthState;
+    use ffdec_lib::flash::types::rgba::Rgba;
+
+    // PO2-sourced state synthesizes PO2.
+    let swf = Swf::from_bytes(&minimal_swf()).expect("minimal SWF parses");
+    let timeline: Timeline = build_timeline(&swf, &swf.tags, 0);
+    let state = timeline
+        .get_frame(0)
+        .expect("frame 0")
+        .layer(5)
+        .expect("depth 5");
+    match state.to_place_object_tag(5) {
+        ResolvedTag::PlaceObject2(place) => {
+            assert_eq!(place.depth, 5);
+            assert_eq!(place.character_id, 1);
+            assert!(place.place_flag_has_character);
+            assert!(place.place_flag_has_matrix);
+            assert!(!place.place_flag_move);
+        }
+        other => panic!("expected PlaceObject2, got {other:?}"),
+    }
+
+    // PO3 synthesis derives flags from presence
+    // (Java parts ctor) and always-present
+    // cache/visible.
+    let state3 = DepthState {
+        min_place_object_num: 3,
+        character_id: -1,
+        class_name: Some("Foo".to_string()),
+        ratio: 100,
+        instance_name: Some("inst".to_string()),
+        clip_depth: 9,
+        blend_mode: 2,
+        cache_as_bitmap_flag: true,
+        is_visible: false,
+        back_ground_color: Some(Rgba::new(1, 2, 3, 255)),
+        has_image: true,
+        ..DepthState::default()
+    };
+    match state3.to_place_object_tag(7) {
+        ResolvedTag::PlaceObject3(place) => {
+            assert_eq!(place.depth, 7);
+            assert!(place.place_flag_has_class_name);
+            assert!(!place.place_flag_has_character);
+            assert_eq!(place.name.as_deref(), Some("inst"));
+            assert!(place.place_flag_has_ratio);
+            assert!(place.place_flag_has_clip_depth);
+            assert_eq!(place.blend_mode, 2);
+            assert!(place.place_flag_has_cache_as_bitmap);
+            assert_eq!(place.bitmap_cache, 1);
+            assert!(place.place_flag_has_visible);
+            assert_eq!(place.visible, 0);
+            assert!(place.place_flag_opaque_background);
+            assert!(place.place_flag_has_image);
+            assert!(!place.place_flag_move);
+        }
+        other => panic!("expected PlaceObject3, got {other:?}"),
+    }
+
+    // PO4 synthesis drops amfData (Java null
+    // literal, DepthState.java:286).
+    let state4 = DepthState {
+        min_place_object_num: 4,
+        character_id: 3,
+        amf_data: Some(vec![1, 2, 3]),
+        ..DepthState::default()
+    };
+    match state4.to_place_object_tag(2) {
+        ResolvedTag::PlaceObject4(place) => {
+            assert_eq!(place.depth, 2);
+            assert!(place.amf_data.is_none(), "PO4 synthesis drops amfData");
+        }
+        other => panic!("expected PlaceObject4, got {other:?}"),
+    }
+
+    // PO1 synthesis falls back to identity matrix.
+    let state1 = DepthState {
+        min_place_object_num: 1,
+        character_id: 4,
+        ..DepthState::default()
+    };
+    match state1.to_place_object_tag(1) {
+        ResolvedTag::PlaceObject(place) => {
+            assert_eq!(place.character_id, 4);
+            assert_eq!(place.depth, 1);
+            assert_eq!((place.matrix.translate_x, place.matrix.translate_y), (0, 0));
+        }
+        other => panic!("expected PlaceObject, got {other:?}"),
+    }
+}
+
+#[test]
+fn scene_frame_generation_offsets_and_bounds() {
+    use ffdec_lib::flash::timeline::Scene;
+
+    let scene = Scene::new(2, 4, "Scene 2".to_string());
+    assert_eq!(scene.get_scene_frame_count(), 3);
+    let first = scene.get_scene_frame(0).expect("first scene frame");
+    assert_eq!(first.real_frame_index, 2);
+    assert_eq!(first.get_scene_frame_index(), 0);
+    assert_eq!(first.to_string(), "scene frame 1");
+    let last = scene.get_scene_frame(2).expect("last scene frame");
+    assert_eq!(last.real_frame_index, 4);
+    assert_eq!(last.get_scene_frame_index(), 2);
+    assert!(scene.get_scene_frame(3).is_none(), "past end is None");
+    assert!(scene.get_scene_frame(-1).is_none(), "negative is None");
+
+    // Frame lookup resolves through the timeline.
+    let swf = Swf::from_bytes(&minimal_swf()).expect("minimal SWF parses");
+    let timeline: Timeline = build_timeline(&swf, &swf.tags, 0);
+    let main_scene = Scene::new(0, 1, "Scene 1".to_string());
+    let sf = main_scene.get_scene_frame(0).expect("frame 0 scene frame");
+    assert!(sf.frame(&timeline).is_some(), "frame 0 resolves");
+}
