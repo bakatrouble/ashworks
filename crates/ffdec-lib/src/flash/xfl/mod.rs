@@ -35,6 +35,7 @@ pub mod filter_tween_detector;
 pub mod filter_tween_identity;
 pub mod filter_tween_values;
 pub mod fla_version;
+pub mod initializer_analysis;
 pub mod morph_contour;
 pub mod morph_shape_symbols;
 pub mod morph_shape_tween;

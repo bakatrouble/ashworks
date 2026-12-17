@@ -180,10 +180,6 @@ impl Avm2Graph {
         let mut finally_commands: Vec<Box<dyn GraphTargetItem>> = Vec::new();
         let mut finally_target_items: Vec<Box<dyn GraphTargetItem>> = Vec::new();
         let mut try_commands: Vec<Box<dyn GraphTargetItem>> = Vec::new();
-        let mut inlined_finally = false;
-        let mut finally_as_unnamed = false;
-        let mut default_part: Option<GraphPartRef> = None;
-        let mut finally_part: Option<GraphPartRef> = None;
 
         // afterPart search.
         let mut after_part: Option<GraphPartRef> = None;
@@ -347,16 +343,20 @@ impl Avm2Graph {
                 stop_part_kind,
                 &mut finally_ctx,
             );
-            try_commands = finally_ctx.try_commands;
-            finally_commands = finally_ctx.finally_commands;
-            finally_target_items = finally_ctx.finally_target_items;
-            inlined_finally = finally_ctx.inlined_finally;
-            finally_as_unnamed = finally_ctx.finally_as_unnamed;
-            default_part = finally_ctx.default_part;
-            finally_part = finally_ctx.finally_part;
-            after_part = finally_ctx.after_part;
-            ex_after_part = finally_ctx.ex_after_part;
         }
+        // Restore unconditionally: on the plain-catch
+        // path (no finally exception) the context was
+        // never run and still holds the taken locals
+        // (Java keeps `tryCommands` in a plain local).
+        try_commands = finally_ctx.try_commands;
+        finally_commands = finally_ctx.finally_commands;
+        finally_target_items = finally_ctx.finally_target_items;
+        let inlined_finally = finally_ctx.inlined_finally;
+        let finally_as_unnamed = finally_ctx.finally_as_unnamed;
+        let default_part = finally_ctx.default_part;
+        let finally_part = finally_ctx.finally_part;
+        after_part = finally_ctx.after_part;
+        ex_after_part = finally_ctx.ex_after_part;
 
         Some(TryDetection {
             catched_exceptions,

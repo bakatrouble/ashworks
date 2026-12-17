@@ -2,10 +2,16 @@
 //! Collection parameter serialization (Java
 //! `ComponentCollectionConverter.Result.serialize`,
 //! `ComponentCollectionConverter.java:53-94`).
-//! The graph-pattern `read` recognition needs
-//! AVM2 graph items (indexing lane seam) and
-//! is deferred; rows produced by a future
-//! initializer analysis serialize here.
+//! The graph-pattern `read` recognition landed
+//! as the `read` submodule graft (lane=main
+//! 6e-88) over the parallel
+//! `ComponentCollectionResult` type, whose
+//! insertion-ordered rows preserve Java
+//! `LinkedHashMap` column order through
+//! `serialize`; this module's `CollectionResult`
+//! keeps the XFL lane's `BTreeMap` row shape.
+
+pub mod read;
 
 use std::collections::BTreeMap;
 
@@ -75,3 +81,5 @@ impl CollectionResult {
         Some(values.join(", "))
     }
 }
+
+pub use read::ComponentCollectionResult;

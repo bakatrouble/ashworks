@@ -86,6 +86,8 @@ mod graph_print_test;
 mod graph_test;
 mod graph_translate_test;
 mod harman_test;
+mod initializer_analysis_e2e_test;
+mod initializer_analysis_test;
 mod loop_detector_oracle_test;
 mod loop_detector_switch_test;
 mod loop_detector_test;
