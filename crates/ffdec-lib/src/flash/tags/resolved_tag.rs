@@ -3,14 +3,19 @@
 //! `resolve_tag`): the `ResolvedTag` enum over the
 //! ported concrete tag classes.
 
+use super::csm_settings_tag::CsmSettingsTag;
 use super::debug_id_tag::DebugIdTag;
 use super::define_binary_data_tag::DefineBinaryDataTag;
+use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
+use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
 use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
+use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
 use super::do_abc2_tag::DoAbc2Tag;
+use super::do_init_action_tag::DoInitActionTag;
 use super::enable_debugger_tag::EnableDebuggerTag;
 use super::enable_telemetry_tag::EnableTelemetryTag;
 use super::end_tag::EndTag;
@@ -34,6 +39,11 @@ use super::script_limits_tag::ScriptLimitsTag;
 use super::set_background_color_tag::SetBackgroundColorTag;
 use super::set_tab_index_tag::SetTabIndexTag;
 use super::show_frame_tag::ShowFrameTag;
+use super::sound_stream_block_tag::SoundStreamBlockTag;
+use super::sound_stream_head_tag::SoundStreamHeadTag;
+use super::sound_stream_head2_tag::SoundStreamHead2Tag;
+use super::start_sound_tag::StartSoundTag;
+use super::start_sound2_tag::StartSound2Tag;
 use super::symbol_class_tag::SymbolClassTag;
 use super::sync_frame_tag::SyncFrameTag;
 use super::tag::Tag;
@@ -112,6 +122,26 @@ pub enum ResolvedTag {
     DefineFontName(DefineFontNameTag),
     /// EnableTelemetry tag (id 93).
     EnableTelemetry(EnableTelemetryTag),
+    /// StartSound tag (id 15).
+    StartSound(StartSoundTag),
+    /// SoundStreamHead tag (id 18).
+    SoundStreamHead(SoundStreamHeadTag),
+    /// SoundStreamBlock tag (id 19).
+    SoundStreamBlock(SoundStreamBlockTag),
+    /// SoundStreamHead2 tag (id 45).
+    SoundStreamHead2(SoundStreamHead2Tag),
+    /// DoInitAction tag (id 59).
+    DoInitAction(DoInitActionTag),
+    /// DefineVideoStream tag (id 60).
+    DefineVideoStream(DefineVideoStreamTag),
+    /// DefineFontInfo2 tag (id 62).
+    DefineFontInfo2(DefineFontInfo2Tag),
+    /// DefineFontAlignZones tag (id 73).
+    DefineFontAlignZones(DefineFontAlignZonesTag),
+    /// CSMSettings tag (id 74).
+    CsmSettings(CsmSettingsTag),
+    /// StartSound2 tag (id 89).
+    StartSound2(StartSound2Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -158,6 +188,16 @@ impl ResolvedTag {
             Self::DefineSceneAndFrameLabelData(tag) => &tag.tag,
             Self::DefineFontName(tag) => &tag.tag,
             Self::EnableTelemetry(tag) => &tag.tag,
+            Self::StartSound(tag) => &tag.tag,
+            Self::SoundStreamHead(tag) => &tag.tag,
+            Self::SoundStreamBlock(tag) => &tag.tag,
+            Self::SoundStreamHead2(tag) => &tag.tag,
+            Self::DoInitAction(tag) => &tag.tag,
+            Self::DefineVideoStream(tag) => &tag.tag,
+            Self::DefineFontInfo2(tag) => &tag.tag,
+            Self::DefineFontAlignZones(tag) => &tag.tag,
+            Self::CsmSettings(tag) => &tag.tag,
+            Self::StartSound2(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -200,6 +240,16 @@ impl ResolvedTag {
             Self::DefineSceneAndFrameLabelData(tag) => &mut tag.tag,
             Self::DefineFontName(tag) => &mut tag.tag,
             Self::EnableTelemetry(tag) => &mut tag.tag,
+            Self::StartSound(tag) => &mut tag.tag,
+            Self::SoundStreamHead(tag) => &mut tag.tag,
+            Self::SoundStreamBlock(tag) => &mut tag.tag,
+            Self::SoundStreamHead2(tag) => &mut tag.tag,
+            Self::DoInitAction(tag) => &mut tag.tag,
+            Self::DefineVideoStream(tag) => &mut tag.tag,
+            Self::DefineFontInfo2(tag) => &mut tag.tag,
+            Self::DefineFontAlignZones(tag) => &mut tag.tag,
+            Self::CsmSettings(tag) => &mut tag.tag,
+            Self::StartSound2(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }

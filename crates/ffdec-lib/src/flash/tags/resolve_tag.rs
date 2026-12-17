@@ -14,17 +14,19 @@
 //! falls back to the stub; the port's `Error`
 //! variant carries it (documented).
 
-use crate::flash::helpers::byte_array_range::ByteArrayRange;
-use crate::flash::swf_input_stream::SwfInputStream;
-
+use super::csm_settings_tag::CsmSettingsTag;
 use super::debug_id_tag::DebugIdTag;
 use super::define_binary_data_tag::DefineBinaryDataTag;
+use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
+use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
 use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
+use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
 use super::do_abc2_tag::DoAbc2Tag;
+use super::do_init_action_tag::DoInitActionTag;
 use super::enable_debugger_tag::EnableDebuggerTag;
 use super::enable_telemetry_tag::EnableTelemetryTag;
 use super::end_tag::EndTag;
@@ -48,101 +50,20 @@ use super::script_limits_tag::ScriptLimitsTag;
 use super::set_background_color_tag::SetBackgroundColorTag;
 use super::set_tab_index_tag::SetTabIndexTag;
 use super::show_frame_tag::ShowFrameTag;
+use super::sound_stream_block_tag::SoundStreamBlockTag;
+use super::sound_stream_head_tag::SoundStreamHeadTag;
+use super::sound_stream_head2_tag::SoundStreamHead2Tag;
+use super::start_sound_tag::StartSoundTag;
+use super::start_sound2_tag::StartSound2Tag;
 use super::symbol_class_tag::SymbolClassTag;
 use super::sync_frame_tag::SyncFrameTag;
-use super::tag::Tag;
 use super::tag_stub::TagStub;
 use super::unknown_tag::UnknownTag;
 use super::video_frame_tag::VideoFrameTag;
 
 pub use super::resolved_tag::ResolvedTag;
 
-/// Original range of the stub (empty fallback for
-/// manually built stubs without one).
-fn data_range(stub: &TagStub) -> ByteArrayRange {
-    stub.tag
-        .original_range
-        .clone()
-        .unwrap_or_else(ByteArrayRange::empty)
-}
-
-/// Payload stream over the shared array (Java
-/// `tag.getDataStream()`).
-fn payload_stream(stub: &TagStub) -> SwfInputStream<'_> {
-    let array: &[u8] = stub
-        .tag
-        .original_range
-        .as_ref()
-        .map_or(&[][..], ByteArrayRange::get_array);
-    stub.data_stream(array)
-}
-
-/// Java remainder capture after the concrete
-/// constructor: unread payload becomes
-/// `remainingData`.
-fn finish_remaining(stub: &TagStub, tag: &mut Tag, stream: &SwfInputStream<'_>) {
-    let remaining = stream.available();
-    if remaining > 0
-        && let Some(payload) = stub.payload_range()
-    {
-        let consumed = i64::try_from(stub.data_length).unwrap_or(i64::MAX) - remaining;
-        tag.remaining_data = Some(payload.get_sub_range(
-            usize::try_from(consumed).unwrap_or(0),
-            usize::try_from(remaining).unwrap_or(0),
-        ));
-    }
-}
-
-/// Resolves one stub through a payload-reading
-/// constructor (Java `new XTag(sis, data)` +
-/// remainder capture; errors fall back to the
-/// stub like Java's `readTagList` catch).
-fn resolve_with<T>(
-    stub: &TagStub,
-    data: ByteArrayRange,
-    build: impl FnOnce(&mut SwfInputStream<'_>, ByteArrayRange) -> Result<T, swf_error::AnyError>,
-    wrap: impl FnOnce(T) -> ResolvedTag,
-) -> ResolvedTag {
-    let mut stream = payload_stream(stub);
-    match build(&mut stream, data) {
-        Ok(concrete) => {
-            let mut resolved = wrap(concrete);
-            finish_remaining(stub, resolved.tag_mut(), &stream);
-            resolved
-        }
-        Err(_) => ResolvedTag::Error(stub.clone()),
-    }
-}
-
-/// Error-erasure shim for `resolve_with` (both
-/// port error types convert here).
-mod swf_error {
-    use crate::flash::end_of_stream_exception::EndOfStreamException;
-    use crate::flash::swf_open_exception::SwfOpenException;
-
-    /// Any constructor error (payload discarded:
-    /// the resolver falls back to the stub like
-    /// Java's catch, losing the detail).
-    #[derive(Debug)]
-    pub enum AnyError {
-        /// End of stream.
-        End,
-        /// SWF open failure.
-        Open,
-    }
-
-    impl From<EndOfStreamException> for AnyError {
-        fn from(_error: EndOfStreamException) -> Self {
-            Self::End
-        }
-    }
-
-    impl From<SwfOpenException> for AnyError {
-        fn from(_error: SwfOpenException) -> Self {
-            Self::Open
-        }
-    }
-}
+use super::resolve_helpers::{data_range, finish_remaining, payload_stream, resolve_with};
 
 /// Resolves one stub (Java `resolveTag` switch,
 /// ported prefix).
@@ -358,6 +279,67 @@ pub fn resolve_tag(stub: &TagStub) -> ResolvedTag {
             data,
             |sis, data| Ok(EnableTelemetryTag::from_data(sis, data)?),
             ResolvedTag::EnableTelemetry,
+        ),
+        StartSoundTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(StartSoundTag::from_data(sis, data)?),
+            ResolvedTag::StartSound,
+        ),
+        SoundStreamHeadTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(SoundStreamHeadTag::from_data(sis, data)?),
+            ResolvedTag::SoundStreamHead,
+        ),
+        SoundStreamBlockTag::ID => {
+            let mut stream = payload_stream(stub);
+            let mut resolved =
+                ResolvedTag::SoundStreamBlock(SoundStreamBlockTag::from_data(&mut stream, data));
+            finish_remaining(stub, resolved.tag_mut(), &stream);
+            resolved
+        }
+        SoundStreamHead2Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(SoundStreamHead2Tag::from_data(sis, data)?),
+            ResolvedTag::SoundStreamHead2,
+        ),
+        DoInitActionTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DoInitActionTag::from_data(sis, data)?),
+            ResolvedTag::DoInitAction,
+        ),
+        DefineVideoStreamTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineVideoStreamTag::from_data(sis, data)?),
+            ResolvedTag::DefineVideoStream,
+        ),
+        DefineFontInfo2Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineFontInfo2Tag::from_data(sis, data)?),
+            ResolvedTag::DefineFontInfo2,
+        ),
+        DefineFontAlignZonesTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineFontAlignZonesTag::from_data(sis, data)?),
+            ResolvedTag::DefineFontAlignZones,
+        ),
+        CsmSettingsTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(CsmSettingsTag::from_data(sis, data)?),
+            ResolvedTag::CsmSettings,
+        ),
+        StartSound2Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(StartSound2Tag::from_data(sis, data)?),
+            ResolvedTag::StartSound2,
         ),
         _ => ResolvedTag::Unknown(UnknownTag::from_stub(stub)),
     }

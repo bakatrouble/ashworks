@@ -5,7 +5,12 @@
 //! ported statement-for-statement.
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::flash::types::lang_code::LangCode;
 use crate::flash::types::rect::Rect;
+use crate::flash::types::sound_envelope::SoundEnvelope;
+use crate::flash::types::sound_info::SoundInfo;
+use crate::flash::types::zone_data::ZoneData;
+use crate::flash::types::zone_record::ZoneRecord;
 
 use super::SwfInputStream;
 
@@ -124,5 +129,89 @@ impl SwfInputStream<'_> {
         }
         result = (result & 0x0fff_ffff) | ((i64::from(self.read_ex()?) & 0x0f) << 28);
         Ok(result)
+    }
+
+    /// Reads one SOUNDINFO (Java `readSOUNDINFO`).
+    pub fn read_sound_info(&mut self) -> Result<SoundInfo, EndOfStreamException> {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "Java (int) cast of the UB[2] reserved long"
+        )]
+        let reserved = self.read_ub(2)? as i32;
+        let sync_stop = self.read_ub(1)? == 1;
+        let sync_no_multiple = self.read_ub(1)? == 1;
+        let has_envelope = self.read_ub(1)? == 1;
+        let has_loops = self.read_ub(1)? == 1;
+        let has_out_point = self.read_ub(1)? == 1;
+        let has_in_point = self.read_ub(1)? == 1;
+        let in_point = if has_in_point { self.read_ui32()? } else { 0 };
+        let out_point = if has_out_point { self.read_ui32()? } else { 0 };
+        let loop_count = if has_loops { self.read_ui16()? } else { 0 };
+        let envelope_records = if has_envelope {
+            let env_points = self.read_ui8()?;
+            let mut records: Vec<SoundEnvelope> = Vec::new();
+            for _ in 0..env_points {
+                records.push(self.read_sound_envelope()?);
+            }
+            records
+        } else {
+            Vec::new()
+        };
+        Ok(SoundInfo {
+            reserved,
+            sync_stop,
+            sync_no_multiple,
+            has_envelope,
+            has_loops,
+            has_out_point,
+            has_in_point,
+            in_point,
+            out_point,
+            loop_count,
+            envelope_records,
+        })
+    }
+
+    /// Reads one SOUNDENVELOPE (Java
+    /// `readSOUNDENVELOPE`).
+    pub fn read_sound_envelope(&mut self) -> Result<SoundEnvelope, EndOfStreamException> {
+        Ok(SoundEnvelope {
+            pos44: self.read_ui32()?,
+            left_level: self.read_ui16()?,
+            right_level: self.read_ui16()?,
+        })
+    }
+
+    /// Reads one LANGCODE (Java `readLANGCODE`:
+    /// single UI8).
+    pub fn read_lang_code(&mut self) -> Result<LangCode, EndOfStreamException> {
+        Ok(LangCode::new(self.read_ui8()?))
+    }
+
+    /// Reads one ZONERECORD (Java `readZONERECORD`;
+    /// the reserved UB[6] is consumed and dropped
+    /// like upstream).
+    pub fn read_zone_record(&mut self) -> Result<ZoneRecord, EndOfStreamException> {
+        let num_zone_data = self.read_ui8()?;
+        let mut zonedata: Vec<ZoneData> = Vec::new();
+        for _ in 0..num_zone_data {
+            zonedata.push(self.read_zone_data()?);
+        }
+        let _reserved = self.read_ub(6)?;
+        let zone_mask_y = self.read_ub(1)? == 1;
+        let zone_mask_x = self.read_ub(1)? == 1;
+        Ok(ZoneRecord {
+            zonedata,
+            zone_mask_x,
+            zone_mask_y,
+        })
+    }
+
+    /// Reads one ZONEDATA (Java `readZONEDATA`).
+    pub fn read_zone_data(&mut self) -> Result<ZoneData, EndOfStreamException> {
+        Ok(ZoneData {
+            alignment_coordinate: self.read_float16()?,
+            range: self.read_float16()?,
+        })
     }
 }
