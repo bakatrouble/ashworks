@@ -50,7 +50,9 @@ impl InsBehavior for TypeOfIns {
             EcmaValue::Null
             | EcmaValue::Object(_)
             | EcmaValue::Array(_)
-            | EcmaValue::NotCompileTime(_) => "object",
+            | EcmaValue::NotCompileTime(_)
+            | EcmaValue::Decimal(_) => "object",
+            EcmaValue::Float4(_) => "float4",
             EcmaValue::Bool(_) => "boolean",
             EcmaValue::Number(_) => "number",
             EcmaValue::Str(_) => "string",

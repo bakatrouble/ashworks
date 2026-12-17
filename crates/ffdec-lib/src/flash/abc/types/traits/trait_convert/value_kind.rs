@@ -32,7 +32,8 @@ pub fn value_kind_as_string(
         0x06 => number_to_string(pool.get_double(idx)),
         0x02 => {
             if abc.minor >= 17 {
-                pool.get_decimal(idx)
+                // Java ValueKind: getDecimal(..).toActionScriptString().
+                pool.get_decimal128(idx).to_action_script_string()
             } else {
                 let value = pool.get_float(idx);
                 let mut text = number_to_string(f64::from(value));

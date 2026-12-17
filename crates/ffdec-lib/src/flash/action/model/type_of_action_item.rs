@@ -76,9 +76,11 @@ impl TypeOfActionItem {
                 EcmaValue::Number(_) => "number",
                 EcmaValue::Null => "null",
                 EcmaValue::Undefined => "undefined",
-                EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_) => {
-                    "object"
-                }
+                EcmaValue::Object(_)
+                | EcmaValue::Array(_)
+                | EcmaValue::NotCompileTime(_)
+                | EcmaValue::Decimal(_) => "object",
+                EcmaValue::Float4(_) => "float4",
             }
             .to_string(),
         )

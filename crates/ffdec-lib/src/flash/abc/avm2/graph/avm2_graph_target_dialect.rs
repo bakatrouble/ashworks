@@ -86,6 +86,23 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                 None,
                 array.values().iter().map(|v| self.val_to_item(v)).collect(),
             )),
+            // Java valToItem has no Decimal128/Float4 arms
+            // (returns null); the item forms are the port
+            // stand-ins (FLEX-229 slice 3a).
+            EcmaValue::Decimal(decimal) => Box::new(
+                crate::flash::abc::avm2::model::decimal_value_avm2_item::DecimalValueAvm2Item::new(
+                    None,
+                    None,
+                    decimal.clone(),
+                ),
+            ),
+            EcmaValue::Float4(float4) => Box::new(
+                crate::flash::abc::avm2::model::float4_value_avm2_item::Float4ValueAvm2Item::new(
+                    None,
+                    None,
+                    float4.values,
+                ),
+            ),
             // Java valToItem returns null for NotCompileTime
             // (no instanceof arm matches); the item form is
             // the port stand-in (FLEX-229 NCT unification).

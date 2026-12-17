@@ -150,12 +150,31 @@ impl Avm2ConstantPool {
         [0.0; 4]
     }
 
-    /// Decimal at a pool index, rendered (Java
-    /// `getDecimal`); the in-tree pool has no decimal
-    /// section (see `get_float`).
+    /// Decimal128 at a pool index (Java `getDecimal`);
+    /// decoded from the in-tree pool's raw decimal128
+    /// section (FLEX-229 slice 3a). Index 0 / out-of-range
+    /// yields the zero value (Java throws; port stand-in
+    /// consistent with `get_int`).
     #[must_use]
-    pub fn get_decimal(&self, _index: i32) -> String {
-        "0".to_string()
+    pub fn get_decimal128(&self, index: i32) -> crate::flash::abc::types::decimal128::Decimal128 {
+        use crate::flash::abc::types::decimal128::Decimal128;
+        if index <= 0 {
+            return Decimal128::zero();
+        }
+        self.abc
+            .pool
+            .decimals
+            .as_ref()
+            .and_then(|decimals| decimals.get(usize::try_from(index).unwrap_or(0)))
+            .map_or_else(Decimal128::zero, Decimal128::from_ieee_bytes)
+    }
+
+    /// Decimal at a pool index, rendered with Java
+    /// `Decimal128.toString()` (the ASM-side rendering;
+    /// AS contexts use `get_decimal128(..).to_action_script_string()`).
+    #[must_use]
+    pub fn get_decimal(&self, index: i32) -> String {
+        self.get_decimal128(index).to_string()
     }
 
     /// Int at a pool index (Java `getInt`); 0 for

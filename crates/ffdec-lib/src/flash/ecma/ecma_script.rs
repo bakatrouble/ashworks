@@ -153,9 +153,13 @@ fn parse_hex_float(body: &str) -> f64 {
 #[must_use]
 pub fn to_number(value: &EcmaValue) -> f64 {
     match value {
-        // Undefined, and NotCompileTime via toPrimitive's
-        // else-branch (Undefined) -> NaN.
-        EcmaValue::Undefined | EcmaValue::NotCompileTime(_) => f64::NAN,
+        // Undefined; NotCompileTime/Decimal128 via
+        // toPrimitive's else-branch (Undefined); Float4 via
+        // the explicit Java arm. All -> NaN.
+        EcmaValue::Undefined
+        | EcmaValue::NotCompileTime(_)
+        | EcmaValue::Decimal(_)
+        | EcmaValue::Float4(_) => f64::NAN,
         EcmaValue::Null | EcmaValue::Bool(false) => 0.0,
         EcmaValue::Bool(true) => 1.0,
         EcmaValue::Number(number) => *number,
@@ -177,9 +181,12 @@ pub fn to_number(value: &EcmaValue) -> f64 {
 pub fn to_primitive(value: &EcmaValue, preferred_type: &str) -> EcmaValue {
     match value {
         EcmaValue::Object(_) | EcmaValue::Array(_) => object_default_value(value, preferred_type),
-        // Java toPrimitive else-branch (NotCompileTime is
-        // not an ObjectType): Undefined.INSTANCE.
-        EcmaValue::NotCompileTime(_) => EcmaValue::Undefined,
+        // Java toPrimitive else-branch (NotCompileTime/
+        // Decimal128/Float4 are not ObjectTypes):
+        // Undefined.INSTANCE.
+        EcmaValue::NotCompileTime(_) | EcmaValue::Decimal(_) | EcmaValue::Float4(_) => {
+            EcmaValue::Undefined
+        }
         other => other.clone(),
     }
 }
@@ -264,12 +271,10 @@ pub fn type_string(value: Option<&EcmaValue>) -> &'static str {
         super::EcmaType::Boolean => "boolean",
         super::EcmaType::Number => "number",
         super::EcmaType::Undefined => "undefined",
-        // NULL is "object" in AS3 (upstream comment); the
-        // FLOAT/FLOAT4 arms also yield "object" upstream.
-        super::EcmaType::Null
-        | super::EcmaType::Object
-        | super::EcmaType::Float
-        | super::EcmaType::Float4 => "object",
+        // NULL is "object" in AS3 (upstream comment).
+        super::EcmaType::Null | super::EcmaType::Object => "object",
+        super::EcmaType::Float => "float",
+        super::EcmaType::Float4 => "float4",
     }
 }
 

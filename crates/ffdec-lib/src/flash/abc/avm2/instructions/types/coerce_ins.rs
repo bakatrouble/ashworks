@@ -68,10 +68,15 @@ impl InsBehavior for CoerceIns {
             }
             // Java CoerceIns OBJECT arm pushes the value
             // unchanged; NotCompileTime's EcmaType is OBJECT.
-            EcmaValue::Null | EcmaValue::Str(_) | EcmaValue::NotCompileTime(_) => {
+            // Decimal128's EcmaType is OBJECT (push arm);
+            // Float4 is FLOAT4 -> Java default throw arm.
+            EcmaValue::Null
+            | EcmaValue::Str(_)
+            | EcmaValue::NotCompileTime(_)
+            | EcmaValue::Decimal(_) => {
                 lda.operand_stack.push(value);
             }
-            EcmaValue::Undefined => {
+            EcmaValue::Undefined | EcmaValue::Float4(_) => {
                 return Err(crate::flash::abc::avm2::exceptions::avm2_type_error_exception::Avm2TypeErrorException::new(1034, lda.is_debug()).base);
             }
         }

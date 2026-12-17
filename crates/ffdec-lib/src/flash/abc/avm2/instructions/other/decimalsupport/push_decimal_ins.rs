@@ -58,8 +58,8 @@ impl InsBehavior for PushDecimalIns {
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         let value = ctx.local_data.constants_avm2.as_ref().map_or_else(
-            || "0".to_string(),
-            |constants| constants.get_decimal(ctx.operand(0)),
+            crate::flash::abc::types::decimal128::Decimal128::zero,
+            |constants| constants.get_decimal128(ctx.operand(0)),
         );
         ctx.stack.push(Box::new(DecimalValueAvm2Item::new(
             Some(ctx.ins_rc()),

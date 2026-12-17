@@ -112,6 +112,14 @@ pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
         Some(EcmaValue::Array(array)) => array.display_string(),
         // Java falls through to NotCompileTime.toString().
         Some(EcmaValue::NotCompileTime(_)) => "not_compile_time".to_string(),
+        Some(EcmaValue::Decimal(decimal)) => decimal.to_string(),
+        Some(EcmaValue::Float4(float4)) => format!(
+            "float4({},{},{},{})",
+            crate::flash::ecma::number_to_string(f64::from(float4.values[0])),
+            crate::flash::ecma::number_to_string(f64::from(float4.values[1])),
+            crate::flash::ecma::number_to_string(f64::from(float4.values[2])),
+            crate::flash::ecma::number_to_string(f64::from(float4.values[3]))
+        ),
     }
 }
 

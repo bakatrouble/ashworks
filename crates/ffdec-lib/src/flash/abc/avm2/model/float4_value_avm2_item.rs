@@ -1,7 +1,9 @@
 //! // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.Float4ValueAVM2Item`
-//! (`toSource` deferred with `AVM2SourceGenerator`; Java `getResult` returns the `Float4` object — the port `EcmaValue` has no such variant, so `get_result` stays `None`.)
+//! (`toSource` deferred with `AVM2SourceGenerator`; Java
+//! `getResult` returns the `Float4` object — landed
+//! FLEX-229 slice 3a via `EcmaValue::Float4`.)
 
 use std::any::Any;
 use std::rc::Rc;
@@ -105,6 +107,14 @@ impl GraphTargetItem for Float4ValueAvm2Item {
             }
         }
         writer.append(")");
+    }
+
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+        // Java Float4ValueAVM2Item.getResult returns the
+        // Float4 object.
+        Some(crate::flash::EcmaValue::Float4(
+            crate::flash::abc::types::float4::Float4 { values: self.value },
+        ))
     }
 
     fn is_compile_time(&self) -> bool {

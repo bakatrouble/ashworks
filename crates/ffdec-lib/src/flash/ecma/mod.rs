@@ -59,13 +59,18 @@ pub fn to_boolean(value: &EcmaValue) -> bool {
         EcmaValue::Number(n) => *n != 0.0 && !n.is_nan(),
         EcmaValue::Str(s) => !s.is_empty(),
         EcmaValue::Null | EcmaValue::Undefined => false,
-        EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_) => true,
+        EcmaValue::Object(_)
+        | EcmaValue::Array(_)
+        | EcmaValue::NotCompileTime(_)
+        | EcmaValue::Decimal(_)
+        | EcmaValue::Float4(_) => true,
     }
 }
 
 /// Java `EcmaScript.type` (EcmaScript.java:186-218):
 /// `None` (Java `null`) is `NULL`; the port's f64-only
-/// number domain has no `FLOAT`/`FLOAT4` results.
+/// number domain has no `FLOAT` results (Float4 rides
+/// its own variant, FLEX-229 slice 3a).
 #[must_use]
 pub fn ecma_type_of(value: Option<&EcmaValue>) -> EcmaType {
     match value {
@@ -74,11 +79,15 @@ pub fn ecma_type_of(value: Option<&EcmaValue>) -> EcmaType {
         Some(EcmaValue::Str(_)) => EcmaType::Str,
         Some(EcmaValue::Number(_)) => EcmaType::Number,
         Some(EcmaValue::Bool(_)) => EcmaType::Boolean,
-        // Java EcmaScript.type: NotCompileTime's class is
-        // unmatched, so it falls to OBJECT.
-        Some(EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_)) => {
-            EcmaType::Object
-        }
+        // Java EcmaScript.type: NotCompileTime/Decimal128
+        // classes are unmatched, so they fall to OBJECT.
+        Some(
+            EcmaValue::Object(_)
+            | EcmaValue::Array(_)
+            | EcmaValue::NotCompileTime(_)
+            | EcmaValue::Decimal(_),
+        ) => EcmaType::Object,
+        Some(EcmaValue::Float4(_)) => EcmaType::Float4,
     }
 }
 
@@ -112,7 +121,11 @@ pub fn to_float_point(value: &EcmaValue) -> f64 {
             }
         }
         EcmaValue::Str(text) => text.trim().parse::<f64>().unwrap_or(f64::NAN),
-        EcmaValue::Object(_) | EcmaValue::Array(_) | EcmaValue::NotCompileTime(_) => 0.0,
+        EcmaValue::Object(_)
+        | EcmaValue::Array(_)
+        | EcmaValue::NotCompileTime(_)
+        | EcmaValue::Decimal(_)
+        | EcmaValue::Float4(_) => 0.0,
     }
 }
 

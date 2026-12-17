@@ -63,7 +63,13 @@ fn float_decimal_value_items() {
     assert_eq!(render(&float4, &local_data), "float4(1f,2f,3f,4f)");
     assert_eq!(render(float4.return_type().as_ref(), &local_data), "Number");
 
-    let decimal = DecimalValueAvm2Item::new(None, None, "1.5m".to_string());
+    let decimal = DecimalValueAvm2Item::new(
+        None,
+        None,
+        ffdec_lib::flash::abc::types::decimal128::Decimal128::from_ieee_bytes(&[
+            0x22, 0x07, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x15,
+        ]),
+    );
     assert_eq!(render(&decimal, &local_data), "1.5m");
     assert_eq!(
         render(decimal.return_type().as_ref(), &local_data),

@@ -5,5 +5,8 @@
 
 pub mod assigned_value;
 pub mod convert_data;
+pub mod decimal128;
+pub mod decimal128_dpd_table;
+pub mod float4;
 pub mod method_body;
 pub mod traits;

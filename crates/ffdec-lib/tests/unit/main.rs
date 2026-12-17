@@ -76,6 +76,7 @@ mod commonshape_test;
 mod component_definition_test;
 mod conditional_tails_test;
 mod configuration_simplify_gate_test;
+mod decimal128_test;
 mod deobfuscate_new_test;
 mod deobfuscate_test;
 mod dotted_chain_printable_test;

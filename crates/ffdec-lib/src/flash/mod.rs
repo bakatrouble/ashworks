@@ -68,6 +68,11 @@ pub enum EcmaValue {
     /// Not statically computable sentinel
     /// (`NotCompileTime.INSTANCE`; unified FLEX-229).
     NotCompileTime(Rc<crate::flash::ecma::not_compile_time::NotCompileTime>),
+    /// Decimal128 value (`macromedia.asc.util.Decimal128`;
+    /// FLEX-229 slice 3a).
+    Decimal(crate::flash::abc::types::decimal128::Decimal128),
+    /// Float4 value (`Float4`; FLEX-229 slice 3a).
+    Float4(crate::flash::abc::types::float4::Float4),
 }
 
 impl EcmaValue {
@@ -80,8 +85,13 @@ impl EcmaValue {
             Self::Number(n) => *n != 0.0 && !n.is_nan(),
             Self::Str(s) => !s.is_empty(),
             // Java EcmaScript.toBoolean falls through to
-            // `return true` for NotCompileTime (other Object).
-            Self::Object(_) | Self::Array(_) | Self::NotCompileTime(_) => true,
+            // `return true` for NotCompileTime/Decimal128/
+            // Float4 (other Object).
+            Self::Object(_)
+            | Self::Array(_)
+            | Self::NotCompileTime(_)
+            | Self::Decimal(_)
+            | Self::Float4(_) => true,
         }
     }
 
@@ -90,8 +100,12 @@ impl EcmaValue {
     #[must_use]
     pub fn to_number(&self) -> f64 {
         match self {
-            // NotCompileTime: Java toPrimitive else-branch -> Undefined -> NaN.
-            Self::Undefined | Self::NotCompileTime(_) => f64::NAN,
+            // NotCompileTime/Decimal128: Java toPrimitive
+            // else-branch -> Undefined -> NaN. Float4: the
+            // explicit EcmaScript.toNumber Float4 arm -> NaN.
+            Self::Undefined | Self::NotCompileTime(_) | Self::Decimal(_) | Self::Float4(_) => {
+                f64::NAN
+            }
             Self::Bool(true) => 1.0,
             Self::Null | Self::Bool(false) => 0.0,
             Self::Number(n) => *n,
@@ -135,6 +149,18 @@ impl EcmaValue {
             Self::Array(array) => array.display_string(),
             // Java NotCompileTime.toString().
             Self::NotCompileTime(_) => "not_compile_time".to_string(),
+            Self::Decimal(decimal) => decimal.to_string(),
+            // Java Float4 has no toString override (default
+            // Object identity string upstream); the port
+            // renders the components (documented deviation,
+            // FLEX-229 slice 3a).
+            Self::Float4(float4) => format!(
+                "float4({},{},{},{})",
+                crate::flash::ecma::number_to_string(f64::from(float4.values[0])),
+                crate::flash::ecma::number_to_string(f64::from(float4.values[1])),
+                crate::flash::ecma::number_to_string(f64::from(float4.values[2])),
+                crate::flash::ecma::number_to_string(f64::from(float4.values[3]))
+            ),
         }
     }
 }
@@ -145,7 +171,11 @@ impl SimpleValue for EcmaValue {
         // values; the primitive cases are.
         !matches!(
             self,
-            Self::Object(_) | Self::Array(_) | Self::NotCompileTime(_)
+            Self::Object(_)
+                | Self::Array(_)
+                | Self::NotCompileTime(_)
+                | Self::Decimal(_)
+                | Self::Float4(_)
         )
     }
 }

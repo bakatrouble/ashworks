@@ -1,7 +1,9 @@
 //! // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.DecimalValueAVM2Item`
-//! (`toSource` deferred with `AVM2SourceGenerator`; Java `getResult` returns the `Decimal128` object — deferred with the decimal128 decoder.)
+//! (`toSource` deferred with `AVM2SourceGenerator`; Java
+//! `getResult` returns the `Decimal128` object — landed
+//! FLEX-229 slice 3a with the decoder subset.)
 
 use std::any::Any;
 use std::rc::Rc;
@@ -20,11 +22,8 @@ use super::number_value_avm2_item::NumberValueAvm2Item;
 #[derive(Debug)]
 pub struct DecimalValueAvm2Item {
     avm2: Avm2ItemBase,
-    /// Rendered ActionScript text (Java `value`
-    /// `Decimal128`, held as its `toActionScriptString`
-    /// rendering until the decimal128 decoder ports with
-    /// the AVM2Code slice).
-    pub value: String,
+    /// Value (Java `value` `Decimal128`).
+    pub value: crate::flash::abc::types::decimal128::Decimal128,
 }
 
 impl Clone for DecimalValueAvm2Item {
@@ -42,7 +41,7 @@ impl DecimalValueAvm2Item {
     pub fn new(
         instruction: Option<Rc<Avm2Instruction>>,
         line_start_ins: Option<Rc<Avm2Instruction>>,
-        value: String,
+        value: crate::flash::abc::types::decimal128::Decimal128,
     ) -> Self {
         Self {
             avm2: Avm2ItemBase::new(
@@ -58,7 +57,7 @@ impl DecimalValueAvm2Item {
     /// hash; rendered-text stand-in).
     #[must_use]
     pub fn java_hash_code(&self) -> i32 {
-        53 * 7 + super::string_avm2_item::java_string_hash(&self.value)
+        53 * 7 + super::string_avm2_item::java_string_hash(&self.value.to_action_script_string())
     }
 }
 
@@ -84,7 +83,14 @@ impl GraphTargetItem for DecimalValueAvm2Item {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
-        writer.append(&self.value);
+        // Java: writer.append(value.toActionScriptString()).
+        writer.append(&self.value.to_action_script_string());
+    }
+
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+        // Java DecimalValueAVM2Item.getResult returns the
+        // Decimal128 object.
+        Some(crate::flash::EcmaValue::Decimal(self.value.clone()))
     }
 
     fn is_compile_time(&self) -> bool {
