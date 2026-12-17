@@ -12,8 +12,9 @@
 use std::collections::{HashMap, HashSet};
 
 use super::super::Codegen;
+use super::compound::parse_call;
 use super::member_call::parse_member_call;
-use super::watchers::{is_builtin_call_path, parse_call, split_top_level_plus};
+use super::watchers::is_builtin_call_path;
 
 pub(super) struct Sim {
     next: usize,
@@ -143,7 +144,8 @@ impl Codegen<'_> {
         bid: usize,
         source: &str,
     ) -> Option<()> {
-        let source = source.trim();
+        let normalized = super::compound::normalize_source(source);
+        let source = normalized.as_str();
         if super::watchers_extra::is_literal_source(source) {
             return Some(());
         }
@@ -197,16 +199,19 @@ impl Codegen<'_> {
         if self.source_chain_segs(source).is_some() {
             return self.sim_plain(sim, out, bid, source);
         }
-        for part in split_top_level_plus(source)? {
+        // Compound operands walk with fresh roots (binary resets
+        // `:279-302`, conditional resets `:395-428`); class-name
+        // operands create no watcher (`:1298-1353`).
+        let parts = super::compound::split_compound_sides(source)?;
+        if parts.len() == 1 {
+            return None;
+        }
+        for part in parts {
             let part = part.trim();
-            if super::watchers_extra::is_literal_source(part) {
+            if super::watchers_extra::is_literal_source(part) || self.is_class_operand(part) {
                 continue;
             }
-            let inner = part
-                .strip_prefix('(')
-                .and_then(|p| p.strip_suffix(')'))
-                .unwrap_or(part);
-            self.sim_source(sim, out, bid, inner)?;
+            self.sim_source(sim, out, bid, part)?;
         }
         Some(())
     }
@@ -222,6 +227,11 @@ impl Codegen<'_> {
         bid: usize,
         source: &str,
     ) -> Option<()> {
+        let normalized = super::compound::normalize_source(source);
+        let source = normalized.as_str();
+        if super::plain_elements::needs_element_walk(source) {
+            return self.sim_plain_elements(sim, out, bid, source);
+        }
         let encoded = self.source_chain_segs(source)?;
         if encoded.len() == 1 && (encoded[0].starts_with('~') || encoded[0].starts_with('$')) {
             // Suppressed static-class root or written static leaf:

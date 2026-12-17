@@ -224,3 +224,42 @@ fn watcher_classed_fr_and_classpw_emit() {
         "classpw class bottom:\n{watcher}"
     );
 }
+
+/// Mid-path index expressions read through the setup target:
+/// only the document-rooted head identifier is prefixed
+/// (`target.aStr.length`, not `target.aStr.target.length`), and
+/// string contents stay bare (`WatcherSetupUtil.vm`
+/// evaluation-part rendering).
+#[test]
+fn watcher_ae_dotted_index_expr_roots_once() {
+    let watcher = emit_watcher_setup_util(&WatcherData {
+        class_name: "_MainWatcherSetupUtil".into(),
+        main_class: "Main".into(),
+        chains: Some(vec![
+            (
+                0,
+                vec![
+                    "items@propertyChange:0".to_string(),
+                    "[aStr\u{1}length]:1".to_string(),
+                    "~suppressed~length:4".to_string(),
+                ],
+            ),
+            (
+                0,
+                vec![
+                    "aStr@propertyChange:2".to_string(),
+                    "length@-:3".to_string(),
+                ],
+            ),
+        ]),
+    });
+    assert!(parses(&watcher), "{watcher}");
+    assert!(
+        watcher.contains("function():* { return target.aStr.length; }"),
+        "dotted AE expr roots once:\n{watcher}"
+    );
+    assert!(
+        !watcher.contains("target.aStr.target.length"),
+        "no double rooting:\n{watcher}"
+    );
+}

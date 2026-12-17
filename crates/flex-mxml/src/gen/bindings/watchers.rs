@@ -1,8 +1,9 @@
 //! Watcher-chain specs for the companion `_WatcherSetupUtil` unit
 //! (the `simple_watcher_chains` eligibility slice).
 
+use super::compound::parse_call;
 use super::member_call::parse_member_call;
-use super::watchers_extra::{SegInfo, effective_flags, encode_seg};
+use super::watchers_extra::{SegInfo, effective_flags, encode_seg, escape_eval};
 
 impl super::super::Codegen<'_> {
     /// Watcher specs for the companion `_WatcherSetupUtil` unit when
@@ -73,7 +74,8 @@ impl super::super::Codegen<'_> {
     /// compound `(a) + "…" + (b)` sources contribute one chain per
     /// non-literal part under the same binding id.
     pub(super) fn source_chains(&self, source: &str) -> Option<Vec<Vec<String>>> {
-        let source = source.trim();
+        let normalized = super::compound::normalize_source(source);
+        let source = normalized.as_str();
         if super::watchers_extra::is_literal_source(source) {
             return Some(Vec::new());
         }
@@ -105,21 +107,22 @@ impl super::super::Codegen<'_> {
                 vec![segs]
             });
         }
-        let parts = split_top_level_plus(source)?;
+        // Compound sources: every binary operator except `as`
+        // resets between operands (`:279-302`), a conditional
+        // resets between condition and branches (`:395-428`), so
+        // each operand walks with fresh roots. Class-name operands
+        // (`instanceof`) create no watcher (`:1298-1353`).
+        let parts = super::compound::split_compound_sides(source)?;
         if parts.len() == 1 {
             return None;
         }
         let mut out = Vec::new();
         for part in parts {
             let part = part.trim();
-            if super::watchers_extra::is_literal_source(part) {
+            if super::watchers_extra::is_literal_source(part) || self.is_class_operand(part) {
                 continue;
             }
-            let inner = part
-                .strip_prefix('(')
-                .and_then(|p| p.strip_suffix(')'))
-                .unwrap_or(part);
-            out.extend(self.source_chains(inner)?);
+            out.extend(self.source_chains(part)?);
         }
         Some(out)
     }
@@ -167,9 +170,19 @@ impl super::super::Codegen<'_> {
         if super::watchers_extra::is_literal_source(source) {
             return Some(Vec::new());
         }
+        if super::plain_elements::needs_element_walk(source) {
+            return self.plain_element_segs(source);
+        }
         let (segs, index) = split_plain_path(source)?;
+        // `this.` contributes no watcher; the selector is the root.
+        let segs: Vec<String> = if segs.len() > 1 && segs[0] == "this" {
+            segs[1..].to_vec()
+        } else {
+            segs
+        };
         if self.is_xml_root(&segs[0]) {
-            return self.xml_parts(source).map(|(chain, _)| chain);
+            let src = source.trim().strip_prefix("this.").unwrap_or(source.trim());
+            return self.xml_parts(src).map(|(chain, _)| chain);
         }
         if index.is_none()
             && segs.len() == 1
@@ -195,7 +208,7 @@ impl super::super::Codegen<'_> {
                 .map(|(i, (seg, info))| encode_seg(seg, info, flags[i]))
                 .collect();
             if let Some(expr) = index {
-                encoded.push(format!("[{expr}]"));
+                encoded.push(format!("[{}]", escape_eval(&expr)));
             }
             return Some(encoded);
         }
@@ -208,7 +221,10 @@ impl super::super::Codegen<'_> {
     /// Resolved `(name, SegInfo)` pairs for a plain dotted path
     /// (no trailing index), for cast-inner reuse.
     pub(super) fn plain_seg_infos(&self, source: &str) -> Option<Vec<(String, SegInfo)>> {
-        let (segs, index) = split_plain_path(source)?;
+        let (mut segs, index) = split_plain_path(source)?;
+        if segs.len() > 1 && segs[0] == "this" {
+            segs.drain(..1);
+        }
         if index.is_some() || self.is_xml_root(&segs[0]) {
             return None;
         }
@@ -281,58 +297,6 @@ pub(super) fn encode_events(events: &[(String, bool)]) -> String {
         .join(",")
 }
 
-/// Split a compound source on top-level `+` (paren/bracket/string
-/// aware), for `(a) + "…" + (b)` shapes.
-pub(super) fn split_top_level_plus(source: &str) -> Option<Vec<String>> {
-    split_top_level(source, '+')
-}
-
-/// Split on `sep` at paren/bracket depth 0, outside strings.
-pub(super) fn split_top_level(source: &str, sep: char) -> Option<Vec<String>> {
-    let mut parts = Vec::new();
-    let mut depth = 0i32;
-    let mut in_str = false;
-    let mut cur = String::new();
-    let mut chars = source.chars().peekable();
-    while let Some(c) = chars.next() {
-        if in_str {
-            cur.push(c);
-            if c == '\\' {
-                if let Some(n) = chars.next() {
-                    cur.push(n);
-                }
-            } else if c == '"' {
-                in_str = false;
-            }
-            continue;
-        }
-        match c {
-            '"' => {
-                in_str = true;
-                cur.push(c);
-            }
-            '(' | '[' => {
-                depth += 1;
-                cur.push(c);
-            }
-            ')' | ']' => {
-                depth -= 1;
-                if depth < 0 {
-                    return None;
-                }
-                cur.push(c);
-            }
-            c if c == sep && depth == 0 => parts.push(std::mem::take(&mut cur)),
-            _ => cur.push(c),
-        }
-    }
-    if in_str || depth != 0 {
-        return None;
-    }
-    parts.push(cur);
-    Some(parts)
-}
-
 /// Top-level function names the reference never wraps in a
 /// `FunctionReturnWatcher` (`watchIdentifier`'s skip list): builtin
 /// conversions/casts and global helpers. `String` joins via the
@@ -363,33 +327,4 @@ pub(super) fn is_builtin_call_path(path: &str) -> bool {
             | "XML"
             | "XMLList"
     )
-}
-
-/// Parse a bare-identifier call `name(args…)`: the callee path and
-/// its top-level comma-split arguments (empty for `name()`). The
-/// callee must be one plain identifier: a composed source such as
-/// `"Go " + (who)` starts with a parenthesized span but is an
-/// additive expression, not a call, and must not consume a
-/// `FunctionReturnWatcher` id (`DataBindingFirstPassEvaluator`
-/// walks the parsed AST, where the top node distinguishes the two).
-pub(super) fn parse_call(source: &str) -> Option<(String, Vec<String>)> {
-    parse_call_full(source)
-        .filter(|(path, _)| !path.contains('.') && super::super::scope::is_valid_identifier(path))
-}
-
-/// Parse any dotted-path call `path(args…)`: callee path string
-/// (segments and trailing `[index]`s as written) and arguments.
-pub(super) fn parse_call_full(source: &str) -> Option<(String, Vec<String>)> {
-    let open = source.find('(')?;
-    let path = source[..open].trim();
-    if path.is_empty() {
-        return None;
-    }
-    let inner = source[open + 1..].strip_suffix(')')?;
-    let args = if inner.trim().is_empty() {
-        Vec::new()
-    } else {
-        split_top_level(inner, ',')?
-    };
-    Some((path.to_string(), args))
 }

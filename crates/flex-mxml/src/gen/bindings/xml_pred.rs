@@ -7,8 +7,9 @@
 //! selectors consume one suppressed root id.
 
 use super::super::Codegen;
+use super::compound::parse_call;
 use super::sim::Sim;
-use super::watchers::{is_builtin_call_path, parse_call, split_plain_path};
+use super::watchers::{is_builtin_call_path, split_plain_path};
 use super::watchers_extra::{fr_segment, suppressed_segment};
 use super::xml_path::{find_matching_close, parse_qname_at};
 
@@ -19,7 +20,8 @@ use super::xml_path::{find_matching_close, parse_qname_at};
 /// (`WithStatementNode` `:609-649`).
 pub(super) fn split_pred_sides(content: &str) -> Option<Vec<String>> {
     const OPS: &[&str] = &[
-        "===", "!==", "==", "!=", "<=", ">=", "&&", "||", "<", ">", "+", "-", "*", "/", "%",
+        "===", "!==", ">>>", "<<", ">>", "==", "!=", "<=", ">=", "&&", "||", "<", ">", "+", "-",
+        "*", "/", "%", "&", "|", "^",
     ];
     let chars: Vec<(usize, char)> = content.char_indices().collect();
     let mut sides = Vec::new();
@@ -150,6 +152,9 @@ impl Codegen<'_> {
         if let Some(chains) = self.call_result_chains(text) {
             return Some(chains);
         }
+        if let Some(chains) = self.source_chains(text) {
+            return Some(chains);
+        }
         if let Some(segs) = self.pred_unknown_root_segs(text) {
             return Some(vec![segs]);
         }
@@ -262,6 +267,9 @@ impl Codegen<'_> {
                     // (`name.toUpperCase().length`): the general
                     // call-result walk (`:1214-1242`).
                     self.sim_call_result(sim, extras, bid, &text)?;
+                } else if self.sim_source(sim, extras, bid, &text).is_some() {
+                    // Compound/paren/unary side (`(count + other)`):
+                    // the general walk (`:279-302,395-428`).
                 } else {
                     let encoded = self.pred_unknown_root_segs(&text)?;
                     Self::sim_pred_unknown_root(sim, extras, bid, &encoded);
@@ -293,6 +301,8 @@ impl Codegen<'_> {
             || parse_call(arg).is_some()
             || self.is_xml_source(arg)
             || self.parse_cast_prefix(arg).is_some()
+            || super::compound::split_compound_sides(arg).is_some_and(|p| p.len() > 1)
+            || super::compound::normalize_source(arg) != arg
             || super::casts::parse_call_head(arg)
                 .is_some_and(|(path, _, rest)| path.contains('.') && !rest.trim().is_empty())
         {

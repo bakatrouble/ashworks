@@ -7,7 +7,8 @@ use super::casts::{SuffixTok, parse_call_head, unwrap_parens};
 use super::member_call::tokenize_base;
 use super::seg_info::{SegInfo, encode_seg};
 use super::watchers_extra::{
-    FrInfo, classpw_segment, fr_segment, fr_segment_classed, static_segment, suppressed_key_segment,
+    FrInfo, classpw_segment, escape_eval, fr_segment, fr_segment_classed, static_segment,
+    suppressed_key_segment,
 };
 
 /// Call-head result: `(segments, argument extras, return type)`.
@@ -94,7 +95,7 @@ pub(super) fn encode_chain(segs: &[ChainSeg]) -> Vec<String> {
                     classpw_segment(class, name, &info.events)
                 }
             }
-            ChainSeg::Ae(expr) => format!("[{expr}]"),
+            ChainSeg::Ae(expr) => format!("[{}]", escape_eval(expr)),
             ChainSeg::Raw(s) => s.clone(),
         })
         .collect()

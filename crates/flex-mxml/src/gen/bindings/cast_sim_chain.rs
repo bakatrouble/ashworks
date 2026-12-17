@@ -7,7 +7,7 @@ use super::super::Codegen;
 use super::member_call::{BaseCreation, tokenize_base};
 use super::sim::{Sim, bare_identifiers, is_bare_literal};
 use super::watchers_extra::{
-    SegInfo, classpw_segment, encode_seg, fr_segment, suppressed_key_segment,
+    SegInfo, classpw_segment, encode_seg, escape_eval, fr_segment, suppressed_key_segment,
 };
 
 /// One creation in a cast/call-result walk.
@@ -188,7 +188,7 @@ impl Codegen<'_> {
                 }
                 Ev::Ae(expr) => {
                     let ae_id = sim.fresh();
-                    annotated.push(format!("[{expr}]:{ae_id}"));
+                    annotated.push(format!("[{}]:{ae_id}", escape_eval(expr)));
                     for ident in bare_identifiers(expr) {
                         let rid = sim.root(&ident);
                         let seg = super::repeater::repcomp_root_seg(
@@ -255,7 +255,9 @@ pub(super) fn sim_suffix_evs(
             }
             Ev::Ae(expr) => {
                 let ae_id = sim.fresh();
-                out[chain_idx].1.push(format!("[{expr}]:{ae_id}"));
+                out[chain_idx]
+                    .1
+                    .push(format!("[{}]:{ae_id}", escape_eval(expr)));
                 for ident in bare_identifiers(expr) {
                     let rid = sim.root(&ident);
                     let seg = super::repeater::repcomp_root_seg(

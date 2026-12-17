@@ -8,8 +8,10 @@
 //! (`PropertyWatcher.java:39-62`) once the FR outcome is known.
 
 use super::super::Codegen;
-use super::watchers::parse_call_full;
-use super::watchers_extra::{SegInfo, encode_seg, static_segment, suppressed_key_segment};
+use super::compound::parse_call_full;
+use super::watchers_extra::{
+    SegInfo, encode_seg, escape_eval, static_segment, suppressed_key_segment,
+};
 
 impl Codegen<'_> {
     /// Walk a member-call base path: every element creates its
@@ -248,7 +250,7 @@ impl BaseWalk {
                 }
                 BaseCreation::Ae { expr } => {
                     positions.push(Some(chain.len()));
-                    chain.push(format!("[{expr}]"));
+                    chain.push(format!("[{}]", escape_eval(expr)));
                 }
             }
         }

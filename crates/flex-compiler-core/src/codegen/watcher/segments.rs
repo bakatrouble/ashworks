@@ -20,15 +20,40 @@ pub(super) fn seg_base(seg: &str) -> &str {
 }
 
 /// Array-element index expression as the reference evaluation
-/// closure writes it: bare identifiers are document-rooted, so
-/// they read through the setup `target` (`target.count % 3`);
-/// literals (`true`/`false`/`null`, numbers) stay bare.
+/// closure writes it: document-rooted identifiers read through
+/// the setup `target` (`target.count % 3`, `target.aStr.length`
+/// for a dotted index); literals (`true`/`false`/`null`, numbers)
+/// and string contents stay bare, and a segment after `.` is
+/// already rooted through its base.
 pub(super) fn ae_expr(expr: &str) -> String {
-    let chars: Vec<char> = expr.chars().collect();
+    let unescaped = seg_unescape(expr);
+    let chars: Vec<char> = unescaped.chars().collect();
     let mut out = String::with_capacity(expr.len() + 8);
     let mut i = 0;
+    let mut in_str: Option<char> = None;
+    let mut prev: Option<char> = None;
     while i < chars.len() {
         let c = chars[i];
+        if let Some(q) = in_str {
+            out.push(c);
+            if c == '\\' && i + 1 < chars.len() {
+                out.push(chars[i + 1]);
+                i += 2;
+                continue;
+            }
+            if c == q {
+                in_str = None;
+            }
+            i += 1;
+            continue;
+        }
+        if matches!(c, '"' | '\'') {
+            in_str = Some(c);
+            out.push(c);
+            prev = Some(c);
+            i += 1;
+            continue;
+        }
         if c.is_ascii_alphabetic() || c == '_' || c == '$' {
             let start = i;
             while i < chars.len()
@@ -37,12 +62,16 @@ pub(super) fn ae_expr(expr: &str) -> String {
                 i += 1;
             }
             let ident: String = chars[start..i].iter().collect();
-            if !matches!(ident.as_str(), "true" | "false" | "null") {
+            if prev != Some('.') && !matches!(ident.as_str(), "true" | "false" | "null") {
                 out.push_str("target.");
             }
+            prev = ident.chars().last();
             out.push_str(&ident);
         } else {
             out.push(c);
+            if !c.is_whitespace() {
+                prev = Some(c);
+            }
             i += 1;
         }
     }

@@ -12,7 +12,7 @@
 //! (`pushSrcType`/`getRef`, `:1054-1062,1214-1242`).
 
 use super::super::Codegen;
-use super::watchers::split_top_level;
+use super::compound::split_top_level;
 use super::xml_path::find_matching_close;
 
 /// Builtin callee names that are also class names (cast targets).
