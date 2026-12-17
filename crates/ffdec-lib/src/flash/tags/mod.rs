@@ -23,6 +23,7 @@ pub mod define_button_cxform_tag;
 pub mod define_button_sound_tag;
 pub mod define_font_align_zones_tag;
 pub mod define_font_info2_tag;
+pub mod define_font_info_tag;
 pub mod define_font_name_tag;
 pub mod define_scaling_grid_tag;
 pub mod define_scene_and_frame_label_data_tag;

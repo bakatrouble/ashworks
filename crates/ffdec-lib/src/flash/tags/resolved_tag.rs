@@ -16,6 +16,7 @@ use super::define_bits_tag::DefineBitsTag;
 use super::define_button_cxform_tag::DefineButtonCxformTag;
 use super::define_button_sound_tag::DefineButtonSoundTag;
 use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
+use super::define_font_info_tag::DefineFontInfoTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
@@ -196,6 +197,8 @@ pub enum ResolvedTag {
     PlaceObject2(PlaceObject2Tag),
     /// DefineTextFormat tag (id 42).
     DefineTextFormat(DefineTextFormatTag),
+    /// DefineFontInfo tag (id 13).
+    DefineFontInfo(DefineFontInfoTag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -270,6 +273,7 @@ impl ResolvedTag {
             Self::EnableDebugger2(tag) => &tag.tag,
             Self::PlaceObject2(tag) => &tag.tag,
             Self::DefineTextFormat(tag) => &tag.tag,
+            Self::DefineFontInfo(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -340,6 +344,7 @@ impl ResolvedTag {
             Self::EnableDebugger2(tag) => &mut tag.tag,
             Self::PlaceObject2(tag) => &mut tag.tag,
             Self::DefineTextFormat(tag) => &mut tag.tag,
+            Self::DefineFontInfo(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }
