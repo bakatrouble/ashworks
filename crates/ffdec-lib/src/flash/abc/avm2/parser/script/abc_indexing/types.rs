@@ -24,12 +24,29 @@ pub const KIND_STATIC_PROTECTED: i32 = 26;
 
 /// Trait type reference (Java `GraphTargetItem`
 /// type slot in `TraitIndex`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TypeRef {
     /// Java `TypeItem.UNBOUNDED`.
     Unbounded,
+    /// Java `TypeItem.UNKNOWN` (`"--UNKNOWN--"`),
+    /// the `findPropertyTypeOrCallType` miss value.
+    Unknown,
+    /// Java `NullAVM2Item` (typename param 0).
+    Null,
     /// A multiname index into the entry's ABC.
     Multiname(u32),
+    /// A multiname index whose namespace is
+    /// private (Java `new TypeItem(name, "ns:<idx>")`;
+    /// the namespace index is recoverable from the
+    /// owning ABC pool).
+    Private(u32),
+    /// Java `ApplyTypeAVM2Item` over a base type.
+    ApplyType {
+        /// Base (object) type.
+        base: Box<TypeRef>,
+        /// Type parameters.
+        params: Vec<TypeRef>,
+    },
     /// Java `new TypeItem(DottedChain.FUNCTION)`.
     Function,
 }
@@ -39,7 +56,10 @@ pub enum TypeRef {
 /// (ctor filtering retained: kinds
 /// package/package-internal/protected/
 /// static-protected/namespace drop the index).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// Equality/hash follow Java `equals`/`hashCode`
+/// (AbcIndexing.java:239-274): the owning ABC
+/// (`abc_pos`) is NOT part of the key.
+#[derive(Debug, Clone)]
 pub struct PropertyDef {
     /// Property name (Java `propName`).
     pub prop_name: String,
@@ -107,6 +127,57 @@ impl PropertyDef {
             abc_pos: None,
         }
     }
+
+    /// Property name (Java `getPropertyName`).
+    #[must_use]
+    pub fn get_property_name(&self) -> &str {
+        &self.prop_name
+    }
+
+    /// Namespace string (Java `getPropNsString`).
+    #[must_use]
+    pub fn get_prop_ns_string(&self) -> Option<&str> {
+        self.prop_ns_string.as_deref()
+    }
+}
+
+impl PartialEq for PropertyDef {
+    /// Java `equals` (AbcIndexing.java:250-274).
+    fn eq(&self, other: &Self) -> bool {
+        self.prop_ns_index == other.prop_ns_index
+            && self.prop_ns_kind == other.prop_ns_kind
+            && self.prop_name == other.prop_name
+            && self.prop_ns_string == other.prop_ns_string
+            && self.parent_name == other.parent_name
+    }
+}
+
+impl Eq for PropertyDef {}
+
+impl std::hash::Hash for PropertyDef {
+    /// Java-field-set hash (AbcIndexing.java:239-247
+    /// field selection; Rust `Hash` values differ).
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.prop_name.hash(state);
+        self.parent_name.hash(state);
+        self.prop_ns_string.hash(state);
+        self.prop_ns_index.hash(state);
+        self.prop_ns_kind.hash(state);
+    }
+}
+
+impl std::fmt::Display for PropertyDef {
+    /// Java `toString` (AbcIndexing.java:165-167).
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}", self.parent_name, self.prop_name)?;
+        if self.prop_ns_index > 0 {
+            write!(f, "[ns:{}]", self.prop_ns_index)?;
+        }
+        if let Some(ns) = &self.prop_ns_string {
+            write!(f, "[ns: {ns}]")?;
+        }
+        Ok(())
+    }
 }
 
 /// Namespace property key (Java
@@ -143,6 +214,23 @@ impl PropertyNsDef {
             prop_ns_index: if retained { ns_index } else { 0 },
             abc_pos: if retained { abc_pos } else { None },
         }
+    }
+
+    /// Property name (Java `getPropertyName`).
+    #[must_use]
+    pub fn get_property_name(&self) -> &str {
+        &self.prop_name
+    }
+}
+
+impl std::fmt::Display for PropertyNsDef {
+    /// Java `toString` (AbcIndexing.java:304-306).
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}", self.ns_name, self.prop_name)?;
+        if self.prop_ns_index > 0 {
+            write!(f, "[ns:{}]", self.prop_ns_index)?;
+        }
+        Ok(())
     }
 }
 
@@ -204,43 +292,140 @@ pub(crate) fn type_name_of(pool: &Avm2ConstantPool, name_index: u32) -> String {
     chain.to_string()
 }
 
+/// Cyclic-typename check (Java
+/// `Multiname.checkCyclicTypeNameSub`,
+/// Multiname.java:358-379; the per-index flag
+/// Java maintains on decode is recomputed with a
+/// fresh visited set, matching
+/// `checkTypeNameCyclic`'s call shape). The
+/// visited set is shared across the qname/params
+/// recursion and never pruned (upstream quirk
+/// preserved).
+#[must_use]
+pub fn is_cyclic_type_name(pool: &Avm2ConstantPool, name_index: i32) -> bool {
+    fn check_sub(pool: &Avm2ConstantPool, name_index: i32, visited: &mut HashSet<i32>) -> bool {
+        use abc::constant_pool::Multiname;
+
+        if name_index >= pool.get_multiname_count() {
+            return false;
+        }
+        let Some(multiname) = pool.get_multiname(name_index) else {
+            return false;
+        };
+        if let Multiname::TypeName { name, params } = multiname {
+            if visited.contains(&name_index) {
+                return true;
+            }
+            visited.insert(name_index);
+            let qname_index = i32::try_from(*name).unwrap_or(0);
+            if check_sub(pool, qname_index, visited) {
+                return true;
+            }
+            for param in params {
+                let param_index = i32::try_from(*param).unwrap_or(0);
+                if check_sub(pool, param_index, visited) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    check_sub(pool, name_index, &mut HashSet::new())
+}
+
+/// Multiname to type (Java
+/// `AbcIndexing.multinameToType`,
+/// AbcIndexing.java:1048-1079); `None` = Java
+/// `null` (cyclic typename or a null base/param
+/// result). An out-of-range index also yields
+/// `None` (Java dereferences the null multiname
+/// there; the port guards instead).
+#[must_use]
+#[allow(
+    clippy::implicit_hasher,
+    reason = "Java Set<String> usedDeobfuscations is the port HashSet"
+)]
+pub fn multiname_to_type(
+    pool: &Avm2ConstantPool,
+    used_deobfuscations: &HashSet<String>,
+    m_index: i32,
+) -> Option<TypeRef> {
+    use abc::constant_pool::Multiname;
+
+    let _ = used_deobfuscations;
+    if m_index == 0 {
+        return Some(TypeRef::Unbounded);
+    }
+    let multiname = pool.get_multiname(m_index)?;
+    if is_cyclic_type_name(pool, m_index) {
+        return None;
+    }
+    if let Multiname::TypeName { name, params } = multiname {
+        let qname_index = i32::try_from(*name).unwrap_or(0);
+        let obj = multiname_to_type(pool, used_deobfuscations, qname_index)?;
+        let mut param_types = Vec::with_capacity(params.len());
+        for param in params {
+            let param_index = i32::try_from(*param).unwrap_or(0);
+            let resolved = multiname_to_type(pool, used_deobfuscations, param_index)?;
+            // Java replaces the param-0 result with a null item
+            // after recursing (AbcIndexing.java:1067-1069).
+            param_types.push(if param_index == 0 {
+                TypeRef::Null
+            } else {
+                resolved
+            });
+        }
+        return Some(TypeRef::ApplyType {
+            base: Box::new(obj),
+            params: param_types,
+        });
+    }
+    let ns_index = pool.multiname_namespace_index(m_index);
+    if ns_index != 0 && pool.namespace_kind(ns_index) == KIND_PRIVATE {
+        return Some(TypeRef::Private(u32::try_from(m_index).unwrap_or(u32::MAX)));
+    }
+    Some(TypeRef::Multiname(
+        u32::try_from(m_index).unwrap_or(u32::MAX),
+    ))
+}
+
 /// Trait return type (Java AbcIndexing
-/// `getTraitReturnType`).
-pub(crate) fn trait_return_type(abc: &Abc, trait_: &Trait) -> TypeRef {
+/// `getTraitReturnType`, AbcIndexing.java:1104-1131).
+/// A cyclic declared type maps Java's `null` return
+/// to `Unbounded` (documented adaptation; the
+/// non-null Java type slots are preserved).
+pub(crate) fn trait_return_type(pool: &Avm2ConstantPool, abc: &Abc, trait_: &Trait) -> TypeRef {
+    let empty = HashSet::new();
+    let method_type = |index: u32| {
+        i32::try_from(index)
+            .ok()
+            .and_then(|index| multiname_to_type(pool, &empty, index))
+    };
+    let method = || {
+        abc.methods
+            .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
+    };
     match trait_.tag() {
         // TraitSlotConst
         0 | 6 => {
             if trait_.type_or_target == 0 {
                 TypeRef::Unbounded
             } else {
-                TypeRef::Multiname(trait_.type_or_target)
+                method_type(trait_.type_or_target).unwrap_or(TypeRef::Unbounded)
             }
         }
-        // TraitMethodGetterSetter (plain method)
-        // and TraitFunction both yield FUNCTION.
+        // TraitMethodGetterSetter plain method and
+        // TraitFunction both yield FUNCTION.
         1 | 5 => TypeRef::Function,
-        2 => {
-            let ret = abc
-                .methods
-                .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
-                .map_or(0, |method| method.return_type);
-            if ret == 0 {
-                TypeRef::Unbounded
-            } else {
-                TypeRef::Multiname(ret)
-            }
-        }
-        3 => match abc
-            .methods
-            .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
-        {
+        // Getter: the method return type.
+        2 => method().map_or(TypeRef::Unbounded, |method| {
+            method_type(method.return_type).unwrap_or(TypeRef::Unbounded)
+        }),
+        // Setter: the first parameter type.
+        3 => match method() {
             Some(method) if !method.params.is_empty() => {
-                let first = method.params[0];
-                if first == 0 {
-                    TypeRef::Unbounded
-                } else {
-                    TypeRef::Multiname(first)
-                }
+                method_type(method.params[0]).unwrap_or(TypeRef::Unbounded)
             }
             _ => TypeRef::Unbounded,
         },
@@ -249,23 +434,27 @@ pub(crate) fn trait_return_type(abc: &Abc, trait_: &Trait) -> TypeRef {
 }
 
 /// Trait call return type (Java
-/// `getTraitCallReturnType`).
-pub(crate) fn trait_call_return_type(abc: &Abc, trait_: &Trait) -> TypeRef {
+/// `getTraitCallReturnType`, AbcIndexing.java:1081-1102).
+pub(crate) fn trait_call_return_type(
+    pool: &Avm2ConstantPool,
+    abc: &Abc,
+    trait_: &Trait,
+) -> TypeRef {
+    let empty = HashSet::new();
+    let method_ret = |trait_: &Trait| {
+        abc.methods
+            .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
+            .and_then(|method| {
+                i32::try_from(method.return_type)
+                    .ok()
+                    .and_then(|index| multiname_to_type(pool, &empty, index))
+            })
+            .unwrap_or(TypeRef::Unbounded)
+    };
     match trait_.tag() {
-        // Method (plain) and function traits use
-        // the method return type; all others are
-        // unbounded upstream.
-        1 | 5 => {
-            let ret = abc
-                .methods
-                .get(usize::try_from(trait_.slot_or_disp).unwrap_or(usize::MAX))
-                .map_or(0, |method| method.return_type);
-            if ret == 0 {
-                TypeRef::Unbounded
-            } else {
-                TypeRef::Multiname(ret)
-            }
-        }
+        // Plain method (getter/setter are unbounded
+        // upstream) and function traits.
+        1 | 5 => method_ret(trait_),
         _ => TypeRef::Unbounded,
     }
 }

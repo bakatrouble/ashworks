@@ -18,9 +18,10 @@ use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Multiname as a type item (Java
-/// `AbcIndexing.multinameToType` core; the cyclic check
-/// is the direct self-reference approximation — full
-/// cyclic detection lands with the AbcIndexing slice).
+/// `AbcIndexing.multinameToType`,
+/// AbcIndexing.java:1048-1079, incl. the full
+/// cyclic-typename check via
+/// `abc_indexing::is_cyclic_type_name`).
 #[must_use]
 #[allow(
     clippy::implicit_hasher,
@@ -41,11 +42,12 @@ pub fn multiname_to_type(
         return Some(TypeItem::unbounded_boxed());
     }
     let multiname = constants.get_multiname(index)?;
+    if crate::flash::abc::avm2::parser::script::abc_indexing::is_cyclic_type_name(constants, index)
+    {
+        return None;
+    }
     if let Multiname::TypeName { name, params } = multiname {
         let qname_index = i32::try_from(*name).ok()?;
-        if params.contains(&u32::try_from(index).ok()?) {
-            return None;
-        }
         let obj = multiname_to_type(constants, used_deobfuscations, qname_index)?;
         let mut param_items = Vec::new();
         for param in params {

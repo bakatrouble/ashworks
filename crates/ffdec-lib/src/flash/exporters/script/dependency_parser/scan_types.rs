@@ -115,7 +115,7 @@ pub(super) fn parse_call_property_return_type(
             true,
         );
         let found = abc_index.find_property_type(&current_class, &receiver_name, receiver_ns);
-        receiver_type = Some(found);
+        receiver_type = Some(found.clone());
         if matches!(found, TypeRef::Unbounded) {
             // getlex of a class itself (static
             // call): treat multiname as the type.
@@ -182,9 +182,10 @@ fn type_ref_chain(
     type_ref: TypeRef,
 ) -> Option<DottedChain> {
     match type_ref {
-        TypeRef::Unbounded => None,
+        TypeRef::Unbounded | TypeRef::Unknown | TypeRef::Null => None,
         TypeRef::Function => Some(DottedChain::function()),
-        TypeRef::Multiname(index) => {
+        TypeRef::ApplyType { base, .. } => type_ref_chain(abc_index, owner_abc, *base),
+        TypeRef::Private(index) | TypeRef::Multiname(index) => {
             let pool = Avm2ConstantPool::new(owner_abc.clone());
             let _ = abc_index;
             Some(pool.multiname_get_name_with_namespace(

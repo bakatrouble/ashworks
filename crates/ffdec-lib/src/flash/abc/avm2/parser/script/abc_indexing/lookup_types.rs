@@ -41,7 +41,7 @@ impl AbcIndexing {
             -1,
         );
         self.find_property(&prop, true, true, true)
-            .map_or(TypeRef::Unbounded, |(rec, _)| rec.return_type)
+            .map_or(TypeRef::Unbounded, |(rec, _)| rec.return_type.clone())
     }
 
     /// Property call return type (Java
@@ -61,7 +61,47 @@ impl AbcIndexing {
             -1,
         );
         self.find_property(&prop, true, true, true)
-            .map_or(TypeRef::Unbounded, |(rec, _)| rec.call_return_type)
+            .map_or(TypeRef::Unbounded, |(rec, _)| rec.call_return_type.clone())
+    }
+
+    /// Property type and call type together
+    /// (Java `findPropertyTypeOrCallType`,
+    /// AbcIndexing.java:807-816): a miss yields
+    /// `(Unknown, Unknown, None)` (Java
+    /// `TypeItem.UNKNOWN` for both refs and the
+    /// `foundStatic` reference untouched).
+    #[must_use]
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::fn_params_excessive_bools,
+        reason = "Java findPropertyTypeOrCallType arity/flag set mirrors the upstream signature"
+    )]
+    pub fn find_property_type_or_call_type(
+        &self,
+        cls_chain: &crate::graph::dotted_chain::DottedChain,
+        prop_name: &str,
+        ns_index: i32,
+        abc_pos: Option<usize>,
+        ns_kind: i32,
+        find_static: bool,
+        find_instance: bool,
+        find_protected: bool,
+    ) -> (TypeRef, TypeRef, Option<bool>) {
+        let prop = PropertyDef::new(
+            prop_name.to_string(),
+            cls_chain.to_raw_string(),
+            abc_pos,
+            ns_index,
+            ns_kind,
+        );
+        match self.find_property(&prop, find_static, find_instance, find_protected) {
+            Some((rec, is_static)) => (
+                rec.return_type.clone(),
+                rec.call_return_type.clone(),
+                Some(is_static),
+            ),
+            None => (TypeRef::Unknown, TypeRef::Unknown, None),
+        }
     }
 
     /// Lexical package property chain (Java

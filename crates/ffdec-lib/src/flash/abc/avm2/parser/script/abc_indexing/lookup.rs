@@ -4,10 +4,9 @@
 //! `findScriptProperty`/`getClassTraits`/
 //! `isInstanceOf`/`isPropertyAmbiguous`).
 //!
-//! Documented deviations: `findProperty`'s
-//! protected-namespace tail is deferred; the
-//! parent-indexing consultation inside the
-//! static/instance branches only fires when a
+//! Documented deviations: the parent-indexing
+//! consultation inside the static/instance
+//! branches of `findProperty` only fires when a
 //! local key maps to a null value upstream
 //! (never in the port) — preserved as written.
 
@@ -31,6 +30,28 @@ impl AbcIndexing {
         abc_pos: Option<usize>,
         script_index: Option<i32>,
     ) -> Option<&ClassIndexRec> {
+        if abc_pos.is_none() {
+            // Java `ClassDef` equality ignores the ABC
+            // (AbcIndexing.java:479-495): a null-ABC lookup
+            // matches any indexed class of this type name
+            // (exact script index, then null script).
+            if let Some(rec) = self
+                .classes
+                .iter()
+                .find(|(key, _)| key.type_name == type_name && key.script_index == script_index)
+                .map(|(_, rec)| rec)
+            {
+                return Some(rec);
+            }
+            if let Some(rec) = self
+                .classes
+                .iter()
+                .find(|(key, _)| key.type_name == type_name && key.script_index.is_none())
+                .map(|(_, rec)| rec)
+            {
+                return Some(rec);
+            }
+        }
         if let Some(pos) = abc_pos {
             let key = ClassDefKey {
                 type_name: type_name.to_string(),
@@ -69,10 +90,32 @@ impl AbcIndexing {
             .to_string()
     }
 
-    /// Finds a property (Java `findProperty`):
-    /// static map, instance map, then the
-    /// parent-class inheritance walk. Returns
-    /// the entry and whether it was static.
+    /// Parent class type name for a class
+    /// record (Java `ciParent.abc.instance_info
+    /// .get(ciParent.index).getName(...).
+    /// getNameWithNamespace(..., true)`).
+    pub(crate) fn parent_class_name(&self, parent_abc_pos: usize, parent_index: usize) -> String {
+        let parent_rec = ClassIndexRec {
+            index: parent_index,
+            abc_pos: parent_abc_pos,
+            parent: None,
+            script_index: None,
+        };
+        self.classes
+            .values()
+            .find(|rec| rec.abc_pos == parent_abc_pos && rec.index == parent_index)
+            .map_or_else(
+                || self.class_type_name(&parent_rec),
+                |rec| self.class_type_name(rec),
+            )
+    }
+
+    /// Finds a property (Java `findProperty`,
+    /// AbcIndexing.java:960-1038): static map,
+    /// instance map, parent-class inheritance,
+    /// protected-namespace retry, then the
+    /// parent index. Returns the entry and
+    /// whether it was static.
     #[must_use]
     pub fn find_property(
         &self,
@@ -81,7 +124,6 @@ impl AbcIndexing {
         find_instance: bool,
         find_protected: bool,
     ) -> Option<(&TraitIndexRec, bool)> {
-        let _ = find_protected; // protected tail deferred (module doc)
         // Java consults the parent index only
         // inside this branch on a null local
         // value; values are never null here.
@@ -92,29 +134,57 @@ impl AbcIndexing {
             return Some((found, false));
         }
         // Parent-class inheritance walk.
-        let ci = self.find_class(&prop.parent_name, prop.abc_pos, None)?;
-        let (parent_abc_pos, parent_index) = ci.parent?;
-        if prop.abc_pos.is_some() && prop.prop_ns_index != 0 {
-            return None;
+        let ci = self.find_class(&prop.parent_name, prop.abc_pos, None);
+        if let Some(ci) = ci
+            && let Some((parent_abc_pos, parent_index)) = ci.parent
+            && (prop.abc_pos.is_none() || prop.prop_ns_index == 0)
+        {
+            let parent_name = self.parent_class_name(parent_abc_pos, parent_index);
+            let parent_def = PropertyDef::with_ns_string(prop.prop_name.clone(), parent_name);
+            if let Some(found) =
+                self.find_property(&parent_def, find_static, find_instance, find_protected)
+            {
+                return Some(found);
+            }
         }
-        let parent_rec = ClassIndexRec {
-            index: parent_index,
-            abc_pos: parent_abc_pos,
-            parent: None,
-            script_index: None,
-        };
-        // Resolve the parent class's own record
-        // for its type name via a fresh lookup.
-        let parent_name = self
-            .classes
-            .values()
-            .find(|rec| rec.abc_pos == parent_abc_pos && rec.index == parent_index)
-            .map_or_else(
-                || self.class_type_name(&parent_rec),
-                |rec| self.class_type_name(rec),
-            );
-        let parent_def = PropertyDef::with_ns_string(prop.prop_name.clone(), parent_name);
-        self.find_property(&parent_def, find_static, find_instance, find_protected)
+        // Protected-namespace retry
+        // (AbcIndexing.java:1011-1020).
+        if find_protected
+            && prop.prop_ns_index == 0
+            && let Some(ci) = self.find_class(&prop.parent_name, prop.abc_pos, None)
+        {
+            let (ci_abc_pos, ci_index) = (ci.abc_pos, ci.index);
+            let abc_rc = self.abcs.get(ci_abc_pos).cloned();
+            if let (Some(abc_rc), Some(instance)) = (
+                abc_rc,
+                self.abc_at(ci_abc_pos)
+                    .and_then(|abc| abc.instances.get(ci_index)),
+            ) {
+                let prot_ns = i32::try_from(instance.protected_ns).unwrap_or(0);
+                let ns_kind = if prot_ns == 0 {
+                    -1
+                } else {
+                    Avm2ConstantPool::new(abc_rc).namespace_kind(prot_ns)
+                };
+                let prop2 = PropertyDef::new(
+                    prop.prop_name.clone(),
+                    prop.parent_name.clone(),
+                    Some(ci_abc_pos),
+                    prot_ns,
+                    ns_kind,
+                );
+                if let Some(found) = self.find_property(&prop2, find_static, find_instance, false) {
+                    return Some(found);
+                }
+            }
+        }
+        // Parent index (AbcIndexing.java:1021-1035;
+        // the namespace-translation block there is
+        // commented out upstream).
+        if let Some(parent) = &self.parent {
+            return parent.find_property(prop, find_static, find_instance, find_protected);
+        }
+        None
     }
 
     /// Namespace value to name chain (Java

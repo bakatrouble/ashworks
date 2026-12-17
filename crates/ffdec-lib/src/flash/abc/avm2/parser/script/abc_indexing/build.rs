@@ -146,8 +146,8 @@ impl AbcIndexing {
             let record = TraitIndexRec {
                 trait_: trait_.clone(),
                 abc_pos,
-                return_type: trait_return_type(abc, trait_),
-                call_return_type: trait_call_return_type(abc, trait_),
+                return_type: trait_return_type(pool, abc, trait_),
+                call_return_type: trait_call_return_type(pool, abc, trait_),
                 value: prop_value,
                 obj_type_multiname: name_index,
                 script_index,

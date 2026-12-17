@@ -88,6 +88,23 @@ impl AbcIndexing {
         self.selected_pos.and_then(|pos| self.abc_at(pos))
     }
 
+    /// Selected ABC handle (Java `getSelectedAbc`
+    /// identity for `refreshSelected`).
+    #[must_use]
+    pub fn get_selected_abc_rc(&self) -> Option<Rc<Abc>> {
+        self.selected_pos
+            .and_then(|pos| self.abcs.get(pos).cloned())
+    }
+
+    /// Position of an indexed ABC by identity
+    /// (Java `abcs.contains(abc)` / `abcs.remove(abc)`).
+    #[must_use]
+    pub fn abc_pos_of(&self, abc: &Rc<Abc>) -> Option<usize> {
+        self.abcs
+            .iter()
+            .position(|candidate| Rc::ptr_eq(candidate, abc))
+    }
+
     /// Selects an ABC by position (Java
     /// `selectAbc`).
     pub fn select_abc_pos(&mut self, pos: usize) {
