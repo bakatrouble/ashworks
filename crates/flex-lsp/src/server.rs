@@ -307,7 +307,7 @@ impl Server {
         let version = document.get("version").and_then(Value::as_i64);
         let document = Document::new(uri.to_string(), language_id, version, text.to_string());
         self.documents.insert(document.uri.clone(), document);
-        self.publish(writer, uri)
+        self.publish_affected(writer, uri)
     }
 
     fn did_change(
@@ -329,7 +329,7 @@ impl Server {
                 .and_then(Value::as_i64)
                 .or(document.version);
         }
-        self.publish(writer, &uri)
+        self.publish_affected(writer, &uri)
     }
 
     fn did_close(
@@ -345,7 +345,40 @@ impl Server {
             writer,
             "textDocument/publishDiagnostics",
             &json!({"uri": uri, "diagnostics": []}),
-        )
+        )?;
+        // Removing a sibling can clear its diagnostics (e.g. a
+        // cross-file duplicate): republish what remains.
+        self.publish_affected(writer, "")
+    }
+
+    /// Publish diagnostics for `changed` (when it is open) plus
+    /// every open ActionScript document, in URI order: a
+    /// sibling's diagnostics can depend on this document
+    /// (the semantic check runs over the whole open set), so
+    /// open/change/close refreshes them all. An unknown
+    /// `changed` URI publishes only its own empty array.
+    fn publish_affected(
+        &mut self,
+        writer: &mut dyn Write,
+        changed: &str,
+    ) -> Result<(), framing::TransportError> {
+        if !changed.is_empty() && !self.documents.contains_key(changed) {
+            return self.publish(writer, changed);
+        }
+        let mut uris: Vec<String> = self
+            .documents
+            .values()
+            .filter(|doc| doc.kind() == crate::documents::DocumentKind::ActionScript)
+            .map(|doc| doc.uri.clone())
+            .collect();
+        if !changed.is_empty() && !uris.iter().any(|uri| uri == changed) {
+            uris.push(changed.to_string());
+        }
+        uris.sort();
+        for uri in uris {
+            self.publish(writer, &uri)?;
+        }
+        Ok(())
     }
 
     /// Publish one document's diagnostics (empty when not open).

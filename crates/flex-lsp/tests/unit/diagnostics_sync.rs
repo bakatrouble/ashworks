@@ -183,6 +183,63 @@ fn unsupported_extension_publishes_no_diagnostics() {
 }
 
 #[test]
+fn sibling_open_and_close_republish_affected_diagnostics() {
+    // Main calls `u.run(1)`; with Util closed the arity is
+    // unknowable (open-world silent). Opening Util must
+    // republish Main with the arity error — Main itself is
+    // never edited — and closing Util must clear it again.
+    let main_uri = "file:///w/Main.as";
+    let util_uri = "file:///w/Util.as";
+    let main_src = concat!(
+        "package helpers {\n",
+        "    import helpers.Util;\n",
+        "    public class Main {\n",
+        "        public function m(u: Util):void { u.run(1); }\n",
+        "    }\n",
+        "}\n",
+    );
+    let util_src = concat!(
+        "package helpers {\n",
+        "    public class Util {\n",
+        "        public function run():void {}\n",
+        "    }\n",
+        "}\n",
+    );
+
+    let mut prefix = opening();
+    prefix.push(did_open(main_uri, "actionscript3", main_src, 1));
+    let (_, prefix_output) = run_messages(&prefix);
+    assert!(
+        last_diagnostics(&prefix_output, main_uri).is_empty(),
+        "arity unknowable while Util is closed"
+    );
+
+    let mut messages = opening();
+    messages.push(did_open(main_uri, "actionscript3", main_src, 1));
+    messages.push(did_open(util_uri, "actionscript3", util_src, 1));
+    let (_, opened_output) = run_messages(&messages);
+    let diags = last_diagnostics(&opened_output, main_uri);
+    assert_eq!(diags.len(), 1, "sibling open republishes Main: {diags:?}");
+    assert!(
+        diags[0]["message"]
+            .as_str()
+            .expect("message")
+            .contains("Incorrect number of arguments"),
+        "got: {}",
+        diags[0]["message"]
+    );
+
+    messages.push(did_close(util_uri));
+    messages.extend(shutdown_exit());
+    let (code, output) = run_messages(&messages);
+    assert_eq!(code, 0);
+    assert!(
+        last_diagnostics(&output, main_uri).is_empty(),
+        "sibling close clears Main again"
+    );
+}
+
+#[test]
 fn diagnostics_output_is_byte_identical_across_runs() {
     let uri = "file:///w/Multi.as";
     // Parser-recovery cascade (see asc-frontend recovery tests):
