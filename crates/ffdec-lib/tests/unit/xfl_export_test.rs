@@ -147,7 +147,7 @@ fn fla_version_guard_rejects_as12_swf_on_cs6() {
         "expected FlaVersionNoAs12, got {err:?}"
     );
     // The same SWF converts under MX2004 (min AS 2).
-    let export = convert_swf(
+    let _export = convert_swf(
         &swf,
         XflExportSettings::default(),
         FlaVersion::Mx2004,

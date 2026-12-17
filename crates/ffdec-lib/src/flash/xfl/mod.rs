@@ -18,10 +18,15 @@
 
 pub mod bin_data_output_stream;
 pub mod character_library_names;
+pub mod classic_tween_detector;
+pub mod classic_tween_fit;
 pub mod component_definition;
 pub mod converter;
 pub mod export;
 pub mod export_settings;
+pub mod filter_tween_detector;
+pub mod filter_tween_identity;
+pub mod filter_tween_values;
 pub mod fla_version;
 pub mod tween_detection_budget;
 

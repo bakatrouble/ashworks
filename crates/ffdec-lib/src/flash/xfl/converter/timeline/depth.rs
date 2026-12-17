@@ -283,6 +283,8 @@ pub(super) fn collapse_depth_frames(
     frame_range: std::ops::RangeInclusive<usize>,
 ) -> Vec<XflFrame> {
     let mut frames: Vec<XflFrame> = Vec::new();
+    let mut instance_starts: std::collections::HashSet<i32> = std::collections::HashSet::new();
+    let mut last_tween_instance: Option<i64> = None;
     let mut last_elements: Vec<TimelineElement> = Vec::new();
     let mut last_index: Option<usize> = None;
     let mut duration = 0_u32;
@@ -312,6 +314,19 @@ pub(super) fn collapse_depth_frames(
             .and_then(|frame| frame.layer(depth))
             .map_or_else(Vec::new, |state| depth_elements(converter, state));
         let start = is_instance_start(timeline, offset - *frame_range.start(), depth);
+        // Tween instance starts follow Java
+        // `newInstance` (instanceId change), not
+        // every key placement: a move placement
+        // keeps the same instance.
+        let current_instance = timeline
+            .frames
+            .get(offset)
+            .and_then(|frame| frame.layer(depth))
+            .map(|state| state.instance_id);
+        if current_instance.is_some() && current_instance != last_tween_instance {
+            instance_starts.insert(i32::try_from(offset).unwrap_or(i32::MAX));
+            last_tween_instance = current_instance;
+        }
         if let Some(prev_index) = last_index {
             if elements != last_elements || start {
                 push_frame(
@@ -334,5 +349,13 @@ pub(super) fn collapse_depth_frames(
     if let Some(prev_index) = last_index {
         push_frame(&mut frames, prev_index, duration, last_elements);
     }
-    frames
+    // Classic-tween recovery over the collapsed
+    // samples (Java `ClassicTweenDetector.detect`
+    // in `convertFrames`, XFLConverter.java:3285;
+    // motion-object fitting deferred).
+    crate::flash::xfl::classic_tween_detector::apply_classic_tweens(
+        frames,
+        &instance_starts,
+        converter.settings.tween_detection_quality,
+    )
 }

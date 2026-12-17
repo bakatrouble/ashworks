@@ -148,3 +148,4 @@ mod write_imports_test;
 mod xfl_character_names_test;
 mod xfl_export_test;
 mod xfl_tween_budget_test;
+mod xfl_tween_detector_test;
