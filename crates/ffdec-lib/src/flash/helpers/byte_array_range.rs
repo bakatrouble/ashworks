@@ -73,6 +73,25 @@ impl ByteArrayRange {
         &self.array
     }
 
+    /// Shared backing array handle (Java array
+    /// reference semantics for windowed readers).
+    #[must_use]
+    pub fn array_rc(&self) -> Rc<[u8]> {
+        self.array.clone()
+    }
+
+    /// Start offset as `usize` (Java `pos`).
+    #[must_use]
+    pub const fn window_pos(&self) -> usize {
+        self.pos
+    }
+
+    /// Window length as `usize` (Java `length`).
+    #[must_use]
+    pub const fn window_length(&self) -> usize {
+        self.length
+    }
+
     /// Start offset (Java `getPos`).
     #[must_use]
     pub fn get_pos(&self) -> i32 {

@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (core) of
+//! Port (parse core) of
 //! `com.jpexs.decompiler.flash.tags.gfx.DefineCompactedFont`.
-//! Documented deferral: the GFx `FontType` payload
-//! parsing (`types/gfx/FontType` +
-//! `GFxInputStream`) lands in a later slice; the
-//! font blob is captured raw here.
+//! The GFx `FontType` payload parses on read
+//! (slice 6e-43); the raw blob is also retained
+//! for the later serialization slice (Java
+//! regenerates it on write).
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::flash::types::gfx::font_type::FontType;
+use crate::flash::types::gfx::gfx_input_stream::GFxInputStream;
 use crate::flash::types::has_character_id::HasCharacterId;
 
 use super::super::base::character_id_tag::CharacterIdTag;
@@ -23,9 +25,11 @@ pub struct DefineCompactedFont {
     pub tag: Tag,
     /// Font id (Java `fontId`).
     pub font_id: i32,
-    /// Raw GFx font blob (Java `fonts` FontType
-    /// list, parsing deferred).
+    /// Raw GFx font blob (retained for the
+    /// serialization slice; Java regenerates).
     pub font_data: ByteArrayRange,
+    /// Parsed fonts (Java `fonts`; normally one).
+    pub fonts: Vec<FontType>,
 }
 
 impl DefineCompactedFont {
@@ -41,6 +45,7 @@ impl DefineCompactedFont {
             tag: Tag::new(Self::ID, Self::NAME, None),
             font_id: 0,
             font_data: ByteArrayRange::empty(),
+            fonts: vec![FontType::default()],
         }
     }
 
@@ -55,10 +60,16 @@ impl DefineCompactedFont {
         let available = sis.available();
         let font_data = remaining_payload_range(&data, consumed, available);
         sis.skip_bytes(available);
+        let mut gis = GFxInputStream::new(&font_data);
+        let mut fonts: Vec<FontType> = Vec::new();
+        while gis.available() > 0 {
+            fonts.push(FontType::from_data(&mut gis)?);
+        }
         Ok(Self {
             tag: Tag::new(Self::ID, Self::NAME, Some(data)),
             font_id,
             font_data,
+            fonts,
         })
     }
 }

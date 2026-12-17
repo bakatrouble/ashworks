@@ -44,6 +44,7 @@ mod avm2_value_items_test;
 mod conditional_tails_test;
 mod final_process_test;
 mod foundations;
+mod gfx_font_type_test;
 mod graph_part_marked_array_list_test;
 mod graph_print_test;
 mod graph_test;

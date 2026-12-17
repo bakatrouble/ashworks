@@ -138,12 +138,12 @@ fn gradient_map_and_compacted_font_raw() {
         other => panic!("expected DefineGradientMap, got {other:?}"),
     }
 
+    // Garbage font blob: FontType parse fails (no NUL
+    // terminator) -> resolver Error fallback (slice 6e-43;
+    // valid blobs parse — see gfx_font_type_test).
     let payload = [0x08, 0x00, 0xaa, 0xbb, 0xcc];
     match resolve_gfx_tag(&stub_for(1005, &payload), true) {
-        ResolvedTag::DefineCompactedFont(tag) => {
-            assert_eq!(tag.font_id, 8);
-            assert_eq!(tag.font_data.get_range_data(), vec![0xaa, 0xbb, 0xcc]);
-        }
-        other => panic!("expected DefineCompactedFont, got {other:?}"),
+        ResolvedTag::Error(_) => {}
+        other => panic!("expected Error for garbage font blob, got {other:?}"),
     }
 }
