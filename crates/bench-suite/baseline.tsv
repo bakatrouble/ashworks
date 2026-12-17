@@ -1,0 +1,30 @@
+# bench-suite CI regression baseline (median ns per bench).
+# recorded: 2026-12-17
+# host: desktop.local x86_64 Linux
+# invocation: cargo bench -p bench-suite --bench asc_parse --bench as3_lowering --bench abc_emit --bench abc_merge --bench linker_link --bench mxml -- --sample-size 20 --warm-up-time 1 --measurement-time 2 (bench-suite CI subset; no SDK source checkout, FLEX_HOME unset)
+# Regenerate with check-bench-regression.py --write-baseline;
+# compare with the same script (default mode). See
+# docs/workflow/benchmarks.md (CI regression gate).
+# bench	median_ns
+abc_emit/core_emit_program_abc_with_none/medium	102694.0
+abc_emit/emit_program/medium	102501.1
+abc_emit/emit_program/small	18803.5
+abc_merge/merge/single	78701.2
+abc_merge/merge/three	101811.4
+abc_merge/merge/two	93616.8
+abc_merge/merge_no_peephole/two	98916.5
+as3_lowering/build_class_infos/medium	835.2
+as3_lowering/lower_typed/medium	30017.6
+as3_lowering/run_all_phases/medium	10474.3
+asc_parse/parse/medium	135416.1
+asc_parse/parse/small	32118.6
+asc_parse/parse_all/medium	121086.6
+asc_parse/semantics/medium	157580.3
+asc_parse/tokenize/medium	15322.0
+linker_link/link/units3	7560.1
+linker_link/link/units32_chain	33386.8
+linker_link/link_console/units3	431.8
+linker_link/link_console/units32_chain	7057.4
+mxml/generate/medium	87145.4
+mxml/parse/medium	42966.1
+mxml/parse_and_generate/medium	187644.6
