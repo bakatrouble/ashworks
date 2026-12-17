@@ -63,6 +63,7 @@ pub fn run_decompile(
     swf_path: &Path,
     output: &Path,
     _threads: usize,
+    verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -70,6 +71,7 @@ pub fn run_decompile(
         Ok(swf) => swf,
         Err(code) => return code,
     };
+    crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
     let base_name = swf_path
         .file_stem()
         .and_then(|stem| stem.to_str())
@@ -131,6 +133,7 @@ pub fn run_export_as3(
     swf_path: &Path,
     output: &Path,
     _threads: usize,
+    verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -138,6 +141,7 @@ pub fn run_export_as3(
         Ok(swf) => swf,
         Err(code) => return code,
     };
+    crate::warnings::emit_warnings(&crate::warnings::warnings_for_swf(&swf), verbose, stderr);
     let files = match catch_unwind(AssertUnwindSafe(|| {
         export_action_script(&swf, None, &ScriptExportSettings::default())
     })) {

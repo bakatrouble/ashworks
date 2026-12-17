@@ -39,6 +39,7 @@ use ffdec_lib::flash::search::MethodId;
 /// 13=Function. Multinames: 1=pack::Widget
 /// 2=hook 3=hook_l 4=other_l 5=Object 6=void
 /// 7=Number 8=String 9=Function (all pack ns).
+#[allow(clippy::too_many_lines, reason = "single ABC fixture table")]
 fn fixture_abc() -> Rc<Abc> {
     let pool = ConstantPool {
         ints: vec![0],
@@ -217,7 +218,7 @@ fn method_infos_report_method_info_not_disp() {
     for trait_ in &abc.instances[0].traits {
         trait_get_method_infos(&abc, trait_, TRAIT_UNKNOWN, 0, &mut out);
     }
-    let infos: Vec<i32> = out.iter().map(|id| id.method_index()).collect();
+    let infos: Vec<i32> = out.iter().map(MethodId::method_index).collect();
     assert_eq!(infos, vec![4, 5], "{out:?}");
 }
 

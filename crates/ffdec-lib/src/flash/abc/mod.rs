@@ -12,6 +12,7 @@ pub mod class_path;
 pub mod copy_output_stream;
 pub mod not_same_exception;
 pub mod rename_type;
+pub mod sloppy_warnings;
 pub mod types;
 pub mod usages;
 
@@ -22,3 +23,4 @@ pub use class_path::ClassPath;
 pub use copy_output_stream::{CopyOutputStream, CopyOutputStreamError};
 pub use not_same_exception::NotSameException;
 pub use rename_type::RenameType;
+pub use sloppy_warnings::{SloppyWarning, SloppyWarningKind, scan_abc, scan_abc_blocks, scan_abcs};

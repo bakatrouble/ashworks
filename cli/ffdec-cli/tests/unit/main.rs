@@ -8,7 +8,10 @@ mod fixtures;
 
 use std::process::ExitCode;
 
-use fixtures::{garbage_bytes, minimal_timeline_swf, swf_with_abc, swf_without_abc, temp_dir};
+use fixtures::{
+    garbage_bytes, minimal_timeline_swf, swf_with_abc, swf_with_sloppy_abc, swf_without_abc,
+    temp_dir,
+};
 
 fn run(args: &[&str]) -> (ExitCode, String, String) {
     let owned: Vec<String> = args.iter().map(|s| (*s).to_string()).collect();
@@ -57,6 +60,131 @@ fn check_ok_json_shape_and_exit() {
     assert_eq!(stdout.lines().count(), 1, "{stdout:?}");
     assert!(stdout.starts_with("check: ok "), "{stdout:?}");
     assert!(stdout.contains("bodies=3"), "{stdout:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "one scenario: json+human+verbose assertions"
+)]
+fn check_verbose_emits_one_line_per_warning() {
+    let dir = temp_dir("check-verbose");
+    let path = write_swf(&dir, "sloppy.swf", &swf_with_sloppy_abc());
+    let path_str = path.display().to_string();
+
+    let (code, stdout, stderr) = run(&["check", &path_str, "--json", "-v"]);
+    // Warnings never change status: the sloppy shape decompiles.
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    let json = json_line(&stdout);
+    assert_eq!(json["status"], "ok", "{json:?}");
+    assert_eq!(json["warnings"], 4, "{json:?}");
+    assert_eq!(json["warning_kinds"]["auto-slot"], 2, "{json:?}");
+    assert_eq!(json["warning_kinds"]["duplicate-ns-set"], 1, "{json:?}");
+    assert_eq!(json["warning_kinds"]["slot-operand-to-auto"], 1, "{json:?}");
+    // Detail lines are on stderr, one per warning.
+    let lines: Vec<&str> = stderr.lines().collect();
+    assert_eq!(lines.len(), 4, "{stderr:?}");
+    assert!(
+        lines.iter().any(|l| l.starts_with("warning[auto-slot]:")),
+        "{stderr:?}"
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with("warning[duplicate-ns-set]:")
+                && l.contains("ns_set=1")
+                && l.contains("count=2")),
+        "{stderr:?}"
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|l| l.starts_with("warning[slot-operand-to-auto]:")
+                && l.contains("operand=setslot:1")
+                && l.contains("trait=amount")),
+        "{stderr:?}"
+    );
+
+    // Non-verbose: aggregate only, stderr stays empty.
+    let (code, stdout, stderr) = run(&["check", &path_str, "--json"]);
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    assert_eq!(stderr, "", "{stderr:?}");
+    let json = json_line(&stdout);
+    assert_eq!(json["warnings"], 4, "{json:?}");
+
+    // Human mode appends warnings=N.
+    let (code, stdout, _) = run(&["check", &path_str]);
+    assert_eq!(code, ExitCode::SUCCESS);
+    assert!(stdout.contains("warnings=4"), "{stdout:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn check_clean_fixture_has_zero_warnings() {
+    let dir = temp_dir("check-clean-warnings");
+    let path = write_swf(&dir, "clean.swf", &swf_with_abc(false));
+    let path_str = path.display().to_string();
+
+    let (code, stdout, stderr) = run(&["check", &path_str, "--json", "-v"]);
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    assert_eq!(stderr, "", "{stderr:?}");
+    let json = json_line(&stdout);
+    assert_eq!(json["warnings"], 0, "{json:?}");
+    assert_eq!(json["warning_kinds"], serde_json::json!({}), "{json:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn export_and_decompile_verbose_stderr_lines() {
+    let dir = temp_dir("verbose-verbs");
+    let path = write_swf(&dir, "sloppy2.swf", &swf_with_sloppy_abc());
+    let path_str = path.display().to_string();
+
+    // export-as3 non-verbose: one-line stderr summary.
+    let out = dir.join("scripts");
+    let (code, _, stderr) = run(&[
+        "export-as3",
+        &path_str,
+        "--output",
+        &out.display().to_string(),
+    ]);
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 1, "{stderr:?}");
+    assert!(stderr.contains("warning:"), "{stderr:?}");
+    assert!(stderr.contains("4 sloppy-ABC warning(s)"), "{stderr:?}");
+
+    // export-as3 verbose: one line per warning.
+    let out_v = dir.join("scripts-v");
+    let (code, _, stderr) = run(&[
+        "export-as3",
+        &path_str,
+        "--output",
+        &out_v.display().to_string(),
+        "--verbose",
+    ]);
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 4, "{stderr:?}");
+    assert!(
+        stderr.lines().all(|l| l.starts_with("warning[")),
+        "{stderr:?}"
+    );
+
+    // decompile verbose: lines present on stderr.
+    let out_xfl = dir.join("movie.xfl");
+    let (code, _, stderr) = run(&[
+        "decompile",
+        &path_str,
+        "--output",
+        &out_xfl.display().to_string(),
+        "-v",
+    ]);
+    assert_eq!(code, ExitCode::SUCCESS, "stderr: {stderr}");
+    assert_eq!(stderr.lines().count(), 4, "{stderr:?}");
+    assert!(
+        stderr.lines().all(|l| l.starts_with("warning[")),
+        "{stderr:?}"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

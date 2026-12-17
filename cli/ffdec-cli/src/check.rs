@@ -26,6 +26,7 @@ use ffdec_lib::flash::abc::types::method_body::batch::decompile_abc_bodies_paral
 use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 use crate::{one_line, panic_message};
 
@@ -52,6 +53,11 @@ pub struct CheckReport {
     pub status: String,
     /// Bodies attempted across all ABCs.
     pub bodies: usize,
+    /// Sloppy-ABC warning count (additive; never
+    /// affects status).
+    pub warnings: usize,
+    /// Sloppy-ABC warnings by kind (additive).
+    pub warning_kinds: BTreeMap<String, usize>,
     /// Per-body failures.
     pub failures: Vec<CheckFailure>,
 }
@@ -63,6 +69,8 @@ impl CheckReport {
             bytes,
             status: status.to_string(),
             bodies: 0,
+            warnings: 0,
+            warning_kinds: BTreeMap::new(),
             failures: vec![CheckFailure {
                 body: 0,
                 method: 0,
@@ -84,6 +92,7 @@ pub fn run_check(
     swf_path: &Path,
     threads: usize,
     json: bool,
+    verbose: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -104,17 +113,25 @@ pub fn run_check(
             format!("panic: {}", panic_message(&payload)),
         ),
     };
+    let warnings = scan_warnings(&data);
+    let mut report = report;
+    report.warnings = warnings.len();
+    report.warning_kinds = crate::warnings::warning_counts(&warnings);
+    if verbose {
+        crate::warnings::emit_warnings(&warnings, true, stderr);
+    }
     if json {
         let line = serde_json::to_string(&report).unwrap_or_default();
         let _ = writeln!(stdout, "{line}");
     } else {
         let mut summary = format!(
-            "check: {} file={} bytes={} bodies={} failures={}",
+            "check: {} file={} bytes={} bodies={} failures={} warnings={}",
             report.status,
             report.file,
             report.bytes,
             report.bodies,
-            report.failures.len()
+            report.failures.len(),
+            report.warnings
         );
         if let Some(first) = report.failures.first() {
             use std::fmt::Write as _;
@@ -147,6 +164,8 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
             bytes: data.len(),
             status: "no-abc".to_string(),
             bodies: 0,
+            warnings: 0,
+            warning_kinds: BTreeMap::new(),
             failures: Vec::new(),
         };
     }
@@ -176,6 +195,8 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
     CheckReport {
         file: file.to_string(),
         bytes: data.len(),
+        warnings: 0,
+        warning_kinds: BTreeMap::new(),
         status: if failures.is_empty() {
             "ok"
         } else {
@@ -192,7 +213,7 @@ fn check_bytes(file: &str, data: &[u8], threads: usize) -> CheckReport {
 /// in the `Error` fallback with the raw payload intact;
 /// those blocks are collected too so the decode failure
 /// surfaces as a body error instead of a false `no-abc`.
-fn collect_abc_blocks(swf: &Swf) -> Vec<Vec<u8>> {
+pub(crate) fn collect_abc_blocks(swf: &Swf) -> Vec<Vec<u8>> {
     let mut blocks = Vec::new();
     for tag in &swf.tags {
         match tag {
@@ -224,4 +245,16 @@ fn strip_doabc2_prefix(payload: &[u8]) -> Vec<u8> {
         return payload[5 + end..].to_vec();
     }
     payload.to_vec()
+}
+
+/// Sloppy-ABC warnings for raw SWF bytes
+/// (empty on parse failure; never affects the
+/// check outcome).
+fn scan_warnings(data: &[u8]) -> Vec<ffdec_lib::flash::abc::sloppy_warnings::SloppyWarning> {
+    match catch_unwind(AssertUnwindSafe(|| {
+        Swf::from_bytes(data).map(|swf| crate::warnings::warnings_for_swf(&swf))
+    })) {
+        Ok(Ok(warnings)) => warnings,
+        _ => Vec::new(),
+    }
 }

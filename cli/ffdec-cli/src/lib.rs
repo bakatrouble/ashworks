@@ -28,6 +28,7 @@
 
 pub mod check;
 pub mod decompile;
+pub mod warnings;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -100,6 +101,9 @@ pub enum Command {
         /// is accepted for interface parity.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
+        /// Print every sloppy-ABC warning one per line to stderr.
+        #[arg(long, short = 'v')]
+        verbose: bool,
     },
     /// Validate a SWF by decompiling every ABC method body.
     Check {
@@ -115,6 +119,9 @@ pub enum Command {
         /// human summary.
         #[arg(long)]
         json: bool,
+        /// Print every sloppy-ABC warning one per line to stderr.
+        #[arg(long, short = 'v')]
+        verbose: bool,
     },
     /// Export all AS3 scripts of a SWF as `.as` files.
     ExportAs3 {
@@ -129,6 +136,9 @@ pub enum Command {
         /// is accepted for interface parity.
         #[arg(long, value_name = "N")]
         threads: Option<usize>,
+        /// Print every sloppy-ABC warning one per line to stderr.
+        #[arg(long, short = 'v')]
+        verbose: bool,
     },
 }
 
@@ -171,14 +181,40 @@ fn run_inner(
             swf,
             output,
             threads,
-        } => decompile::run_decompile(&swf, &output, resolve_threads(threads), stdout, stderr),
-        Command::Check { swf, threads, json } => {
-            check::run_check(&swf, resolve_threads(threads), json, stdout, stderr)
-        }
+            verbose,
+        } => decompile::run_decompile(
+            &swf,
+            &output,
+            resolve_threads(threads),
+            verbose,
+            stdout,
+            stderr,
+        ),
+        Command::Check {
+            swf,
+            threads,
+            json,
+            verbose,
+        } => check::run_check(
+            &swf,
+            resolve_threads(threads),
+            json,
+            verbose,
+            stdout,
+            stderr,
+        ),
         Command::ExportAs3 {
             swf,
             output,
             threads,
-        } => decompile::run_export_as3(&swf, &output, resolve_threads(threads), stdout, stderr),
+            verbose,
+        } => decompile::run_export_as3(
+            &swf,
+            &output,
+            resolve_threads(threads),
+            verbose,
+            stdout,
+            stderr,
+        ),
     }
 }

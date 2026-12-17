@@ -168,6 +168,51 @@ pub fn swf_with_abc(broken_body: bool) -> Vec<u8> {
     swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)])
 }
 
+/// Sloppy ABC (FLEX-228): namespace set 1
+/// repeats entry 1, the script carries an
+/// auto-id slot trait, and method 1's body has
+/// an auto-id activation slot targeted by a
+/// numeric `setslot 1`. Expected warnings:
+/// duplicate-ns-set x1, auto-slot x2,
+/// slot-operand-to-auto x1.
+pub fn swf_with_sloppy_abc() -> Vec<u8> {
+    let mut abc = fixture_abc(false);
+    abc.pool.ns_sets = vec![vec![0], vec![1, 1]];
+    abc.pool
+        .multinames
+        .push(Multiname::Multiname { ns_set: 1, name: 3 });
+    abc.pool.strings.push(b"amount".to_vec());
+    abc.pool
+        .multinames
+        .push(Multiname::QName { ns: 1, name: 7 });
+    let amount_name = u32::try_from(abc.pool.multinames.len() - 1).unwrap_or(0);
+    abc.scripts[0].traits.push(Trait {
+        name: 3,
+        kind: 0,
+        slot_or_disp: 0,
+        type_or_target: 5,
+        value: 0,
+        value_kind: 0,
+        metadata: None,
+    });
+    // newactivation; dup; setlocal 2; pushbyte 0;
+    // setslot 1; returnvoid
+    abc.bodies[1].code = vec![0x2A, 0x2B, 0x94, 0x24, 0, 0x6D, 1, 0x47];
+    abc.bodies[1].max_locals = 4;
+    abc.bodies[1].init_scope_depth = 8;
+    abc.bodies[1].max_scope_depth = 10;
+    abc.bodies[1].traits = vec![Trait {
+        name: amount_name,
+        kind: 0,
+        slot_or_disp: 0,
+        type_or_target: 5,
+        value: 0,
+        value_kind: 0,
+        metadata: None,
+    }];
+    swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)])
+}
+
 /// AS3 SWF without any DoABC block.
 pub fn swf_without_abc() -> Vec<u8> {
     swf_with_tags(&[file_attributes_as3()])
