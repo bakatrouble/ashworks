@@ -5,8 +5,7 @@
 //! parsed from the upstream `as2_classes.txt` resource.
 //!
 //! Deferred to later slices (documented):
-//! `ActionScript2ClassDetectorCrippled` and
-//! `UninitializedClassFieldsDetector`.
+//! `ActionScript2ClassDetectorCrippled`.
 
 /// Built-in class index (Java `ActionScript2Classes`).
 pub mod action_script2_classes;
@@ -18,6 +17,9 @@ pub mod generated;
 pub mod method;
 /// AS2 trait interface (Java `Trait`).
 pub mod trait_;
+/// Uninitialized class fields detector (Java
+/// `UninitializedClassFieldsDetector`).
+pub mod uninitialized_class_fields_detector;
 /// AS2 variable trait (Java `Variable`).
 pub mod variable;
 
@@ -25,4 +27,5 @@ pub use action_script2_classes::ActionScript2Classes;
 pub use class_detector::ActionScript2ClassDetector;
 pub use method::Method;
 pub use trait_::Trait;
+pub use uninitialized_class_fields_detector::UninitializedClassFieldsDetector;
 pub use variable::Variable;
