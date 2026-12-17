@@ -135,7 +135,12 @@ pub fn convert_swf(
     let media_items = library::convert_media_all(&mut converter, timestamp);
     let mut symbols = library::convert_symbols(&mut converter, timestamp);
 
-    let main_timeline = build_timeline(swf, &swf.tags, 0);
+    // Java convertTimelines restores morph
+    // endings over the timeline tags first
+    // (XFLConverter.java:4866).
+    let main_tags =
+        crate::flash::xfl::morph_shape_endings::restore(swf, &swf.tags, &converter.morph_symbols);
+    let main_timeline = build_timeline(swf, &main_tags, 0);
     let mut timelines =
         timeline::convert_timeline_scenes(&mut converter, &main_timeline, true, 0, None);
     component_payload::apply_initializer_parameters(

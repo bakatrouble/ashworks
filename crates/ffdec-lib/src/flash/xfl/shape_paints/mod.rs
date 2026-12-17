@@ -50,7 +50,7 @@ pub const WIND_NON_ZERO: i32 = 1;
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ShapePaints;
 
-fn export_style_segments(
+pub(crate) fn export_style_segments(
     shape_num: i32,
     shape: &ShapeWithStyle,
     style_index: i32,

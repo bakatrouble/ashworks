@@ -271,7 +271,15 @@ pub fn convert_symbols(converter: &mut Converter<'_>, timestamp: i64) -> Vec<(St
                 character_id,
             );
             let name = symbol.name.clone().unwrap_or_default();
-            let timeline = build_timeline(converter.swf, &sprite.sub_tags, character_id);
+            // Java convertTimelines restore
+            // (XFLConverter.java:4866) before
+            // depth-state building.
+            let restored_tags = crate::flash::xfl::morph_shape_endings::restore(
+                converter.swf,
+                &sprite.sub_tags,
+                &converter.morph_symbols,
+            );
+            let timeline = build_timeline(converter.swf, &restored_tags, character_id);
             let mut scenes = super::timeline::convert_timeline_scenes(
                 converter,
                 &timeline,
