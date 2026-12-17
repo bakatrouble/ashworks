@@ -60,6 +60,22 @@ pub fn ecma_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
     }
 }
 
+/// ECMAScript strict equality (`EcmaScript.strictEquals`)
+/// over the port's primitive domain: same type and
+/// value (NaN unequal, +0/-0 equal, matching Java
+/// double comparison in the port's `EcmaValue`).
+#[must_use]
+#[allow(
+    clippy::float_cmp,
+    reason = "ECMAScript strict equality compares numbers by exact value"
+)]
+pub fn ecma_strict_equals(left: &EcmaValue, right: &EcmaValue) -> bool {
+    match (left, right) {
+        (EcmaValue::Number(left_num), EcmaValue::Number(right_num)) => left_num == right_num,
+        _ => left == right,
+    }
+}
+
 /// ECMAScript relational compare (`EcmaScript.compare`):
 /// `-1`/`0`/`1`, or `None` for Java's `Undefined` result
 /// (NaN involved). String pairs compare by UTF-16 code

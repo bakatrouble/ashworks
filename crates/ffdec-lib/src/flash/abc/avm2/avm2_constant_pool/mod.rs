@@ -119,6 +119,53 @@ impl Avm2ConstantPool {
         0
     }
 
+    /// Int at a pool index (Java `getInt`); 0 for
+    /// index 0 / out-of-range (Java throws).
+    #[must_use]
+    pub fn get_int(&self, index: i32) -> i32 {
+        if index <= 0 {
+            return 0;
+        }
+        self.abc
+            .pool
+            .ints
+            .get(usize::try_from(index).unwrap_or(0))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// UInt at a pool index (Java `getUInt`); 0 for
+    /// index 0 / out-of-range.
+    #[must_use]
+    pub fn get_uint(&self, index: i32) -> u32 {
+        if index <= 0 {
+            return 0;
+        }
+        self.abc
+            .pool
+            .uints
+            .get(usize::try_from(index).unwrap_or(0))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// Double at a pool index (Java `getDouble`); 0.0
+    /// for index 0 / out-of-range.
+    #[must_use]
+    pub fn get_double(&self, index: i32) -> f64 {
+        if index <= 0 {
+            return 0.0;
+        }
+        let bits = self
+            .abc
+            .pool
+            .doubles
+            .get(usize::try_from(index).unwrap_or(0))
+            .copied()
+            .unwrap_or(0);
+        f64::from_bits(bits)
+    }
+
     /// String at a pool index (Java `getString`); empty for
     /// index 0 / out-of-range / invalid UTF-8.
     #[must_use]

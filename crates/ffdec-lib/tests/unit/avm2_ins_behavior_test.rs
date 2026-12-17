@@ -78,6 +78,7 @@ impl Fixture {
             bottom_set_locals: Rc::new(RefCell::new(Vec::new())),
             this_has_default_to_primitive: false,
             local_reg_assignment_ips: &mut self.local_reg_assignment_ips,
+            code: None,
         };
         behavior.translate(&mut ctx);
     }
@@ -228,4 +229,139 @@ fn default_verify_pool_ranges() {
     // String operand item unused here; keep import honest.
     let _ = StringAvm2Item::new(None, None, "x".to_string());
     let _used: HashSet<i32> = HashSet::new();
+}
+
+#[test]
+fn bitwise_comparison_stack_translate() {
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(5));
+    fx.stack.push(int_item(3));
+    fx.translate(avm2_instructions::BitAnd, Vec::new());
+    assert_eq!(fx.pop_rendered(), "5 & 3");
+
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(2));
+    fx.stack.push(int_item(1));
+    fx.translate(avm2_instructions::GreaterThan, Vec::new());
+    assert_eq!(fx.pop_rendered(), "2 > 1");
+
+    // Push family renders.
+    let mut fx = Fixture::new();
+    fx.translate(avm2_instructions::PushString, vec![1]);
+    assert_eq!(fx.pop_rendered(), "\"myProp\"");
+    let mut fx = Fixture::new();
+    fx.translate(avm2_instructions::PushByte, vec![-1]);
+    assert_eq!(fx.pop_rendered(), "-1");
+    let mut fx = Fixture::new();
+    fx.translate(avm2_instructions::PushTrue, Vec::new());
+    assert_eq!(fx.pop_rendered(), "true");
+    let mut fx = Fixture::new();
+    fx.translate(avm2_instructions::PushNull, Vec::new());
+    assert_eq!(fx.pop_rendered(), "null");
+    let mut fx = Fixture::new();
+    fx.translate(avm2_instructions::PushNan, Vec::new());
+    assert_eq!(fx.pop_rendered(), "NaN");
+    let mut fx = Fixture::new();
+    fx.translate(avm2_instructions::PushNamespace, vec![0]);
+    assert_eq!(fx.pop_rendered(), "*");
+
+    // Dup of a simple value duplicates.
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(5));
+    fx.translate(avm2_instructions::Dup, Vec::new());
+    assert_eq!(fx.pop_rendered(), "5");
+    assert_eq!(fx.pop_rendered(), "5");
+
+    // Pop moves the item to output.
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(7));
+    fx.stack.set_connected_output(0, Vec::new(), None);
+    fx.translate(avm2_instructions::Pop, Vec::new());
+    let connected = fx.stack.take_connected_output().unwrap_or_default();
+    assert_eq!(connected.len(), 1);
+    assert_eq!(render(connected[0].as_ref(), &fx.local_data), "7");
+
+    // Swap of simple values exchanges them.
+    let mut fx = Fixture::new();
+    fx.stack.push(int_item(1));
+    fx.stack.push(int_item(2));
+    fx.translate(avm2_instructions::Swap, Vec::new());
+    assert_eq!(fx.pop_rendered(), "1");
+    assert_eq!(fx.pop_rendered(), "2");
+}
+
+#[test]
+fn bitwise_comparison_stack_execute() {
+    let abc_rc = Rc::new(make_abc());
+    let constants = Avm2ConstantPool::new(abc_rc.clone());
+    // Executes.
+    let ins = Avm2Instruction::new_with_code(0, avm2_instructions::BitAnd, Vec::new());
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack.push(EcmaValue::Number(5.0));
+    lda.operand_stack.push(EcmaValue::Number(3.0));
+    assert!(
+        behavior_for(avm2_instructions::BitAnd)
+            .unwrap()
+            .execute(&mut lda, &constants, &ins)
+            .unwrap()
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Number(1.0)]);
+
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack.push(EcmaValue::Number(-1.0));
+    lda.operand_stack.push(EcmaValue::Number(1.0));
+    assert!(
+        behavior_for(avm2_instructions::URShift)
+            .unwrap()
+            .execute(&mut lda, &constants, &ins)
+            .unwrap()
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Number(2_147_483_647.0)]);
+
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack.push(EcmaValue::Number(1.0));
+    lda.operand_stack.push(EcmaValue::Str("1".to_string()));
+    assert!(
+        behavior_for(avm2_instructions::Equals)
+            .unwrap()
+            .execute(&mut lda, &constants, &ins)
+            .unwrap()
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Bool(true)]);
+
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack.push(EcmaValue::Number(1.0));
+    lda.operand_stack.push(EcmaValue::Str("1".to_string()));
+    assert!(
+        behavior_for(avm2_instructions::StrictEquals)
+            .unwrap()
+            .execute(&mut lda, &constants, &ins)
+            .unwrap()
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Bool(false)]);
+
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack.push(EcmaValue::Number(f64::NAN));
+    lda.operand_stack.push(EcmaValue::Number(1.0));
+    assert!(
+        behavior_for(avm2_instructions::GreaterEquals)
+            .unwrap()
+            .execute(&mut lda, &constants, &ins)
+            .unwrap()
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Bool(false)]);
+
+    // PushInt execute uses getParam.
+    let push_int = Avm2Instruction::new_with_code(0, avm2_instructions::PushInt, vec![0]);
+    let mut lda = LocalDataArea::new();
+    assert!(
+        behavior_for(avm2_instructions::PushInt)
+            .unwrap()
+            .execute(&mut lda, &constants, &push_int)
+            .unwrap()
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Number(0.0)]);
+
+    assert!(ffdec_lib::flash::abc::avm2::instructions::stack::push_integer_type_ins::is_push_integer_type(avm2_instructions::PushInt));
+    assert!(!ffdec_lib::flash::abc::avm2::instructions::stack::push_integer_type_ins::is_push_integer_type(avm2_instructions::PushString));
 }

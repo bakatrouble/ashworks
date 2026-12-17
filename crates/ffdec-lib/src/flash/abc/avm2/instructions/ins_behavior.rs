@@ -36,11 +36,14 @@ use crate::graph::translate_stack::TranslateStack;
 use super::arithmetic;
 use super::avm2_instruction::Avm2Instruction;
 use super::avm2_instructions;
+use super::bitwise;
+use super::comparison;
 use super::generated::definition_table::{
     DAT_DECIMAL_INDEX, DAT_DOUBLE_INDEX, DAT_FLOAT_INDEX, DAT_FLOAT4_INDEX, DAT_INT_INDEX,
     DAT_MULTINAME_INDEX, DAT_NAMESPACE_INDEX, DAT_STRING_INDEX, DAT_UINT_INDEX,
 };
 use super::instruction_definition::InstructionDefinition;
+use super::stack;
 
 /// Translation context for one instruction (Java
 /// `translate(AVM2LocalData, TranslateStack,
@@ -90,6 +93,8 @@ pub struct InsTranslateCtx<'a> {
     /// Local register assignment IPs (Java
     /// `localRegAssignmentIps`).
     pub local_reg_assignment_ips: &'a mut HashMap<i32, i32>,
+    /// Whole instruction list (Java `localData.code`).
+    pub code: Option<Rc<crate::flash::abc::avm2::avm2_code::Avm2Code>>,
 }
 
 impl InsTranslateCtx<'_> {
@@ -168,6 +173,11 @@ pub trait InsBehavior: Send + Sync {
     /// computed (Java `isNotCompileTimeSupported`).
     fn is_not_compile_time_supported(&self) -> bool {
         false
+    }
+
+    /// Scope stack delta (Java `getScopeStackDelta`).
+    fn scope_stack_delta(&self, _ins: &Avm2Instruction, _abc: Option<&Abc>) -> i32 {
+        0
     }
 }
 
@@ -279,6 +289,38 @@ pub fn behavior_for(code: i32) -> Option<&'static dyn InsBehavior> {
         avm2_instructions::Decrement => Some(&arithmetic::decrement_ins::DecrementIns),
         avm2_instructions::DecrementI => Some(&arithmetic::decrement_i_ins::DecrementIIns),
         avm2_instructions::Not => Some(&arithmetic::not_ins::NotIns),
+
+        avm2_instructions::BitAnd => Some(&bitwise::bit_and_ins::BitAndIns),
+        avm2_instructions::BitOr => Some(&bitwise::bit_or_ins::BitOrIns),
+        avm2_instructions::BitXor => Some(&bitwise::bit_xor_ins::BitXorIns),
+        avm2_instructions::BitNot => Some(&bitwise::bit_not_ins::BitNotIns),
+        avm2_instructions::LShift => Some(&bitwise::lshift_ins::LShiftIns),
+        avm2_instructions::RShift => Some(&bitwise::rshift_ins::RShiftIns),
+        avm2_instructions::URShift => Some(&bitwise::urshift_ins::URShiftIns),
+        avm2_instructions::Equals => Some(&comparison::equals_ins::EqualsIns),
+        avm2_instructions::StrictEquals => Some(&comparison::strict_equals_ins::StrictEqualsIns),
+        avm2_instructions::LessThan => Some(&comparison::less_than_ins::LessThanIns),
+        avm2_instructions::LessEquals => Some(&comparison::less_equals_ins::LessEqualsIns),
+        avm2_instructions::GreaterThan => Some(&comparison::greater_than_ins::GreaterThanIns),
+        avm2_instructions::GreaterEquals => Some(&comparison::greater_equals_ins::GreaterEqualsIns),
+        avm2_instructions::Dup => Some(&stack::dup_ins::DupIns),
+        avm2_instructions::Pop => Some(&stack::pop_ins::PopIns),
+        avm2_instructions::PopScope => Some(&stack::pop_scope_ins::PopScopeIns),
+        avm2_instructions::PushScope => Some(&stack::push_scope_ins::PushScopeIns),
+        avm2_instructions::PushWith => Some(&stack::push_with_ins::PushWithIns),
+        avm2_instructions::Swap => Some(&stack::swap_ins::SwapIns),
+        avm2_instructions::PushInt => Some(&stack::push_int_ins::PushIntIns),
+        avm2_instructions::PushUInt => Some(&stack::push_uint_ins::PushUIntIns),
+        avm2_instructions::PushDouble => Some(&stack::push_double_ins::PushDoubleIns),
+        avm2_instructions::PushString => Some(&stack::push_string_ins::PushStringIns),
+        avm2_instructions::PushByte => Some(&stack::push_byte_ins::PushByteIns),
+        avm2_instructions::PushShort => Some(&stack::push_short_ins::PushShortIns),
+        avm2_instructions::PushTrue => Some(&stack::push_true_ins::PushTrueIns),
+        avm2_instructions::PushFalse => Some(&stack::push_false_ins::PushFalseIns),
+        avm2_instructions::PushNull => Some(&stack::push_null_ins::PushNullIns),
+        avm2_instructions::PushUndefined => Some(&stack::push_undefined_ins::PushUndefinedIns),
+        avm2_instructions::PushNan => Some(&stack::push_nan_ins::PushNanIns),
+        avm2_instructions::PushNamespace => Some(&stack::push_namespace_ins::PushNamespaceIns),
         _ => None,
     }
 }

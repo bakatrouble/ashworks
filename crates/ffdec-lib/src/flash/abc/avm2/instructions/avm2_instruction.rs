@@ -158,6 +158,42 @@ impl Avm2Instruction {
     pub fn get_comment(&self) -> Option<&str> {
         self.comment.as_deref()
     }
+
+    /// Operand parameter value (Java `getParam`); pool
+    /// object cases without a port `EcmaValue` variant
+    /// (multiname/decimal/float/float4) yield
+    /// `Undefined` until those types land.
+    #[must_use]
+    #[allow(
+        clippy::cast_precision_loss,
+        reason = "Java getParam returns the long offset widened to double"
+    )]
+    pub fn get_param(
+        &self,
+        constants: &crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool,
+        idx: usize,
+    ) -> crate::flash::EcmaValue {
+        use super::generated::definition_table::{
+            DAT_CASE_BASEOFFSET, DAT_DECIMAL_INDEX, DAT_DOUBLE_INDEX, DAT_FLOAT_INDEX,
+            DAT_FLOAT4_INDEX, DAT_INT_INDEX, DAT_MULTINAME_INDEX, DAT_STRING_INDEX, DAT_UINT_INDEX,
+        };
+        use crate::flash::EcmaValue;
+        let operand = self.operands.get(idx).copied().unwrap_or(0);
+        match self.definition.operands.get(idx).copied().unwrap_or(0) {
+            DAT_MULTINAME_INDEX | DAT_DECIMAL_INDEX | DAT_FLOAT_INDEX | DAT_FLOAT4_INDEX => {
+                EcmaValue::Undefined
+            }
+            DAT_STRING_INDEX => EcmaValue::Str(constants.get_string(operand)),
+            DAT_INT_INDEX => EcmaValue::Number(f64::from(constants.get_int(operand))),
+            DAT_UINT_INDEX => EcmaValue::Number(f64::from(constants.get_uint(operand))),
+            DAT_DOUBLE_INDEX => EcmaValue::Number(constants.get_double(operand)),
+            DAT_OFFSET => EcmaValue::Number(
+                (self.address + i64::from(operand) + i64::from(self.get_bytes_length())) as f64,
+            ),
+            DAT_CASE_BASEOFFSET => EcmaValue::Number((self.address + i64::from(operand)) as f64),
+            _ => EcmaValue::Number(f64::from(operand)),
+        }
+    }
 }
 
 fn write_u30(out: &mut Vec<u8>, value: i32) {
