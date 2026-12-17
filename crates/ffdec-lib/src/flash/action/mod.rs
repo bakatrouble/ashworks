@@ -9,7 +9,7 @@
 //! `SWFInputStream.readAction`).
 //!
 //! Documented deferrals (later slices, in dependency
-//! order): SWF5/6/7 + flashlite read classes and their
+//! order): SWF6/7 + flashlite read classes and their
 //! dispatch, the full jump-queue/container reader
 //! (`fixActionList`, constant-pool resolution,
 //! `ActionStore` filling, boolean contexts,
@@ -31,6 +31,7 @@ pub mod swf1;
 pub mod swf2;
 pub mod swf3;
 pub mod swf4;
+pub mod swf5;
 
 pub use action::{Action, ActionBase};
 pub use action_list::ActionList;

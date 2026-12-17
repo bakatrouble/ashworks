@@ -6,9 +6,9 @@
 //!
 //! Documented deviations from the Java reader:
 //! - Sequential walk only: no jump queue, container
-//!   nesting (`GraphSourceItemContainer` actions such
-//!   as define-function/with/try are treated as
-//!   ordinary actions), boolean-context reads,
+//!   nesting (define-function/with bodies are skipped
+//!   by `codeSize`, not nested — the container slice
+//!   replaces this), boolean-context reads,
 //!   `fixActionList`/`fixConstantPools`/
 //!   `updateActionStores` (so `ActionStore.skipped`
 //!   stays empty and push constant indexes stay
@@ -17,8 +17,8 @@
 //!   action), plugin fire, and the mode-1
 //!   `ActionDeobfuscator` pass. These land with the
 //!   AS1/2 model/graph slices.
-//! - Only SWF1-SWF4 + special codes are dispatched;
-//!   every other code (SWF5/6/7, flashlite, ...) reads
+//! - Only SWF1-SWF5 + special codes are dispatched;
+//!   every other code (SWF6/7, flashlite, ...) reads
 //!   as `ActionUnknown`, exactly like Java's default
 //!   branch for unhandled codes (profile hook and
 //!   `InvalidActionException` handling deferred).
@@ -50,6 +50,69 @@ use super::swf4::{
     ActionStringExtract, ActionStringLength, ActionStringLess, ActionSubtract, ActionToInteger,
     ActionTrace, ActionWaitForFrame2,
 };
+use super::swf5::field::{ActionConstantPool, ActionDefineFunction, ActionWith};
+use super::swf5::register::{ActionReturn, ActionStoreRegister};
+use super::swf5::{
+    ActionAdd2, ActionBitAnd, ActionBitLShift, ActionBitOr, ActionBitRShift, ActionBitURShift,
+    ActionBitXor, ActionCallFunction, ActionCallMethod, ActionDecrement, ActionDefineLocal,
+    ActionDefineLocal2, ActionDelete, ActionDelete2, ActionEnumerate, ActionEquals2,
+    ActionGetMember, ActionIncrement, ActionInitArray, ActionInitObject, ActionLess2, ActionModulo,
+    ActionNewMethod, ActionNewObject, ActionPushDuplicate, ActionSetMember, ActionStackSwap,
+    ActionTargetPath, ActionToNumber, ActionToString, ActionTypeOf,
+};
+
+/// SWF5 dispatch (Java `readAction` SWF5 cases);
+/// `None` when the code is not a SWF5 code.
+fn read_swf5_action(
+    action_code: i32,
+    action_length: i32,
+    sis: &mut SwfInputStream<'_>,
+    version: i32,
+) -> Result<Option<Box<dyn Action>>, EndOfStreamException> {
+    let action: Box<dyn Action> = match action_code {
+        // SWF5 field/container actions.
+        0x88 => Box::new(ActionConstantPool::from_stream(sis, action_length)),
+        0x9B => Box::new(ActionDefineFunction::from_stream(sis, action_length)?),
+        0x94 => Box::new(ActionWith::from_stream(sis, action_length, version)?),
+        0x87 => Box::new(ActionStoreRegister::from_stream(sis, action_length)?),
+        // SWF5 dynamic pop-count actions.
+        0x3D => Box::new(ActionCallFunction::new()),
+        0x52 => Box::new(ActionCallMethod::new()),
+        0x42 => Box::new(ActionInitArray::new()),
+        0x43 => Box::new(ActionInitObject::new()),
+        0x53 => Box::new(ActionNewMethod::new()),
+        0x40 => Box::new(ActionNewObject::new()),
+        // SWF5 no-field actions.
+        0x3C => Box::new(ActionDefineLocal::new()),
+        0x41 => Box::new(ActionDefineLocal2::new()),
+        0x3A => Box::new(ActionDelete::new()),
+        0x3B => Box::new(ActionDelete2::new()),
+        0x46 => Box::new(ActionEnumerate::new()),
+        0x49 => Box::new(ActionEquals2::new()),
+        0x4E => Box::new(ActionGetMember::new()),
+        0x47 => Box::new(ActionAdd2::new()),
+        0x48 => Box::new(ActionLess2::new()),
+        0x3F => Box::new(ActionModulo::new()),
+        0x60 => Box::new(ActionBitAnd::new()),
+        0x63 => Box::new(ActionBitLShift::new()),
+        0x61 => Box::new(ActionBitOr::new()),
+        0x64 => Box::new(ActionBitRShift::new()),
+        0x65 => Box::new(ActionBitURShift::new()),
+        0x62 => Box::new(ActionBitXor::new()),
+        0x51 => Box::new(ActionDecrement::new()),
+        0x50 => Box::new(ActionIncrement::new()),
+        0x4C => Box::new(ActionPushDuplicate::new()),
+        0x3E => Box::new(ActionReturn::new()),
+        0x4D => Box::new(ActionStackSwap::new()),
+        0x45 => Box::new(ActionTargetPath::new()),
+        0x4A => Box::new(ActionToNumber::new()),
+        0x4B => Box::new(ActionToString::new()),
+        0x44 => Box::new(ActionTypeOf::new()),
+        0x4F => Box::new(ActionSetMember::new()),
+        _ => return Ok(None),
+    };
+    Ok(Some(action))
+}
 
 fn read_action_inner(
     sis: &mut SwfInputStream<'_>,
@@ -64,6 +127,9 @@ fn read_action_inner(
     } else {
         0
     };
+    if let Some(action) = read_swf5_action(action_code, action_length, sis, version)? {
+        return Ok(Some(action));
+    }
     let action: Box<dyn Action> = match action_code {
         // SWF1 actions (flash/action/swf1).
         0x81 => Box::new(ActionGotoFrame::from_stream(sis, action_length)?),
@@ -147,11 +213,25 @@ fn read_action_inner(
 
 /// Reads one action (Java `SWFInputStream.readAction`);
 /// `None` at end of stream (Java `null`). Codes outside
-/// the covered SWF1-SWF4/special set read as
+/// the covered SWF1-SWF5/special set read as
 /// `ActionUnknown` until their slices land.
 #[must_use]
 pub fn read_action(sis: &mut SwfInputStream<'_>, version: i32) -> Option<Box<dyn Action>> {
     read_action_inner(sis, version).ok().flatten()
+}
+
+/// Body size declared by a container header (Java
+/// `getContainerSizes` single entry), 0 for ordinary
+/// actions. Only define-function/with are covered
+/// until the container slice.
+fn container_body_size(action: &dyn Action) -> i64 {
+    if let Some(define_function) = action.as_any().downcast_ref::<ActionDefineFunction>() {
+        i64::from(define_function.code_size)
+    } else if let Some(with_action) = action.as_any().downcast_ref::<ActionWith>() {
+        i64::from(with_action.code_size)
+    } else {
+        0
+    }
 }
 
 /// Reads a sequential action list starting at
@@ -181,7 +261,14 @@ pub fn read_action_list(
         let total_length = i64::from(action.get_total_action_length());
         action.set_address(ip);
         action.action_base_mut().file_offset = ip;
-        next_address = ip + total_length;
+        // Minimal container handling: skip the body the
+        // header declared (nesting lands with the
+        // container slice).
+        let body_skip = container_body_size(action.as_ref());
+        next_address = ip + total_length + body_skip;
+        if body_skip > 0 {
+            sis.seek(next_address);
+        }
         let is_end = action.action_code() == 0;
         list.actions.push(action);
         if is_end {

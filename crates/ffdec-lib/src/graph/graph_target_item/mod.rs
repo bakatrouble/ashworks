@@ -200,14 +200,12 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         true
     }
 
-    /// Whether this item needs a new line (Java `needsNewLine()`,
-    /// default false).
+    /// Whether this item needs a new line (Java `needsNewLine()`).
     fn needs_new_line(&self) -> bool {
         false
     }
 
-    /// Whether this item handles new lines itself (Java
-    /// `handlesNewLine()`, default false).
+    /// Whether this item handles new lines itself (Java `handlesNewLine()`).
     fn handles_new_line(&self) -> bool {
         false
     }
@@ -218,8 +216,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         false
     }
 
-    /// Whether this item is variable-computed (Java
-    /// `isVariableComputed()`, default false).
+    /// Whether this item is variable-computed (Java `isVariableComputed()`).
     fn is_variable_computed(&self) -> bool {
         false
     }
@@ -230,17 +227,22 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         None
     }
 
+    /// Long value of static evaluation (Java `getAsLong()`, default 0).
+    fn get_as_long(&self) -> i64 {
+        0
+    }
+
     /// Gets through items that cannot be statically computed
     /// (Java `getThroughNotCompilable()`, default `this`; required
     /// here because a trait default cannot unsized-cast `self`).
     fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)>;
 
-    /// Gets the line (Java `getLine()`: source item's line, else 0).
+    /// Gets the line (Java `getLine()`).
     fn get_line(&self) -> i32 {
         self.base().src.as_ref().map_or(0, |src| src.get_line())
     }
 
-    /// Gets the file (Java `getFile()`: source item's file, else null).
+    /// Gets the file (Java `getFile()`).
     fn get_file(&self) -> Option<String> {
         self.base().src.as_ref().map(|src| src.get_file())
     }

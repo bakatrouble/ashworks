@@ -259,6 +259,24 @@ impl TranslateStack {
         self.get(self.items.len() - index)
     }
 
+    /// Top item without fallback mutation (Java `peek()`
+    /// for `&TranslateStack` callers such as stack-count
+    /// hooks; the fallback pop item's `getAsLong` is 0,
+    /// so an empty stack reading as `None` is numerically
+    /// identical for those callers).
+    #[must_use]
+    pub fn peek_ref(&self) -> Option<&dyn GraphTargetItem> {
+        self.items.last().map(std::convert::AsRef::as_ref)
+    }
+
+    /// `peek_from_top` without fallback mutation (see
+    /// [`Self::peek_ref`]); `None` when out of range.
+    #[must_use]
+    pub fn peek_from_top_ref(&self, index: usize) -> Option<&dyn GraphTargetItem> {
+        let position = self.items.len().checked_sub(index)?;
+        self.items.get(position).map(std::convert::AsRef::as_ref)
+    }
+
     /// Sets a mark (Java `setMark`).
     pub fn set_mark(&mut self, name: impl Into<String>, value: Box<dyn GraphTargetItem>) {
         self.marks.insert(name.into(), value);

@@ -12,9 +12,13 @@ use ffdec_lib::flash::action::swf1::ActionGotoFrame;
 use ffdec_lib::flash::action::swf4::jump_if::ActionIf;
 use ffdec_lib::flash::action::swf4::push::{ActionPush, PushValue};
 use ffdec_lib::flash::action::swf4::{ActionGetURL2, ActionGotoFrame2};
+use ffdec_lib::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
+use ffdec_lib::flash::action::swf5::{ActionCallFunction, ActionInitObject};
 use ffdec_lib::flash::base_local_data::BaseLocalDataBase;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::pop_item::PopItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 fn class_bytes() -> [u8; 20] {
@@ -81,9 +85,9 @@ fn read_action_list_if_branch_and_stack_counts() {
 
 #[test]
 fn read_unknown_codes_and_empty_list() {
-    // 0x3D (SWF5, uncovered) reads as ActionUnknown with
+    // 0x54 (SWF6, uncovered) reads as ActionUnknown with
     // no payload; 0xFF carries 3 raw bytes; then End.
-    let bytes: [u8; 7] = [0x3D, 0xFF, 0x03, 0x00, 0x01, 0x02, 0x03];
+    let bytes: [u8; 7] = [0x54, 0xFF, 0x03, 0x00, 0x01, 0x02, 0x03];
     // Note: no End terminator; the reader appends one.
     let list = read_action_list_from_bytes(&bytes, 8);
     assert_eq!(list.len(), 3);
@@ -151,4 +155,75 @@ fn read_action_eos_yields_none() {
     assert!(ffdec_lib::flash::action::read_action(&mut sis, 4).is_none());
     let mut sis = SwfInputStream::new(&[]);
     assert!(ffdec_lib::flash::action::read_action(&mut sis, 4).is_none());
+}
+
+#[test]
+fn read_constant_pool_and_define_function_body_skip() {
+    // ConstantPool ["a", "bb"]; Trace; End.
+    let bytes: [u8; 12] = [
+        0x88, 0x07, 0x00, // ConstantPool, payload 7
+        0x02, 0x00, b'a', 0x00, b'b', b'b', 0x00, // count 2
+        0x26, 0x00, // Trace, End
+    ];
+    let list = read_action_list_from_bytes(&bytes, 5);
+    let pool = list.actions[0]
+        .as_any()
+        .downcast_ref::<ActionConstantPool>()
+        .expect("first action is a constant pool");
+    assert_eq!(pool.constant_pool, vec!["a".to_string(), "bb".to_string()]);
+    assert_eq!(pool.content_bytes_length(), 7);
+    assert_eq!(pool.java_to_string(), "ConstantPool \"a\", \"bb\"");
+    assert_eq!(list.actions[1].get_address(), 10);
+
+    // DefineFunction "f"(["x"], codeSize=3); body
+    // Trace/Pop/End skipped; Trace; End.
+    let bytes: [u8; 16] = [
+        0x9B, 0x08, 0x00, b'f', 0x00, 0x01, 0x00, b'x', 0x00, 0x03, 0x00, // header
+        0x26, 0x17, 0x00, // body (skipped)
+        0x26, 0x00, // Trace, End
+    ];
+    let list = read_action_list_from_bytes(&bytes, 5);
+    let codes: Vec<i32> = list.actions.iter().map(|a| a.action_code()).collect();
+    assert_eq!(codes, vec![0x9B, 0x26, 0x00]);
+    let df = list.actions[0]
+        .as_any()
+        .downcast_ref::<ActionDefineFunction>()
+        .expect("first action is define function");
+    assert_eq!(df.function_name, "f");
+    assert_eq!(df.param_names, vec!["x".to_string()]);
+    assert_eq!(df.code_size, 3);
+    assert_eq!(df.get_container_sizes(), vec![3]);
+    assert_eq!(df.get_bytes_length(), 11);
+    assert_eq!(list.actions[1].get_address(), 14);
+}
+
+#[test]
+fn dynamic_pop_counts_and_store_register() {
+    let local_data = BaseLocalDataBase::new();
+    let mut stack = TranslateStack::new(None);
+    let call_function = ActionCallFunction::new();
+    // Empty stack: Java base count only.
+    assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
+    // Non-empty stack (getAsLong defaults to 0 until
+    // direct-value items land): still the base count.
+    stack.push(Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>);
+    stack.push(Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>);
+    assert_eq!(call_function.get_stack_pop_count(&local_data, &stack), 2);
+    let init_object = ActionInitObject::new();
+    assert_eq!(init_object.get_stack_pop_count(&local_data, &stack), 1);
+
+    // StoreRegister 3; Return; End.
+    let bytes: [u8; 6] = [0x87, 0x01, 0x00, 0x03, 0x3E, 0x00];
+    let list = read_action_list_from_bytes(&bytes, 5);
+    let store = list.actions[0]
+        .as_any()
+        .downcast_ref::<ffdec_lib::flash::action::swf5::ActionStoreRegister>()
+        .expect("first action is store register");
+    assert_eq!(store.register_number, 3);
+    assert_eq!(store.java_to_string(), "StoreRegister 3");
+    assert_eq!(store.get_stack_pop_count(&local_data, &stack), 1);
+    assert_eq!(store.get_stack_push_count(&local_data, &stack), 1);
+    let ret = &list.actions[1];
+    assert!(ret.is_exit());
+    assert_eq!(ret.get_stack_pop_count(&local_data, &stack), 1);
 }
