@@ -190,12 +190,7 @@ pub struct Resolver {
     pub(crate) files: Vec<String>,
     pub(crate) imports: Vec<ImportUse>,
     pub(crate) uses: Vec<Use>,
-    /// Editor-lookup-only uses: resolved bare assignment targets
-    /// (see `collect_assign`). The finish-time checks and the
-    /// dependency harvest iterate `uses` only — a resolved
-    /// target needs no diagnostic and must not gain a dependency
-    /// edge — but `symbol_at` must still resolve the name at a
-    /// store site, so those targets are recorded here instead.
+    /// Lookup-only uses (resolved assign targets; finish/deps never iterate these).
     pub(crate) lookup_uses: Vec<Use>,
     pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) enclosing: Vec<ClassCtx>,
@@ -212,9 +207,8 @@ pub struct Resolver {
     /// Declared annotation per bound name (`(scope, name)` → printed
     /// type, `*` when absent): `var`/`const`, parameters, `catch`.
     pub(crate) decl_types: HashMap<(ScopeId, String), String>,
-    /// Flow-narrowed type per bound name: assignments of `new C(…)` (or a
-    /// typed local) refine an absent/`*` declaration to `C`; a declared
-    /// (non-`*`) annotation always wins.
+    /// Flow-narrowed type per bound name: `new C(…)` assignments refine an
+    /// absent/`*` declaration to `C`; declared annotations always win.
     pub(crate) flow_types: HashMap<(ScopeId, String), String>,
     /// First-declaration order for the lowering ([`crate::typed::VarType`]).
     pub(crate) var_order: Vec<(usize, ScopeId, String)>,
@@ -253,11 +247,9 @@ pub struct Resolver {
     /// external dotted chains are in scope here — and only here
     /// (hand-written sources keep the strict per-file import rule).
     pub(crate) generated: bool,
-    /// Spans of bare identifiers used as the base of a member expression
-    /// (`(file, offset)`). Java folds a dotted qualifier head into a
-    /// qualified identifier (`NodeFactory.java:1328-1387`), so it is never a
-    /// standalone package value; only bare package *values* reach
-    /// `ConstantEvaluator`'s `kError_IllegalPackageReference` check.
+    /// Spans of bare identifiers used as a member-expression base (`(file,
+    /// offset)`); Java folds those heads into qualified identifiers
+    /// (`NodeFactory.java:1328-1387`), never standalone package values.
     pub(crate) member_bases: HashSet<(usize, usize)>,
     /// Retained programs for finish-time expression walks (binary
     /// operand coercions mirror `ConstantEvaluator` analyze passes,

@@ -66,9 +66,8 @@
 
 use std::collections::HashSet;
 
-use asc_frontend::ast::Program;
 use asc_frontend::lexer::Token;
-use asc_frontend::semantics::{BindingKind, Resolver};
+use asc_frontend::semantics::Resolver;
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentKind, DocumentStore};
@@ -78,12 +77,11 @@ use super::Parsed;
 use super::document_symbols::ranges::brace_end;
 
 mod identifier;
+mod receiver;
 mod types;
 
-use types::{
-    Member, TypeCand, collect_members, collect_types, find_by_name, qualified_package, short_name,
-    type_key,
-};
+use receiver::{Target, resolve_receiver};
+use types::{Member, TypeCand, collect_members, collect_types, type_key};
 
 /// Placeholder spliced at the cursor; lengthened until absent.
 const DUMMY: &str = "__flexLspCompletionDummy";
@@ -177,20 +175,6 @@ fn member_completion(
             Some(Value::Array(items))
         }
     }
-}
-
-/// Where a receiver's members come from: an open-document type
-/// or a configured SWC type (dotted name).
-enum Target {
-    Open(usize),
-    Swc(String),
-}
-
-/// Whether members are listed for an instance or a class name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Mode {
-    Instance,
-    Static,
 }
 
 /// Parse every open `.as` document (the cursor document from
@@ -334,85 +318,11 @@ fn enclosing_type(
         .map(|(index, _)| index)
 }
 
-/// The receiver's listing target: `(target, mode)`. Open
-/// document types win; a type the index knows only from a
-/// configured SWC resolves to [`Target::Swc`] (typed receivers
-/// via their declared type, class names via imports or their
-/// written name, imported names via the import path).
-fn resolve_receiver(
-    receiver: Receiver,
-    resolver: &Resolver,
-    doc: &Document,
-    swc: &crate::swc::SwcIndex,
-    types: &[TypeCand<'_>],
-    cursor_program: &Program,
-    enclosing: Option<usize>,
-) -> Option<(Target, Mode)> {
-    match receiver {
-        Receiver::This => enclosing.map(|index| (Target::Open(index), Mode::Instance)),
-        Receiver::Segment(offset) => {
-            let hit = resolver.symbol_at(&doc.path, offset)?;
-            let cursor_package = cursor_program
-                .packages
-                .first()
-                .and_then(|package| package.name.as_deref());
-            match &hit.kind {
-                BindingKind::Class | BindingKind::Interface => {
-                    let mode = if matches!(hit.kind, BindingKind::Interface) {
-                        Mode::Instance
-                    } else {
-                        Mode::Static
-                    };
-                    let open = types
-                        .iter()
-                        .position(|cand| {
-                            cand.doc.path == hit.file
-                                && cand.name() == hit.name
-                                && cand.name_span() == Some(hit.span)
-                        })
-                        .or_else(|| find_by_name(types, &hit.name, None, cursor_package));
-                    match open {
-                        Some(index) => Some((Target::Open(index), mode)),
-                        None => swc_target(&hit.name, cursor_program, swc)
-                            .map(|d| (Target::Swc(d), mode)),
-                    }
-                }
-                BindingKind::Var | BindingKind::Const | BindingKind::Param => {
-                    let declared = hit.declared_type.as_deref()?;
-                    if declared == "*" || declared == "void" {
-                        return None;
-                    }
-                    match find_by_name(
-                        types,
-                        short_name(declared),
-                        qualified_package(declared),
-                        cursor_package,
-                    ) {
-                        Some(index) => Some((Target::Open(index), Mode::Instance)),
-                        None => swc_target(declared, cursor_program, swc)
-                            .map(|d| (Target::Swc(d), Mode::Instance)),
-                    }
-                }
-                BindingKind::Import { path, .. } => {
-                    let dotted = path.replace(':', ".");
-                    swc.has_type(&dotted)
-                        .then_some((Target::Swc(dotted), Mode::Static))
-                }
-                _ => None,
-            }
-        }
-    }
-}
-
-/// First SWC-known dotted candidate for a written type name.
-fn swc_target(
-    written: &str,
-    cursor_program: &Program,
-    swc: &crate::swc::SwcIndex,
-) -> Option<String> {
-    crate::swc::type_candidates(written, cursor_program)
-        .into_iter()
-        .find(|dotted| swc.has_type(dotted))
+/// Whether members are listed for an instance or a class name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Instance,
+    Static,
 }
 
 /// Filter collected members by mode/access, dedupe by name

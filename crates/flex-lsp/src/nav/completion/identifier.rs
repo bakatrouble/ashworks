@@ -26,8 +26,9 @@ use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentStore};
 
+use super::super::Parsed;
+use super::super::decl::declaration_text;
 use super::super::format::fallback;
-use super::super::{Parsed, declaration_text};
 use super::{build_completion, splice_dummy};
 
 /// `textDocument/completion` result at a non-member position;
