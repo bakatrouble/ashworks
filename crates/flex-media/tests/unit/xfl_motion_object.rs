@@ -210,10 +210,6 @@ fn motion_object_gated_forms_gate() {
     oriented_mo.settings.orient_to_path = 1.0;
     for (name, mo) in [
         (
-            "colors",
-            motion_object(vec![linear_prop("AdvClr_R_Pct", 100.0, 50.0)]),
-        ),
-        (
             "skew-y-nonzero",
             motion_object(vec![
                 linear_prop("Motion_X", 0.0, 40.0),
@@ -297,4 +293,30 @@ fn motion_object_wave_timemaps_progress() {
             "{kind} invalid gates"
         );
     }
+}
+
+/// Rule: AdvClr_* percent curves evaluate into the
+/// placed clone color transform (multipliers), with
+/// the CS6 whole-percent publish quantization for
+/// changing percentage channels (FFDec
+/// MotionTweenDetector:349-356: floor to whole
+/// percent, clip 0..100, round to fixed8 1/256).
+/// Offsets carry unquantized. Alpha_Amount absent
+/// (no alpha curve) keeps the authored color.
+#[test]
+fn motion_object_color_curves_evaluate() {
+    // A_Pct 50 -> 100 linear handles: f1 (t=1) evaluates
+    // 62.5 -> CS6 quantization floor 62% -> round(62*256
+    // /100)/256 = 159/256 exactly (pins the rule). f2
+    // bezier-lags the midpoint (73-75% window).
+    let mut mo = motion_object(vec![linear_prop("AdvClr_A_Pct", 50.0, 100.0)]);
+    mo.properties[0].ignore_time_map = Some(true);
+    let frames = lowers(mo, 140.0);
+    let alpha = |f: usize| frames[f][0].alpha.expect("cxform alpha");
+    assert!((alpha(1) - 159.0 / 256.0).abs() < 0.001, "f1 {}", alpha(1));
+    let f2 = alpha(2);
+    assert!(
+        (186.0 / 256.0..=192.0 / 256.0).contains(&f2),
+        "f2 in quantized window: {f2}"
+    );
 }

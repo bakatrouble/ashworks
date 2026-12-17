@@ -9,11 +9,10 @@
 //! Y-minus-X axis angle difference (`Skew_Y` constant 0);
 //! keyframes are cubic beziers in the (time, value) plane
 //! and TimeMaps remap normalized progress with the
-//! `NativeTimeMap.progress` formulas (including
-//! Spring/Bounce/BounceIn wave easings, follow-up 81).
-//! Colors, filters, orient-to-path, nonzero
-//! transform-point offsets, and reflected starts
-//! gate whole-object.
+//! `NativeTimeMap.progress` formulas (incl. wave
+//! easings f81, color curves f82). Filters,
+//! orient-to-path, transform offsets, reflected
+//! starts gate whole-object.
 #![allow(
     clippy::cast_precision_loss,
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
@@ -21,6 +20,19 @@
 
 use crate::xfl_decompose::{Parts, parts_of, recompose};
 use flex_xfl::{ElementKind, Frame, Layer, MotionObject, MotionProperty, TimeMap, TimelineElement};
+
+const COLOR_PCT_IDS: [&str; 4] = [
+    "AdvClr_R_Pct",
+    "AdvClr_G_Pct",
+    "AdvClr_B_Pct",
+    "AdvClr_A_Pct",
+];
+const COLOR_OFFSET_IDS: [&str; 4] = [
+    "AdvClr_R_Offset",
+    "AdvClr_G_Offset",
+    "AdvClr_B_Offset",
+    "AdvClr_A_Offset",
+];
 
 const TRANSFORM_IDS: [&str; 6] = [
     "Motion_X",
@@ -56,8 +68,7 @@ fn time_map_supported(map: &TimeMap) -> bool {
     match map.type_name.as_str() {
         "Quadratic" | "DualQuadratic" | "Cubic" | "Quartic" | "Quintic" | "DualCubic"
         | "DualQuartic" | "DualQuintic" => true,
-        // NativeTimeMap wave validity: Spring needs
-        // strength > 0; Bounce/BounceIn also intervals > 0.
+        // Wave validity (NativeTimeMap ctor).
         "Spring" => map.strength > 0,
         "Bounce" | "BounceIn" => map.strength > 0 && map.intervals > 0,
         _ => false,
@@ -251,7 +262,11 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
             }
             continue;
         }
-        if !TRANSFORM_IDS.contains(&prop.id.as_str()) {
+        if !TRANSFORM_IDS.contains(&prop.id.as_str())
+            && !COLOR_PCT_IDS.contains(&prop.id.as_str())
+            && !COLOR_OFFSET_IDS.contains(&prop.id.as_str())
+            && prop.id != "Alpha_Amount"
+        {
             return None;
         }
         if prop.keyframes.is_empty() {
@@ -284,10 +299,48 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
     Some(())
 }
 
-/// Synthetic element for an interior motion-object span
-/// frame: span-start element with its matrix recomposed
-/// from the evaluated property channels (color kept from
-/// the start key, as colors gate above).
+/// CS6 whole-percent quantization (MotionTweenDetector:349-356).
+fn quantize_percent(v: f64) -> f64 {
+    let whole = v.floor().clamp(0.0, 100.0);
+    (whole * 256.0 / 100.0).round() / 256.0
+}
+
+fn evaluated_color(
+    mo: &MotionObject,
+    element: &TimelineElement,
+    t_frames: f64,
+    span_frames: f64,
+    fps: f64,
+) -> flex_xfl::InstanceColor {
+    let mut color = element.color.clone().unwrap_or_default();
+    let pct = |id: &str| evaluated(mo, id, t_frames, span_frames, fps);
+    let off = |id: &str| evaluated(mo, id, t_frames, span_frames, fps);
+    for (id, slot) in [
+        ("AdvClr_R_Pct", &mut color.red_multiplier),
+        ("AdvClr_G_Pct", &mut color.green_multiplier),
+        ("AdvClr_B_Pct", &mut color.blue_multiplier),
+        ("AdvClr_A_Pct", &mut color.alpha_multiplier),
+    ] {
+        if let Some(Some(v)) = pct(id) {
+            *slot = Some(quantize_percent(v));
+        }
+    }
+    if let Some(Some(a)) = pct("Alpha_Amount") {
+        color.alpha_multiplier = Some(quantize_percent(a));
+    }
+    for (id, slot) in [
+        ("AdvClr_R_Offset", &mut color.red_offset),
+        ("AdvClr_G_Offset", &mut color.green_offset),
+        ("AdvClr_B_Offset", &mut color.blue_offset),
+        ("AdvClr_A_Offset", &mut color.alpha_offset),
+    ] {
+        if let Some(Some(v)) = off(id) {
+            *slot = Some(v);
+        }
+    }
+    color
+}
+
 pub(crate) fn motion_object_element<'x>(
     frame: &Frame,
     element: &'x TimelineElement,
@@ -329,6 +382,10 @@ pub(crate) fn motion_object_element<'x>(
     let tx = base.tx + evaluated(mo, "Motion_X", t_frames, span_frames, fps)?.unwrap_or(0.0);
     let ty = base.ty + evaluated(mo, "Motion_Y", t_frames, span_frames, fps)?.unwrap_or(0.0);
     let mut placed = element.clone();
+    let color = evaluated_color(mo, element, t_frames, span_frames, fps);
+    if color != flex_xfl::InstanceColor::default() || element.color.is_some() {
+        placed.color = Some(color);
+    }
     placed.matrix = Some(recompose(&Parts {
         tx,
         ty,
