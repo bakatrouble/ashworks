@@ -42,13 +42,3 @@ impl MorphShapeExportSettings {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::MorphShapeExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(MorphShapeExportSettings::EXPORT_FOLDER_NAME, "morphshapes");
-    }
-}

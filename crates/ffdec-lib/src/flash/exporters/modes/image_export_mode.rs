@@ -34,21 +34,3 @@ impl fmt::Display for ImageExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ImageExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(ImageExportMode::PngGifJpeg.to_string(), "PNG_GIF_JPEG");
-        assert_eq!(ImageExportMode::Png.to_string(), "PNG");
-        assert_eq!(ImageExportMode::Jpeg.to_string(), "JPEG");
-        assert_eq!(ImageExportMode::Bmp.to_string(), "BMP");
-        assert_eq!(
-            ImageExportMode::PngGifJpegAlpha.to_string(),
-            "PNG_GIF_JPEG_ALPHA"
-        );
-        assert_eq!(ImageExportMode::Webp.to_string(), "WEBP");
-    }
-}

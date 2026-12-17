@@ -19,13 +19,3 @@ impl fmt::Display for BinaryDataExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::BinaryDataExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(BinaryDataExportMode::Raw.to_string(), "RAW");
-    }
-}

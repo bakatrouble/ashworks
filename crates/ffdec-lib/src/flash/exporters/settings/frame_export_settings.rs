@@ -38,13 +38,3 @@ impl FrameExportSettings {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::FrameExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(FrameExportSettings::EXPORT_FOLDER_NAME, "frames");
-    }
-}

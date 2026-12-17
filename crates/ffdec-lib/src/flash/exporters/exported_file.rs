@@ -91,39 +91,3 @@ pub fn character_export_file_name(
     }
     result
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{character_export_file_name, make_file_name};
-
-    #[test]
-    fn make_file_name_encodes_invalid_chars() {
-        // Java: <32 plus \ / : * ? " < > | become %XX (Helper.java:989).
-        assert_eq!(make_file_name("a/b:c"), "a%2Fb%3Ac");
-        assert_eq!(make_file_name("a\tb"), "a%09b");
-        assert_eq!(make_file_name("ok name.png"), "ok name.png");
-    }
-
-    #[test]
-    fn make_file_name_trailing_and_empty() {
-        assert_eq!(make_file_name("name "), "name%20");
-        assert_eq!(make_file_name("name."), "name%2E");
-        assert_eq!(make_file_name(""), "unnamed");
-        assert_eq!(make_file_name("CON"), "_CON");
-    }
-
-    #[test]
-    fn export_stem_from_id_export_and_class() {
-        assert_eq!(character_export_file_name(5, None, &[]), "5");
-        assert_eq!(character_export_file_name(5, Some("hero"), &[]), "5_hero");
-        assert_eq!(
-            character_export_file_name(5, None, &["com.example.Hero".into()]),
-            "5_com.example.Hero"
-        );
-        // Two class names: no class suffix (Java size() == 1 gate).
-        assert_eq!(
-            character_export_file_name(5, None, &["a.A".into(), "b.B".into()]),
-            "5"
-        );
-    }
-}

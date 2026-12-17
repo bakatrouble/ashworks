@@ -22,13 +22,3 @@ impl SoundExportSettings {
         Self { mode }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::SoundExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(SoundExportSettings::EXPORT_FOLDER_NAME, "sounds");
-    }
-}

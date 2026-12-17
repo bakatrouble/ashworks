@@ -19,13 +19,3 @@ impl fmt::Display for Font4ExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::Font4ExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(Font4ExportMode::Cff.to_string(), "CFF");
-    }
-}

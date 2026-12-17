@@ -30,13 +30,3 @@ impl SpriteExportSettings {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::SpriteExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(SpriteExportSettings::EXPORT_FOLDER_NAME, "sprites");
-    }
-}

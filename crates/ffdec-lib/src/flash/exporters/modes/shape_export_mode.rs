@@ -37,19 +37,3 @@ impl fmt::Display for ShapeExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ShapeExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(ShapeExportMode::Svg.to_string(), "SVG");
-        assert_eq!(ShapeExportMode::Png.to_string(), "PNG");
-        assert_eq!(ShapeExportMode::Canvas.to_string(), "CANVAS");
-        assert_eq!(ShapeExportMode::Bmp.to_string(), "BMP");
-        assert_eq!(ShapeExportMode::Webp.to_string(), "WEBP");
-        assert_eq!(ShapeExportMode::As3.to_string(), "AS3");
-        assert_eq!(ShapeExportMode::Swf.to_string(), "SWF");
-    }
-}

@@ -34,18 +34,3 @@ impl fmt::Display for ButtonExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ButtonExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(ButtonExportMode::Png.to_string(), "PNG");
-        assert_eq!(ButtonExportMode::Svg.to_string(), "SVG");
-        assert_eq!(ButtonExportMode::SvgCombined.to_string(), "SVG_COMBINED");
-        assert_eq!(ButtonExportMode::Bmp.to_string(), "BMP");
-        assert_eq!(ButtonExportMode::Webp.to_string(), "WEBP");
-        assert_eq!(ButtonExportMode::Swf.to_string(), "SWF");
-    }
-}

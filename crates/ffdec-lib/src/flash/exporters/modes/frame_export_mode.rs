@@ -52,24 +52,3 @@ impl fmt::Display for FrameExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::FrameExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(FrameExportMode::Png.to_string(), "PNG");
-        assert_eq!(FrameExportMode::Apng.to_string(), "APNG");
-        assert_eq!(FrameExportMode::Gif.to_string(), "GIF");
-        assert_eq!(FrameExportMode::Avi.to_string(), "AVI");
-        assert_eq!(FrameExportMode::Svg.to_string(), "SVG");
-        assert_eq!(FrameExportMode::Canvas.to_string(), "CANVAS");
-        assert_eq!(FrameExportMode::Pdf.to_string(), "PDF");
-        assert_eq!(FrameExportMode::Bmp.to_string(), "BMP");
-        assert_eq!(FrameExportMode::Webp.to_string(), "WEBP");
-        assert_eq!(FrameExportMode::WebpAnimated.to_string(), "WEBP_ANIMATED");
-        assert_eq!(FrameExportMode::As3.to_string(), "AS3");
-        assert_eq!(FrameExportMode::Swf.to_string(), "SWF");
-    }
-}

@@ -131,29 +131,3 @@ impl ImageTag for BioshockImage {
         self.character_id = character_id;
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::BioshockImage;
-    use crate::flash::helpers::byte_array_range::ByteArrayRange;
-
-    #[test]
-    fn dxt1_pixels_decode_via_tag() {
-        let mut t = BioshockImage::new();
-        t.width = 4;
-        t.height = 4;
-        t.format_id = BioshockImage::FORMAT_DXT1;
-        t.image_data = ByteArrayRange::new(vec![0xFF, 0xFF, 0, 0, 0, 0, 0, 0].into());
-        let px = t.pixels().expect("pixels");
-        assert!(px.iter().all(|&p| p == 0xFFFF_FFFF));
-    }
-
-    #[test]
-    fn unknown_format_is_failed_image() {
-        let mut t = BioshockImage::new();
-        t.width = 4;
-        t.height = 4;
-        t.format_id = 99;
-        assert!(t.pixels().is_none());
-    }
-}

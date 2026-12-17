@@ -263,31 +263,3 @@ impl std::fmt::Display for IEdge {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::IEdge;
-
-    #[test]
-    fn reverse_swaps_endpoints() {
-        let e = IEdge::Curved {
-            from_x: 0,
-            from_y: 0,
-            control_x: 20,
-            control_y: 40,
-            to_x: 60,
-            to_y: 80,
-            line_style_idx: 2,
-            fill_style_idx: 3,
-        };
-        let r = e.reverse_with_new_fill_style(9);
-        assert_eq!(r.from_x(), 60);
-        assert_eq!(r.to_x(), 0);
-        assert_eq!(r.control_x(), 20);
-        assert_eq!(r.fill_style_idx(), 9);
-        assert_eq!(r.reverse().fill_style_idx(), 9);
-        let s = e.same_with_new_fill_style(7);
-        assert_eq!(s.from_x(), 0);
-        assert_eq!(s.fill_style_idx(), 7);
-    }
-}

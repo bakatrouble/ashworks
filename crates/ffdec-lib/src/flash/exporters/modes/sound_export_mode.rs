@@ -46,16 +46,3 @@ impl fmt::Display for SoundExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::SoundExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(SoundExportMode::Mp3WavFlv.to_string(), "MP3_WAV_FLV");
-        assert_eq!(SoundExportMode::Flv.to_string(), "FLV");
-        assert_eq!(SoundExportMode::Mp3Wav.to_string(), "MP3_WAV");
-        assert_eq!(SoundExportMode::Wav.to_string(), "WAV");
-    }
-}

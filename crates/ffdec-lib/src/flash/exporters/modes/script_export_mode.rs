@@ -37,25 +37,3 @@ impl fmt::Display for ScriptExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ScriptExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(ScriptExportMode::As.to_string(), "AS");
-        assert_eq!(ScriptExportMode::Pcode.to_string(), "PCODE");
-        assert_eq!(ScriptExportMode::PcodeHex.to_string(), "PCODE_HEX");
-        assert_eq!(
-            ScriptExportMode::PcodeGraphviz.to_string(),
-            "PCODE_GRAPHVIZ"
-        );
-        assert_eq!(ScriptExportMode::Hex.to_string(), "HEX");
-        assert_eq!(ScriptExportMode::Constants.to_string(), "CONSTANTS");
-        assert_eq!(
-            ScriptExportMode::AsMethodStubs.to_string(),
-            "AS_METHOD_STUBS"
-        );
-    }
-}

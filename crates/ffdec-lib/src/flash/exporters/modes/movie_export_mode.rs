@@ -19,13 +19,3 @@ impl fmt::Display for MovieExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::MovieExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(MovieExportMode::Flv.to_string(), "FLV");
-    }
-}

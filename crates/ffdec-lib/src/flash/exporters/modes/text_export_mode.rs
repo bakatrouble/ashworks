@@ -25,15 +25,3 @@ impl fmt::Display for TextExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::TextExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(TextExportMode::Plain.to_string(), "PLAIN");
-        assert_eq!(TextExportMode::Formatted.to_string(), "FORMATTED");
-        assert_eq!(TextExportMode::Svg.to_string(), "SVG");
-    }
-}

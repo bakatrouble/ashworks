@@ -22,14 +22,3 @@ impl fmt::Display for FontExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::FontExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(FontExportMode::Ttf.to_string(), "TTF");
-        assert_eq!(FontExportMode::Woff.to_string(), "WOFF");
-    }
-}

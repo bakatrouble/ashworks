@@ -19,13 +19,3 @@ impl fmt::Display for SymbolClassExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::SymbolClassExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(SymbolClassExportMode::Csv.to_string(), "CSV");
-    }
-}

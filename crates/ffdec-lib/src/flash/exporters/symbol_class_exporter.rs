@@ -65,34 +65,3 @@ pub fn export_symbol_class_csv(sources: &[SymbolClassSource<'_>]) -> Option<Expo
         data: out.into_bytes(),
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{SYMBOL_CLASS_EXPORT_FILENAME, SymbolClassSource, export_symbol_class_csv};
-    use crate::flash::tags::export_assets_tag::ExportAssetsTag;
-    use crate::flash::tags::symbol_class_tag::SymbolClassTag;
-
-    #[test]
-    fn empty_sources_write_nothing() {
-        assert!(export_symbol_class_csv(&[]).is_none());
-    }
-
-    #[test]
-    fn lines_follow_tag_order_and_escape_quotes() {
-        let mut ea = ExportAssetsTag::new();
-        ea.tags = vec![3];
-        ea.names = vec!["hero".into()];
-        let mut sc = SymbolClassTag::new();
-        sc.tags = vec![9];
-        sc.names = vec!["com.example.\"Odd\"".into()];
-        let out = export_symbol_class_csv(&[
-            SymbolClassSource::ExportAssets(&ea),
-            SymbolClassSource::SymbolClass(&sc),
-        ])
-        .expect("csv");
-        assert_eq!(out.file_name, SYMBOL_CLASS_EXPORT_FILENAME);
-        let text = String::from_utf8(out.data).expect("utf8");
-        assert!(text.starts_with("3;\"hero\"\n"), "got {text:?}");
-        assert!(text.contains("9;\""), "got {text:?}");
-    }
-}

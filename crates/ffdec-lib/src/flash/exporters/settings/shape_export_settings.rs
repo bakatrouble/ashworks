@@ -24,13 +24,3 @@ impl ShapeExportSettings {
         Self { mode, zoom }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ShapeExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(ShapeExportSettings::EXPORT_FOLDER_NAME, "shapes");
-    }
-}

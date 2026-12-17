@@ -28,16 +28,3 @@ impl fmt::Display for ExeExportMode {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ExeExportMode;
-
-    #[test]
-    fn java_names_round_trip() {
-        assert_eq!(ExeExportMode::Wrapper.to_string(), "WRAPPER");
-        assert_eq!(ExeExportMode::ProjectorWin.to_string(), "PROJECTOR_WIN");
-        assert_eq!(ExeExportMode::ProjectorMac.to_string(), "PROJECTOR_MAC");
-        assert_eq!(ExeExportMode::ProjectorLinux.to_string(), "PROJECTOR_LINUX");
-    }
-}

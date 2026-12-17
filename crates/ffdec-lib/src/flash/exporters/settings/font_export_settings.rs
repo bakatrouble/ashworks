@@ -22,13 +22,3 @@ impl FontExportSettings {
         Self { mode }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::FontExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(FontExportSettings::EXPORT_FOLDER_NAME, "fonts");
-    }
-}

@@ -29,6 +29,8 @@ flate2 = { version = "1", default-features = false, features = ["zlib"] }
 
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
+# Same stack as the main dep, for JPEG fixture encoding in tests.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }
 
 [lints]
 workspace = true

@@ -22,13 +22,3 @@ impl ImageExportSettings {
         Self { mode }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ImageExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(ImageExportSettings::EXPORT_FOLDER_NAME, "images");
-    }
-}

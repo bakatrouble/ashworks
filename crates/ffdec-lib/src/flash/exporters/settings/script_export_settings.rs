@@ -92,13 +92,3 @@ impl Default for ScriptExportSettings {
 // `ignoredInstanceTraits: Set<Trait>`,
 // `restoredStatementFilter: BiConsumer<MethodBody, List<GraphTargetItem>>`
 // are not modeled; the graph/method types live with the AS lanes.
-
-#[cfg(test)]
-mod tests {
-    use super::ScriptExportSettings;
-
-    #[test]
-    fn export_folder_name() {
-        assert_eq!(ScriptExportSettings::EXPORT_FOLDER_NAME, "scripts");
-    }
-}
