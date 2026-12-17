@@ -34,7 +34,7 @@ use super::{AssertException, DetectorResult, null_undefined_returns_descendants}
 
 /// Mutable class-detection state threaded through the
 /// prologue and the trait loop.
-pub(super) struct ClassContentState {
+pub(crate) struct ClassContentState {
     /// Extends operand (Java `extendsOp`).
     pub extends_op: Option<Box<dyn GraphTargetItem>>,
     /// Implements operands (Java `implementsOp`).
@@ -61,7 +61,7 @@ fn next_item(
 
 /// Removes the inclusive command range and inserts the
 /// replacement at its start (Java remove loop + `add`).
-pub(super) fn replace_command_range(
+pub(crate) fn replace_command_range(
     commands: &mut Vec<Box<dyn GraphTargetItem>>,
     start: usize,
     end: usize,
@@ -76,7 +76,7 @@ pub(super) fn replace_command_range(
 
 /// Removes a `§§pop` directly after the replaced range
 /// (Java tail of `checkClassContent`).
-pub(super) fn remove_pop_after(commands: &mut Vec<Box<dyn GraphTargetItem>>, start: usize) {
+pub(crate) fn remove_pop_after(commands: &mut Vec<Box<dyn GraphTargetItem>>, start: usize) {
     if start + 1 < commands.len()
         && commands[start + 1]
             .as_any()

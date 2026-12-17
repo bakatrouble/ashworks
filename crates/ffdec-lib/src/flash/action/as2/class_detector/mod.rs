@@ -125,7 +125,7 @@ impl ActionScript2ClassDetector {
     clippy::cognitive_complexity,
     reason = "flat TypeId match chain (Java getSimpleName)"
 )]
-pub(super) fn simple_class_name(item: &dyn GraphTargetItem) -> &'static str {
+pub(crate) fn simple_class_name(item: &dyn GraphTargetItem) -> &'static str {
     use std::any::TypeId;
 
     use crate::flash::action::model::call_function_action_item::CallFunctionActionItem;
@@ -193,7 +193,7 @@ pub(super) fn simple_class_name(item: &dyn GraphTargetItem) -> &'static str {
 /// Nulls out `ReturnActionItem` values that are the
 /// `undefined` literal, recursively (Java visitor in the
 /// setter cleanup and the constructor finalization).
-pub(super) fn null_undefined_returns(items: &mut [Box<dyn GraphTargetItem>]) {
+pub(crate) fn null_undefined_returns(items: &mut [Box<dyn GraphTargetItem>]) {
     for item in items {
         null_undefined_returns_in_item(item);
     }
@@ -219,7 +219,7 @@ fn null_undefined_returns_in_item(item: &mut Box<dyn GraphTargetItem>) {
 /// (Java setter/constructor loops), only their descendants
 /// (via block sublists; returns nested in non-block
 /// operands cannot occur for statements).
-pub(super) fn null_undefined_returns_descendants(items: &mut [Box<dyn GraphTargetItem>]) {
+pub(crate) fn null_undefined_returns_descendants(items: &mut [Box<dyn GraphTargetItem>]) {
     for item in items {
         if let Some(subs) = block_subs_mut(item) {
             for sub in subs {

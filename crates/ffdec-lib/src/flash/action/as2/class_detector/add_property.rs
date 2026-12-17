@@ -21,14 +21,14 @@ use super::{
 /// Flow of `addProperty` handling (Java `continue`
 /// points of the loop body).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum AddPropertyFlow {
+pub(crate) enum AddPropertyFlow {
     /// Fall through to the loop bottom.
     Proceed,
     /// Java `continue` (getter/setter name mismatch).
     SkipItem,
 }
 
-pub(super) fn handle_call_method(
+pub(crate) fn handle_call_method(
     cm: &CallMethodActionItem,
     state: &ClassContentState,
     traits: &mut Vec<ClassTraitEntry>,

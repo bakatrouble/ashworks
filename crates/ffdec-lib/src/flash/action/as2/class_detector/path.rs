@@ -38,7 +38,7 @@ pub(super) fn direct_string(item: &dyn GraphTargetItem) -> Option<String> {
 /// Checks whether an item is a direct submember of the
 /// path; on success writes the new member name (Java
 /// `isMemberOfPath` with `Reference<String>` out-param).
-pub(super) fn is_member_of_path(
+pub(crate) fn is_member_of_path(
     item: &dyn GraphTargetItem,
     object_path: &[String],
     new_path_item: &mut String,
@@ -102,7 +102,7 @@ pub fn set_member_to_get_member(item: &dyn GraphTargetItem) -> Option<Box<dyn Gr
 
 /// Converts `NewMethod`/`NewObject` to the matching get
 /// item (Java `newToGetMember`).
-pub(super) fn new_to_get_member(
+pub(crate) fn new_to_get_member(
     nobj: &dyn GraphTargetItem,
 ) -> DetectorResult<Box<dyn GraphTargetItem>> {
     if let Some(nm) = nobj.as_any().downcast_ref::<NewMethodActionItem>() {
@@ -142,7 +142,7 @@ pub fn get_set_members_path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
 
 /// Register id of a direct-value register or temporary
 /// register item (Java `getAsRegisterNum`).
-pub(super) fn get_as_register_num(
+pub(crate) fn get_as_register_num(
     item: &dyn GraphTargetItem,
     assert_name: &str,
 ) -> DetectorResult<i32> {
@@ -239,7 +239,7 @@ fn strip_global_in_chain(item: &mut dyn GraphTargetItem) {
 
 /// String value of a direct-value item (Java
 /// `getAsString(item, itemName)` with assert failures).
-pub(super) fn get_as_string(item: &dyn GraphTargetItem, item_name: &str) -> DetectorResult<String> {
+pub(crate) fn get_as_string(item: &dyn GraphTargetItem, item_name: &str) -> DetectorResult<String> {
     let Some(dv) = item.as_any().downcast_ref::<DirectValueActionItem>() else {
         return Err(AssertException::new(&format!(
             "{item_name} not DirectValue"
@@ -252,7 +252,7 @@ pub(super) fn get_as_string(item: &dyn GraphTargetItem, item_name: &str) -> Dete
 }
 
 /// Expands ternars to ifs (Java `expandTernars`).
-pub(super) fn expand_ternars(commands: &mut [Box<dyn GraphTargetItem>]) {
+pub(crate) fn expand_ternars(commands: &mut [Box<dyn GraphTargetItem>]) {
     for slot in commands.iter_mut() {
         let Some(ter) = slot.as_any().downcast_ref::<TernarOpItem>().cloned() else {
             continue;
