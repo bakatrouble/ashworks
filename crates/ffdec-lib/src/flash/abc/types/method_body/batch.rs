@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Parallel batch method-body decompile seam
+//! (FLEX-157 lane=thread; performance adaptation,
+//! NOT a Java port — Java FFDec decompiles bodies
+//! sequentially here).
+//!
+//! Deviation (documented, user direction
+//! 2026-12-17): Java has no batch body API; the
+//! per-body work below is exactly the sequential
+//! construction the SDT probe uses
+//! (`Avm2Code::from_code_bytes` + `mark_offsets` +
+//! debug local-reg names + fresh `ConvertData` +
+//! fresh `ScopeStack`, then `toGraphTargetItems`
+//! and per-item `appendTo` rendering with a shared
+//! `LocalData` and a fresh writer per item).
+//! Only the *scheduling* differs: independent
+//! bodies run on a rayon pool, results are
+//! collected in index order, and a panic in one
+//! body becomes that body's failure entry (same
+//! payload-to-message mapping as the probe), so
+//! sequential and parallel results are identical
+//! and order-deterministic.
+//!
+//! Why rendered text leaves the worker: graph
+//! items (`Box<dyn GraphTargetItem>`) are built on
+//! `Rc<RefCell<...>>` and are not `Send`, and the
+//! graph internals are per-body state — parallelism
+//! is ACROSS bodies, never inside one graph. Each
+//! worker therefore builds its own `Rc<Abc>` (one
+//! plain-data `Abc` clone per rayon chunk; ABC
+//! decode happens once on the caller thread when
+//! the bytes entry points are used) and returns
+//! only `Send` data: item count + rendered text,
+//! or the failure message.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
+
+use abc::structured::{Abc, MethodBody};
+use rayon::prelude::*;
+
+use crate::flash::abc::avm2::avm2_code::Avm2Code;
+use crate::flash::abc::types::convert_data::ConvertData;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::scope_stack::ScopeStack;
+
+/// Path label handed to `toGraphTargetItems`
+/// (the probe uses `"sdt-probe"`; Java uses a
+/// debug path only). Constant so sequential and
+/// parallel runs agree byte for byte.
+const BATCH_PATH: &str = "batch-decompile";
+
+/// One body outcome (success or mapped panic).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BatchBodyOutcome {
+    /// Index into `Abc.bodies` (position in the
+    /// requested index list is the vec position).
+    pub body_index: usize,
+    /// Owning method index (0 when the requested
+    /// index is out of range).
+    pub method: u32,
+    /// Graph items produced (0 on failure).
+    pub item_count: usize,
+    /// Rendered text: per-item appends concatenated
+    /// (empty on failure).
+    pub text: String,
+    /// Panic-to-failure message (`None` on success).
+    pub failure: Option<String>,
+}
+
+impl BatchBodyOutcome {
+    /// Whether the body decompiled cleanly.
+    #[must_use]
+    pub fn is_ok(&self) -> bool {
+        self.failure.is_none()
+    }
+}
+
+/// Panic payload to message (probe mapping, kept
+/// identical so failure entries match).
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "unknown panic".to_string()
+    }
+}
+
+/// Decompiles one body on the current thread
+/// (probe-identical construction; see module doc).
+fn decompile_one(abc: &Rc<Abc>, body_index: usize) -> BatchBodyOutcome {
+    let Some(body) = abc.bodies.get(body_index) else {
+        return BatchBodyOutcome {
+            body_index,
+            method: 0,
+            item_count: 0,
+            text: String::new(),
+            failure: Some(format!("body index {body_index} out of range")),
+        };
+    };
+    let method = body.method;
+    let result = catch_unwind(AssertUnwindSafe(|| decompile_body_inner(abc, body)));
+    match result {
+        Ok((item_count, text)) => BatchBodyOutcome {
+            body_index,
+            method,
+            item_count,
+            text,
+            failure: None,
+        },
+        Err(payload) => BatchBodyOutcome {
+            body_index,
+            method,
+            item_count: 0,
+            text: String::new(),
+            failure: Some(format!(
+                "body {body_index} (method {method}): {}",
+                panic_message(&payload)
+            )),
+        },
+    }
+}
+
+/// The probe body proper: decode, translate,
+/// render every item (fresh writer per item,
+/// shared `LocalData`, as the probe does).
+fn decompile_body_inner(abc: &Rc<Abc>, body: &MethodBody) -> (usize, String) {
+    let mut code = Avm2Code::from_code_bytes(&body.code, Some(body));
+    code.mark_offsets();
+    let local_reg_names =
+        code.get_local_reg_names_from_debug(abc, i32::try_from(body.max_locals).unwrap_or(0));
+    let mut convert_data = ConvertData::new();
+    let items = code.to_graph_target_items(
+        HashSet::new(),
+        10,
+        Vec::new(),
+        None,
+        true,
+        &mut convert_data,
+        BATCH_PATH,
+        i32::try_from(body.method).unwrap_or(0),
+        false,
+        0,
+        -1,
+        abc.clone(),
+        Some(Rc::new(body.clone())),
+        local_reg_names,
+        Rc::new(RefCell::new(ScopeStack::new(true))),
+        0,
+        Vec::new(),
+        None,
+        0,
+        Rc::new(RefCell::new(HashMap::new())),
+        Vec::new(),
+    );
+    let count = items.len();
+    let local_data = LocalData::new();
+    let mut text = String::new();
+    for item in &items {
+        let mut writer = GraphTextWriter::new();
+        item.append_to(&mut writer, &local_data);
+        text.push_str(writer.as_str());
+    }
+    (count, text)
+}
+
+/// Sequential reference: bodies in list order on
+/// the calling thread (one `Rc<Abc>` wrap).
+#[must_use]
+pub fn decompile_bodies_sequential(abc: &Abc, body_indices: &[usize]) -> Vec<BatchBodyOutcome> {
+    let abc_rc = Rc::new(abc.clone());
+    body_indices
+        .iter()
+        .map(|&index| decompile_one(&abc_rc, index))
+        .collect()
+}
+
+/// Parallel batch: independent bodies on a rayon
+/// pool of `threads` workers (0 = pool default),
+/// collected in request order. `threads <= 1` or
+/// fewer than 2 bodies (or a pool that fails to
+/// build) falls back to the sequential reference;
+/// outputs are identical either way.
+#[must_use]
+pub fn decompile_bodies_parallel(
+    abc: &Abc,
+    body_indices: &[usize],
+    threads: usize,
+) -> Vec<BatchBodyOutcome> {
+    if threads <= 1 || body_indices.len() < 2 {
+        return decompile_bodies_sequential(abc, body_indices);
+    }
+    let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(threads).build() else {
+        return decompile_bodies_sequential(abc, body_indices);
+    };
+    // Chunk so each task pays one Abc clone (its
+    // own Rc) and reuses it for several bodies;
+    // rayon `par_chunks` collect is index-ordered.
+    let chunk_words = threads.saturating_mul(4).max(1);
+    let chunk_size = body_indices.len().div_ceil(chunk_words).max(1);
+    pool.install(|| {
+        body_indices
+            .par_chunks(chunk_size)
+            .flat_map_iter(|chunk| {
+                let abc_rc = Rc::new(abc.clone());
+                chunk
+                    .iter()
+                    .map(move |&index| decompile_one(&abc_rc, index))
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<BatchBodyOutcome>>()
+    })
+}
+
+/// All body indices of an ABC, in order.
+#[must_use]
+pub fn all_body_indices(abc: &Abc) -> Vec<usize> {
+    (0..abc.bodies.len()).collect()
+}
+
+/// Bytes entry (sequential): decode once on the
+/// caller thread, decompile every body in order.
+pub fn decompile_abc_bodies_sequential(abc_bytes: &[u8]) -> Result<Vec<BatchBodyOutcome>, String> {
+    let abc =
+        abc::structured::decode_abc(abc_bytes).map_err(|e| format!("decode_abc failed: {e}"))?;
+    Ok(decompile_bodies_sequential(&abc, &all_body_indices(&abc)))
+}
+
+/// Bytes entry (parallel): decode once on the
+/// caller thread, decompile every body on the pool.
+pub fn decompile_abc_bodies_parallel(
+    abc_bytes: &[u8],
+    threads: usize,
+) -> Result<Vec<BatchBodyOutcome>, String> {
+    let abc =
+        abc::structured::decode_abc(abc_bytes).map_err(|e| format!("decode_abc failed: {e}"))?;
+    Ok(decompile_bodies_parallel(
+        &abc,
+        &all_body_indices(&abc),
+        threads,
+    ))
+}

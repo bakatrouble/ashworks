@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! FLEX-157 lane=thread batch equivalence tests:
+//! parallel batch decompile == sequential, byte
+//! for byte (counts + rendered text + failures),
+//! for method bodies and for script packs.
+//! Synthetic multi-body fixture always runs;
+//! SDT.swf cases skip silently when absent
+//! (path override via `FFDEC_SDT_SWF`, body subset
+//! via `FFDEC_SDT_ONLY`, same pattern as the
+//! sequential probe in `avm2_sdt_probe_test`
+//! which stays the untouched oracle).
+
+use std::rc::Rc;
+use std::time::Instant;
+
+use abc::constant_pool::{ConstantPool, Multiname};
+use abc::structured::{Abc, Method, MethodBody, Script, Trait};
+use ffdec_lib::flash::abc::types::method_body::{
+    BatchBodyOutcome, all_body_indices, decompile_bodies_parallel, decompile_bodies_sequential,
+};
+use ffdec_lib::flash::abc::types::traits::trait_convert::script_pack::{
+    BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential,
+};
+use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
+
+/// Multi-body ABC: 8 bodies cycling straight-line
+/// code shapes over one pool; methods 0..8.
+fn synthetic_abc() -> Abc {
+    let pool = ConstantPool {
+        ints: vec![0],
+        uints: vec![0],
+        doubles: vec![0],
+        decimals: None,
+        strings: vec![
+            b"".to_vec(),
+            b"pack".to_vec(),
+            b"Foo".to_vec(),
+            b"void".to_vec(),
+        ],
+        namespaces: vec![(0, 0), (22, 1), (5, 1)],
+        ns_sets: vec![vec![0]],
+        multinames: vec![
+            Multiname::QName { ns: 0, name: 0 },
+            Multiname::QName { ns: 1, name: 2 },
+            Multiname::QName { ns: 1, name: 3 },
+        ],
+    };
+    let methods: Vec<Method> = (0..8)
+        .map(|i| Method {
+            return_type: 2,
+            params: vec![],
+            name: i,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        })
+        .collect();
+    // pushbyte/returnvoid, pushbyte/pop/returnvoid, returnvoid
+    let shapes: [Vec<u8>; 3] = [vec![0x24, 5, 0x47], vec![0x24, 9, 0x29, 0x47], vec![0x47]];
+    let bodies: Vec<MethodBody> = (0..8u32)
+        .map(|i| MethodBody {
+            method: i,
+            max_stack: 2,
+            max_locals: 2,
+            init_scope_depth: 0,
+            max_scope_depth: 0,
+            code: shapes[usize::try_from(i).unwrap_or(0) % 3].clone(),
+            exceptions: vec![],
+            traits: vec![],
+        })
+        .collect();
+    let method_trait = |name: u32, disp: u32| Trait {
+        name,
+        kind: 1,
+        slot_or_disp: disp,
+        type_or_target: 0,
+        value: 0,
+        value_kind: 0,
+        metadata: None,
+    };
+    Abc {
+        minor: 16,
+        major: 46,
+        pool,
+        methods,
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![Script {
+            init_method: 0,
+            traits: vec![method_trait(1, 1), method_trait(2, 0)],
+        }],
+        bodies,
+    }
+}
+
+#[test]
+fn synthetic_bodies_parallel_equals_sequential() {
+    let abc = synthetic_abc();
+    let mut indices = all_body_indices(&abc);
+    indices.push(999); // out-of-range failure entry, both paths
+    let seq = decompile_bodies_sequential(&abc, &indices);
+    let par = decompile_bodies_parallel(&abc, &indices, 4);
+    assert_eq!(seq, par, "parallel batch must equal sequential batch");
+    assert_eq!(seq.len(), 9);
+    assert!(
+        seq[..8].iter().all(BatchBodyOutcome::is_ok),
+        "valid bodies succeed: {seq:?}"
+    );
+    assert!(!seq[8].is_ok(), "out-of-range index is a failure entry");
+    // Return-void-only bodies trim to an empty list.
+    assert!(seq[..8].iter().any(|o| o.item_count > 0), "items produced");
+    assert!(
+        seq[0].item_count > 0 && !seq[0].text.is_empty(),
+        "push body renders"
+    );
+}
+
+#[test]
+fn synthetic_packs_parallel_equals_sequential() {
+    let abc = Rc::new(synthetic_abc());
+    let mut packs = script_packs(&abc, 0, None);
+    assert!(!packs.is_empty(), "packs built");
+    // Duplicate the pack list so the parallel path
+    // has independent identical work items.
+    let first = packs[0].clone();
+    packs.push(first);
+    let seq = to_source_packs_sequential(&packs, 10);
+    let par = to_source_packs_parallel(&packs, 10, 4);
+    assert_eq!(seq, par, "parallel pack batch must equal sequential");
+    assert!(
+        seq.iter().all(BatchPackOutcome::is_ok),
+        "packs succeed: {seq:?}"
+    );
+    assert!(seq.iter().all(|o| !o.text.is_empty()), "pack text produced");
+}
+
+/// DoABC payloads from SWF bytes (test-local scan,
+/// same helper shape as the probe test).
+fn extract_abc_blocks(swf: &[u8]) -> Vec<Vec<u8>> {
+    let mut blocks = Vec::new();
+    if swf.len() < 8 {
+        return blocks;
+    }
+    let body: Vec<u8> = match &swf[0..3] {
+        b"CWS" => {
+            use std::io::Read as _;
+            let mut decoder = flate2::read::ZlibDecoder::new(&swf[8..]);
+            let mut out = Vec::new();
+            if decoder.read_to_end(&mut out).is_err() {
+                return blocks;
+            }
+            out
+        }
+        b"FWS" => swf[8..].to_vec(),
+        _ => return blocks,
+    };
+    if body.is_empty() {
+        return blocks;
+    }
+    let nbits = usize::from(body[0] >> 3);
+    let mut off = (5 + 4 * nbits).div_ceil(8) + 4;
+    while off + 2 <= body.len() {
+        let header = u16::from_le_bytes([body[off], body[off + 1]]);
+        off += 2;
+        let code = header >> 6;
+        let mut len = usize::from(header & 0x3f);
+        if len == 0x3f {
+            if off + 4 > body.len() {
+                break;
+            }
+            len = u32::from_le_bytes([body[off], body[off + 1], body[off + 2], body[off + 3]])
+                as usize;
+            off += 4;
+        }
+        if off + len > body.len() {
+            break;
+        }
+        if code == 82
+            && len > 5
+            && let Some(end) = body[off + 4..off + len].iter().position(|b| *b == 0)
+        {
+            blocks.push(body[off + 4 + end + 1..off + len].to_vec());
+        }
+        off += len;
+        if code == 0 {
+            break;
+        }
+    }
+    blocks
+}
+
+fn sdt_abcs() -> Option<Vec<Abc>> {
+    let path = std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
+        "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
+    });
+    let swf = std::fs::read(&path).ok()?;
+    let blocks = extract_abc_blocks(&swf);
+    if blocks.is_empty() {
+        return None;
+    }
+    let mut abcs = Vec::new();
+    for block in &blocks {
+        match abc::structured::decode_abc(block) {
+            Ok(abc) => abcs.push(abc),
+            Err(e) => eprintln!("decode_abc failed: {e}"),
+        }
+    }
+    Some(abcs)
+}
+
+#[test]
+fn sdt_bodies_parallel_equals_sequential() {
+    let Some(abcs) = sdt_abcs() else {
+        eprintln!("batch SDT bodies test skipped: SDT.swf absent");
+        return;
+    };
+    let only: Option<Vec<usize>> = std::env::var("FFDEC_SDT_ONLY")
+        .ok()
+        .map(|v| v.split(',').filter_map(|s| s.trim().parse().ok()).collect());
+    let mut total = 0usize;
+    for abc in &abcs {
+        let indices: Vec<usize> = all_body_indices(abc)
+            .into_iter()
+            .filter(|index| only.as_ref().is_none_or(|only| only.contains(index)))
+            .collect();
+        let t0 = Instant::now();
+        let seq = decompile_bodies_sequential(abc, &indices);
+        let seq_elapsed = t0.elapsed();
+        let t0 = Instant::now();
+        let par = decompile_bodies_parallel(abc, &indices, 8);
+        eprintln!(
+            "SDT bodies (n={}): sequential {:?}, parallel(8) {:?}",
+            indices.len(),
+            seq_elapsed,
+            t0.elapsed()
+        );
+        assert_eq!(seq, par, "SDT parallel bodies must equal sequential");
+        assert!(
+            seq.iter().all(BatchBodyOutcome::is_ok),
+            "SDT bodies clean like the probe"
+        );
+        total += indices.len();
+    }
+    assert!(total > 0, "SDT bodies exercised");
+}
+
+#[test]
+fn sdt_packs_parallel_equals_sequential() {
+    let Some(abcs) = sdt_abcs() else {
+        eprintln!("batch SDT packs test skipped: SDT.swf absent");
+        return;
+    };
+    let mut all_packs = Vec::new();
+    for abc in &abcs {
+        let abc_rc = Rc::new(abc.clone());
+        for si in 0..abc.scripts.len() {
+            all_packs.extend(script_packs(&abc_rc, i32::try_from(si).unwrap_or(0), None));
+        }
+    }
+    assert!(!all_packs.is_empty(), "SDT packs found");
+    let t0 = Instant::now();
+    let seq = to_source_packs_sequential(&all_packs, 10);
+    let seq_elapsed = t0.elapsed();
+    let t0 = Instant::now();
+    let par = to_source_packs_parallel(&all_packs, 10, 8);
+    eprintln!(
+        "SDT packs (n={}): sequential {:?}, parallel(8) {:?}",
+        all_packs.len(),
+        seq_elapsed,
+        t0.elapsed()
+    );
+    assert_eq!(seq, par, "SDT parallel packs must equal sequential");
+    assert!(seq.iter().all(BatchPackOutcome::is_ok), "SDT packs clean");
+}

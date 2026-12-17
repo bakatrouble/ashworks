@@ -21,6 +21,7 @@
 //!   In-tree ABCs are immutable snapshots, so
 //!   `removeTraps` edits cloned bodies only.
 
+pub mod batch;
 pub mod to_source;
 
 use std::collections::HashMap;
@@ -36,6 +37,10 @@ use crate::flash::abc::avm2::deobfuscation::push_false_if_false;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
 use crate::graph::graph_source_item::GraphSourceItem;
 
+pub use batch::{
+    BatchBodyOutcome, all_body_indices, decompile_abc_bodies_parallel,
+    decompile_abc_bodies_sequential, decompile_bodies_parallel, decompile_bodies_sequential,
+};
 pub use to_source::{convert_method_body_items, to_source_method_body, write_method_body_items};
 
 /// Method flags (Java `MethodInfo` flag bits).

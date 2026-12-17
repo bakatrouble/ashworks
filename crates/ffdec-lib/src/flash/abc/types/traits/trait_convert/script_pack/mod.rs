@@ -27,9 +27,12 @@ use crate::flash::exporters::exported_file::make_file_name;
 use crate::flash::swf::Swf;
 use crate::graph::dotted_chain::DottedChain;
 
+pub mod batch;
 pub mod dispatch;
 pub mod phases;
 pub mod source;
+
+pub use batch::{BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential};
 
 const KIND_PACKAGE: i32 = 22;
 const KIND_PACKAGE_INTERNAL: i32 = 23;

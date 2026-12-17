@@ -67,6 +67,7 @@ mod avm2_trait_asm_test;
 mod avm2_traits_test;
 mod avm2_types_localregs_test;
 mod avm2_value_items_test;
+mod batch_decompile_test;
 mod castlecrashers_profile_test;
 mod clip_actions_test;
 mod component_definition_test;

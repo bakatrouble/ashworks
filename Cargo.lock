@@ -894,6 +894,7 @@ dependencies = [
  "image",
  "indexmap",
  "lzma-rust2",
+ "rayon",
  "roxmltree",
  "sha2",
  "swf",
