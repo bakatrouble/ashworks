@@ -113,9 +113,113 @@ pub fn canon_catalog(text: &str) -> String {
         out = next;
     }
     let lines: Vec<&str> = out.split('\n').map(str::trim_end).collect();
-    let mut canon = lines.join("\n");
+    let sorted = sort_element_runs(&lines);
+    let mut canon = sorted.join("\n");
     canon.push('\n');
     canon
+}
+
+/// Element kinds whose sibling runs canonicalize order-free
+/// (§5.1: element order in a parsed catalog is not observable;
+/// membership/content stay exact).
+const SORTABLE_KINDS: [&str; 8] = [
+    "component",
+    "library",
+    "script",
+    "dep",
+    "def",
+    "metadata",
+    "digest",
+    "file",
+];
+
+/// `(kind, indent, end_exclusive)` when line `i` opens a sortable
+/// element block: a self-closing line, or a container block whose
+/// matching close line sits at the same indent.
+fn sortable_block<'a>(lines: &[&'a str], i: usize) -> Option<(&'a str, usize, usize)> {
+    let line = lines[i];
+    let indent = line.len() - line.trim_start_matches(' ').len();
+    let trimmed = line.trim_start();
+    if !trimmed.starts_with('<')
+        || trimmed.starts_with("</")
+        || trimmed.starts_with("<?")
+        || trimmed.starts_with("<!")
+    {
+        return None;
+    }
+    let kind = trimmed[1..]
+        .split(|c| c == ' ' || c == '>' || c == '/')
+        .next()?;
+    if !SORTABLE_KINDS.contains(&kind) {
+        return None;
+    }
+    if trimmed.ends_with("/>") {
+        return Some((kind, indent, i + 1));
+    }
+    let close = format!("</{kind}>");
+    let open_nested = format!("<{kind} ");
+    let open_nested_gt = format!("<{kind}>");
+    let mut depth = 0usize;
+    for (j, candidate) in lines.iter().enumerate().skip(i) {
+        let text = candidate.trim_start();
+        let cand_indent = candidate.len() - text.len();
+        if text.starts_with(&open_nested) || text.starts_with(&open_nested_gt) {
+            depth += 1;
+        } else if text == close && cand_indent == indent {
+            depth -= 1;
+            if depth == 0 {
+                return Some((kind, indent, j + 1));
+            }
+        }
+    }
+    None
+}
+
+/// Block text with interior runs sorted recursively (containers
+/// such as `library`/`script` sort their children too).
+fn sortable_block_text(lines: &[&str], start: usize, end: usize) -> String {
+    if end - start <= 1 {
+        return lines[start].to_string();
+    }
+    let inner = sort_element_runs(&lines[start + 1..end - 1]);
+    let mut parts: Vec<&str> = vec![lines[start]];
+    parts.extend(inner.iter().map(String::as_str));
+    parts.push(lines[end - 1]);
+    parts.join("\n")
+}
+
+/// Sort maximal consecutive same-kind, same-indent element runs
+/// (block text, lexicographic). Everything else — container
+/// boundaries, singleton elements, blank lines — stays in place,
+/// so a missing, extra, or changed element still diverges.
+fn sort_element_runs(lines: &[&str]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::with_capacity(lines.len());
+    let mut i = 0;
+    while i < lines.len() {
+        if let Some((kind, indent, end)) = sortable_block(lines, i) {
+            let mut blocks = vec![sortable_block_text(lines, i, end)];
+            let mut j = end;
+            while j < lines.len() {
+                let Some((next_kind, next_indent, next_end)) = sortable_block(lines, j) else {
+                    break;
+                };
+                if next_kind != kind || next_indent != indent {
+                    break;
+                }
+                blocks.push(sortable_block_text(lines, j, next_end));
+                j = next_end;
+            }
+            if blocks.len() > 1 {
+                blocks.sort();
+            }
+            out.extend(blocks);
+            i = j;
+        } else {
+            out.push(lines[i].to_string());
+            i += 1;
+        }
+    }
+    out
 }
 
 /// `canon_catalog` plus `<script>`-block sorting (`catalog_scripts_sorted`).
@@ -182,6 +286,29 @@ mod tests {
             sorted_two,
             canon_catalog_sorted(&two.replace("\"a\"", "\"z\""))
         );
+    }
+
+    /// Element-run mask (§5.1): maximal same-kind sibling runs
+    /// sort order-free at every level (components, files, and
+    /// inside script/library blocks); content changes and
+    /// cross-kind moves still diverge.
+    #[test]
+    fn catalog_element_runs_sort_order_free() {
+        let a = "<swc>\n  <components>\n    <component className=\"p:B\" />\n    <component className=\"p:A\" />\n  </components>\n  <libraries>\n    <library path=\"library.swf\">\n      <script name=\"b/B\" mod=\"2\">\n        <def id=\"b:B\" />\n        <def id=\"a:A\" />\n        <dep id=\"x:X\" type=\"i\" />\n        <dep id=\"w:W\" type=\"i\" />\n      </script>\n      <script name=\"a/A\" mod=\"1\">\n        <def id=\"a:A\" />\n      </script>\n    </library>\n  </libraries>\n  <files>\n    <file path=\"b.txt\" mod=\"2\" />\n    <file path=\"a.txt\" mod=\"1\" />\n  </files>\n</swc>\n";
+        let b = "<swc>\n  <components>\n    <component className=\"p:A\" />\n    <component className=\"p:B\" />\n  </components>\n  <libraries>\n    <library path=\"library.swf\">\n      <script name=\"a/A\" mod=\"1\">\n        <def id=\"a:A\" />\n      </script>\n      <script name=\"b/B\" mod=\"2\">\n        <def id=\"a:A\" />\n        <def id=\"b:B\" />\n        <dep id=\"w:W\" type=\"i\" />\n        <dep id=\"x:X\" type=\"i\" />\n      </script>\n    </library>\n  </libraries>\n  <files>\n    <file path=\"a.txt\" mod=\"1\" />\n    <file path=\"b.txt\" mod=\"2\" />\n  </files>\n</swc>\n";
+        assert_eq!(canon_catalog(a), canon_catalog(b));
+        assert_ne!(canon_catalog(a), canon_catalog(&b.replace("a:A", "a:Z")));
+        assert_ne!(
+            canon_catalog(a),
+            canon_catalog(&b.replace("b.txt", "z.txt"))
+        );
+        // Cross-kind move (def after the dep run) is not a
+        // same-kind run swap and still diverges.
+        let moved = a.replace(
+            "        <def id=\"b:B\" />\n        <def id=\"a:A\" />\n        <dep id=\"x:X\" type=\"i\" />\n",
+            "        <def id=\"a:A\" />\n        <dep id=\"x:X\" type=\"i\" />\n        <def id=\"b:B\" />\n",
+        );
+        assert_ne!(canon_catalog(a), canon_catalog(&moved));
     }
 
     /// Tag-spacing mask (FLEX-32 genco respell): the Java

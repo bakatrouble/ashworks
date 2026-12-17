@@ -10,8 +10,6 @@
 
 use std::collections::BTreeSet;
 
-use flex_swc::write::javahash::java_string_cmp;
-
 use crate::config::{DEFAULT_VAR, HELP, SIGNED, VARS, VarInfo, leaf_alias, unalias};
 
 pub const VERSION_LINE: &str = "Version 4.16.1 build 20171115\n";
@@ -223,7 +221,7 @@ pub fn usage(keywords: &[String]) -> String {
         return format!("{NO_KEYWORDS_MATCHED}\n");
     }
     let mut ordered: Vec<&String> = print_set.iter().collect();
-    ordered.sort_by(|a, b| java_string_cmp(a, b));
+    ordered.sort();
     let mut out = String::new();
     for avar in ordered {
         render_entry(&mut out, avar, &flags, print_set.len());

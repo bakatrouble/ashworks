@@ -4,12 +4,13 @@
 //! `flex2.tools.DigestTool` (`DigestTool.java:123-142`).
 //!
 //! Byte fidelity notes: the catalog replicates
-//! `CatalogWriter` structure and Java hash-collection
-//! iteration orders (see [`super::javahash`]), respelled
-//! through genco-xml (FLEX-32): intra-tag spellings are
+//! `CatalogWriter` structure with elements in recorded
+//! (parsed) order — first occurrence wins on duplicate keys —
+//! respelled through genco-xml (FLEX-32): intra-tag spellings are
 //! normalized and attribute values XML-escaped, the parsed
 //! catalog identical (the golden-harness `canon_catalog`
-//! tag-spacing mask equates the spellings). ZIP containers
+//! tag-spacing + element-run masks equate the spellings and
+//! order). ZIP containers
 //! replicate the flex
 //! `ZipOutputStream` framing (version 20, data descriptors,
 //! DEFLATED level-default zlib streams — verified byte-equal
@@ -21,11 +22,10 @@
 //! is byte-identical across runs and zones (FLEX-8; the comparator
 //! masks both fields against the reference).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use super::dostime::dos_to_epoch_millis;
-use super::javahash::{hashmap_order, hashset_order};
 use super::ordered_catalog::OrderedCatalog;
 use crate::archive::SwcArchive;
 use crate::types::Digest;
@@ -88,58 +88,44 @@ impl ExportArchive {
         }
     }
 
-    /// `(name, mod-millis)` pairs in the order `CatalogWriter`
-    /// iterates the archive files map, plus the map size the
-    /// `feature-files` adjustment reads (`Swc.save:404-405`).
+    /// `(name, mod-millis)` pairs in recorded archive order
+    /// (first occurrence wins), plus the unfiltered entry count
+    /// the `feature-files` adjustment reads (`Swc.save:404-405`).
     #[must_use]
     pub fn writer_files(&self) -> (Vec<(String, i64)>, usize) {
         match self {
             ExportArchive::Zip {
                 order, dos_times, ..
             } => {
-                // Two hash stages: the flex ZipFile enumerates
-                // CEN entries from its Hashtable, and the archive
-                // loader feeds that sequence into its files
-                // HashMap (SwcLazyReadArchive.load).
-                let refs: Vec<&str> = order.iter().map(String::as_str).collect();
-                let stage_a: Vec<usize> = super::javahash::hashtable_enumeration(&refs);
-                let stage_a_names: Vec<&str> = stage_a.iter().map(|pos| refs[*pos]).collect();
-                let files =
-                    hashmap_order(&stage_a_names.iter().map(|n| Some(*n)).collect::<Vec<_>>())
-                        .into_iter()
-                        .map(|pos| {
-                            let name = order[stage_a[pos]].clone();
-                            let dos = dos_times.get(&name).copied().unwrap_or(0);
-                            // No wall-clock millisecond field and no
-                            // local-zone conversion (FLEX-8): the
-                            // reference's `Calendar` jitter made
-                            // re-export bytes run- and zone-dependent.
-                            (name, dos_to_epoch_millis(dos))
-                        })
-                        .collect();
+                // Recorded CEN order, first occurrence wins. No
+                // wall-clock millisecond field and no local-zone
+                // conversion (FLEX-8): the reference's `Calendar`
+                // jitter made re-export bytes run- and
+                // zone-dependent.
+                let mut seen: HashSet<&str> = HashSet::new();
+                let mut files = Vec::new();
+                for name in order {
+                    if seen.insert(name.as_str()) {
+                        let dos = dos_times.get(name).copied().unwrap_or(0);
+                        files.push((name.clone(), dos_to_epoch_millis(dos)));
+                    }
+                }
                 (files, order.len())
             }
             ExportArchive::Exploded { files, .. } => {
-                // getFiles() rebuilds a HashMap by iterating the
-                // fileList HashSet: two hash-order stages.
-                let names: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
-                let stage1: Vec<&str> = hashset_order(&names)
-                    .into_iter()
-                    .map(|pos| names[pos])
-                    .collect();
+                // Recorded walk order, first occurrence wins; the
+                // mod lookup keeps last-put value semantics.
                 let mods: HashMap<&str, i64> =
                     files.iter().map(|(n, m)| (n.as_str(), *m)).collect();
-                let ordered = hashset_order(&stage1)
-                    .into_iter()
-                    .map(|pos| stage1[pos])
-                    .collect::<Vec<_>>();
-                (
-                    ordered
-                        .into_iter()
-                        .map(|n| (n.to_string(), mods.get(n).copied().unwrap_or(0)))
-                        .collect(),
-                    files.len(),
-                )
+                let mut seen: HashSet<&str> = HashSet::new();
+                let mut recorded = Vec::new();
+                for (name, _) in files {
+                    if seen.insert(name.as_str()) {
+                        recorded
+                            .push((name.clone(), mods.get(name.as_str()).copied().unwrap_or(0)));
+                    }
+                }
+                (recorded, files.len())
             }
         }
     }
@@ -150,7 +136,7 @@ fn walk_exploded(dir: &Path, prefix: &str, out: &mut Vec<(String, i64)>) {
         return;
     };
     // Canonical directory order: `readdir` sequence is filesystem
-    // dependent and feeds the hash-order stages below (FLEX-8).
+    // dependent (FLEX-8 reproducibility).
     let mut entries: Vec<_> = entries.flatten().collect();
     entries.sort_by_key(std::fs::DirEntry::file_name);
     for entry in entries {

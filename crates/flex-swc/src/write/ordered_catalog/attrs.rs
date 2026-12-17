@@ -1,9 +1,8 @@
-//! Attribute helpers + digest map-order projection for the
+//! Attribute helpers + digest recorded-order projection for the
 //! ordered catalog parse.
 
 use quick_xml::events::BytesStart;
 
-use super::super::javahash::hashmap_order;
 use crate::catalog::CatalogError;
 use crate::types::Digest;
 
@@ -86,22 +85,19 @@ pub(super) fn digest_from_attrs(e: &BytesStart) -> Result<Digest, CatalogError> 
     })
 }
 
-/// Reorder a digest insertion sequence the way the published
-/// `HashMap` iterates: keys are `createDigestHashValue` strings,
-/// later puts replace the value.
+/// Deduplicate a digest insertion sequence by
+/// `createDigestHashValue` key: first-seen key order, later puts
+/// replace the value (last digest per key wins).
 #[must_use]
-pub fn digests_in_map_order(digests: &[Digest]) -> Vec<Digest> {
-    let owned_keys: Vec<String> = digests.iter().map(Digest::hash_key).collect();
-    let refs: Vec<Option<&str>> = owned_keys.iter().map(|k| Some(k.as_str())).collect();
-    hashmap_order(&refs)
-        .into_iter()
-        .map(|pos| {
-            let key = &owned_keys[pos];
-            digests
-                .iter()
-                .rev()
-                .find(|d| &d.hash_key() == key)
-                .map_or_else(|| digests[pos].clone(), Clone::clone)
-        })
+pub fn digests_in_recorded_order(digests: &[Digest]) -> Vec<Digest> {
+    let mut keys: Vec<String> = Vec::new();
+    for digest in digests {
+        let key = digest.hash_key();
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    keys.iter()
+        .filter_map(|key| digests.iter().rev().find(|d| &d.hash_key() == key).cloned())
         .collect()
 }

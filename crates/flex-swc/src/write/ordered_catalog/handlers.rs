@@ -2,7 +2,8 @@
 //! script/library/metadata/digest publishing, versions,
 //! features, components).
 
-use super::super::javahash::hashset_order;
+use std::collections::HashSet;
+
 use super::attrs::{attr, optional_long, required_attr, required_long};
 use quick_xml::events::BytesStart;
 
@@ -194,14 +195,18 @@ impl Parser {
         self.script_mod = -1;
     }
 
-    /// `MetadataReader.endElement`: the block's temp `HashSet`
-    /// iterates into the library set in hash order.
+    /// `MetadataReader.endElement`: the block's entries merge
+    /// into the library set in recorded order (first occurrence
+    /// within the block wins).
     pub(super) fn flush_metadata_block(&mut self) {
         if let Some(idx) = self.current_library {
-            let refs: Vec<&str> = self.metadata_block.iter().map(String::as_str).collect();
-            for pos in hashset_order(&refs) {
-                let name = self.metadata_block[pos].clone();
-                self.catalog.libraries[idx].metadata_insertions.push(name);
+            let mut seen: HashSet<&str> = HashSet::new();
+            for name in &self.metadata_block {
+                if seen.insert(name.as_str()) {
+                    self.catalog.libraries[idx]
+                        .metadata_insertions
+                        .push(name.clone());
+                }
             }
         }
         self.metadata_block.clear();

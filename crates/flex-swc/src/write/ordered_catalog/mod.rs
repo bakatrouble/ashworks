@@ -20,7 +20,7 @@ use crate::types::{Digest, SwcComponent, SwcFeatures, Versions};
 mod attrs;
 mod handlers;
 
-pub use attrs::digests_in_map_order;
+pub use attrs::digests_in_recorded_order;
 use attrs::{digest_from_attrs, local_name, required_attr, required_long, unknown_error};
 
 /// Helpful-NPE text Java 17 produces for a non-1.1 top-level

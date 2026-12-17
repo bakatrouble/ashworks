@@ -1,8 +1,8 @@
-//! DigestTool export pieces: Java collection orders, DOS time
-//! conversion, ordered catalog parse + `CatalogWriter` render.
+//! DigestTool export pieces: recorded collection orders, DOS
+//! time conversion, ordered catalog parse + `CatalogWriter`
+//! render.
 
 use flex_swc::write::dostime::{dos_to_epoch_millis, epoch_millis_to_dos, repro_epoch_millis};
-use flex_swc::write::javahash::{hashset_order, hashtable_enumeration, java_string_hash};
 use flex_swc::{
     Digest, ExportArchive, ExportError, OrderedCatalog, parse_catalog_ordered, persist_export,
     render_export_catalog, set_library_digest,
@@ -11,64 +11,42 @@ use flex_swc::{
 const MINI: &str = include_str!("export_fixture.xml");
 
 #[test]
-fn java_string_hash_basics() {
-    assert_eq!(0, java_string_hash(""));
-    assert_eq!(97, java_string_hash("a"));
-    // "AB" = 31*65 + 66.
-    assert_eq!(2081, java_string_hash("AB"));
-}
-
-#[test]
-fn hashtable_stage_matches_framework_zip() {
-    // CEN order of the SDK framework.swc; the enumeration below is
-    // the flex ZipFile Hashtable order the reference feeds its
-    // files HashMap (framework.swc digest goldens).
-    let names = [
-        "defaults.css",
-        "catalog.xml",
-        "defaults-3.0.0.css",
-        "mx/controls/SWFLoader.png",
-        "library.swf",
-        "Assets.swf",
-        "mx/controls/Spacer.png",
-        "assets/CalendarIcon.png",
-    ];
-    let enumerated: Vec<&str> = hashtable_enumeration(&names)
-        .into_iter()
-        .map(|pos| names[pos])
-        .collect();
-    assert_eq!(
-        vec![
-            "library.swf",
-            "mx/controls/Spacer.png",
-            "catalog.xml",
-            "mx/controls/SWFLoader.png",
-            "defaults-3.0.0.css",
-            "defaults.css",
-            "assets/CalendarIcon.png",
-            "Assets.swf",
+fn writer_files_keep_recorded_order_first_occurrence_wins() {
+    // ZIP: recorded CEN order; a duplicate name keeps its first
+    // position (and first DOS stamp lookup), count stays the
+    // unfiltered entry count.
+    let mut dos_times = std::collections::HashMap::new();
+    dos_times.insert("b.txt".to_string(), 0x5822_4205);
+    let zip = ExportArchive::Zip {
+        order: vec![
+            "b.txt".to_string(),
+            "a.txt".to_string(),
+            "b.txt".to_string(),
+            "c.txt".to_string(),
         ],
-        enumerated
-    );
-    // Second stage (files HashMap) reproduces the reference zip
-    // entry order exactly.
-    let refs: Vec<&str> = enumerated.clone();
-    let stage2: Vec<&str> = hashset_order(&refs)
-        .into_iter()
-        .map(|pos| refs[pos])
-        .collect();
-    assert_eq!(
-        vec![
-            "defaults.css",
-            "catalog.xml",
-            "defaults-3.0.0.css",
-            "library.swf",
-            "mx/controls/SWFLoader.png",
-            "mx/controls/Spacer.png",
-            "Assets.swf",
-            "assets/CalendarIcon.png",
+        dos_times,
+        entries: std::collections::HashMap::new(),
+    };
+    let (files, count) = zip.writer_files();
+    assert_eq!(count, 4);
+    let names: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["b.txt", "a.txt", "c.txt"]);
+    assert_eq!(files[0].1, dos_to_epoch_millis(0x5822_4205));
+    assert_eq!(files[1].1, dos_to_epoch_millis(0));
+    // Exploded: recorded walk order; mod follows last-put wins.
+    let exploded = ExportArchive::Exploded {
+        root: std::path::PathBuf::new(),
+        files: vec![
+            ("x.txt".to_string(), 10),
+            ("y.txt".to_string(), 20),
+            ("x.txt".to_string(), 30),
         ],
-        stage2
+    };
+    let (files, count) = exploded.writer_files();
+    assert_eq!(count, 3);
+    assert_eq!(
+        files,
+        [("x.txt".to_string(), 30), ("y.txt".to_string(), 20)]
     );
 }
 
@@ -109,12 +87,12 @@ fn ordered_parse_and_render_matches_catalog_writer() {
         },
     );
     let after = render(&catalog);
-    // Unsigned slot replaced in place; signed sibling retained,
-    // map order puts signed=true first for these keys.
+    // Unsigned slot replaced in place (last value wins, first-seen
+    // key order); signed sibling retained second.
     let digest_lines: Vec<&str> = after.lines().filter(|l| l.contains("<digest ")).collect();
     assert_eq!(digest_lines.len(), 2, "{after}");
-    assert!(digest_lines[0].contains("signed=\"true\""), "{after}");
-    assert!(digest_lines[1].contains("value=\"deadbeef\""), "{after}");
+    assert!(digest_lines[0].contains("value=\"deadbeef\""), "{after}");
+    assert!(digest_lines[1].contains("signed=\"true\""), "{after}");
     // Typeless dep renders type="null".
     assert!(
         after.contains("<dep id=\"no.type.dep\" type=\"null\" />"),
@@ -145,7 +123,9 @@ fn export_render_spelling_pins() {
 
 /// The pre-respell (Java `CatalogWriter`) bytes of the MINI
 /// fixture render, captured from the byte-exact writer and
-/// kept as the structure-equivalence oracle.
+/// kept as the structure-equivalence oracle (element order
+/// updated to recorded order when the hash-bucket walks were
+/// deleted: dep type groups, metadata merge, digest slots).
 const OLD_EXPORT_BYTES: &str = concat!(
     "<?xml version=\"1.0\" encoding =\"utf-8\"?>\n",
     "<swc xmlns=\"http://www.adobe.com/flash/swccatalog/9\">\n",
@@ -169,8 +149,8 @@ const OLD_EXPORT_BYTES: &str = concat!(
     "        <def id=\"com.example.Widget\" /> \n",
     "        <def id=\"zeta.Last\" /> \n",
     "        <dep id=\"no.type.dep\" type=\"null\" /> \n",
-    "        <dep id=\"com.example.Gadget\" type=\"s\" /> \n",
     "        <dep id=\"flash.display.Sprite\" type=\"i\" /> \n",
+    "        <dep id=\"com.example.Gadget\" type=\"s\" /> \n",
     "      </script>\n",
     "      <script name=\"com/example/Gadget\" mod=\"1700000001000\" >\n",
     "        <def id=\"com.example.Gadget\" /> \n",
@@ -178,13 +158,13 @@ const OLD_EXPORT_BYTES: &str = concat!(
     "      <keep-as3-metadata>\n",
     "        <metadata name=\"Zeta\" />\n",
     "        <metadata name=\"alpha\" />\n",
+    "        <metadata name=\"Managed\" />\n",
     "        <metadata name=\"Bindable\" />\n",
     "        <metadata name=\"second-block\" />\n",
-    "        <metadata name=\"Managed\" />\n",
     "      </keep-as3-metadata>\n",
     "      <digests>\n",
-    "        <digest type=\"SHA-256\" signed=\"true\" value=\"1111oldsigned\"   />\n",
     "        <digest type=\"SHA-256\" signed=\"false\" value=\"0000oldunsigned\"   />\n",
+    "        <digest type=\"SHA-256\" signed=\"true\" value=\"1111oldsigned\"   />\n",
     "      </digests>\n",
     "    </library>\n",
     "  </libraries>\n",
@@ -195,8 +175,9 @@ const OLD_EXPORT_BYTES: &str = concat!(
 
 /// Respell structure equivalence for the re-export path: the
 /// genco form parses to the identical canonical event sequence
-/// as the old Java-spelled bytes (ordering logic untouched,
-/// only intra-tag spellings differ).
+/// as the captured Java-spelled bytes (with element order
+/// updated from hash-bucket to recorded order; intra-tag
+/// spellings and content are unchanged).
 #[test]
 fn export_respelled_matches_old_bytes_structure() {
     let catalog = parse_catalog_ordered(MINI).expect("parse");
@@ -262,9 +243,9 @@ fn zip_save_failure_is_one_clean_line_naming_the_tmp_path() {
 }
 
 #[test]
-fn metadata_blocks_merge_in_hash_order() {
-    // Two keep-as3-metadata blocks: per-block temp HashSet order
-    // feeds the library set (the reference's exact output order).
+fn metadata_blocks_merge_in_recorded_order() {
+    // Two keep-as3-metadata blocks merge in recorded order;
+    // the duplicate `alpha` keeps its first position only.
     let catalog = parse_catalog_ordered(MINI).expect("parse");
     let text = render(&catalog);
     let metas: Vec<&str> = text.lines().filter(|l| l.contains("<metadata ")).collect();
@@ -272,9 +253,9 @@ fn metadata_blocks_merge_in_hash_order() {
         vec![
             "        <metadata name=\"Zeta\" />",
             "        <metadata name=\"alpha\" />",
+            "        <metadata name=\"Managed\" />",
             "        <metadata name=\"Bindable\" />",
             "        <metadata name=\"second-block\" />",
-            "        <metadata name=\"Managed\" />",
         ],
         metas,
         "{text}"

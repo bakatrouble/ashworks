@@ -17,8 +17,6 @@
 
 use std::collections::HashSet;
 
-use flex_swc::write::javahash::java_string_cmp;
-
 use crate::model::{DocComment, Document, Member, MemberKind, TypeDef, TypeKind};
 use crate::resolve::{TypeMap, resolve_ref, type_map};
 
@@ -282,10 +280,9 @@ fn sorted_ancestors(doc: &Document, map: &TypeMap, pi: usize, ti: usize) -> Vec<
         collect_parents(doc, map, api, ati, &mut queue);
     }
     result.sort_by(|a, b| {
-        java_string_cmp(
-            &doc.packages[a.0].types[a.1].fullname(),
-            &doc.packages[b.0].types[b.1].fullname(),
-        )
+        doc.packages[a.0].types[a.1]
+            .fullname()
+            .cmp(&doc.packages[b.0].types[b.1].fullname())
     });
     result
 }

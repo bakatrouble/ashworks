@@ -3,17 +3,20 @@
 //! `CatalogWriter.write`), built through genco-xml in the
 //! spaced style (see `write/shared.rs`).
 
+use std::collections::HashSet;
+
 use genco_xml::Tokens;
 
-use super::javahash::{hashmap_order, hashset_order, java_string_cmp};
-use super::ordered_catalog::{OrderedCatalog, OrderedLibrary, OrderedScript, digests_in_map_order};
+use super::ordered_catalog::{
+    OrderedCatalog, OrderedLibrary, OrderedScript, digests_in_recorded_order,
+};
 use super::shared;
 
 /// Render the replacement `catalog.xml` for a read-then-saved
 /// SWC (library version forced to 1.2, flex version/build to
-/// the compiler's, feature flags only ever set; element order
-/// and collection iteration orders as `Swc.save` +
-/// `CatalogWriter.write`). `files` is the writer-order
+/// the compiler's, feature flags only ever set; elements in
+/// recorded (parsed) order, first occurrence wins on duplicate
+/// keys). `files` is the writer-order
 /// `(name, mod)` list from [`ExportArchive::writer_files`];
 /// `archive_file_count` is the unfiltered map size behind the
 /// `feature-files` adjustment. Returns the duplicated script
@@ -53,10 +56,12 @@ pub fn render_export_catalog(
         sections.push(components);
     }
     if !catalog.libraries.is_empty() {
-        let paths: Vec<&str> = catalog.libraries.iter().map(|l| l.path.as_str()).collect();
+        let mut seen: HashSet<&str> = HashSet::new();
         let mut libraries = Vec::new();
-        for pos in hashset_order(&paths) {
-            libraries.push(render_library(&catalog.libraries[pos])?);
+        for lib in &catalog.libraries {
+            if seen.insert(lib.path.as_str()) {
+                libraries.push(render_library(lib)?);
+            }
         }
         sections.push(shared::container("libraries", &[], &libraries, 2));
     }
@@ -77,14 +82,13 @@ fn render_components(catalog: &OrderedCatalog) -> Option<Tokens> {
     if catalog.components.is_empty() {
         return None;
     }
-    let names: Vec<&str> = catalog
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut components = Vec::new();
+    for c in catalog
         .components
         .iter()
-        .map(|c| c.class_name.as_str())
-        .collect();
-    let mut components = Vec::new();
-    for pos in hashset_order(&names) {
-        let c = &catalog.components[pos];
+        .filter(|c| seen.insert(c.class_name.as_str()))
+    {
         let mut attrs = vec![shared::pair("className", &c.class_name)];
         if let Some(v) = &c.name {
             attrs.push(shared::pair("name", v));
@@ -107,16 +111,16 @@ fn render_components(catalog: &OrderedCatalog) -> Option<Tokens> {
 }
 
 fn render_library(lib: &OrderedLibrary) -> Result<Tokens, String> {
-    use std::collections::HashSet;
     let mut script_names: HashSet<&str> = HashSet::new();
     let mut children: Vec<Tokens> = Vec::new();
     for script in &lib.scripts {
         if !script_names.insert(script.name.as_str()) {
             return Err(script.name.clone());
         }
-        // TreeSet<String> definitions: sorted, deduplicated.
+        // Definitions: sorted, deduplicated (sorted order is the
+        // contract; the comparator alphabet is not).
         let mut defs: Vec<&str> = script.defs.iter().map(String::as_str).collect();
-        defs.sort_by(|a, b| java_string_cmp(a, b));
+        defs.sort();
         defs.dedup();
         let mut script_children: Vec<Tokens> = defs.iter().map(|def| shared::def(def)).collect();
         script_children.extend(render_deps(script));
@@ -137,8 +141,8 @@ fn render_library(lib: &OrderedLibrary) -> Result<Tokens, String> {
 }
 
 fn render_deps(script: &OrderedScript) -> Vec<Tokens> {
-    // Type groups in the depTypeMap HashMap order (first-seen
-    // sequence, null type included); deps per type in HashSet order.
+    // Type groups in first-seen order (null type included); deps
+    // per type in recorded order, first occurrence wins.
     let mut type_order: Vec<Option<&str>> = Vec::new();
     for (ty, _) in &script.deps {
         if !type_order.contains(&ty.as_deref()) {
@@ -146,16 +150,12 @@ fn render_deps(script: &OrderedScript) -> Vec<Tokens> {
         }
     }
     let mut out = Vec::new();
-    for tpos in hashmap_order(&type_order) {
-        let ty = type_order[tpos];
-        let ids: Vec<&str> = script
-            .deps
-            .iter()
-            .filter(|(t, _)| t.as_deref() == ty)
-            .map(|(_, id)| id.as_str())
-            .collect();
-        for dpos in hashset_order(&ids) {
-            out.push(shared::dep(ids[dpos], ty.unwrap_or("null")));
+    for ty in type_order {
+        let mut seen: HashSet<&str> = HashSet::new();
+        for (t, id) in &script.deps {
+            if t.as_deref() == ty && seen.insert(id.as_str()) {
+                out.push(shared::dep(id, ty.unwrap_or("null")));
+            }
         }
     }
     out
@@ -165,20 +165,21 @@ fn render_metadata(lib: &OrderedLibrary) -> Option<Tokens> {
     if lib.metadata_insertions.is_empty() {
         return None;
     }
-    let refs: Vec<&str> = lib.metadata_insertions.iter().map(String::as_str).collect();
-    let order = hashset_order(&refs);
-    if order.is_empty() {
+    let mut seen: HashSet<&str> = HashSet::new();
+    let metadata: Vec<Tokens> = lib
+        .metadata_insertions
+        .iter()
+        .filter(|name| seen.insert(name.as_str()))
+        .map(|name| shared::metadata(name))
+        .collect();
+    if metadata.is_empty() {
         return None;
     }
-    let metadata: Vec<Tokens> = order
-        .iter()
-        .map(|pos| shared::metadata(&lib.metadata_insertions[*pos]))
-        .collect();
     Some(shared::container("keep-as3-metadata", &[], &metadata, 4))
 }
 
 fn render_digests(lib: &OrderedLibrary) -> Option<Tokens> {
-    let ordered = digests_in_map_order(&lib.digests);
+    let ordered = digests_in_recorded_order(&lib.digests);
     if ordered.is_empty() {
         return None;
     }

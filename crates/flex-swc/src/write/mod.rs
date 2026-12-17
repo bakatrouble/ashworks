@@ -4,7 +4,6 @@
 mod catalog;
 pub mod dostime;
 pub mod export;
-pub mod javahash;
 mod ordered_catalog;
 mod render;
 mod shared;

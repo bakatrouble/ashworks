@@ -182,10 +182,11 @@ pub fn mask_file_mods(catalog: &str) -> String {
 }
 
 /// Normalize entry snapshots for comparison: catalog bytes
-/// masked, catalog DOS time dropped (it stamps "now").
+/// masked, catalog DOS time dropped (it stamps "now"), entries
+/// sorted by name (zip offset order is not observable; §5.1).
 #[must_use]
 pub fn normalized(entries: Vec<EntrySnap>) -> Vec<EntrySnap> {
-    entries
+    let mut out: Vec<EntrySnap> = entries
         .into_iter()
         .map(|(name, time, bytes)| {
             if name == "catalog.xml" {
@@ -195,7 +196,9 @@ pub fn normalized(entries: Vec<EntrySnap>) -> Vec<EntrySnap> {
                 (name, time, bytes)
             }
         })
-        .collect()
+        .collect();
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
 }
 
 // ---------------------------------------------------------------------------

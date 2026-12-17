@@ -328,13 +328,84 @@ def _normalize_catalog_spacing(text: str) -> str:
     return ''.join(out)
 
 
+_SORTABLE_KINDS = ("component", "library", "script", "dep", "def",
+                   "metadata", "digest", "file")
+
+
+def _sortable_block(lines, i):
+    # Mirror of Rust `catalog_canon::sortable_block`: returns
+    # (kind, indent, end) for a sortable element block at line i.
+    line = lines[i]
+    indent = len(line) - len(line.lstrip(" "))
+    trimmed = line.lstrip()
+    if (not trimmed.startswith("<") or trimmed.startswith("</")
+            or trimmed.startswith("<?") or trimmed.startswith("<!")):
+        return None
+    kind = ""
+    for ch in trimmed[1:]:
+        if ch in " >/":
+            break
+        kind += ch
+    if kind not in _SORTABLE_KINDS:
+        return None
+    if trimmed.endswith("/>"):
+        return (kind, indent, i + 1)
+    close = "</" + kind + ">"
+    depth = 0
+    for j in range(i, len(lines)):
+        cand = lines[j]
+        text = cand.lstrip()
+        cand_indent = len(cand) - len(text)
+        if text.startswith("<" + kind + " ") or text.startswith("<" + kind + ">"):
+            depth += 1
+        elif text == close and cand_indent == indent:
+            depth -= 1
+            if depth == 0:
+                return (kind, indent, j + 1)
+    return None
+
+
+def _sortable_block_text(lines, a, b):
+    if b - a <= 1:
+        return lines[a]
+    inner = _sort_element_runs(lines[a + 1:b - 1])
+    return "\n".join([lines[a]] + inner + [lines[b - 1]])
+
+
+def _sort_element_runs(lines):
+    # Mirror of Rust `catalog_canon::sort_element_runs`: sort
+    # maximal consecutive same-kind, same-indent element runs.
+    out = []
+    i = 0
+    while i < len(lines):
+        blk = _sortable_block(lines, i)
+        if blk is None:
+            out.append(lines[i])
+            i += 1
+            continue
+        kind, indent, end = blk
+        blocks = [_sortable_block_text(lines, i, end)]
+        j = end
+        while True:
+            nxt = _sortable_block(lines, j) if j < len(lines) else None
+            if nxt is None or nxt[0] != kind or nxt[1] != indent:
+                break
+            blocks.append(_sortable_block_text(lines, j, nxt[2]))
+            j = nxt[2]
+        if len(blocks) > 1:
+            blocks.sort()
+        out.extend(blocks)
+        i = j
+    return out
+
+
 def canon_catalog(text: str, sort_scripts: bool = False) -> str:
     text = _normalize_catalog_spacing(text)
     s = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     s = re.sub(r'value="[0-9a-fA-F]{16,}"', 'value="<DIGEST>"', s)
     s = re.sub(r'signatureChecksum="\d+"', 'signatureChecksum="<SIG>"', s)
     lines = [ln.rstrip() for ln in s.replace("\r\n", "\n").split("\n")]
-    s = "\n".join(lines) + "\n"
+    s = "\n".join(_sort_element_runs(lines)) + "\n"
     if sort_scripts:
         # `catalog_scripts_sorted` cases: sort whole <script> blocks
         # (mirrors Rust `canon_catalog_sorted`).
