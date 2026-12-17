@@ -30,6 +30,9 @@ pub struct CompileOutput {
     pub diagnostics: Vec<Diagnostic>,
     /// Verbatim captured stdout (Loading lines, progress, banner).
     pub stdout: String,
+    /// Verbatim captured stderr (warnings; the raw text the CLI
+    /// printed, preserved so delegating CLIs re-emit it byte-identically).
+    pub stderr: String,
     /// Whether this was a `--check` run (no writes performed).
     pub check_only: bool,
 }
@@ -97,6 +100,7 @@ pub fn compile(project: &Project) -> Result<CompileOutput, Diagnostics> {
             bytes: Vec::new(),
             diagnostics,
             stdout,
+            stderr,
             check_only: true,
         });
     }
@@ -125,6 +129,7 @@ pub fn compile(project: &Project) -> Result<CompileOutput, Diagnostics> {
         bytes,
         diagnostics,
         stdout,
+        stderr,
         check_only: false,
     })
 }
@@ -167,6 +172,7 @@ pub fn compile_argv(argv: &[String], kind: TargetKind) -> Result<CompileOutput, 
         bytes,
         diagnostics,
         stdout,
+        stderr,
         check_only,
     })
 }

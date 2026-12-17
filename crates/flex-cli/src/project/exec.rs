@@ -2,8 +2,8 @@
 //! determine the effective targets (CLI file-spec match, named
 //! `--target` selection, or every `[[target]]`), layer the
 //! project options under the explicit CLI segment, and compile
-//! each target through the shared pipeline (applications via
-//! `mxmlc_cli::cli::run`, libraries via `compc_cli::run`),
+//! each target through the shared pipeline (via the `flex-compiler`
+//! facade's `compile_argv`, FLEX-13),
 //! sequentially, failing fast. The composition rules mirror
 //! the pipeline project's (`docs/workflow/toml-project.md`,
 //! "CLI file-spec interaction" / "Execution"), with the
@@ -277,7 +277,12 @@ fn run_filespec(
     let mut argv = options_argv(&effective, scalars);
     argv.extend(cli_segment.iter().cloned());
     shield(&mut argv, positionals);
-    mxmlc_cli::cli::run(&argv, stdout, stderr)
+    crate::run_facade(
+        &argv,
+        flex_compiler::TargetKind::Application,
+        stdout,
+        stderr,
+    )
 }
 
 /// No CLI file-spec: select targets by `--target <name>` (in
@@ -325,13 +330,18 @@ fn run_targets(
         let code = match target.kind {
             TargetKind::Library => {
                 let argv = compc_argv_for(target, cli_segment, scalars);
-                compc_cli::run(&argv, stdout, stderr)
+                crate::run_facade(&argv, flex_compiler::TargetKind::Library, stdout, stderr)
             }
             TargetKind::Application => {
                 let mut argv = options_argv(target, scalars);
                 argv.extend(cli_segment.iter().cloned());
                 argv.push(target.main.clone());
-                mxmlc_cli::cli::run(&argv, stdout, stderr)
+                crate::run_facade(
+                    &argv,
+                    flex_compiler::TargetKind::Application,
+                    stdout,
+                    stderr,
+                )
             }
         };
         if code != ExitCode::SUCCESS {

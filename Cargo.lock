@@ -918,6 +918,7 @@ dependencies = [
  "clap",
  "clap_complete",
  "compc-cli",
+ "flex-compiler",
  "flex-config",
  "flex-config-derive",
  "mxmlc-cli",
