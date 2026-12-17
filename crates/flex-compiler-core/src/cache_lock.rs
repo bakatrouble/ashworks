@@ -33,7 +33,7 @@ pub(crate) const LOCK_FILE_NAME: &str = "cache.lock";
 /// killed holder and may be stolen. Critical sections are index
 /// rewrites (milliseconds) or one prune scan; 30 s is far above
 /// either, far below any human-noticed hang.
-const STALE_AFTER: Duration = Duration::from_secs(30);
+pub(crate) const STALE_AFTER: Duration = Duration::from_secs(30);
 
 /// Total wait budget for one acquisition before giving up
 /// (`None`): callers fall back to the pre-lock behavior (skip the

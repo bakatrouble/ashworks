@@ -40,6 +40,7 @@ mod cache_peek;
 mod cache_store;
 mod cache_swc_digest;
 mod cache_ticket_memo;
+mod cache_tmp_sweep;
 mod catalog_defs;
 mod component_info;
 mod css_adapter;

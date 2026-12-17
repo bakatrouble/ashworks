@@ -23,8 +23,11 @@ const ENTRY_SUBDIRS: [&str; 3] = ["entries", "parsed", "analyzed"];
 
 /// On-disk size of one cache directory instance, computed from the
 /// files actually present (`*.bin` entry payloads per subdir plus
-/// `index.v1`). Orphaned `*.tmp-<pid>-<thread>` write temporaries from
-/// killed compiles are not counted and are never pruned.
+/// `index.v1`). Orphaned `*.tmp-<pid>-<thread>` write temporaries
+/// from killed compiles are counted separately (`orphan_tmp_*`):
+/// they never enter `entry_bytes` (the prune size cap bounds real
+/// entries) but do count toward `total_bytes`, and `prune` sweeps
+/// those older than the lock stale threshold (see `prune`).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct CacheDirSize {
     /// Bytes/files under `entries/` (generate payloads).
@@ -38,6 +41,13 @@ pub struct CacheDirSize {
     pub analyzed_entries: u64,
     /// Bytes of `index.v1` (0 when absent).
     pub index_bytes: u64,
+    /// Orphaned write-temporary bytes (`*.tmp-<pid>-<thread>`
+    /// files in the root and entry subdirs, from killed
+    /// compiles). Excluded from `entry_bytes`; included in
+    /// `total_bytes`.
+    pub orphan_tmp_bytes: u64,
+    /// Orphaned write-temporary file count (see `orphan_tmp_bytes`).
+    pub orphan_tmp_files: u64,
 }
 
 impl CacheDirSize {
@@ -55,10 +65,11 @@ impl CacheDirSize {
         self.generate_entries + self.parsed_entries + self.analyzed_entries
     }
 
-    /// Whole-directory bytes including `index.v1`.
+    /// Whole-directory bytes including `index.v1` and orphaned
+    /// write temporaries.
     #[must_use]
     pub fn total_bytes(&self) -> u64 {
-        self.entry_bytes() + self.index_bytes
+        self.entry_bytes() + self.index_bytes + self.orphan_tmp_bytes
     }
 }
 
@@ -81,6 +92,12 @@ pub struct PruneReport {
     pub files_removed: u64,
     /// Sum of the removed files' sizes at scan time.
     pub removed_bytes: u64,
+    /// Orphaned write temporaries swept this run (files older
+    /// than the lock stale threshold; independent of the entry
+    /// eviction policy — see `prune`).
+    pub tmp_files_removed: u64,
+    /// Sum of the swept temporaries' sizes at scan time.
+    pub tmp_bytes_removed: u64,
 }
 
 struct EntryFile {
@@ -116,7 +133,42 @@ fn scan_entries(dir: &Path) -> Vec<EntryFile> {
     files
 }
 
-fn size_of(dir: &Path, files: &[EntryFile]) -> CacheDirSize {
+/// Orphaned write temporaries (`write_atomic` siblings:
+/// `<name>.tmp-<pid>-<ThreadId>`) in the cache root and entry
+/// subdirs. A killed compile leaves these behind; a live one
+/// holds its own only for the duration of one `fs::write`.
+fn scan_tmps(dir: &Path) -> Vec<EntryFile> {
+    let mut files = Vec::new();
+    let mut dirs: Vec<PathBuf> = ENTRY_SUBDIRS.iter().map(|sub| dir.join(sub)).collect();
+    dirs.push(dir.to_path_buf());
+    for sub in &dirs {
+        let Ok(read) = std::fs::read_dir(sub) else {
+            continue;
+        };
+        for entry in read.flatten() {
+            let path = entry.path();
+            let is_tmp = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.contains(".tmp-"));
+            if !is_tmp {
+                continue;
+            }
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            files.push(EntryFile {
+                path,
+                bytes: meta.len(),
+                modified: meta.modified().unwrap_or(SystemTime::UNIX_EPOCH),
+                kind: usize::MAX,
+            });
+        }
+    }
+    files
+}
+
+fn size_of(dir: &Path, files: &[EntryFile], tmps: &[EntryFile]) -> CacheDirSize {
     let mut size = CacheDirSize::default();
     for file in files {
         match file.kind {
@@ -135,6 +187,10 @@ fn size_of(dir: &Path, files: &[EntryFile]) -> CacheDirSize {
         }
     }
     size.index_bytes = std::fs::metadata(dir.join("index.v1")).map_or(0, |m| m.len());
+    for tmp in tmps {
+        size.orphan_tmp_bytes += tmp.bytes;
+        size.orphan_tmp_files += 1;
+    }
     size
 }
 
@@ -235,7 +291,7 @@ impl PersistentCache {
     /// partial directory reports zeros for the absent parts.
     #[must_use]
     pub fn dir_size(dir: &Path) -> CacheDirSize {
-        size_of(dir, &scan_entries(dir))
+        size_of(dir, &scan_entries(dir), &scan_tmps(dir))
     }
 
     /// Bounded eviction over the cache rooted at `dir` (see
@@ -252,21 +308,34 @@ impl PersistentCache {
     /// healed as a miss next run (entry hits never consult the
     /// index). If the lock cannot be acquired (timeout, or the
     /// directory does not exist), nothing is removed.
+    ///
+    /// Orphan sweep (FLEX-4 residuals): independent of the entry
+    /// policy, write temporaries (`*.tmp-<pid>-<thread>`) older
+    /// than the lock stale threshold (`cache_lock::STALE_AFTER`)
+    /// are removed in the same locked section and counted in
+    /// `tmp_files_removed`/`tmp_bytes_removed`. A live compile
+    /// holds its tmp only for one `fs::write`, so anything that
+    /// old is a killed compile's leftover; in the worst case a
+    /// pathological >30 s write loses its rename and the entry
+    /// heals as a miss next run (never a stale hit).
     #[must_use]
     pub fn prune(dir: &Path, policy: &CachePrunePolicy) -> PruneReport {
-        let size_before = size_of(dir, &scan_entries(dir));
+        let size_before = size_of(dir, &scan_entries(dir), &scan_tmps(dir));
         let Some(_lock) = DirLock::acquire(dir) else {
             return PruneReport {
                 size_after: size_before,
                 size_before,
                 files_removed: 0,
                 removed_bytes: 0,
+                tmp_files_removed: 0,
+                tmp_bytes_removed: 0,
             };
         };
         // Re-scan under the lock: entries may have landed while
         // waiting for a concurrent holder.
         let mut files = scan_entries(dir);
-        let size_before = size_of(dir, &files);
+        let tmps = scan_tmps(dir);
+        let size_before = size_of(dir, &files, &tmps);
         files.sort_by(|a, b| (a.modified, &a.path).cmp(&(b.modified, &b.path)));
         let mut remaining = size_before.entry_bytes();
         let cutoff = policy
@@ -291,11 +360,23 @@ impl PersistentCache {
         if removed_generate {
             rewrite_index(dir);
         }
+        let tmp_cutoff = SystemTime::now().checked_sub(crate::cache_lock::STALE_AFTER);
+        let mut tmp_files_removed = 0u64;
+        let mut tmp_bytes_removed = 0u64;
+        for tmp in &tmps {
+            let stale = tmp_cutoff.is_some_and(|cut| tmp.modified < cut);
+            if stale && std::fs::remove_file(&tmp.path).is_ok() {
+                tmp_files_removed += 1;
+                tmp_bytes_removed += tmp.bytes;
+            }
+        }
         PruneReport {
             size_after: Self::dir_size(dir),
             size_before,
             files_removed,
             removed_bytes,
+            tmp_files_removed,
+            tmp_bytes_removed,
         }
     }
 }
