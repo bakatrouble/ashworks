@@ -2,10 +2,8 @@
 // from catalog/es/*_es.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const ES_ENTRY_COUNT: usize = 735;
 pub const ES_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_ES_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "La documentación se creó en ${location}"),
@@ -744,7 +742,6 @@ pub const LOOKUP_ES_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var}' está en desuso desde ${since}. Utilice '${replacement}'."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Error al cargar el archivo de licencias: ${fileName}"),
 ];
-
 /// `es` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

@@ -2,10 +2,8 @@
 // from catalog/zh_TW/*_zh_TW.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const ZH_TW_ENTRY_COUNT: usize = 735;
 pub const ZH_TW_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_ZH_TW_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "文件建立於“${location}”"),
@@ -26,7 +24,7 @@ pub const LOOKUP_ZH_TW_TABLE: &[(&str, &str)] = &[
     ("ConfigurationException.CouldNotCreate", "無法實體化組態"),
     ("ConfigurationException.CouldNotCreateConfig", "無法實體化組態"),
     ("ConfigurationException.DirectoryNotEmpty", "目錄「${path}」不是空的「"),
-    ("ConfigurationException.FileTooBig", "“${path}”\u{200f}太大，無法處理。檔案大小上限為 2 GB。 "),
+    ("ConfigurationException.FileTooBig", "“${path}”‏太大，無法處理。檔案大小上限為 2 GB。 "),
     ("ConfigurationException.GreaterThanZero", "「${var}」必須大於零「"),
     ("ConfigurationException.IOError", "無法開啟“${path}”"),
     ("ConfigurationException.IllegalDimensions", "變數 ${var} 指定非法尺寸「${width},${height}」"),
@@ -744,7 +742,6 @@ pub const LOOKUP_ZH_TW_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "“${var}”自 ${since} 開始已過時。請使用“${replacement}”。"),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "無法裝載授權檔案：${fileName}"),
 ];
-
 /// `zh_TW` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

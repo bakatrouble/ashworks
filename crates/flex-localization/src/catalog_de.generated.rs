@@ -2,10 +2,8 @@
 // from catalog/de/*_de.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const DE_ENTRY_COUNT: usize = 735;
 pub const DE_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_DE_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Dokumentation wurde erstellt unter: ${location}"),
@@ -715,7 +713,7 @@ pub const LOOKUP_DE_TABLE: &[(&str, &str)] = &[
     ("css.StyleParserErrorTranslator.InvalidCSSSyntaxArray", "Ungültige CSS-Syntax (Unerwartetes Token: '${token}'). Um Stile des Typs Array festzulegen, verwenden Sie eine kommagetrennte Liste.  Bespiel: { foo: Rot, Blau, Grün }."),
     ("css.StyleParserErrorTranslator.InvalidCSSSyntaxToken", "Ungültige CSS-Syntax (Unerwartetes Token: '${token}')."),
     ("css.StyleParserErrorTranslator.InvalidCSSSyntaxUnits", "Ungültige CSS-Syntax (Unerwartete ${token}-Einheiten)."),
-    ("css.StyleParserErrorTranslator.InvalidIdentifierStartChar", "Ungültiges Zeichen in CSS gefunden. Schließen Sie die Namen von Schriftartenfamilien in Anführungszeichen ein (z.\u{a0}B. '_sans')."),
+    ("css.StyleParserErrorTranslator.InvalidIdentifierStartChar", "Ungültiges Zeichen in CSS gefunden. Schließen Sie die Namen von Schriftartenfamilien in Anführungszeichen ein (z. B. '_sans')."),
     ("css.StyleParserErrorTranslator.UnableToParse", "CSS-Datei kann nicht geparst werden."),
     ("linker.LinkerAPI.Linking", "Verknüpfung wird erstellt..."),
     ("linker.LinkerAPI.Optimizing", "Optimierung läuft..."),
@@ -744,7 +742,6 @@ pub const LOOKUP_DE_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var}' ist ungültig seit ${since}. Verwenden Sie '${replacement}'."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Lizenzdatei konnte nicht geladen werden: ${fileName}"),
 ];
-
 /// `de` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

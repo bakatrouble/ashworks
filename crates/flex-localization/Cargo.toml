@@ -13,5 +13,8 @@ path = "src/lib.rs"
 name = "unit"
 path = "tests/unit/main.rs"
 
+[build-dependencies]
+genco = { workspace = true }
+
 [lints]
 workspace = true

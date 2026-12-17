@@ -2,10 +2,8 @@
 // from catalog/ko/*_ko.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const KO_ENTRY_COUNT: usize = 735;
 pub const KO_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_KO_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "${location}에서 작성된 문서"),
@@ -744,7 +742,6 @@ pub const LOOKUP_KO_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var}'은(는) ${since} 이후로 사용되지 않습니다. '${replacement}'을(를) 사용하십시오."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "라이센스 파일을 불러오지 못했습니다. ${fileName}"),
 ];
-
 /// `ko` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

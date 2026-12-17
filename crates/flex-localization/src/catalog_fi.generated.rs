@@ -2,10 +2,8 @@
 // from catalog/fi/*_fi.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const FI_ENTRY_COUNT: usize = 735;
 pub const FI_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_FI_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Dokumentaatio luotiin hakemistoon ${location}"),
@@ -744,7 +742,6 @@ pub const LOOKUP_FI_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "${var} on poistettu käytöstä versiosta ${since} lähtien. Käytä elementtiä ${replacement}."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Lisenssitiedoston lataaminen epäonnistui: ${fileName}"),
 ];
-
 /// `fi` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).

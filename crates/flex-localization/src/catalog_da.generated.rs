@@ -2,10 +2,8 @@
 // from catalog/da/*_da.properties. Source of truth is the
 // .properties files; this file is rewritten on every build.
 // Bundles: 13, entries: 735.
-
 pub const DA_ENTRY_COUNT: usize = 735;
 pub const DA_BUNDLE_COUNT: usize = 13;
-
 /// Sorted `(<bundle>.<key>, template)` table for the lookup below.
 pub const LOOKUP_DA_TABLE: &[(&str, &str)] = &[
     ("ASDoc.OutputMessage", "Dokumentationen er oprettet i ${location}"),
@@ -744,7 +742,6 @@ pub const LOOKUP_DA_TABLE: &[(&str, &str)] = &[
     ("tools.ToolsConfiguration.DeprecatedConfigurationOption", "'${var}' har været frarådet siden ${since}. Brug '${replacement}'."),
     ("tools.ToolsConfiguration.FailedToLoadLicenseFile", "Licensfilen kunne ikke indlæses: ${fileName}"),
 ];
-
 /// `da` template for a fully-qualified `<bundle>.<key>`.
 /// `None` for unknown keys (caller falls back toward `en`, mirroring
 /// `LocalizationManager`'s language → `en` chain).
