@@ -26,7 +26,7 @@ use flex_compiler_core::{
 /// `.as` files for the member-table reader plus presence-only
 /// definitions for manifest-resolved classes.
 fn stub_symbols() -> SymbolTable {
-    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
+    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}public function setStyle(styleProp:String,value:Object):void{}public function registerEffects(effectNames:Array):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function create(...params):Object{return null;}public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nspark.components.Application|Application.as|package spark.components{[Frame(factoryClass=\"mx.managers.SystemManager\")]public class Application extends SkinnableContainer{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let dir = std::env::temp_dir().join(format!("flex-sibling-stubs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut symbols = SymbolTable::default();
@@ -306,9 +306,10 @@ fn sibling_mxml_superclass_members_resolve_bare() {
 }
 
 const STYLED_THING_AS: &str = r#"package spark.views.styleTest {
+    import mx.events.EventDispatcher;
     [Style(name="myStyle", type="Number", inherit="no")]
     [Style(name="otherStyle", type="String", inherit="yes", format="Color")]
-    public class StyledThing {
+    public class StyledThing extends EventDispatcher {
         public function StyledThing() {}
     }
 }
@@ -328,6 +329,9 @@ const STYLED_MAIN_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 /// document's parse1), so the fold must carry `[Style]` metadata
 /// like the SWC harvest does — otherwise the attribute reads as
 /// unknown (`Cannot resolve attribute …`, FLEX-151 matrix case).
+/// The sibling extends the `EventDispatcher` stub (which carries
+/// `setStyle`, as a real component's UIComponent chain does): the
+/// generated style assignment is a `setStyle` call (FLEX-212).
 /// Control: an undeclared attribute on the same tag still errors.
 #[test]
 fn sibling_style_attribute_resolves_from_source_fold() {
