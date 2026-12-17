@@ -59,7 +59,10 @@ impl InsBehavior for CoerceIns {
             value = EcmaValue::Null;
         }
         match value {
-            EcmaValue::Number(_) | EcmaValue::Bool(_) => {
+            EcmaValue::Number(_)
+            | EcmaValue::Bool(_)
+            | EcmaValue::Object(_)
+            | EcmaValue::Array(_) => {
                 lda.operand_stack
                     .push(EcmaValue::Str(value.to_string_value()));
             }

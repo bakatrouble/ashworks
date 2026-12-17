@@ -211,9 +211,9 @@ impl GraphTargetItem for ConvertAvm2Item {
             "uint" => value
                 .get_result()
                 .map(|result| EcmaValue::Number(f64::from(result.to_int32().cast_unsigned()))),
-            "String" => value
-                .get_result()
-                .map(|result| EcmaValue::Str(result.to_string_value())),
+            // Java ConvertAVM2Item case "String":
+            // value.getResultAsString() (never null).
+            "String" => Some(EcmaValue::Str(value.get_result_as_string())),
             "Object" => value.get_result(),
             _ => None,
         }

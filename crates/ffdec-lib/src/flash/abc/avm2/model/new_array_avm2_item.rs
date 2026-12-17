@@ -2,15 +2,16 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.NewArrayAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`;
-//! `getResult` ECMA array construction deferred until
-//! the ecma `ArrayType` port — `get_result` stays
-//! `None`; `simplify` empty-coerce identity is the port
+//! `getResult` ECMA array construction landed in
+//! 6e-108; `simplify` empty-coerce identity is the port
 //! trait default shape via `simplify` override below).
 
 use std::any::Any;
 use std::rc::Rc;
 
+use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::ecma::array_type::ArrayType;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -109,6 +110,16 @@ impl GraphTargetItem for NewArrayAvm2Item {
 
     fn has_side_effect(&self) -> bool {
         self.values.iter().any(|value| value.has_side_effect())
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java NewArrayAVM2Item.getResult (:83-93): any
+        // null element result voids the whole result.
+        let mut values = Vec::with_capacity(self.values.len());
+        for item in &self.values {
+            values.push(item.get_result()?);
+        }
+        Some(EcmaValue::Array(Rc::new(ArrayType::new(values))))
     }
 
     fn has_return_value(&self) -> bool {

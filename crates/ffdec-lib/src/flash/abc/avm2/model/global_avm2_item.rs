@@ -1,12 +1,15 @@
 //! // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.GlobalAVM2Item`
-//! (`toSource` has no Java counterpart here; Java `getResult` returns an ecma `ObjectType` — deferred with the ecma ObjectType port, so the port `get_result` stays `None`).
+//! (`toSource` has no Java counterpart here; Java
+//! `getResult` ObjectType landed in 6e-108.)
 
 use std::any::Any;
 use std::rc::Rc;
 
+use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::ecma::object_type::ObjectType;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::model::local_data::LocalData;
@@ -75,6 +78,15 @@ impl GraphTargetItem for GlobalAvm2Item {
 
     fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
         writer.append("global");
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java GlobalAVM2Item.getResult (:49-56): an
+        // ObjectType displaying "global".
+        Some(EcmaValue::Object(Rc::new(ObjectType::with_display(
+            std::collections::HashMap::new(),
+            "global".to_string(),
+        ))))
     }
 
     fn has_return_value(&self) -> bool {

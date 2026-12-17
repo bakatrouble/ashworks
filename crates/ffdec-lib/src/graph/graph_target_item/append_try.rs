@@ -2,7 +2,9 @@
 //! `appendTry` implicit-coerce insertion of
 //! `GraphTargetItem` (split of `GraphTargetItem.java`
 //! at the free-function seam; the trait defaults in
-//! `mod.rs` delegate here).
+//! `mod.rs` delegate here). Also hosts the
+//! `getResultAsBoolean`/`getResultAsString` evaluation
+//! defaults (:751-762).
 
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
@@ -69,6 +71,16 @@ pub fn append_try_coerce(
     }
 }
 
+/// Java 2-arg `appendTry` (GraphTargetItem.java:538-540):
+/// delegates to the 4-arg form with empty coerce.
+pub fn append_try(
+    item: &dyn GraphTargetItem,
+    writer: &mut GraphTextWriter,
+    local_data: &LocalData,
+) {
+    append_try_coerce(item, writer, local_data, "", false);
+}
+
 /// Java final `toStringBoolean` (GraphTargetItem.java:410-412).
 pub fn to_string_boolean(
     item: &dyn GraphTargetItem,
@@ -79,4 +91,20 @@ pub fn to_string_boolean(
     // overrides (e.g. NotItem elision) fire; the default
     // impl delegates back to the free fn above.
     item.append_try_coerce(writer, local_data, "Boolean", false);
+}
+
+/// Java `getResultAsBoolean` default
+/// (GraphTargetItem.java:760-762).
+#[must_use]
+pub fn result_as_boolean(item: &dyn GraphTargetItem) -> bool {
+    item.get_result().is_some_and(|value| value.to_boolean())
+}
+
+/// Java `getResultAsString` default
+/// (GraphTargetItem.java:751-753): `EcmaScript.toString`
+/// of the result (`null` result -> `"null"`).
+#[must_use]
+pub fn result_as_string(item: &dyn GraphTargetItem) -> String {
+    item.get_result()
+        .map_or_else(|| "null".to_string(), |value| value.to_string_value())
 }

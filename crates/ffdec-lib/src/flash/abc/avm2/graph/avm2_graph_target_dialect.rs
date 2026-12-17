@@ -17,6 +17,9 @@ use std::rc::Rc;
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::flash::abc::avm2::model::name_value_pair::NameValuePair;
+use crate::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
+use crate::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
 use crate::flash::abc::avm2::model::null_avm2_item::NullAvm2Item;
 use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use crate::flash::abc::avm2::model::undefined_avm2_item::UndefinedAvm2Item;
@@ -76,6 +79,26 @@ impl GraphTargetDialect for Avm2GraphTargetDialect {
                 }
             }
             EcmaValue::Str(text) => Box::new(StringAvm2Item::new(None, None, text.clone())),
+            // Java valToItem ArrayType/ObjectType arms
+            // (AVM2GraphTargetDialect.java:91-106).
+            EcmaValue::Array(array) => Box::new(NewArrayAvm2Item::new(
+                None,
+                None,
+                array.values().iter().map(|v| self.val_to_item(v)).collect(),
+            )),
+            EcmaValue::Object(object) => Box::new(NewObjectAvm2Item::new(
+                None,
+                None,
+                object
+                    .get_attribute_names()
+                    .map(|name| {
+                        NameValuePair::new(
+                            self.val_to_item(&EcmaValue::Str(name.clone())),
+                            Some(self.val_to_item(&object.get_attribute(name))),
+                        )
+                    })
+                    .collect(),
+            )),
         }
     }
 

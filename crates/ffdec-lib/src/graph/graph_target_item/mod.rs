@@ -180,12 +180,16 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         None
     }
 
-    /// Boolean static evaluation (Java
-    /// `getResultAsBoolean`, GraphTargetItem.java:760-762:
-    /// `EcmaScript.toBoolean(getResult())`; a `None`
-    /// result is Java `null` -> false).
+    /// Boolean static evaluation (Java `getResultAsBoolean`,
+    /// GraphTargetItem.java:760-762; body in `append_try.rs`).
     fn get_result_as_boolean(&self) -> bool {
-        self.get_result().is_some_and(|value| value.to_boolean())
+        append_try::result_as_boolean(self.clone_box().as_ref())
+    }
+
+    /// String static evaluation (Java `getResultAsString`,
+    /// GraphTargetItem.java:751-753; body in `append_try.rs`).
+    fn get_result_as_string(&self) -> String {
+        append_try::result_as_string(self.clone_box().as_ref())
     }
 
     /// Long value of static evaluation (Java `getAsLong()`, default 0).
@@ -259,24 +263,16 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.append_to(writer, local_data);
     }
 
-    /// Appends with implicit-coerce handling (Java `appendTry`).
-    /// The implicit-coerce `ConvertAVM2Item` insertion and the
-    /// `simplifyExpressions` configuration branch land with the
-    /// AVM2 model slice; until then this is `appendTo`.
+    /// Appends with implicit-coerce handling (Java 2-arg
+    /// `appendTry`; body in `append_try.rs`).
     fn append_try(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        self.append_to(writer, local_data);
+        append_try::append_try(self.clone_box().as_ref(), writer, local_data);
     }
 
     /// Appends with implicit-coerce insertion (Java
-    /// `appendTry(writer, localData, implicitCoerce,
-    /// noParenthesis)`, GraphTargetItem.java:551-582): in AS3
-    /// (`localData.abc != null`) a mismatched known return type
-    /// wraps the item in a `ConvertAVM2Item` to the coerced
-    /// type. The `simplify(implicitCoerce)` branch is inert at
-    /// shipped defaults (`Configuration.simplifyExpressions`
-    /// default false, Configuration.java:647-650) and is not
-    /// applied (6e-106). Items with a `toString` override in
-    /// Java (e.g. `NotItem` elision) override this hook.
+    /// `appendTry` 4-arg, GraphTargetItem.java:551-582; body
+    /// in `append_try.rs`). Items with a `toString` override
+    /// in Java (e.g. `NotItem` elision) override this hook.
     fn append_try_coerce(
         &self,
         writer: &mut GraphTextWriter,

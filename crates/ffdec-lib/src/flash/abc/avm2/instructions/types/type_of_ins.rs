@@ -47,7 +47,7 @@ impl InsBehavior for TypeOfIns {
         let value = pop_operand(lda);
         let type_str = match value {
             EcmaValue::Undefined => "undefined",
-            EcmaValue::Null => "object",
+            EcmaValue::Null | EcmaValue::Object(_) | EcmaValue::Array(_) => "object",
             EcmaValue::Bool(_) => "boolean",
             EcmaValue::Number(_) => "number",
             EcmaValue::Str(_) => "string",

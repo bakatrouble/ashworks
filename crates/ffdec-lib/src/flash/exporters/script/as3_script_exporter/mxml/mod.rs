@@ -87,8 +87,8 @@ fn java_int_value(d: f64) -> Option<i32> {
     }
 }
 
-/// `EcmaScript.toString(Object)` (EcmaScript.java:585-613)
-/// over the port's primitive `EcmaValue` domain;
+/// `EcmaScript.toString(Object)` (EcmaScript.java:585-613);
+/// object/array values fall through to `toString()`.
 pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
     match value {
         None | Some(EcmaValue::Null) => "null".to_string(),
@@ -108,6 +108,8 @@ pub(super) fn ecma_to_string(value: Option<EcmaValue>) -> String {
                 crate::flash::ecma::number_to_string(d)
             }
         }
+        Some(EcmaValue::Object(object)) => object.display_string().to_string(),
+        Some(EcmaValue::Array(array)) => array.display_string(),
     }
 }
 

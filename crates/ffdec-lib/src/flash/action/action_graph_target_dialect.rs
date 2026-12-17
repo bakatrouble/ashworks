@@ -27,6 +27,8 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::model::true_item::TrueItem;
 
 use super::model::direct_value_action_item::DirectValueActionItem;
+use super::model::init_array_action_item::InitArrayActionItem;
+use super::model::init_object_action_item::InitObjectActionItem;
 
 /// AS2 dialect (Java `ActionGraphTargetDialect`).
 #[derive(Debug)]
@@ -68,6 +70,22 @@ impl GraphTargetDialect for ActionGraphTargetDialect {
             EcmaValue::Null => Box::new(DirectValueActionItem::new_value(PushValue::Null)),
             EcmaValue::Undefined => {
                 Box::new(DirectValueActionItem::new_value(PushValue::Undefined))
+            }
+            // Java valToItem ArrayType/ObjectType arms
+            // (ActionGraphTargetDialect.java:92-109).
+            EcmaValue::Array(array) => Box::new(InitArrayActionItem::new(
+                None,
+                None,
+                array.values().iter().map(|v| self.val_to_item(v)).collect(),
+            )),
+            EcmaValue::Object(object) => {
+                let mut names = Vec::new();
+                let mut values = Vec::new();
+                for name in object.get_attribute_names() {
+                    names.push(self.val_to_item(&EcmaValue::Str(name.clone())));
+                    values.push(self.val_to_item(&object.get_attribute(name)));
+                }
+                Box::new(InitObjectActionItem::new(None, None, names, values))
             }
         }
     }

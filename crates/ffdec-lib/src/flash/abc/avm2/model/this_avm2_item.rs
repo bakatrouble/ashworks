@@ -116,8 +116,22 @@ impl GraphTargetItem for ThisAvm2Item {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        // Java returns an empty ObjectType for basic objects
-        // (deferred with the ecma ObjectType port).
+        // Java ThisAVM2Item.getResult (:89-100): basic
+        // objects yield an ObjectType displaying
+        // "[object <className.getLast()>]". Java NPEs on a
+        // null class name; the port falls back to "Object".
+        if self.basic_object {
+            let last = self
+                .class_name
+                .as_ref()
+                .map_or("Object", |chain| chain.get_last());
+            return Some(EcmaValue::Object(Rc::new(
+                crate::flash::ecma::object_type::ObjectType::with_display(
+                    std::collections::HashMap::new(),
+                    format!("[object {last}]"),
+                ),
+            )));
+        }
         None
     }
 

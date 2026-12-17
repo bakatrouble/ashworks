@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.ecma` (9 Java files; see file
-//! map). Slice 1 provides only ECMAScript number-to-string
-//! (`EcmaNumberToString`), which `EcmaValue` needs; the remaining
-//! primitive/object/array classes land with the graph simplification
-//! slice that consumes them.
+//! map). Provides ECMAScript number-to-string
+//! (`EcmaNumberToString`, over port primitives), primitive
+//! conversions, `ObjectType`/`ArrayType`/`EcmaType` (6e-108).
+
+pub mod array_type;
+pub mod ecma_type;
+pub mod object_type;
 
 use crate::flash::EcmaValue;
+
+pub use self::ecma_type::EcmaType;
 
 /// ECMAScript `Number::toString` for a double (radix 10).
 ///
@@ -34,14 +39,29 @@ pub fn number_to_string(value: f64) -> String {
 /// null and the empty string are NaN, everything else
 /// delegates to the port number conversion.
 #[must_use]
-/// JavaScript truthiness (Java `EcmaScript.toBoolean`
-/// over the port's primitive-only domain).
+/// JavaScript truthiness (Java `EcmaScript.toBoolean`).
 pub fn to_boolean(value: &EcmaValue) -> bool {
     match value {
         EcmaValue::Bool(b) => *b,
         EcmaValue::Number(n) => *n != 0.0 && !n.is_nan(),
         EcmaValue::Str(s) => !s.is_empty(),
         EcmaValue::Null | EcmaValue::Undefined => false,
+        EcmaValue::Object(_) | EcmaValue::Array(_) => true,
+    }
+}
+
+/// Java `EcmaScript.type` (EcmaScript.java:186-218):
+/// `None` (Java `null`) is `NULL`; the port's f64-only
+/// number domain has no `FLOAT`/`FLOAT4` results.
+#[must_use]
+pub fn ecma_type_of(value: Option<&EcmaValue>) -> EcmaType {
+    match value {
+        None | Some(EcmaValue::Null) => EcmaType::Null,
+        Some(EcmaValue::Undefined) => EcmaType::Undefined,
+        Some(EcmaValue::Str(_)) => EcmaType::Str,
+        Some(EcmaValue::Number(_)) => EcmaType::Number,
+        Some(EcmaValue::Bool(_)) => EcmaType::Boolean,
+        Some(EcmaValue::Object(_) | EcmaValue::Array(_)) => EcmaType::Object,
     }
 }
 
@@ -72,6 +92,7 @@ pub fn to_float_point(value: &EcmaValue) -> f64 {
             }
         }
         EcmaValue::Str(text) => text.trim().parse::<f64>().unwrap_or(f64::NAN),
+        EcmaValue::Object(_) | EcmaValue::Array(_) => 0.0,
     }
 }
 

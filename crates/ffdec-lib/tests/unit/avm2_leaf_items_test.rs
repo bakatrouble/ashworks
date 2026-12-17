@@ -74,7 +74,9 @@ fn global_invalid_unparsed_items() {
     assert_eq!(render(&global, &local_data), "global");
     assert_eq!(render(global.return_type().as_ref(), &local_data), "global");
     assert!(global.has_return_value());
-    assert_eq!(global.get_result(), None);
+    // Java GlobalAVM2Item.getResult: ObjectType
+    // displaying "global" (landed 6e-108).
+    assert!(matches!(global.get_result(), Some(EcmaValue::Object(_))));
 
     let invalid = InvalidAvm2Item::new(None, None, "bad".to_string());
     assert_eq!(render(&invalid, &local_data), "§§invalid(\"bad\")");

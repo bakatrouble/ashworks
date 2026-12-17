@@ -2,14 +2,15 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.NewObjectAVM2Item`
 //! (`toSource` deferred with `AVM2SourceGenerator`;
-//! `getResult` ECMA object construction deferred until
-//! the ecma `ObjectType` port — `get_result` stays
-//! `None` via the trait default).
+//! `getResult` ECMA object construction landed in
+//! 6e-108.)
 
 use std::any::Any;
 use std::rc::Rc;
 
+use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::ecma::object_type::ObjectType;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -129,6 +130,26 @@ impl GraphTargetItem for NewObjectAvm2Item {
         self.pairs
             .iter()
             .any(crate::graph::graph_target_item::GraphTargetItem::has_side_effect)
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java NewObjectAVM2Item.getResult (:106-112):
+        // attributes keyed by EcmaScript.toString(name
+        // result) (null name -> "null"); a null value
+        // result stores Null (Java HashMap null value).
+        let mut attributes = std::collections::HashMap::new();
+        for pair in &self.pairs {
+            let key = pair
+                .name
+                .get_result()
+                .map_or_else(|| "null".to_string(), |value| value.to_string_value());
+            let value = pair
+                .get_value()
+                .and_then(crate::graph::graph_target_item::GraphTargetItem::get_result)
+                .unwrap_or(EcmaValue::Null);
+            attributes.insert(key, value);
+        }
+        Some(EcmaValue::Object(Rc::new(ObjectType::new(attributes))))
     }
 
     fn has_return_value(&self) -> bool {

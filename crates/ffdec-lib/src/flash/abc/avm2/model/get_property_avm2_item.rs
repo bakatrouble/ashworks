@@ -13,7 +13,9 @@
 use std::any::Any;
 use std::rc::Rc;
 
+use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::ecma::{EcmaType, ecma_type_of};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
@@ -94,6 +96,27 @@ impl GetPropertyAvm2Item {
     }
 }
 
+/// Java constructor-name branch shared by
+/// `isConvertedCompileTime`/`getResultAsString`
+/// (GetPropertyAVM2Item.java:84-132): object is
+/// compile-time and the property name item statically
+/// evaluates to `"constructor"`.
+fn has_constructor_name(item: &GetPropertyAvm2Item) -> bool {
+    if !item.object.is_compile_time() {
+        return false;
+    }
+    let Some(name_item) = item
+        .property_name
+        .as_any()
+        .downcast_ref::<FullMultinameAvm2Item>()
+        .and_then(|fm| fm.name.as_deref())
+    else {
+        return false;
+    };
+    name_item.is_compile_time()
+        && name_item.get_result() == Some(EcmaValue::Str("constructor".to_string()))
+}
+
 impl GraphTargetItem for GetPropertyAvm2Item {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -132,9 +155,97 @@ impl GraphTargetItem for GetPropertyAvm2Item {
     }
 
     fn is_compile_time(&self) -> bool {
-        // Java: simple-value object (NewArray/NewObject
-        // empty cases pending those items).
-        SimpleValue::is_simple_value(self.object.as_ref())
+        // Java GetPropertyAVM2Item.isCompileTime
+        // (:104-118): simple-value object, or an empty
+        // NewArray/NewObject (6e-108).
+        if SimpleValue::is_simple_value(self.object.as_ref()) {
+            return true;
+        }
+        if let Some(new_array) = self
+            .object
+            .as_any()
+            .downcast_ref::<super::new_array_avm2_item::NewArrayAvm2Item>()
+            && new_array.values.is_empty()
+        {
+            return true;
+        }
+        if let Some(new_object) = self
+            .object
+            .as_any()
+            .downcast_ref::<super::new_object_avm2_item::NewObjectAvm2Item>()
+            && new_object.pairs.is_empty()
+        {
+            return true;
+        }
+        false
+    }
+
+    fn is_converted_compile_time(&self) -> bool {
+        // Java GetPropertyAVM2Item.isConvertedCompileTime
+        // (:84-101).
+        if has_constructor_name(self) {
+            let obj = self.object.get_result();
+            let ecma_type = ecma_type_of(obj.as_ref());
+            if ecma_type != EcmaType::Object && ecma_type.class_name().is_some() {
+                return true;
+            }
+            if matches!(obj, Some(EcmaValue::Object(_) | EcmaValue::Array(_))) {
+                return true;
+            }
+        }
+        self.is_compile_time()
+    }
+
+    fn get_result_as_string(&self) -> String {
+        // Java GetPropertyAVM2Item.getResultAsString
+        // (:117-132); fallback is the trait default body
+        // (super.getResultAsString()).
+        if has_constructor_name(self) {
+            let obj = self.object.get_result();
+            let ecma_type = ecma_type_of(obj.as_ref());
+            if ecma_type != EcmaType::Object
+                && let Some(class_name) = ecma_type.class_name()
+            {
+                return format!("[class {class_name}]");
+            }
+            if matches!(obj, Some(EcmaValue::Object(_) | EcmaValue::Array(_))) {
+                return "[class Object]".to_string();
+            }
+        }
+        self.get_result()
+            .map_or_else(|| "null".to_string(), |value| value.to_string_value())
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java GetPropertyAVM2Item.getResult (:141-156).
+        let object_result = self.object.get_result();
+        let ecma_type = ecma_type_of(object_result.as_ref());
+        if ecma_type != EcmaType::Object
+            && let Some(prop_name) = self
+                .property_name
+                .as_any()
+                .downcast_ref::<FullMultinameAvm2Item>()
+                .and_then(|item| item.resolved_multiname_name.clone())
+        {
+            return ecma_type.get_property(object_result.as_ref(), &prop_name);
+        }
+        if let Some(new_array) = self
+            .object
+            .as_any()
+            .downcast_ref::<super::new_array_avm2_item::NewArrayAvm2Item>()
+            && new_array.values.is_empty()
+        {
+            return Some(EcmaValue::Undefined);
+        }
+        if let Some(new_object) = self
+            .object
+            .as_any()
+            .downcast_ref::<super::new_object_avm2_item::NewObjectAvm2Item>()
+            && new_object.pairs.is_empty()
+        {
+            return Some(EcmaValue::Undefined);
+        }
+        None
     }
 
     fn has_return_value(&self) -> bool {

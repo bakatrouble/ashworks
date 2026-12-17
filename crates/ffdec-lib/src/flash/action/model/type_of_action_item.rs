@@ -67,9 +67,7 @@ impl TypeOfActionItem {
             .expect("value set by constructor")
     }
 
-    /// Java static result (`EcmaScript.type` name;
-    /// the OBJECT arm is unreachable in the port domain
-    /// and maps to `"object"` as upstream's default).
+    /// Java static result (`EcmaScript.type` name).
     #[must_use]
     pub fn java_get_result(value: &EcmaValue) -> EcmaValue {
         EcmaValue::Str(
@@ -79,6 +77,7 @@ impl TypeOfActionItem {
                 EcmaValue::Number(_) => "number",
                 EcmaValue::Null => "null",
                 EcmaValue::Undefined => "undefined",
+                EcmaValue::Object(_) | EcmaValue::Array(_) => "object",
             }
             .to_string(),
         )

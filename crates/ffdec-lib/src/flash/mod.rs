@@ -5,6 +5,8 @@
 //! landing slice by slice (header + byte reader foundation in
 //! `swf_header`/`swf_input_stream`); full tag parsing pending.
 
+use std::rc::Rc;
+
 pub mod abc;
 pub mod action;
 pub mod amf;
@@ -44,9 +46,8 @@ use crate::graph::simple_value::SimpleValue;
 /// (`GraphTargetDialect.valToItem`, `GraphTargetItem.getResult`).
 ///
 /// Java models this as `com.jpexs.decompiler.flash.ecma.EcmaPrimitive`
-/// (+ `Object`/`Array` subclasses). This stand-in enum records the
-/// primitive cases the graph layer distinguishes; the `ecma` module
-/// port replaces it file-by-file (see `flash/ecma/mod.rs`).
+/// (+ `ObjectType`/`ArrayType`). Primitive cases plus the
+/// object/array cases landed in 6e-108 (see `flash/ecma.rs`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum EcmaValue {
     /// JavaScript `undefined`.
@@ -59,6 +60,10 @@ pub enum EcmaValue {
     Number(f64),
     /// String value.
     Str(String),
+    /// ECMA object (`ObjectType`).
+    Object(Rc<crate::flash::ecma::object_type::ObjectType>),
+    /// ECMA array (`ArrayType`).
+    Array(Rc<crate::flash::ecma::array_type::ArrayType>),
 }
 
 impl EcmaValue {
@@ -70,6 +75,7 @@ impl EcmaValue {
             Self::Bool(b) => *b,
             Self::Number(n) => *n != 0.0 && !n.is_nan(),
             Self::Str(s) => !s.is_empty(),
+            Self::Object(_) | Self::Array(_) => true,
         }
     }
 
@@ -83,6 +89,9 @@ impl EcmaValue {
             Self::Null | Self::Bool(false) => 0.0,
             Self::Number(n) => *n,
             Self::Str(s) => s.trim().parse::<f64>().unwrap_or(f64::NAN),
+            // Java ObjectType.valueOf/ArrayType: toNumber(toString()).
+            Self::Object(object) => Self::Str(object.display_string().to_string()).to_number(),
+            Self::Array(array) => Self::Str(array.display_string()).to_number(),
         }
     }
 
@@ -119,13 +128,17 @@ impl EcmaValue {
             Self::Bool(false) => "false".to_string(),
             Self::Number(n) => crate::flash::ecma::number_to_string(*n),
             Self::Str(s) => s.clone(),
+            Self::Object(object) => object.display_string().to_string(),
+            Self::Array(array) => array.display_string(),
         }
     }
 }
 
 impl SimpleValue for EcmaValue {
     fn is_simple_value(&self) -> bool {
-        true
+        // Java ObjectType/ArrayType values are not simple
+        // values; the primitive cases are.
+        !matches!(self, Self::Object(_) | Self::Array(_))
     }
 }
 
