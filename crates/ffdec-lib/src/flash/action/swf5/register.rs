@@ -4,9 +4,9 @@
 //! `swf5` package module for the <400-line layout
 //! gate; mapping in the port map).
 //!
-//! Documented deviations: `execute`/`translate`
-//! (model items) deferred to later slices (see
-//! `action` module doc). `ActionStoreRegister`'s
+//! Documented deviations: `execute` deferred (see
+//! `action` module doc); `translate` overloads ported
+//! in 6e-71. `ActionStoreRegister`'s
 //! Java `StoreTypeAction` marker (variable-name
 //! resolution over stack/pool) lands with the
 //! translate slice.
@@ -16,6 +16,7 @@ use std::any::Any;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -79,6 +80,24 @@ impl Action for ActionReturn {
 
     fn java_to_string(&self) -> String {
         "Return".to_string()
+    }
+
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        let value = super::super::swf4::translate::pop_required(stack);
+        stack.add_to_output(Box::new(
+            crate::flash::action::model::ReturnActionItem::new(
+                super::translate::src_of(self),
+                super::translate::line_of(local_data),
+                value,
+            ),
+        ));
     }
 }
 
@@ -159,5 +178,22 @@ impl Action for ActionStoreRegister {
 
     fn java_to_string(&self) -> String {
         format!("StoreRegister {}", self.register_number)
+    }
+
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        super::translate::register::store_register(
+            self,
+            self.register_number,
+            local_data,
+            stack,
+            output,
+        );
     }
 }

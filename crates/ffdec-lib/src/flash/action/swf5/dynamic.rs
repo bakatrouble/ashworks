@@ -6,9 +6,9 @@
 //! `ActionNewMethod`, `ActionNewObject` (split of the
 //! `swf5` package module; mapping in the port map).
 //!
-//! Documented deviations: `execute` and `translate`
-//! (model items) are deferred to later slices (see
-//! `action` module doc). Java `stack.peek(n).getAsLong()`
+//! Documented deviations: `execute` is deferred (see
+//! `action` module doc); `translate` overloads ported
+//! in 6e-71. Java `stack.peek(n).getAsLong()`
 //! ports through the stack's `&self` peek helpers and
 //! the `GraphTargetItem::get_as_long` default (0 until
 //! direct-value items land with the model slice);
@@ -18,12 +18,13 @@
 use std::any::Any;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 
 macro_rules! dynamic_action {
-    ($name:ident, $code:expr, $label:expr, $base_pop:expr, top, $mult:expr, $doc:expr) => {
+    ($name:ident, $code:expr, $label:expr, $base_pop:expr, top, $mult:expr, $translate:expr, $doc:expr) => {
         #[doc = $doc]
         #[derive(Debug, Clone)]
         pub struct $name {
@@ -95,9 +96,20 @@ macro_rules! dynamic_action {
             fn java_to_string(&self) -> String {
                 $label.to_string()
             }
+
+            fn action_translate(
+                &self,
+                local_data: &mut dyn BaseLocalData,
+                stack: &mut TranslateStack,
+                output: &mut Vec<Box<dyn GraphTargetItem>>,
+                _static_operation: i32,
+                _path: &str,
+            ) {
+                ($translate)(self, local_data, stack, output);
+            }
         }
     };
-    ($name:ident, $code:expr, $label:expr, $base_pop:expr, depth $depth:expr, $mult:expr, $doc:expr) => {
+    ($name:ident, $code:expr, $label:expr, $base_pop:expr, depth $depth:expr, $mult:expr, $translate:expr, $doc:expr) => {
         #[doc = $doc]
         #[derive(Debug, Clone)]
         pub struct $name {
@@ -169,6 +181,17 @@ macro_rules! dynamic_action {
             fn java_to_string(&self) -> String {
                 $label.to_string()
             }
+
+            fn action_translate(
+                &self,
+                local_data: &mut dyn BaseLocalData,
+                stack: &mut TranslateStack,
+                output: &mut Vec<Box<dyn GraphTargetItem>>,
+                _static_operation: i32,
+                _path: &str,
+            ) {
+                ($translate)(self, local_data, stack, output);
+            }
         }
     };
 }
@@ -180,6 +203,7 @@ dynamic_action!(
     2,
     depth 2,
     1,
+    super::translate::calls::call_function,
     "Call function (Java `ActionCallFunction`)."
 );
 dynamic_action!(
@@ -189,6 +213,7 @@ dynamic_action!(
     3,
     depth 3,
     1,
+    super::translate::calls::call_method,
     "Call method (Java `ActionCallMethod`)."
 );
 dynamic_action!(
@@ -198,6 +223,7 @@ dynamic_action!(
     1,
     top,
     1,
+    super::translate::calls::init_array,
     "Init array (Java `ActionInitArray`)."
 );
 dynamic_action!(
@@ -207,6 +233,7 @@ dynamic_action!(
     1,
     top,
     2,
+    super::translate::calls::init_object,
     "Init object (Java `ActionInitObject`)."
 );
 dynamic_action!(
@@ -216,6 +243,7 @@ dynamic_action!(
     3,
     depth 3,
     1,
+    super::translate::calls::new_method,
     "New method (Java `ActionNewMethod`)."
 );
 dynamic_action!(
@@ -225,5 +253,6 @@ dynamic_action!(
     2,
     depth 2,
     1,
+    super::translate::calls::new_object,
     "New object (Java `ActionNewObject`)."
 );

@@ -7,13 +7,14 @@
 //! `field`.
 //!
 //! Documented deviations: `execute` interpreter bodies
-//! and per-subclass `translate` long overloads (model
-//! items) are deferred to later slices (see `action`
-//! module doc).
+//! are deferred (see `action` module doc); `translate`
+//! overloads ported in 6e-71 (DefineFunction2/Try
+//! container translates deferred with ActionGraph).
 
 use std::any::Any;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -85,6 +86,22 @@ impl Action for ActionCastOp {
     fn java_to_string(&self) -> String {
         "CastOp".to_string()
     }
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        crate::flash::action::swf5::translate::translate_simple(
+            crate::flash::action::swf5::translate::Kind::CastOp,
+            self,
+            local_data,
+            stack,
+            output,
+        );
+    }
 }
 
 /// Throw (Java `ActionThrow`): pops the thrown value
@@ -147,6 +164,22 @@ impl Action for ActionThrow {
     fn java_to_string(&self) -> String {
         "Throw".to_string()
     }
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        crate::flash::action::swf5::translate::translate_simple(
+            crate::flash::action::swf5::translate::Kind::Throw,
+            self,
+            local_data,
+            stack,
+            output,
+        );
+    }
 }
 
 /// Extends (Java `ActionExtends`).
@@ -198,6 +231,22 @@ impl Action for ActionExtends {
 
     fn java_to_string(&self) -> String {
         "Extends".to_string()
+    }
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        crate::flash::action::swf5::translate::translate_simple(
+            crate::flash::action::swf5::translate::Kind::Extends,
+            self,
+            local_data,
+            stack,
+            output,
+        );
     }
 }
 
@@ -259,5 +308,17 @@ impl Action for ActionImplementsOp {
 
     fn java_to_string(&self) -> String {
         "ImplementsOp".to_string()
+    }
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        crate::flash::action::swf5::translate::calls::implements_op(
+            self, local_data, stack, output,
+        );
     }
 }

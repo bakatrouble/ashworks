@@ -19,6 +19,7 @@
 use std::any::Any;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -26,6 +27,7 @@ use super::action::{Action, ActionBase, UTF8_CHARSET};
 pub mod dynamic;
 pub mod field;
 pub mod register;
+pub mod translate;
 
 pub use dynamic::{
     ActionCallFunction, ActionCallMethod, ActionInitArray, ActionInitObject, ActionNewMethod,
@@ -35,7 +37,7 @@ pub use field::{ActionConstantPool, ActionDefineFunction, ActionWith};
 pub use register::{ActionReturn, ActionStoreRegister};
 
 macro_rules! simple_action {
-    ($name:ident, $code:expr, $label:expr, $pop:expr, $push:expr, $doc:expr) => {
+    ($name:ident, $code:expr, $label:expr, $pop:expr, $push:expr, $kind:expr, $doc:expr) => {
         #[doc = $doc]
         #[derive(Debug, Clone)]
         pub struct $name {
@@ -99,17 +101,37 @@ macro_rules! simple_action {
             fn java_to_string(&self) -> String {
                 $label.to_string()
             }
+
+            fn action_translate(
+                &self,
+                local_data: &mut dyn BaseLocalData,
+                stack: &mut TranslateStack,
+                output: &mut Vec<Box<dyn GraphTargetItem>>,
+                _static_operation: i32,
+                _path: &str,
+            ) {
+                translate::translate_simple($kind, self, local_data, stack, output);
+            }
         }
     };
 }
 
-simple_action!(ActionAdd2, 0x47, "Add2", 2, 1, "Add2 (Java `ActionAdd2`).");
+simple_action!(
+    ActionAdd2,
+    0x47,
+    "Add2",
+    2,
+    1,
+    translate::Kind::BinaryVersion2,
+    "Add2 (Java `ActionAdd2`)."
+);
 simple_action!(
     ActionBitAnd,
     0x60,
     "BitAnd",
     2,
     1,
+    translate::Kind::BinaryPlain,
     "Bitwise AND (Java `ActionBitAnd`)."
 );
 simple_action!(
@@ -118,6 +140,7 @@ simple_action!(
     "BitLShift",
     2,
     1,
+    translate::Kind::BinaryPlain,
     "Bit left shift (Java `ActionBitLShift`)."
 );
 simple_action!(
@@ -126,6 +149,7 @@ simple_action!(
     "BitOr",
     2,
     1,
+    translate::Kind::BinaryPlain,
     "Bitwise OR (Java `ActionBitOr`)."
 );
 simple_action!(
@@ -134,6 +158,7 @@ simple_action!(
     "BitRShift",
     2,
     1,
+    translate::Kind::BinaryPlain,
     "Bit right shift (Java `ActionBitRShift`)."
 );
 simple_action!(
@@ -142,6 +167,7 @@ simple_action!(
     "BitURShift",
     2,
     1,
+    translate::Kind::BinaryPlain,
     "Bit unsigned right shift (Java `ActionBitURShift`)."
 );
 simple_action!(
@@ -150,6 +176,7 @@ simple_action!(
     "BitXor",
     2,
     1,
+    translate::Kind::BinaryPlain,
     "Bitwise XOR (Java `ActionBitXor`)."
 );
 simple_action!(
@@ -158,6 +185,7 @@ simple_action!(
     "Decrement",
     1,
     1,
+    translate::Kind::Unary,
     "Decrement (Java `ActionDecrement`)."
 );
 simple_action!(
@@ -166,6 +194,7 @@ simple_action!(
     "DefineLocal",
     2,
     0,
+    translate::Kind::DefineLocal,
     "Define local (Java `ActionDefineLocal`)."
 );
 simple_action!(
@@ -174,6 +203,7 @@ simple_action!(
     "DefineLocal2",
     1,
     0,
+    translate::Kind::DefineLocal2,
     "Define local 2 (Java `ActionDefineLocal2`)."
 );
 simple_action!(
@@ -182,6 +212,7 @@ simple_action!(
     "Delete",
     2,
     1,
+    translate::Kind::Delete,
     "Delete (Java `ActionDelete`)."
 );
 simple_action!(
@@ -190,6 +221,7 @@ simple_action!(
     "Delete2",
     1,
     1,
+    translate::Kind::Delete2,
     "Delete2 (Java `ActionDelete2`)."
 );
 simple_action!(
@@ -198,6 +230,7 @@ simple_action!(
     "Enumerate",
     1,
     0,
+    translate::Kind::Enumerate,
     "Enumerate (Java `ActionEnumerate`)."
 );
 simple_action!(
@@ -206,6 +239,7 @@ simple_action!(
     "Equals2",
     2,
     1,
+    translate::Kind::BinaryVersion2,
     "Equals2 (Java `ActionEquals2`)."
 );
 simple_action!(
@@ -214,6 +248,7 @@ simple_action!(
     "GetMember",
     2,
     1,
+    translate::Kind::GetMember,
     "Get member (Java `ActionGetMember`)."
 );
 simple_action!(
@@ -222,6 +257,7 @@ simple_action!(
     "Increment",
     1,
     1,
+    translate::Kind::Unary,
     "Increment (Java `ActionIncrement`)."
 );
 simple_action!(
@@ -230,6 +266,7 @@ simple_action!(
     "Less2",
     2,
     1,
+    translate::Kind::BinaryVersion2,
     "Less2 (Java `ActionLess2`)."
 );
 simple_action!(
@@ -238,6 +275,7 @@ simple_action!(
     "Modulo",
     2,
     1,
+    translate::Kind::BinaryPlain,
     "Modulo (Java `ActionModulo`)."
 );
 simple_action!(
@@ -246,6 +284,7 @@ simple_action!(
     "PushDuplicate",
     1,
     2,
+    translate::Kind::PushDuplicate,
     "Push duplicate (Java `ActionPushDuplicate`)."
 );
 simple_action!(
@@ -254,6 +293,7 @@ simple_action!(
     "SetMember",
     3,
     0,
+    translate::Kind::SetMember,
     "Set member (Java `ActionSetMember`)."
 );
 simple_action!(
@@ -262,6 +302,7 @@ simple_action!(
     "StackSwap",
     2,
     2,
+    translate::Kind::StackSwap,
     "Stack swap (Java `ActionStackSwap`)."
 );
 simple_action!(
@@ -270,6 +311,7 @@ simple_action!(
     "TargetPath",
     1,
     1,
+    translate::Kind::Unary,
     "Target path (Java `ActionTargetPath`)."
 );
 simple_action!(
@@ -278,6 +320,7 @@ simple_action!(
     "ToNumber",
     1,
     1,
+    translate::Kind::Unary,
     "To number (Java `ActionToNumber`)."
 );
 simple_action!(
@@ -286,6 +329,7 @@ simple_action!(
     "ToString",
     1,
     1,
+    translate::Kind::Unary,
     "To string (Java `ActionToString`)."
 );
 simple_action!(
@@ -294,5 +338,6 @@ simple_action!(
     "TypeOf",
     1,
     1,
+    translate::Kind::Unary,
     "Type of (Java `ActionTypeOf`)."
 );

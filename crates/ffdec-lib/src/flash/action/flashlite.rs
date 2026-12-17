@@ -2,15 +2,16 @@
 //! Ports of `flash/action/flashlite/*`:
 //! `ActionFSCommand2`, `ActionStrictMode`.
 //!
-//! Documented deviations: `execute` and per-subclass
-//! `translate` long overloads (model items) are
-//! deferred to later slices (see `action` module doc).
+//! Documented deviations: `execute` is deferred (see
+//! `action` module doc); `translate` overloads ported
+//! in 6e-71.
 
 use std::any::Any;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -82,6 +83,16 @@ impl Action for ActionFSCommand2 {
     fn java_to_string(&self) -> String {
         "FSCommand2".to_string()
     }
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        crate::flash::action::swf5::translate::calls::fscommand2(self, local_data, stack, output);
+    }
 }
 
 /// Strict mode (Java `ActionStrictMode`).
@@ -144,5 +155,23 @@ impl Action for ActionStrictMode {
 
     fn java_to_string(&self) -> String {
         format!("StrictMode {}", self.mode)
+    }
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        _stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        if self.mode == 1 {
+            output.push(Box::new(
+                crate::flash::action::model::StrictModeActionItem::new(
+                    crate::flash::action::swf5::translate::src_of(self),
+                    crate::flash::action::swf5::translate::line_of(local_data),
+                    self.mode,
+                ),
+            ));
+        }
     }
 }

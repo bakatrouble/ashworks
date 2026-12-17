@@ -10,6 +10,7 @@ mod action_clauses_test;
 mod action_command_test;
 mod action_model_test;
 mod action_test;
+mod action_translate5_test;
 mod action_translate_test;
 mod action_unary_test;
 mod avm2_alchemy_test;

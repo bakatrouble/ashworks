@@ -4,20 +4,21 @@
 //! `ActionStrictEquals`, `ActionStringGreater`.
 //!
 //! Documented deviations: `execute` interpreter bodies
-//! and per-subclass `translate` long overloads (model
-//! items) are deferred to later slices (see `action`
-//! module doc); wire reads are trivial (no fields),
+//! are deferred (see `action` module doc); `translate`
+//! overloads ported in 6e-71; wire reads are trivial
+//! (no fields),
 //! stack counts and Java `toString` forms are ported.
 
 use std::any::Any;
 
 use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
 
 macro_rules! simple_action {
-    ($name:ident, $code:expr, $label:expr, $pop:expr, $push:expr, $doc:expr) => {
+    ($name:ident, $code:expr, $label:expr, $pop:expr, $push:expr, $kind:expr, $doc:expr) => {
         #[doc = $doc]
         #[derive(Debug, Clone)]
         pub struct $name {
@@ -81,6 +82,19 @@ macro_rules! simple_action {
             fn java_to_string(&self) -> String {
                 $label.to_string()
             }
+
+            fn action_translate(
+                &self,
+                local_data: &mut dyn BaseLocalData,
+                stack: &mut TranslateStack,
+                output: &mut Vec<Box<dyn GraphTargetItem>>,
+                _static_operation: i32,
+                _path: &str,
+            ) {
+                crate::flash::action::swf5::translate::translate_simple(
+                    $kind, self, local_data, stack, output,
+                );
+            }
         }
     };
 }
@@ -91,6 +105,7 @@ simple_action!(
     "Enumerate2",
     1,
     0,
+    crate::flash::action::swf5::translate::Kind::Enumerate2,
     "Enumerate2 (Java `ActionEnumerate2`)."
 );
 simple_action!(
@@ -99,6 +114,7 @@ simple_action!(
     "Greater",
     2,
     1,
+    crate::flash::action::swf5::translate::Kind::BinaryPlain,
     "Greater (Java `ActionGreater`)."
 );
 simple_action!(
@@ -107,6 +123,7 @@ simple_action!(
     "InstanceOf",
     2,
     1,
+    crate::flash::action::swf5::translate::Kind::BinaryPlain,
     "Instance of (Java `ActionInstanceOf`)."
 );
 simple_action!(
@@ -115,6 +132,7 @@ simple_action!(
     "StrictEquals",
     2,
     1,
+    crate::flash::action::swf5::translate::Kind::BinaryPlain,
     "Strict equals (Java `ActionStrictEquals`)."
 );
 simple_action!(
@@ -123,5 +141,6 @@ simple_action!(
     "StringGreater",
     2,
     1,
+    crate::flash::action::swf5::translate::Kind::BinaryPlain,
     "String greater (Java `ActionStringGreater`)."
 );
