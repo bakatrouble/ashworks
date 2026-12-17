@@ -137,3 +137,10 @@ self_named_module_files = "warn"
 # Threshold set in clippy.toml (15). Each tracing event adds several points, so
 # keep one log per helper.
 cognitive_complexity = "warn"
+
+# Test profile: optimized builds (SDT-scale probes dominate scoped-run and
+# gate time at opt-0), while inheriting dev's debug-assertions and
+# overflow-checks so parity strictness is unchanged. Full --release for
+# tests would drop both checks and is intentionally not used.
+[profile.test]
+opt-level = 2
