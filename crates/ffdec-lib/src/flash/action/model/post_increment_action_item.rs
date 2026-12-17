@@ -28,7 +28,11 @@ use crate::graph::type_item::TypeItem;
 use super::action_item::{ActionItem, ActionItemBase};
 use super::direct_value_action_item::DirectValueActionItem;
 use super::operations::{AddActionItem, SubtractActionItem};
+use super::set_member_action_item::SetMemberActionItem;
+use super::set_property_action_item::SetPropertyActionItem;
 use super::set_type_action_item::SetTypeActionItem;
+use super::set_variable_action_item::SetVariableActionItem;
+use super::store_register_action_item::StoreRegisterActionItem;
 
 macro_rules! post_op_item {
     ($name:ident, $suffix:expr, $value_ctor:expr, $doc:expr) => {
@@ -150,8 +154,8 @@ macro_rules! post_op_item {
         }
 
         impl SetTypeActionItem for $name {
-            fn get_object(&self) -> &dyn GraphTargetItem {
-                self.object.as_ref()
+            fn get_object(&self) -> Box<dyn GraphTargetItem> {
+                self.object.clone_box()
             }
 
             fn get_value(&self) -> Box<dyn GraphTargetItem> {
@@ -170,19 +174,19 @@ macro_rules! post_op_item {
                 panic!("Not supported yet.");
             }
 
-            fn get_compound_value(&self) -> Box<dyn GraphTargetItem> {
+            fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
                 panic!("Not supported.");
             }
 
-            fn set_compound_value(&mut self, _value: Box<dyn GraphTargetItem>) {
+            fn set_compound_value(&mut self, _value: Option<Box<dyn GraphTargetItem>>) {
                 panic!("Not supported.");
             }
 
-            fn set_compound_operator(&mut self, _operator: &str) {
+            fn set_compound_operator(&mut self, _operator: Option<String>) {
                 panic!("Not supported.");
             }
 
-            fn get_compound_operator(&self) -> String {
+            fn get_compound_operator(&self) -> Option<&str> {
                 panic!("Not supported.");
             }
         }
@@ -223,4 +227,8 @@ pub fn is_set_type_action_item(item: &dyn GraphTargetItem) -> bool {
     let any = item.as_any();
     any.downcast_ref::<PostIncrementActionItem>().is_some()
         || any.downcast_ref::<PostDecrementActionItem>().is_some()
+        || any.downcast_ref::<SetVariableActionItem>().is_some()
+        || any.downcast_ref::<SetMemberActionItem>().is_some()
+        || any.downcast_ref::<SetPropertyActionItem>().is_some()
+        || any.downcast_ref::<StoreRegisterActionItem>().is_some()
 }

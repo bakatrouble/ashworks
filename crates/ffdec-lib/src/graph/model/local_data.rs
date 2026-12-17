@@ -48,6 +48,10 @@ pub struct LocalData {
     pub constants_avm2: Option<Rc<Avm2ConstantPool>>,
     /// Method body call stack (Java `callStack`).
     pub call_stack: Vec<Rc<MethodBody>>,
+    /// AS2 class member scope (Java `as2ClassMemberScope`,
+    /// default null; set by the AS2 class conversion).
+    pub as2_class_member_scope:
+        Option<crate::flash::action::model::as2_class_member_scope::As2ClassMemberScope>,
 }
 
 impl Default for LocalData {
@@ -74,6 +78,7 @@ impl LocalData {
             abc: None,
             constants_avm2: None,
             call_stack: Vec::new(),
+            as2_class_member_scope: None,
         }
     }
 
@@ -121,6 +126,7 @@ impl LocalData {
             abc: Some(abc.clone()),
             constants_avm2: Some(Rc::new(Avm2ConstantPool::new(abc.clone()))),
             call_stack,
+            as2_class_member_scope: None,
         }
     }
 
