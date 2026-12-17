@@ -19,6 +19,15 @@
 //!   a symbol is emitted (sprites); other
 //!   characters are placeholder references.
 
+pub mod bin_data_output_stream;
+pub mod character_library_names;
+pub mod component_definition;
 pub mod export;
+pub mod export_settings;
+pub mod fla_version;
+pub mod tween_detection_budget;
 
+pub use bin_data_output_stream::BinDataOutputStream;
 pub use export::{export_document, export_package};
+pub use export_settings::XflExportSettings;
+pub use fla_version::{CfbFlaVersion, FlaVersion};
