@@ -14,6 +14,8 @@
 pub mod action_parse_exception;
 /// Parsed symbol (Java `ASMParsedSymbol`).
 pub mod asm_parsed_symbol;
+/// Parser driver (Java `ASMParser`).
+pub mod asm_parser;
 /// Lexer (Java `FlasmLexer`, hand-written from the
 /// `.flex` spec).
 pub mod flasm_lexer;
@@ -22,5 +24,6 @@ pub mod label;
 
 pub use action_parse_exception::ActionParseException;
 pub use asm_parsed_symbol::{ASMParsedSymbol, AsmSymbolValue};
+pub use asm_parser::{ASMParser, SwfProfile};
 pub use flasm_lexer::FlasmLexer;
 pub use label::Label;
