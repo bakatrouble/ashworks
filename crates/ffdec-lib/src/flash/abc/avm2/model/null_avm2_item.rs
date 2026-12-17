@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.NullAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`).
+
+use std::any::Any;
+use std::hash::{Hash, Hasher};
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+
+/// Null value item (Java `NullAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct NullAvm2Item {
+    avm2: Avm2ItemBase,
+}
+
+impl NullAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+        }
+    }
+}
+
+impl GraphTargetItem for NullAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, _local_data: &LocalData) {
+        writer.append("null");
+    }
+
+    fn is_compile_time(&self) -> bool {
+        true
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        Some(EcmaValue::Null)
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::from_chain(DottedChain::null()))
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other.as_any().downcast_ref::<NullAvm2Item>().is_some()
+    }
+}
+
+impl Avm2Item for NullAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for NullAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        true
+    }
+}
+
+impl PartialEq for NullAvm2Item {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for NullAvm2Item {}
+
+impl Hash for NullAvm2Item {
+    fn hash<H: Hasher>(&self, _state: &mut H) {
+        // Java hashCode() = 3 for all instances.
+    }
+}
+
+/// Java `hashCode()` = 3.
+#[must_use]
+pub fn java_hash_code() -> i32 {
+    3
+}

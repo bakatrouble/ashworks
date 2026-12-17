@@ -1,16 +1,23 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `com.jpexs.decompiler.graph.model.LocalData`.
 //!
-//! Java fields referencing not-yet-ported types (`SWF`, `ABC`,
-//! `AVM2ConstantPool`, `AbcIndexing`, `MethodBody`,
-//! `ConstantPool`, `As2ClassMemberScope`, `ScriptExportMode`) are
-//! represented by the documented stand-ins below until their own
-//! port slices land; every field is named here so the mapping is
-//! complete. `create(...)` factory overloads land with those
-//! types. See the file map (PARTIAL).
+//! Java fields referencing not-yet-ported types (`SWF`,
+//! `AbcIndexing`, `ConstantPool`, `As2ClassMemberScope`,
+//! `ScriptExportMode`) are represented by the documented
+//! stand-ins below until their own port slices land; every
+//! field is named here so the mapping is complete.
+//! `create(...)` factory overloads land with those types.
+//! ABC-bound fields (`abc`, `constantsAvm2`, `callStack`)
+//! now hold real in-tree `abc` types via the adapter in
+//! `flash::abc::avm2::avm2_constant_pool`. See the file map
+//! (PARTIAL).
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
+use abc::structured::{Abc, MethodBody};
+
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Local data for printing/translation (Java `LocalData`).
@@ -32,9 +39,15 @@ pub struct LocalData {
     pub seen_methods: HashSet<i32>,
     /// Stand-in for Java `constantsAvm2 != null` (printed code
     /// branches on `as3 = localData.constantsAvm2 != null`):
-    /// whether an AVM2 constant pool is present. Replaced by the
-    /// real pool field when `AVM2ConstantPool` is ported.
+    /// whether an AVM2 constant pool is present. New code
+    /// sets `constants_avm2`; `is_as3` checks either.
     pub has_avm2_constants: bool,
+    /// Wrapped ABC (Java `abc`, in-tree `abc::structured::Abc`).
+    pub abc: Option<Rc<Abc>>,
+    /// AVM2 constant pool adapter (Java `constantsAvm2`).
+    pub constants_avm2: Option<Rc<Avm2ConstantPool>>,
+    /// Method body call stack (Java `callStack`).
+    pub call_stack: Vec<Rc<MethodBody>>,
 }
 
 impl Default for LocalData {
@@ -58,6 +71,9 @@ impl LocalData {
             script_index: -1,
             seen_methods: HashSet::new(),
             has_avm2_constants: false,
+            abc: None,
+            constants_avm2: None,
+            call_stack: Vec::new(),
         }
     }
 
@@ -71,6 +87,6 @@ impl LocalData {
     /// `localData.constantsAvm2 != null`).
     #[must_use]
     pub fn is_as3(&self) -> bool {
-        self.has_avm2_constants
+        self.constants_avm2.is_some() || self.has_avm2_constants
     }
 }

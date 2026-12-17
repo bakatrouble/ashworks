@@ -2,11 +2,13 @@
 //! Port of `com.jpexs.decompiler.flash.abc.avm2` (decompiler
 //! pipeline; see the file map).
 
+pub mod avm2_constant_pool;
 pub mod avm2_final_process_local_data;
 pub mod avm2_runtime;
 pub mod avm2_runtime_info;
 pub mod graph;
 pub mod instructions;
 pub mod local_data_area;
+pub mod model;
 pub mod number_context;
 pub mod parser;
