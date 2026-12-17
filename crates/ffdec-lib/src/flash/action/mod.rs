@@ -22,25 +22,37 @@
     reason = "Java Action -> action::action (file map path), as in graph::graph"
 )]
 pub mod action;
+pub mod action_base;
 pub mod action_graph;
 pub mod action_graph_source;
 pub mod action_graph_target_dialect;
 pub mod action_list;
 pub mod action_local_data;
 pub mod action_register_usage;
+pub mod action_script_array;
+pub mod action_script_function;
+pub mod action_script_object;
+pub mod action_script_with;
 pub mod action_second_pass;
 pub mod as2;
 pub mod cleaners;
 pub mod constant_pool_aware_action;
 pub mod constant_pool_too_big_exception;
+pub mod deobfuscation;
+pub mod depth_state_object_adapter;
+pub mod display_object;
+pub mod execute;
 pub mod fastactionlist;
 pub mod flashlite;
 pub mod invalid_action_exception;
+pub mod local_data_area;
 pub mod model;
 pub mod parser;
 pub mod reader;
+pub mod script_value;
 pub mod skip_next_action;
 pub mod special;
+pub mod stage;
 pub mod swf1;
 pub mod swf2;
 pub mod swf3;

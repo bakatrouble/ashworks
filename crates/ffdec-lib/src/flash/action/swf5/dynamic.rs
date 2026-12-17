@@ -107,6 +107,13 @@ macro_rules! dynamic_action {
             ) {
                 ($translate)(self, local_data, stack, output);
             }
+
+            fn action_execute(
+                &self,
+                lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+            ) -> bool {
+                crate::flash::action::execute::execute_action(self, lda)
+            }
         }
     };
     ($name:ident, $code:expr, $label:expr, $base_pop:expr, depth $depth:expr, $mult:expr, $translate:expr, $doc:expr) => {
@@ -191,6 +198,13 @@ macro_rules! dynamic_action {
                 _path: &str,
             ) {
                 ($translate)(self, local_data, stack, output);
+            }
+
+            fn action_execute(
+                &self,
+                lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+            ) -> bool {
+                crate::flash::action::execute::execute_action(self, lda)
             }
         }
     };

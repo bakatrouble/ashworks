@@ -52,7 +52,7 @@ use super::comparison_macro::comparison_item;
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
 )]
-fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
+pub(crate) fn eq_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
     if version2 {
         Some(EcmaValue::Bool(ecma_equals(left, right)))
     } else {

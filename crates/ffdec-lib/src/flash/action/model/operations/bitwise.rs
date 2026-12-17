@@ -34,7 +34,7 @@ use super::bitwise_binary_op_action_item::{BitwiseBinaryOpActionItemBase, append
     clippy::cast_precision_loss,
     reason = "Java toInt32/long casts mirror EcmaScript numeric conversion"
 )]
-fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
+pub(crate) fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() & right.to_int32()))
 }
 
@@ -43,7 +43,7 @@ fn bit_and_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     clippy::cast_precision_loss,
     reason = "Java toInt32/long casts mirror EcmaScript numeric conversion"
 )]
-fn bit_or_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
+pub(crate) fn bit_or_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     EcmaValue::Number(f64::from(left.to_int32() | right.to_int32()))
 }
 

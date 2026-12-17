@@ -26,6 +26,7 @@ use super::action::{Action, ActionBase, UTF8_CHARSET};
 
 pub mod dynamic;
 pub mod field;
+pub mod field_with;
 pub mod register;
 pub mod translate;
 
@@ -33,7 +34,8 @@ pub use dynamic::{
     ActionCallFunction, ActionCallMethod, ActionInitArray, ActionInitObject, ActionNewMethod,
     ActionNewObject,
 };
-pub use field::{ActionConstantPool, ActionDefineFunction, ActionWith};
+pub use field::{ActionConstantPool, ActionDefineFunction};
+pub use field_with::ActionWith;
 pub use register::{ActionReturn, ActionStoreRegister};
 
 macro_rules! simple_action {
@@ -111,6 +113,13 @@ macro_rules! simple_action {
                 _path: &str,
             ) {
                 translate::translate_simple($kind, self, local_data, stack, output);
+            }
+
+            fn action_execute(
+                &self,
+                lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+            ) -> bool {
+                crate::flash::action::execute::execute_action(self, lda)
             }
         }
     };

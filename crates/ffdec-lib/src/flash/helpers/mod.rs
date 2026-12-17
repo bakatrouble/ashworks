@@ -4,6 +4,7 @@
 
 pub mod byte_array_range;
 pub mod code_formatting;
+pub mod collections;
 pub mod graph_text_writer;
 pub mod hilight;
 pub mod loop_with_type;

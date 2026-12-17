@@ -58,6 +58,13 @@ impl Action for ActionReturn {
         Box::new(self.clone())
     }
 
+    fn action_execute(
+        &self,
+        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+    ) -> bool {
+        crate::flash::action::execute::execute_action(self, lda)
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

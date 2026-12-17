@@ -26,11 +26,9 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 
 use crate::graph::graph_target_item::GraphTargetItem;
-use crate::graph::model::pop_item::PopItem;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::super::action_graph_source::{SharedActionItems, SharedRegNames};
-use super::super::model::clauses::with_action_item::WithActionItem;
 use super::super::model::function_action_item::FunctionActionItem;
 
 /// Constant pool declaration (Java
@@ -101,6 +99,13 @@ impl Action for ActionConstantPool {
 
     fn clone_box(&self) -> Box<dyn Action> {
         Box::new(self.clone())
+    }
+
+    fn action_execute(
+        &self,
+        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+    ) -> bool {
+        crate::flash::action::execute::execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -285,116 +290,5 @@ impl Action for ActionDefineFunction {
             .borrow_mut()
             .insert(self.function_name.clone(), Box::new(fti.clone()));
         stack.push(Box::new(fti));
-    }
-}
-
-/// With (Java `ActionWith`, a
-/// `GraphSourceItemContainer` whose body handling is
-/// deferred; see `swf5` module doc).
-#[derive(Debug, Clone)]
-pub struct ActionWith {
-    /// Shared action state.
-    pub base: ActionBase,
-    /// Body size in bytes (Java `codeSize`).
-    pub code_size: i32,
-    /// SWF version this was read under (Java
-    /// `version`).
-    pub version: i32,
-}
-
-impl ActionWith {
-    /// Constructs the action (Java `(codeSize, charset)`
-    /// constructor).
-    #[must_use]
-    pub fn new(code_size: i32, charset: &str) -> Self {
-        Self {
-            base: ActionBase::new(0x94, 2, charset),
-            code_size,
-            version: 0,
-        }
-    }
-
-    /// Reads the header (Java `(actionLength, sis,
-    /// version)` constructor); the body is not consumed
-    /// here.
-    pub fn from_stream(
-        sis: &mut SwfInputStream<'_>,
-        action_length: i32,
-        version: i32,
-    ) -> Result<Self, EndOfStreamException> {
-        let code_size = sis.read_ui16()?;
-        Ok(Self {
-            base: ActionBase::new(0x94, action_length, UTF8_CHARSET),
-            code_size,
-            version,
-        })
-    }
-
-    /// Container sizes (Java `getContainerSizes`:
-    /// the single body size).
-    #[must_use]
-    pub fn get_container_sizes(&self) -> Vec<i64> {
-        vec![i64::from(self.code_size)]
-    }
-}
-
-impl Action for ActionWith {
-    fn action_container_window(&self) -> Option<(i64, Vec<i64>)> {
-        Some((
-            i64::from(
-                self.base
-                    .bytes_length_for(Action::content_bytes_length(self)),
-            ),
-            self.get_container_sizes(),
-        ))
-    }
-
-    fn action_base(&self) -> &ActionBase {
-        &self.base
-    }
-
-    fn action_base_mut(&mut self) -> &mut ActionBase {
-        &mut self.base
-    }
-
-    fn clone_box(&self) -> Box<dyn Action> {
-        Box::new(self.clone())
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn content_bytes_length(&self) -> i32 {
-        2
-    }
-
-    fn action_translate_container(
-        &self,
-        content: Vec<Vec<Box<dyn GraphTargetItem>>>,
-        line_start_item: Option<Rc<dyn GraphSourceItem>>,
-        stack: &mut crate::graph::translate_stack::TranslateStack,
-        output: &mut Vec<Box<dyn GraphTargetItem>>,
-        _reg_names: &SharedRegNames,
-        _variables: &SharedActionItems,
-        _functions: &SharedActionItems,
-    ) {
-        // Java translateContainer: with-item over the
-        // popped scope object goes to the output.
-        let scope = stack
-            .pop()
-            .unwrap_or_else(|| Box::new(PopItem::fresh_for_stack()) as Box<dyn GraphTargetItem>);
-        let body = content.into_iter().next().unwrap_or_default();
-        stack.add_to_output(Box::new(WithActionItem::new(
-            Some(self.clone_rc()),
-            line_start_item,
-            scope,
-            body,
-        )));
-        let _ = output;
     }
 }

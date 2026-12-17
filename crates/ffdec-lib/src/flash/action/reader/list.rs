@@ -14,7 +14,8 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use crate::flash::action::action::Action;
 use crate::flash::action::swf4::jump_if::{ActionIf, ActionJump};
 use crate::flash::action::swf4::push::ActionPush;
-use crate::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction, ActionWith};
+use crate::flash::action::swf5::field::{ActionConstantPool, ActionDefineFunction};
+use crate::flash::action::swf5::field_with::ActionWith;
 use crate::flash::action::swf7::field::ActionDefineFunction2;
 use crate::flash::action::swf7::try_action::ActionTry;
 use crate::flash::swf_input_stream::SwfInputStream;
@@ -32,7 +33,7 @@ pub(crate) fn container_sizes(action: &dyn Action) -> Option<Vec<i64>> {
         .map(super::super::swf5::field::ActionDefineFunction::get_container_sizes)
         .or_else(|| {
             any.downcast_ref::<ActionWith>()
-                .map(super::super::swf5::field::ActionWith::get_container_sizes)
+                .map(super::super::swf5::field_with::ActionWith::get_container_sizes)
         })
         .or_else(|| {
             any.downcast_ref::<ActionDefineFunction2>()

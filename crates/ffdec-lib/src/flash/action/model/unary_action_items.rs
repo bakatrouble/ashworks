@@ -173,7 +173,7 @@ macro_rules! unary_value_item {
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature (macro result hook returns Option)"
 )]
-fn ascii_to_char_result(value: &EcmaValue) -> Option<EcmaValue> {
+pub(crate) fn ascii_to_char_result(value: &EcmaValue) -> Option<EcmaValue> {
     let code = value.to_int32() & 0xffff;
     if code == 0 {
         return Some(EcmaValue::Str(String::new()));
@@ -186,7 +186,7 @@ fn ascii_to_char_result(value: &EcmaValue) -> Option<EcmaValue> {
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature (macro result hook returns Option)"
 )]
-fn char_to_ascii_result(value: &EcmaValue) -> Option<EcmaValue> {
+pub(crate) fn char_to_ascii_result(value: &EcmaValue) -> Option<EcmaValue> {
     let text = value.to_string_value();
     let first = text.encode_utf16().next().map_or(0, i32::from);
     Some(EcmaValue::Number(f64::from(first)))

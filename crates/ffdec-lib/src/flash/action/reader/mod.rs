@@ -46,7 +46,8 @@ use super::swf4::{
     ActionStringExtract, ActionStringLength, ActionStringLess, ActionSubtract, ActionToInteger,
     ActionTrace, ActionWaitForFrame2,
 };
-use super::swf5::field::{ActionConstantPool, ActionDefineFunction, ActionWith};
+use super::swf5::field::{ActionConstantPool, ActionDefineFunction};
+use super::swf5::field_with::ActionWith;
 use super::swf5::register::{ActionReturn, ActionStoreRegister};
 use super::swf5::{
     ActionAdd2, ActionBitAnd, ActionBitLShift, ActionBitOr, ActionBitRShift, ActionBitURShift,

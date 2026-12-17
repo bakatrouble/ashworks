@@ -45,7 +45,7 @@ use crate::graph::type_item::TypeItem;
     clippy::float_cmp,
     reason = "Java Double.compare(right, 0) == 0 zero-divisor check"
 )]
-fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
+pub(crate) fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);
     let right_num = to_number_as2(right);
     if right_num == 0.0 && right_num.is_sign_positive() {
@@ -64,7 +64,7 @@ fn divide_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     clippy::float_cmp,
     reason = "Java Double.compare(right, 0) == 0 zero-divisor check"
 )]
-fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
+pub(crate) fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_num = to_number_as2(left);
     let right_num = to_number_as2(right);
     if left_num.is_nan() || right_num.is_nan() || right_num == 0.0 {
@@ -79,7 +79,7 @@ fn modulo_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     clippy::cast_sign_loss,
     reason = "Java (long)(double) narrowing casts saturate the same way in Rust float-to-int casts"
 )]
-fn urshift_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
+pub(crate) fn urshift_result(left: &EcmaValue, right: &EcmaValue) -> EcmaValue {
     let left_masked = (to_number_as2(left) as i64) & 0xffff_ffff;
     let right_shift = (to_number_as2(right) as i64) & 0x1f;
     EcmaValue::Number(((left_masked as u64) >> (right_shift as u32)) as f64)

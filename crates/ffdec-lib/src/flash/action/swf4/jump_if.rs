@@ -99,6 +99,13 @@ impl Action for ActionJump {
         Box::new(self.clone())
     }
 
+    fn action_execute(
+        &self,
+        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+    ) -> bool {
+        crate::flash::action::execute::execute_action(self, lda)
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -211,6 +218,13 @@ impl Action for ActionIf {
 
     fn clone_box(&self) -> Box<dyn Action> {
         Box::new(self.clone())
+    }
+
+    fn action_execute(
+        &self,
+        lda: &mut crate::flash::action::local_data_area::LocalDataArea,
+    ) -> bool {
+        crate::flash::action::execute::execute_action(self, lda)
     }
 
     fn as_any(&self) -> &dyn Any {

@@ -33,7 +33,7 @@ use super::inverted::Inverted;
     clippy::unnecessary_wraps,
     reason = "uniform result-closure signature: the macro result hook returns Option for no-result items"
 )]
-fn lt_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
+pub(crate) fn lt_result(left: &EcmaValue, right: &EcmaValue, version2: bool) -> Option<EcmaValue> {
     if version2 {
         return Some(match ecma_compare(left, right) {
             None => EcmaValue::Undefined,
