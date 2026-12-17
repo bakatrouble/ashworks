@@ -265,20 +265,17 @@ fn smart_clip_signatures_stable_for_identical_sprites() {
 }
 
 /// PlaceObject2 payload carrying one
-/// `onClipEvent(load)` record with the given
-/// action bytes (v6+ tail layout the port
-/// reader expects: records_data keeps the
-/// 2-byte all-flags tail, then flags+tail,
-/// size, bytes, clear-flag terminator).
+/// `onClipEvent(load)` record (v6+ tail
+/// layout: all-flags tail, flags+tail, size,
+/// bytes, clear-flag terminator).
 fn place_with_clip_action(action_bytes: &[u8]) -> Vec<u8> {
     use ffdec_lib::flash::helpers::byte_array_range::ByteArrayRange;
     use ffdec_lib::flash::tags::place_object2_tag::PlaceObject2Tag;
     use ffdec_lib::flash::types::clip_actions::ClipActions;
     use ffdec_lib::flash::types::clip_event_flags::ClipEventFlags;
 
-    let mut records_data: Vec<u8> = vec![0, 0]; // all-flags tail
-    records_data.extend([0x00, 0x01]); // load flag (0x0100 LE)
-    records_data.extend([0, 0]); // record tail
+    // all-flags tail, load flag (0x0100 LE), record tail
+    let mut records_data: Vec<u8> = vec![0, 0, 0x00, 0x01, 0, 0];
     records_data.extend(u32::try_from(action_bytes.len()).unwrap_or(0).to_le_bytes());
     records_data.extend_from_slice(action_bytes);
     records_data.extend([0, 0, 0, 0]); // clear-flag terminator
@@ -336,10 +333,7 @@ fn smart_clip_signatures_include_clip_actions() {
 #[test]
 fn needed_ids_include_sprite_sound_and_video_refs() {
     use ffdec_lib::flash::xfl::component_library::needed_ids;
-
-    // StartSound (id 15): soundId 9 + zero
-    // SOUNDINFO; VideoFrame (id 61): streamId
-    // 11, frameNum 1, one data byte.
+    // StartSound id15 soundId 9; VideoFrame id61 streamId 11.
     let start_sound: &[u8] = &[9, 0, 0, 0, 0];
     let video_frame: &[u8] = &[11, 0, 1, 0, 0xFF];
     let sprite = define_sprite(2, &[(15, start_sound), (61, video_frame), (1, &[])]);
