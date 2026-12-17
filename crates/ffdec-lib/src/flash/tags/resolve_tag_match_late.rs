@@ -7,6 +7,7 @@ use super::character_set_tag::CharacterSetTag;
 use super::define_button_cxform_tag::DefineButtonCxformTag;
 use super::define_button_sound_tag::DefineButtonSoundTag;
 use super::define_button_tag::DefineButtonTag;
+use super::define_button2_tag::DefineButton2Tag;
 use super::define_font_info_tag::DefineFontInfoTag;
 use super::define_text_format_tag::DefineTextFormatTag;
 use super::do_action_tag::DoActionTag;
@@ -22,7 +23,7 @@ use super::resolve_helpers::{data_range, resolve_with};
 
 /// Late-batch `resolveTag` arms (Java
 /// `SWFInputStream.resolveTag` cases 4, 7, 12,
-/// 13, 17, 23, 26, 42, 51, 64, 70, 94).
+/// 13, 17, 23, 26, 34, 42, 51, 64, 70, 94).
 pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
     let data = data_range(stub);
     match stub.tag.id {
@@ -97,6 +98,12 @@ pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
             data,
             |sis, data| Ok(DefineButtonTag::from_data(sis, data)?),
             ResolvedTag::DefineButton,
+        )),
+        DefineButton2Tag::ID => Some(resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineButton2Tag::from_data(sis, data)?),
+            ResolvedTag::DefineButton2,
         )),
         _ => None,
     }

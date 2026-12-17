@@ -19,6 +19,7 @@ pub mod define_bits_jpeg4_tag;
 pub mod define_bits_lossless2_tag;
 pub mod define_bits_lossless_tag;
 pub mod define_bits_tag;
+pub mod define_button2_tag;
 pub mod define_button_cxform_tag;
 pub mod define_button_sound_tag;
 pub mod define_button_tag;
