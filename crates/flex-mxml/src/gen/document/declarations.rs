@@ -32,7 +32,27 @@ impl Codegen<'_> {
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
                 // Move the just-built definition into the per-id buffer.
-                let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
+                let mut built: Vec<super::super::SupportEntry> =
+                    self.support.drain(mark..).collect();
+                // Declarations components carry no element position
+                // in the reference: their factory lines resolve to
+                // the root element (entry ops unmapped, property/
+                // event lines at the root line) and the ctor call
+                // flushes nothing — unlike visual-content factories
+                // and `fx:Array` declarations (element line,
+                // verified against bin-SDK ABCs). Zeroing the def
+                // lines (handler methods keep theirs) restores the
+                // unmapped state: analyze diagnostics on these
+                // lines stay dropped by the port's filter, and
+                // DebugLine falls back to the boilerplate heuristic.
+                for entry in &mut built {
+                    if let super::super::SupportEntry::Def(def) = entry {
+                        def.line = 0;
+                    }
+                }
+                if let Some(member) = self.members.get_mut(&key) {
+                    member.line = 0;
+                }
                 self.decl_defs.entry(key).or_default().extend(built);
                 Ok(())
             }
