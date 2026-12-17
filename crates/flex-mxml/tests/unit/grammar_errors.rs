@@ -223,6 +223,125 @@ fn wrong_mxml_namespace_root_rejected() {
 }
 
 #[test]
+fn model_text_then_element_is_invalid_token() {
+    // `parseModel` (`Grammar.jj:431-453`): one `<CDATA>` token XOR
+    // element children — character data first locks the CDATA arm.
+    assert_eq!(
+        err_text(&app(
+            "<fx:Declarations><fx:Model id=\"m\">hello<foo>bar</foo></fx:Model></fx:Declarations>"
+        )),
+        "Parse error: '<foo>' is not allowed to follow 'hello'."
+    );
+}
+
+#[test]
+fn model_element_then_text_is_invalid_token() {
+    assert_eq!(
+        err_text(&app(
+            "<fx:Declarations><fx:Model id=\"m\"><foo>bar</foo>hello</fx:Model></fx:Declarations>"
+        )),
+        "Parse error: 'hello' is not allowed to follow '</foo>'."
+    );
+}
+
+#[test]
+fn model_cdata_then_plain_text_is_invalid_token() {
+    // A CDATA section and a following plain run are separate scanner
+    // tokens (`MxmlScanner.java:755-832` coalescing): the second text
+    // token follows the first.
+    assert_eq!(
+        err_text(&app(
+            "<fx:Declarations><fx:Model id=\"m\"><![CDATA[a]]>b</fx:Model></fx:Declarations>"
+        )),
+        "Parse error: 'b' is not allowed to follow 'a'."
+    );
+    assert_eq!(
+        err_text(&app(
+            "<fx:Declarations><fx:Model id=\"m\">a<![CDATA[b]]></fx:Model></fx:Declarations>"
+        )),
+        "Parse error: 'b' is not allowed to follow 'a'."
+    );
+}
+
+#[test]
+fn model_mixed_images_are_raw_and_entity_coalesced() {
+    // Token images keep surrounding whitespace and decoded entities
+    // (`a&amp;b` coalesces into one character-data token).
+    assert_eq!(
+        err_text(&app(
+            "<fx:Declarations><fx:Model id=\"m\">a&amp;b<foo>x</foo></fx:Model></fx:Declarations>"
+        )),
+        "Parse error: '<foo>' is not allowed to follow 'a&b'."
+    );
+    assert_eq!(
+        err_text(&app(
+            "<fx:Declarations><fx:Model id=\"m\">  hello  <foo>x</foo></fx:Model></fx:Declarations>"
+        )),
+        "Parse error: '<foo>' is not allowed to follow '  hello  '."
+    );
+}
+
+#[test]
+fn model_whitespace_around_elements_parses() {
+    // Whitespace-only character data carries no CDATA token.
+    parse(&app(
+        "<fx:Declarations><fx:Model id=\"m\">\n<foo>bar</foo>\n</fx:Model></fx:Declarations>",
+    ))
+    .expect("whitespace-only runs do not lock the CDATA arm");
+}
+
+#[test]
+fn xml_and_request_arguments_mixing_is_invalid_token() {
+    // `parseXML`/`parseXMLList` (`Grammar.jj:455-495`),
+    // `parseRequest` (`:838-861`) and `parseArguments` (`:760-784`)
+    // share the exclusive CDATA alternative.
+    assert_eq!(
+        err_text(&app("<fx:XML id=\"x\">hello<a>1</a></fx:XML>")),
+        "Parse error: '<a>' is not allowed to follow 'hello'."
+    );
+    assert_eq!(
+        err_text(&app("<fx:XMLList id=\"x\"><a>1</a>hello</fx:XMLList>")),
+        "Parse error: 'hello' is not allowed to follow '</a>'."
+    );
+    assert_eq!(
+        err_text(&app(
+            "<mx:HTTPService id=\"s\" url=\"u\"><mx:request>hello<a>1</a></mx:request></mx:HTTPService>"
+        )),
+        "Parse error: '<a>' is not allowed to follow 'hello'."
+    );
+    assert_eq!(
+        err_text(&app(
+            "<mx:RemoteObject id=\"r\" destination=\"d\"><mx:method name=\"m\"><mx:arguments>hello<a>1</a></mx:arguments></mx:method></mx:RemoteObject>"
+        )),
+        "Parse error: '<a>' is not allowed to follow 'hello'."
+    );
+}
+
+#[test]
+fn language_root_position_skips_prolog() {
+    // The InvalidToken position is the SAX locator just past the root
+    // start tag (`MxmlScanner.assignTokenPosition`), even when an XML
+    // declaration precedes the root.
+    let tag = format!("<fx:Library {FX}/>");
+    let source = format!("<?xml version=\"1.0\"?>\n{tag}");
+    let err = parse(&source).expect_err("language-tag root must be rejected");
+    match err {
+        flex_mxml::ParseError::InvalidToken {
+            parent,
+            child,
+            line,
+            col,
+        } => {
+            assert_eq!(parent, "");
+            assert_eq!(child, "<fx:Library>");
+            assert_eq!(line, 2);
+            assert_eq!(col, u32::try_from(tag.len()).unwrap() + 1);
+        }
+        other => panic!("expected InvalidToken, got {other:?}"),
+    }
+}
+
+#[test]
 fn binding_in_declarations_reports_builder_rule() {
     // `DocumentBuilder.java:767` (`LanguageNodeInDeclarationError`,
     // `compiler_en.properties:203`): the grammar admits `parseBinding`

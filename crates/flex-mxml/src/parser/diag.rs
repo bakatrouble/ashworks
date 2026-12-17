@@ -44,10 +44,28 @@ pub(super) fn map_unexpected_end(error: ParseError, source: &str) -> ParseError 
 /// `parseApplication` expects a START_ELEMENT root: a language tag there
 /// is the JavaCC `InvalidToken` following the empty stream-start token.
 /// Its position is the SAX locator just past the root start tag (the
-/// first token's begin position, `MxmlScanner.assignTokenPosition`).
+/// first token's begin position, `MxmlScanner.assignTokenPosition`):
+/// prolog markup (XML declaration, PIs, comments, DOCTYPE) before the
+/// root is skipped, so the position lands on the root tag's own `>`
+/// even when a declaration precedes it.
 pub(super) fn root_language_error(open: &Open, source: &str) -> ParseError {
     let bytes = source.as_bytes();
-    let mut i = bytes.iter().position(|&b| b == b'<').unwrap_or(0);
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'<' {
+            i += 1;
+            continue;
+        }
+        if source[i..].starts_with("<?") {
+            i = find_markup_end(source, i + 2, "?>").unwrap_or(source.len());
+        } else if source[i..].starts_with("<!--") {
+            i = find_markup_end(source, i + 4, "-->").unwrap_or(source.len());
+        } else if source[i..].starts_with("<!") {
+            i = scan_doctype_end(source, i + 2);
+        } else {
+            break;
+        }
+    }
     let mut quote: Option<u8> = None;
     while i < bytes.len() {
         if quote == Some(bytes[i]) {
@@ -66,6 +84,32 @@ pub(super) fn root_language_error(open: &Open, source: &str) -> ParseError {
         line,
         col,
     }
+}
+
+/// Offset just past the next `term` at or after `from` (prolog PI /
+/// comment skip; `None` when unterminated, i.e. EOF).
+fn find_markup_end(source: &str, from: usize, term: &str) -> Option<usize> {
+    source[from..].find(term).map(|rel| from + rel + term.len())
+}
+
+/// Offset just past a DOCTYPE declaration's closing `>`: quotes and
+/// the internal subset's `[ ... ]` brackets shield inner `>`s.
+fn scan_doctype_end(source: &str, mut i: usize) -> usize {
+    let bytes = source.as_bytes();
+    let mut quote: Option<u8> = None;
+    let mut depth = 0u32;
+    while i < bytes.len() {
+        match (quote, bytes[i]) {
+            (Some(q), b) if b == q => quote = None,
+            (None, b'"' | b'\'') => quote = Some(bytes[i]),
+            (None, b'[') => depth += 1,
+            (None, b']') => depth = depth.saturating_sub(1),
+            (None, b'>') if depth == 0 => return i + 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    i
 }
 
 /// Trailing markup after the root element: an element is

@@ -46,26 +46,45 @@ pub(super) fn parse_array_child(
 }
 
 /// `parseModel` (`Grammar.jj:431-453`): CDATA, primitives, arrays,
-/// vectors, anonymous objects.
+/// vectors, anonymous objects. The CDATA alternative is exclusive:
+/// character data and element children never mix (`Grammar.jj:439-447`
+/// — one `<CDATA>` token, or the element repetition), so a second
+/// kind raises the JavaCC `InvalidToken` at that token
+/// (`InterfaceCompiler.java:556-582`).
 pub(super) fn parse_model(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
+    let mut seen_text = false;
+    let mut seen_element = false;
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
             Some(Tok::Text(..)) => {
-                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
+                if let Some(Tok::Text(t, tline, tcol)) = cursor.toks.get(cursor.pos).cloned() {
+                    if seen_element || seen_text {
+                        return Err(invalid_token(prev.clone(), t, tline, tcol));
+                    }
+                    seen_text = true;
                     cursor.pos += 1;
                     prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                let (child_qual, _, cline, ccol) = peek_open(cursor).unwrap_or_default();
+                if seen_text {
+                    return Err(invalid_token(
+                        prev.clone(),
+                        format!("<{child_qual}>"),
+                        cline,
+                        ccol,
+                    ));
+                }
+                seen_element = true;
                 let parent_prev = prev.clone();
                 if let Some(node) = cursor.next_child(|c, o| match o.lang {
                     Some(Lang::Str) => parse_primitive(c, o, PrimitiveKind::String),
@@ -93,8 +112,10 @@ pub(super) fn parse_model(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
     })
 }
 
-/// `parseXML` / `parseXMLList`: raw XML content (text plus nested markup
-/// kept as anonymous nodes; the builder validates root counts).
+/// `parseXML` / `parseXMLList` (`Grammar.jj:455-495`): one CDATA token
+/// XOR anonymous-object elements, never mixed (same exclusive
+/// alternative as `parseModel`); the builder validates root counts
+/// for the element arm.
 pub(super) fn parse_xml_like(
     cursor: &mut Cursor,
     open: Open,
@@ -106,19 +127,34 @@ pub(super) fn parse_xml_like(
     let line = open.tag.line;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
+    let mut seen_text = false;
+    let mut seen_element = false;
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
             Some(Tok::Text(..)) => {
-                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
+                if let Some(Tok::Text(t, tline, tcol)) = cursor.toks.get(cursor.pos).cloned() {
+                    if seen_element || seen_text {
+                        return Err(invalid_token(prev.clone(), t, tline, tcol));
+                    }
+                    seen_text = true;
                     cursor.pos += 1;
                     prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                let (child_qual, _, cline, ccol) = peek_open(cursor).unwrap_or_default();
+                if seen_text {
+                    return Err(invalid_token(
+                        prev.clone(),
+                        format!("<{child_qual}>"),
+                        cline,
+                        ccol,
+                    ));
+                }
+                seen_element = true;
                 let parent_prev = prev.clone();
                 if let Some(node) =
                     cursor.next_child(|c, o| parse_anonymous_object(c, o, parent_prev))?
@@ -195,25 +231,42 @@ pub(super) fn parse_vector(cursor: &mut Cursor, open: Open) -> Result<Node, Pars
 
 /// `parseArguments` (`Grammar.jj:760-784`): CDATA, primitives, arrays,
 /// anonymous objects (order preserved for `RemoteObjectBuilder`).
+/// CDATA is exclusive with elements (`Grammar.jj:768-779`), as in
+/// `parseModel`.
 pub(super) fn parse_arguments(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
+    let mut seen_text = false;
+    let mut seen_element = false;
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
             Some(Tok::Text(..)) => {
-                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
+                if let Some(Tok::Text(t, tline, tcol)) = cursor.toks.get(cursor.pos).cloned() {
+                    if seen_element || seen_text {
+                        return Err(invalid_token(prev.clone(), t, tline, tcol));
+                    }
+                    seen_text = true;
                     cursor.pos += 1;
                     prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                let (child_qual, _, cline, ccol) = peek_open(cursor).unwrap_or_default();
+                if seen_text {
+                    return Err(invalid_token(
+                        prev.clone(),
+                        format!("<{child_qual}>"),
+                        cline,
+                        ccol,
+                    ));
+                }
+                seen_element = true;
                 let parent_prev = prev.clone();
                 if let Some(node) = cursor.next_child(|c, o| match o.lang {
                     Some(Lang::Str) => parse_primitive(c, o, PrimitiveKind::String),
@@ -284,9 +337,11 @@ pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node
 }
 
 /// `parseRequest` (`Grammar.jj:838-861`): character data or
-/// anonymous-object children. Attributes are kept (the scanner's
-/// `format="xml"` XMLNode split and the analyzer attribute checks
-/// read them downstream, `MxmlScanner.java:449-457`).
+/// anonymous-object children, never mixed (`Grammar.jj:846-857`).
+/// Attributes are kept (the scanner's `format="xml"` XMLNode split
+/// and the analyzer attribute checks read them downstream,
+/// `MxmlScanner.java:449-457`); the `format="xml"` arm is the same
+/// production shape via `parseXML` (`Grammar.jj:455-473`).
 pub(super) fn parse_request(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let expected_lang = open.lang;
@@ -294,19 +349,34 @@ pub(super) fn parse_request(cursor: &mut Cursor, open: Open) -> Result<Node, Par
     let line = open.tag.line;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
+    let mut seen_text = false;
+    let mut seen_element = false;
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
             Some(Tok::Text(..)) => {
-                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
+                if let Some(Tok::Text(t, tline, tcol)) = cursor.toks.get(cursor.pos).cloned() {
+                    if seen_element || seen_text {
+                        return Err(invalid_token(prev.clone(), t, tline, tcol));
+                    }
+                    seen_text = true;
                     cursor.pos += 1;
                     prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                let (child_qual, _, cline, ccol) = peek_open(cursor).unwrap_or_default();
+                if seen_text {
+                    return Err(invalid_token(
+                        prev.clone(),
+                        format!("<{child_qual}>"),
+                        cline,
+                        ccol,
+                    ));
+                }
+                seen_element = true;
                 let parent_prev = prev.clone();
                 if let Some(node) =
                     cursor.next_child(|c, o| parse_anonymous_object(c, o, parent_prev))?
