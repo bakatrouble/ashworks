@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of `com.jpexs.decompiler.graph.Graph`: the graph
-//! translation driver. Split for the <400-line gate into:
-//! `mod` (fields, constructor, init, cache plumbing, hooks,
-//! stack/command transfer helpers), `reachability_cache`
-//! (cache/context types), `populate` (populateParts/deepCopy/
-//! resetGraph), `reachability` (getReachableParts + common-part
-//! search), and `make_graph` (makeGraph/flattenJumps/searchPart).
+//! translation driver. Split for the <400-line gate: `mod`
+//! (fields/ctor/init/cache/hooks), `reachability_cache`,
+//! `populate`, `reachability`, `common_part`, `make_graph`,
+//! `get_loops`/`finalize`/`hooks`, `translate_part`.
 //!
 //! The translation core (`translate`, `check`, `printGraph`,
-//! `translatePart`, final-process restructuring) lands in the
-//! following `Graph` slices — see the file map in
-//! `docs/workflow/ffdec-lib-port.md`. Java `InterruptedException`
-//! (cancellable-worker) is not modeled anywhere in this crate.
+//! final-process restructuring) lands in following `Graph`
+//! slices — see the file map. Java `InterruptedException`
+//! (cancellable-worker) is not modeled in this crate.
 
 pub mod common_part;
+pub mod finalize;
+pub mod get_loops;
+pub mod hooks;
 pub mod make_graph;
 pub mod populate;
 pub mod reachability;
 pub mod reachability_cache;
+pub mod translate_part;
 
 use std::rc::Rc;
 

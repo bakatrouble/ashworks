@@ -6,6 +6,7 @@
 mod foundations;
 mod graph_part_marked_array_list_test;
 mod graph_test;
+mod graph_translate_test;
 mod loop_detector_oracle_test;
 mod loop_detector_switch_test;
 mod loop_detector_test;

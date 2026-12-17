@@ -17,11 +17,12 @@ use ffdec_lib::graph::graph_part::visited::VisitedGraphParts;
 use ffdec_lib::graph::graph_source::GraphSource;
 use ffdec_lib::graph::graph_source_item::GraphSourceItem;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::true_item::TrueItem;
 use ffdec_lib::graph::translate_stack::TranslateStack;
 
 /// Stub instruction with configurable control-flow kind.
 #[derive(Debug, Clone, Default)]
-struct StubInsn {
+pub(crate) struct StubInsn {
     jump: bool,
     branch_targets: Vec<i32>,
     exit: bool,
@@ -29,22 +30,22 @@ struct StubInsn {
 }
 
 impl StubInsn {
-    fn nop() -> Self {
+    pub(crate) fn nop() -> Self {
         Self::default()
     }
-    fn exit() -> Self {
+    pub(crate) fn exit() -> Self {
         Self {
             exit: true,
             ..Self::default()
         }
     }
-    fn branch(targets: Vec<i32>) -> Self {
+    pub(crate) fn branch(targets: Vec<i32>) -> Self {
         Self {
             branch_targets: targets,
             ..Self::default()
         }
     }
-    fn jump_to(target: i32) -> Self {
+    pub(crate) fn jump_to(target: i32) -> Self {
         Self {
             jump: true,
             branch_targets: vec![target],
@@ -118,14 +119,27 @@ impl GraphSourceItem for StubInsn {
 
 /// Stub code source: position == address.
 #[derive(Debug)]
-struct StubCode {
+pub(crate) struct StubCode {
     insns: Vec<StubInsn>,
     start_ip: i32,
+    push_true: bool,
 }
 
 impl StubCode {
-    fn rc(insns: Vec<StubInsn>) -> Rc<dyn GraphSource> {
-        Rc::new(Self { insns, start_ip: 0 })
+    pub(crate) fn rc(insns: Vec<StubInsn>) -> Rc<dyn GraphSource> {
+        Rc::new(Self {
+            insns,
+            start_ip: 0,
+            push_true: false,
+        })
+    }
+
+    pub(crate) fn rc_pushing(insns: Vec<StubInsn>) -> Rc<dyn GraphSource> {
+        Rc::new(Self {
+            insns,
+            start_ip: 0,
+            push_true: true,
+        })
     }
 }
 
@@ -160,9 +174,26 @@ impl GraphSource for StubCode {
     fn pos2adr(&self, pos: i32) -> i64 {
         i64::from(pos)
     }
+    fn translate_part(
+        &self,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _graph: &Graph,
+        _part: &GraphPartRef,
+        _local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        stack: &mut TranslateStack,
+        _start: i32,
+        _end: i32,
+        _static_operation: i32,
+        _path: Option<&str>,
+    ) -> Result<(), ffdec_lib::graph::graph_part_change_exception::GraphPartChangeException> {
+        if self.push_true {
+            stack.push(Box::new(TrueItem::new(None, None, None)));
+        }
+        Ok(())
+    }
 }
 
-fn link(from: &GraphPartRef, successors: &[GraphPartRef]) {
+pub(crate) fn link(from: &GraphPartRef, successors: &[GraphPartRef]) {
     for successor in successors {
         from.borrow_mut().next_parts.push(successor.clone());
         successor.borrow_mut().refs.push(from.clone());

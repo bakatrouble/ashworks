@@ -8,10 +8,17 @@
 //! `visitCode` is reached through
 //! [`GraphSourceItem::container_window`] (see file map, PARTIAL).
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph::Graph;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::translate_stack::TranslateStack;
 
 /// Graph source (Java abstract class `GraphSource`).
 pub trait GraphSource {
@@ -39,6 +46,29 @@ pub trait GraphSource {
     fn adr2pos_nearest(&self, adr: i64, nearest: bool) -> i32;
     /// Converts position to address (Java `pos2adr(int)`).
     fn pos2adr(&self, pos: i32) -> i64;
+
+    /// Translates the source range `start..=end` of `part` into
+    /// target items appended to `output` (Java abstract
+    /// `translatePart`). Implementations land with the flash
+    /// pipeline slices; `local_data` is the shared cell also
+    /// held by the `TranslateStack` (Java passes one aliased
+    /// object).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "mirrors the 10-argument Java translatePart"
+    )]
+    fn translate_part(
+        &self,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        graph: &Graph,
+        part: &GraphPartRef,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
+        stack: &mut TranslateStack,
+        start: i32,
+        end: i32,
+        static_operation: i32,
+        path: Option<&str>,
+    ) -> Result<(), GraphPartChangeException>;
 
     /// Address after the code (Java `getAddressAfterCode()`).
     fn get_address_after_code(&self) -> i64 {
