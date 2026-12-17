@@ -333,7 +333,7 @@ impl Graph {
             case_expression_other_sides.into_values().collect();
         self.check_switch(
             &*cx.local_data.borrow(),
-            &switch_item,
+            &mut switch_item,
             &other_sides,
             current_ret,
         );
@@ -354,7 +354,7 @@ impl Graph {
     pub fn base_check_switch(
         &self,
         _local_data: &dyn crate::flash::base_local_data::BaseLocalData,
-        _switch_item: &crate::graph::model::switch_item::SwitchItem,
+        _switch_item: &mut crate::graph::model::switch_item::SwitchItem,
         _other_sides: &[Box<dyn GraphTargetItem>],
         _output: &CmdList,
     ) {

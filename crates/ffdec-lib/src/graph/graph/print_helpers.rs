@@ -380,7 +380,7 @@ impl Graph {
     pub fn base_check_part_with_output(
         &self,
         _output: &CmdList,
-        _stack: &TranslateStack,
+        _stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,

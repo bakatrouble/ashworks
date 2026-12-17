@@ -19,9 +19,11 @@ pub mod finally_switch_helpers;
 pub mod ignored_switches;
 pub mod local_regs_usage;
 pub mod loop_checks;
+pub mod part_checks;
 pub mod selector_saves;
 pub mod simple_hooks;
 pub mod stack_switch_scan;
+pub mod switch_tail;
 pub mod throw_state_helpers;
 pub mod throw_states;
 

@@ -265,6 +265,31 @@ fn is_part_return_only_and_can_handle_visited() {
 }
 
 #[test]
+fn switch_and_part_hooks() {
+    use ffdec_lib::graph::graph_part::GraphPart;
+
+    // pushbyte 1; lookupswitch ...  (part ends at switch)
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(avm2_instructions::LookupSwitch, vec![0, 0]));
+    code.mark_offsets();
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(make_abc()),
+        body: None,
+        swf_version: 10,
+        abc_index: None,
+    });
+    let graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let switch_part = GraphPart::new(0, 1);
+    let plain_part = GraphPart::new(0, 0);
+    assert!(graph.part_is_switch(&switch_part));
+    assert!(!graph.part_is_switch(&plain_part));
+    assert!(!graph.is_part_empty(&GraphPart::new(0, 0)));
+}
+
+#[test]
 fn translate_via_graph_straight_line() {
     let abc = Rc::new(make_abc());
     let mut code = Avm2Code::new();

@@ -231,7 +231,7 @@ pub trait GraphHooks: GraphHooksCheck {
         &self,
         graph: &Graph,
         local_data: &dyn BaseLocalData,
-        switch_item: &SwitchItem,
+        switch_item: &mut SwitchItem,
         other_sides: &[Box<dyn GraphTargetItem>],
         output: &CmdList,
     ) {

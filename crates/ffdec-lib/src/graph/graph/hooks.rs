@@ -227,7 +227,7 @@ impl Graph {
     pub fn check_switch(
         &self,
         local_data: &dyn BaseLocalData,
-        switch_item: &SwitchItem,
+        switch_item: &mut SwitchItem,
         other_sides: &[Box<dyn GraphTargetItem>],
         output: &CmdList,
     ) {

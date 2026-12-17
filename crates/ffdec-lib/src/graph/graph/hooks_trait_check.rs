@@ -116,7 +116,7 @@ pub trait GraphHooksCheck {
         &self,
         graph: &Graph,
         output: &CmdList,
-        stack: &TranslateStack,
+        stack: &mut TranslateStack,
         local_data: &Rc<RefCell<dyn BaseLocalData>>,
         prev: Option<&GraphPartRef>,
         part: &GraphPartRef,

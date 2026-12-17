@@ -63,6 +63,24 @@ impl GraphHooksCheck for Avm2Graph {
             detection,
         )
     }
+
+    /// Java `checkPartWithOutput`.
+    fn check_part_with_output(
+        &self,
+        _graph: &Graph,
+        output: &crate::graph::graph::cmd_list::CmdList,
+        stack: &mut TranslateStack,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        prev: Option<&GraphPartRef>,
+        part: &GraphPartRef,
+        _all_parts: &[GraphPartRef],
+    ) -> Option<GraphPartRef> {
+        let borrowed = local_data.borrow();
+        let data = borrowed
+            .as_any()
+            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()?;
+        self.check_part_with_output_impl(Some(output), stack, data, prev, part)
+    }
 }
 
 impl GraphHooks for Avm2Graph {
@@ -200,6 +218,68 @@ impl GraphHooks for Avm2Graph {
         _throw_states: &[ThrowState],
     ) -> bool {
         self.can_handle_loop_impl(local_data, part, loops)
+    }
+
+    /// Java `partIsSwitch`.
+    fn part_is_switch(&self, _graph: &Graph, part: &GraphPartRef) -> bool {
+        self.part_is_switch_impl(part)
+    }
+
+    /// Java `getIndependentSwitchCaseTail`.
+    fn get_independent_switch_case_tail(
+        &self,
+        _graph: &Graph,
+        cases: &[GraphPartRef],
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+    ) -> Option<GraphPartRef> {
+        self.get_independent_switch_case_tail_impl(cases, loops.is_empty(), throw_states.is_empty())
+    }
+
+    /// Java `checkSwitch`.
+    fn check_switch(
+        &self,
+        _graph: &Graph,
+        local_data: &dyn BaseLocalData,
+        switch_item: &mut crate::graph::model::switch_item::SwitchItem,
+        other_sides: &[Box<dyn GraphTargetItem>],
+        output: &crate::graph::graph::cmd_list::CmdList,
+    ) {
+        let Some(data) = local_data
+            .as_any()
+            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()
+        else {
+            return;
+        };
+        self.check_switch_impl(data, switch_item, other_sides, output);
+    }
+
+    /// Java `isPartEmpty`.
+    fn is_part_empty(&self, _graph: &Graph, part: &GraphPartRef) -> bool {
+        self.is_part_empty_impl(part)
+    }
+
+    /// Java `checkPart` (delegates to
+    /// `checkPartWithOutput` with null output; stack
+    /// mutations are output-guarded upstream, so a
+    /// scratch stack is faithful).
+    fn check_part(
+        &self,
+        _graph: &Graph,
+        local_data: &dyn BaseLocalData,
+        prev: Option<&GraphPartRef>,
+        part: &GraphPartRef,
+    ) -> Option<GraphPartRef> {
+        let data = local_data
+            .as_any()
+            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()?;
+        let mut scratch_stack = TranslateStack::new(None);
+        self.check_part_with_output_impl(None, &mut scratch_stack, data, prev, part)
+    }
+
+    /// Java `checkGraph`.
+    fn check_graph(&self, graph: &Graph, all_blocks: &[GraphPartRef]) {
+        self.check_graph_impl(graph, all_blocks);
     }
 
     /// Java `canBeBreakCandidate`: parts targeted by
