@@ -38,6 +38,7 @@ pub mod operand_items;
 pub mod operations;
 pub mod post_increment_action_item;
 pub mod print_items;
+pub mod profile;
 pub mod random_number_action_item;
 pub mod set_member_action_item;
 pub mod set_property_action_item;

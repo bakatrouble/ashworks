@@ -62,6 +62,7 @@ mod avm2_trait_asm_test;
 mod avm2_traits_test;
 mod avm2_types_localregs_test;
 mod avm2_value_items_test;
+mod castlecrashers_profile_test;
 mod conditional_tails_test;
 mod deobfuscate_new_test;
 mod deobfuscate_test;

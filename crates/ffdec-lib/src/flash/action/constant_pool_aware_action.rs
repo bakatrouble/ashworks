@@ -6,6 +6,10 @@
 
 use std::any::{Any, TypeId};
 
+use super::profile::castlecrashers::{
+    ActionPushDefineLocal, ActionPushGetMember, ActionPushGetVariable, ActionPushGetVariable2,
+    ActionPushSetMember,
+};
 use super::swf4::push::ActionPush;
 
 /// Constant-pool aware action (Java
@@ -31,8 +35,15 @@ impl ConstantPoolAwareAction for ActionPush {
 
 /// Whether the item is constant-pool aware (Java
 /// `instanceof ConstantPoolAwareAction`; port registry:
-/// `ActionPush` is the only ported implementor).
+/// `ActionPush` plus the castlecrashers profile push
+/// actions, 6e-83).
 #[must_use]
 pub fn is_constant_pool_aware(item: &dyn Any) -> bool {
-    item.type_id() == TypeId::of::<ActionPush>()
+    let type_id = item.type_id();
+    type_id == TypeId::of::<ActionPush>()
+        || type_id == TypeId::of::<ActionPushGetVariable>()
+        || type_id == TypeId::of::<ActionPushGetVariable2>()
+        || type_id == TypeId::of::<ActionPushGetMember>()
+        || type_id == TypeId::of::<ActionPushSetMember>()
+        || type_id == TypeId::of::<ActionPushDefineLocal>()
 }

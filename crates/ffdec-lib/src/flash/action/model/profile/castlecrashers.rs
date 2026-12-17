@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.profile.castlecrashers.ToBooleanActionItem`.
+//!
+//! Documented deviations: `toSource` deferred with
+//! `ActionSourceGenerator` (the port's item-wide
+//! deferral); `spaceBeforeCallParenthesis` dropped
+//! (no plain-core writer equivalent, as in the other
+//! AS2 unary items).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
+use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
+use crate::flash::ecma;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::not_item::NotItem;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// To-boolean conversion (Java `ToBooleanActionItem`).
+#[derive(Debug, Clone)]
+pub struct ToBooleanActionItem {
+    action_item: ActionItemBase,
+}
+
+impl ToBooleanActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        value: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_value(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+                Some(value),
+            ),
+        }
+    }
+
+    /// The operand (Java `value` field; always set by
+    /// the constructor).
+    #[must_use]
+    #[allow(
+        clippy::expect_used,
+        reason = "constructor always sets the wrapped value, as Java's super(value)"
+    )]
+    pub fn value(&self) -> &dyn GraphTargetItem {
+        self.action_item
+            .base
+            .value
+            .as_deref()
+            .expect("value set by constructor")
+    }
+
+    /// Java static result (`EcmaScript.toBoolean`).
+    #[must_use]
+    pub fn java_get_result(value: &EcmaValue) -> EcmaValue {
+        EcmaValue::Bool(ecma::to_boolean(value))
+    }
+}
+
+impl GraphTargetItem for ToBooleanActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.value());
+    }
+
+    fn get_needed_sources(&self) -> Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> {
+        let mut ret: Vec<crate::graph::graph_source_item_pos::GraphSourceItemPos> = Vec::new();
+        if let Some(src) = &self.base().src {
+            ret.push(
+                crate::graph::graph_source_item_pos::GraphSourceItemPos::new(
+                    src.clone(),
+                    self.get_pos(),
+                ),
+            );
+        }
+        ret.extend(self.base().more_src.iter().map(|pos| {
+            crate::graph::graph_source_item_pos::GraphSourceItemPos::new(pos.item.clone(), pos.pos)
+        }));
+        ret.extend(self.value().get_needed_sources());
+        ret
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append("Boolean");
+        writer.append("(");
+        self.value().append_to(writer, local_data);
+        writer.append(")");
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        let value = self.value().get_result()?;
+        Some(Self::java_get_result(&value))
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::boolean())
+    }
+
+    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        let value = self.value().clone_box();
+        if crate::graph::graph::handle_loop_tail::is_logical_op_item(value.as_ref()) {
+            let value_src = value.base().src.clone();
+            value.invert(value_src)
+        } else {
+            Box::new(NotItem::new(
+                Some(ActionGraphTargetDialect::instance()),
+                src,
+                self.base().line_start_item.clone(),
+                value,
+            ))
+        }
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<ToBooleanActionItem>()
+            .is_some_and(|other_item| self.value().item_equals(other_item.value()))
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<ToBooleanActionItem>()
+            .is_some_and(|other_item| objects_value_equals(self.value(), other_item.value()))
+    }
+}
+
+impl ActionItem for ToBooleanActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for ToBooleanActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

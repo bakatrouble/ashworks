@@ -48,6 +48,7 @@ pub mod invalid_action_exception;
 pub mod local_data_area;
 pub mod model;
 pub mod parser;
+pub mod profile;
 pub mod reader;
 pub mod script_value;
 pub mod skip_next_action;
