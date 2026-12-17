@@ -20,6 +20,7 @@ pub struct XmlSwfExportSettings {
 
 impl XmlSwfExportSettings {
     /// New settings (Java constructor).
+    #[must_use]
     pub fn new(
         as12_export_mode: ScriptExportMode,
         image_export_mode: ImageExportMode,

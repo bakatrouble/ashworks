@@ -3,6 +3,11 @@
 //! (script export support; see the file map in
 //! `docs/workflow/ffdec-lib-port.md`).
 
+pub mod binary_data_exporter;
+pub mod exported_file;
 pub mod modes;
 pub mod script;
 pub mod settings;
+pub mod sound_exporter;
+pub mod symbol_class_exporter;
+pub mod text_exporter;
