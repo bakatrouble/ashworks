@@ -3,7 +3,6 @@
 //! `resolveTag` switch match (Java
 //! `SWFInputStream.resolveTag`).
 
-use super::character_set_tag::CharacterSetTag;
 use super::csm_settings_tag::CsmSettingsTag;
 use super::debug_id_tag::DebugIdTag;
 use super::define_binary_data_tag::DefineBinaryDataTag;
@@ -13,8 +12,6 @@ use super::define_bits_jpeg4_tag::DefineBitsJpeg4Tag;
 use super::define_bits_lossless_tag::DefineBitsLosslessTag;
 use super::define_bits_lossless2_tag::DefineBitsLossless2Tag;
 use super::define_bits_tag::DefineBitsTag;
-use super::define_button_cxform_tag::DefineButtonCxformTag;
-use super::define_button_sound_tag::DefineButtonSoundTag;
 use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
@@ -25,7 +22,6 @@ use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
 use super::do_abc2_tag::DoAbc2Tag;
-use super::do_action_tag::DoActionTag;
 use super::do_init_action_tag::DoInitActionTag;
 use super::enable_debugger_tag::EnableDebuggerTag;
 use super::enable_telemetry_tag::EnableTelemetryTag;
@@ -50,6 +46,7 @@ use super::remove_object2_tag::RemoveObject2Tag;
 use super::resolve_helpers::{
     data_range, finish_remaining, payload_stream, resolve_empty, resolve_with,
 };
+use super::resolve_tag_match_late::resolve_tag_match_late;
 use super::resolved_tag::ResolvedTag;
 use super::script_limits_tag::ScriptLimitsTag;
 use super::set_background_color_tag::SetBackgroundColorTag;
@@ -74,6 +71,9 @@ use super::video_frame_tag::VideoFrameTag;
 )]
 pub(crate) fn resolve_tag_match(stub: &TagStub) -> ResolvedTag {
     let data = data_range(stub);
+    if let Some(resolved) = resolve_tag_match_late(stub) {
+        return resolved;
+    }
     match stub.tag.id {
         EndTag::ID => resolve_empty(stub, data, |data| ResolvedTag::End(EndTag::from_data(data))),
         ShowFrameTag::ID => resolve_empty(stub, data, |data| {
@@ -370,30 +370,6 @@ pub(crate) fn resolve_tag_match(stub: &TagStub) -> ResolvedTag {
             data,
             |sis, data| Ok(DefineBitsJpeg4Tag::from_data(sis, data)?),
             ResolvedTag::DefineBitsJpeg4,
-        ),
-        DoActionTag::ID => resolve_with(
-            stub,
-            data,
-            |sis, data| Ok(DoActionTag::from_data(sis, data)?),
-            ResolvedTag::DoAction,
-        ),
-        DefineButtonSoundTag::ID => resolve_with(
-            stub,
-            data,
-            |sis, data| Ok(DefineButtonSoundTag::from_data(sis, data)?),
-            ResolvedTag::DefineButtonSound,
-        ),
-        DefineButtonCxformTag::ID => resolve_with(
-            stub,
-            data,
-            |sis, data| Ok(DefineButtonCxformTag::from_data(sis, data)?),
-            ResolvedTag::DefineButtonCxform,
-        ),
-        CharacterSetTag::ID => resolve_with(
-            stub,
-            data,
-            |sis, data| Ok(CharacterSetTag::from_data(sis, data)?),
-            ResolvedTag::CharacterSet,
         ),
         _ => ResolvedTag::Unknown(UnknownTag::from_stub(stub)),
     }

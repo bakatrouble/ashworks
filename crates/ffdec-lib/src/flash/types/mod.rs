@@ -6,6 +6,7 @@ pub mod cxform;
 pub mod cxform_with_alpha;
 pub mod has_character_id;
 pub mod lang_code;
+pub mod matrix;
 pub mod rect;
 pub mod rgb;
 pub mod sound;

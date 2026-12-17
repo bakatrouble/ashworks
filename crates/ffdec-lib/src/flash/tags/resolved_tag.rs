@@ -28,6 +28,7 @@ use super::do_abc2_tag::DoAbc2Tag;
 use super::do_action_tag::DoActionTag;
 use super::do_init_action_tag::DoInitActionTag;
 use super::enable_debugger_tag::EnableDebuggerTag;
+use super::enable_debugger2_tag::EnableDebugger2Tag;
 use super::enable_telemetry_tag::EnableTelemetryTag;
 use super::end_tag::EndTag;
 use super::export_assets_tag::ExportAssetsTag;
@@ -44,6 +45,7 @@ use super::metadata_tag::MetadataTag;
 use super::name_character_tag::NameCharacterTag;
 use super::paths_are_post_script_tag::PathsArePostScriptTag;
 use super::place_image_private_tag::PlaceImagePrivateTag;
+use super::place_object_tag::PlaceObjectTag;
 use super::product_info_tag::ProductInfoTag;
 use super::protect_tag::ProtectTag;
 use super::remove_object_tag::RemoveObjectTag;
@@ -184,6 +186,10 @@ pub enum ResolvedTag {
     SerialNumber(SerialNumberTag),
     /// CharacterSet tag (id 51).
     CharacterSet(CharacterSetTag),
+    /// PlaceObject tag (id 4).
+    PlaceObject(PlaceObjectTag),
+    /// EnableDebugger2 tag (id 64).
+    EnableDebugger2(EnableDebugger2Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -254,6 +260,8 @@ impl ResolvedTag {
             Self::ProductInfo(tag) => &tag.tag,
             Self::SerialNumber(tag) => &tag.tag,
             Self::CharacterSet(tag) => &tag.tag,
+            Self::PlaceObject(tag) => &tag.tag,
+            Self::EnableDebugger2(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -320,6 +328,8 @@ impl ResolvedTag {
             Self::ProductInfo(tag) => &mut tag.tag,
             Self::SerialNumber(tag) => &mut tag.tag,
             Self::CharacterSet(tag) => &mut tag.tag,
+            Self::PlaceObject(tag) => &mut tag.tag,
+            Self::EnableDebugger2(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }

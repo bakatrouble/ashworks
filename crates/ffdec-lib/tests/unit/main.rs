@@ -59,6 +59,7 @@ mod swf_bitmap_tags_test;
 mod swf_button_tags_test;
 mod swf_decompress_test;
 mod swf_input_stream_test;
+mod swf_place_object_test;
 mod swf_resolve_tag_test;
 mod swf_simple_tags2_test;
 mod swf_simple_tags3_test;

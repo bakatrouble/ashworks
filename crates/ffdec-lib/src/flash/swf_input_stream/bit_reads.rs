@@ -8,6 +8,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::types::cxform::Cxform;
 use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
 use crate::flash::types::lang_code::LangCode;
+use crate::flash::types::matrix::Matrix;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::sound_envelope::SoundEnvelope;
 use crate::flash::types::sound_info::SoundInfo;
@@ -272,6 +273,41 @@ impl SwfInputStream<'_> {
             ret.green_add_term = self.read_cxform_term(nbits)?;
             ret.blue_add_term = self.read_cxform_term(nbits)?;
         }
+        self.align_byte();
+        Ok(ret)
+    }
+
+    /// Reads one MATRIX (Java `readMatrix`).
+    pub fn read_matrix(&mut self) -> Result<Matrix, EndOfStreamException> {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "Java (int) cast of the 5-bit UB long (always fits)"
+        )]
+        let read_count =
+            |sis: &mut Self| -> Result<i32, EndOfStreamException> { Ok(sis.read_ub(5)? as i32) };
+        let has_scale = self.read_ub(1)? == 1;
+        let mut ret = Matrix {
+            has_scale,
+            ..Matrix::default()
+        };
+        if has_scale {
+            let n_scale_bits = read_count(self)?;
+            ret.scale_x = self.read_fb(n_scale_bits)?;
+            ret.scale_y = self.read_fb(n_scale_bits)?;
+            ret.n_scale_bits = n_scale_bits;
+        }
+        let has_rotate = self.read_ub(1)? == 1;
+        ret.has_rotate = has_rotate;
+        if has_rotate {
+            let n_rotate_bits = read_count(self)?;
+            ret.rotate_skew0 = self.read_fb(n_rotate_bits)?;
+            ret.rotate_skew1 = self.read_fb(n_rotate_bits)?;
+            ret.n_rotate_bits = n_rotate_bits;
+        }
+        let n_translate_bits = read_count(self)?;
+        ret.translate_x = self.read_cxform_term(n_translate_bits)?;
+        ret.translate_y = self.read_cxform_term(n_translate_bits)?;
+        ret.n_translate_bits = n_translate_bits;
         self.align_byte();
         Ok(ret)
     }

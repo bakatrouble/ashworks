@@ -13,6 +13,7 @@ pub mod has_separate_alpha_channel;
 pub mod image_tag;
 pub mod import_tag;
 pub mod password_tag;
+pub mod place_object_type_tag;
 pub mod remove_tag;
 pub mod sound_stream_head_type_tag;
 pub mod start_sound_base;
