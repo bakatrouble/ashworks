@@ -27,6 +27,7 @@ pub mod bits;
 pub mod filters_buttons;
 pub mod records;
 pub mod rect_matrix;
+pub mod shape_writers;
 pub mod styles;
 
 use std::fmt;
