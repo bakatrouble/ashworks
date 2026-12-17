@@ -5,10 +5,11 @@
 //! body-only change behind an identical catalog and identical
 //! member names — misses instead of stale-hitting. This is the
 //! port's analogue of Java's SWC validity gate
-//! (`SwcChecksums.java:47-58`: per-definition signature checksums
-//! + per-file mtimes, gated at `Mxmlc.java:233`); content hashing
-//! is strictly stronger (and over-invalidates body-only changes
-//! the Java signature gate would keep — cost, never correctness).
+//! (`SwcChecksums.java:47-58`: per-definition signature
+//! checksums + per-file mtimes, gated at `Mxmlc.java:233`);
+//! content hashing is strictly stronger (and over-invalidates
+//! body-only changes the Java signature gate would keep —
+//! cost, never correctness).
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -176,8 +177,8 @@ fn swc_body_only_swap_misses_via_digest_framing_and_matches_clean() {
 
     build_widgets_swc(&swc, &greet_class("\"v1\""));
     let v1_bytes = std::fs::read(&swc).expect("v1 swc");
-    let cold = run(Some(&cache), &dirs, &seed, roots()).expect("cold compiles");
-    let warm = run(Some(&cache), &dirs, &seed, roots()).expect("warm compiles");
+    let cold = run(Some(&cache), dirs, &seed, roots()).expect("cold compiles");
+    let warm = run(Some(&cache), dirs, &seed, roots()).expect("warm compiles");
     assert_eq!(warm.parse_hits, 1, "warm parse hit established");
     assert_eq!(warm.gen_hits, 1, "warm generate hit established");
     assert_eq!(warm.units, cold.units);
@@ -187,8 +188,8 @@ fn swc_body_only_swap_misses_via_digest_framing_and_matches_clean() {
     build_widgets_swc(&swc, &greet_class("\"v2-body-changed\""));
     let v2_bytes = std::fs::read(&swc).expect("v2 swc");
     assert_ne!(v1_bytes, v2_bytes, "sensitivity: SWC bytes moved");
-    let clean = run(None, &dirs, &seed, roots()).expect("clean v2 compiles");
-    let cached = run(Some(&cache), &dirs, &seed, roots()).expect("cached v2 compiles");
+    let clean = run(None, dirs, &seed, roots()).expect("clean v2 compiles");
+    let cached = run(Some(&cache), dirs, &seed, roots()).expect("cached v2 compiles");
     assert_eq!(cached.units, clean.units, "body-swap cached == clean");
     assert_eq!(
         cached.gen_hits, 0,
@@ -210,7 +211,7 @@ fn swc_body_only_swap_misses_via_digest_framing_and_matches_clean() {
         v1_bytes,
         "pinned-zip rebuild is byte-identical"
     );
-    let back = run(Some(&cache), &dirs, &seed, roots()).expect("cached back compiles");
+    let back = run(Some(&cache), dirs, &seed, roots()).expect("cached back compiles");
     assert_eq!(back.units, cold.units, "swap-back == cold v1");
     assert_eq!(back.gen_hits, 1, "swap-back hits the v1 generate entry");
 }

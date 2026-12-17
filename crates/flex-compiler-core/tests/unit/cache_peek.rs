@@ -126,13 +126,13 @@ fn scratch() -> PathBuf {
     dir
 }
 
-fn run(dir: &PathBuf, cache: Option<&PathBuf>) -> (Calls, Vec<Vec<u8>>) {
+fn run(dir: &std::path::Path, cache: Option<&std::path::Path>) -> (Calls, Vec<Vec<u8>>) {
     let calls = Rc::new(RefCell::new(Calls::default()));
     let fake = Fake {
         calls: Rc::clone(&calls),
     };
     let config = CompileConfig {
-        incremental_cache_dir: cache.cloned(),
+        incremental_cache_dir: cache.map(std::path::Path::to_path_buf),
         ..CompileConfig::default()
     };
     let mut bench = NullBenchmark;
