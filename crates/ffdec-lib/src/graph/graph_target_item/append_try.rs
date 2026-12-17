@@ -4,7 +4,10 @@
 //! at the free-function seam; the trait defaults in
 //! `mod.rs` delegate here). Also hosts the
 //! `getResultAsBoolean`/`getResultAsString` evaluation
-//! defaults (:751-762).
+//! defaults (:751-762). The fns are generic over the
+//! item type so trait defaults pass `self` without
+//! cloning — `appendTo` side effects on item Cells
+//! (loop-label state) must land on the real item.
 
 use crate::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
@@ -21,8 +24,8 @@ use crate::graph::type_item::TypeItem;
 /// shipped defaults (`Configuration.simplifyExpressions`
 /// default false, Configuration.java:647-650) and is not
 /// applied (6e-106).
-pub fn append_try_coerce(
-    item: &dyn GraphTargetItem,
+pub fn append_try_coerce<T: GraphTargetItem + ?Sized>(
+    item: &T,
     writer: &mut GraphTextWriter,
     local_data: &LocalData,
     implicit_coerce: &str,
@@ -73,8 +76,8 @@ pub fn append_try_coerce(
 
 /// Java 2-arg `appendTry` (GraphTargetItem.java:538-540):
 /// delegates to the 4-arg form with empty coerce.
-pub fn append_try(
-    item: &dyn GraphTargetItem,
+pub fn append_try<T: GraphTargetItem + ?Sized>(
+    item: &T,
     writer: &mut GraphTextWriter,
     local_data: &LocalData,
 ) {
@@ -82,8 +85,8 @@ pub fn append_try(
 }
 
 /// Java final `toStringBoolean` (GraphTargetItem.java:410-412).
-pub fn to_string_boolean(
-    item: &dyn GraphTargetItem,
+pub fn to_string_boolean<T: GraphTargetItem + ?Sized>(
+    item: &T,
     writer: &mut GraphTextWriter,
     local_data: &LocalData,
 ) {
@@ -96,7 +99,7 @@ pub fn to_string_boolean(
 /// Java `getResultAsBoolean` default
 /// (GraphTargetItem.java:760-762).
 #[must_use]
-pub fn result_as_boolean(item: &dyn GraphTargetItem) -> bool {
+pub fn result_as_boolean<T: GraphTargetItem + ?Sized>(item: &T) -> bool {
     item.get_result().is_some_and(|value| value.to_boolean())
 }
 
@@ -104,7 +107,7 @@ pub fn result_as_boolean(item: &dyn GraphTargetItem) -> bool {
 /// (GraphTargetItem.java:751-753): `EcmaScript.toString`
 /// of the result (`null` result -> `"null"`).
 #[must_use]
-pub fn result_as_string(item: &dyn GraphTargetItem) -> String {
+pub fn result_as_string<T: GraphTargetItem + ?Sized>(item: &T) -> String {
     item.get_result()
         .map_or_else(|| "null".to_string(), |value| value.to_string_value())
 }

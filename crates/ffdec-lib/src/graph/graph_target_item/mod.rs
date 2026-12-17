@@ -183,13 +183,13 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Boolean static evaluation (Java `getResultAsBoolean`,
     /// GraphTargetItem.java:760-762; body in `append_try.rs`).
     fn get_result_as_boolean(&self) -> bool {
-        append_try::result_as_boolean(self.clone_box().as_ref())
+        append_try::result_as_boolean(self)
     }
 
     /// String static evaluation (Java `getResultAsString`,
     /// GraphTargetItem.java:751-753; body in `append_try.rs`).
     fn get_result_as_string(&self) -> String {
-        append_try::result_as_string(self.clone_box().as_ref())
+        append_try::result_as_string(self)
     }
 
     /// Long value of static evaluation (Java `getAsLong()`, default 0).
@@ -266,7 +266,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Appends with implicit-coerce handling (Java 2-arg
     /// `appendTry`; body in `append_try.rs`).
     fn append_try(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        append_try::append_try(self.clone_box().as_ref(), writer, local_data);
+        append_try::append_try(self, writer, local_data);
     }
 
     /// Appends with implicit-coerce insertion (Java
@@ -280,19 +280,13 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         implicit_coerce: &str,
         no_parenthesis: bool,
     ) {
-        append_try::append_try_coerce(
-            self.clone_box().as_ref(),
-            writer,
-            local_data,
-            implicit_coerce,
-            no_parenthesis,
-        );
+        append_try::append_try_coerce(self, writer, local_data, implicit_coerce, no_parenthesis);
     }
 
     /// Appends as Boolean (Java final `toStringBoolean`,
     /// GraphTargetItem.java:410-412).
     fn to_string_boolean(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        append_try::to_string_boolean(self.clone_box().as_ref(), writer, local_data);
+        append_try::to_string_boolean(self, writer, local_data);
     }
 
     /// Inverts the item (Java `invert(GraphSourceItem)`, default:

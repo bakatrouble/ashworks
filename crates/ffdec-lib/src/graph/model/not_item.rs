@@ -177,7 +177,7 @@ impl GraphTargetItem for NotItem {
         // Trait-default body (no trait-super call exists;
         // delegate to the free fn as other port helpers do).
         crate::graph::graph_target_item::append_try::append_try_coerce(
-            self.clone_box().as_ref(),
+            self,
             writer,
             local_data,
             implicit_coerce,
