@@ -15,6 +15,7 @@
 //! overrides read (the `AbcIndexing` field lands with
 //! that slice).
 
+pub mod dispatch_late;
 pub mod dispatch_more;
 pub mod executing_helpers;
 pub mod multiname_to_type;

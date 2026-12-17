@@ -8,7 +8,12 @@
 
 use crate::graph::graph_target_item::GraphTargetItem;
 
-use super::InsTranslateCtx;
+use super::super::avm2_instruction::Avm2Instruction;
+use super::super::instruction_definition::InstructionDefinition;
+use super::{InsTranslateCtx, default_verify};
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::Avm2VerifyErrorException;
+use crate::flash::abc::avm2::local_data_area::LocalDataArea;
 
 /// Resolved method name (Java
 /// `localData.getMethodInfo().get(methodIndex)
@@ -292,4 +297,32 @@ pub fn unwrap_temporary_find_property(
         }
     }
     obj
+}
+
+/// Java `illegalOpCode` guard shared by the
+/// float/decimal/unknown verify overrides: Adobe Flash
+/// rejects the opcode, other runtimes fall through to
+/// the default verify.
+pub fn verify_no_flash_player(
+    definition: &InstructionDefinition,
+    lda: &LocalDataArea,
+    constants: &Avm2ConstantPool,
+    ins: &Avm2Instruction,
+) -> Result<(), Avm2VerifyErrorException> {
+    use crate::flash::abc::avm2::avm2_runtime::Avm2Runtime;
+    use crate::flash::abc::avm2::exceptions::avm2_verify_error_exception::ILLEGAL_OPCODE;
+    use crate::graph::graph_source_item::GraphSourceItem;
+
+    if lda.get_runtime() == Avm2Runtime::AdobeFlash {
+        return Err(Avm2VerifyErrorException::with_params(
+            ILLEGAL_OPCODE,
+            lda.is_debug(),
+            &[
+                lda.method_name.clone().unwrap_or_default(),
+                definition.code.to_string(),
+                ins.get_address().to_string(),
+            ],
+        ));
+    }
+    default_verify(definition, lda, constants, ins)
 }

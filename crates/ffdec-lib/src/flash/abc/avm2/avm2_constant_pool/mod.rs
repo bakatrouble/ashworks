@@ -119,6 +119,30 @@ impl Avm2ConstantPool {
         0
     }
 
+    /// Float at a pool index (Java `getFloat`); the
+    /// in-tree pool has no float section, so this is
+    /// the documented 0.0 stand-in until that lands.
+    #[must_use]
+    pub fn get_float(&self, _index: i32) -> f32 {
+        0.0
+    }
+
+    /// Float4 at a pool index (Java `getFloat4`); the
+    /// in-tree pool has no float4 section (see
+    /// `get_float`).
+    #[must_use]
+    pub fn get_float4(&self, _index: i32) -> [f32; 4] {
+        [0.0; 4]
+    }
+
+    /// Decimal at a pool index, rendered (Java
+    /// `getDecimal`); the in-tree pool has no decimal
+    /// section (see `get_float`).
+    #[must_use]
+    pub fn get_decimal(&self, _index: i32) -> String {
+        "0".to_string()
+    }
+
     /// Int at a pool index (Java `getInt`); 0 for
     /// index 0 / out-of-range (Java throws).
     #[must_use]

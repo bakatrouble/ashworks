@@ -57,11 +57,11 @@ fn arithmetic_translate_dispatch() {
     fx.translate(avm2_instructions::Not, Vec::new());
     assert_eq!(fx.pop_rendered(), "!1");
 
-    // Unregistered opcode has no behavior yet (Bkpt was
-    // registered with the other package in slice 6d-11;
-    // SetProperty in 6d-12; CallInterface is in the
-    // other/unknown subpackage, slice 6d-13).
-    assert!(behavior_for(avm2_instructions::CallInterface).is_none());
+    // Every ported package registers its opcodes (the
+    // last, other/unknown, in slice 6d-13); opcode 0 has
+    // no instruction class upstream and stays
+    // unregistered.
+    assert!(behavior_for(0).is_none());
 }
 
 #[test]

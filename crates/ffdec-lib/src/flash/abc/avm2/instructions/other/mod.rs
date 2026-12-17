@@ -5,10 +5,13 @@
 
 pub mod bkpt_ins;
 pub mod bkpt_line_ins;
+pub mod decimalsupport;
 pub mod delete_property_ins;
+pub mod deprecated;
 pub mod find_def_ins;
 pub mod find_property_ins;
 pub mod find_property_strict_ins;
+pub mod floatsupport;
 pub mod get_descendants_ins;
 pub mod get_global_scope_ins;
 pub mod get_global_slot_ins;
@@ -33,3 +36,4 @@ pub mod set_slot_ins;
 pub mod set_super_ins;
 pub mod throw_ins;
 pub mod timestamp_ins;
+pub mod unknown;

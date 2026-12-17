@@ -27,5 +27,18 @@ pub fn is_coerce_or_convert_type(code: i32) -> bool {
             | avm2_instructions::ConvertO
             | avm2_instructions::ConvertS
             | avm2_instructions::ConvertU
+            // deprecated package (slice 6d-13)
+            | avm2_instructions::CoerceB
+            | avm2_instructions::CoerceD
+            | avm2_instructions::CoerceI
+            | avm2_instructions::CoerceU
+            // floatsupport package (6d-13)
+            | avm2_instructions::ConvertF
+            | avm2_instructions::ConvertF4
+            // decimalsupport package (6d-13; ConvertM
+            // shares opcode 0x79 with ConvertF, which
+            // wins the slot -- the pattern would be
+            // unreachable)
+            | avm2_instructions::ConvertMP
     )
 }

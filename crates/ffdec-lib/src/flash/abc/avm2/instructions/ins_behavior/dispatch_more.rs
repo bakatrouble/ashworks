@@ -113,6 +113,6 @@ pub fn behavior_for_jumps_construction(code: i32) -> Option<&'static dyn InsBeha
         }
         avm2_instructions::SetSlot => Some(&other::set_slot_ins::SetSlotIns),
         avm2_instructions::SetGlobalSlot => Some(&other::set_global_slot_ins::SetGlobalSlotIns),
-        _ => None,
+        _ => super::dispatch_late::behavior_for_subpackages(code),
     }
 }
