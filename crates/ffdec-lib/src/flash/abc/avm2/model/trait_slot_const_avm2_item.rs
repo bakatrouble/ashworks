@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
 use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
 use crate::graph::model::local_data::LocalData;
@@ -81,6 +82,48 @@ impl TraitSlotConstAvm2Item {
                 line_start_ins,
                 crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
             ),
+            trait_,
+            assigned_value,
+            is_static,
+            script_index,
+            class_index,
+            initializer,
+            method_index,
+            trait_index,
+        }
+    }
+
+    /// Constructs from untyped sources (Java
+    /// constructor takes `GraphSourceItem`; used when
+    /// replacing an existing item whose sources are
+    /// untyped — the typed instruction view stays
+    /// empty, documented deviation).
+    #[must_use]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Java constructor arity is 10, as in `new`"
+    )]
+    pub fn new_with_src(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        trait_: abc::structured::Trait,
+        assigned_value: Option<Box<dyn GraphTargetItem>>,
+        is_static: bool,
+        script_index: i32,
+        class_index: i32,
+        initializer: i32,
+        method_index: i32,
+        trait_index: i32,
+    ) -> Self {
+        let mut avm2 = Avm2ItemBase::new(
+            None,
+            None,
+            crate::graph::graph_target_item::PRECEDENCE_PRIMARY,
+        );
+        avm2.base.src = instruction;
+        avm2.base.line_start_item = line_start_ins;
+        Self {
+            avm2,
             trait_,
             assigned_value,
             is_static,

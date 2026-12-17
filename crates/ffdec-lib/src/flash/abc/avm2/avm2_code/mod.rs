@@ -28,6 +28,11 @@ pub mod inject_declarations;
 pub mod kill_segment;
 pub mod new_function_name;
 pub mod stats;
+pub mod to_graph_items_declarations;
+pub mod to_graph_items_helpers;
+pub mod to_graph_items_promote;
+pub mod to_graph_items_script;
+pub mod to_graph_target_items;
 pub mod to_source_output;
 
 /// Java `AVM2Code.toSourceLimit` (static; -1 = no
