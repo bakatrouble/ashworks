@@ -10,6 +10,7 @@ use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
 use crate::graph::graph_part::{GraphPartRef, contains_part, part_eq};
 use crate::graph::loop_::LoopRef;
+use crate::graph::throw_state::ThrowState;
 
 use super::Avm2Graph;
 
@@ -243,6 +244,26 @@ impl Avm2Graph {
             // it is in try and there's no backedge that's
             // outside try
             return false;
+        }
+        true
+    }
+}
+
+impl Avm2Graph {
+    /// Java `canBeBreakCandidate` body: parts targeted
+    /// by a throw state cannot be break candidates.
+    pub(super) fn can_be_break_candidate_impl(
+        &self,
+        part: &GraphPartRef,
+        throw_states: &[ThrowState],
+    ) -> bool {
+        let _ = self;
+        for throw_state in throw_states {
+            if let Some(target) = &throw_state.target_part
+                && part_eq(target, part)
+            {
+                return false;
+            }
         }
         true
     }

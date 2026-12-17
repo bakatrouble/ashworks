@@ -263,6 +263,13 @@ impl TranslateStack {
         self.marks.get(name).map(std::convert::AsRef::as_ref)
     }
 
+    /// Mutable marked item (Java `getMark` returns the
+    /// live item; overrides mutate it, e.g. hiding a
+    /// dup-caused setlocal value).
+    pub fn get_mark_mut(&mut self, name: &str) -> Option<&mut (dyn GraphTargetItem + 'static)> {
+        self.marks.get_mut(name).map(|item| &mut **item)
+    }
+
     /// All items, bottom to top.
     #[must_use]
     pub fn items(&self) -> &[Box<dyn GraphTargetItem>] {

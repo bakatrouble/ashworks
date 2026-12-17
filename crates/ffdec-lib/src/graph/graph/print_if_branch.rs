@@ -67,9 +67,13 @@ impl Graph {
         let Some(code) = self.code.clone() else {
             return;
         };
-        let Some(mut expr) =
-            self.get_if_expression(&*cx.local_data.borrow(), stack, &cmd_snapshot(current_ret))
-        else {
+        // Java passes the live output list (the AVM2
+        // override may append a dup setlocal clone).
+        let Some(mut expr) = ({
+            let local_borrowed = cx.local_data.borrow();
+            let mut borrowed = current_ret.borrow_mut();
+            self.get_if_expression(&*local_borrowed, stack, borrowed.items_mut())
+        }) else {
             return;
         };
         let nps = self.get_next_parts(&*cx.local_data.borrow(), part);

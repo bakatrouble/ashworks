@@ -7,6 +7,7 @@ use crate::flash::abc::avm2::instructions::avm2_instructions;
 use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
 use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use crate::flash::abc::avm2_local_data::Avm2LocalData;
+use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_part::{GraphPartRef, part_eq};
 use crate::graph::model::any_item::AnyItem;
@@ -192,5 +193,22 @@ impl Avm2Graph {
             // The throw-part wiring below is commented
             // out upstream.
         }
+    }
+}
+
+impl Avm2Graph {
+    /// Java `checkPartWithOutput` hook body (cell
+    /// downcast, then the impl with live output).
+    pub(super) fn check_part_with_output_hook(
+        &self,
+        output: &CmdList,
+        stack: &mut TranslateStack,
+        local_data: &std::rc::Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        prev: Option<&GraphPartRef>,
+        part: &GraphPartRef,
+    ) -> Option<GraphPartRef> {
+        let borrowed = local_data.borrow();
+        let data = borrowed.as_any().downcast_ref::<Avm2LocalData>()?;
+        self.check_part_with_output_impl(Some(output), stack, data, prev, part)
     }
 }

@@ -21,8 +21,7 @@ use crate::graph::translate_stack::TranslateStack;
 use super::Avm2Graph;
 
 impl GraphHooksCheck for Avm2Graph {
-    /// Java `checkPartOutput` (delegates to
-    /// `checkTry`).
+    /// Java `checkPartOutput`.
     fn check_part_output(
         &self,
         graph: &mut Graph,
@@ -36,7 +35,7 @@ impl GraphHooksCheck for Avm2Graph {
         _current_loop: Option<&LoopRef>,
         recursion_level: i32,
     ) -> bool {
-        let Some(detection) = self.check_try_detect(
+        self.check_part_output_hook(
             graph,
             cx,
             current_ret,
@@ -45,18 +44,6 @@ impl GraphHooksCheck for Avm2Graph {
             stop_part,
             stop_part_kind,
             recursion_level,
-        ) else {
-            return false;
-        };
-        self.check_try_catch(
-            graph,
-            cx,
-            current_ret,
-            stack,
-            stop_part,
-            stop_part_kind,
-            recursion_level,
-            detection,
         )
     }
 
@@ -101,11 +88,7 @@ impl GraphHooksCheck for Avm2Graph {
         part: &GraphPartRef,
         _all_parts: &[GraphPartRef],
     ) -> Option<GraphPartRef> {
-        let borrowed = local_data.borrow();
-        let data = borrowed
-            .as_any()
-            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()?;
-        self.check_part_with_output_impl(Some(output), stack, data, prev, part)
+        self.check_part_with_output_hook(output, stack, local_data, prev, part)
     }
 }
 
@@ -144,13 +127,7 @@ impl GraphHooks for Avm2Graph {
         _path: Option<&str>,
         _all_parts: &[GraphPartRef],
     ) {
-        let mut borrowed = local_data.borrow_mut();
-        if let Some(avm2_data) = borrowed
-            .as_any_mut()
-            .downcast_mut::<crate::flash::abc::avm2_local_data::Avm2LocalData>(
-        ) {
-            avm2_data.in_get_loops = false;
-        }
+        self.after_get_loops_impl(local_data);
     }
 
     /// Java `getThrowStates`.
@@ -246,10 +223,7 @@ impl GraphHooks for Avm2Graph {
         self.is_part_empty_impl(part)
     }
 
-    /// Java `checkPart` (delegates to
-    /// `checkPartWithOutput` with null output; stack
-    /// mutations are output-guarded upstream, so a
-    /// scratch stack is faithful).
+    /// Java `checkPart` (null-output dispatch).
     fn check_part(
         &self,
         _graph: &Graph,
@@ -286,6 +260,47 @@ impl GraphHooks for Avm2Graph {
         item: &dyn GraphTargetItem,
     ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
         self.get_printed_children_impl(item)
+    }
+
+    /// Java `makeAllCommands`.
+    fn make_all_commands(
+        &self,
+        graph: &Graph,
+        commands: &mut Vec<Box<dyn GraphTargetItem>>,
+        stack: &mut TranslateStack,
+    ) {
+        self.make_all_commands_impl(graph, commands, stack);
+    }
+
+    /// Java `makeAllBranchCommands`.
+    fn make_all_branch_commands_cmd(
+        &self,
+        graph: &Graph,
+        list: &crate::graph::graph::cmd_list::CmdList,
+        stack: &mut TranslateStack,
+        branches_leave_values: bool,
+    ) {
+        self.make_all_branch_commands_impl(graph, list, stack, branches_leave_values);
+    }
+
+    /// Java `getIfExpression`.
+    fn get_if_expression(
+        &self,
+        _graph: &Graph,
+        _local_data: &dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+    ) -> Option<Box<dyn GraphTargetItem>> {
+        self.get_if_expression_impl(stack, output)
+    }
+
+    /// Java `handleTernar`.
+    fn handle_ternar(
+        &self,
+        _graph: &Graph,
+        ternar: crate::graph::model::ternar_op_item::TernarOpItem,
+    ) -> Box<dyn GraphTargetItem> {
+        self.handle_ternar_impl(ternar)
     }
 
     /// Java `finalProcess`.
@@ -369,8 +384,7 @@ impl GraphHooks for Avm2Graph {
         self.check_loop_impl(graph, output, loop_item, data, stack)
     }
 
-    /// Java `canBeBreakCandidate`: parts targeted by
-    /// a throw state cannot be break candidates.
+    /// Java `canBeBreakCandidate`.
     fn can_be_break_candidate(
         &self,
         _graph: &Graph,
@@ -378,13 +392,6 @@ impl GraphHooks for Avm2Graph {
         part: &GraphPartRef,
         throw_states: &[ThrowState],
     ) -> bool {
-        for throw_state in throw_states {
-            if let Some(target) = &throw_state.target_part
-                && crate::graph::graph_part::part_eq(target, part)
-            {
-                return false;
-            }
-        }
-        true
+        self.can_be_break_candidate_impl(part, throw_states)
     }
 }

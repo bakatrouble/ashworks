@@ -48,6 +48,13 @@ impl<E> GraphPartMarkedArrayList<E> {
         &self.items
     }
 
+    /// Mutable elements (Java `ArrayList` view; part
+    /// marks are not maintained through this accessor —
+    /// same limitation as the restore path).
+    pub fn items_mut(&mut self) -> &mut Vec<E> {
+        &mut self.items
+    }
+
     /// Number of elements.
     #[must_use]
     pub fn len(&self) -> usize {

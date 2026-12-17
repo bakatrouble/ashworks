@@ -93,3 +93,14 @@ impl Avm2Graph {
         avm2_local_data.in_get_loops = true;
     }
 }
+
+impl Avm2Graph {
+    /// Java `afterGetLoops` body.
+    pub(super) fn after_get_loops_impl(&self, local_data: &Rc<RefCell<dyn BaseLocalData>>) {
+        let _ = self;
+        let mut borrowed = local_data.borrow_mut();
+        if let Some(avm2_data) = borrowed.as_any_mut().downcast_mut::<Avm2LocalData>() {
+            avm2_data.in_get_loops = false;
+        }
+    }
+}

@@ -33,11 +33,29 @@ impl NullCoalesceAvm2Item {
         left_side: Box<dyn GraphTargetItem>,
         right_side: Box<dyn GraphTargetItem>,
     ) -> Self {
+        Self::new_with_src(
+            instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
+            line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+            left_side,
+            right_side,
+        )
+    }
+
+    /// Constructs from untyped sources (Java
+    /// constructor takes `GraphSourceItem`; used when
+    /// replacing a ternar, whose sources are untyped).
+    #[must_use]
+    pub fn new_with_src(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        left_side: Box<dyn GraphTargetItem>,
+        right_side: Box<dyn GraphTargetItem>,
+    ) -> Self {
         Self {
             bin: BinaryOpItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
-                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                instruction,
+                line_start_ins,
                 PRECEDENCE_NULLCOALESCE,
                 left_side,
                 right_side,

@@ -146,7 +146,7 @@ impl Graph {
         &self,
         _local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        _output: &[Box<dyn GraphTargetItem>],
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
     ) -> Option<Box<dyn GraphTargetItem>> {
         stack.pop()
     }

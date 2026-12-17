@@ -9,6 +9,7 @@
 //! the ported `Graph` hook signatures.
 
 pub mod before_loops;
+pub mod branch_hooks;
 pub mod catch_walks;
 pub mod check_collect;
 pub mod check_enumeration;

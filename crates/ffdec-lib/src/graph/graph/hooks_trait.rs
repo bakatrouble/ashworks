@@ -314,7 +314,7 @@ pub trait GraphHooks: GraphHooksCheck {
         graph: &Graph,
         local_data: &dyn BaseLocalData,
         stack: &mut TranslateStack,
-        output: &[Box<dyn GraphTargetItem>],
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
     ) -> Option<Box<dyn GraphTargetItem>> {
         graph.base_get_if_expression(local_data, stack, output)
     }

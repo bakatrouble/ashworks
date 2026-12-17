@@ -4,6 +4,7 @@
 //! test class where ported.
 
 mod avm2_alchemy_test;
+mod avm2_branch_hooks_test;
 mod avm2_call_slot_items_test;
 mod avm2_check_loop_test;
 mod avm2_clauses_test;
