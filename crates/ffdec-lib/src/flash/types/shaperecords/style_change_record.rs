@@ -77,6 +77,25 @@ impl StyleChangeRecord {
             y
         }
     }
+
+    /// Recomputes `moveBits` (Java
+    /// `calculateBits`, StyleChangeRecord.java:146-148:
+    /// `getNeededBitsS(moveDeltaX, moveDeltaY)`).
+    pub fn calculate_bits(&mut self) {
+        self.move_bits =
+            crate::flash::types::rect::get_needed_bits_s(&[self.move_delta_x, self.move_delta_y]);
+    }
+
+    /// Whether the move needs more than UB[5]
+    /// bits (Java `isTooLarge`,
+    /// StyleChangeRecord.java:151-157).
+    pub fn is_too_large(&mut self) -> bool {
+        if !self.state_move_to {
+            return false;
+        }
+        self.calculate_bits();
+        !crate::flash::types::rect::fits_in_ub(5, i64::from(self.move_bits))
+    }
 }
 
 impl fmt::Display for StyleChangeRecord {

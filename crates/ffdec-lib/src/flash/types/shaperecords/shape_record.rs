@@ -213,4 +213,46 @@ impl ShapeRecord {
         }
         Rect::new(min_x, max_x, min_y, max_y)
     }
+
+    /// Maximum line width over the records'
+    /// style changes (Java `getMaxStrokeWidth`,
+    /// SHAPERECORD.java:548-575; `base_line_styles`
+    /// is Java's nullable base array, new-styles
+    /// records replace it as the walk proceeds —
+    /// a missing styles array reads width 0 where
+    /// Java would dereference null).
+    #[must_use]
+    pub fn get_max_stroke_width(
+        records: &[ShapeRecord],
+        base_line_styles: Option<&LineStyleArray>,
+        shape_num: i32,
+    ) -> i32 {
+        let mut current: Option<&LineStyleArray> = base_line_styles;
+        let mut ret = 0;
+        for record in records {
+            if let Self::StyleChange(style) = record {
+                if style.state_new_styles
+                    && let Some(new_styles) = &style.line_styles
+                {
+                    current = Some(new_styles);
+                }
+                if style.state_line_style && style.line_style > 0 {
+                    let index = usize::try_from(style.line_style - 1).unwrap_or(usize::MAX);
+                    let width = match current {
+                        Some(LineStyleArray::V1(styles)) if shape_num <= 3 => {
+                            styles.get(index).map_or(0, |entry| entry.width)
+                        }
+                        Some(LineStyleArray::V2(styles)) if shape_num > 3 => {
+                            styles.get(index).map_or(0, |entry| entry.width)
+                        }
+                        _ => 0,
+                    };
+                    if width > ret {
+                        ret = width;
+                    }
+                }
+            }
+        }
+        ret
+    }
 }
