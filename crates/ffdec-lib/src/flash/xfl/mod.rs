@@ -55,6 +55,7 @@ pub mod smart_clip_runtime;
 pub mod tween_detection_budget;
 
 pub use bin_data_output_stream::BinDataOutputStream;
+pub use component_definition::ComponentDefinition;
 pub use export::{ExportError, export_document, export_package, export_package_with};
 pub use export_settings::XflExportSettings;
 pub use fla_version::{CfbFlaVersion, FlaVersion};

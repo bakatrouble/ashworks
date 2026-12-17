@@ -5,6 +5,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::flash::abc::types::traits::trait_convert::script_pack::{ScriptPack, script_packs};
 use crate::flash::swf_compression::SwfCompression;
 use crate::flash::swf_header::SwfHeader;
 use crate::flash::swf_open_exception::SwfOpenException;
@@ -204,6 +206,86 @@ impl Swf {
             .iter()
             .filter(|tag| tag.tag().id == tag_id)
             .collect()
+    }
+
+    /// AS3 document class name (Java
+    /// `getDocumentClass`: the SymbolClass name for
+    /// character id 0, top-level tags only).
+    #[must_use]
+    pub fn get_document_class(&self) -> Option<String> {
+        for tag in &self.tags {
+            if let ResolvedTag::SymbolClass(symbol) = tag {
+                for (name, id) in symbol.names.iter().zip(&symbol.tags) {
+                    if *id == 0 {
+                        return Some(name.clone());
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// ABCs of the top-level `ABCContainerTag`s
+    /// (Java `getAbcList`).
+    #[must_use]
+    pub fn abc_list(&self) -> Vec<Rc<abc::structured::Abc>> {
+        let mut result = Vec::new();
+        for tag in &self.tags {
+            let abc = match tag {
+                ResolvedTag::DoAbc(tag) => tag.abc.as_ref(),
+                ResolvedTag::DoAbc2(tag) => tag.abc.as_ref(),
+                _ => None,
+            };
+            if let Some(abc) = abc {
+                result.push(Rc::new(abc.clone()));
+            }
+        }
+        result
+    }
+
+    /// ABC index over this SWF's ABCs (Java
+    /// `getAbcIndex` core).
+    ///
+    /// Documented deviation: Java parents the index
+    /// on the player-global ABC index
+    /// (`SWF.initPlayer()`); the port SWF reader
+    /// loads no playerglobal, so the parent is
+    /// `None` and the index covers only this SWF's
+    /// ABCs. Rebuilt per call (Java caches).
+    #[must_use]
+    pub fn abc_index(&self) -> AbcIndexing {
+        let abcs = self.abc_list();
+        AbcIndexing::with_abcs(None, &abcs)
+    }
+
+    /// Script packs by class name (Java
+    /// `getScriptPacksByClassNames` plain-name form:
+    /// pack class path = `package.script`).
+    ///
+    /// Documented deviation: Java's `**`/`.*`
+    /// wildcard forms of `findScriptPacksByPath` are
+    /// not ported (no in-tree caller uses them; the
+    /// shipped definition data carries one plain
+    /// `variantClass`).
+    #[must_use]
+    pub fn get_script_packs_by_class_names(&self, class_names: &[&str]) -> Vec<ScriptPack> {
+        let mut result = Vec::new();
+        for abc in self.abc_list() {
+            for script_index in 0..abc.scripts.len() {
+                let script_index = i32::try_from(script_index).unwrap_or(i32::MAX);
+                for pack in script_packs(&abc, script_index, None) {
+                    let path = if pack.package_name.is_empty() {
+                        pack.script_name.clone()
+                    } else {
+                        format!("{}.{}", pack.package_name, pack.script_name)
+                    };
+                    if class_names.contains(&path.as_str()) {
+                        result.push(pack);
+                    }
+                }
+            }
+        }
+        result
     }
 }
 

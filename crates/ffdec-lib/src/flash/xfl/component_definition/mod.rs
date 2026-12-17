@@ -14,35 +14,39 @@
 //! Deviation: Java filters definitions by
 //! `variantClass` presence in the SWF's script
 //! packs (`ComponentDefinition.java:152-155`);
-//! that check needs the ABC indexing lane, so
-//! the port loads unfiltered maps and exposes
+//! the `load_*_definitions` maps here load
+//! unfiltered and expose
 //! [`ComponentDefinition::variant_class`] for
-//! the caller-side filter.
+//! the caller-side filter, while the grafted
+//! `load` / `load_default` in `load.rs` (lane=main
+//! 6e-87) apply the filter against a `Swf`.
+
+mod load;
 
 use std::collections::BTreeMap;
 
 /// AS3 component definitions (Java
 /// `component_definitions.xml`).
-pub const COMPONENT_DEFINITIONS_XML: &str = include_str!("resources/component_definitions.xml");
+pub const COMPONENT_DEFINITIONS_XML: &str = include_str!("../resources/component_definitions.xml");
 /// AS2 (compiled MX04+) component definitions
 /// (Java `as2_component_definitions.xml`).
 pub const AS2_COMPONENT_DEFINITIONS_XML: &str =
-    include_str!("resources/as2_component_definitions.xml");
+    include_str!("../resources/as2_component_definitions.xml");
 /// AS2 SWC declarations (Java
 /// `as2_swc_definitions.xml`).
-pub const AS2_SWC_DEFINITIONS_XML: &str = include_str!("resources/as2_swc_definitions.xml");
+pub const AS2_SWC_DEFINITIONS_XML: &str = include_str!("../resources/as2_swc_definitions.xml");
 /// AS1/Flash MX component definitions (Java
 /// `as1_component_definitions.xml`).
 pub const AS1_COMPONENT_DEFINITIONS_XML: &str =
-    include_str!("resources/as1_component_definitions.xml");
+    include_str!("../resources/as1_component_definitions.xml");
 /// Flash 5 Smart Clip definitions (Java
 /// `f5_smartclip_definitions.xml`).
 pub const F5_SMARTCLIP_DEFINITIONS_XML: &str =
-    include_str!("resources/f5_smartclip_definitions.xml");
+    include_str!("../resources/f5_smartclip_definitions.xml");
 /// Standard component asset names (Java
 /// `component_assets.xml`, consumed by the
 /// `ComponentLibrary` port).
-pub const COMPONENT_ASSETS_XML: &str = include_str!("resources/component_assets.xml");
+pub const COMPONENT_ASSETS_XML: &str = include_str!("../resources/component_assets.xml");
 
 /// One component icon schema (Java
 /// `ComponentDefinition.Icon`,
