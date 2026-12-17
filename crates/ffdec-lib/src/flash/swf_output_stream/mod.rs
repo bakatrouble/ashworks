@@ -19,10 +19,9 @@
 //! - `Configuration._debugCopy` bit-count enlargement
 //!   branches are omitted (shipped default is false;
 //!   same stance as prior slices).
-//! - `writeAmf3Object` lives with the PlaceObject4
-//!   writer (AMF3 stream port is a sibling slice);
-//!   the raw-trailing-bytes path writes stored bytes.
+//! - `writeAmf3Object` lives in `amf3_io`.
 
+pub mod amf3_io;
 pub mod bits;
 pub mod filters_buttons;
 pub mod morph_styles;

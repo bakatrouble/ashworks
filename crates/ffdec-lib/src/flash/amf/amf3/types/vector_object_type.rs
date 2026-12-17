@@ -53,6 +53,12 @@ impl VectorObjectType {
     pub fn get_type_name(&self) -> &str {
         &self.type_name
     }
+
+    /// Replaces values (Java `getValues().set(i, …)` mutation
+    /// surface used by the AMF importer).
+    pub fn set_values(&mut self, values: Vec<Amf3Value>) {
+        *self.base.get_values_mut() = values;
+    }
 }
 
 impl WithSubValues for VectorObjectType {

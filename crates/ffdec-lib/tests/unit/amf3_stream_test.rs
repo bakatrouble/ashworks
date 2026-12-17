@@ -10,10 +10,16 @@ use std::rc::Rc;
 use ffdec_lib::flash::amf::amf3::Amf3Value;
 use ffdec_lib::flash::amf::amf3::amf3_input_stream::{Amf3InputStream, Amf3ReadError};
 use ffdec_lib::flash::amf::amf3::amf3_output_stream::{Amf3OutputStream, Amf3WriteError};
+use ffdec_lib::flash::amf::amf3::amf3_value::Amf3Value as Amf3TextValue;
 use ffdec_lib::flash::amf::amf3::list_map::ListMap;
 use ffdec_lib::flash::amf::amf3::object_type_serialize_handler::{
     ObjectTypeSerializeHandler, Serializers,
 };
+use ffdec_lib::flash::amf::amf3::types::byte_array_type::ByteArrayType;
+use ffdec_lib::flash::exporters::amf::amf3::amf_to_string;
+use ffdec_lib::flash::importers::amf::amf3::{ImportedValue, string_to_amf};
+use ffdec_lib::flash::swf_input_stream::SwfInputStream;
+use ffdec_lib::flash::swf_output_stream::SwfOutputStream;
 
 const ALL: &[u8] = include_bytes!("amf3_testdata/all.bin");
 const CUSTOM: &[u8] = include_bytes!("amf3_testdata/custom.bin");
@@ -249,4 +255,93 @@ fn test_recompile_round_trip_byte_exact() {
             .unwrap_or_else(|error| panic!("{name}: write failed: {error}"));
         assert_eq!(output.bytes(), *original, "{name}: recompiled bytes differ");
     }
+}
+
+#[test]
+fn test_importer_round_trip() {
+    // Port of Amf3ImporterTest.testRecompile: export → import
+    // → export must reproduce the exported text exactly.
+    let serializers = get_serializers();
+    let mut input = Amf3InputStream::new(ALL);
+    let value = input
+        .read_value_with_serializers(&serializers)
+        .expect("all.bin reads");
+    let exported1 = amf_to_string(&value);
+    let imported = string_to_amf(&exported1).expect("exported text imports");
+    let ImportedValue::Amf(imported_value) = imported else {
+        panic!("expected converted AMF value, got {imported:?}");
+    };
+    let exported2 = amf_to_string(&imported_value);
+    assert_eq!(exported2, exported1);
+}
+
+#[test]
+fn test_swf_stream_amf3_round_trip() {
+    // SWFInputStream.readAmf3Object + SWFOutputStream.
+    // writeAmf3Object over a fixture.
+    let mut input = SwfInputStream::new(SIMPLE);
+    let wrapped = input.read_amf3_object().expect("reads via SwfInputStream");
+    assert_eq!(input.available(), 0);
+    let mut output = SwfOutputStream::new(10, "UTF-8");
+    output
+        .write_amf3_object(&wrapped)
+        .expect("writes via SwfOutputStream");
+    assert_eq!(output.finish(), SIMPLE.to_vec());
+}
+
+#[test]
+fn test_amf3_value_wrapper_validation() {
+    // ByteArrayType is invalid in Java (no Amf3ValueType).
+    let byte_array =
+        Amf3Value::ByteArray(Rc::new(std::cell::RefCell::new(ByteArrayType::new(vec![
+            1, 2, 3,
+        ]))));
+    assert!(Amf3TextValue::with_value(Some(&byte_array)).is_err());
+    assert!(Amf3TextValue::is_value_valid(Some(&Amf3Value::Int(1))));
+    assert!(Amf3TextValue::is_value_valid(None));
+
+    // Parse failures surface as BasicType.UNKNOWN (Java).
+    let mut wrapped = Amf3TextValue::new();
+    wrapped.set_data("{{{ garbage".to_string());
+    assert_eq!(
+        wrapped.get_value(),
+        ImportedValue::Amf(Amf3Value::unknown())
+    );
+
+    // Empty text parses to EOF symbol → parse error → UNKNOWN.
+    let empty = Amf3TextValue::new();
+    assert_eq!(empty.get_value(), ImportedValue::Amf(Amf3Value::unknown()));
+}
+
+#[test]
+fn test_importer_small_values() {
+    assert_eq!(
+        string_to_amf("42").expect("int"),
+        ImportedValue::Amf(Amf3Value::Int(42))
+    );
+    assert_eq!(
+        string_to_amf("\"hi\"").expect("string"),
+        ImportedValue::Amf(Amf3Value::Str("hi".to_string()))
+    );
+    assert_eq!(
+        string_to_amf("3.5").expect("double"),
+        ImportedValue::Amf(Amf3Value::Double(3.5))
+    );
+    assert_eq!(
+        string_to_amf("null").expect("null"),
+        ImportedValue::Amf(Amf3Value::null())
+    );
+    assert_eq!(
+        string_to_amf("undefined").expect("undefined"),
+        ImportedValue::Amf(Amf3Value::undefined())
+    );
+    // Hex and octal integer literals (amf.flex rules).
+    assert_eq!(
+        string_to_amf("0x1F").expect("hex"),
+        ImportedValue::Amf(Amf3Value::Int(31))
+    );
+    assert_eq!(
+        string_to_amf("010").expect("octal"),
+        ImportedValue::Amf(Amf3Value::Int(8))
+    );
 }

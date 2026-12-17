@@ -11,9 +11,8 @@
 //!   port; same stance as the decode slice).
 //! - Charset is always UTF-8 (lossy decode); SWF
 //!   charset detection lands with the `SWF` port.
-//! - `readAmf3Object` and byte-range reads are
-//!   deferred (AMF3/`ByteArrayRange` ports pending).
-//!   Zlib byte reads are ported (flate2).
+//! - AMF3 reads land in `amf3_io`; byte-range reads are
+//!   deferred. Zlib byte reads are ported (flate2).
 //! - The `InputStream` constructor (old-GFX hack)
 //!   is not ported: byte slices only.
 //! - Negative seek clamps to 0 (Java delegates to
@@ -21,6 +20,7 @@
 //! - Tag dispatch (`readNextTag` and friends) is
 //!   deferred to the tag-model slice.
 
+pub mod amf3_io;
 pub mod bit_reads;
 pub mod button_reads;
 pub mod filter_reads;

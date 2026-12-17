@@ -12,6 +12,7 @@
 
 pub mod amf3_input_stream;
 pub mod amf3_output_stream;
+pub mod amf3_value;
 pub mod list_map;
 pub mod marker;
 pub mod no_serializer_exists_exception;
