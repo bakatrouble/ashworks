@@ -11,3 +11,39 @@ pub mod loop_with_type;
 pub mod md5_crypt;
 pub mod nul_writer;
 pub mod swf_decompiler_plugin;
+
+use std::collections::HashMap;
+
+/// Lowercase two-digit hex form (Java
+/// `Helper.byteToHex`, `Helper.java:681-683`:
+/// cached `String.format("%02x", b & 0xff)`).
+#[must_use]
+pub fn byte_to_hex(byte: u8) -> String {
+    format!("{byte:02x}")
+}
+
+/// Counter-backed generated identifier (Java
+/// `Helper.getNextId`, `Helper.java:1790-1804`):
+/// first call for a prefix puts 1 and returns the
+/// prefix (suffixed `_1` when `add_first`),
+/// later calls increment.
+#[allow(
+    clippy::implicit_hasher,
+    reason = "Java Map<String,Integer> counters use the default hasher in the port"
+)]
+pub fn get_next_id(str: &str, last_ids: &mut HashMap<String, i32>, add_first: bool) -> String {
+    match last_ids.get_mut(str) {
+        None => {
+            last_ids.insert(str.to_string(), 1);
+            if add_first {
+                format!("{str}_1")
+            } else {
+                str.to_string()
+            }
+        }
+        Some(count) => {
+            *count += 1;
+            format!("{str}_{count}")
+        }
+    }
+}

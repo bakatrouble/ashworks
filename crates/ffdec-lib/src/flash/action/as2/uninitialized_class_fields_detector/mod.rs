@@ -181,7 +181,7 @@ pub(super) fn contains_trait(
 /// leading spaces/zeros are skipped with zero counts as
 /// the final tie-break).
 #[must_use]
-pub(super) fn natural_compare(a: &str, b: &str) -> Ordering {
+pub(crate) fn natural_compare(a: &str, b: &str) -> Ordering {
     fn char_at(chars: &[char], i: usize) -> char {
         chars.get(i).copied().unwrap_or('\0')
     }

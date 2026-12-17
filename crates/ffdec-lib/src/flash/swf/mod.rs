@@ -9,6 +9,7 @@
 pub mod assign;
 pub mod container;
 pub mod decompress;
+pub mod obfuscated_identifiers;
 pub mod save;
 pub mod tag_list;
 

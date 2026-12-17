@@ -12,6 +12,11 @@ pub fn translate(key: &str) -> String {
     match key {
         // AppResources.properties: decompilerMark = decompiler mark
         "decompilerMark" => "decompiler mark".to_string(),
+        // AppResources.properties:67-68
+        "decompilationWarning.obfuscatedIdentifiers" => {
+            "WARNING: The original code has obfuscated identifiers.".to_string()
+        }
+        "decompilationWarning.replacementsFollow" => "List of replacements follows:".to_string(),
         other => other.to_string(),
     }
 }

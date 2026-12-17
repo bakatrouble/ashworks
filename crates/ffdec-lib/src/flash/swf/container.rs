@@ -66,6 +66,11 @@ pub struct Swf {
     /// `classToCharacterId`, populated by
     /// `assignClassesToSymbols`).
     pub(crate) class_to_character_id: HashMap<String, i32>,
+    /// Obfuscated-name replacements in insertion
+    /// order (Java `obfuscatedIdentifiersMap`
+    /// LinkedHashMap; see `obfuscated_identifiers`
+    /// module).
+    pub(crate) obfuscated_identifiers: std::cell::RefCell<Vec<(String, String)>>,
 }
 
 impl Swf {
@@ -124,6 +129,7 @@ impl Swf {
             hash_sha256,
             export_name_to_character: HashMap::new(),
             class_to_character_id: HashMap::new(),
+            obfuscated_identifiers: std::cell::RefCell::new(Vec::new()),
         };
         swf.assign_export_names_to_symbols();
         swf.assign_classes_to_symbols();

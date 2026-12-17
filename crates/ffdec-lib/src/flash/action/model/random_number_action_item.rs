@@ -74,6 +74,14 @@ thread_local! {
     });
 }
 
+/// Next `java.util.Random` value in `[0, bound)`
+/// from the shared generator (Java
+/// `Random.nextInt(bound)`; used by the random
+/// renaming passes).
+pub(crate) fn java_random_next_int(bound: i32) -> i32 {
+    RANDOM.with(|random| random.borrow_mut().next_int(bound))
+}
+
 /// Random number item (Java `RandomNumberActionItem`).
 #[derive(Debug, Clone)]
 pub struct RandomNumberActionItem {
