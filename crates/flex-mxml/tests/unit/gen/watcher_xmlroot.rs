@@ -55,4 +55,24 @@ fn xml_script_var_root_writes_effectively_under_xml_child() {
         ],
         "literal index orphan consumes id 2"
     );
+    // Invoke segments (`children()`, `text()`): the FR watcher
+    // consumes an id but never writes on an XML receiver
+    // (`InvokeNode` `:579-597`); the root stays suppressed under
+    // `children()` alone, written under `item`.
+    assert_eq!(
+        chains_for("xdata.children()[0]"),
+        vec![
+            (0, vec!["~suppressed~xdata:0".to_string()]),
+            (1, vec!["dummy@propertyChange:3".to_string()]),
+        ],
+        "FR id 1 and literal orphan id 2 consumed silently"
+    );
+    assert_eq!(
+        chains_for("xdata.item[0].text()"),
+        vec![
+            (0, vec!["xdata@-:0".to_string(), "item@xml:1".to_string()]),
+            (1, vec!["dummy@propertyChange:4".to_string()]),
+        ],
+        "literal orphan id 2 and FR id 3 consumed silently"
+    );
 }

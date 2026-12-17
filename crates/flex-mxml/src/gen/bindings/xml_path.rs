@@ -24,6 +24,10 @@ pub(super) enum XmlTok {
     Attr(String),
     Pred(Vec<String>),
     Index(String),
+    /// `.name(args)` invoke (`InvokeNode` `:579-597`): the
+    /// `FunctionReturnWatcher` consumes an id but never writes
+    /// on an XML receiver (no bindable events).
+    Invoke(Vec<String>),
 }
 
 /// Byte index of the `close` matching the `open` at byte `start`
@@ -137,6 +141,16 @@ fn parse_child_or_attr(s: &str, pos: usize) -> Option<(XmlTok, usize)> {
         Some((XmlTok::Attr(name), next))
     } else {
         let (name, next) = parse_qname_at(s, pos)?;
+        if s[next..].starts_with('(') {
+            let close = find_matching_close(s, next, '(', ')')?;
+            let inner = s[next + 1..close].trim();
+            let args = if inner.is_empty() {
+                Vec::new()
+            } else {
+                super::compound::split_top_level(inner, ',')?
+            };
+            return Some((XmlTok::Invoke(args), close + 1));
+        }
         Some((XmlTok::Child(name), next))
     }
 }
@@ -245,6 +259,11 @@ impl Codegen<'_> {
                         }
                     }
                 }
+                XmlTok::Invoke(args) => {
+                    for arg in args {
+                        extras.extend(self.source_chains(arg)?);
+                    }
+                }
                 XmlTok::Index(expr) => {
                     if super::sim::is_bare_literal(expr) {
                         continue;
@@ -298,6 +317,14 @@ impl Codegen<'_> {
                 XmlTok::Pred(sides) => {
                     for side in sides {
                         self.sim_pred_side(sim, &mut extras, bid, side)?;
+                    }
+                }
+                XmlTok::Invoke(args) => {
+                    // Unwritten `FunctionReturnWatcher` consumes
+                    // one id; arguments walk as fresh roots.
+                    sim.fresh();
+                    for arg in args {
+                        self.sim_source(sim, &mut extras, bid, arg)?;
                     }
                 }
                 XmlTok::Index(expr) => {
