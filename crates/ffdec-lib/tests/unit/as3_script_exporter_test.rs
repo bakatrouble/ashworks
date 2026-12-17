@@ -11,13 +11,13 @@ use abc::structured::{Abc, Class, Instance, Method, MethodBody, Script, Trait};
 use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
 use ffdec_lib::flash::abc::types::traits::trait_convert::{ScriptPack, script_packs};
 use ffdec_lib::flash::exporters::script::as3_script_exporter::{
-    export_action_script, export_action_script3, mxml::generate_mxml,
+    export_action_script3, mxml::generate_mxml,
 };
 use ffdec_lib::flash::exporters::settings::script_export_settings::ScriptExportSettings;
 use ffdec_lib::flash::swf::Swf;
 
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
-fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
+pub(super) fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     if payload.len() < 63 {
         let word = u32::from(id) << 6 | u32::try_from(payload.len()).unwrap();
@@ -32,7 +32,7 @@ fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
 }
 
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
-fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
+pub(super) fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
     let mut data: Vec<u8> = Vec::new();
     data.extend_from_slice(b"FWS");
     data.push(10);
@@ -51,7 +51,7 @@ fn swf_with_tags(tags: &[Vec<u8>]) -> Swf {
 
 /// FileAttributes tag (id 69) with actionScript3
 /// set (5th bit read MSB-first = 0x08).
-fn file_attributes_as3() -> Vec<u8> {
+pub(super) fn file_attributes_as3() -> Vec<u8> {
     tag_bytes(69, &[0x08, 0, 0, 0])
 }
 
@@ -61,7 +61,7 @@ fn file_attributes_as3() -> Vec<u8> {
 /// 1=pack::Foo 2=pack::Main 3=pack::Snd
 /// 4=void 5=Object.
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
-fn fixture_abc(scripts: Vec<Script>) -> Abc {
+pub(super) fn fixture_abc(scripts: Vec<Script>) -> Abc {
     let pool = ConstantPool {
         ints: vec![0],
         uints: vec![0],
@@ -135,7 +135,7 @@ fn fixture_abc(scripts: Vec<Script>) -> Abc {
     }
 }
 
-fn method_trait(name: u32, method: u32) -> Trait {
+pub(super) fn method_trait(name: u32, method: u32) -> Trait {
     Trait {
         name,
         kind: 1,
@@ -147,7 +147,7 @@ fn method_trait(name: u32, method: u32) -> Trait {
     }
 }
 
-fn script_with(traits: Vec<Trait>) -> Script {
+pub(super) fn script_with(traits: Vec<Trait>) -> Script {
     Script {
         init_method: 0,
         traits,
@@ -155,110 +155,9 @@ fn script_with(traits: Vec<Trait>) -> Script {
 }
 
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
-fn doabc_tag(abc: &Abc) -> Vec<u8> {
+pub(super) fn doabc_tag(abc: &Abc) -> Vec<u8> {
     let bytes = abc::structured::encode_abc(abc).unwrap();
     tag_bytes(72, &bytes)
-}
-
-#[test]
-fn threads_setting_does_not_change_output() {
-    let abc = fixture_abc(vec![script_with(vec![
-        method_trait(1, 1),
-        method_trait(2, 2),
-    ])]);
-    let swf = swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)]);
-    let sequential = export_action_script(
-        &swf,
-        None,
-        &ScriptExportSettings {
-            threads: 1,
-            ..ScriptExportSettings::default()
-        },
-    );
-    let parallel = export_action_script(
-        &swf,
-        None,
-        &ScriptExportSettings {
-            threads: 4,
-            ..ScriptExportSettings::default()
-        },
-    );
-    assert_eq!(
-        sequential, parallel,
-        "threads=1 and threads=4 exports must be byte-identical"
-    );
-    assert!(!sequential.is_empty(), "packs exported");
-}
-
-#[test]
-fn whole_swf_export_writes_pack_files() {
-    let abc = fixture_abc(vec![script_with(vec![
-        method_trait(1, 1),
-        method_trait(2, 2),
-    ])]);
-    let swf = swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)]);
-    assert!(swf.is_as3());
-    let files = export_action_script(&swf, None, &ScriptExportSettings::default());
-    let names: Vec<&str> = files.iter().map(|f| f.file_name.as_str()).collect();
-    assert!(
-        names.contains(&"pack/Foo.as"),
-        "Foo pack file missing: {names:?}"
-    );
-    assert!(
-        names.contains(&"pack/Main.as"),
-        "Main pack file missing: {names:?}"
-    );
-    assert!(
-        names.contains(&"script_0.as"),
-        "tail pack file missing: {names:?}"
-    );
-    let foo = files
-        .iter()
-        .find(|f| f.file_name == "pack/Foo.as")
-        .expect("Foo file");
-    let text = String::from_utf8_lossy(&foo.data);
-    assert!(text.contains("package pack"), "{text:?}");
-    assert!(text.contains("function Foo"), "{text:?}");
-}
-
-#[test]
-fn duplicate_export_names_get_numeric_suffix() {
-    let abc = fixture_abc(vec![
-        script_with(vec![method_trait(1, 1)]),
-        script_with(vec![method_trait(1, 1)]),
-    ]);
-    let swf = swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)]);
-    let files = export_action_script3(&swf, None, &ScriptExportSettings::default());
-    let names: Vec<&str> = files.iter().map(|f| f.file_name.as_str()).collect();
-    assert!(names.contains(&"pack/Foo.as"), "{names:?}");
-    assert!(names.contains(&"pack/Foo_2.as"), "{names:?}");
-}
-
-#[test]
-fn single_file_export_joins_packs() {
-    let abc = fixture_abc(vec![script_with(vec![
-        method_trait(1, 1),
-        method_trait(2, 2),
-    ])]);
-    let swf = swf_with_tags(&[file_attributes_as3(), doabc_tag(&abc)]);
-    let settings = ScriptExportSettings {
-        single_file: true,
-        ..ScriptExportSettings::default()
-    };
-    let files = export_action_script3(&swf, None, &settings);
-    assert_eq!(files.len(), 1, "{files:?}");
-    assert_eq!(files[0].file_name, "");
-    let text = String::from_utf8_lossy(&files[0].data);
-    assert!(text.contains("function Foo"), "{text:?}");
-    assert!(text.contains("function Main"), "{text:?}");
-}
-
-#[test]
-fn non_as3_swf_exports_nothing() {
-    let swf = swf_with_tags(&[]);
-    assert!(!swf.is_as3());
-    let files = export_action_script(&swf, None, &ScriptExportSettings::default());
-    assert!(files.is_empty(), "{files:?}");
 }
 
 #[allow(clippy::unwrap_used, reason = "test fixture sizes are tiny")]
