@@ -325,3 +325,73 @@ fn ruffle_differential_pure_pop() {
     assert_eq!(off_traces, expected, "unoptimized traces");
     assert_eq!(on_traces, off_traces, "pure-pop traces must match");
 }
+
+const CONST_SRC: &str = "package {\n\
+import flash.display.Sprite;\n\
+public class Doc5 extends Sprite {\n\
+public function Doc5() {\n\
+trace(\"start\");\n\
+trace(1 + 2);\n\
+var a:int = 2147483647;\n\
+trace(a + 1);\n\
+trace(6 * 7);\n\
+trace(84 / 4);\n\
+trace(17 % 5);\n\
+if (1 < 2) { trace(\"less-yes\"); } else { trace(\"less-no\"); }\n\
+if (2 < 1) { trace(\"lt-yes\"); } else { trace(\"lt-no\"); }\n\
+if (true) { trace(\"true-yes\"); }\n\
+if (NaN) { trace(\"nan-yes\"); } else { trace(\"nan-no\"); }\n\
+trace(0 - 5);\n\
+trace(2147483647 + 1);\n\
+trace(3 < 4);\n\
+trace(1.5 + 2.5);\n\
+var s:int = 0;\n\
+for (var i:int = 0; i < 3; i++) { s += i; }\n\
+trace(s);\n\
+trace(\"end\");\n\
+}\n\
+}\n\
+}\n";
+
+/// Const-fold + const-branch: literal int arithmetic, exact
+/// division/modulo, literal comparisons and constant conditions
+/// fold/simplify; the overflow literal (`2147483647 + 1`, a
+/// must-not-fold) and the `getlocal` shape (`a + 1`) execute
+/// identically either way. Same gate/oracle as the above.
+#[test]
+fn ruffle_differential_const_passes() {
+    if std::env::var("FLEXSDK_RUFFLE_ORACLE").as_deref() != Ok("1") {
+        eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
+        return;
+    }
+    let bin = ruffle_bin();
+    if !bin.is_file() {
+        eprintln!(
+            "skipping Ruffle differential (no binary at {})",
+            bin.display()
+        );
+        return;
+    }
+    let off = emit_no_omit(CONST_SRC);
+    let sel =
+        abc::PassSelection::only(abc::OptimizePass::ConstFold).with(abc::OptimizePass::ConstBranch);
+    let (on, stats) = optimize_abc_with(&off, sel).expect("const optimize");
+    assert!(stats.const_folds > 0, "expected literal folds: {stats:?}");
+    assert!(
+        stats.const_branches > 0,
+        "expected literal branches simplified: {stats:?}"
+    );
+    let verified = abc::verify_abc(&on).expect("decodes");
+    assert!(verified.is_ok(), "failures: {:?}", verified.failures);
+    // Note: `a + 1` traces the double 2147483648 (no convert_i on
+    // the trace argument), same as the literal overflow shape.
+    let expected: Vec<String> =
+        "start 3 2147483648 42 21 2 less-yes lt-no true-yes nan-no -5 2147483648 true 4 3 end"
+            .split(' ')
+            .map(ToString::to_string)
+            .collect();
+    let off_traces = run_ruffle(&wrap_swf(&off, "Doc5"), "const-off");
+    let on_traces = run_ruffle(&wrap_swf(&on, "Doc5"), "const-on");
+    assert_eq!(off_traces, expected, "unoptimized traces");
+    assert_eq!(on_traces, off_traces, "const-optimized traces must match");
+}

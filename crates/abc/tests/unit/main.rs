@@ -57,6 +57,7 @@ mod optimizer;
 mod optimizer_const_branch;
 mod optimizer_const_fold;
 mod optimizer_const_harness;
+mod optimizer_fuzz;
 mod optimizer_ir;
 mod optimizer_ir_file;
 mod optimizer_parallel;
