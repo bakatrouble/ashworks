@@ -1,0 +1,349 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port (split of `AVM2Item.java` at the printing seam):
+//! `formatProperty`, `getShadowedTraitQualifier`,
+//! `getLexicalPackagePropertyName`, `isIdentical`
+//! (reference-walk helpers), `mustStayIntact1/2`.
+//!
+//! Java's `formatProperty` never uses its `this`
+//! receiver, so it ports as a free function. Documented
+//! stand-ins until their slices land:
+//! `Configuration.as3QNameObfuscatedPropsInSquareBrackets`
+//! is the shipped default `false` (see `super`);
+//! `IdentifiersDeobfuscation.isValidName` is a stand-in
+//! predicate (both callers are gated by the shipped
+//! config default, where its result is overridden /
+//! unreachable); highlight data and `allowWrapHere`
+//! line-length wrapping are dropped by the plain-core
+//! writer (see `GraphTextWriter`); `AbcIndexing` is
+//! absent from the port `LocalData`, so the lexical
+//! package property lookup always misses and
+//! `getShadowedTraitQualifier`'s class/script resolution
+//! runs over the in-tree ABC only; the Java side effect
+//! `fp.propertyName.property = false` is not applied
+//! (printing takes `&self`); `mustStayIntact1/2` return
+//! false until `ExceptionAVM2Item` (clauses) and
+//! `NextNameAVM2Item`/`NextValueAVM2Item` port.
+
+use std::collections::HashSet;
+
+use crate::flash::abc::avm2::model::find_property_avm2_item::FindPropertyAvm2Item;
+use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use crate::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use crate::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use crate::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::type_item::TypeItem;
+
+pub(crate) use super::identity::{
+    same_item_object, through_duplicate_ref, unwrap_local_reg_chain_ref,
+};
+
+use super::{
+    AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS, find_method_class, has_trait_named,
+    is_initializer, method_needs_activation,
+};
+
+/// Stand-in for `IdentifiersDeobfuscation.isValidName`
+/// (port pending; see module doc).
+pub(crate) fn is_valid_name_stand_in(_name: &str) -> bool {
+    false
+}
+
+/// Lexical package property name (Java
+/// `getLexicalPackagePropertyName`): the port
+/// `LocalData` has no `abcIndex` yet, so the Java
+/// `abcIndex == null` branch always applies and the
+/// result is `None` until the `AbcIndexing` port.
+#[must_use]
+pub fn get_lexical_package_property_name(
+    _multiname_index: i32,
+    _local_data: &LocalData,
+) -> Option<String> {
+    None
+}
+
+/// Shadowed-trait qualifier (Java
+/// `getShadowedTraitQualifier`): `"this"`, the class
+/// name, or `None` when no qualification is needed.
+fn get_shadowed_trait_qualifier(
+    local_data: &LocalData,
+    property_name: &dyn GraphTargetItem,
+) -> Option<String> {
+    let full = property_name
+        .as_any()
+        .downcast_ref::<FullMultinameAvm2Item>()?;
+    let abc = local_data.abc.as_ref()?;
+    let constants = local_data.constants_avm2.as_ref()?;
+    let body = local_data.call_stack.last()?;
+    // In an activation, the scope chain finds the local
+    // variable itself.
+    if method_needs_activation(abc, body.method) {
+        return None;
+    }
+    let multiname_index = full.multiname_index;
+    if multiname_index <= 0 || multiname_index >= constants.get_multiname_count() {
+        return None;
+    }
+    let name_index = constants.multiname_name_index(multiname_index);
+    if name_index <= 0 {
+        return None;
+    }
+    let name = constants.get_string(name_index);
+    if !local_data
+        .local_reg_names
+        .values()
+        .any(|value| *value == name)
+    {
+        return None;
+    }
+    if is_initializer(abc, body.method) {
+        // Flex names registers of the static code like
+        // the static vars it sets.
+        return None;
+    }
+    let class_index = if local_data.class_index > -1 {
+        local_data.class_index
+    } else {
+        find_method_class(abc, body.method)
+    };
+    if class_index < 0 {
+        return None;
+    }
+    let class_idx = usize::try_from(class_index).ok()?;
+    if abc
+        .instances
+        .get(class_idx)
+        .is_some_and(|instance| has_trait_named(abc, &instance.traits, &name))
+    {
+        return Some("this".to_string());
+    }
+    if abc
+        .classes
+        .get(class_idx)
+        .is_some_and(|class| has_trait_named(abc, &class.traits, &name))
+    {
+        let instance = abc.instances.get(class_idx)?;
+        let instance_name_index = i32::try_from(instance.name).unwrap_or(i32::MAX);
+        return Some(constants.multiname_name(instance_name_index));
+    }
+    None
+}
+
+/// Formats `object.propertyName` (Java `formatProperty`).
+/// The Java `HighlightData` payload and `allowWrapHere`
+/// calls are dropped by the plain-core writer (see
+/// module doc).
+#[allow(
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    reason = "Java formatProperty kept whole (single algorithm)"
+)]
+pub fn format_property(
+    writer: &mut GraphTextWriter,
+    object: &dyn GraphTargetItem,
+    property_name: &dyn GraphTargetItem,
+    local_data: &LocalData,
+    is_static: bool,
+    null_condition: bool,
+) {
+    let mut empty = through_duplicate_ref(object)
+        .as_any()
+        .downcast_ref::<FindPropertyAvm2Item>()
+        .is_some();
+    if let Some(reg) = object.as_any().downcast_ref::<LocalRegAvm2Item>()
+        && let Some(computed) = &reg.computed_value
+    {
+        let through = computed
+            .get_through_not_compilable()
+            .unwrap_or_else(|| computed.as_ref());
+        if through
+            .as_any()
+            .downcast_ref::<FindPropertyAvm2Item>()
+            .is_some()
+        {
+            empty = true;
+        }
+    }
+
+    // Java rebinds propertyName to the findproperty's
+    // own name item (and clears its `property` flag for
+    // constructprop; the flag mutation is a printing
+    // side effect on a shared item and is not applied in
+    // the port — see module doc).
+    let mut effective_name: &dyn GraphTargetItem = property_name;
+    if let Some(fp) = through_duplicate_ref(object)
+        .as_any()
+        .downcast_ref::<FindPropertyAvm2Item>()
+        && fp
+            .property_name
+            .as_ref()
+            .as_any()
+            .downcast_ref::<FullMultinameAvm2Item>()
+            .is_some()
+    {
+        effective_name = fp.property_name.as_ref();
+    }
+
+    if !empty {
+        if object.get_precedence() > PRECEDENCE_PRIMARY
+            || object
+                .as_any()
+                .downcast_ref::<IntegerValueAvm2Item>()
+                .is_some()
+        {
+            writer.append("(");
+            object.append_to(writer, local_data);
+            writer.append(")");
+        } else {
+            let writer_length = writer.get_length();
+            object.append_to(writer, local_data);
+            if writer_length == writer.get_length() {
+                empty = true;
+            }
+        }
+    }
+
+    if empty {
+        let mut parent_type: Option<TypeItem> = None;
+        if local_data.class_index > -1
+            && let (Some(abc), Some(constants)) = (&local_data.abc, &local_data.constants_avm2)
+            && let Some(instance) = usize::try_from(local_data.class_index)
+                .ok()
+                .and_then(|idx| abc.instances.get(idx))
+        {
+            let instance_name_index = i32::try_from(instance.name).unwrap_or(i32::MAX);
+            let chain = constants.multiname_get_name_with_namespace(
+                instance_name_index,
+                &local_data.used_deobfuscations,
+                false,
+            );
+            parent_type = Some(TypeItem::from_chain(chain));
+        }
+        if let Some(qualifier) = get_shadowed_trait_qualifier(local_data, effective_name) {
+            writer.append(&qualifier);
+            writer.append(".");
+        }
+        match effective_name
+            .as_any()
+            .downcast_ref::<FullMultinameAvm2Item>()
+        {
+            Some(full) => full.append_to_full(
+                writer,
+                local_data,
+                false,
+                parent_type
+                    .as_ref()
+                    .map(|item| item as &dyn GraphTargetItem),
+                is_static,
+            ),
+            // Java casts here; unreachable when `empty`
+            // came from a findproperty chain. Defensive
+            // plain printing where Java would throw.
+            None => effective_name.append_to(writer, local_data),
+        }
+        return;
+    }
+
+    if let Some(full) = effective_name
+        .as_any()
+        .downcast_ref::<FullMultinameAvm2Item>()
+    {
+        let return_type = object.return_type();
+        let operator = if null_condition { "?." } else { "." };
+        let multiname_index = full.multiname_index;
+        let constants = local_data.constants_avm2.as_deref();
+        let mut is_attribute = false;
+        let mut is_valid_name = false;
+        if let Some(constants) = constants
+            && multiname_index >= 0
+            && multiname_index < constants.get_multiname_count()
+        {
+            is_attribute = constants.multiname_is_attribute(multiname_index);
+            let (local_name, _) = constants.multiname_get_name_and_custom_namespace(
+                multiname_index,
+                &HashSet::new(),
+                &[],
+                true,
+                true,
+                local_data.script_index,
+            );
+            if local_name == "*" {
+                is_valid_name = true;
+            }
+            if is_attribute {
+                is_valid_name = true;
+            }
+            if !constants
+                .multiname_namespace_suffix(multiname_index)
+                .is_empty()
+            {
+                is_valid_name = true;
+            }
+            if is_valid_name_stand_in(&local_name) {
+                is_valid_name = true;
+            }
+        } else {
+            // Java dereferences constantsAvm2; the port
+            // keeps the out-of-range valid-name outcome.
+            is_valid_name = true;
+        }
+        if !AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS {
+            is_valid_name = true;
+        }
+
+        if is_attribute && let Some(namespace) = &full.namespace {
+            // E4X namespace qualifiers cannot contain
+            // property expressions such as
+            // this.xmlNamespace. A QName keeps the runtime
+            // namespace and also works for attribute
+            // assignment and deletion.
+            writer.append(operator);
+            writer.append("@[new QName(");
+            namespace.append_to(writer, local_data);
+            writer.append(",");
+            if let Some(name_item) = &full.name {
+                name_item.append_to(writer, local_data);
+            } else {
+                let name_index =
+                    constants.map_or(-1, |pool| pool.multiname_name_index(multiname_index));
+                let text = match name_index.cmp(&0) {
+                    std::cmp::Ordering::Greater => {
+                        constants.map_or_else(String::new, |pool| pool.get_string(name_index))
+                    }
+                    std::cmp::Ordering::Equal => "*".to_string(),
+                    std::cmp::Ordering::Less => String::new(),
+                };
+                StringAvm2Item::new(None, None, text).append_to(writer, local_data);
+            }
+            writer.append(")]");
+            return;
+        }
+
+        if is_valid_name {
+            if full.name.is_some() {
+                // x[name] needs no dot, but x.ns::[name]
+                // and x.@[name] do.
+                if full.namespace.is_some() || is_attribute {
+                    writer.hilight_special(operator, HighlightSpecialType::PropertyType);
+                }
+            } else {
+                writer.hilight_special(operator, HighlightSpecialType::PropertyType);
+            }
+        }
+        full.append_to_full(
+            writer,
+            local_data,
+            true,
+            Some(return_type.as_ref()),
+            is_static,
+        );
+        return;
+    }
+
+    writer.append("[");
+    effective_name.append_to(writer, local_data);
+    writer.append("]");
+}

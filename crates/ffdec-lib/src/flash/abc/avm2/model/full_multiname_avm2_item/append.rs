@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Printing port (split of
+//! `full_multiname_avm2_item`): Java
+//! `FullMultinameAVM2Item.appendTo` overload plus its
+//! `getGeneratedNamespace` / unsigned-decimal helpers.
+//! See the parent module for the stand-in list.
+
+use std::collections::HashSet;
+
+use crate::flash::abc::avm2::avm2_constant_pool::{
+    Avm2ConstantPool, KIND_NAMESPACE, namespace_kind_to_prefix,
+};
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
+use crate::graph::dotted_chain::DottedChain;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::local_data::LocalData;
+
+use super::FullMultinameAvm2Item;
+use crate::flash::abc::avm2::model::avm2_item::AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS;
+use crate::flash::abc::avm2::model::avm2_item::format_property::{
+    get_lexical_package_property_name, is_valid_name_stand_in,
+};
+use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+
+impl FullMultinameAvm2Item {
+    /// Appends the full multiname form (Java `appendTo`
+    /// overload). `parent_type` only feeds the Java
+    /// `AbcIndexing.isPropertyAmbiguous` check, which
+    /// stays `None` in the port (see module doc), so the
+    /// parameter is currently unused.
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        reason = "Java appendTo overload kept whole (single algorithm)"
+    )]
+    pub fn append_to_full(
+        &self,
+        writer: &mut GraphTextWriter,
+        local_data: &LocalData,
+        after_dot: bool,
+        _parent_type: Option<&dyn GraphTargetItem>,
+        _is_static: bool,
+    ) {
+        let constants = local_data.constants_avm2.as_deref();
+        if self.is_runtime_name_attribute(constants) {
+            writer.append("@");
+        }
+        if let Some(namespace) = &self.namespace {
+            namespace.append_to(writer, local_data);
+            writer.append("::");
+        }
+        if let Some(name) = &self.name {
+            writer.append("[");
+            // Java has separate IntegerValueAVM2Item /
+            // other branches with identical bodies.
+            name.append_to(writer, local_data);
+            writer.append("]");
+            return;
+        }
+        let Some(constants) = constants else {
+            // Java dereferences constantsAvm2 here (NPE);
+            // the port falls back to the out-of-range form.
+            writer.append("§§multiname(");
+            writer.append_int(self.multiname_index);
+            writer.append(")");
+            return;
+        };
+        let fully_qualified_names: &[DottedChain] = if after_dot {
+            &[]
+        } else {
+            &local_data.fully_qualified_names
+        };
+        if self.multiname_index > 0 && self.multiname_index < constants.get_multiname_count() {
+            if !after_dot
+                && !self.property
+                && let Some(package_property) =
+                    get_lexical_package_property_name(self.multiname_index, local_data)
+            {
+                writer.append(&package_property);
+                return;
+            }
+            let used_empty: HashSet<String> = HashSet::new();
+            let simple_name = constants.multiname_get_name(
+                self.multiname_index,
+                &used_empty,
+                fully_qualified_names,
+                true,
+                false,
+            );
+            if simple_name == "*" {
+                writer.append("*");
+                return;
+            }
+            let is_attribute = constants.multiname_is_attribute(self.multiname_index);
+            let namespace_suffix = constants.multiname_namespace_suffix(self.multiname_index);
+            let (local_name, mut custom_ns) = if !is_attribute
+                && after_dot
+                && namespace_suffix.is_empty()
+                && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
+            {
+                constants.multiname_get_name_and_custom_namespace(
+                    self.multiname_index,
+                    &used_empty,
+                    fully_qualified_names,
+                    true,
+                    true,
+                    local_data.script_index,
+                )
+            } else {
+                constants.multiname_get_name_and_custom_namespace(
+                    self.multiname_index,
+                    &local_data.used_deobfuscations,
+                    fully_qualified_names,
+                    false,
+                    true,
+                    local_data.script_index,
+                )
+            };
+            let mut local_namespace = false;
+            let global_namespace =
+                constants.find_custom_ns_of_multiname(self.multiname_index, -1, -1);
+            if custom_ns.is_none()
+                && global_namespace
+                    .as_ref()
+                    .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
+            {
+                let mut resolved = constants.find_custom_ns_of_multiname(
+                    self.multiname_index,
+                    local_data.class_index,
+                    -1,
+                );
+                if resolved
+                    .as_ref()
+                    .is_none_or(crate::graph::dotted_chain::DottedChain::is_empty)
+                {
+                    resolved =
+                        generated_namespace_for_multiname(writer, constants, self.multiname_index);
+                }
+                if let Some(chain) = resolved.filter(|chain| !chain.is_empty()) {
+                    custom_ns = Some(chain);
+                    local_namespace = true;
+                }
+            }
+            // Java: isAmbiguous via AbcIndexing when the
+            // parent type is a TypeItem; stays null here.
+            let is_ambiguous: Option<bool> = None;
+            if local_namespace || is_ambiguous.is_none() || is_ambiguous == Some(true) {
+                if let Some(custom) = &custom_ns {
+                    let ns_name = custom.get_last().to_string();
+                    writer.hilight_special_with_value(
+                        &ns_name,
+                        HighlightSpecialType::TypeName,
+                        &custom.to_raw_string(),
+                    );
+                    writer.append("::");
+                } else if is_ambiguous.is_some()
+                    && let Some((kind, _)) =
+                        constants.multiname_single_namespace(self.multiname_index)
+                    && let Some(prefix) = namespace_kind_to_prefix(kind)
+                {
+                    writer.append(prefix);
+                    writer.append("::");
+                }
+            }
+            if !is_attribute
+                && after_dot
+                && namespace_suffix.is_empty()
+                && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
+            {
+                if is_valid_name_stand_in(&local_name) {
+                    writer.append(&local_name);
+                } else if is_unsigned_decimal(&local_name) {
+                    writer.append("[");
+                    writer.append(&local_name);
+                    writer.append("]");
+                } else {
+                    writer.append("[\"");
+                    writer.append(&escape_action_script_string(&local_name));
+                    writer.append("\"]");
+                }
+            } else {
+                writer.append(&local_name);
+            }
+        } else {
+            writer.append("§§multiname(");
+            writer.append_int(self.multiname_index);
+            writer.append(")");
+        }
+    }
+}
+
+/// Generated namespace for a multiname (Java
+/// `GraphTextWriter.getGeneratedNamespace(Multiname,
+/// constants)`).
+fn generated_namespace_for_multiname(
+    writer: &GraphTextWriter,
+    constants: &Avm2ConstantPool,
+    multiname_index: i32,
+) -> Option<DottedChain> {
+    if constants.multiname_simple_namespace_kind(multiname_index) != KIND_NAMESPACE {
+        return None;
+    }
+    let uri = constants
+        .multiname_simple_namespace_name(multiname_index)?
+        .to_raw_string();
+    writer.generated_namespace(&uri).cloned()
+}
+
+/// Java regex `^0|[1-9][0-9]*$` (note: alternation, so a
+/// leading `0` alone also matches).
+fn is_unsigned_decimal(text: &str) -> bool {
+    if text.starts_with('0') {
+        return true;
+    }
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) if ('1'..='9').contains(&first) => chars.all(|ch| ch.is_ascii_digit()),
+        _ => false,
+    }
+}

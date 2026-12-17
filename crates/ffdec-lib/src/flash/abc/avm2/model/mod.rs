@@ -2,9 +2,12 @@
 //! Port of `com.jpexs.decompiler.flash.abc.avm2.model`
 //! (AVM2 graph target items; see the file map).
 
+pub mod apply_type_avm2_item;
 pub mod avm2_item;
 pub mod boolean_avm2_item;
 pub mod double_value_avm2_item;
+pub mod find_property_avm2_item;
+pub mod full_multiname_avm2_item;
 pub mod integer_value_avm2_item;
 pub mod local_reg_avm2_item;
 pub mod null_avm2_item;

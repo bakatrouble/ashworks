@@ -8,12 +8,25 @@
 //! `abc::constant_pool::ConstantPool`. This adapter exposes
 //! the Java-mirrored accessors the AVM2 pipeline uses
 //! (`getString`, `getMultinameCount`, multiname
-//! name/namespace indices, attribute test); the remaining
-//! Java methods (name resolution, trait search, printing)
-//! port with the AVM2Code/model slices. Out-of-range or
-//! non-UTF-8 pool access yields empty/zero instead of
-//! Java's `IndexOutOfBoundsException` (documented).
+//! name/namespace indices, attribute test); name
+//! resolution (`Multiname.getName*`, `Namespace`,
+//! `NamespaceSet`, `ABC.findCustomNsOfMultiname`) ports in
+//! the `name_resolution` submodule onto the same in-tree
+//! types; the remaining Java methods (trait search,
+//! printing) port with the AVM2Code/model slices.
+//! Out-of-range or non-UTF-8 pool access yields
+//! empty/zero instead of Java's
+//! `IndexOutOfBoundsException` (documented).
 //! String indices are 1-based like ABC (index 0 = empty).
+
+mod find_custom_ns;
+mod multiname_name;
+mod name_resolution;
+
+pub use name_resolution::{
+    KIND_EXPLICIT, KIND_NAMESPACE, KIND_PACKAGE, KIND_PACKAGE_INTERNAL, KIND_PRIVATE,
+    KIND_PROTECTED, KIND_STATIC_PROTECTED, namespace_kind_to_prefix,
+};
 
 use std::rc::Rc;
 

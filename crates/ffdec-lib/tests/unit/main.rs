@@ -6,6 +6,7 @@
 mod avm2_foundations_test;
 mod avm2_instructions_test;
 mod avm2_model_items_test;
+mod avm2_property_items_test;
 mod conditional_tails_test;
 mod final_process_test;
 mod foundations;

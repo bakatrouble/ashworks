@@ -9,10 +9,15 @@
 //! singleton; `src`/`line_start_item` carry the instruction
 //! (Java `instruction`/`lineStartIns` typed views).
 //!
-//! Deferred to the model-items slice (need concrete item
-//! types): `formatProperty`, `getShadowedTraitQualifier`
-//! body, `isIdentical`, `mustStayIntact1/2`,
-//! `getLexicalPackagePropertyName` (needs `AbcIndexing`),
+//! `formatProperty` / `getShadowedTraitQualifier` port
+//! in the `format_property` submodule and `isIdentical`
+//! / `mustStayIntact1/2` in the `identity` submodule
+//! (splits of `AVM2Item.java`; Java `formatProperty`
+//! never uses its receiver). Still deferred:
+//! `getLexicalPackagePropertyName` body (needs
+//! `AbcIndexing`; always `None` until then),
+//! `mustStayIntact1/2` type checks (need
+//! `ExceptionAVM2Item` / `NextName`/`NextValue` items),
 //! `getFreeRegister`/`killRegister` (needs
 //! `AVM2SourceGenerator`). `localRegName` uses documented
 //! stand-ins for `IdentifiersDeobfuscation.printIdentifier`
@@ -23,6 +28,20 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use abc::structured::{Abc, Trait};
+
+pub mod format_property;
+pub mod identity;
+
+pub use format_property::{format_property, get_lexical_package_property_name};
+pub use identity::{items_are_identical, must_stay_intact1, must_stay_intact2};
+
+/// Whether obfuscated QName properties print in square
+/// brackets after a dot (Java
+/// `Configuration.as3QNameObfuscatedPropsInSquareBrackets`;
+/// shipped default `false` per
+/// `@ConfigurationDefaultBoolean(false)` — stand-in until
+/// the Configuration port lands).
+pub const AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS: bool = false;
 
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
@@ -111,6 +130,15 @@ pub trait Avm2Item: GraphTargetItem {
     fn line_start_ins(&self) -> Option<&Avm2Instruction> {
         self.avm2_base().line_start_ins()
     }
+
+    /// Whether this item is identical to another after
+    /// unwrapping local registers (Java `isIdentical`).
+    fn is_identical(&self, other: &dyn GraphTargetItem) -> bool
+    where
+        Self: Sized,
+    {
+        items_are_identical(self, other)
+    }
 }
 
 /// Creates an instruction (Java static `ins`): operands
@@ -169,11 +197,28 @@ pub fn has_method(traits: &[Trait], method_info: u32) -> bool {
 }
 
 /// Whether traits contain a trait with the given name (Java
-/// `hasTraitNamed`).
+/// `hasTraitNamed`: trait name multiname resolved to its
+/// name string).
 #[must_use]
 pub fn has_trait_named(abc: &Abc, traits: &[Trait], name: &str) -> bool {
+    use abc::constant_pool::Multiname;
+
     traits.iter().any(|trait_| {
-        let name_index = trait_.name;
+        let multiname = usize::try_from(trait_.name)
+            .ok()
+            .and_then(|idx| abc.pool.multinames.get(idx));
+        let name_index = match multiname {
+            Some(
+                Multiname::QName { name, .. }
+                | Multiname::QNameA { name, .. }
+                | Multiname::RTQName { name, .. }
+                | Multiname::RTQNameA { name, .. }
+                | Multiname::Multiname { name, .. }
+                | Multiname::MultinameA { name, .. }
+                | Multiname::TypeName { name, .. },
+            ) => *name,
+            _ => 0,
+        };
         name_index > 0
             && usize::try_from(name_index)
                 .ok()
@@ -207,4 +252,61 @@ pub fn method_needs_activation(abc: &Abc, method_info: u32) -> bool {
     abc.methods
         .get(usize::try_from(method_info).unwrap_or(usize::MAX))
         .is_some_and(|method| method.flags & 0x10 != 0)
+}
+
+/// Java `Objects.hashCode(item)` for the ported item
+/// types that define `hashCode`: `None` hashes to 0 and
+/// types without a Java `hashCode` override fall back
+/// to their precedence (documented approximation,
+/// following the `BinaryOpItemBase` precedent; parity
+/// only, not used for Rust hashing by callers that
+/// require Java-exact identity hashes).
+#[must_use]
+pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
+    use super::apply_type_avm2_item::ApplyTypeAvm2Item;
+    use super::boolean_avm2_item::BooleanAvm2Item;
+    use super::double_value_avm2_item::DoubleValueAvm2Item;
+    use super::find_property_avm2_item::FindPropertyAvm2Item;
+    use super::full_multiname_avm2_item::FullMultinameAvm2Item;
+    use super::integer_value_avm2_item::IntegerValueAvm2Item;
+    use super::local_reg_avm2_item::LocalRegAvm2Item;
+    use super::null_avm2_item::NullAvm2Item;
+    use super::string_avm2_item::StringAvm2Item;
+    use super::undefined_avm2_item::UndefinedAvm2Item;
+
+    let Some(item) = item else {
+        return 0;
+    };
+    let any = item.as_any();
+    if let Some(value) = any.downcast_ref::<BooleanAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<StringAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<IntegerValueAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<DoubleValueAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<LocalRegAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<FullMultinameAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<FindPropertyAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<ApplyTypeAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if any.downcast_ref::<NullAvm2Item>().is_some() {
+        return crate::flash::abc::avm2::model::null_avm2_item::java_hash_code();
+    }
+    if any.downcast_ref::<UndefinedAvm2Item>().is_some() {
+        return crate::flash::abc::avm2::model::undefined_avm2_item::java_hash_code();
+    }
+    item.get_precedence()
 }
