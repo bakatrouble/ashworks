@@ -57,5 +57,6 @@ mod source_generator_test;
 mod structural_items;
 mod swf_decompress_test;
 mod swf_input_stream_test;
+mod swf_tag_test;
 mod translate_stack_test;
 mod translate_test;

@@ -62,6 +62,12 @@ impl<'a> SwfInputStream<'a> {
         self.pos = usize::try_from(pos).unwrap_or(0);
     }
 
+    /// Remaining bytes (Java `available`).
+    #[must_use]
+    pub fn available(&self) -> i64 {
+        i64::try_from(self.data.len() - self.pos).unwrap_or(i64::MAX)
+    }
+
     /// Aligns reading on byte (Java `alignByte`).
     pub fn align_byte(&mut self) {
         self.bit_pos = 0;
