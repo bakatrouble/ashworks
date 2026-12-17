@@ -253,5 +253,13 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
     // +96 missing-semicolon findings (per-file decomposition
     // verified: admitted files sum to 96, pre-existing corpus
     // still totals 940). No formatter behavior change.
-    assert_eq!(generated_findings, 1036, "generated-code snapshot pin");
+    // 1036 -> 1187 at the FLEX-35 slice-8 admissions
+    // (21edecb0c): 40 theme skins admitted (corpus 258 -> 298)
+    // — 80 new snapshot files contributing exactly +151
+    // missing-semicolon findings (per-file decomposition
+    // verified via aslint rule-only counts: admitted files sum
+    // to 151, pre-existing corpus still totals 1036, and the
+    // slice-E AddItems import removals net 0 drift over the 123
+    // modified snapshot files). No formatter behavior change.
+    assert_eq!(generated_findings, 1187, "generated-code snapshot pin");
 }
