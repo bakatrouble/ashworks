@@ -189,6 +189,27 @@ impl Measured {
         (best_u, best_d)
     }
 
+    /// Nearest piece-start vertex (anchor) to `p`: (fraction,
+    /// distance). Authored morph hints sit on outline
+    /// vertices (FFDec emits curve-start points,
+    /// MorphShapeTween.java:365), so snap candidates include
+    /// exact anchors alongside the continuous search above
+    /// (which samples + hill-climbs and can converge onto a
+    /// neighboring branch of a folded outline).
+    pub(crate) fn nearest_vertex(&self, p: Pt) -> (f64, f64) {
+        let mut best = (0.0, f64::INFINITY);
+        if self.total <= 0.0 {
+            return best;
+        }
+        for (i, piece) in self.pieces.iter().enumerate() {
+            let d = (piece.start.0 - p.0).hypot(piece.start.1 - p.1);
+            if d < best.1 {
+                best = (self.starts[i] / self.total, d);
+            }
+        }
+        best
+    }
+
     /// Subcurve between fractions `from..to` (within one piece;
     /// cuts at every anchor make intervals piece-local).
     /// Signed area enclosed (Phoenix `signedArea`, 8 samples/piece).

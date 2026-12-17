@@ -8,9 +8,7 @@
 //! Boundary surfaces that cannot round-trip yet are
 //! stripped test-locally and *counted from the model*
 //! (never silently; see `xfl_roundtrip_support_test`):
-//! authored morph hints drop to automatic pairing
-//! (flex-media hint snapping gates on SDT's hinted
-//! spans); library-face static text drops (XFL font
+//! library-face static text drops (XFL font
 //! items carry no glyph outlines — Java parity — and
 //! flex-media resolves static faces from system
 //! fonts, absent here); symbols whose authored scale
@@ -21,8 +19,8 @@
 //! chars are zero.
 
 use crate::xfl_roundtrip_support_test::{
-    Reach, kind_counts, main_scripted, main_total_frames, reachable, scripted_remaining,
-    strip_gated_scale_grids, strip_hints, strip_library_static,
+    Reach, count_hinted_frames, kind_counts, main_scripted, main_total_frames, reachable,
+    scripted_remaining, strip_gated_scale_grids, strip_library_static,
 };
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
@@ -183,10 +181,12 @@ fn sdt_xfl_round_trip() {
     // Scripted+tweened timelines lower through the generator
     // seam (flex-media Tweened wall removed): no strip here.
     let (mut doc, mut syms) = (document.clone(), symbols.clone());
-    let hinted_frames = strip_hints(&mut doc, &mut syms);
+    // Authored morph hints survive: flex-media snaps hints
+    // vertex-first, so hinted spans lower as authored.
+    let hinted_frames = count_hinted_frames(&document, &symbols);
     let stripped_static = strip_library_static(&mut doc, &mut syms, &document);
     let stripped_grids = strip_gated_scale_grids(&mut syms);
-    assert!(hinted_frames > 0, "morph-hint boundary present");
+    assert!(hinted_frames > 0, "hinted-span coverage present");
     assert!(stripped_static > 0, "library static-text boundary present");
     assert!(
         !stripped_grids.is_empty(),

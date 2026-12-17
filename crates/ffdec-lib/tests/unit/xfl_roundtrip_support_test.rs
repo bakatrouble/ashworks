@@ -77,27 +77,25 @@ pub(crate) fn walk_frames_mut(
     }
 }
 
-/// Boundary: authored morph hints drop everywhere
-/// (automatic pairing substitutes). Returns the
-/// hinted-frame count before stripping.
-pub(crate) fn strip_hints(
-    doc: &mut flex_xfl::DomDocument,
-    syms: &mut [flex_xfl::SymbolItem],
+/// Hinted frames in the model (authored morph hints now
+/// survive lowering via vertex-first snap in flex-media;
+/// counted here as coverage evidence, not stripped).
+pub(crate) fn count_hinted_frames(
+    doc: &flex_xfl::DomDocument,
+    syms: &[flex_xfl::SymbolItem],
 ) -> usize {
     let mut count = 0usize;
-    let mut clear = |fr: &mut flex_xfl::Frame| {
+    let mut tally = |fr: &flex_xfl::Frame| {
         if fr.has_morph_hints {
             count += 1;
         }
-        fr.has_morph_hints = false;
-        fr.morph_hints.clear();
     };
-    for tl in &mut doc.timelines {
-        walk_frames_mut(tl, &mut clear);
+    for tl in &doc.timelines {
+        walk_frames(tl, &mut tally);
     }
-    for s in syms.iter_mut() {
-        if let Some(tl) = &mut s.timeline {
-            walk_frames_mut(tl, &mut clear);
+    for s in syms {
+        if let Some(tl) = &s.timeline {
+            walk_frames(tl, &mut tally);
         }
     }
     count

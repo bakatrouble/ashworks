@@ -164,3 +164,57 @@ fn mismatched_and_off_outline_hints_gate() {
     // Differing structures without hints morph via automatic
     // pairing (follow-up 18, see `xfl_auto_morph`).
 }
+
+#[test]
+fn folded_vertex_hint_snaps_to_vertex_not_neighbor_branch() {
+    // Boundary follow-up: authored hints sit exactly on
+    // outline vertices (FFDec emits curve-start points,
+    // MorphShapeTween.java:365). The end outline folds back
+    // in a 2-twip-wide hairpin, so the folded vertex
+    // (2, 500) lies 2 twips from the opposite branch while
+    // arc-length sampling (spacing ~117 twips over the
+    // 30000-twip perimeter) lands nearer samples on that
+    // branch and hill-climbing converges there — snapped
+    // fraction ~0.017 instead of ~0.65, folding the knot
+    // sequence. Vertex-first snap (exact piece-start
+    // anchors win when no farther than the continuous
+    // candidate) keeps the authored correspondence.
+    fn hairpin(inner_x: f64) -> ShapeInterior {
+        outline_interior(&[
+            (0.0, 0.0),
+            (0.0, 10000.0),
+            (inner_x, 10000.0),
+            (inner_x, 500.0),
+            (5000.0, 500.0),
+            (5000.0, 0.0),
+        ])
+    }
+    let mut start_frame = frame_with(vec![shape_element(hairpin(200.0))], 0, Some("shape"));
+    start_frame.duration = 4;
+    start_frame.has_morph_hints = true;
+    start_frame.morph_hints = vec![
+        hint("a", (0.0, 0.0), (0.0, 0.0)),
+        hint("b", (0.0, 10000.0), (0.0, 10000.0)),
+        hint("c", (200.0, 500.0), (2.0, 500.0)),
+        hint("d", (5000.0, 0.0), (5000.0, 0.0)),
+    ];
+    let end_frame = frame_with(vec![shape_element(hairpin(2.0))], 4, None);
+    let symbols = vec![symbol_with(
+        "FoldMorpher",
+        timeline_with(vec![layer_with(
+            "Art",
+            flex_xfl::LayerType::Normal,
+            vec![start_frame, end_frame],
+        )]),
+    )];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[0]).is_some(),
+        "folded vertex hint lowers (vertex-first snap)"
+    );
+    assert_eq!(
+        shape_bounds(&lowerer).len(),
+        5,
+        "one baked shape per frame incl. keys"
+    );
+}

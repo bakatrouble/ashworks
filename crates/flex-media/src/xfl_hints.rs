@@ -49,6 +49,10 @@ fn build_knots(pairs_in: &[(f64, f64)]) -> Option<KnotMap> {
 }
 
 /// Nearest contour to `p`: (contour index, fraction, distance).
+/// Vertex-first: an exact piece-start anchor at no greater
+/// distance than the continuous candidate wins (authored
+/// hints are vertex points; the sampled search can converge
+/// onto a neighboring branch of a folded outline).
 fn nearest_contour(
     measured: &[Measured],
     inv: &[flex_xfl::Matrix2d],
@@ -60,6 +64,8 @@ fn nearest_contour(
         .map(|(i, m)| {
             let local = crate::xfl_morph::apply_matrix(&inv[i], p);
             let (u, d) = m.nearest(local);
+            let (uv, dv) = m.nearest_vertex(local);
+            let (u, d) = if dv <= d { (uv, dv) } else { (u, d) };
             (i, u, d)
         })
         .min_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))
