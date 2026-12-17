@@ -11,6 +11,7 @@ pub mod as2_class_member_scope;
 pub mod call_function_action_item;
 pub mod call_method_action_item;
 pub mod cast_op_action_item;
+pub mod clauses;
 pub mod compoundable_binary_op_as12;
 pub mod constant_pool;
 pub mod define_local_action_item;
@@ -60,6 +61,10 @@ pub use action_item::{ActionItem, ActionItemBase};
 pub use as2_class_member_scope::As2ClassMemberScope;
 pub use call_function_action_item::CallFunctionActionItem;
 pub use call_method_action_item::CallMethodActionItem;
+pub use clauses::{
+    ClassActionItem, ClassTraitEntry, ForInActionItem, IfFrameLoadedActionItem,
+    InterfaceActionItem, LoopActionItemBase, TellTargetActionItem, TryActionItem, WithActionItem,
+};
 pub use compoundable_binary_op_as12::CompoundableBinaryOpAs12;
 pub use constant_pool::ConstantPool;
 pub use direct_value_action_item::DirectValueActionItem;

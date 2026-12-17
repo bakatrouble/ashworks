@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6e-69 tests: AS2 clause model items
+//! (with/ifFrameLoaded/tellTarget/interface/forIn/
+//! try/class).
+
+use ffdec_lib::flash::action::model::clauses::{
+    ClassActionItem, ForInActionItem, IfFrameLoadedActionItem, InterfaceActionItem,
+    TellTargetActionItem, TryActionItem, WithActionItem,
+};
+use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
+use ffdec_lib::flash::action::model::{
+    FunctionActionItem, GetMemberActionItem, GetVariableActionItem, SetVariableActionItem,
+    TraceActionItem,
+};
+use ffdec_lib::flash::action::swf4::push::PushValue;
+use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+use ffdec_lib::graph::block::Block;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::loop_::Loop;
+use ffdec_lib::graph::model::local_data::LocalData;
+
+fn render(item: &dyn GraphTargetItem) -> String {
+    let local_data = LocalData::new();
+    let mut writer = GraphTextWriter::new();
+    item.append_to(&mut writer, &local_data);
+    writer.as_str().to_string()
+}
+
+fn int_value(number: i64) -> Box<dyn GraphTargetItem> {
+    Box::new(DirectValueActionItem::new_value(PushValue::Int(number)))
+}
+
+fn str_value(text: &str) -> Box<dyn GraphTargetItem> {
+    Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        text.to_string(),
+    )))
+}
+
+fn variable(name: &str) -> Box<dyn GraphTargetItem> {
+    Box::new(GetVariableActionItem::new(None, None, str_value(name)))
+}
+
+fn trace(number: i64) -> Box<dyn GraphTargetItem> {
+    Box::new(TraceActionItem::new(None, None, int_value(number)))
+}
+
+#[test]
+fn as2_with_and_tell_target_clauses() {
+    let with = WithActionItem::new(None, None, variable("obj"), vec![trace(5)]);
+    let text = render(&with);
+    assert!(text.starts_with("with(obj)"), "unexpected: {text}");
+    assert!(text.contains("trace(5)"), "unexpected: {text}");
+    assert!(!with.has_return_value());
+    assert!(!with.needs_semicolon());
+
+    let tell = TellTargetActionItem::new(None, None, str_value("mc"), vec![trace(5)]);
+    let text = render(&tell);
+    assert!(text.starts_with("tellTarget(\"mc\")"), "unexpected: {text}");
+    assert!(text.contains("trace(5)"), "unexpected: {text}");
+    assert_eq!(tell.get_subs_ref().len(), 1);
+}
+
+#[test]
+fn as2_if_frame_loaded_clause() {
+    let clause = IfFrameLoadedActionItem::new(int_value(2), vec![trace(5)], None, None);
+    let text = render(&clause);
+    assert!(text.starts_with("ifFrameLoaded(2)"), "unexpected: {text}");
+    assert!(text.contains("trace(5)"), "unexpected: {text}");
+    assert_eq!(
+        clause.get_frame().get_result(),
+        Some(ffdec_lib::flash::EcmaValue::Number(2.0))
+    );
+    assert_eq!(clause.get_subs().len(), 1);
+}
+
+#[test]
+fn as2_interface_clause() {
+    let global_chain: Box<dyn GraphTargetItem> = Box::new(GetMemberActionItem::new(
+        None,
+        None,
+        Box::new(GetMemberActionItem::new(
+            None,
+            None,
+            variable("_global"),
+            str_value("a"),
+        )),
+        str_value("b"),
+    ));
+    let interface = InterfaceActionItem::new(str_value("IFoo"), vec![global_chain]);
+    let text = render(&interface);
+    assert!(
+        text.starts_with("interface IFoo extends a.b"),
+        "unexpected: {text}"
+    );
+    assert!(!interface.needs_semicolon());
+}
+
+#[test]
+fn as2_for_in_clause() {
+    let loop_ref = Loop::new(1, None, None);
+    let clause = ForInActionItem::new(
+        None,
+        None,
+        loop_ref,
+        Box::new(SetVariableActionItem::new(
+            None,
+            None,
+            str_value("k"),
+            int_value(0),
+        )),
+        variable("obj"),
+        vec![trace(5)],
+    );
+    let text = render(&clause);
+    assert!(text.starts_with("for(k in obj)"), "unexpected: {text}");
+    assert!(text.contains("trace(5)"), "unexpected: {text}");
+    assert_eq!(clause.get_subs_ref().len(), 1);
+}
+
+#[test]
+fn as2_try_clause() {
+    let try_clause = TryActionItem::new(
+        Some(vec![trace(1)]),
+        vec![str_value("e")],
+        vec![None],
+        vec![vec![trace(2)]],
+        Some(vec![trace(3)]),
+    );
+    let text = render(&try_clause);
+    assert!(text.contains("try"), "unexpected: {text}");
+    assert!(text.contains("catch(e)"), "unexpected: {text}");
+    assert!(text.contains("finally"), "unexpected: {text}");
+    assert_eq!(try_clause.get_subs().len(), 3);
+
+    let anonymous = TryActionItem::new(
+        Some(vec![trace(1)]),
+        vec![str_value("")],
+        vec![None],
+        vec![vec![trace(2)]],
+        None,
+    );
+    let text = render(&anonymous);
+    assert!(text.contains("catch(_loc_e_)"), "unexpected: {text}");
+}
+
+#[test]
+fn as2_class_clause() {
+    let mut method = FunctionActionItem::new_empty();
+    method.function_name = "method".to_string();
+    let class = ClassActionItem::new(
+        str_value("MyClass"),
+        None,
+        vec![],
+        vec![
+            (str_value("field"), None),
+            (str_value("method"), Some(Box::new(method))),
+        ],
+        vec![false, false],
+    );
+    let text = render(&class);
+    assert!(text.contains("class MyClass"), "unexpected: {text}");
+    let var_pos = text.find("var field;").expect("var field line");
+    let fn_pos = text.find("function method").expect("function line");
+    assert!(var_pos < fn_pos, "vars should print before methods: {text}");
+    assert!(class.uninitialized_vars.is_empty());
+}
