@@ -881,6 +881,7 @@ version = "0.1.0"
 dependencies = [
  "abc",
  "flate2",
+ "flex-xfl",
  "lzma-rust2",
  "sha2",
  "thiserror",

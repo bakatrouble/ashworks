@@ -24,6 +24,7 @@ pub mod swf_open_exception;
 pub mod tags;
 pub mod timeline;
 pub mod types;
+pub mod xfl;
 
 use std::collections::HashSet;
 

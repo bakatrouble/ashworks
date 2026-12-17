@@ -98,3 +98,4 @@ mod trait_method_test;
 mod translate_stack_test;
 mod translate_test;
 mod write_imports_test;
+mod xfl_export_test;

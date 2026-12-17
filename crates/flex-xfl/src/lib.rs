@@ -28,6 +28,7 @@ mod stored_morph;
 mod timeline;
 mod tlf_format;
 mod tlf_text;
+pub mod write;
 
 pub use error::XflError;
 pub use filters::{
