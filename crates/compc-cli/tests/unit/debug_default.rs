@@ -193,12 +193,13 @@ fn contains(haystack: &[u8], needle: &str) -> bool {
 fn library_abc_debug_gate() {
     let debug = helper_payload("on", true);
     // Go-to-definition metadata, the colon-qualified method debug
-    // name, and the `<dir>;com/dir;Helper.as` DebugFile splice.
+    // name, and the plain `DebugFile` operand path (no `;` splice).
     assert!(contains(&debug, "__go_to_definition_help"));
     assert!(contains(&debug, "com.dir:Helper/Helper"));
-    assert!(contains(&debug, ";com/dir;Helper.as"));
+    assert!(contains(&debug, "com/dir/Helper.as"));
+    assert!(!contains(&debug, ";com/dir;Helper.as"));
     let stripped = helper_payload("off", false);
     assert!(!stripped.is_empty(), "library must still carry an ABC");
     assert!(!contains(&stripped, "__go_to_definition_help"));
-    assert!(!contains(&stripped, ";com/dir;Helper.as"));
+    assert!(!contains(&stripped, "com/dir/Helper.as"));
 }
