@@ -14,6 +14,7 @@ pub mod avm2_instruction_flag;
 pub mod avm2_instructions;
 pub mod bitwise;
 pub mod comparison;
+pub mod construction;
 pub mod generated;
 pub mod if_type_ins;
 pub mod ins_behavior;

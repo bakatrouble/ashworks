@@ -15,6 +15,7 @@
 //! overrides read (the `AbcIndexing` field lands with
 //! that slice).
 
+pub mod dispatch_more;
 pub mod multiname_to_type;
 
 pub use multiname_to_type::{default_verify, multiname_to_type};
@@ -41,7 +42,6 @@ use super::avm2_instructions;
 use super::bitwise;
 use super::comparison;
 use super::instruction_definition::InstructionDefinition;
-use super::jumps;
 use super::localregs;
 use super::stack;
 use super::types;
@@ -223,6 +223,53 @@ pub fn multiname_required_stack_size(constants: &Avm2ConstantPool, multiname_ind
     res
 }
 
+/// Java `InstructionDefinition.resolveMultiname`
+/// (translate side): pops runtime name/namespace items
+/// for runtime multinames and builds the full-multiname
+/// item; the resolved name uses an empty
+/// fully-qualified-names list, as upstream.
+pub fn resolve_multiname_translate(
+    ctx: &mut InsTranslateCtx,
+    property: bool,
+    multiname_index: i32,
+) -> crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item {
+    use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+
+    ctx.stack.allow_swap(ctx.output);
+    let mut name = None;
+    let mut namespace = None;
+    let mut resolved = None;
+    let constants_rc = ctx.local_data.constants_avm2.clone();
+    if let Some(constants) = &constants_rc
+        && multiname_index > 0
+        && multiname_index < constants.get_multiname_count()
+    {
+        if constants.multiname_needs_name(multiname_index) {
+            name = Some(ctx.pop_required());
+        }
+        if constants.multiname_needs_ns(multiname_index) {
+            namespace = Some(ctx.pop_required());
+        }
+        resolved = Some(constants.multiname_get_name(
+            multiname_index,
+            &ctx.local_data.used_deobfuscations,
+            &[],
+            true,
+            true,
+        ));
+    }
+    let mut item = FullMultinameAvm2Item::new(
+        property,
+        Some(ctx.ins_rc()),
+        ctx.line_start_instruction.clone(),
+        multiname_index,
+        resolved,
+        name,
+    );
+    item.namespace = namespace;
+    item
+}
+
 /// Pops one execution operand (Java
 /// `lda.operandStack.pop()`).
 #[must_use]
@@ -318,22 +365,6 @@ pub fn behavior_for(code: i32) -> Option<&'static dyn InsBehavior> {
         avm2_instructions::SetLocal1 => Some(&localregs::set_local1_ins::SetLocal1Ins),
         avm2_instructions::SetLocal2 => Some(&localregs::set_local2_ins::SetLocal2Ins),
         avm2_instructions::SetLocal3 => Some(&localregs::set_local3_ins::SetLocal3Ins),
-        avm2_instructions::Jump => Some(&jumps::jump_ins::JumpIns),
-        avm2_instructions::IfTrue => Some(&jumps::if_true_ins::IfTrueIns),
-        avm2_instructions::IfFalse => Some(&jumps::if_false_ins::IfFalseIns),
-        avm2_instructions::IfEq => Some(&jumps::if_eq_ins::IfEqIns),
-        avm2_instructions::IfNe => Some(&jumps::if_ne_ins::IfNeIns),
-        avm2_instructions::IfLt => Some(&jumps::if_lt_ins::IfLtIns),
-        avm2_instructions::IfLe => Some(&jumps::if_le_ins::IfLeIns),
-        avm2_instructions::IfGt => Some(&jumps::if_gt_ins::IfGtIns),
-        avm2_instructions::IfGe => Some(&jumps::if_ge_ins::IfGeIns),
-        avm2_instructions::IfStrictEq => Some(&jumps::if_strict_eq_ins::IfStrictEqIns),
-        avm2_instructions::IfStrictNe => Some(&jumps::if_strict_ne_ins::IfStrictNeIns),
-        avm2_instructions::IfNLt => Some(&jumps::if_nlt_ins::IfNLtIns),
-        avm2_instructions::IfNLe => Some(&jumps::if_nle_ins::IfNLeIns),
-        avm2_instructions::IfNGt => Some(&jumps::if_ngt_ins::IfNGtIns),
-        avm2_instructions::IfNGe => Some(&jumps::if_nge_ins::IfNGeIns),
-        avm2_instructions::LookupSwitch => Some(&jumps::lookup_switch_ins::LookupSwitchIns),
-        _ => None,
+        _ => dispatch_more::behavior_for_jumps_construction(code),
     }
 }
