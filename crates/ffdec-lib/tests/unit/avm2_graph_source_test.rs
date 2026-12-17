@@ -55,7 +55,7 @@ fn graph_source_basics_and_translate_part() {
     assert_eq!(source.adr2pos(2), 1);
     // Upstream nearest=true regardless of the flag.
     assert_eq!(source.adr2pos_nearest(2, false), 1);
-    assert_eq!(source.ins_to_string(0), "pushbyte");
+    assert_eq!(source.ins_to_string(0), "pushbyte 5");
     assert_eq!(source.ins_to_string(99), "");
 
     // translate_part through Avm2LocalData produces the

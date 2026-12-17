@@ -8,9 +8,8 @@
 //! `Rc<Avm2Instruction>` handle on `Avm2LocalData`
 //! alongside the base `Rc<dyn GraphSourceItem>`
 //! (documented; the trait object cannot downcast
-//! back). `insToString` falls back to the opcode
-//! name until `AVM2Instruction.toStringNoAddress`
-//! ports with the ASM slice. The upstream
+//! back). `insToString` renders via
+//! `AVM2Instruction.toStringNoAddress`. The upstream
 //! `adr2pos(adr, nearest)` ignoring its `nearest`
 //! parameter (always `true`) is preserved.
 
@@ -141,7 +140,12 @@ impl GraphSource for Avm2GraphSource {
         let borrowed = self.code.borrow();
         let index = usize::try_from(pos).unwrap_or(usize::MAX);
         match borrowed.code.get(index) {
-            Some(ins) => ins.definition.name.to_string(),
+            Some(ins) => {
+                let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
+                    self.abc.clone(),
+                );
+                ins.to_string_no_address(&constants, &self.fully_qualified_names)
+            }
             None => String::new(),
         }
     }

@@ -28,6 +28,7 @@ mod avm2_instructions_test;
 mod avm2_jumps_test;
 mod avm2_leaf_items_test;
 mod avm2_model_items_test;
+mod avm2_offset_edit_test;
 mod avm2_operations_items_test;
 mod avm2_other_test;
 mod avm2_property_fixture;

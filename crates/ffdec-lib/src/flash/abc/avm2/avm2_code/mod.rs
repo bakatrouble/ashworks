@@ -5,12 +5,12 @@
 //! file/line calculation, offset utilities, the
 //! `execute` loop (`execute` submodule) and the
 //! `toSourceOutput` translation loop
-//! (`to_source_output` submodule).
-//! Deferred to later slices: the `ABCInputStream`
-//! decoding constructor, `initToSource`/
-//! `toGraphTargetItems`, and ASM source export (needs
-//! `AVM2Instruction.toString` / highlighted writer
-//! ports). `removeWrongIndices` is a no-op: its Java
+//! (`to_source_output` submodule), declarations
+//! injection, the decode constructor, ASM export,
+//! and the offset-editing family (`offset_updater` /
+//! `offset_edit` / `remove_instructions` /
+//! `visit_code` / `reachable_ips` submodules).
+//! `removeWrongIndices` is a no-op: its Java
 //! body is commented out upstream. `compact` is a
 //! no-op: Java `trimToSize` is unobservable. The
 //! `registerNameFormat` configuration is assumed at
@@ -30,6 +30,10 @@ pub mod inject_declarations;
 pub mod kill_segment;
 pub mod method_asm;
 pub mod new_function_name;
+pub mod offset_edit;
+pub mod offset_updater;
+pub mod reachable_ips;
+pub mod remove_instructions;
 pub mod stats;
 pub mod to_graph_items_declarations;
 pub mod to_graph_items_helpers;
@@ -37,6 +41,7 @@ pub mod to_graph_items_promote;
 pub mod to_graph_items_script;
 pub mod to_graph_target_items;
 pub mod to_source_output;
+pub mod visit_code;
 
 /// Java `AVM2Code.toSourceLimit` (static; -1 = no
 /// limit, the upstream default).

@@ -13,6 +13,7 @@
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::number_context::NumberContext;
 use crate::flash::ecma::number_to_string;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph::print_state::format_address;
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -218,4 +219,47 @@ impl Avm2Instruction {
         s.push_str(&self.get_asm_comment());
         s.trim().to_string()
     }
+    /// Java `toString()` (name plus raw operands).
+    #[must_use]
+    pub fn to_plain_string(&self) -> String {
+        let mut s = self.definition.name.to_string();
+        for operand in &self.operands {
+            s.push(' ');
+            s.push_str(&operand.to_string());
+        }
+        s
+    }
+
+    /// Java `toString(GraphTextWriter, LocalData)`
+    /// (constants passed directly — documented
+    /// adaptation; Java reads them from localData).
+    pub fn to_string_into(
+        &self,
+        writer: &mut GraphTextWriter,
+        constants: &Avm2ConstantPool,
+        fully_qualified_names: &[DottedChain],
+    ) {
+        writer.append(&format!(
+            "{} {:<30}{}",
+            format_address(self.get_address()),
+            byte_arr_to_string(&self.get_bytes()),
+            self.definition.name
+        ));
+        writer.append(&self.get_params(constants, fully_qualified_names));
+        writer.append(&self.get_asm_comment());
+    }
+}
+
+/// Java `Helper.byteArrToString`.
+#[must_use]
+pub fn byte_arr_to_string(bytes: &[u8]) -> String {
+    let mut ret = String::from("[");
+    for (i, byte) in bytes.iter().enumerate() {
+        if i > 0 {
+            ret.push(' ');
+        }
+        let _ = core::fmt::Write::write_fmt(&mut ret, format_args!("{byte:02x}"));
+    }
+    ret.push(']');
+    ret
 }
