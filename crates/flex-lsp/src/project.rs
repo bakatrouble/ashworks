@@ -20,11 +20,15 @@
 //! behavior stands. Loading runs lazily when the store changed
 //! (`dirty`), before diagnostics publish and before requests,
 //! and reads each file once per session: a file edited outside
-//! the editor after loading keeps its loaded text until the
-//! client opens it (the open copy then wins). `didClose` of a
-//! loaded file unloads it; the next ensure may reload it.
+//! the editor keeps its loaded text until the client opens it
+//! (the open copy then wins), saves it (`didSave`), or reports
+//! it via `didChangeWatchedFiles` — those invalidate the
+//! loader-owned copy and the next ensure re-reads the file.
+//! Client-opened documents are never invalidated that way.
+//! `didClose` of a loaded file unloads it; the next ensure may
+//! reload it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -37,6 +41,11 @@ use crate::documents::{Document, DocumentKind, DocumentStore};
 pub struct Project {
     source_paths: Vec<PathBuf>,
     dirty: bool,
+    /// URIs this loader inserted (vs client-opened): watched-file
+    /// and save invalidation applies only to these — a
+    /// client-opened document's text is authoritative and is
+    /// never discarded for an on-disk change.
+    loaded: HashSet<String>,
 }
 
 impl Project {
@@ -59,6 +68,31 @@ impl Project {
         Self {
             source_paths,
             dirty: true,
+            loaded: HashSet::new(),
+        }
+    }
+
+    /// The client opened `uri`: its text is authoritative now,
+    /// no longer a loader-owned copy.
+    pub fn mark_opened(&mut self, uri: &str) {
+        self.loaded.remove(uri);
+    }
+
+    /// `uri` left the store (`didClose`): forget any loader
+    /// ownership so a later invalidation does not act on it.
+    pub fn forget_loaded(&mut self, uri: &str) {
+        self.loaded.remove(uri);
+    }
+
+    /// Drop the loader-owned copy of `uri` from `docs` (it was
+    /// edited, saved, or deleted on disk), returning whether
+    /// one was dropped. Client-opened documents are untouched.
+    pub fn invalidate_loaded(&mut self, docs: &mut DocumentStore, uri: &str) -> bool {
+        if self.loaded.remove(uri) {
+            docs.remove(uri);
+            true
+        } else {
+            false
         }
     }
 
@@ -87,10 +121,9 @@ impl Project {
                     continue;
                 }
                 if let Ok(text) = std::fs::read_to_string(&path) {
-                    docs.insert(
-                        uri.clone(),
-                        Document::new(uri, "actionscript3".to_string(), None, text),
-                    );
+                    let document = Document::new(uri, "actionscript3".to_string(), None, text);
+                    self.loaded.insert(document.uri.clone());
+                    docs.insert(document.uri.clone(), document);
                     loaded_any = true;
                 }
             }

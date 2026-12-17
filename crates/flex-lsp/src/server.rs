@@ -285,6 +285,8 @@ impl Server {
             "textDocument/didOpen" => self.did_open(params, writer),
             "textDocument/didChange" => self.did_change(params, writer),
             "textDocument/didClose" => self.did_close(params, writer),
+            "textDocument/didSave" => self.did_save(params, writer),
+            "workspace/didChangeWatchedFiles" => self.did_change_watched_files(params, writer),
             // `initialized` lands here too: accepted as the
             // lifecycle no-op it is — after `initialize` the
             // server already processes requests and notifications
@@ -315,6 +317,7 @@ impl Server {
         let version = document.get("version").and_then(Value::as_i64);
         let document = Document::new(uri.to_string(), language_id, version, text.to_string());
         self.documents.insert(document.uri.clone(), document);
+        self.project.mark_opened(uri);
         self.project.mark_dirty();
         self.publish_affected(writer, uri)
     }
@@ -351,6 +354,7 @@ impl Server {
             return Ok(());
         };
         self.documents.remove(&uri);
+        self.project.forget_loaded(&uri);
         self.project.mark_dirty();
         send_notification(
             writer,
@@ -359,6 +363,64 @@ impl Server {
         )?;
         // Removing a sibling can clear its diagnostics (e.g. a
         // cross-file duplicate): republish what remains.
+        self.publish_affected(writer, "")
+    }
+
+    /// `textDocument/didSave`: for a client-opened document the
+    /// synced text is already current (no-op); for a
+    /// loader-owned disk copy the save may carry an external
+    /// edit, so drop it and let the next ensure re-read, then
+    /// republish the affected set.
+    fn did_save(
+        &mut self,
+        params: &Value,
+        writer: &mut dyn Write,
+    ) -> Result<(), framing::TransportError> {
+        let Some(uri) = crate::documents::text_document_uri(params) else {
+            return Ok(());
+        };
+        if self.project.invalidate_loaded(&mut self.documents, &uri) {
+            self.project.mark_dirty();
+            self.publish_affected(writer, &uri)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// `workspace/didChangeWatchedFiles`: loader-owned copies of
+    /// changed/created/deleted files are invalidated (created
+    /// files then load on the next ensure when referenced;
+    /// deleted ones stay absent), their diagnostics cleared,
+    /// and the affected set republished. Client-opened
+    /// documents are never invalidated here.
+    fn did_change_watched_files(
+        &mut self,
+        params: &Value,
+        writer: &mut dyn Write,
+    ) -> Result<(), framing::TransportError> {
+        let Some(changes) = params.get("changes").and_then(Value::as_array) else {
+            return Ok(());
+        };
+        if changes.is_empty() {
+            return Ok(());
+        }
+        let mut invalidated: Vec<String> = Vec::new();
+        for change in changes {
+            let Some(uri) = change.get("uri").and_then(Value::as_str) else {
+                continue;
+            };
+            if self.project.invalidate_loaded(&mut self.documents, uri) {
+                invalidated.push(uri.to_string());
+            }
+        }
+        self.project.mark_dirty();
+        for uri in &invalidated {
+            send_notification(
+                writer,
+                "textDocument/publishDiagnostics",
+                &json!({"uri": uri, "diagnostics": []}),
+            )?;
+        }
         self.publish_affected(writer, "")
     }
 
