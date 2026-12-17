@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! XFL package writing: serialize the model
-//! (`DomDocument`/`SymbolItem`) back to
-//! `DOMDocument.xml` / `LIBRARY/*.xml` XML
-//! and loose package folders. Counterpart of
-//! the phase-0 reader; emitted subset covers
-//! documents/timelines/layers/frames and
-//! symbol-instance/bitmap/text elements
+//! (`DomDocument`/`SymbolItem`) to `DOMDocument.xml` /
+//! `LIBRARY/*.xml` and loose folders. Counterpart of the
+//! phase-0 reader; emitted subset covers documents,
+//! timelines, layers, frames, and instance elements
 //! (unknown kinds round-trip by local name).
 
 use std::fmt::Write as _;
@@ -15,10 +13,7 @@ use crate::model::{
     TimelineElement,
 };
 
-/// XML 1.0 valid character (Java
-/// `Helper.containsInvalidXMLCharacter` sister
-/// check; invalid characters are removed by the
-/// escapers like `XFLXmlWriter.escapeAttribute`).
+/// XML 1.0 valid character (Java `Helper` sister check).
 fn is_valid_xml_char(ch: char) -> bool {
     matches!(ch, '\t' | '\n' | '\r' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')
 }
@@ -262,7 +257,7 @@ fn hint_coordinate(x: f64, y: f64) -> String {
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "twip coordinates rounded to the signed 24.8 grid"
+        reason = "24.8 grid rounding"
     )]
     fn one(value: f64) -> String {
         let v = value.round() as i32;
@@ -293,7 +288,11 @@ fn frame_xml(frame: &Frame, out: &mut String) {
     if let Some(tween_type) = &frame.tween_type {
         let _ = write!(out, " tweenType=\"{}\"", escape_attr(tween_type));
     }
-    if frame.elements.is_empty() && frame.script.is_none() && frame.motion_object.is_none() {
+    if frame.elements.is_empty()
+        && frame.script.is_none()
+        && frame.motion_object.is_none()
+        && frame.sound_envelope.is_empty()
+    {
         out.push_str("/>");
         return;
     }
@@ -308,6 +307,7 @@ fn frame_xml(frame: &Frame, out: &mut String) {
     if let Some(motion) = &frame.motion_object {
         crate::write_motion::motion_object_xml(motion, out);
     }
+    crate::write_sound::sound_envelope_xml(frame, out);
     if frame.has_morph_hints {
         out.push_str("<morphHintsList>");
         for hint in &frame.morph_hints {

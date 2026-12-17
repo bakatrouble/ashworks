@@ -14,7 +14,8 @@
 //! fonts, absent here). AS3 whole-SWF script packs (incl. sound
 //! embed classes) are not timeline lowering: SDT has
 //! no timeline sound placements, so recompiled sound
-//! chars are zero.
+//! chars are zero (the placement carriage path itself is
+//! proven synthetically by `xfl_sound_placement_test`).
 
 use crate::xfl_roundtrip_support_test::{
     Reach, count_hinted_frames, kind_counts, main_scripted, main_total_frames, reachable,

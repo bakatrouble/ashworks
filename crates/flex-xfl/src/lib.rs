@@ -35,6 +35,7 @@ mod write_document;
 mod write_filters;
 mod write_interior;
 mod write_motion;
+mod write_sound;
 
 pub use component_payload::ComponentParam;
 pub use error::XflError;

@@ -174,5 +174,6 @@ mod xfl_roundtrip_support_test;
 mod xfl_roundtrip_test;
 mod xfl_script_as3_test;
 mod xfl_script_test;
+mod xfl_sound_placement_test;
 mod xfl_tween_budget_test;
 mod xfl_tween_detector_test;
