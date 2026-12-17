@@ -97,6 +97,7 @@ mod harman_test;
 mod identifiers_deobfuscation_test;
 mod initializer_analysis_e2e_test;
 mod initializer_analysis_test;
+mod jpeg_fixer_test;
 mod loop_detector_oracle_test;
 mod loop_detector_switch_test;
 mod loop_detector_test;

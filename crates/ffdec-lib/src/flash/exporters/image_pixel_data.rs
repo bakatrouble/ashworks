@@ -98,7 +98,11 @@ pub fn decode_jpeg(jpeg: &[u8], jpeg_tables: Option<&[u8]>) -> Result<RgbaImage,
         }
         _ => jpeg,
     };
-    let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Jpeg)
+    // Java decodes via getOriginalImageData()
+    // (DefineBitsJPEG*Tag), which runs JpegFixer
+    // over the stream first.
+    let fixed = crate::flash::helpers::jpeg_fixer::fix_jpeg(bytes);
+    let img = image::load_from_memory_with_format(&fixed, image::ImageFormat::Jpeg)
         .map_err(|e| ImagePixelError::Jpeg(e.to_string()))?;
     Ok(img.to_rgba8())
 }

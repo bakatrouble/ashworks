@@ -7,6 +7,7 @@ pub mod code_formatting;
 pub mod collections;
 pub mod graph_text_writer;
 pub mod hilight;
+pub mod jpeg_fixer;
 pub mod loop_with_type;
 pub mod md5_crypt;
 pub mod nul_writer;
