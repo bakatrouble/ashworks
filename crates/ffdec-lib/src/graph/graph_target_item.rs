@@ -168,6 +168,35 @@ impl std::fmt::Debug for TargetBase {
 
 /// Graph target item (Java abstract class `GraphTargetItem`).
 pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
+    /// Concrete type as `Any` (supports Java `getClass()` checks in
+    /// `equals`/`valueEquals` and downcasts to shared base structs).
+    fn as_any(&self) -> &dyn std::any::Any;
+
+    /// Whether this item has side effects (Java `hasSideEffect()`
+    /// default: no child reports one; container items override by
+    /// OR-ing their children's, as Java subclasses do via
+    /// `visit` + the static helper).
+    fn has_side_effect(&self) -> bool {
+        false
+    }
+
+    /// First graph part (Java `getFirstPart()`, default the base
+    /// `firstPart` field).
+    fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+        self.base().first_part.clone()
+    }
+
+    /// Java `equals` (default: identity, i.e. false for distinct
+    /// items; value items override).
+    fn item_equals(&self, _other: &dyn GraphTargetItem) -> bool {
+        false
+    }
+
+    /// Java `valueEquals` (default delegates to `equals`).
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        self.item_equals(other)
+    }
+
     /// Shared base state (Java base-class fields).
     fn base(&self) -> &TargetBase;
     /// Mutable shared base state.
@@ -227,4 +256,51 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     fn set_pos(&mut self, pos: i32) {
         self.base_mut().pos = pos;
     }
+
+    /// Whether a semicolon is needed (Java `needsSemicolon()`,
+    /// default true).
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    /// Whether this item needs a new line (Java `needsNewLine()`,
+    /// default false).
+    fn needs_new_line(&self) -> bool {
+        false
+    }
+
+    /// Whether this item handles new lines itself (Java
+    /// `handlesNewLine()`, default false).
+    fn handles_new_line(&self) -> bool {
+        false
+    }
+
+    /// Whether this item needs a single newline before and after
+    /// (Java `hasSingleNewLineAround()`, default false).
+    fn has_single_new_line_around(&self) -> bool {
+        false
+    }
+
+    /// Whether this item is variable-computed (Java
+    /// `isVariableComputed()`, default false).
+    fn is_variable_computed(&self) -> bool {
+        false
+    }
+
+    /// ECMAScript result of static evaluation, `None` for Java
+    /// `null` (Java `getResult()`, default null).
+    fn get_result(&self) -> Option<crate::flash::EcmaValue> {
+        None
+    }
+
+    /// Gets through items that cannot be statically computed
+    /// (Java `getThroughNotCompilable()`, default `this`; required
+    /// here because a trait default cannot unsized-cast `self`).
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)>;
+}
+
+/// Java `GraphTargetItem.objectsValueEquals` for two items
+/// (null handling at call sites via `Option`).
+pub fn objects_value_equals(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
+    a.value_equals(b)
 }

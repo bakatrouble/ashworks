@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.EmptyCommand`.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// Empty command (Java `EmptyCommand`).
+#[derive(Debug, Clone)]
+pub struct EmptyCommand {
+    base: TargetBase,
+}
+
+impl EmptyCommand {
+    /// Constructs an empty command (Java constructor: dialect only).
+    #[must_use]
+    pub fn new(dialect: Option<Rc<dyn GraphTargetDialect>>) -> Self {
+        Self {
+            base: TargetBase::new(
+                dialect,
+                None,
+                None,
+                crate::graph::graph_target_item::NOPRECEDENCE,
+                None,
+            ),
+        }
+    }
+}
+
+impl SimpleValue for EmptyCommand {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl GraphTargetItem for EmptyCommand {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+    fn append_to(&self, _writer: &mut GraphTextWriter, _local_data: &LocalData) {}
+    fn has_return_value(&self) -> bool {
+        false
+    }
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+}

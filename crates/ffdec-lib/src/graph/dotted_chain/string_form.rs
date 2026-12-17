@@ -9,6 +9,17 @@
 
 use super::DottedChain;
 
+/// Java `String.hashCode()` over UTF-16 code units
+/// (`h = 31 * h + unit`), wrapping, as used by
+/// `Objects.hashCode(String)` in the ported hash codes.
+pub(crate) fn java_string_hash(s: &str) -> i32 {
+    let mut hash: i32 = 0;
+    for unit in s.encode_utf16() {
+        hash = hash.wrapping_mul(31).wrapping_add(i32::from(unit));
+    }
+    hash
+}
+
 impl DottedChain {
     /// Raw string with namespace suffixes (Java `toRawString()`):
     /// parts joined by `.`, attributes prefixed with `@`.
@@ -50,6 +61,30 @@ impl DottedChain {
     #[must_use]
     pub fn to_list(&self) -> Vec<String> {
         self.parts().iter().map(|part| part.name.clone()).collect()
+    }
+}
+
+impl DottedChain {
+    /// Java `hashCode()`: `7`, then `41 * hash + parts.hashCode()`
+    /// where the list hash is `31`-based over `PathPart` hashes
+    /// (`79`-based over name/attribute/suffix).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut list_hash: i32 = 1;
+        for part in self.parts() {
+            let mut part_hash: i32 = 5;
+            part_hash = part_hash
+                .wrapping_mul(79)
+                .wrapping_add(java_string_hash(&part.name));
+            part_hash = part_hash
+                .wrapping_mul(79)
+                .wrapping_add(i32::from(part.attribute));
+            part_hash = part_hash
+                .wrapping_mul(79)
+                .wrapping_add(java_string_hash(&part.namespace_suffix));
+            list_hash = list_hash.wrapping_mul(31).wrapping_add(part_hash);
+        }
+        41 * 7 + list_hash
     }
 }
 

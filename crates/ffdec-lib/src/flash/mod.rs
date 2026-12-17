@@ -5,6 +5,7 @@
 //! exporters are out of scope for this crate; in-tree crates (`abc`,
 //! `flex-swf`) already cover reading.
 
+pub mod app_resources;
 pub mod base_local_data;
 pub mod ecma;
 pub mod helpers;

@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.TypeItem`.
+//!
+//! Java statics (`BOOLEAN`, `STRING`, ..., `UNBOUNDED`, `UNKNOWN`)
+//! become associated functions (fresh values; Java shares mutable
+//! instances). `appendTo` needs `IdentifiersDeobfuscation`
+//! (printable identifier escaping, deferred to its slice): until
+//! then it prints the raw forms Java prints when no deobfuscation
+//! applies — the full raw chain when the last part is in
+//! `fullyQualifiedNames`, else the last part name (PARTIAL in the
+//! file map). The Java constructor accepting `subtypes` discards
+//! it; preserved here as a documented parameter-shaped absence.
+
+use std::hash::{Hash, Hasher};
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::flash::helpers::hilight::highlight_special_type::HighlightSpecialType;
+use crate::graph::dotted_chain::{DottedChain, java_string_hash};
+use crate::graph::graph_target_item::{GraphTargetItem, NOPRECEDENCE, TargetBase};
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::unbounded_type_item::UnboundedTypeItem;
+use crate::graph::simple_value::SimpleValue;
+
+/// Type item (Java `TypeItem`).
+#[derive(Debug, Clone)]
+pub struct TypeItem {
+    base: TargetBase,
+    /// Full type name (Java `fullTypeName`).
+    pub full_type_name: DottedChain,
+    /// Namespace (Java `ns`).
+    pub ns: Option<String>,
+}
+
+impl TypeItem {
+    /// Constructs a type item from a dotted chain (Java
+    /// `TypeItem(DottedChain)`).
+    #[must_use]
+    pub fn from_chain(full_type_name: DottedChain) -> Self {
+        Self::with_ns(full_type_name, None)
+    }
+
+    /// Constructs with chain and namespace (Java
+    /// `TypeItem(DottedChain, String)`).
+    #[must_use]
+    pub fn with_ns(full_type_name: DottedChain, ns: Option<String>) -> Self {
+        Self {
+            base: TargetBase::new(None, None, None, NOPRECEDENCE, None),
+            full_type_name,
+            ns,
+        }
+    }
+
+    /// Constructs from a name string, splitting namespace suffixes
+    /// (Java `TypeItem(String)`; `None` becomes the empty chain,
+    /// Java's `s == null` branch).
+    #[must_use]
+    pub fn from_name(name: Option<&str>) -> Self {
+        Self::from_chain(DottedChain::parse_with_suffix(name))
+    }
+
+    /// `BOOLEAN` type.
+    #[must_use]
+    pub fn boolean() -> Self {
+        Self::from_chain(DottedChain::boolean())
+    }
+
+    /// `STRING` type.
+    #[must_use]
+    pub fn string() -> Self {
+        Self::from_chain(DottedChain::string())
+    }
+
+    /// `NUMBER` type.
+    #[must_use]
+    pub fn number() -> Self {
+        Self::from_chain(DottedChain::number())
+    }
+
+    /// `INT` type.
+    #[must_use]
+    pub fn int() -> Self {
+        Self::from_chain(DottedChain::int())
+    }
+
+    /// `UINT` type.
+    #[must_use]
+    pub fn uint() -> Self {
+        Self::from_chain(DottedChain::uint())
+    }
+
+    /// `UNDEFINED` type.
+    #[must_use]
+    pub fn undefined() -> Self {
+        Self::from_chain(DottedChain::undefined())
+    }
+
+    /// `ARRAY` type.
+    #[must_use]
+    pub fn array() -> Self {
+        Self::from_chain(DottedChain::array())
+    }
+
+    /// `UNKNOWN` type (`"--UNKNOWN--"`).
+    #[must_use]
+    pub fn unknown() -> Self {
+        Self::from_name(Some("--UNKNOWN--"))
+    }
+
+    /// `UNBOUNDED` boxed type (Java `TypeItem.UNBOUNDED`).
+    #[must_use]
+    pub fn unbounded_boxed() -> Box<dyn GraphTargetItem> {
+        UnboundedTypeItem::boxed()
+    }
+
+    /// Java `equals` (same class in Java; here `TypeItem` vs
+    /// `TypeItem` by namespace and full name).
+    #[must_use]
+    pub fn type_eq(&self, other: &TypeItem) -> bool {
+        self.ns == other.ns && self.full_type_name == other.full_type_name
+    }
+
+    /// Java `hashCode()` shape (`17`-based over name and ns); kept
+    /// for parity checks, not used for Rust hashing.
+    #[must_use]
+    pub fn hash_code(&self) -> i32 {
+        let mut hash: i32 = 5;
+        hash = 17 * hash + self.full_type_name.java_hash_code();
+        hash = 17 * hash + self.ns.as_deref().map_or(0, java_string_hash);
+        hash
+    }
+}
+
+impl Hash for TypeItem {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.full_type_name.hash(state);
+        self.ns.hash(state);
+    }
+}
+
+impl PartialEq for TypeItem {
+    fn eq(&self, other: &Self) -> bool {
+        self.type_eq(other)
+    }
+}
+
+impl Eq for TypeItem {}
+
+impl SimpleValue for TypeItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl GraphTargetItem for TypeItem {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        // Java: fully-qualified -> printable chain, else printable
+        // last identifier. Deobfuscation escaping deferred (see
+        // module doc): raw forms printed here.
+        let last_chain = DottedChain::parse_with_suffix(Some(self.full_type_name.get_last()));
+        let text = if local_data
+            .fully_qualified_names
+            .iter()
+            .any(|name| name == &last_chain)
+        {
+            self.full_type_name.to_raw_string()
+        } else {
+            self.full_type_name.get_last().to_string()
+        };
+        writer.hilight_special_with_value(
+            &text,
+            HighlightSpecialType::TypeName,
+            &self.full_type_name.to_raw_string(),
+        );
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        self.clone_box()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+}
+
+impl std::fmt::Display for TypeItem {
+    /// Java `toString()` = `fullTypeName.toRawString()`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.full_type_name.to_raw_string())
+    }
+}

@@ -11,6 +11,8 @@
 
 pub mod string_form;
 
+pub(crate) use string_form::java_string_hash;
+
 use std::cmp::Ordering;
 
 /// One part of a dotted chain (Java inner class `PathPart`).
