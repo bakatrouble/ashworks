@@ -26,6 +26,7 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+use super::define_local_action_item::DefineLocalActionItem;
 use super::direct_value_action_item::DirectValueActionItem;
 use super::operations::{AddActionItem, SubtractActionItem};
 use super::set_member_action_item::SetMemberActionItem;
@@ -231,4 +232,5 @@ pub fn is_set_type_action_item(item: &dyn GraphTargetItem) -> bool {
         || any.downcast_ref::<SetMemberActionItem>().is_some()
         || any.downcast_ref::<SetPropertyActionItem>().is_some()
         || any.downcast_ref::<StoreRegisterActionItem>().is_some()
+        || any.downcast_ref::<DefineLocalActionItem>().is_some()
 }

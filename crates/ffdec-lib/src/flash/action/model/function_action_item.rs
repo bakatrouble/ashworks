@@ -19,8 +19,8 @@
 //!   is passed through unchanged on a cloned
 //!   `LocalData`).
 //! - `getResult`'s trailing-`ReturnActionItem` branch
-//!   is deferred until that item ports; the Java
-//!   fallback (`0`) is returned.
+//!   landed with that item (6e-68); a null return
+//!   value yields the fallback `0` here.
 //! - Identifier validity/printing use the documented
 //!   stand-ins.
 
@@ -43,6 +43,7 @@ use crate::graph::type_item::TypeItem;
 use super::action_item::{
     ActionItem, ActionItemBase, is_valid_name, print_identifier, to_string_no_quotes_text,
 };
+use super::exit_items::ReturnActionItem;
 
 /// Whether getter/setter forms are decompiled (Java
 /// `DECOMPILE_GET_SET`).
@@ -330,9 +331,16 @@ impl GraphTargetItem for FunctionActionItem {
     }
 
     fn get_result(&self) -> Option<EcmaValue> {
-        // Trailing-Return branch deferred (see module
-        // doc); Java fallback result is 0.
-        let _ = &self.actions;
+        // Java: last action's ReturnActionItem value
+        // result, else 0. A null return value yields
+        // null upstream (NPE in Java's caller-free
+        // form); the port returns the fallback 0.
+        if let Some(last) = self.actions.last()
+            && let Some(ret) = last.as_any().downcast_ref::<ReturnActionItem>()
+            && let Some(value) = ret.value()
+        {
+            return value.get_result();
+        }
         Some(EcmaValue::Number(0.0))
     }
 

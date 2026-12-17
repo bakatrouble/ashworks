@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.TemporaryRegister`.
+//!
+//! Documented deviations: the Java `toString()` debug
+//! form renders the wrapped value through the writer.
+
+use std::any::Any;
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase};
+
+/// Temporary register wrapper (Java
+/// `TemporaryRegister`).
+#[derive(Debug)]
+pub struct TemporaryRegister {
+    action_item: ActionItemBase,
+    reg_id: i32,
+    /// Marked used (Java `used`).
+    pub used: bool,
+}
+
+impl Clone for TemporaryRegister {
+    fn clone(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            reg_id: self.reg_id,
+            used: self.used,
+        }
+    }
+}
+
+impl TemporaryRegister {
+    /// Constructs the wrapper over a value (Java
+    /// constructor: src/line/precedence taken from the
+    /// value).
+    #[must_use]
+    pub fn new(reg_id: i32, value: Box<dyn GraphTargetItem>) -> Self {
+        let action_item = ActionItemBase::with_value(
+            value.get_src(),
+            value.get_line_start_item(),
+            value.get_precedence(),
+            Some(value),
+        );
+        Self {
+            action_item,
+            reg_id,
+            used: false,
+        }
+    }
+
+    /// Register id (Java `getRegId`).
+    #[must_use]
+    pub const fn get_reg_id(&self) -> i32 {
+        self.reg_id
+    }
+
+    /// Wrapped value (Java `value` field).
+    #[must_use]
+    #[allow(
+        clippy::expect_used,
+        reason = "constructor always sets the wrapped value, as Java's super(value)"
+    )]
+    pub fn value(&self) -> &dyn GraphTargetItem {
+        self.action_item
+            .base
+            .value
+            .as_deref()
+            .expect("value set by constructor")
+    }
+
+    /// Debug form (Java `toString`).
+    #[must_use]
+    pub fn debug_string(&self, local_data: &LocalData) -> String {
+        let mut writer = GraphTextWriter::new();
+        self.value().append_to(&mut writer, local_data);
+        format!("temp reg {}:{}", self.reg_id, writer.as_str())
+    }
+}
+
+impl GraphTargetItem for TemporaryRegister {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.value());
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        self.value().append_to(writer, local_data);
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        self.value().get_result()
+    }
+
+    fn has_return_value(&self) -> bool {
+        self.value().has_return_value()
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        // Java default (base class) return type.
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+}
+
+impl ActionItem for TemporaryRegister {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for TemporaryRegister {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

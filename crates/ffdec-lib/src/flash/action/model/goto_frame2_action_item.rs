@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.action.model.GotoFrame2ActionItem`
+//! (`toSource` deferred with `ActionSourceGenerator`).
+//!
+//! Documented deviations: `spaceBeforeCallParenthesis`
+//! dropped.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_source_item_pos::GraphSourceItemPos;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::action_item::{ActionItem, ActionItemBase};
+
+/// Goto frame by expression (Java
+/// `GotoFrame2ActionItem`).
+#[derive(Debug)]
+pub struct GotoFrame2ActionItem {
+    action_item: ActionItemBase,
+    /// Frame operand (Java `frame`).
+    pub frame: Box<dyn GraphTargetItem>,
+    /// Scene-bias argument present (Java
+    /// `sceneBiasFlag`).
+    pub scene_bias_flag: bool,
+    /// Play instead of stop (Java `playFlag`).
+    pub play_flag: bool,
+    /// Scene bias value (Java `sceneBias`).
+    pub scene_bias: i32,
+}
+
+impl Clone for GotoFrame2ActionItem {
+    fn clone(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            frame: self.frame.clone_box(),
+            scene_bias_flag: self.scene_bias_flag,
+            play_flag: self.play_flag,
+            scene_bias: self.scene_bias,
+        }
+    }
+}
+
+impl GotoFrame2ActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        frame: Box<dyn GraphTargetItem>,
+        scene_bias_flag: bool,
+        play_flag: bool,
+        scene_bias: i32,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::with_precedence(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_PRIMARY,
+            ),
+            frame,
+            scene_bias_flag,
+            play_flag,
+            scene_bias,
+        }
+    }
+}
+
+impl GraphTargetItem for GotoFrame2ActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.frame.as_ref());
+    }
+
+    fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
+        let mut ret: Vec<GraphSourceItemPos> = Vec::new();
+        if let Some(src) = &self.base().src {
+            ret.push(GraphSourceItemPos::new(src.clone(), self.get_pos()));
+        }
+        ret.extend(
+            self.base()
+                .more_src
+                .iter()
+                .map(|pos| GraphSourceItemPos::new(pos.item.clone(), pos.pos)),
+        );
+        ret.extend(self.frame.get_needed_sources());
+        ret
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append(if self.play_flag {
+            "gotoAndPlay"
+        } else {
+            "gotoAndStop"
+        });
+        writer.append("(");
+        if self.scene_bias_flag {
+            writer.append_int(self.scene_bias);
+            writer.append(", ");
+        }
+        self.frame.append_to(writer, local_data);
+        writer.append(")");
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<GotoFrame2ActionItem>() {
+            Some(other_item) => {
+                self.frame.item_equals(other_item.frame.as_ref())
+                    && self.scene_bias_flag == other_item.scene_bias_flag
+                    && self.play_flag == other_item.play_flag
+                    && self.scene_bias == other_item.scene_bias
+            }
+            None => false,
+        }
+    }
+
+    fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match other.as_any().downcast_ref::<GotoFrame2ActionItem>() {
+            Some(other_item) => {
+                objects_value_equals(self.frame.as_ref(), other_item.frame.as_ref())
+                    && self.scene_bias_flag == other_item.scene_bias_flag
+                    && self.play_flag == other_item.play_flag
+                    && self.scene_bias == other_item.scene_bias
+            }
+            None => false,
+        }
+    }
+}
+
+impl ActionItem for GotoFrame2ActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl SimpleValue for GotoFrame2ActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
