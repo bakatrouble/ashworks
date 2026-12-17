@@ -6,11 +6,18 @@
 use super::csm_settings_tag::CsmSettingsTag;
 use super::debug_id_tag::DebugIdTag;
 use super::define_binary_data_tag::DefineBinaryDataTag;
+use super::define_bits_jpeg2_tag::DefineBitsJpeg2Tag;
+use super::define_bits_jpeg3_tag::DefineBitsJpeg3Tag;
+use super::define_bits_jpeg4_tag::DefineBitsJpeg4Tag;
+use super::define_bits_lossless_tag::DefineBitsLosslessTag;
+use super::define_bits_lossless2_tag::DefineBitsLossless2Tag;
+use super::define_bits_tag::DefineBitsTag;
 use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
 use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
+use super::define_sound_tag::DefineSoundTag;
 use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
@@ -32,6 +39,7 @@ use super::jpeg_tables_tag::JpegTablesTag;
 use super::metadata_tag::MetadataTag;
 use super::name_character_tag::NameCharacterTag;
 use super::paths_are_post_script_tag::PathsArePostScriptTag;
+use super::place_image_private_tag::PlaceImagePrivateTag;
 use super::protect_tag::ProtectTag;
 use super::remove_object_tag::RemoveObjectTag;
 use super::remove_object2_tag::RemoveObject2Tag;
@@ -142,6 +150,22 @@ pub enum ResolvedTag {
     CsmSettings(CsmSettingsTag),
     /// StartSound2 tag (id 89).
     StartSound2(StartSound2Tag),
+    /// DefineBits tag (id 6).
+    DefineBits(DefineBitsTag),
+    /// DefineSound tag (id 14).
+    DefineSound(DefineSoundTag),
+    /// DefineBitsLossless tag (id 20).
+    DefineBitsLossless(DefineBitsLosslessTag),
+    /// DefineBitsJPEG2 tag (id 21).
+    DefineBitsJpeg2(DefineBitsJpeg2Tag),
+    /// DefineBitsJPEG3 tag (id 35).
+    DefineBitsJpeg3(DefineBitsJpeg3Tag),
+    /// DefineBitsLossless2 tag (id 36).
+    DefineBitsLossless2(DefineBitsLossless2Tag),
+    /// PlaceImagePrivate tag (id 85).
+    PlaceImagePrivate(PlaceImagePrivateTag),
+    /// DefineBitsJPEG4 tag (id 90).
+    DefineBitsJpeg4(DefineBitsJpeg4Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -198,6 +222,14 @@ impl ResolvedTag {
             Self::DefineFontAlignZones(tag) => &tag.tag,
             Self::CsmSettings(tag) => &tag.tag,
             Self::StartSound2(tag) => &tag.tag,
+            Self::DefineBits(tag) => &tag.tag,
+            Self::DefineSound(tag) => &tag.tag,
+            Self::DefineBitsLossless(tag) => &tag.tag,
+            Self::DefineBitsJpeg2(tag) => &tag.tag,
+            Self::DefineBitsJpeg3(tag) => &tag.tag,
+            Self::DefineBitsLossless2(tag) => &tag.tag,
+            Self::PlaceImagePrivate(tag) => &tag.tag,
+            Self::DefineBitsJpeg4(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -250,6 +282,14 @@ impl ResolvedTag {
             Self::DefineFontAlignZones(tag) => &mut tag.tag,
             Self::CsmSettings(tag) => &mut tag.tag,
             Self::StartSound2(tag) => &mut tag.tag,
+            Self::DefineBits(tag) => &mut tag.tag,
+            Self::DefineSound(tag) => &mut tag.tag,
+            Self::DefineBitsLossless(tag) => &mut tag.tag,
+            Self::DefineBitsJpeg2(tag) => &mut tag.tag,
+            Self::DefineBitsJpeg3(tag) => &mut tag.tag,
+            Self::DefineBitsLossless2(tag) => &mut tag.tag,
+            Self::PlaceImagePrivate(tag) => &mut tag.tag,
+            Self::DefineBitsJpeg4(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }

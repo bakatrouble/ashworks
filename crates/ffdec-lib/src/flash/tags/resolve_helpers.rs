@@ -96,3 +96,17 @@ pub(crate) mod swf_error {
         }
     }
 }
+
+/// Resolves a tag whose constructor reads nothing
+/// (Java empty `readData`): builds from the range
+/// and captures the whole payload as remainder.
+pub(crate) fn resolve_empty(
+    stub: &TagStub,
+    data: ByteArrayRange,
+    build: impl FnOnce(ByteArrayRange) -> ResolvedTag,
+) -> ResolvedTag {
+    let stream = payload_stream(stub);
+    let mut resolved = build(data);
+    finish_remaining(stub, resolved.tag_mut(), &stream);
+    resolved
+}

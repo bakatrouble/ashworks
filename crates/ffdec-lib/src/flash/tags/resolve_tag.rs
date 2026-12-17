@@ -17,11 +17,18 @@
 use super::csm_settings_tag::CsmSettingsTag;
 use super::debug_id_tag::DebugIdTag;
 use super::define_binary_data_tag::DefineBinaryDataTag;
+use super::define_bits_jpeg2_tag::DefineBitsJpeg2Tag;
+use super::define_bits_jpeg3_tag::DefineBitsJpeg3Tag;
+use super::define_bits_jpeg4_tag::DefineBitsJpeg4Tag;
+use super::define_bits_lossless_tag::DefineBitsLosslessTag;
+use super::define_bits_lossless2_tag::DefineBitsLossless2Tag;
+use super::define_bits_tag::DefineBitsTag;
 use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
 use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
+use super::define_sound_tag::DefineSoundTag;
 use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
@@ -43,6 +50,7 @@ use super::jpeg_tables_tag::JpegTablesTag;
 use super::metadata_tag::MetadataTag;
 use super::name_character_tag::NameCharacterTag;
 use super::paths_are_post_script_tag::PathsArePostScriptTag;
+use super::place_image_private_tag::PlaceImagePrivateTag;
 use super::protect_tag::ProtectTag;
 use super::remove_object_tag::RemoveObjectTag;
 use super::remove_object2_tag::RemoveObject2Tag;
@@ -63,7 +71,9 @@ use super::video_frame_tag::VideoFrameTag;
 
 pub use super::resolved_tag::ResolvedTag;
 
-use super::resolve_helpers::{data_range, finish_remaining, payload_stream, resolve_with};
+use super::resolve_helpers::{
+    data_range, finish_remaining, payload_stream, resolve_empty, resolve_with,
+};
 
 /// Resolves one stub (Java `resolveTag` switch,
 /// ported prefix).
@@ -75,18 +85,10 @@ use super::resolve_helpers::{data_range, finish_remaining, payload_stream, resol
 pub fn resolve_tag(stub: &TagStub) -> ResolvedTag {
     let data = data_range(stub);
     match stub.tag.id {
-        EndTag::ID => {
-            let stream = payload_stream(stub);
-            let mut resolved = ResolvedTag::End(EndTag::from_data(data));
-            finish_remaining(stub, resolved.tag_mut(), &stream);
-            resolved
-        }
-        ShowFrameTag::ID => {
-            let stream = payload_stream(stub);
-            let mut resolved = ResolvedTag::ShowFrame(ShowFrameTag::from_data(data));
-            finish_remaining(stub, resolved.tag_mut(), &stream);
-            resolved
-        }
+        EndTag::ID => resolve_empty(stub, data, |data| ResolvedTag::End(EndTag::from_data(data))),
+        ShowFrameTag::ID => resolve_empty(stub, data, |data| {
+            ResolvedTag::ShowFrame(ShowFrameTag::from_data(data))
+        }),
         FreeCharacterTag::ID => resolve_with(
             stub,
             data,
@@ -117,31 +119,21 @@ pub fn resolve_tag(stub: &TagStub) -> ResolvedTag {
             |sis, data| Ok(ProtectTag::from_data(sis, data)?),
             ResolvedTag::Protect,
         ),
-        PathsArePostScriptTag::ID => {
-            let stream = payload_stream(stub);
-            let mut resolved =
-                ResolvedTag::PathsArePostScript(PathsArePostScriptTag::from_data(data));
-            finish_remaining(stub, resolved.tag_mut(), &stream);
-            resolved
-        }
+        PathsArePostScriptTag::ID => resolve_empty(stub, data, |data| {
+            ResolvedTag::PathsArePostScript(PathsArePostScriptTag::from_data(data))
+        }),
         RemoveObject2Tag::ID => resolve_with(
             stub,
             data,
             |sis, data| Ok(RemoveObject2Tag::from_data(sis, data)?),
             ResolvedTag::RemoveObject2,
         ),
-        SyncFrameTag::ID => {
-            let stream = payload_stream(stub);
-            let mut resolved = ResolvedTag::SyncFrame(SyncFrameTag::from_data(data));
-            finish_remaining(stub, resolved.tag_mut(), &stream);
-            resolved
-        }
-        FreeAllTag::ID => {
-            let stream = payload_stream(stub);
-            let mut resolved = ResolvedTag::FreeAll(FreeAllTag::from_data(data));
-            finish_remaining(stub, resolved.tag_mut(), &stream);
-            resolved
-        }
+        SyncFrameTag::ID => resolve_empty(stub, data, |data| {
+            ResolvedTag::SyncFrame(SyncFrameTag::from_data(data))
+        }),
+        FreeAllTag::ID => resolve_empty(stub, data, |data| {
+            ResolvedTag::FreeAll(FreeAllTag::from_data(data))
+        }),
         NameCharacterTag::ID => resolve_with(
             stub,
             data,
@@ -340,6 +332,54 @@ pub fn resolve_tag(stub: &TagStub) -> ResolvedTag {
             data,
             |sis, data| Ok(StartSound2Tag::from_data(sis, data)?),
             ResolvedTag::StartSound2,
+        ),
+        DefineBitsTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineBitsTag::from_data(sis, data)?),
+            ResolvedTag::DefineBits,
+        ),
+        DefineSoundTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineSoundTag::from_data(sis, data)?),
+            ResolvedTag::DefineSound,
+        ),
+        DefineBitsLosslessTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineBitsLosslessTag::from_data(sis, data)?),
+            ResolvedTag::DefineBitsLossless,
+        ),
+        DefineBitsJpeg2Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineBitsJpeg2Tag::from_data(sis, data)?),
+            ResolvedTag::DefineBitsJpeg2,
+        ),
+        DefineBitsJpeg3Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineBitsJpeg3Tag::from_data(sis, data)?),
+            ResolvedTag::DefineBitsJpeg3,
+        ),
+        DefineBitsLossless2Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineBitsLossless2Tag::from_data(sis, data)?),
+            ResolvedTag::DefineBitsLossless2,
+        ),
+        PlaceImagePrivateTag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(PlaceImagePrivateTag::from_data(sis, data)?),
+            ResolvedTag::PlaceImagePrivate,
+        ),
+        DefineBitsJpeg4Tag::ID => resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineBitsJpeg4Tag::from_data(sis, data)?),
+            ResolvedTag::DefineBitsJpeg4,
         ),
         _ => ResolvedTag::Unknown(UnknownTag::from_stub(stub)),
     }

@@ -55,6 +55,7 @@ mod precontinues_test;
 mod process_test;
 mod source_generator_test;
 mod structural_items;
+mod swf_bitmap_tags_test;
 mod swf_decompress_test;
 mod swf_input_stream_test;
 mod swf_resolve_tag_test;

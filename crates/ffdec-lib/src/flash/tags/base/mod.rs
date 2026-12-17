@@ -9,6 +9,8 @@ pub mod character_modifier;
 pub mod character_tag;
 pub mod depth_tag;
 pub mod font_info_tag;
+pub mod has_separate_alpha_channel;
+pub mod image_tag;
 pub mod import_tag;
 pub mod password_tag;
 pub mod remove_tag;
