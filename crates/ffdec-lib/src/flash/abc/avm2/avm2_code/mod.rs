@@ -20,7 +20,11 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 pub mod debug_file_line;
+pub mod declarations;
 pub mod execute;
+pub mod inject_begin_declarations;
+pub mod inject_declaration_handlers;
+pub mod inject_declarations;
 pub mod kill_segment;
 pub mod new_function_name;
 pub mod to_source_output;

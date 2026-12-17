@@ -4,3 +4,4 @@
 //! the in-tree `abc` crate and is reused, not duplicated).
 
 pub mod avm2;
+pub mod types;

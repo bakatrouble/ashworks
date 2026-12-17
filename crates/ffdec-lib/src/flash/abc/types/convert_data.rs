@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.types.ConvertData`.
+//! The Java `LinkedHashMap<TraitSlotConst,
+//! AssignedValue>` ports as an insertion-ordered pair
+//! vec keyed by a structural trait key (Java identity
+//! keys; documented deviation, as with other
+//! identity-keyed port structures). The
+//! `deobfuscationMode` constructor default reads
+//! `Configuration.autoDeobfuscate`, not yet ported;
+//! the port default is 0 (documented).
+
+use std::collections::HashSet;
+
+use abc::structured::{Abc, Trait};
+
+use crate::graph::graph_target_item::GraphTargetItem;
+
+use super::assigned_value::AssignedValue;
+
+/// Structural identity of a trait for
+/// `assigned_values` keys (Java object identity).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TraitKey {
+    /// Trait name multiname index (Java `name_index`).
+    pub name_index: u32,
+    /// Trait kind byte (Java `kind`).
+    pub kind: u8,
+    /// Slot/disp id (Java `slot_or_disp`).
+    pub slot_or_disp: u32,
+    /// Type/target index (Java `type_or_target`).
+    pub type_or_target: u32,
+    /// Constant value index (Java `value`).
+    pub value: u32,
+    /// Value kind (Java `value_kind`).
+    pub value_kind: u8,
+}
+
+impl TraitKey {
+    /// Keys a trait (Java identity keying).
+    #[must_use]
+    pub fn of(trait_: &Trait) -> Self {
+        Self {
+            name_index: trait_.name,
+            kind: trait_.kind,
+            slot_or_disp: trait_.slot_or_disp,
+            type_or_target: trait_.type_or_target,
+            value: trait_.value,
+            value_kind: trait_.value_kind,
+        }
+    }
+}
+
+/// Restored-statement filter (Java
+/// `restoredStatementFilter` functional interface).
+pub type RestoredStatementFilter =
+    Rc<dyn Fn(&abc::structured::MethodBody, &mut Vec<Box<dyn GraphTargetItem>>)>;
+
+/// Data for conversion (Java `ConvertData`).
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "Java ConvertData carries four independent boolean flags"
+)]
+pub struct ConvertData {
+    /// Deobfuscation mode (Java `deobfuscationMode`).
+    pub deobfuscation_mode: i32,
+    /// Assigned trait values in insertion order (Java
+    /// `assignedValues`, a `LinkedHashMap`).
+    pub assigned_values: Vec<(TraitKey, AssignedValue)>,
+    /// Default-to-primitive flag (Java
+    /// `thisHasDefaultToPrimitive`).
+    pub this_has_default_to_primitive: bool,
+    /// Ignore frame scripts (Java `ignoreFrameScripts`).
+    pub ignore_frame_scripts: bool,
+    /// Ignore accessibility (Java `ignoreAccessibility`).
+    pub ignore_accessibility: bool,
+    /// Ignored instance methods (Java
+    /// `ignoredInstanceMethods`, MethodBody identity
+    /// set; ported as method indices).
+    pub ignored_instance_methods: HashSet<u32>,
+    /// Ignored instance traits (Java
+    /// `ignoredInstanceTraits`).
+    pub ignored_instance_traits: HashSet<TraitKey>,
+    /// Restored statement filter (Java
+    /// `restoredStatementFilter`; FLA-only, unset in
+    /// the port until the exporter slice).
+    pub restored_statement_filter: Option<RestoredStatementFilter>,
+    /// Export embed flag (Java `exportEmbed`).
+    pub export_embed: bool,
+    /// FLA export mode flag (Java `exportEmbedFlaMode`).
+    pub export_embed_fla_mode: bool,
+    /// Assets directory (Java `assetsDir`).
+    pub assets_dir: String,
+}
+
+use std::rc::Rc;
+
+impl Default for ConvertData {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ConvertData {
+    /// Constructs conversion data (Java constructor;
+    /// see module doc for the deobfuscation default).
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            deobfuscation_mode: 0,
+            assigned_values: Vec::new(),
+            this_has_default_to_primitive: false,
+            ignore_frame_scripts: false,
+            ignore_accessibility: false,
+            ignored_instance_methods: HashSet::new(),
+            ignored_instance_traits: HashSet::new(),
+            restored_statement_filter: None,
+            export_embed: false,
+            export_embed_fla_mode: false,
+            assets_dir: "/_assets/".to_string(),
+        }
+    }
+
+    /// Assigned value for a trait key, if any (Java
+    /// `assignedValues.get`).
+    #[must_use]
+    pub fn assigned_value(&self, key: &TraitKey) -> Option<&AssignedValue> {
+        self.assigned_values
+            .iter()
+            .find(|(existing, _)| existing == key)
+            .map(|(_, value)| value)
+    }
+
+    /// Whether a trait key has an assigned value
+    /// (Java `assignedValues.containsKey`).
+    #[must_use]
+    pub fn has_assigned_value(&self, key: &TraitKey) -> bool {
+        self.assigned_values
+            .iter()
+            .any(|(existing, _)| existing == key)
+    }
+
+    /// Inserts/replaces an assigned value keeping
+    /// insertion order (Java `LinkedHashMap.put`).
+    pub fn put_assigned_value(&mut self, key: TraitKey, value: AssignedValue) {
+        if let Some(existing) = self
+            .assigned_values
+            .iter_mut()
+            .find(|(existing_key, _)| *existing_key == key)
+        {
+            existing.1 = value;
+        } else {
+            self.assigned_values.push((key, value));
+        }
+    }
+
+    /// Java `removeIgnoredMethodCalls`: removes direct
+    /// no-arg `this` calls to ignored instance methods
+    /// from the top-level item list.
+    pub fn remove_ignored_method_calls(
+        &self,
+        abc: &Abc,
+        class_index: i32,
+        items: &mut Vec<Box<dyn GraphTargetItem>>,
+    ) {
+        if self.ignored_instance_methods.is_empty() || class_index < 0 {
+            return;
+        }
+        let constants = crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool::new(
+            std::rc::Rc::new(abc.clone()),
+        );
+        let mut names: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let Some(instance) = abc
+            .instances
+            .get(usize::try_from(class_index).unwrap_or(usize::MAX))
+        else {
+            return;
+        };
+        for trait_ in &instance.traits {
+            // Method/getter/setter traits (tags 1/2/3)
+            // whose method body is ignored.
+            if matches!(trait_.tag(), 1..=3)
+                && self.ignored_instance_methods.contains(&trait_.slot_or_disp)
+            {
+                let name_index = i32::try_from(trait_.name).unwrap_or(i32::MAX);
+                names.insert(constants.multiname_get_name(
+                    name_index,
+                    &std::collections::HashSet::new(),
+                    &[],
+                    false,
+                    false,
+                ));
+            }
+        }
+        items.retain(|item| {
+            use crate::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
+            use crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+            use crate::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
+
+            let Some(call) = item.as_any().downcast_ref::<CallPropertyAvm2Item>() else {
+                return true;
+            };
+            if call
+                .receiver
+                .as_any()
+                .downcast_ref::<ThisAvm2Item>()
+                .is_none()
+                || !call.arguments.is_empty()
+            {
+                return true;
+            }
+            let Some(multiname) = call
+                .property_name
+                .as_any()
+                .downcast_ref::<FullMultinameAvm2Item>()
+            else {
+                return true;
+            };
+            let resolved = multiname
+                .resolved_multiname_name
+                .clone()
+                .unwrap_or_default();
+            !names.contains(&resolved)
+        });
+    }
+}
