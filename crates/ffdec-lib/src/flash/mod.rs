@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash` — only the decompiler pipeline
 //! classes needed for ABC->source (see the file map in
-//! `docs/workflow/ffdec-lib-port.md`). SWF parsing/writing and the
-//! exporters are out of scope for this crate; in-tree crates (`abc`,
-//! `flex-swf`) already cover reading.
+//! `docs/workflow/ffdec-lib-port.md`). The SWF container port is
+//! landing slice by slice (header + byte reader foundation in
+//! `swf_header`/`swf_input_stream`); full tag parsing pending.
 
 pub mod abc;
 pub mod action;
 pub mod app_resources;
 pub mod base_local_data;
 pub mod ecma;
+pub mod end_of_stream_exception;
 pub mod final_process_local_data;
 pub mod helpers;
 pub mod source_generator_local_data;
+pub mod swf_compression;
+pub mod swf_header;
+pub mod swf_input_stream;
+pub mod swf_open_exception;
+pub mod types;
 
 use std::collections::HashSet;
 

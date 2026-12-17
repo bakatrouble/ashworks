@@ -55,5 +55,6 @@ mod precontinues_test;
 mod process_test;
 mod source_generator_test;
 mod structural_items;
+mod swf_input_stream_test;
 mod translate_stack_test;
 mod translate_test;
