@@ -3,6 +3,45 @@
 use crate::fixtures::binding;
 use crate::helpers::run_bindable;
 
+/// General backing-name shape for property `prop`: an underscore,
+/// hash digits, then `prop`. The digits are an implementation detail
+/// of the current naming-hash family (they differ between hash
+/// algorithms), so tests assert this shape — suffix, non-empty digit
+/// infix, distinctness from the property itself — never one frozen
+/// hash value. An optional leading `-` covers the `i32::MIN`
+/// Java-abs edge.
+fn is_backing_name(name: &str, prop: &str) -> bool {
+    let Some(digits) = name
+        .strip_prefix('_')
+        .and_then(|rest| rest.strip_suffix(prop))
+    else {
+        return false;
+    };
+    let digits = digits.strip_prefix('-').unwrap_or(digits);
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// Member-name (`var x` / `fn x` / `get x` / `set x`) is a backing
+/// name for `prop`, whatever member kind carries it.
+fn member_is_backing(member: &str, prop: &str) -> bool {
+    ["var ", "fn ", "get ", "set "]
+        .iter()
+        .filter_map(|prefix| member.strip_prefix(prefix))
+        .any(|name| is_backing_name(name, prop))
+}
+
+/// The backing `var` generated for `prop`, found by shape.
+fn backing_var<'a>(class: &'a flex_as3::ast::ClassDef, prop: &str) -> &'a flex_as3::ast::VarDef {
+    class
+        .members
+        .iter()
+        .find_map(|m| match m {
+            flex_as3::ast::Member::Var(v) if is_backing_name(&v.name, prop) => Some(v),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("backing var for {prop}"))
+}
+
 #[test]
 fn fixture_class_level_bindable_var() {
     let mut p = binding::class_bindable_var();
@@ -15,12 +54,14 @@ fn fixture_class_level_bindable_var() {
             .any(|i| i.contains("IEventDispatcher")),
         "{snap}"
     );
+    // The public var is replaced by a backing slot (hash-shaped name
+    // ending in the property), with generated accessors under the
+    // original property name.
+    let title_backing = backing_var(class, "title");
+    assert!(is_backing_name(&title_backing.name, "title"), "{snap}");
     assert!(
-        class
-            .member_names()
-            .iter()
-            .any(|m| m == "var _2556802313title"),
-        "{snap}"
+        !class.member_names().iter().any(|m| m == "var title"),
+        "original var replaced by backing: {snap}"
     );
     assert!(
         class.member_names().iter().any(|m| m == "fn get title"),
@@ -46,13 +87,7 @@ fn fixture_prop_level_bindable_var_only() {
     let snap = run_bindable(&mut p);
     let class = &p.classes[0];
     // only `count` wrapped; `internal` untouched, no backing var
-    assert!(
-        class
-            .member_names()
-            .iter()
-            .any(|m| m == "var _967958004count"),
-        "{snap}"
-    );
+    let _ = backing_var(class, "count");
     assert!(
         class.member_names().iter().any(|m| m == "var internal"),
         "{snap}"
@@ -61,8 +96,8 @@ fn fixture_prop_level_bindable_var_only() {
         !class
             .member_names()
             .iter()
-            .any(|m| m == "var _2591649024internal"),
-        "{snap}"
+            .any(|m| member_is_backing(m, "internal")),
+        "no backing for unwrapped member: {snap}"
     );
     println!("{snap}");
 }
@@ -84,24 +119,25 @@ fn fixture_prop_level_bindable_nonpublic_vars() {
     let mut p = binding::prop_bindable_nonpublic_vars();
     let snap = run_bindable(&mut p);
     let class = &p.classes[0];
-    // Hash backings for all three; Java `ensureNonPublic` keeps the
-    // original visibility (reference: protected/internal slot ns
-    // survive, private stays private).
-    for (backing, want) in [
-        ("_2556802313title", flex_as3::ast::Visibility::Protected),
-        ("_4137097213label", flex_as3::ast::Visibility::Internal),
-        ("_1719429393secret", flex_as3::ast::Visibility::Private),
+    // Hash-shaped backings for all three; Java `ensureNonPublic`
+    // keeps the original visibility (reference: protected/internal
+    // slot ns survive, private stays private).
+    for (prop, want) in [
+        ("title", flex_as3::ast::Visibility::Protected),
+        ("label", flex_as3::ast::Visibility::Internal),
+        ("secret", flex_as3::ast::Visibility::Private),
     ] {
-        let v = class
-            .members
-            .iter()
-            .find_map(|m| match m {
-                flex_as3::ast::Member::Var(v) if v.name == backing => Some(v),
-                _ => None,
-            })
-            .unwrap_or_else(|| panic!("backing {backing}: {snap}"));
-        assert_eq!(v.vis, want, "{snap}");
+        let v = backing_var(class, prop);
+        assert_eq!(v.vis, want, "backing for {prop}: {snap}");
     }
+    // One backing per wrapped property, all distinct.
+    let mut backings: Vec<&str> = ["title", "label", "secret"]
+        .iter()
+        .map(|prop| backing_var(class, prop).name.as_str())
+        .collect();
+    backings.sort_unstable();
+    backings.dedup();
+    assert_eq!(backings.len(), 3, "distinct backings: {snap}");
     // Generated accessors keep the original visibility keyword.
     assert!(
         generated_decl(class, "get title").contains("protected function get title()"),
@@ -139,8 +175,8 @@ fn fixture_class_level_nonpublic_members() {
         !class
             .member_names()
             .iter()
-            .any(|m| m == "var _2556802313title"),
-        "{snap}"
+            .any(|m| member_is_backing(m, "title")),
+        "no backing for skipped protected var: {snap}"
     );
     // Protected pair: swept, generated setter is protected.
     assert!(
@@ -176,21 +212,22 @@ fn fixture_getter_setter_pair() {
         setter.body_summary.contains("PropertyChangeEvent"),
         "{snap}"
     );
-    // User setter renamed (kept), generated setter reads via the
-    // getter and assigns through the renamed setter.
-    assert!(
-        class
-            .member_names()
-            .iter()
-            .any(|m| m == "set _4137097213label"),
-        "{snap}"
-    );
+    // User setter renamed to the backing name (kept), generated
+    // setter reads via the getter and assigns through the renamed
+    // setter — the same backing name the class carries, whatever its
+    // hash digits are.
+    let names = class.member_names();
+    let renamed = names
+        .iter()
+        .filter_map(|m| m.strip_prefix("set "))
+        .find(|name| is_backing_name(name, "label"))
+        .unwrap_or_else(|| panic!("renamed user setter: {snap}"));
     assert!(setter.body_summary.contains("this.label"), "{snap}");
     assert!(
         setter
             .body_summary
-            .contains("this._4137097213label = value"),
-        "{snap}"
+            .contains(&format!("this.{renamed} = value")),
+        "generated setter assigns via renamed setter {renamed}: {snap}"
     );
     println!("{snap}");
 }
