@@ -324,6 +324,63 @@ fn check_method(children: &[Node], out: &mut Vec<ValidationError>) {
     }
 }
 
+/// `IgnoringCDATA` warnings (`AnonymousObjectGraphBuilder.
+/// processChildren`, `AnonymousObjectGraphBuilder.java:125-137`;
+/// `compilerWarning` catalog :200): character-data children of an
+/// anonymous-graph element are dropped with a warning whenever the
+/// element is processed through `processChildren` — unconditionally
+/// for the `fx:Model` root element (`ModelBuilder.analyze` calls
+/// `processChildren` on it directly, `ModelBuilder.java:95-106`),
+/// and for nested/request/arguments anonymous elements only when
+/// they also carry element children (`processNode` takes the value
+/// arm for a lone CDATA child, ibid.:62-66). The DOM carries no text
+/// line, so warnings report at the parent element's line.
+pub(super) fn check_cdata_warnings(node: &Node, warnings: &mut Vec<(u32, String)>) {
+    match node {
+        Node::Model { children, .. } => {
+            if let Some(root) = children.iter().find(|c| !matches!(c, Node::Text(_))) {
+                warn_subtree(root, true, warnings);
+            }
+        }
+        Node::Request { children, .. } | Node::Arguments { children, .. } => {
+            for child in children {
+                warn_subtree(child, false, warnings);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn warn_subtree(node: &Node, unconditional: bool, warnings: &mut Vec<(u32, String)>) {
+    let Some((kids, line)) = element_children(node) else {
+        return;
+    };
+    if unconditional || kids.iter().any(|k| !matches!(k, Node::Text(_))) {
+        for kid in kids {
+            if let Node::Text(t) = kid
+                && !t.is_empty()
+            {
+                warnings.push((
+                    line,
+                    format!("Ignoring {t} CDATA because other XML elements exist..."),
+                ));
+            }
+        }
+    }
+    for kid in kids {
+        warn_subtree(kid, false, warnings);
+    }
+}
+
+fn element_children(node: &Node) -> Option<(&[Node], u32)> {
+    match node {
+        Node::Anonymous { tag, children, .. } | Node::Component { tag, children, .. } => {
+            Some((children, tag.line))
+        }
+        _ => None,
+    }
+}
+
 /// Walk dispatch for the four node kinds (`mxml_builder_checks`).
 pub(super) fn check_service_node(node: &Node, out: &mut Vec<ValidationError>) {
     match node {

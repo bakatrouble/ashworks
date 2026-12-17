@@ -16,7 +16,7 @@ impl Codegen<'_> {
         let mut stmts = Vec::new();
         let mut pairs: Vec<(String, String)> = Vec::new();
         for attr in attributes {
-            if attr.name == "id" {
+            if self.is_id_attr(attr) {
                 continue;
             }
             if is_binding_value(&attr.value) {

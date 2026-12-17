@@ -146,20 +146,36 @@ impl super::super::Codegen<'_> {
     /// through the fallback, so `fx:id` registers a declaration
     /// exactly like plain `id`. Foreign-namespace names never count.
     pub(crate) fn id_value(&self, attributes: &[Attribute]) -> Option<String> {
+        // Plain `id` wins over the language-namespace spelling
+        // regardless of attribute order (`getAttributeValue` checks
+        // the unqualified name first).
         if let Some(value) = super::super::exprs::attr_value(attributes, "id") {
             return Some(value);
         }
-        attributes.iter().find_map(|attr| {
-            let (prefix, local) = attr.name.split_once(':')?;
-            if local != "id" || self.language_ns.is_empty() {
-                return None;
-            }
-            let uri = self
+        attributes
+            .iter()
+            .find(|attr| self.is_id_attr(attr))
+            .map(|attr| attr.value.clone())
+    }
+
+    /// Whether an attribute is the registration `id` (plain wins;
+    /// see `id_value`): used to keep `fx:id` out of property/object
+    /// emission splits.
+    pub(crate) fn is_id_attr(&self, attr: &Attribute) -> bool {
+        if attr.name == "id" {
+            return true;
+        }
+        if self.language_ns.is_empty() {
+            return false;
+        }
+        let Some((prefix, local)) = attr.name.split_once(':') else {
+            return false;
+        };
+        local == "id"
+            && self
                 .prefix_ns
                 .iter()
                 .find(|(decl, _)| decl == prefix)
-                .map(|(_, uri)| uri.as_str())?;
-            (uri == self.language_ns).then(|| attr.value.clone())
-        })
+                .is_some_and(|(_, uri)| uri == &self.language_ns)
     }
 }

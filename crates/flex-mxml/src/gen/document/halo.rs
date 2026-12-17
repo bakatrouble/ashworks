@@ -57,145 +57,20 @@ impl Codegen<'_> {
         let Some(root_info) = self.component_info_for(&self.root_class.clone()) else {
             return Ok(());
         };
-        let default_name = root_info.default_property.clone().unwrap_or_default();
-        // No declared default property at all: the reference routes
-        // root value-node children to `nestedDeclaration()`
-        // (`ChildNodeHandler.unknown`, `ChildNodeHandler.java:171-184`)
-        // whose document override logs the does-not-implement wording
-        // (`DocumentBuilder.java:666-711`,
-        // `compiler_en.properties:204`) — see `reject_root_no_default`.
-        // Halo `mx:Application`/`mx:Canvas` roots land here; spark
-        // `GroupBase` descendants declare `mxmlContent` instead.
         if root_info.default_property.is_none() {
             return self.reject_root_no_default(children, &root_info);
         }
-        // An `Array` default without an element type (or a
-        // non-`Array`/non-visual default the harvest types
-        // differently): the reference dispatch below has nothing
-        // reliable to compare against — stay silent like the other
-        // lenient checks. The framework shape this guards
-        // (`mxmlContent: Array[IVisualElement]` on `GroupBase`
-        // descendants) always carries both.
-        if default_name.is_empty() {
-            return Ok(());
-        }
-        let default_prop = root_info.properties.get(&default_name).cloned();
-        // `Property.getLValueType` (`TypeTable.java:1007-1021`):
-        // `IDeferredInstance`-typed defaults name their
-        // `[InstanceType]` (`mxmlContent` → `Array`).
-        let default_ty = default_prop.as_ref().map_or_else(String::new, |p| {
-            if matches!(
-                p.type_name.as_deref(),
-                Some("mx.core.IDeferredInstance" | "mx.core.ITransientDeferredInstance")
-            ) {
-                p.instance_type
-                    .clone()
-                    .unwrap_or_else(|| "Object".to_string())
-            } else {
-                p.type_name.clone().unwrap_or_default()
-            }
-        });
-        let elem_ty = default_prop
-            .as_ref()
-            .and_then(|p| p.array_element_type.clone())
-            .unwrap_or_default();
-        if default_prop.is_none() || default_ty.is_empty() {
-            return Ok(());
-        }
-        if default_ty == "Array" && elem_ty.is_empty() {
-            return Ok(());
-        }
-        // Direct component children only (DesignLayer splices).
-        let flat: Vec<&Node> = super::super::flatten(children)
-            .into_iter()
-            .map(|fc| fc.node)
-            .collect();
-        let components: Vec<&Node> = flat
-            .iter()
-            .filter(|n| matches!(n, Node::Component { .. }))
-            .copied()
-            .collect();
-        let singleton = components.len() == 1;
-        let mut errors: Vec<super::super::model::ValidationError> = Vec::new();
-        for child in &components {
-            let Node::Component { tag, .. } = child else {
-                continue;
-            };
-            if Self::is_named_property(child) {
-                continue;
-            }
-            let Some(class) =
-                super::super::manifest::resolve_tag_class(tag, self.opts.package_classes.as_ref())
-            else {
-                continue;
-            };
-            if class == "Object" || class == "Array" {
-                continue;
-            }
-            let info = self.component_info_for(&class);
-            let assignable = |target: &str| {
-                !target.is_empty()
-                    && super::super::names::is_assignable_to(&class, info.as_ref(), target)
-            };
-            if assignable("mx.core.IVisualElement")
-                || assignable("mx.controls.RadioButtonGroup")
-                || assignable("spark.components.RadioButtonGroup")
-                || assignable(&default_ty)
-                || assignable(&elem_ty)
-            {
-                continue;
-            }
-            // Only fire when the model knows the child class (a view
-            // exists): the reference decides assignability from the
-            // child's resolved type (`AbstractBuilder.java:1210-1215`:
-            // `nodeTypeResolver.resolveType` +
-            // `TypeCompatibility.check`), so a missing view means the
-            // port has no type information — `None` answers stay
-            // silent like the other lenient checks (`model.rs`
-            // `ComponentModel` contract). Existence alone is not a
-            // type view: a known definition whose view was never
-            // collected (e.g. a `DesignLayer`-spliced tag before the
-            // collector spliced it too, `SyntaxAnalyzer.java:497-506`)
-            // must not read as "not assignable".
-            if info.is_none() {
-                continue;
-            }
-            let _ = default_name;
-            // The reference logs per offending child (exit == count).
-            errors.push(super::super::model::ValidationError {
-                line: tag.line,
-                message: if singleton {
-                    format!(
-                        "'{}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's type '{default_ty}' or element type '{elem_ty}'.",
-                        tag.local
-                    )
-                } else {
-                    format!(
-                        "'{}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type '{elem_ty}'.",
-                        tag.local
-                    )
-                },
-            });
-        }
-        // Value-node children take the same root nested-declaration
-        // dispatch (root_default_value_errors); MXML 2006 documents
-        // register them as declarations instead, so the arm stays
-        // version-gated.
-        if !self.is_2006 {
-            let component_count = components
-                .iter()
-                .filter(|c| {
-                    !Self::is_named_property(c)
-                        && !matches!(c, Node::Component { tag, .. } if super::super::manifest::is_object_literal(tag))
-                })
-                .count();
-            errors.extend(super::root_default_value_errors(
-                &flat,
-                component_count,
-                &default_ty,
-                &elem_ty,
-            ));
-        }
+        // Shared rule with the parse1 builder checks
+        // (`root_default_errors`, `DocumentBuilder.java:637-711`):
+        // the builder placement diagnostic must surface ahead of
+        // downstream typing errors in both pipelines.
+        let (errors, _failed) = super::root_default_errors(
+            children,
+            &root_info,
+            self.is_2006,
+            self.opts.package_classes.as_ref(),
+            &|q| self.component_info_for(q),
+        );
         if errors.is_empty() {
             Ok(())
         } else {
@@ -286,7 +161,7 @@ impl Codegen<'_> {
     pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute, line: u32) {
         let info = self.component_info_for(&self.root_class);
         let info = info.as_ref();
-        if attr.name == "id" || attr.name == "implements" {
+        if self.is_id_attr(attr) || attr.name == "implements" {
             return;
         }
         if super::super::manifest::is_state_filter(&attr.name) {

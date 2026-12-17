@@ -30,6 +30,23 @@ pub fn error_line(path: &str, line: i32, message: &str, lines: &[&str]) -> Strin
     )
 }
 
+/// Render `(line, message)` warnings as generic warning blocks.
+#[must_use]
+pub fn warning_blocks(path: &str, lines: &[&str], warnings: &[(u32, String)]) -> Vec<String> {
+    warnings
+        .iter()
+        .map(|(line, message)| {
+            generic(
+                path,
+                i32::try_from(*line).unwrap_or(i32::MAX),
+                true,
+                message,
+                lines,
+            )
+        })
+        .collect()
+}
+
 /// Generic `log(message)` with a line and no column:
 /// `{path}({line}): Error: {msg}` / `{path}({line}): Warning: {msg}` plus
 /// the source line (StyleModule / descriptor errors).

@@ -103,7 +103,7 @@ impl MxmlAdapter {
         // runs before transcoding/binding validation: the reference
         // builder rejects those initializers itself, so binding
         // analysis never sees them.
-        let unresolved = mxml_model::collect_component_model(
+        let (unresolved, warning_blocks) = mxml_model::collect_component_model(
             unit,
             source,
             &text,
@@ -112,12 +112,16 @@ impl MxmlAdapter {
             self.source_path.as_ref(),
         );
         if !unresolved.is_empty() {
-            return Err(mxml_model::render_validation_errors(
-                source,
-                &text,
-                &unresolved,
-            ));
+            let err = mxml_model::render_validation_errors(source, &text, &unresolved);
+            // Warnings already routed to unit diagnostics by the
+            // prepare stage (PI/style/script/external-source) ride
+            // the abort body too — the reference logs them inline
+            // with the errors that follow.
+            let mut prior = std::mem::take(&mut unit.diagnostics);
+            prior.extend(warning_blocks);
+            return Err(prepend_warning_blocks(err, &prior));
         }
+        unit.diagnostics.extend(warning_blocks);
         self.record_frame_factory(doc, unit, symbols);
         // Transcoding and binding validation run on the parsed document
         // (parse errors keep their existing shape and position in the
@@ -177,7 +181,17 @@ fn prepend_warning_blocks(err: CompileError, blocks: &[String]) -> CompileError 
             body,
             errors,
         } => {
-            let mut combined = blocks.join("\n");
+            let normalized: Vec<String> = blocks
+                .iter()
+                .map(|b| {
+                    if b.ends_with('\n') {
+                        b.clone()
+                    } else {
+                        format!("{b}\n")
+                    }
+                })
+                .collect();
+            let mut combined = normalized.join("\n");
             combined.push('\n');
             combined.push_str(&body);
             CompileError::ReportedDiagnostics {

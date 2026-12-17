@@ -31,7 +31,7 @@ impl Codegen<'_> {
         let fxg = self.is_fxg;
         let mut props: Vec<String> = Vec::new();
         for attr in attributes {
-            if attr.name == "id"
+            if self.is_id_attr(attr)
                 || attr.name == "implements"
                 // State-specific attributes render as state
                 // overrides, never as descriptor properties

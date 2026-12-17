@@ -4,6 +4,7 @@ use super::document::{is_flex_module_root, is_visual_root};
 use super::header;
 use super::names::implicit_imports;
 use super::scaffold::{emit_binding_vars, emit_initialize};
+use super::script_scan::{wants_initialize, wants_module_factory};
 // (style-rule preparation lives in trailing.rs)
 use super::{Codegen, Emitter, Generated};
 
@@ -62,10 +63,10 @@ impl Codegen<'_> {
         self.emit_package_head(&mut e, &class_name);
         self.emit_descriptor(&mut e);
         self.emit_constructor(&mut e, &class_name, visual);
-        if module {
+        if module && wants_module_factory(&self.scripts) {
             self.emit_module_factory(&mut e, &class_name, styles_init);
         }
-        if visual {
+        if visual && wants_initialize(&self.scripts) {
             emit_initialize(&mut e, self.halo && !self.opts.renderer);
         }
         self.emit_scripts(&mut e);

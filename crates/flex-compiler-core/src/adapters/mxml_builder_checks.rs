@@ -28,30 +28,15 @@ pub fn builder_errors(
     let root_class_info = super::mxml_model::root_tag(doc)
         .and_then(|tag| class_info(tag, tables, cache, check, views));
     let root_info = root_class_info.as_ref().map(|(_, info)| info.clone());
-    // Misplaced declarations under a default-property-less root
-    // (`DocumentChildNodeHandler.nestedDeclaration`,
-    // `DocumentBuilder.java:666-711`): the builder logs these in
-    // parse1, ahead of the ASC passes that type-check binding
-    // chains, so the placement diagnostic wins over downstream
-    // typing errors. Shared rule with the generator's root walk
-    // (`flex_mxml::gen::no_default_root_errors`).
-    if let Some((root_class, info)) = &root_class_info
-        && info.default_property.is_none()
-    {
-        out.extend(flex_mxml::r#gen::no_default_root_errors(
-            super::mxml_model::children_of(&doc.root),
-            root_class,
-            info,
-            doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml"),
-            check,
-            &|q| {
-                views
-                    .get(q)
-                    .cloned()
-                    .or_else(|| crate::resolve::component_info(tables, cache, q))
-            },
-        ));
-    }
+    let root_placed_failures = super::mxml_syntax_checks::root_placement_errors(
+        doc,
+        root_class_info.as_ref(),
+        tables,
+        cache,
+        check,
+        views,
+        &mut out,
+    );
     // Language prefix for `<fx|mx:Kind>` error images: the prefix
     // bound to the document language namespace (`MxmlScanner`
     // startPrefixMapping order); `fx`/`mx` defaults by version.
@@ -83,6 +68,7 @@ pub fn builder_errors(
             root_info,
             lang_prefix,
             declared_states,
+            root_placed_failures,
         },
         WalkParent::default(),
         &mut out,
@@ -107,6 +93,10 @@ pub(super) struct WalkCtx<'a> {
     pub(super) lang_prefix: String,
     /// Document state names (pre-scan for `fx:Object` scoped children).
     pub(super) declared_states: Vec<String>,
+    /// Direct root children rejected by root placement: their
+    /// per-child declaration checks are skipped (the Java root
+    /// dispatch logs placement instead of registering them).
+    pub(super) root_placed_failures: std::collections::HashSet<*const Node>,
 }
 
 impl WalkCtx<'_> {
@@ -198,29 +188,27 @@ fn walk(
             attributes,
             children,
             line,
-        } => {
-            if let Some(fixed) = attributes.iter().find(|a| a.name == "fixed")
-                && is_binding_expression(&fixed.value)
-            {
-                out.push(ValidationError {
-                    line: *line,
-                    message: "Data binding expression not allowed here.".to_string(),
-                });
-            }
+        } if !ctx.root_placed_failures.contains(&std::ptr::from_ref(node)) => {
             super::mxml_vector_checks::check_vector(attributes, children, *line, ctx, out);
         }
         Node::Xml {
             attributes,
             children,
             line,
-        } => {
+        } if !ctx.root_placed_failures.contains(&std::ptr::from_ref(node)) => {
             super::mxml_vector_checks::check_xml(attributes, children, *line, ctx, out);
         }
         node @ (Node::Model { .. }
         | Node::HttpService { .. }
         | Node::Operation { .. }
-        | Node::Method { .. }) => {
+        | Node::Method { .. })
+            if !ctx.root_placed_failures.contains(&std::ptr::from_ref(node)) =>
+        {
             super::mxml_model_checks::check_service_node(node, out);
+            super::mxml_model_checks::check_cdata_warnings(node, warnings);
+        }
+        node @ (Node::Request { .. } | Node::Arguments { .. }) => {
+            super::mxml_model_checks::check_cdata_warnings(node, warnings);
         }
         _ => {}
     }

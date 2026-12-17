@@ -191,16 +191,19 @@ pub fn root_default_value_errors(
     component_count: usize,
     default_ty: &str,
     elem_ty: &str,
-) -> Vec<ValidationError> {
-    let mut values: Vec<(String, u32, String)> = Vec::new();
+) -> (Vec<ValidationError>, Vec<*const Node>) {
+    let mut values: Vec<(String, u32, String, *const Node)> = Vec::new();
     for child in flat {
+        let ptr = std::ptr::from_ref(*child);
         match child {
             Node::Model { line, .. } => {
-                values.push(("Model".to_string(), *line, "Object".to_string()));
+                values.push(("Model".to_string(), *line, "Object".to_string(), ptr));
             }
-            Node::Xml { line, .. } => values.push(("XML".to_string(), *line, "XML".to_string())),
+            Node::Xml { line, .. } => {
+                values.push(("XML".to_string(), *line, "XML".to_string(), ptr));
+            }
             Node::XmlList { line, .. } => {
-                values.push(("XMLList".to_string(), *line, "XMLList".to_string()));
+                values.push(("XMLList".to_string(), *line, "XMLList".to_string(), ptr));
             }
             Node::Vector {
                 attributes, line, ..
@@ -210,35 +213,39 @@ pub fn root_default_value_errors(
                     "Vector".to_string(),
                     *line,
                     format!("__AS3__.vec.Vector.<{elem}>"),
+                    ptr,
                 ));
             }
             Node::Primitive { kind, line, .. } => values.push((
                 kind.as_str().to_string(),
                 *line,
                 primitive_type(*kind).to_string(),
+                ptr,
             )),
             Node::Array { .. } => {
                 // No source line in the port DOM for `Array` nodes.
-                values.push(("Array".to_string(), 0, "Array".to_string()));
+                values.push(("Array".to_string(), 0, "Array".to_string(), ptr));
             }
             Node::Component { tag, .. } if is_object_literal(tag) => {
-                values.push(("Object".to_string(), tag.line, "Object".to_string()));
+                values.push(("Object".to_string(), tag.line, "Object".to_string(), ptr));
             }
             Node::Anonymous { tag, .. } => {
-                values.push((tag.local.clone(), tag.line, "Object".to_string()));
+                values.push((tag.local.clone(), tag.line, "Object".to_string(), ptr));
             }
             _ => {}
         }
     }
     let singleton = component_count + values.len() == 1;
     let mut errors = Vec::new();
-    for (local, line, ty) in values {
+    let mut failed = Vec::new();
+    for (local, line, ty, ptr) in values {
         let assignable = |target: &str| {
             !target.is_empty() && (target == "*" || target == "Object" || ty == target)
         };
         if assignable(default_ty) || assignable(elem_ty) {
             continue;
         }
+        failed.push(ptr);
         errors.push(ValidationError {
             line,
             message: if singleton {
@@ -252,5 +259,131 @@ pub fn root_default_value_errors(
             },
         });
     }
-    errors
+    (errors, failed)
+}
+
+/// Root placement errors when the root declares a default property
+/// (`DocumentBuilder.defaultPropertyElement`/`nestedDeclaration`,
+/// `DocumentBuilder.java:637-711`), shared by the generator's root
+/// walk and the compiler-core parse1 builder checks (the Java
+/// builder's root dispatch runs ahead of the per-child declaration
+/// checks, so placement diagnostics pre-empt them). Returns the
+/// errors plus the offending child nodes (callers suppress their
+/// per-child checks for those nodes). A missing harvested view for
+/// a component child stays silent (lenient, model contract).
+pub fn root_default_errors(
+    children: &[Node],
+    root_info: &ComponentInfo,
+    is_2006: bool,
+    check: Option<&PackageClassCheck>,
+    info_for: &dyn Fn(&str) -> Option<ComponentInfo>,
+) -> (Vec<ValidationError>, Vec<*const Node>) {
+    let empty = (Vec::new(), Vec::new());
+    let Some(default_name) = root_info.default_property.as_deref() else {
+        return empty;
+    };
+    if default_name.is_empty() {
+        return empty;
+    }
+    let default_prop = root_info.properties.get(default_name).cloned();
+    // `Property.getLValueType` (`TypeTable.java:1007-1021`):
+    // `IDeferredInstance`-typed defaults name their `[InstanceType]`.
+    let default_ty = default_prop.as_ref().map_or_else(String::new, |p| {
+        if matches!(
+            p.type_name.as_deref(),
+            Some("mx.core.IDeferredInstance" | "mx.core.ITransientDeferredInstance")
+        ) {
+            p.instance_type
+                .clone()
+                .unwrap_or_else(|| "Object".to_string())
+        } else {
+            p.type_name.clone().unwrap_or_default()
+        }
+    });
+    let elem_ty = default_prop
+        .as_ref()
+        .and_then(|p| p.array_element_type.clone())
+        .unwrap_or_default();
+    if default_prop.is_none() || default_ty.is_empty() {
+        return empty;
+    }
+    if default_ty == "Array" && elem_ty.is_empty() {
+        return empty;
+    }
+    let flat: Vec<&Node> = super::super::flatten(children)
+        .into_iter()
+        .map(|fc| fc.node)
+        .collect();
+    let components: Vec<&Node> = flat
+        .iter()
+        .filter(|n| matches!(n, Node::Component { .. }))
+        .copied()
+        .collect();
+    let singleton = components.len() == 1;
+    let mut errors: Vec<ValidationError> = Vec::new();
+    let mut failed: Vec<*const Node> = Vec::new();
+    for child in &components {
+        let Node::Component { tag, .. } = child else {
+            continue;
+        };
+        if Codegen::is_named_property(child) {
+            continue;
+        }
+        let Some(class) = resolve_tag_class(tag, check) else {
+            continue;
+        };
+        if class == "Object" || class == "Array" {
+            continue;
+        }
+        let info = info_for(&class);
+        let assignable =
+            |target: &str| !target.is_empty() && is_assignable_to(&class, info.as_ref(), target);
+        if assignable("mx.core.IVisualElement")
+            || assignable("mx.controls.RadioButtonGroup")
+            || assignable("spark.components.RadioButtonGroup")
+            || assignable(&default_ty)
+            || assignable(&elem_ty)
+        {
+            continue;
+        }
+        // Only fire when the model knows the child class (a view
+        // exists); a missing view means no type information — `None`
+        // answers stay silent like the other lenient checks.
+        if info.is_none() {
+            continue;
+        }
+        failed.push(std::ptr::from_ref(*child));
+        // The reference logs per offending child (exit == count).
+        errors.push(ValidationError {
+            line: tag.line,
+            message: if singleton {
+                format!(
+                    "'{}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's type '{default_ty}' or element type '{elem_ty}'.",
+                    tag.local
+                )
+            } else {
+                format!(
+                    "'{}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type '{elem_ty}'.",
+                    tag.local
+                )
+            },
+        });
+    }
+    // Value-node children take the same dispatch
+    // (`root_default_value_errors`); MXML 2006 documents register
+    // them as declarations instead, so the arm stays version-gated.
+    if !is_2006 {
+        let component_count = components
+            .iter()
+            .filter(|c| {
+                !Codegen::is_named_property(c)
+                    && !matches!(c, Node::Component { tag, .. } if is_object_literal(tag))
+            })
+            .count();
+        let (value_errors, value_failed) =
+            root_default_value_errors(&flat, component_count, &default_ty, &elem_ty);
+        errors.extend(value_errors);
+        failed.extend(value_failed);
+    }
+    (errors, failed)
 }

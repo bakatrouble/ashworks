@@ -16,6 +16,14 @@ pub(super) fn check_vector(
     ctx: &WalkCtx<'_>,
     out: &mut Vec<ValidationError>,
 ) {
+    if let Some(fixed) = attributes.iter().find(|a| a.name == "fixed")
+        && flex_mxml::r#gen::is_binding_expression(&fixed.value)
+    {
+        out.push(ValidationError {
+            line,
+            message: "Data binding expression not allowed here.".to_string(),
+        });
+    }
     let Some(elem) = attr_value(attributes, "type") else {
         return;
     };
@@ -102,10 +110,11 @@ pub(super) fn check_xml(
     ctx: &WalkCtx<'_>,
     out: &mut Vec<ValidationError>,
 ) {
-    if attributes.iter().any(|a| a.name == "source") {
-        return;
-    }
-    if children.len() > 1 {
+    // With `source`, the inline children are ignored (the external
+    // root replaces them) — no root-count check — but the id'd
+    // declaration still registers against inherited properties.
+    let has_source = attributes.iter().any(|a| a.name == "source");
+    if !has_source && children.len() > 1 {
         out.push(ValidationError {
             line,
             message: "Only one root tag is allowed.".to_string(),

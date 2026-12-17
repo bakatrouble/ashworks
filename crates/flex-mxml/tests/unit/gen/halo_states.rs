@@ -229,6 +229,61 @@ fn fx_id_registers_like_plain_id() {
 }
 
 #[test]
+fn script_initialize_suppresses_scaffold_initialize() {
+    // Java merges Script members over scaffold members in the
+    // generated AST: a user `initialize` definition replaces the
+    // scaffold override (one definition in the output), so ASC
+    // reports the override diagnostic against the ancestor instead
+    // of a duplicate definition.
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Script><![CDATA[public function initialize():void {}]]></fx:Script>\
+         <s:Label text=\"hi\"/>\
+         </s:Application>",
+        "UserInit",
+    );
+    assert_eq!(
+        code.matches("function initialize").count(),
+        1,
+        "only the user definition may remain:\n{code}"
+    );
+    // Mentions inside comments/strings do not suppress.
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Script><![CDATA[// function initialize() in a comment\n\
+         private var s:String = \"function initialize(\";]]></fx:Script>\
+         <s:Label text=\"hi\"/>\
+         </s:Application>",
+        "CommentInit",
+    );
+    assert!(
+        code.contains("override public function initialize"),
+        "scaffold stays when scripts only mention initialize:\n{code}"
+    );
+}
+
+#[test]
+fn script_module_factory_setter_suppresses_scaffold() {
+    // Same AST-merge rule as `initialize`: a user
+    // `set moduleFactory` replaces the scaffold setter block.
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Script><![CDATA[public function set moduleFactory(f:mx.core.IFlexModuleFactory):void {}]]></fx:Script>\
+         <s:Label text=\"hi\"/>\
+         </s:Application>",
+        "UserModFactory",
+    );
+    assert_eq!(
+        code.matches("function set moduleFactory").count(),
+        1,
+        "only the user setter may remain:\n{code}"
+    );
+}
+
+#[test]
 fn explicit_state_children_rejected_in_2009_documents() {
     // `ComponentBuilder.analyze(StateNode)` (`ComponentBuilder.java:
     // 162-175`): version >= 4 rejects any explicitly declared State

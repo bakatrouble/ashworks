@@ -68,7 +68,7 @@ pub fn collect_component_model(
     doc: &flex_mxml::dom::Document,
     symbols: &SymbolTable,
     source_path: Option<&SourcePath>,
-) -> Vec<flex_mxml::r#gen::ValidationError> {
+) -> (Vec<flex_mxml::r#gen::ValidationError>, Vec<String>) {
     let check = source_path.map(|path| {
         let path = path.clone();
         let probe = move |qname: &str| matches!(path.find_file(qname), Ok(Some(_))); // duplicates are misses (`hasDefinition` catch, `SourcePath.java:207-209`)
@@ -89,13 +89,16 @@ pub fn collect_component_model(
             "http://www.macromedia.com/2003/mxml" | "http://www.macromedia.com/2005/mxml"
         )
     {
-        return vec![flex_mxml::r#gen::ValidationError {
-            line: 0,
-            message: format!(
-                "unsupported MXML namespace found ('{}'). Please use the MXML namespace 'http://ns.adobe.com/mxml/2009' for MXML 2 source code.",
-                root.namespace
-            ),
-        }];
+        return (
+            vec![flex_mxml::r#gen::ValidationError {
+                line: 0,
+                message: format!(
+                    "unsupported MXML namespace found ('{}'). Please use the MXML namespace 'http://ns.adobe.com/mxml/2009' for MXML 2 source code.",
+                    root.namespace
+                ),
+            }],
+            Vec::new(),
+        );
     }
     let language_missing = doc.language_namespace.is_none();
     if language_missing {
@@ -202,18 +205,12 @@ pub fn collect_component_model(
     let class_of =
         |tag: &flex_mxml::dom::Tag| class_info(tag, &tables, &cache, check.as_ref(), &views);
     unresolved.extend(flex_mxml::r#gen::document_contiguity(doc, &class_of));
-    // Builder warnings ride `unit.diagnostics` (never affect exit).
+    // Builder warnings return pre-rendered: the caller routes them
+    // to unit diagnostics on success or prepends them to the abort
+    // body on failure (unit diagnostics do not survive a parse1 abort).
     let path = super::embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
-    for (line, message) in builder_warnings {
-        unit.diagnostics.push(super::report::generic(
-            &path,
-            i32::try_from(line).unwrap_or(i32::MAX),
-            true,
-            &message,
-            &lines,
-        ));
-    }
+    let warning_blocks = super::report::warning_blocks(&path, &lines, &builder_warnings);
     // Post-validation enrichment (builder diags unchanged).
     super::mxml::renderer_units::harvest_post_validation_views(
         doc,
@@ -226,7 +223,7 @@ pub fn collect_component_model(
     );
     unit.mxml_components = views.into_iter().collect();
     unit.mxml_known_defs = symbols.definitions.keys().cloned().collect();
-    unresolved
+    (unresolved, warning_blocks)
 }
 
 /// Build the [`ComponentModel`] for lowering from this unit's table.

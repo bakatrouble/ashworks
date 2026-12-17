@@ -202,3 +202,26 @@ fn mxml_model_and_primitive_source_missing_report_not_found() {
         assert!(body_text.contains(needle), "{needle}: {body_text}");
     }
 }
+
+/// `IgnoringCDATA` (`AnonymousObjectGraphBuilder.java:134`): the
+/// `fx:Model` root element's text child warns through the builder
+/// warning channel at compile success.
+#[test]
+fn model_cdata_child_warns_ignoring() {
+    let dir = scratch_dir("model-cdata-warn");
+    let main = dir.join("Main.mxml");
+    std::fs::write(
+        &main,
+        format!(
+            "{APP_HEAD}<fx:Declarations><fx:Model id=\"m\"><foo>bar<baz>1</baz></foo></fx:Model></fx:Declarations>\n</s:Application>"
+        ),
+    )
+    .expect("temp mxml");
+    let link = drive_file_full(&main).expect("model document must compile");
+    let diags = link.units[0].diagnostics.join("\n");
+    assert!(
+        diags.contains("Ignoring bar CDATA because other XML elements exist..."),
+        "{diags}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}

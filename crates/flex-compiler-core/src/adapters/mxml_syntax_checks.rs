@@ -5,10 +5,13 @@
 //! (`SyntaxAnalyzer.java:295-482`, messages in
 //! `compiler_en.properties:169-196`).
 
+use std::collections::HashMap;
+
 use flex_mxml::dom::{Attribute, Document, Node};
-use flex_mxml::r#gen::ValidationError;
+use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
 
 use super::states_checks::{Gathered, attr_value};
+use crate::resolve::{AbcCache, AbcMemberTables};
 
 /// `SyntaxAnalyzer.analyze(LibraryNode/PrivateNode)`
 /// (`SyntaxAnalyzer.java:353-430`): a Library must be the first
@@ -267,4 +270,74 @@ fn check_reparent(
                 .push((target.to_string(), (include, exclude, line)));
         }
     }
+}
+
+/// Root-placement diagnostics (`DocumentChildNodeHandler.
+/// nestedDeclaration`, `DocumentBuilder.java:666-711`): misplaced
+/// declarations under a default-property-less root, plus the twin
+/// dispatch under a default-property root. Returns the placed-failed
+/// direct root children so the walk can skip their per-child checks.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "threads the builder tables/views beside the document"
+)]
+pub(super) fn root_placement_errors(
+    doc: &Document,
+    root_class_info: Option<&(String, ComponentInfo)>,
+    tables: &AbcMemberTables<'_>,
+    cache: &AbcCache,
+    check: Option<&PackageClassCheck>,
+    views: &HashMap<String, ComponentInfo>,
+    out: &mut Vec<ValidationError>,
+) -> std::collections::HashSet<*const Node> {
+    // Misplaced declarations under a default-property-less root
+    // (`DocumentChildNodeHandler.nestedDeclaration`,
+    // `DocumentBuilder.java:666-711`): the builder logs these in
+    // parse1, ahead of the ASC passes that type-check binding
+    // chains, so the placement diagnostic wins over downstream
+    // typing errors. Shared rule with the generator's root walk
+    // (`flex_mxml::gen::no_default_root_errors`).
+    if let Some((root_class, info)) = root_class_info
+        && info.default_property.is_none()
+    {
+        out.extend(flex_mxml::r#gen::no_default_root_errors(
+            super::mxml_model::children_of(&doc.root),
+            root_class,
+            info,
+            doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml"),
+            check,
+            &|q| {
+                views
+                    .get(q)
+                    .cloned()
+                    .or_else(|| crate::resolve::component_info(tables, cache, q))
+            },
+        ));
+    }
+    // Root placement under a default-property root (the twin
+    // `nestedDeclaration` dispatch,
+    // `flex_mxml::gen::root_default_errors`): placement diagnostics
+    // pre-empt the per-child declaration checks for the same node
+    // (the walk skips those children via `root_placed_failures`).
+    let mut root_placed_failures: std::collections::HashSet<*const Node> =
+        std::collections::HashSet::new();
+    if let Some((_, info)) = root_class_info
+        && info.default_property.is_some()
+    {
+        let (errors, failed) = flex_mxml::r#gen::root_default_errors(
+            super::mxml_model::children_of(&doc.root),
+            info,
+            doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml"),
+            check,
+            &|q| {
+                views
+                    .get(q)
+                    .cloned()
+                    .or_else(|| crate::resolve::component_info(tables, cache, q))
+            },
+        );
+        out.extend(errors);
+        root_placed_failures.extend(failed);
+    }
+    root_placed_failures
 }
