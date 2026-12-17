@@ -18,6 +18,9 @@ use super::compiler_flags::CompilerFlags;
 use super::config_args::{
     Invocation, MovieDefaults, OutputScalars, Paths, Remainder, SwcLists, SwcRslRemainder, Toggles,
 };
+use super::library_args::{
+    LibraryIncludes, LibraryInvocation, LibraryOutput, LibraryPaths, LibraryToggles,
+};
 
 /// Top-level `flex` command: `build`, `check` and `dump-config`
 /// subcommands over the pipeline, plus `completions`.
@@ -48,6 +51,9 @@ pub enum Command {
     /// (the `mxmlc --dump-config` path; the forwarded invocation
     /// then proceeds exactly as `mxmlc` does after dumping).
     DumpConfig(DumpConfigArgs),
+    /// Build a library (`.swc`) from include roots (the `compc`
+    /// compile path).
+    Library(LibraryArgs),
     /// Convert layered `flex-config.xml` file(s) to `flex.toml`
     /// (delegates to the pipeline's `--convert-config` mode).
     ConvertConfig(ConvertConfigArgs),
@@ -177,6 +183,58 @@ pub struct DumpConfigArgs {
     /// several targets.
     #[arg(value_name = "TARGET")]
     pub targets: Vec<String>,
+}
+
+/// `flex library` arguments: the modern compc front end. There
+/// are no positional targets (`compc` has no file-spec — include
+/// roots name the contents) and no project layer (`--project`
+/// stays a `build`/`check`/`dump-config` surface; project
+/// `kind = "library"` targets still compile through `flex
+/// build`). `--output` is optional at this layer: a config file
+/// may supply it, and when nothing does, the pipeline's own
+/// `configuration variable 'output' was not set` diagnostic is
+/// inherited unchanged.
+#[derive(Debug, ClapArgs)]
+pub struct LibraryArgs {
+    /// Shared flexlib/configname tokens (`flex_config::defs`).
+    #[command(flatten)]
+    pub tokens: flex_config::defs::InvocationTokens,
+
+    /// `--load-config` (library group).
+    #[command(flatten)]
+    pub invocation: LibraryInvocation,
+
+    /// Shared output-file flag (`flex_config::defs`).
+    #[command(flatten)]
+    pub output: flex_config::defs::OutputFile,
+
+    /// Shared target-player flag (`flex_config::defs`).
+    #[command(flatten)]
+    pub target_player: flex_config::defs::TargetPlayer,
+
+    /// Source/library/external paths, locales, namespaces
+    /// (library group).
+    #[command(flatten)]
+    pub paths: LibraryPaths,
+
+    /// Include roots (`--include-*`, library group).
+    #[command(flatten)]
+    pub includes: LibraryIncludes,
+
+    /// Directory/size-report/link-report/diagnostics-output
+    /// (library group).
+    #[command(flatten)]
+    pub output_remainder: LibraryOutput,
+
+    /// Compute-digest/debug/strict/omit-trace/allow-overlap/
+    /// keep-as3-metadata/verbose-stacktraces/benchmark/jobs/
+    /// incremental-cache-dir/check (library group).
+    #[command(flatten)]
+    pub toggles: LibraryToggles,
+
+    /// Shared structured-diagnostics format (`flex_config::defs`).
+    #[command(flatten)]
+    pub diagnostics: flex_config::defs::Diagnostics,
 }
 
 /// `flex convert-config` arguments: the pipeline converter's

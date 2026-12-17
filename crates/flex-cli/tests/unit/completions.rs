@@ -48,6 +48,7 @@ fn completions_contain_build_check_dump_config_surface() {
             "build",
             "check",
             "dump-config",
+            "library",
             "completions",
             "--load-config",
             "--source-path",
@@ -65,10 +66,18 @@ fn completions_contain_build_check_dump_config_surface() {
                 out.contains("-l flexlib"),
                 "fish completions missing -l flexlib"
             );
+            assert!(
+                out.contains("-l include-classes"),
+                "fish completions missing -l include-classes"
+            );
         } else {
             assert!(
                 out.contains("--flexlib"),
                 "{name} completions missing --flexlib"
+            );
+            assert!(
+                out.contains("--include-classes"),
+                "{name} completions missing --include-classes"
             );
         }
     }

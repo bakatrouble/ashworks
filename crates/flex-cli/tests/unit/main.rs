@@ -24,6 +24,7 @@ mod dump_config;
 mod gnu_equivalence;
 mod gnu_errors;
 mod help_and_translate;
+mod library_equivalence;
 mod paths_equivalence;
 mod project_toml;
 mod swc_equivalence;

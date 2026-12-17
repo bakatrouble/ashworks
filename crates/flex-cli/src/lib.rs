@@ -2,7 +2,8 @@
 //!
 //! `flex build` / `flex check` / `flex dump-config` parse with clap
 //! here and translate to the exact argv the `mxmlc` pipeline
-//! consumes ([`translate`]); compilation, diagnostics and exit
+//! consumes ([`translate`]); `flex library` likewise translates
+//! to the `compc` pipeline argv. Compilation, diagnostics and exit
 //! codes are then produced by the pipeline itself, reached through
 //! the `flex-compiler` facade (`compile_argv`, FLEX-13) —
 //! single-file truth, no second implementation of the pipeline.
@@ -21,6 +22,8 @@
 pub mod args;
 pub mod compiler_flags;
 pub mod config_args;
+pub mod library_args;
+pub(crate) mod library_translate;
 pub mod project;
 pub mod translate;
 
@@ -96,12 +99,12 @@ pub fn run(
         }
     }
     let argv = translate::command_argv(&parsed.command);
-    run_facade(
-        &argv,
-        flex_compiler::TargetKind::Application,
-        stdout,
-        stderr,
-    )
+    let kind = if matches!(parsed.command, Command::Library(_)) {
+        flex_compiler::TargetKind::Library
+    } else {
+        flex_compiler::TargetKind::Application
+    };
+    run_facade(&argv, kind, stdout, stderr)
 }
 
 /// Delegate one pipeline argv to the `flex-compiler` facade
@@ -132,13 +135,15 @@ pub(crate) fn run_facade(
 
 /// The `(explicit --project, --no-project)` inputs of a pipeline
 /// subcommand, or `None` for subcommands the project layer never
-/// applies to (`completions`, `convert-config`).
+/// applies to (`completions`, `convert-config`, `library`).
 fn project_inputs(command: &Command) -> Option<(Option<&str>, bool)> {
     let common = match command {
         Command::Build(args) => &args.common,
         Command::Check(args) => &args.common,
         Command::DumpConfig(args) => &args.common,
-        Command::Completions(_) | Command::ConvertConfig(_) => return None,
+        Command::Completions(_) | Command::ConvertConfig(_) | Command::Library(_) => {
+            return None;
+        }
     };
     Some((
         common.invocation.project.as_deref(),

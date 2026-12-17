@@ -149,6 +149,7 @@ fn top_level_help_version_and_bare_invocation() {
     assert!(out.contains("build"), "stdout: {out}");
     assert!(out.contains("check"), "stdout: {out}");
     assert!(out.contains("dump-config"), "stdout: {out}");
+    assert!(out.contains("library"), "stdout: {out}");
     assert!(out.contains("completions"), "stdout: {out}");
 
     let (code, out, err) = run_flex_strs(&["--version"]);
@@ -211,6 +212,7 @@ fn subcommand_help_lists_subset_flags() {
         "--show-deprecation-warnings",
         "--omit-trace-statements",
         "--allow-source-path-overlap",
+        "--keep-as3-metadata",
         "--define",
         "--jobs",
         "--incremental-cache-dir",

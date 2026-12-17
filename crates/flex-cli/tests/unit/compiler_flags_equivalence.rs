@@ -81,6 +81,18 @@ fn translate_compiler_flag_rows_match_mxmlc_canonical() {
             &["--jobs=auto", "2", "X.as"],
         ),
         (
+            &[
+                "build",
+                "--keep-as3-metadata",
+                "Salt",
+                "--keep-as3-metadata=Pepper",
+            ],
+            &[
+                "--compiler.keep-as3-metadata=Salt",
+                "--compiler.keep-as3-metadata=Pepper",
+            ],
+        ),
+        (
             &["build", "--incremental-cache-dir", "cache"],
             &["--incremental-cache-dir=cache"],
         ),

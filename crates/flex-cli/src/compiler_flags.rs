@@ -114,6 +114,16 @@ pub struct CompilerFlags {
     )]
     pub define: Vec<String>,
 
+    /// Extra AS3 metadata to keep (repeatable; translated to the
+    /// pipeline's `--compiler.keep-as3-metadata`, Java
+    /// `-compiler.keep-as3-metadata`)
+    #[flex(
+        compat = "keep-as3-metadata",
+        canonical = "compiler.keep-as3-metadata",
+        value_name = "name"
+    )]
+    pub keep_as3_metadata: Vec<String>,
+
     /// Parallel worker count (`-j`/`--jobs[=<n>]`, port-only;
     /// absent = 1, bare = available parallelism, the `auto`
     /// sentinel — same shape as the pipeline's `-jobs`)

@@ -29,8 +29,10 @@ serde = { workspace = true, features = ["derive"] }
 toml = { workspace = true }
 
 [dev-dependencies]
+compc-cli = { workspace = true }
 mxmlc-cli = { workspace = true }
 swf = { workspace = true }
+zip = { workspace = true }
 
 [lints]
 workspace = true
