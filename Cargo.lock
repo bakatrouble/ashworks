@@ -1216,6 +1216,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "genco-as2"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "genco",
+]
+
+[[package]]
 name = "genco-as3"
 version = "0.1.0"
 dependencies = [

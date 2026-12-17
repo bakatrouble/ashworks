@@ -1,0 +1,15 @@
+[package]
+name = "genco-as2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+genco = { workspace = true }
+
+[dev-dependencies]
+asc-frontend = { workspace = true }
+
+[lints]
+workspace = true

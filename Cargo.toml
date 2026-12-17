@@ -8,6 +8,7 @@ members = [
     "crates/asc-frontend",
     "crates/flex-as3",
     "crates/flex-compiler",
+    "crates/genco-as2",
     "crates/genco-as3",
     "crates/genco-xml",
     "crates/flex-compiler-core",
