@@ -104,6 +104,12 @@ impl NativeTimeMap {
         }
     }
 
+    /// Bounce interval count (0 for non-bounce).
+    #[must_use]
+    pub const fn intervals(&self) -> i32 {
+        self.intervals
+    }
+
     /// New wave map with bounce intervals.
     #[must_use]
     pub const fn with_intervals(type_: TimeMapType, strength: i32, intervals: i32) -> Self {

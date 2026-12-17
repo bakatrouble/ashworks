@@ -259,11 +259,9 @@ fn document_and_symbol_round_trip_through_writer() {
     )
     .expect("package writes");
     let package = flex_xfl::XflPackage::open(&dir).expect("package opens");
-    let symbols = vec![
-        package
-            .parse_symbol("LIBRARY/Graphics/Symbol 1.xml")
-            .expect("symbol parses"),
-    ];
+    let symbols = [package
+        .parse_symbol("LIBRARY/Graphics/Symbol 1.xml")
+        .expect("symbol parses")];
     assert_eq!(
         symbols[0]
             .linkage_attrs

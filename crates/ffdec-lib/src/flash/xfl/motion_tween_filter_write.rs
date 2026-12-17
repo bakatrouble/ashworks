@@ -210,6 +210,7 @@ fn gradient_property(
             #[allow(
                 clippy::cast_possible_truncation,
                 clippy::cast_precision_loss,
+                clippy::cast_sign_loss,
                 reason = "ratio byte 0..=255 integral channel value"
             )]
             let index = sample.values[base + 5 * stop + 4] as u8;

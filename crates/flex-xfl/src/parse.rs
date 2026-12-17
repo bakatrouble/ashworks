@@ -211,8 +211,6 @@ pub fn parse_symbol(text: &str, entry: &str) -> Result<SymbolItem, XflError> {
         .into_iter()
         .filter(|(name, _)| name.starts_with("linkage"))
         .collect();
-    let payload = crate::component_payload::parse_component_payload(root)
-        .map_err(|e| XflError::Parse(format!("{entry}: {e}")))?;
     Ok(SymbolItem {
         name: attr(root, "name").map(str::to_string),
         symbol_type: if is_component {

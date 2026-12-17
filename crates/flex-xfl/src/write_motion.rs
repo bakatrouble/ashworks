@@ -144,12 +144,22 @@ pub(crate) fn motion_object_xml(mo: &MotionObject, out: &mut String) {
         fmt_num(mo.duration)
     );
     for map in &mo.time_maps {
-        let _ = write!(
-            out,
-            "<TimeMap strength=\"{}\" type=\"{}\"/>",
-            map.strength,
-            escape_attr(&map.type_name)
-        );
+        if map.intervals != 0 {
+            let _ = write!(
+                out,
+                "<TimeMap strength=\"{}\" type=\"{}\" intervals=\"{}\"/>",
+                map.strength,
+                escape_attr(&map.type_name),
+                map.intervals
+            );
+        } else {
+            let _ = write!(
+                out,
+                "<TimeMap strength=\"{}\" type=\"{}\"/>",
+                map.strength,
+                escape_attr(&map.type_name)
+            );
+        }
     }
     out.push_str("<metadata><names><name langID=\"en_US\" value=\"\"/></names>");
     let _ = write!(

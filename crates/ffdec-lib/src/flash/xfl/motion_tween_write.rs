@@ -301,10 +301,12 @@ pub fn alpha_motion_object(
             TimeMap {
                 strength: 0,
                 type_name: "Quadratic".to_string(),
+                intervals: 0,
             },
             TimeMap {
                 strength: alpha_strength,
                 type_name: "DualQuadratic".to_string(),
+                intervals: 0,
             },
         ],
         settings: MotionSettings {

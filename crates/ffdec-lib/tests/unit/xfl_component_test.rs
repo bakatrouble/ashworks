@@ -162,7 +162,7 @@ fn as3_component_matches_and_renders_payload() {
         .flat_map(|t| &t.layers)
         .flat_map(|l| &l.frames)
         .flat_map(|f| &f.elements)
-        .find(|e| e.raw_attrs.get("componentInstance").is_some())
+        .find(|e| e.raw_attrs.contains_key("componentInstance"))
         .expect("component instance element present");
     assert_eq!(
         element

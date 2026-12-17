@@ -105,7 +105,7 @@ fn morph_swf(placements: &[(i32, i32)]) -> Vec<u8> {
     use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
     let mut body: Vec<u8> = Vec::new();
-    let mut push = |body: &mut Vec<u8>, id: u16, payload: &[u8]| {
+    let push = |body: &mut Vec<u8>, id: u16, payload: &[u8]| {
         body.extend(tag_header(id, payload.len()));
         body.extend_from_slice(payload);
     };

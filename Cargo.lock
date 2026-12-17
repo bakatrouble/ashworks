@@ -890,7 +890,9 @@ dependencies = [
  "flate2",
  "flex-xfl",
  "image",
+ "indexmap",
  "lzma-rust2",
+ "roxmltree",
  "sha2",
  "thiserror",
 ]

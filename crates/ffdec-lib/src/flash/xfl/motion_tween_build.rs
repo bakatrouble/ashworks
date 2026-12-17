@@ -297,6 +297,7 @@ pub(crate) fn build_motion_object(
             .map(|map| TimeMap {
                 strength: map.strength,
                 type_name: map.type_.xml_name().to_string(),
+                intervals: map.intervals(),
             })
             .collect(),
         settings: MotionSettings {

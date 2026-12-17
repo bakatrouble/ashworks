@@ -21,6 +21,7 @@ mod interior;
 mod model;
 mod motion_object;
 mod package;
+mod paint;
 mod parse;
 mod primitive;
 mod publish;
