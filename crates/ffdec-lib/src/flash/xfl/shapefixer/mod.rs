@@ -6,6 +6,9 @@
 //! (N/A).
 
 pub mod curved_edge_record_advanced;
+pub mod morph_shape_fixer;
+pub mod morph_shape_fixer_holes;
+pub mod morph_shape_fixer_merge;
 pub mod path_area;
 pub mod path_converter_app;
 pub mod shape_record_advanced;

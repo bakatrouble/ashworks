@@ -12,7 +12,7 @@ use super::gradient::Gradient;
 
 /// Fill gradient payload (Java `GRADIENT` /
 /// `FOCALGRADIENT` union).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum FillGradient {
     /// Plain gradient (Java `GRADIENT`).
     Gradient(Gradient),
@@ -60,4 +60,20 @@ impl FillStyle {
     /// Non-smoothed clipped bitmap (Java
     /// `NON_SMOOTHED_CLIPPED_BITMAP`).
     pub const NON_SMOOTHED_CLIPPED_BITMAP: i32 = 0x43;
+}
+
+impl PartialEq for FillStyle {
+    fn eq(&self, other: &Self) -> bool {
+        // Java FILLSTYLE.equals field list. The port stores
+        // RGB colors widened to RGBA, so the Java RGB/RGBA
+        // runtime-class distinction in color equality is
+        // already flattened by the type port.
+        self.fill_style_type == other.fill_style_type
+            && self.in_shape3 == other.in_shape3
+            && self.bitmap_id == other.bitmap_id
+            && self.color == other.color
+            && self.gradient_matrix == other.gradient_matrix
+            && self.gradient == other.gradient
+            && self.bitmap_matrix == other.bitmap_matrix
+    }
 }

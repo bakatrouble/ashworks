@@ -8,7 +8,7 @@
 use crate::flash::types::rgba::Rgba;
 
 /// Gradient record (Java `GRADRECORD`).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct GradRecord {
     /// Ratio (Java `ratio`).
     pub ratio: i32,

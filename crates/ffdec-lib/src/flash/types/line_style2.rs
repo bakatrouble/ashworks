@@ -59,3 +59,23 @@ impl LineStyle2 {
     /// Miter join (Java `MITER_JOIN`).
     pub const MITER_JOIN: i32 = 2;
 }
+
+impl PartialEq for LineStyle2 {
+    fn eq(&self, other: &Self) -> bool {
+        // Java LINESTYLE2.equals field list (miter factor
+        // compared via float bits).
+        self.width == other.width
+            && self.start_cap_style == other.start_cap_style
+            && self.join_style == other.join_style
+            && self.has_fill_flag == other.has_fill_flag
+            && self.no_h_scale_flag == other.no_h_scale_flag
+            && self.no_v_scale_flag == other.no_v_scale_flag
+            && self.pixel_hinting_flag == other.pixel_hinting_flag
+            && self.reserved == other.reserved
+            && self.no_close == other.no_close
+            && self.end_cap_style == other.end_cap_style
+            && self.miter_limit_factor.to_bits() == other.miter_limit_factor.to_bits()
+            && self.color == other.color
+            && self.fill_type == other.fill_type
+    }
+}

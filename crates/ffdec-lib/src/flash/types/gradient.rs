@@ -5,7 +5,7 @@
 use super::grad_record::GradRecord;
 
 /// Gradient (Java `GRADIENT`).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Gradient {
     /// Spread mode (Java `spreadMode`).
     pub spread_mode: i32,

@@ -8,7 +8,7 @@
 use crate::flash::types::rgba::Rgba;
 
 /// Line style (Java `LINESTYLE`).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct LineStyle {
     /// Width in twips (Java `width`).
     pub width: i32,
