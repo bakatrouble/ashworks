@@ -42,7 +42,20 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
             let (bytes, is_jpeg) = match img.kind() {
                 usvg::ImageKind::JPEG(b) => (b.to_vec(), true),
                 usvg::ImageKind::PNG(b) | usvg::ImageKind::GIF(b) => (b.to_vec(), false),
-                _ => return, // gated at classification; nothing to emit
+                // WebP never reaches here (`check_transcode_refs`
+                // fails the transcode first); nested SVG is inlined
+                // pre-parse — a survivor records a loud gate.
+                usvg::ImageKind::WEBP(_) => return,
+                usvg::ImageKind::SVG(_) => {
+                    out.gates.push(super::api::Gate {
+                        id: img.id().to_string(),
+                        element: "nested svg image",
+                        reason: "nested SVG image survived preprocessing \
+                         (unresolvable href or depth cap); inline it at \
+                         the image x/y with the viewBox fit rule",
+                    });
+                    return;
+                }
             };
             let (width, height, data) = match image::load_from_memory(&bytes) {
                 Ok(dynamic) => {

@@ -51,6 +51,7 @@ mod svg_clip_mask;
 mod svg_gradient;
 mod svg_gradient_review;
 mod svg_pattern;
+mod svg_webp;
 mod swf_symbol;
 mod transcoder;
 mod xfl;

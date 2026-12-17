@@ -29,10 +29,21 @@ pub(crate) fn svg_fault_message(
         // transcoder wraps that JVM message verbatim.
         consider(
             pos,
-            "exception during transcoding: Cannot invoke \
-         \"org.apache.flex.forks.batik.dom.svg.SVGOMDocument.getCSSEngine()\" \
-         because \"imgDocument\" is null"
-                .to_string(),
+            format!(
+                "exception during transcoding: {}",
+                crate::svg::IMG_DOCUMENT_NULL
+            ),
+        );
+    }
+    if let Some(pos) = svg_webp_image_pos(text, base_dir) {
+        // A resolvable WebP href hits the same null `imgDocument`:
+        // Java's ImageIO path had no WebP decoder (probed exit 2).
+        consider(
+            pos,
+            format!(
+                "exception during transcoding: {}",
+                crate::svg::IMG_DOCUMENT_NULL
+            ),
         );
     }
     for (pos, id, tag, kind) in crate::svg::clip_mask_refs(decompressed) {
@@ -56,6 +67,52 @@ pub(crate) fn svg_fault_message(
         }
     }
     fault.map(|(_, message)| message)
+}
+
+/// Byte position of the first `<image>` whose href is WebP data
+/// (data-URI mime `image/webp`, or a resolvable file with RIFF/WEBP
+/// magic), for document-order fault selection in `check_svg`.
+pub(crate) fn svg_webp_image_pos(text: &str, base_dir: &Path) -> Option<usize> {
+    let mut search = text;
+    let mut offset = 0usize;
+    while let Some(at) = search.find("<image") {
+        offset += at;
+        search = &search[at..];
+        let end = search.find('>').map_or(search.len(), |e| e + 1);
+        let tag = &search[..end];
+        for key in ["href=\"", "href='", "xlink:href=\"", "xlink:href='"] {
+            let mut rest = tag;
+            while let Some(h) = rest.find(key) {
+                let quote = key.as_bytes()[key.len() - 1];
+                let after = &rest[h + key.len()..];
+                let value: String = after.chars().take_while(|&c| c as u8 != quote).collect();
+                if !value.is_empty() && !value.starts_with('#') {
+                    let is_webp = if let Some(rest) = value.strip_prefix("data:") {
+                        // Data-URI mime dispatch (usvg mirrors this
+                        // surface); payload magic is checked on the
+                        // emission path's tree walk instead.
+                        let mime = rest.split(';').next().unwrap_or_default();
+                        mime.eq_ignore_ascii_case("image/webp")
+                    } else {
+                        resolve_source(base_dir, &value).is_some_and(|path| {
+                            std::fs::read(path).is_ok_and(|bytes| {
+                                bytes.len() >= 12
+                                    && &bytes[0..4] == b"RIFF"
+                                    && &bytes[8..12] == b"WEBP"
+                            })
+                        })
+                    };
+                    if is_webp {
+                        return Some(offset);
+                    }
+                }
+                rest = after;
+            }
+        }
+        offset += end;
+        search = &search[end..];
+    }
+    None
 }
 
 /// Byte position of the first `<image>` with an unresolvable file

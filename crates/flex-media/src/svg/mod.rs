@@ -39,4 +39,5 @@ pub use api::{
     transcode_svg_with_system_fonts,
 };
 pub use emit::{SvgPlacement, SvgRaster, SvgSwfSprite, svg_to_swf};
+pub(crate) use refs::IMG_DOCUMENT_NULL;
 pub(crate) use refscan::{ClipMaskKind, clip_mask_refs, defined_ids, mask_definition_nonempty};

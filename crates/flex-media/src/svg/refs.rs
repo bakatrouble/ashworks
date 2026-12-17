@@ -27,6 +27,29 @@ pub(crate) fn tree_has_rendered_mask(group: &usvg::Group) -> bool {
         || group.children().iter().any(node_has_mask)
 }
 
+/// Java's helpful-NPE message when Batik cannot load an `<image>`
+/// href as a document/raster (`SVGOMDocument.getCSSEngine()` on a null
+/// `imgDocument`): the JDK's ImageIO path had no WebP decoder, so a
+/// WebP image fails the whole transcode (probed exit 2). Shared with
+/// the embed-check diagnostics (`embed_check/svg_check.rs`).
+pub(crate) const IMG_DOCUMENT_NULL: &str = "Cannot invoke \
+     \"org.apache.flex.forks.batik.dom.svg.SVGOMDocument.getCSSEngine()\" \
+     because \"imgDocument\" is null";
+
+/// True when the tree carries a WebP image node (Java fails the
+/// transcode, see [`IMG_DOCUMENT_NULL`]).
+pub(crate) fn tree_has_webp_image(group: &usvg::Group) -> bool {
+    fn node_has_webp(node: &usvg::Node) -> bool {
+        match node {
+            usvg::Node::Group(g) => tree_has_webp_image(g),
+            usvg::Node::Text(t) => t.flattened().children().iter().any(node_has_webp),
+            usvg::Node::Image(img) => matches!(img.kind(), usvg::ImageKind::WEBP(_)),
+            usvg::Node::Path(_) => false,
+        }
+    }
+    group.children().iter().any(node_has_webp)
+}
+
 /// Ids of `<mask>` definitions with no element content.
 pub(crate) fn empty_mask_ids(xml: &[u8]) -> Vec<String> {
     let lower = xml.to_ascii_lowercase();
@@ -182,7 +205,8 @@ fn style_mask_span(
 /// Pre-emission transcode failures mirroring Java bridge/renderer
 /// errors, in Java's order (tree-build reference resolution before
 /// paint-time rendering): unresolved clip/mask `url(#id)` references
-/// first (Batik `Cannot find the referenced element`), then rendered
+/// first (Batik `Cannot find the referenced element`), then WebP
+/// images (bridge image load, `imgDocument is null`), then rendered
 /// masks (`Invalid image layout`).
 pub(crate) fn check_transcode_refs(xml: &[u8], tree: &Tree) -> Result<(), String> {
     let ids = defined_ids(xml);
@@ -192,6 +216,9 @@ pub(crate) fn check_transcode_refs(xml: &[u8], tree: &Tree) -> Result<(), String
                 "Cannot find the referenced element: \"#{id}\" specified on the element <{tag}> - may be a problem of 'id'"
             ));
         }
+    }
+    if tree_has_webp_image(tree.root()) {
+        return Err(IMG_DOCUMENT_NULL.to_string());
     }
     if tree_has_rendered_mask(tree.root()) {
         return Err("Invalid image layout".to_string());

@@ -95,11 +95,16 @@ fn walk_image(img: &usvg::Image, sprite: &mut SvgSprite) {
             NodeMapping::Image
         }
         usvg::ImageKind::WEBP(_) => {
+            // Java fails the whole transcode (no ImageIO WebP decoder,
+            // `imgDocument is null`, probed exit 2); the emission paths
+            // reproduce that as an error in `check_transcode_refs`.
+            // Classification keeps its gate as the prototype signal.
             gate(
                 sprite,
                 img.id(),
                 "image/webp",
-                "Java ImageIO path had no WebP; gate behind decode support",
+                "WebP image fails the transcode in Java (imgDocument is null); \
+                 gate behind a WebP decoder",
             );
             NodeMapping::Gated
         }
