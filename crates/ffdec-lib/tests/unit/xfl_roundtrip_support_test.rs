@@ -162,35 +162,6 @@ pub(crate) fn strip_library_static(
     count
 }
 
-/// Boundary: scale grids flex-media gates (negative
-/// or partial corners; tested authored-XFL semantics)
-/// are stripped, names recorded.
-pub(crate) fn strip_gated_scale_grids(syms: &mut [flex_xfl::SymbolItem]) -> Vec<String> {
-    let mut stripped = Vec::new();
-    for s in syms.iter_mut() {
-        let corners = [
-            "scaleGridLeft",
-            "scaleGridRight",
-            "scaleGridTop",
-            "scaleGridBottom",
-        ];
-        let gated = s.raw_attrs.contains_key("scaleGrid")
-            || s.scale_grid_corners
-                .is_some_and(|(l, r, t, b)| l < 0.0 || t < 0.0 || l >= r || t >= b)
-            || (s.scale_grid_corners.is_none()
-                && corners.iter().any(|k| s.raw_attrs.contains_key(*k)));
-        if gated {
-            stripped.push(s.name.clone().unwrap_or_default());
-            s.scale_grid_corners = None;
-            s.raw_attrs.remove("scaleGrid");
-            for k in corners {
-                s.raw_attrs.remove(k);
-            }
-        }
-    }
-    stripped
-}
-
 #[derive(Default)]
 pub(crate) struct Reach {
     pub(crate) syms: HashSet<String>,

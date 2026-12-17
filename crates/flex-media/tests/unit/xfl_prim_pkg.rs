@@ -212,16 +212,40 @@ fn symbol_scale_grid_emits_after_definition_with_twips_rect() {
 }
 
 #[test]
+fn negative_scale_grid_corners_emit_absolute_rect() {
+    // Splitter rects are absolute symbol-space coordinates
+    // (FFDec exports splitter/20 verbatim) and bounds may
+    // start negative, so negative corners are admitted and
+    // emitted as-is in twips (x20).
+    let attrs =
+        r#"scaleGridLeft="-60" scaleGridRight="61" scaleGridTop="-14" scaleGridBottom="14""#;
+    let (dir, _package, _doc, symbols) =
+        synth_prim_package_attrs("grid-negative-ok", attrs, OVAL_EL);
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let sprite_id = lowerer
+        .symbol_sprite(&symbols[0])
+        .expect("negatively-gridded symbol lowers");
+    let (_at, grid_id, rect) = grid_tag(&lowerer).expect("scaling grid emitted");
+    assert_eq!(grid_id, sprite_id);
+    assert_eq!(
+        (
+            rect.x_min.get(),
+            rect.x_max.get(),
+            rect.y_min.get(),
+            rect.y_max.get()
+        ),
+        (-1200, 1220, -280, 280)
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn malformed_symbol_scale_grids_gate() {
     for (tag, attrs) in [
         ("grid-partial", r#"scaleGridLeft="10""#),
         (
             "grid-banana",
             r#"scaleGridLeft="10" scaleGridRight="90" scaleGridTop="10" scaleGridBottom="banana""#,
-        ),
-        (
-            "grid-negative",
-            r#"scaleGridLeft="-5" scaleGridRight="90" scaleGridTop="10" scaleGridBottom="60""#,
         ),
         (
             "grid-inverted",

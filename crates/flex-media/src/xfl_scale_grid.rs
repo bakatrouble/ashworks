@@ -7,11 +7,14 @@
 //! symbol's sprite/button character id immediately after
 //! its definition (Java `DefineScalingGrid` targets
 //! sprite/button characters; the in-tree linker precedent
-//! emits right after the sprite). Validation mirrors
-//! Java `MovieTranscoder.defineScalingGrid`: all four
-//! corners required, `0 <= left < right`, `0 <= top <
-//! bottom` (twips = px * 20). Instance- and stage-level
-//! grid attrs have no evidenced form and gate loudly.
+//! emits right after the sprite). Validation: all four
+//! corners required and finite, `left < right`,
+//! `top < bottom` (twips = px * 20; negative corners
+//! admitted — splitter rects are absolute symbol-space
+//! coordinates, bounds may start negative, and FFDec
+//! exports splitter/20 verbatim, XFLConverter.java:2014).
+//! Instance- and stage-level grid attrs have no evidenced
+//! form and gate loudly.
 
 use flex_xfl::{DomDocument, SymbolItem, TimelineElement};
 
@@ -52,8 +55,12 @@ pub(crate) fn authored_scale_grid(
     }
     let (left, right, top, bottom) = symbol.scale_grid_corners?;
     let max_px = f64::from(i32::MAX) / 20.0;
-    if left < 0.0
-        || top < 0.0
+    if !left.is_finite()
+        || !right.is_finite()
+        || !top.is_finite()
+        || !bottom.is_finite()
+        || left < -max_px
+        || top < -max_px
         || left >= right
         || top >= bottom
         || right > max_px

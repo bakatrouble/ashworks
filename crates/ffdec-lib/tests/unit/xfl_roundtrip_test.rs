@@ -11,16 +11,14 @@
 //! library-face static text drops (XFL font
 //! items carry no glyph outlines — Java parity — and
 //! flex-media resolves static faces from system
-//! fonts, absent here); symbols whose authored scale
-//! grid flex-media gates (negative corners) lose the
-//! grid. AS3 whole-SWF script packs (incl. sound
+//! fonts, absent here). AS3 whole-SWF script packs (incl. sound
 //! embed classes) are not timeline lowering: SDT has
 //! no timeline sound placements, so recompiled sound
 //! chars are zero.
 
 use crate::xfl_roundtrip_support_test::{
     Reach, count_hinted_frames, kind_counts, main_scripted, main_total_frames, reachable,
-    scripted_remaining, strip_gated_scale_grids, strip_library_static,
+    scripted_remaining, strip_library_static,
 };
 use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
 
@@ -76,6 +74,7 @@ fn assert_header(
     orig: &ffdec_lib::flash::swf::Swf,
     re: &ffdec_lib::flash::swf::Swf,
     document: &flex_xfl::DomDocument,
+    gridded: usize,
 ) {
     assert_eq!(re.version, orig.version);
     assert_eq!(re.frame_rate, orig.frame_rate);
@@ -94,6 +93,12 @@ fn assert_header(
         main_total_frames(document),
         "main timeline frames"
     );
+    let grid_tags = re
+        .tags
+        .iter()
+        .filter(|t| matches!(t, ResolvedTag::DefineScalingGrid(_)))
+        .count();
+    assert_eq!(grid_tags, gridded, "scaling-grid tags");
 }
 
 fn assert_kinds(orig: &ffdec_lib::flash::swf::Swf, re: &ffdec_lib::flash::swf::Swf, reach: &Reach) {
@@ -144,8 +149,9 @@ fn assert_equivalence(
     reach: &Reach,
     scripted_left: usize,
     classes_len: usize,
+    gridded: usize,
 ) {
-    assert_header(orig, re, document);
+    assert_header(orig, re, document, gridded);
     assert_kinds(orig, re, reach);
     assert_abc(re, scripted_left, classes_len);
 }
@@ -185,15 +191,19 @@ fn sdt_xfl_round_trip() {
     // vertex-first, so hinted spans lower as authored.
     let hinted_frames = count_hinted_frames(&document, &symbols);
     let stripped_static = strip_library_static(&mut doc, &mut syms, &document);
-    let stripped_grids = strip_gated_scale_grids(&mut syms);
     assert!(hinted_frames > 0, "hinted-span coverage present");
     assert!(stripped_static > 0, "library static-text boundary present");
-    assert!(
-        !stripped_grids.is_empty(),
-        "gated-grid boundary present: {stripped_grids:?}"
-    );
 
     let reach = reachable(&document, &symbols);
+    // Reachable symbols carrying an authored scale grid
+    // (negative corners included) each emit DefineScalingGrid.
+    let gridded = symbols
+        .iter()
+        .filter(|s| {
+            s.scale_grid_corners.is_some() && reach.syms.contains(s.name.as_deref().unwrap_or(""))
+        })
+        .count();
+    assert!(gridded > 0, "scale-grid coverage present");
     // Expected classes: reachable scripted symbols + the
     // document class when the main timeline is scripted.
     let scripted_left =
@@ -210,7 +220,15 @@ fn sdt_xfl_round_trip() {
 
     let out = assemble_swf(&orig, tags, &classes).expect("assemble swf");
     let re = ffdec_lib::flash::swf::Swf::from_bytes(&out).expect("recompiled parses");
-    assert_equivalence(&orig, &re, &document, &reach, scripted_left, classes.len());
+    assert_equivalence(
+        &orig,
+        &re,
+        &document,
+        &reach,
+        scripted_left,
+        classes.len(),
+        gridded,
+    );
 
     let _ = std::fs::remove_dir_all(&dir);
 }
