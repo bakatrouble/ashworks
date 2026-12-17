@@ -73,13 +73,11 @@ pub struct Source {
     /// [`GeneratedKind::None`] for ordinary sources.
     pub generated_kind: GeneratedKind,
     /// `DebugFile` keeps the bare source name verbatim (generated
-    /// loader/factory TextFile sources; root sources use the plain
-    /// absolutized path).
+    /// loader/factory TextFile sources; root sources use the plain path).
     pub debug_file_verbatim: bool,
     /// SourcePath directory relative to the path root (`com/dir`;
-    /// `""` for flat files): Java `Source.getRelativePath()`. `None`
-    /// for root/list/inline units. Recorded with the unit; it no
-    /// longer reshapes the `DebugFile` operand.
+    /// `""` for flat files): Java `Source.getRelativePath()`. `None` for
+    /// root/list/inline units; recorded, no longer reshapes `DebugFile`.
     pub relative_path: Option<String>,
     /// Inline source text for tests / generated units. When `Some`, adapters
     /// compile from memory instead of touching the filesystem.
