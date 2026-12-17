@@ -16,6 +16,7 @@ use std::any::Any;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -232,5 +233,16 @@ impl Action for ActionPush {
     ) -> i32 {
         // Java: values.size() (not the replacement).
         i32::try_from(self.values.len()).unwrap_or(i32::MAX)
+    }
+
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        super::translate::push::translate_push(self, local_data, stack, output);
     }
 }

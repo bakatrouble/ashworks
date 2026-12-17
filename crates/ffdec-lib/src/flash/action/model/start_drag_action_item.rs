@@ -26,6 +26,22 @@ use crate::graph::simple_value::SimpleValue;
 use crate::graph::type_item::TypeItem;
 
 use super::action_item::{ActionItem, ActionItemBase};
+
+fn opt_item_equals(a: Option<&dyn GraphTargetItem>, b: Option<&dyn GraphTargetItem>) -> bool {
+    match (a, b) {
+        (Some(left), Some(right)) => left.item_equals(right),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+fn opt_value_equals(a: Option<&dyn GraphTargetItem>, b: Option<&dyn GraphTargetItem>) -> bool {
+    match (a, b) {
+        (Some(left), Some(right)) => objects_value_equals(left, right),
+        (None, None) => true,
+        _ => false,
+    }
+}
 use super::direct_value_action_item::DirectValueActionItem;
 
 /// Start drag (Java `StartDragActionItem`).
@@ -39,13 +55,17 @@ pub struct StartDragActionItem {
     /// Constrain operand (Java `constrain`).
     pub constrain: Box<dyn GraphTargetItem>,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
-    pub x1: Box<dyn GraphTargetItem>,
+    /// (Java field; absent when unconstrained).
+    pub x1: Option<Box<dyn GraphTargetItem>>,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
-    pub y1: Box<dyn GraphTargetItem>,
+    /// (Java field; absent when unconstrained).
+    pub y1: Option<Box<dyn GraphTargetItem>>,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
-    pub x2: Box<dyn GraphTargetItem>,
+    /// (Java field; absent when unconstrained).
+    pub x2: Option<Box<dyn GraphTargetItem>>,
     /// Constraint bounds (Java `x1`/`y1`/`x2`/`y2`).
-    pub y2: Box<dyn GraphTargetItem>,
+    /// (Java field; absent when unconstrained).
+    pub y2: Option<Box<dyn GraphTargetItem>>,
 }
 
 impl Clone for StartDragActionItem {
@@ -55,10 +75,10 @@ impl Clone for StartDragActionItem {
             target: self.target.clone_box(),
             lock_center: self.lock_center.clone_box(),
             constrain: self.constrain.clone_box(),
-            x1: self.x1.clone_box(),
-            y1: self.y1.clone_box(),
-            x2: self.x2.clone_box(),
-            y2: self.y2.clone_box(),
+            x1: self.x1.as_ref().map(|item| item.clone_box()),
+            y1: self.y1.as_ref().map(|item| item.clone_box()),
+            x2: self.x2.as_ref().map(|item| item.clone_box()),
+            y2: self.y2.as_ref().map(|item| item.clone_box()),
         }
     }
 }
@@ -76,10 +96,10 @@ impl StartDragActionItem {
         target: Box<dyn GraphTargetItem>,
         lock_center: Box<dyn GraphTargetItem>,
         constrain: Box<dyn GraphTargetItem>,
-        x1: Box<dyn GraphTargetItem>,
-        y1: Box<dyn GraphTargetItem>,
-        x2: Box<dyn GraphTargetItem>,
-        y2: Box<dyn GraphTargetItem>,
+        x1: Option<Box<dyn GraphTargetItem>>,
+        y1: Option<Box<dyn GraphTargetItem>>,
+        x2: Option<Box<dyn GraphTargetItem>>,
+        y2: Option<Box<dyn GraphTargetItem>>,
     ) -> Self {
         Self {
             action_item: ActionItemBase::with_precedence(
@@ -123,10 +143,19 @@ impl GraphTargetItem for StartDragActionItem {
         visitor.visit(self.target.as_ref());
         visitor.visit(self.lock_center.as_ref());
         visitor.visit(self.constrain.as_ref());
-        visitor.visit(self.x1.as_ref());
-        visitor.visit(self.y1.as_ref());
-        visitor.visit(self.x2.as_ref());
-        visitor.visit(self.y2.as_ref());
+        if self.x1.is_some() {
+            for item in [
+                self.x1.as_ref(),
+                self.y1.as_ref(),
+                self.x2.as_ref(),
+                self.y2.as_ref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                visitor.visit(item.as_ref());
+            }
+        }
     }
 
     fn get_needed_sources(&self) -> Vec<GraphSourceItemPos> {
@@ -144,12 +173,19 @@ impl GraphTargetItem for StartDragActionItem {
             self.target.as_ref(),
             self.lock_center.as_ref(),
             self.constrain.as_ref(),
+        ] {
+            ret.extend(child.get_needed_sources());
+        }
+        for item in [
             self.x1.as_ref(),
             self.y1.as_ref(),
             self.x2.as_ref(),
             self.y2.as_ref(),
-        ] {
-            ret.extend(child.get_needed_sources());
+        ]
+        .into_iter()
+        .flatten()
+        {
+            ret.extend(item.get_needed_sources());
         }
         ret
     }
@@ -179,14 +215,18 @@ impl GraphTargetItem for StartDragActionItem {
         writer.append(",");
         self.lock_center.append_to(writer, local_data);
         if !constrain_zero {
-            writer.append(",");
-            self.x1.append_to(writer, local_data);
-            writer.append(",");
-            self.y1.append_to(writer, local_data);
-            writer.append(",");
-            self.x2.append_to(writer, local_data);
-            writer.append(",");
-            self.y2.append_to(writer, local_data);
+            for item in [
+                self.x1.as_ref(),
+                self.y1.as_ref(),
+                self.x2.as_ref(),
+                self.y2.as_ref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                writer.append(",");
+                item.append_to(writer, local_data);
+            }
         }
         writer.append(")");
     }
@@ -215,10 +255,10 @@ impl GraphTargetItem for StartDragActionItem {
                         .lock_center
                         .item_equals(other_item.lock_center.as_ref())
                     && self.constrain.item_equals(other_item.constrain.as_ref())
-                    && self.x1.item_equals(other_item.x1.as_ref())
-                    && self.y1.item_equals(other_item.y1.as_ref())
-                    && self.x2.item_equals(other_item.x2.as_ref())
-                    && self.y2.item_equals(other_item.y2.as_ref())
+                    && opt_item_equals(self.x1.as_deref(), other_item.x1.as_deref())
+                    && opt_item_equals(self.y1.as_deref(), other_item.y1.as_deref())
+                    && opt_item_equals(self.x2.as_deref(), other_item.x2.as_deref())
+                    && opt_item_equals(self.y2.as_deref(), other_item.y2.as_deref())
             }
             None => false,
         }
@@ -233,10 +273,10 @@ impl GraphTargetItem for StartDragActionItem {
                         other_item.lock_center.as_ref(),
                     )
                     && objects_value_equals(self.constrain.as_ref(), other_item.constrain.as_ref())
-                    && objects_value_equals(self.x1.as_ref(), other_item.x1.as_ref())
-                    && objects_value_equals(self.y1.as_ref(), other_item.y1.as_ref())
-                    && objects_value_equals(self.x2.as_ref(), other_item.x2.as_ref())
-                    && objects_value_equals(self.y2.as_ref(), other_item.y2.as_ref())
+                    && opt_value_equals(self.x1.as_deref(), other_item.x1.as_deref())
+                    && opt_value_equals(self.y1.as_deref(), other_item.y1.as_deref())
+                    && opt_value_equals(self.x2.as_deref(), other_item.x2.as_deref())
+                    && opt_value_equals(self.y2.as_deref(), other_item.y2.as_deref())
             }
             None => false,
         }

@@ -5,10 +5,11 @@
 //! the `swf4` package module for the <400-line layout
 //! gate; mapping recorded in the port map).
 //!
-//! Documented deviations: `execute`, `translate`
-//! (model items), ASM export and FlasmLexer constructors
-//! are deferred to later slices (see `action` module
-//! doc). Bit-field reads use the ported `read_ub`;
+//! Documented deviations: `execute`, ASM export and
+//! FlasmLexer constructors are deferred to later
+//! slices (see `action` module doc); `translate`
+//! overloads ported in 6e-70. Bit-field reads use the
+//! ported `read_ub`;
 //! Java's `readUB` for `GetURL2`/`GotoFrame2` consumes
 //! one byte total across the fields (bit reader), as
 //! does the port.
@@ -18,6 +19,7 @@ use std::any::Any;
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::translate_stack::TranslateStack;
 
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
@@ -88,117 +90,25 @@ impl Action for ActionCall {
     fn java_to_string(&self) -> String {
         "Call".to_string()
     }
-}
 
-/// Get URL level 2 (Java `ActionGetURL2`).
-#[derive(Debug, Clone)]
-pub struct ActionGetURL2 {
-    /// Shared action state.
-    pub base: ActionBase,
-    /// Send-vars method (Java `sendVarsMethod`).
-    pub send_vars_method: i32,
-    /// Load target flag (Java `loadTargetFlag`).
-    pub load_target_flag: bool,
-    /// Load variables flag (Java `loadVariablesFlag`).
-    pub load_variables_flag: bool,
-    /// Reserved bits (Java `reserved`).
-    pub reserved: i32,
-}
-
-impl ActionGetURL2 {
-    /// `GET_VARS_METHOD` constant (Java `GET`).
-    pub const GET: i32 = 1;
-    /// `POST_VARS_METHOD` constant (Java `POST`).
-    pub const POST: i32 = 2;
-
-    /// Constructs the action (Java `(sendVarsMethod,
-    /// loadVariablesFlag, loadTargetFlag, charset)`
-    /// constructor).
-    #[must_use]
-    pub fn new(
-        send_vars_method: i32,
-        load_variables_flag: bool,
-        load_target_flag: bool,
-        charset: &str,
-    ) -> Self {
-        Self {
-            base: ActionBase::new(0x9A, 1, charset),
-            send_vars_method,
-            load_target_flag,
-            load_variables_flag,
-            reserved: 0,
-        }
-    }
-
-    /// Reads the flags byte (Java `(actionLength, sis,
-    /// charset)` constructor).
-    pub fn from_stream(
-        sis: &mut SwfInputStream<'_>,
-        action_length: i32,
-        charset: &str,
-    ) -> Result<Self, EndOfStreamException> {
-        let load_variables_flag = sis.read_ub(1)? == 1;
-        let load_target_flag = sis.read_ub(1)? == 1;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 4-bit reserved field"
-        )]
-        let reserved = sis.read_ub(4)? as i32;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "Java (int) cast of the 2-bit sendVarsMethod field"
-        )]
-        let send_vars_method = sis.read_ub(2)? as i32;
-        Ok(Self {
-            base: ActionBase::new(0x9A, action_length, charset),
-            send_vars_method,
-            load_target_flag,
-            load_variables_flag,
-            reserved,
-        })
-    }
-}
-
-impl Action for ActionGetURL2 {
-    fn action_base(&self) -> &ActionBase {
-        &self.base
-    }
-
-    fn action_base_mut(&mut self) -> &mut ActionBase {
-        &mut self.base
-    }
-
-    fn clone_box(&self) -> Box<dyn Action> {
-        Box::new(self.clone())
-    }
-
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn as_any_mut(&mut self) -> &mut dyn Any {
-        self
-    }
-
-    fn content_bytes_length(&self) -> i32 {
-        1
-    }
-
-    fn action_stack_pop_count(
+    fn action_translate(
         &self,
-        _local_data: &dyn BaseLocalData,
-        _stack: &TranslateStack,
-    ) -> i32 {
-        2
-    }
-
-    fn java_to_string(&self) -> String {
-        format!(
-            "GetURL2 {}, {}, {}",
-            self.load_variables_flag, self.load_target_flag, self.send_vars_method
-        )
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        let operand = super::translate::pop_required(stack);
+        stack.add_to_output(Box::new(crate::flash::action::model::CallActionItem::new(
+            super::translate::src_of(self),
+            super::translate::line_of(local_data),
+            operand,
+        )));
     }
 }
+
+pub use super::url::ActionGetURL2;
 
 /// Goto frame level 2 (Java `ActionGotoFrame2`).
 #[derive(Debug, Clone)]
@@ -296,6 +206,27 @@ impl Action for ActionGotoFrame2 {
             format!("GotoFrame2 {}, {}", self.scene_bias_flag, self.play_flag)
         }
     }
+
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        let frame = super::translate::pop_required(stack);
+        stack.add_to_output(Box::new(
+            crate::flash::action::model::GotoFrame2ActionItem::new(
+                super::translate::src_of(self),
+                super::translate::line_of(local_data),
+                frame,
+                self.scene_bias_flag,
+                self.play_flag,
+                self.scene_bias,
+            ),
+        ));
+    }
 }
 
 /// Set target level 2 (Java `ActionSetTarget2`).
@@ -347,5 +278,23 @@ impl Action for ActionSetTarget2 {
 
     fn java_to_string(&self) -> String {
         "SetTarget2".to_string()
+    }
+
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        _static_operation: i32,
+        _path: &str,
+    ) {
+        let operand = super::translate::pop_required(stack);
+        stack.add_to_output(Box::new(
+            crate::flash::action::model::SetTarget2ActionItem::new(
+                super::translate::src_of(self),
+                super::translate::line_of(local_data),
+                operand,
+            ),
+        ));
     }
 }

@@ -188,10 +188,10 @@ fn as2_misc_items() {
         str_value("mc"),
         int_value(1),
         int_value(0),
-        int_value(0),
-        int_value(0),
-        int_value(100),
-        int_value(100),
+        Some(int_value(0)),
+        Some(int_value(0)),
+        Some(int_value(100)),
+        Some(int_value(100)),
     );
     assert_eq!(render(&start_drag), "startDrag(\"mc\",1)");
 }
