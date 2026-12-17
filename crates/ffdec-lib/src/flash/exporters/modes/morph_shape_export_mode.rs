@@ -116,6 +116,7 @@ mod tests {
     #[test]
     #[allow(
         clippy::cognitive_complexity,
+        clippy::too_many_lines,
         reason = "15-variant Java name table assertions"
     )]
     fn java_names_round_trip() {
