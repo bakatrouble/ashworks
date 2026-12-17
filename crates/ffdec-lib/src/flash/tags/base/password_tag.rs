@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.tags.base.PasswordTag`.
-//! Implementations need the `MD5Crypt` port
-//! (Protect/EnableDebugger2 tags); `ProtectTag`
-//! does not implement it yet (documented there).
+//! Implemented by `ProtectTag`,
+//! `EnableDebuggerTag` and `EnableDebugger2Tag`
+//! (MD5Crypt, slice 6e-38) and
+//! `EnableTelemetryTag` (SHA-256).
 
 /// Password-bearing tag (Java `PasswordTag`
 /// interface).

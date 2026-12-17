@@ -2,17 +2,19 @@
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.EnableTelemetryTag`.
 //!
-//! Documented deferrals: the `PasswordTag`
-//! implementation (SHA-256 `passwordHash` in the
-//! fresh constructor) waits for a SHA-256/MD5Crypt
-//! port; fresh tags port `password_hash` as `None`
-//! here. The upstream length warning log is
-//! skipped (no logging port).
+//! The `PasswordTag` implementation ports the
+//! Java SHA-256 hex `passwordHash` (fresh
+//! constructor `sha256("")`); the upstream
+//! length warning log is skipped (no logging
+//! port).
+
+use sha2::{Digest, Sha256};
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 
+use super::base::password_tag::PasswordTag;
 use super::tag::Tag;
 
 /// EnableTelemetry tag (Java `EnableTelemetryTag`).
@@ -34,13 +36,13 @@ impl EnableTelemetryTag {
     pub const NAME: &str = "EnableTelemetry";
 
     /// Fresh tag (Java `(SWF)` constructor;
-    /// `sha256("")` deferred — see module doc).
+    /// `sha256("")`).
     #[must_use]
     pub fn new() -> Self {
         Self {
             tag: Tag::new(Self::ID, Self::NAME, None),
             reserved: 0,
-            password_hash: None,
+            password_hash: Some(sha256_hex("")),
         }
     }
 
@@ -73,6 +75,25 @@ impl Default for EnableTelemetryTag {
     fn default() -> Self {
         Self::new()
     }
+}
+
+impl PasswordTag for EnableTelemetryTag {
+    fn set_password(&mut self, password: &str) {
+        self.password_hash = Some(sha256_hex(password));
+    }
+
+    fn has_password(&self, password: &str) -> bool {
+        // Java: sha256(password).equals(passwordHash).
+        self.password_hash.as_deref() == Some(sha256_hex(password).as_str())
+    }
+}
+
+/// Java `sha256` (SHA-256 of the UTF-8 bytes,
+/// lowercase hex via `Helper.byteArrayToHex`).
+fn sha256_hex(password: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(password.as_bytes());
+    bytes_to_hex(&hasher.finalize())
 }
 
 /// Java `Helper.byteArrayToHex` (two lowercase hex

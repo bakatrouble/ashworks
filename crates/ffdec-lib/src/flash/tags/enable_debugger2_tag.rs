@@ -2,15 +2,20 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.tags.EnableDebugger2Tag`.
 //!
-//! Documented deferrals: the `PasswordTag`
-//! implementation (needs `MD5Crypt`), so the
-//! fresh constructor's `setPassword("")` hash
-//! ports as `None` (as in `EnableDebuggerTag`).
+//! The `PasswordTag` implementation ports
+//! Java `setPassword`/`hasPassword` via
+//! `MD5Crypt.crypt(password, 2)`, including the
+//! upstream quirk that `hasPassword` compares
+//! against a freshly random-salted crypt (so it
+//! almost always returns false); Java would NPE
+//! on a null hash, the port returns false.
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::flash::helpers::md5_crypt::crypt_random_salt_default;
 use crate::flash::swf_input_stream::SwfInputStream;
 
+use super::base::password_tag::PasswordTag;
 use super::tag::Tag;
 
 /// EnableDebugger2 tag (Java `EnableDebugger2Tag`).
@@ -31,15 +36,14 @@ impl EnableDebugger2Tag {
     /// Tag name (Java `NAME`).
     pub const NAME: &str = "EnableDebugger2";
 
-    /// Fresh tag (Java `(SWF)` constructor; the
-    /// `setPassword("")` MD5Crypt step is deferred
-    /// — see module doc).
+    /// Fresh tag (Java `(SWF)` constructor;
+    /// `setPassword("")`).
     #[must_use]
     pub fn new() -> Self {
         Self {
             tag: Tag::new(Self::ID, Self::NAME, None),
             reserved: 0,
-            password_hash: None,
+            password_hash: Some(crypt_random_salt_default("", 2)),
         }
     }
 
@@ -71,5 +75,20 @@ impl EnableDebugger2Tag {
 impl Default for EnableDebugger2Tag {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+impl PasswordTag for EnableDebugger2Tag {
+    fn set_password(&mut self, password: &str) {
+        // Java MD5Crypt.crypt(password, 2) (random 2-char salt).
+        self.password_hash = Some(crypt_random_salt_default(password, 2));
+    }
+
+    fn has_password(&self, password: &str) -> bool {
+        // Upstream compares against a freshly random-salted crypt;
+        // preserved faithfully (almost always false). Java NPEs on
+        // a null hash; the port returns false.
+        let computed = crypt_random_salt_default(password, 2);
+        self.password_hash.as_deref() == Some(computed.as_str())
     }
 }
