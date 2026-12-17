@@ -3,6 +3,7 @@
 //! `resolve_tag`): the `ResolvedTag` enum over the
 //! ported concrete tag classes.
 
+use super::character_set_tag::CharacterSetTag;
 use super::csm_settings_tag::CsmSettingsTag;
 use super::debug_id_tag::DebugIdTag;
 use super::define_binary_data_tag::DefineBinaryDataTag;
@@ -12,6 +13,8 @@ use super::define_bits_jpeg4_tag::DefineBitsJpeg4Tag;
 use super::define_bits_lossless_tag::DefineBitsLosslessTag;
 use super::define_bits_lossless2_tag::DefineBitsLossless2Tag;
 use super::define_bits_tag::DefineBitsTag;
+use super::define_button_cxform_tag::DefineButtonCxformTag;
+use super::define_button_sound_tag::DefineButtonSoundTag;
 use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
@@ -22,6 +25,7 @@ use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
 use super::do_abc2_tag::DoAbc2Tag;
+use super::do_action_tag::DoActionTag;
 use super::do_init_action_tag::DoInitActionTag;
 use super::enable_debugger_tag::EnableDebuggerTag;
 use super::enable_telemetry_tag::EnableTelemetryTag;
@@ -40,10 +44,12 @@ use super::metadata_tag::MetadataTag;
 use super::name_character_tag::NameCharacterTag;
 use super::paths_are_post_script_tag::PathsArePostScriptTag;
 use super::place_image_private_tag::PlaceImagePrivateTag;
+use super::product_info_tag::ProductInfoTag;
 use super::protect_tag::ProtectTag;
 use super::remove_object_tag::RemoveObjectTag;
 use super::remove_object2_tag::RemoveObject2Tag;
 use super::script_limits_tag::ScriptLimitsTag;
+use super::serial_number_tag::SerialNumberTag;
 use super::set_background_color_tag::SetBackgroundColorTag;
 use super::set_tab_index_tag::SetTabIndexTag;
 use super::show_frame_tag::ShowFrameTag;
@@ -166,6 +172,18 @@ pub enum ResolvedTag {
     PlaceImagePrivate(PlaceImagePrivateTag),
     /// DefineBitsJPEG4 tag (id 90).
     DefineBitsJpeg4(DefineBitsJpeg4Tag),
+    /// DoAction tag (id 12).
+    DoAction(DoActionTag),
+    /// DefineButtonSound tag (id 17).
+    DefineButtonSound(DefineButtonSoundTag),
+    /// DefineButtonCxform tag (id 23).
+    DefineButtonCxform(DefineButtonCxformTag),
+    /// ProductInfo tag (id 41, SWF v7+).
+    ProductInfo(ProductInfoTag),
+    /// SerialNumber tag (id 41, SWF <7).
+    SerialNumber(SerialNumberTag),
+    /// CharacterSet tag (id 51).
+    CharacterSet(CharacterSetTag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -230,6 +248,12 @@ impl ResolvedTag {
             Self::DefineBitsLossless2(tag) => &tag.tag,
             Self::PlaceImagePrivate(tag) => &tag.tag,
             Self::DefineBitsJpeg4(tag) => &tag.tag,
+            Self::DoAction(tag) => &tag.tag,
+            Self::DefineButtonSound(tag) => &tag.tag,
+            Self::DefineButtonCxform(tag) => &tag.tag,
+            Self::ProductInfo(tag) => &tag.tag,
+            Self::SerialNumber(tag) => &tag.tag,
+            Self::CharacterSet(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -290,6 +314,12 @@ impl ResolvedTag {
             Self::DefineBitsLossless2(tag) => &mut tag.tag,
             Self::PlaceImagePrivate(tag) => &mut tag.tag,
             Self::DefineBitsJpeg4(tag) => &mut tag.tag,
+            Self::DoAction(tag) => &mut tag.tag,
+            Self::DefineButtonSound(tag) => &mut tag.tag,
+            Self::DefineButtonCxform(tag) => &mut tag.tag,
+            Self::ProductInfo(tag) => &mut tag.tag,
+            Self::SerialNumber(tag) => &mut tag.tag,
+            Self::CharacterSet(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.flash.types`.
 
+pub mod color_transform;
+pub mod cxform;
+pub mod cxform_with_alpha;
 pub mod has_character_id;
 pub mod lang_code;
 pub mod rect;

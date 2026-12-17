@@ -5,6 +5,8 @@
 //! ported statement-for-statement.
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
+use crate::flash::types::cxform::Cxform;
+use crate::flash::types::cxform_with_alpha::CxformWithAlpha;
 use crate::flash::types::lang_code::LangCode;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::sound_envelope::SoundEnvelope;
@@ -213,5 +215,74 @@ impl SwfInputStream<'_> {
             alignment_coordinate: self.read_float16()?,
             range: self.read_float16()?,
         })
+    }
+
+    /// Reads one CXFORMWITHALPHA (Java
+    /// `readCXFORMWITHALPHA`).
+    pub fn read_cxform_with_alpha(&mut self) -> Result<CxformWithAlpha, EndOfStreamException> {
+        let has_add_terms = self.read_ub(1)? == 1;
+        let has_mult_terms = self.read_ub(1)? == 1;
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "Java (int) cast of the 4-bit Nbits long (always fits)"
+        )]
+        let nbits = self.read_ub(4)? as i32;
+        let mut ret = CxformWithAlpha::new();
+        ret.has_add_terms = has_add_terms;
+        ret.has_mult_terms = has_mult_terms;
+        ret.nbits = nbits;
+        if has_mult_terms {
+            ret.red_mult_term = self.read_cxform_term(nbits)?;
+            ret.green_mult_term = self.read_cxform_term(nbits)?;
+            ret.blue_mult_term = self.read_cxform_term(nbits)?;
+            ret.alpha_mult_term = self.read_cxform_term(nbits)?;
+        }
+        if has_add_terms {
+            ret.red_add_term = self.read_cxform_term(nbits)?;
+            ret.green_add_term = self.read_cxform_term(nbits)?;
+            ret.blue_add_term = self.read_cxform_term(nbits)?;
+            ret.alpha_add_term = self.read_cxform_term(nbits)?;
+        }
+        self.align_byte();
+        Ok(ret)
+    }
+
+    /// Reads one CXFORM (Java `readCXFORM`).
+    pub fn read_cxform(&mut self) -> Result<Cxform, EndOfStreamException> {
+        let has_add_terms = self.read_ub(1)? == 1;
+        let has_mult_terms = self.read_ub(1)? == 1;
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "Java (int) cast of the 4-bit Nbits long (always fits)"
+        )]
+        let nbits = self.read_ub(4)? as i32;
+        let mut ret = Cxform {
+            has_add_terms,
+            has_mult_terms,
+            nbits,
+            ..Cxform::default()
+        };
+        if has_mult_terms {
+            ret.red_mult_term = self.read_cxform_term(nbits)?;
+            ret.green_mult_term = self.read_cxform_term(nbits)?;
+            ret.blue_mult_term = self.read_cxform_term(nbits)?;
+        }
+        if has_add_terms {
+            ret.red_add_term = self.read_cxform_term(nbits)?;
+            ret.green_add_term = self.read_cxform_term(nbits)?;
+            ret.blue_add_term = self.read_cxform_term(nbits)?;
+        }
+        self.align_byte();
+        Ok(ret)
+    }
+
+    /// One signed CXFORM term (Java `(int)
+    /// readSB(Nbits)` casts).
+    fn read_cxform_term(&mut self, nbits: i32) -> Result<i32, EndOfStreamException> {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "Java (int) cast of the SB long (32-bit edge truncates like Java)"
+        )]
+        Ok(self.read_sb(nbits)? as i32)
     }
 }
