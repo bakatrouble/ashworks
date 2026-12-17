@@ -13,11 +13,13 @@
 //!   `paramNamesEnable = true`,
 //!   `getLocalNamesFromDebugInfo = true`.
 //! - `convertMethodBody`'s deobfuscation
-//!   branches (`removeTraps` for non-zero
-//!   modes, `AVM2DeobfuscatorPushFalseIfFalse`
-//!   otherwise) are deferred with the
-//!   deobfuscator classes; the marking/fixJumps
-//!   prelude runs either way.
+//!   failure fallback (clone + redo prelude on
+//!   throwable) is not ported; panics propagate.
+//!   The `false` branch runs
+//!   `AVM2DeobfuscatorPushFalseIfFalse` (6e-54);
+//!   remaining removers are deferred there.
+//!   In-tree ABCs are immutable snapshots, so
+//!   `removeTraps` edits cloned bodies only.
 
 pub mod to_source;
 
@@ -25,10 +27,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use abc::structured::Abc;
-use abc::structured::MethodBody;
+use abc::structured::{MethodBody, Trait};
 
 use crate::flash::abc::avm2::avm2_code::Avm2Code;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::deobfuscation::DeobfuscationLevel;
+use crate::flash::abc::avm2::deobfuscation::push_false_if_false;
 use crate::flash::abc::avm2::instructions::generated::definition_table::DAT_MULTINAME_INDEX;
 use crate::graph::graph_source_item::GraphSourceItem;
 
@@ -180,17 +184,95 @@ pub fn remove_invalid_exception_handlers(
     warnings
 }
 
+/// Trap removal on a body (Java
+/// `MethodBody.removeTraps`).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java removeTraps arity mirrors the upstream signature"
+)]
+pub fn method_body_remove_traps(
+    code: &mut Avm2Code,
+    body: &mut MethodBody,
+    abc: &Rc<Abc>,
+    trait_: Option<&Trait>,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    path: &str,
+) -> i32 {
+    let method_info = i32::try_from(body.method).unwrap_or(-1);
+    code.remove_traps(
+        body,
+        abc,
+        trait_,
+        method_info,
+        script_index,
+        class_index,
+        is_static,
+        path,
+    )
+}
+
+/// Deobfuscation dispatch (Java
+/// `MethodBody.deobfuscate`; the parent-tag
+/// modified flag has no port counterpart).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java deobfuscate arity mirrors the upstream signature"
+)]
+pub fn method_body_deobfuscate(
+    code: &mut Avm2Code,
+    body: &mut MethodBody,
+    abc: &Rc<Abc>,
+    level: DeobfuscationLevel,
+    trait_: Option<&Trait>,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    path: &str,
+) {
+    match level {
+        DeobfuscationLevel::RemoveDeadCode => {
+            code.remove_dead_code(body);
+        }
+        DeobfuscationLevel::RemoveTraps => {
+            method_body_remove_traps(
+                code,
+                body,
+                abc,
+                trait_,
+                script_index,
+                class_index,
+                is_static,
+                path,
+            );
+        }
+    }
+}
+
 /// Conversion-copy preparation (Java
-/// `convertMethodBody` prelude): clone, virtual
+/// `convertMethodBody`): clone, virtual
 /// addresses, invalid-operand marking, invalid
-/// exception removal, jump fixing. Returns the
-/// converted body, its code, and warning texts.
-/// Deobfuscator branches deferred (module doc).
+/// exception removal, jump fixing, then the
+/// deobfuscation branch (`removeTraps` when
+/// `deobfuscate`, else
+/// `AVM2DeobfuscatorPushFalseIfFalse`).
+/// Returns the converted body, its code, and
+/// warning texts.
 #[must_use]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Java convertMethodBody arity mirrors the upstream signature"
+)]
 pub fn convert_method_body(
     abc: &Rc<Abc>,
     body: &MethodBody,
     path: &str,
+    deobfuscate: bool,
+    script_index: i32,
+    class_index: i32,
+    is_static: bool,
+    trait_: Option<&Trait>,
 ) -> (MethodBody, Avm2Code, Vec<String>) {
     let mut converted = body.clone();
     let mut code = Avm2Code::from_code_bytes(&converted.code, Some(&converted));
@@ -199,5 +281,20 @@ pub fn convert_method_body(
     mark_invalid_multiname_operands(&mut code, &pool);
     let warnings = remove_invalid_exception_handlers(&mut code, &mut converted, path);
     code.fix_jumps(path, Some(&mut converted));
+    if deobfuscate {
+        method_body_remove_traps(
+            &mut code,
+            &mut converted,
+            abc,
+            trait_,
+            script_index,
+            class_index,
+            is_static,
+            path,
+        );
+        code.remove_labels_and_debug_line(Some(&mut converted));
+    } else {
+        push_false_if_false::avm2_code_remove_traps(&mut code, &converted);
+    }
     (converted, code, warnings)
 }

@@ -65,7 +65,19 @@ pub fn convert_method_body_items(
     used_deobfuscations: &HashSet<String>,
 ) -> Vec<Box<dyn GraphTargetItem>> {
     seen_methods.insert(i32::try_from(body.method).unwrap_or(i32::MAX));
-    let (converted_body, mut code, warnings) = super::convert_method_body(abc, body, path);
+    // No Configuration port: deobfuscation is
+    // off (Java `autoDeobfuscate` shipped
+    // default), trait context unavailable.
+    let (converted_body, mut code, warnings) = super::convert_method_body(
+        abc,
+        body,
+        path,
+        false,
+        script_index,
+        class_index,
+        is_static,
+        None,
+    );
     let local_reg_names = super::get_local_reg_names(abc, &converted_body, &code);
     let mut items = code.to_graph_target_items(
         used_deobfuscations.clone(),

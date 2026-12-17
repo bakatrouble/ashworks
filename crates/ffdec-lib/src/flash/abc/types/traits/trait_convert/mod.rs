@@ -17,8 +17,6 @@
 //! - Highlight start/end calls
 //!   (`startTrait`/`startMethod`) are dropped;
 //!   the emitted text is unchanged.
-//! - Method/function/class trait conversion
-//!   lands in follow-up slices.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -47,10 +45,12 @@ pub mod class_trait;
 pub mod dependencies;
 pub mod method_trait;
 pub mod script_pack;
+pub mod traps;
 pub mod value_kind;
 pub mod write_imports;
 
 pub use dependencies::{trait_get_dependencies, trait_package, traits_get_dependencies};
+pub use traps::{trait_remove_traps, traits_remove_traps};
 pub use write_imports::{BUILTIN_CLASSES, write_imports};
 
 pub use script_pack::{ScriptPack, script_packs};

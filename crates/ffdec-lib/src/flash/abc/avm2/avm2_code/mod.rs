@@ -34,6 +34,7 @@ pub mod offset_edit;
 pub mod offset_updater;
 pub mod reachable_ips;
 pub mod remove_instructions;
+pub mod remove_traps;
 pub mod stats;
 pub mod to_graph_items_declarations;
 pub mod to_graph_items_helpers;

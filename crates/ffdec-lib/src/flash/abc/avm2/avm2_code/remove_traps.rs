@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port (core) of `AVM2Code.removeTraps`:
+//! plugin fire + landed trap removers in
+//! upstream order (GetSet/SimpleOld/
+//! RegistersOld/ZeroJumpsNullPushes deferred;
+//! see `super::super::deobfuscation` module
+//! doc).
+
+use std::rc::Rc;
+
+use abc::structured::{Abc, MethodBody, Trait};
+
+use crate::flash::abc::avm2::deobfuscation::jumps;
+use crate::flash::helpers::swf_decompiler_plugin::fire_avm2_code_remove_traps;
+
+use super::Avm2Code;
+
+impl Avm2Code {
+    /// Removes traps (Java `removeTraps`).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Java removeTraps arity mirrors the upstream signature"
+    )]
+    pub fn remove_traps(
+        &mut self,
+        body: &mut MethodBody,
+        abc: &Rc<Abc>,
+        trait_: Option<&Trait>,
+        method_info: i32,
+        script_index: i32,
+        class_index: i32,
+        is_static: bool,
+        path: &str,
+    ) -> i32 {
+        fire_avm2_code_remove_traps(
+            path,
+            class_index,
+            is_static,
+            script_index,
+            abc,
+            trait_,
+            method_info,
+            body,
+        );
+        // AVM2DeobfuscatorGetSet,
+        // AVM2DeobfuscatorSimpleOld, and
+        // AVM2DeobfuscatorRegistersOld are
+        // deferred (follow-up slices).
+        jumps::avm2_code_remove_traps(self, body);
+        // AVM2DeobfuscatorZeroJumpsNullPushes
+        // is deferred (follow-up slice).
+        1
+    }
+}

@@ -90,7 +90,8 @@ fn invalid_multiname_operands_are_marked() {
     let abc = fixture_abc();
     // getproperty 99 (pool has 2 multinames), returnvoid
     let method_body = body(0, vec![0x66, 99, 0x47]);
-    let (_converted, code, _warnings) = convert_method_body(&abc, &method_body, "");
+    let (_converted, code, _warnings) =
+        convert_method_body(&abc, &method_body, "", false, -1, -1, false, None);
     let reason = code.code[0].invalid_reason.as_deref().unwrap_or("");
     assert!(reason.contains("Invalid multiname index 99"), "{reason}");
     assert!(code.code[0].definition.is_exit_instruction);
