@@ -140,6 +140,34 @@ pub(crate) fn evaluated(
     }
 }
 
+/// True when every enabled linear-transform
+/// property (Scale/Rotation/Skew_X) is absent or
+/// constant-valued (all anchors and handle values
+/// equal), so L(t) cannot vary over the span.
+fn transform_channels_constant(mo: &MotionObject) -> bool {
+    mo.properties
+        .iter()
+        .filter(|p| p.enabled)
+        .filter(|p| {
+            matches!(
+                p.id.as_str(),
+                "Scale_X" | "Scale_Y" | "Rotation_Z" | "Skew_X"
+            )
+        })
+        .all(|p| {
+            let Some(first) = p.keyframes.first() else {
+                return false;
+            };
+            let v = first.anchor;
+            v.is_finite()
+                && p.keyframes.iter().all(|k| {
+                    k.anchor.to_bits() == v.to_bits()
+                        && k.previous.1.to_bits() == v.to_bits()
+                        && k.next.1.to_bits() == v.to_bits()
+                })
+        })
+}
+
 /// Validate one motion-object span (see module doc for
 /// the bounded subset; everything else gates).
 pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Option<()> {
@@ -148,10 +176,19 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
     }
     let mo = frame.motion_object.as_ref()?;
     let settings = &mo.settings;
-    if settings.orient_to_path.abs() > 0.0
-        || settings.xform_pt_x_offset_pct.abs() > 0.0
-        || settings.xform_pt_y_offset_pct.abs() > 0.0
-        || settings.xform_pt_z_offset_px.abs() > 0.0
+    if settings.orient_to_path.abs() > 0.0 || settings.xform_pt_z_offset_px.abs() > 0.0 {
+        return None;
+    }
+    // Nonzero transform-point pct admits only with
+    // absent/constant linear channels (follow-up
+    // 89): inert-at-publish and pivot-about-point
+    // models coincide when L(t) is constant.
+    let pct_nonzero =
+        settings.xform_pt_x_offset_pct.abs() > 0.0 || settings.xform_pt_y_offset_pct.abs() > 0.0;
+    if pct_nonzero
+        && !(settings.xform_pt_x_offset_pct.is_finite()
+            && settings.xform_pt_y_offset_pct.is_finite()
+            && transform_channels_constant(mo))
     {
         return None;
     }

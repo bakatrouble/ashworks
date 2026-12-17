@@ -236,6 +236,53 @@ fn motion_object_gated_forms_gate() {
     );
 }
 
+/// Rule: nonzero transform-point offsets admit
+/// only when the linear transform channels are
+/// absent or constant (follow-up 89): the two
+/// candidate publish models (offsets inert vs
+/// pivot-about-point) coincide exactly when
+/// L(t) is constant, since the pivot correction
+/// (L(0)-L(t))·p vanishes; FFDec writes pct as
+/// registration metadata (`XFLConverter.java:771-774`,
+/// fit math never consumes it). Varying scale
+/// with nonzero pct still gates.
+#[test]
+fn motion_object_transform_point_offset_constant_transform_lowers() {
+    let mut mo = motion_object(vec![linear_prop("Motion_X", 0.0, 40.0)]);
+    mo.settings.xform_pt_x_offset_pct = 0.5;
+    mo.settings.xform_pt_y_offset_pct = 0.25;
+    let frames = lowers(mo, 999.0);
+    assert_eq!(frames.len(), 5);
+    assert_eq!(
+        frames[2][0].matrix.expect("matrix").tx.get(),
+        2400,
+        "midpoint displacement unaffected by pct"
+    );
+
+    let mut mo = motion_object(vec![
+        linear_prop("Motion_X", 0.0, 40.0),
+        linear_prop("Scale_X", 100.0, 100.0),
+    ]);
+    mo.settings.xform_pt_x_offset_pct = 0.5;
+    let frames = lowers(mo, 999.0);
+    assert_eq!(frames[2][0].matrix.expect("matrix").tx.get(), 2400);
+}
+
+#[test]
+fn motion_object_transform_point_offset_varying_transform_gates() {
+    let mut mo = motion_object(vec![
+        linear_prop("Motion_X", 0.0, 40.0),
+        linear_prop("Scale_X", 100.0, 150.0),
+    ]);
+    mo.settings.xform_pt_x_offset_pct = 0.5;
+    let symbols = mover_with(mo, 140.0);
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(
+        lowerer.symbol_sprite(&symbols[1]).is_none(),
+        "varying scale + nonzero pct gates"
+    );
+}
+
 /// Rule: wave TimeMaps evaluate per FFDec
 /// `NativeTimeMap.progress` (Spring :70-77, Bounce/
 /// BounceIn :78-102). Span 4 frames, Motion_X 0->40px,
