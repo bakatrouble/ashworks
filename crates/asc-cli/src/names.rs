@@ -82,12 +82,47 @@ pub fn undefined_annotation_types(
     program: &Program,
     defined: &BTreeSet<String>,
 ) -> Vec<(String, Span)> {
+    collect_types(program, defined, Collect::All)
+}
+
+/// Which annotation-type sites a walk collects: function
+/// signature types (parameters/return) evaluate before function
+/// bodies in the reference's constant-evaluator phase, binding
+/// types (var/const/catch) after (`ConstantEvaluator`
+/// `PreprocessDefinitionTypeInfo` vs binding evaluation).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Collect {
+    All,
+    Sig,
+    Binding,
+}
+
+/// Signature-type undefined references only.
+#[must_use]
+pub fn undefined_sig_types(program: &Program, defined: &BTreeSet<String>) -> Vec<(String, Span)> {
+    collect_types(program, defined, Collect::Sig)
+}
+
+/// Binding-type undefined references only.
+#[must_use]
+pub fn undefined_binding_types(
+    program: &Program,
+    defined: &BTreeSet<String>,
+) -> Vec<(String, Span)> {
+    collect_types(program, defined, Collect::Binding)
+}
+
+fn collect_types(
+    program: &Program,
+    defined: &BTreeSet<String>,
+    mode: Collect,
+) -> Vec<(String, Span)> {
     let mut out = Vec::new();
-    walk_stmts(&program.statements, defined, &mut out);
+    walk_stmts(&program.statements, defined, mode, &mut out);
     for pkg in &program.packages {
         for item in &pkg.items {
             if let PackageItem::Stmt(stmt) = item {
-                walk_stmts(std::slice::from_ref(stmt.as_ref()), defined, &mut out);
+                walk_stmts(std::slice::from_ref(stmt.as_ref()), defined, mode, &mut out);
             }
         }
     }
@@ -131,134 +166,205 @@ fn check_type_inner(
     }
 }
 
-fn check_sig(sig: &FunctionSig, defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
+fn check_sig(
+    sig: &FunctionSig,
+    defined: &BTreeSet<String>,
+    mode: Collect,
+    out: &mut Vec<(String, Span)>,
+) {
     for param in &sig.params {
-        if let Some(ty) = &param.ty {
+        if mode != Collect::Binding
+            && let Some(ty) = &param.ty
+        {
             check_type(ty, defined, out);
         }
         if let Some(default) = &param.default {
-            walk_expr(default, defined, out);
+            walk_expr(default, defined, mode, out);
         }
     }
-    if let Some(ty) = &sig.return_type {
+    if mode != Collect::Binding
+        && let Some(ty) = &sig.return_type
+    {
         check_type(ty, defined, out);
     }
 }
 
-fn walk_function(def: &FunctionDef, defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
-    check_sig(&def.sig, defined, out);
+fn walk_function(
+    def: &FunctionDef,
+    defined: &BTreeSet<String>,
+    mode: Collect,
+    out: &mut Vec<(String, Span)>,
+) {
+    check_sig(&def.sig, defined, mode, out);
     if let Some(body) = &def.body {
-        walk_stmts(body, defined, out);
+        walk_stmts(body, defined, mode, out);
     }
 }
 
-fn walk_stmts(stmts: &[Stmt], defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
+fn walk_stmts(
+    stmts: &[Stmt],
+    defined: &BTreeSet<String>,
+    mode: Collect,
+    out: &mut Vec<(String, Span)>,
+) {
     for stmt in stmts {
         match stmt {
-            Stmt::Var(def) => walk_var_def(def, defined, out),
-            Stmt::Function(def) => walk_function(def, defined, out),
-            Stmt::Class(def) => walk_stmts(&def.members, defined, out),
+            Stmt::Var(def) => walk_var_def(def, defined, mode, out),
+            Stmt::Function(def) => walk_function(def, defined, mode, out),
+            Stmt::Class(def) => walk_stmts(&def.members, defined, mode, out),
             Stmt::Interface(def) => {
                 // Interface bases are main-phase (`#1045`/`#1142`),
                 // not constant-evaluator `#1046` (`alone::site_rows`).
                 for member in &def.members {
                     match member {
-                        InterfaceMember::Method { sig, .. } => check_sig(sig, defined, out),
-                        InterfaceMember::Init(body) => walk_stmts(body, defined, out),
+                        InterfaceMember::Method { sig, .. } => check_sig(sig, defined, mode, out),
+                        InterfaceMember::Init(body) => walk_stmts(body, defined, mode, out),
                     }
                 }
             }
-            Stmt::Block(inner) => walk_stmts(inner, defined, out),
+            Stmt::Block(inner) => walk_stmts(inner, defined, mode, out),
             Stmt::If {
                 cond,
                 then_branch,
                 else_branch,
             } => {
-                walk_expr(cond, defined, out);
-                walk_stmts(std::slice::from_ref(then_branch.as_ref()), defined, out);
+                walk_expr(cond, defined, mode, out);
+                walk_stmts(
+                    std::slice::from_ref(then_branch.as_ref()),
+                    defined,
+                    mode,
+                    out,
+                );
                 if let Some(else_branch) = else_branch {
-                    walk_stmts(std::slice::from_ref(else_branch.as_ref()), defined, out);
+                    walk_stmts(
+                        std::slice::from_ref(else_branch.as_ref()),
+                        defined,
+                        mode,
+                        out,
+                    );
                 }
             }
             Stmt::While { cond, body } | Stmt::DoWhile { cond, body } => {
-                walk_cond_body(cond, body, defined, out);
+                walk_cond_body(cond, body, defined, mode, out);
             }
             Stmt::For {
                 init,
                 cond,
                 step,
                 body,
-            } => {
-                if let Some(init) = init {
-                    match init {
-                        asc_frontend::ast::ForInit::Var(def) => {
-                            walk_stmts(std::slice::from_ref(&Stmt::Var(def.clone())), defined, out);
-                        }
-                        asc_frontend::ast::ForInit::Expr(expr) => walk_expr(expr, defined, out),
-                    }
-                }
-                if let Some(cond) = cond {
-                    walk_expr(cond, defined, out);
-                }
-                if let Some(step) = step {
-                    walk_expr(step, defined, out);
-                }
-                walk_stmts(std::slice::from_ref(body.as_ref()), defined, out);
-            }
+            } => walk_for(
+                init.as_ref(),
+                cond.as_ref(),
+                step.as_ref(),
+                body,
+                defined,
+                mode,
+                out,
+            ),
             Stmt::ForIn { target, body, .. } => {
-                walk_cond_body(target, body, defined, out);
+                walk_cond_body(target, body, defined, mode, out);
             }
             Stmt::Switch { scrutinee, cases } => {
-                walk_expr(scrutinee, defined, out);
+                walk_expr(scrutinee, defined, mode, out);
                 for case in cases {
-                    walk_stmts(&case.body, defined, out);
+                    walk_stmts(&case.body, defined, mode, out);
                 }
             }
             Stmt::Try {
                 body,
                 catches,
                 finally,
-            } => {
-                walk_stmts(std::slice::from_ref(body.as_ref()), defined, out);
-                for catch in catches {
-                    if let Some(ty) = &catch.param.ty {
-                        check_type(ty, defined, out);
-                    }
-                    walk_stmts(std::slice::from_ref(catch.body.as_ref()), defined, out);
-                }
-                if let Some(finally) = finally {
-                    walk_stmts(std::slice::from_ref(finally.as_ref()), defined, out);
-                }
-            }
+            } => walk_try(body, catches, finally.as_deref(), defined, mode, out),
             Stmt::With { target, body } => {
-                walk_expr(target, defined, out);
-                walk_stmts(std::slice::from_ref(body.as_ref()), defined, out);
+                walk_expr(target, defined, mode, out);
+                walk_stmts(std::slice::from_ref(body.as_ref()), defined, mode, out);
             }
             Stmt::Labeled { body, .. } => {
-                walk_stmts(std::slice::from_ref(body.as_ref()), defined, out);
+                walk_stmts(std::slice::from_ref(body.as_ref()), defined, mode, out);
             }
             Stmt::Expr(expr) | Stmt::Throw(expr) | Stmt::DefaultXmlNamespace(expr) => {
-                walk_expr(expr, defined, out);
+                walk_expr(expr, defined, mode, out);
             }
             Stmt::Return {
                 expr: Some(expr), ..
-            } => walk_expr(expr, defined, out),
+            } => walk_expr(expr, defined, mode, out),
             _ => {}
         }
+    }
+}
+
+fn walk_for(
+    init: Option<&asc_frontend::ast::ForInit>,
+    cond: Option<&Expr>,
+    step: Option<&Expr>,
+    body: &Stmt,
+    defined: &BTreeSet<String>,
+    mode: Collect,
+    out: &mut Vec<(String, Span)>,
+) {
+    if let Some(init) = init {
+        match init {
+            asc_frontend::ast::ForInit::Var(def) => {
+                walk_stmts(
+                    std::slice::from_ref(&Stmt::Var(def.clone())),
+                    defined,
+                    mode,
+                    out,
+                );
+            }
+            asc_frontend::ast::ForInit::Expr(expr) => walk_expr(expr, defined, mode, out),
+        }
+    }
+    if let Some(cond) = cond {
+        walk_expr(cond, defined, mode, out);
+    }
+    if let Some(step) = step {
+        walk_expr(step, defined, mode, out);
+    }
+    walk_stmts(std::slice::from_ref(body), defined, mode, out);
+}
+
+fn walk_try(
+    body: &Stmt,
+    catches: &[asc_frontend::ast::Catch],
+    finally: Option<&Stmt>,
+    defined: &BTreeSet<String>,
+    mode: Collect,
+    out: &mut Vec<(String, Span)>,
+) {
+    walk_stmts(std::slice::from_ref(body), defined, mode, out);
+    for catch in catches {
+        if mode != Collect::Sig
+            && let Some(ty) = &catch.param.ty
+        {
+            check_type(ty, defined, out);
+        }
+        walk_stmts(
+            std::slice::from_ref(catch.body.as_ref()),
+            defined,
+            mode,
+            out,
+        );
+    }
+    if let Some(finally) = finally {
+        walk_stmts(std::slice::from_ref(finally), defined, mode, out);
     }
 }
 
 fn walk_var_def(
     def: &asc_frontend::ast::VarDef,
     defined: &BTreeSet<String>,
+    mode: Collect,
     out: &mut Vec<(String, Span)>,
 ) {
     for binding in &def.bindings {
-        if let Some(ty) = &binding.ty {
+        if mode != Collect::Sig
+            && let Some(ty) = &binding.ty
+        {
             check_type(ty, defined, out);
         }
         if let Some(init) = &binding.init {
-            walk_expr(init, defined, out);
+            walk_expr(init, defined, mode, out);
         }
     }
 }
@@ -267,14 +373,20 @@ fn walk_cond_body(
     expr: &Expr,
     body: &Stmt,
     defined: &BTreeSet<String>,
+    mode: Collect,
     out: &mut Vec<(String, Span)>,
 ) {
-    walk_expr(expr, defined, out);
-    walk_stmts(std::slice::from_ref(body), defined, out);
+    walk_expr(expr, defined, mode, out);
+    walk_stmts(std::slice::from_ref(body), defined, mode, out);
 }
 
-fn walk_expr(expr: &Expr, defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
+fn walk_expr(
+    expr: &Expr,
+    defined: &BTreeSet<String>,
+    mode: Collect,
+    out: &mut Vec<(String, Span)>,
+) {
     if let ExprKind::Function(def) = &expr.kind {
-        walk_function(def, defined, out);
+        walk_function(def, defined, mode, out);
     }
 }

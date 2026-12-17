@@ -24,7 +24,7 @@ use std::collections::{BTreeSet, HashSet};
 use asc_frontend::ast::Program;
 use asc_frontend::lexer::Span;
 
-use crate::compile::{Imported, Included, first_line, source_line};
+use crate::compile::{first_line, source_line};
 use crate::flags::Flags;
 use crate::names;
 use crate::registration::{BaseRef, DefSite, RefKind, topo_order};
@@ -267,45 +267,36 @@ pub fn namespace_rows(
     rows
 }
 
-/// Constant-evaluator phase unknown-type rows (`#1046`): var/
-/// const binding types, function parameter and return types,
-/// catch types (casts/`new` stay dynamic, as before).
+/// Constant-evaluator phase unknown-type rows (`#1046`) for one
+/// program segment, split into signature types (parameters and
+/// return types, evaluated before function bodies) and binding
+/// types (var/const/catch). Casts/`new` stay dynamic.
 #[must_use]
-pub fn type_rows(
-    display: &str,
+pub fn type_rows_for(
+    program: &Program,
+    file: &str,
     text: &str,
-    imported: &[Imported],
-    included: &[Included],
-    main_program: &Program,
     defined: &BTreeSet<String>,
-) -> Vec<DiagRow> {
-    let mut rows = Vec::new();
-    let mut check = |prog: &Program, file: &str, file_text: &str| {
-        for (name, span) in names::undefined_annotation_types(prog, defined) {
-            rows.push(
+) -> (Vec<DiagRow>, Vec<DiagRow>) {
+    let make = |found: Vec<(String, asc_frontend::lexer::Span)>| -> Vec<DiagRow> {
+        found
+            .into_iter()
+            .map(|(name, span)| {
                 DiagRow::new(
                     Some(1046),
                     format!("Type was not found or was not a compile-time constant: {name}."),
                     file,
                     span,
-                    &source_line(file_text, span.line),
+                    &source_line(text, span.line),
                 )
-                .with_arg1(&name),
-            );
-        }
+                .with_arg1(&name)
+            })
+            .collect()
     };
-    for imp in imported {
-        if let Some(program) = &imp.program {
-            check(program, &imp.display, &imp.text);
-        }
-    }
-    for (spec, inc_text, program) in included {
-        if let Some(program) = program {
-            check(program, spec, inc_text);
-        }
-    }
-    check(main_program, display, text);
-    rows
+    (
+        make(names::undefined_sig_types(program, defined)),
+        make(names::undefined_binding_types(program, defined)),
+    )
 }
 
 /// Strict-mode auto-imported `Vector` definition row (`#1172`,

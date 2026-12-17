@@ -235,6 +235,83 @@ fn sanity_args_carry_reference_names() {
 }
 
 #[test]
+fn strict_undefined_calls_include_resolver_builtins() {
+    // `trace`/`parseInt`/`new Array` are flex-driver builtins
+    // for the resolver but undefined in asc-alone strict mode.
+    for (tag, src, name) in [
+        ("sb-trace", "trace(1);\n", "trace"),
+        ("sb-print", "print(1);\n", "print"),
+        ("sb-parse", "parseInt('3');\n", "parseInt"),
+        ("sb-newarr", "var x = new Array();\n", "Array"),
+    ] {
+        let temp = TempDir::new(tag);
+        temp.write_src("S.as", src);
+        let (_, _, err) = compile(&temp, &["-strict", "src/S.as"]);
+        assert!(
+            err.contains(&format!(
+                "#1180: Call to a possibly undefined method {name}."
+            )),
+            "{tag}: {err}"
+        );
+        assert!(err.ends_with("2 errors found\n"), "{tag}: {err}");
+    }
+    // Defined names shadow: a parameter or a later function
+    // definition makes the call defined.
+    let temp = TempDir::new("sb-shadow");
+    temp.write_src("S.as", "function f(trace:*):void { trace(1); }\n");
+    let (_, _, err) = compile(&temp, &["-strict", "src/S.as"]);
+    assert!(!err.contains("#1180"), "{err}");
+    let temp2 = TempDir::new("sb-later");
+    temp2.write_src("S.as", "foo();\nfunction foo():void {}\n");
+    let (_, _, err2) = compile(&temp2, &["-strict", "src/S.as"]);
+    assert!(!err2.contains("#1180"), "{err2}");
+    // Non-strict stays dynamic.
+    let temp3 = TempDir::new("sb-non");
+    temp3.write_src("S.as", "trace(1);\nparseInt('3');\n");
+    let (code, _, err3) = compile(&temp3, &["src/S.as"]);
+    assert_eq!(code, 0, "{err3}");
+    assert!(temp3.path.join("src/S.abc").exists(), "{err3}");
+}
+
+#[test]
+fn strict_call_ordering_function_bodies_before_vector_import() {
+    // In-function calls report before `#1172`; top-level calls
+    // after it. Signature `#1046` precedes the same function's
+    // body calls; binding `#1046` follows them.
+    let temp = TempDir::new("ord-fn");
+    temp.write_src("S.as", "function f():void { foo(); }\n");
+    let (_, _, err) = compile(&temp, &["-strict", "src/S.as"]);
+    let call = err.find("#1180").expect("call row");
+    let vector = err.find("#1172").expect("vector row");
+    assert!(call < vector, "{err}");
+
+    let temp2 = TempDir::new("ord-top");
+    temp2.write_src("S.as", "foo();\nfunction f():void { bar(); }\n");
+    let (_, _, err2) = compile(&temp2, &["-strict", "src/S.as"]);
+    let bar = err2.find("method bar").expect("bar row");
+    let vector2 = err2.find("#1172").expect("vector row");
+    let foo = err2.find("method foo").expect("foo row");
+    assert!(bar < vector2 && vector2 < foo, "{err2}");
+
+    let temp3 = TempDir::new("ord-sig");
+    temp3.write_src("S.as", "function f(a:Missing):void { foo(); }\n");
+    let (_, _, err3) = compile(&temp3, &["-strict", "src/S.as"]);
+    let sig = err3.find("#1046").expect("sig row");
+    let call3 = err3.find("#1180").expect("call row");
+    assert!(sig < call3, "{err3}");
+}
+
+#[test]
+fn strict_vector_import_is_per_program_segment() {
+    let temp = TempDir::new("seg1172");
+    temp.write_src("Main.as", "trace(1);\n");
+    temp.write_src("Inc.as", "print(2);\n");
+    let (_, _, err) = compile(&temp, &["-strict", "-in", "src/Inc.as", "src/Main.as"]);
+    assert_eq!(err.matches("#1172").count(), 2, "{err}");
+    assert!(err.ends_with("4 errors found\n"), "{err}");
+}
+
+#[test]
 fn vector_template_arg_reports_at_type_start() {
     let temp = TempDir::new("vect");
     temp.write_src("V.as", "var y:Vector.<Missing2>;\n");

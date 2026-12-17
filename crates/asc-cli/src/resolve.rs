@@ -9,14 +9,15 @@ use std::collections::{HashMap, HashSet};
 
 use asc_frontend::ast::Program;
 use asc_frontend::diag::AscCode;
-use asc_frontend::semantics::{Resolver, Severity};
+use asc_frontend::semantics::Resolver;
 
 use crate::alone::{self, Group, SiteRef};
+use crate::classify::classify;
 use crate::compile::{Imported, Included};
 use crate::flags::Flags;
 use crate::names;
 use crate::registration::{self, DefSite};
-use crate::report::{DiagRow, asc_code_number, is_lint_warning, message_code};
+use crate::report::DiagRow;
 
 /// Converted error rows plus lint rows for the coach report.
 pub struct ResolveOutcome {
@@ -193,14 +194,15 @@ pub fn resolve_all(
     // (the asc-alone synthesizer owns their shape/anchoring).
     let mut error_rows = alone::base_family_rows(&pool, &groups);
     if error_rows.is_empty() {
-        error_rows.extend(ce_rows(
+        error_rows.extend(ce_segment_rows(
             display,
             text,
             flags,
             imported,
             included,
             main_program,
-            classified.namespaces,
+            &classified.namespaces,
+            classified.calls,
         ));
     }
     error_rows.extend(classified.errors);
@@ -210,169 +212,103 @@ pub fn resolve_all(
     }
 }
 
-/// Constant-evaluator phase rows, gated on a clean main phase:
-/// namespace rows, unknown types, strict Vector.
+/// Constant-evaluator phase rows per program segment
+/// (imports, includes, main), gated on a clean main phase.
+/// Within a segment the reference evaluates signature types,
+/// function bodies, binding types, the strict auto-import,
+/// then top-level calls (`ConstantEvaluator` program order);
+/// the `-AS3`/`-use` namespace rows anchor at the first
+/// segment. Undefined calls merge the resolver's own `#1180`
+/// rows with synthesized rows for resolver-builtin names.
 #[allow(
     clippy::too_many_arguments,
     reason = "one filespec's sources and texts travel together"
 )]
-fn ce_rows(
+fn ce_segment_rows(
     display: &str,
     text: &str,
     flags: &Flags,
     imported: &[Imported],
     included: &[Included],
     main_program: &Program,
-    namespaces: Vec<DiagRow>,
+    namespaces: &[DiagRow],
+    resolver_calls: Vec<DiagRow>,
 ) -> Vec<DiagRow> {
-    let all_programs: Vec<&Program> = imported
-        .iter()
-        .filter_map(|i| i.program.as_ref())
-        .chain(included.iter().filter_map(|(_, _, p)| p.as_ref()))
-        .chain(std::iter::once(main_program))
-        .collect();
-    let mut rows = alone::namespace_rows(display, text, flags, &all_programs);
-    rows.extend(namespaces);
+    let mut segments: Vec<(&Program, &str, &str)> = Vec::new();
+    for imp in imported {
+        if let Some(program) = &imp.program {
+            segments.push((program, imp.display.as_str(), imp.text.as_str()));
+        }
+    }
+    for (spec, inc_text, program) in included {
+        if let Some(program) = program {
+            segments.push((program, spec.as_str(), inc_text.as_str()));
+        }
+    }
+    segments.push((main_program, display, text));
+
+    let all_programs: Vec<&Program> = segments.iter().map(|(p, _, _)| *p).collect();
     let defined = names::defined_type_names(&all_programs);
-    rows.extend(alone::type_rows(
-        display,
-        text,
-        imported,
-        included,
-        main_program,
-        &defined,
-    ));
-    if let Some(row) = alone::strict_vector_row(display, text, flags) {
-        rows.push(row);
+    let mut rows: Vec<DiagRow> = Vec::new();
+    if let Some((_, first_file, first_text)) = segments.first() {
+        rows.extend(alone::namespace_rows(
+            first_file,
+            first_text,
+            flags,
+            &all_programs,
+        ));
+    }
+
+    // Merge resolver + synthesized undefined calls, tagged by
+    // in-function provenance (from the synthesized scan).
+    let synth: Vec<(DiagRow, bool)> = if flags.use_static_semantics {
+        crate::strict_calls::undefined_calls(imported, included, main_program, display, text)
+    } else {
+        Vec::new()
+    };
+    let key_of = |row: &DiagRow| (row.file.clone(), row.line, row.col, row.arg1.clone());
+    let synth_tags: HashMap<(String, i32, i32, String), bool> =
+        synth.iter().map(|(row, tag)| (key_of(row), *tag)).collect();
+    let mut calls: Vec<(DiagRow, bool)> = resolver_calls
+        .into_iter()
+        .map(|row| {
+            let tag = synth_tags.get(&key_of(&row)).copied().unwrap_or(false);
+            (row, tag)
+        })
+        .collect();
+    for (row, tag) in synth {
+        if !calls
+            .iter()
+            .any(|(existing, _)| key_of(existing) == key_of(&row))
+        {
+            calls.push((row, tag));
+        }
+    }
+
+    for (program, file, file_text) in &segments {
+        for row in namespaces.iter().filter(|row| row.file == *file) {
+            rows.push(row.clone());
+        }
+        let (sig_rows, binding_rows) = alone::type_rows_for(program, file, file_text, &defined);
+        rows.extend(sig_rows);
+        let mut fn_calls: Vec<DiagRow> = calls
+            .iter()
+            .filter(|(row, in_fn)| *in_fn && row.file == *file)
+            .map(|(row, _)| row.clone())
+            .collect();
+        fn_calls.sort_by_key(|row| (row.line, row.col));
+        rows.extend(fn_calls);
+        rows.extend(binding_rows);
+        if let Some(row) = alone::strict_vector_row(file, file_text, flags) {
+            rows.push(row);
+        }
+        let mut top_calls: Vec<DiagRow> = calls
+            .iter()
+            .filter(|(row, in_fn)| !*in_fn && row.file == *file)
+            .map(|(row, _)| row.clone())
+            .collect();
+        top_calls.sort_by_key(|row| (row.line, row.col));
+        rows.extend(top_calls);
     }
     rows
-}
-
-/// Resolver diagnostics split by emitting phase.
-struct Classified {
-    /// Non-base, non-namespace errors (main-phase body rows).
-    errors: Vec<DiagRow>,
-    /// `use namespace` unknown-namespace rows (CE phase, `#1004`).
-    namespaces: Vec<DiagRow>,
-    lint: Vec<(AscCode, DiagRow)>,
-}
-
-fn diag_text<'a>(texts: &'a HashMap<String, String>, path: &str) -> &'a str {
-    texts.get(path).map_or("", String::as_str)
-}
-
-fn strip_backtick(message: &str, prefix: &str) -> Option<String> {
-    let rest = message.strip_prefix(prefix)?;
-    let name = rest.strip_suffix('`')?;
-    Some(name.to_string())
-}
-
-/// Drop the flex-driver ` [at L:C]` trailer the resolver appends
-/// to some messages (the asc handler prints position lines
-/// separately; Java messages carry no trailer).
-fn strip_trailer(message: &str) -> String {
-    if let Some(at) = message.rfind(" [at ")
-        && message.ends_with(']')
-    {
-        return message[..at].to_string();
-    }
-    message.to_string()
-}
-
-/// Sanity `arg1` for name-carrying resolver codes: the reference
-/// passes the offending name (`Context.error` arg1) for these.
-fn name_arg(code: AscCode, message: &str) -> String {
-    let clean = strip_trailer(message);
-    let extract = |prefix: &str| -> String {
-        clean
-            .strip_prefix(prefix)
-            .and_then(|rest| rest.strip_suffix('.'))
-            .unwrap_or_default()
-            .to_string()
-    };
-    match code {
-        AscCode::UndefinedMethod => extract("Call to a possibly undefined method "),
-        AscCode::UnfoundProperty | AscCode::StrictUndefinedProperty => {
-            extract("Access of undefined property ")
-        }
-        AscCode::DuplicateClassDefinition => extract("Duplicate class definition: "),
-        AscCode::DuplicateInterfaceDefinition => extract("Duplicate interface definition: "),
-        _ => String::new(),
-    }
-}
-
-fn convert_error(
-    diag: &asc_frontend::semantics::Diagnostic,
-    texts: &HashMap<String, String>,
-) -> DiagRow {
-    let code = asc_code_number(diag.code).or_else(|| message_code(&diag.message));
-    let source = crate::compile::source_line(diag_text(texts, &diag.path), diag.span.line);
-    DiagRow::new(
-        code,
-        strip_trailer(&diag.message),
-        &diag.path,
-        diag.span,
-        &source,
-    )
-    .with_arg1(&name_arg(diag.code, &diag.message))
-}
-
-/// Split resolver diagnostics into renderable errors and coach
-/// lint warnings. Unresolved-base rows are dropped (synthesized
-/// by `alone::base_family_rows`); unknown-namespace rows go to
-/// the CE namespace bucket; non-strict undefined-name errors are
-/// dynamic and dropped.
-fn classify(
-    diagnostics: &[asc_frontend::semantics::Diagnostic],
-    flags: &Flags,
-    texts: &HashMap<String, String>,
-) -> Classified {
-    let mut error_rows: Vec<DiagRow> = Vec::new();
-    let mut namespace_rows: Vec<DiagRow> = Vec::new();
-    let mut lint_rows: Vec<(AscCode, DiagRow)> = Vec::new();
-    for diag in diagnostics {
-        if strip_backtick(&diag.message, "unresolved base/interface `").is_some() {
-            continue;
-        }
-        if diag.severity == Severity::Error {
-            if !flags.use_static_semantics
-                && matches!(
-                    diag.code,
-                    AscCode::UnfoundProperty
-                        | AscCode::UndefinedMethod
-                        | AscCode::StrictUndefinedProperty
-                        | AscCode::InaccessibleMethodReference
-                )
-            {
-                continue; // dynamic in the reference's non-strict mode
-            }
-            let row = convert_error(diag, texts);
-            if row.code == Some(1004) {
-                namespace_rows.push(row);
-            } else {
-                error_rows.push(row);
-            }
-        } else if flags.lint_mode && is_lint_warning(diag.code, diag.severity) {
-            let code = asc_code_number(diag.code).or_else(|| message_code(&diag.message));
-            lint_rows.push((
-                diag.code,
-                DiagRow::new(
-                    code,
-                    strip_trailer(&diag.message),
-                    &diag.path,
-                    diag.span,
-                    &crate::compile::source_line(diag_text(texts, &diag.path), diag.span.line),
-                ),
-            ));
-        }
-        // Open-world unresolved-type warnings stay silent here;
-        // annotation types are checked against the asc-alone
-        // definition set in the CE phase (casts/`new` dynamic).
-    }
-
-    Classified {
-        errors: error_rows,
-        namespaces: namespace_rows,
-        lint: lint_rows,
-    }
 }

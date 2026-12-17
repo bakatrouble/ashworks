@@ -8,6 +8,7 @@ use asc_frontend::lexer::Span;
 use asc_frontend::semantics::Severity;
 
 /// One rendered diagnostic row.
+#[derive(Clone)]
 pub struct DiagRow {
     pub code: Option<i32>,
     pub message: String,

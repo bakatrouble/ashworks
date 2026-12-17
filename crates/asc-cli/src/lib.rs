@@ -12,6 +12,7 @@
 //! `docs/workflow/small-tools.md` for the behavior map and gaps.
 
 pub mod alone;
+pub mod classify;
 pub mod compile;
 pub mod emit;
 pub mod flags;
@@ -20,6 +21,8 @@ pub mod outputs;
 pub mod registration;
 pub mod report;
 pub mod resolve;
+pub mod strict_calls;
+pub mod strict_walk;
 pub mod swf;
 
 use compile::Flow;
