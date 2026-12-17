@@ -72,6 +72,7 @@ mod component_definition_test;
 mod conditional_tails_test;
 mod deobfuscate_new_test;
 mod deobfuscate_test;
+mod dotted_chain_printable_test;
 mod execute_test;
 mod exporters_core_test;
 mod exporters_image_test;

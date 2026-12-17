@@ -6,8 +6,8 @@
 //! functions returning fresh chains (Java shares the mutable
 //! instances; chains are treated immutably by callers). The
 //! SWF-dependent methods (`parsePrintable`, `toFilePath`,
-//! `toPrintableString`) are deferred to the IdentifiersDeobfuscation
-//! slice — see the file map (PARTIAL).
+//! `toPrintableString`) landed with the
+//! IdentifiersDeobfuscation slice (6e-93).
 
 pub mod string_form;
 

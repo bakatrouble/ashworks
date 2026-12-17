@@ -19,7 +19,7 @@ use crate::graph::model::local_data::LocalData;
 use super::FullMultinameAvm2Item;
 use crate::flash::abc::avm2::model::avm2_item::AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS;
 use crate::flash::abc::avm2::model::avm2_item::format_property::{
-    get_lexical_package_property_name, is_valid_name_stand_in,
+    get_lexical_package_property_name, is_valid_as3_name,
 };
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
 
@@ -190,7 +190,7 @@ impl FullMultinameAvm2Item {
                 && namespace_suffix.is_empty()
                 && AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS
             {
-                if is_valid_name_stand_in(&local_name) {
+                if is_valid_as3_name(&local_name) {
                     writer.append(&local_name);
                 } else if is_unsigned_decimal(&local_name) {
                     writer.append("[");

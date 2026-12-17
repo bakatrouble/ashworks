@@ -9,9 +9,11 @@
 //! dialogs); this port returns `(file_name, bytes)` pairs so the
 //! caller owns IO, matching the `script` exporter port style.
 //!
-//! Documented deferrals: `Configuration.autoDeobfuscateIdentifiers`
-//! and `DottedChain.toPrintableString` deobfuscation printing
-//! (graph seam) — the raw export/class names are used.
+//! Documented deferrals: `Configuration.autoDeobfuscateIdentifiers`;
+//! `DottedChain.toPrintableString` deobfuscation printing
+//! landed with the IdentifiersDeobfuscation slice (6e-93) —
+//! export names here stay raw (`getCharacterExportFileName`
+//! upstream uses the raw dotted chain).
 
 /// Windows reserved filename stems prepended with `_` when the
 /// whole name matches (Java `invalidFilenamesParts`).

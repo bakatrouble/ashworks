@@ -104,103 +104,40 @@ pub fn is_empty_string(target: &dyn GraphTargetItem) -> bool {
     }
 }
 
-/// AS2 reserved words (Java `reservedWordsAS2` in
-/// `IdentifiersDeobfuscation`; `super`/`this` are
-/// commented out upstream and stay allowed here).
-pub const RESERVED_WORDS_AS2: &[&str] = &[
-    "and",
-    "break",
-    "case",
-    "catch",
-    "class",
-    "continue",
-    "default",
-    "delete",
-    "do",
-    "dynamic",
-    "each",
-    "else",
-    "eq",
-    "extends",
-    "false",
-    "finally",
-    "for",
-    "function",
-    "ge",
-    "get",
-    "gt",
-    "if",
-    "ifFrameLoaded",
-    "implements",
-    "import",
-    "in",
-    "instanceof",
-    "interface",
-    "intrinsic",
-    "le",
-    "ne",
-    "new",
-    "not",
-    "null",
-    "on",
-    "onClipEvent",
-    "or",
-    "private",
-    "public",
-    "return",
-    "set",
-    "static",
-    "switch",
-    "tellTarget",
-    "throw",
-    "true",
-    "try",
-    "typeof",
-    "undefined",
-    "var",
-    "void",
-    "while",
-    "with",
-];
+/// AS2 reserved words (Java `reservedWordsAS2`
+/// in `IdentifiersDeobfuscation`, :152-181;
+/// `super`/`this` are commented out upstream and
+/// stay allowed here). Table lives in the
+/// IdentifiersDeobfuscation port (6e-93).
+pub use crate::flash::identifiers_deobfuscation::RESERVED_WORDS_AS2;
 
-/// Identifier printing stand-in (Java
-/// `IdentifiersDeobfuscation.printIdentifier`): identity,
-/// as in the AVM2 `localRegName` stand-in, until the
-/// `IdentifiersDeobfuscation` port lands.
+/// Identifier printing (Java
+/// `IdentifiersDeobfuscation.printIdentifier` with
+/// AS2 dialect): the port `LocalData` carries no
+/// SWF reference, so the SWF is `None` and the
+/// used-deobfuscations tracking set is a scratch
+/// set (documented in the TypeItem port; the
+/// replacements comment it feeds is a no-op at
+/// shipped defaults).
 #[must_use]
 pub fn print_identifier(name: &str) -> String {
-    name.to_string()
+    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+    crate::flash::identifiers_deobfuscation::print::print_identifier(
+        None,
+        &mut used,
+        false,
+        name,
+        &[],
+    )
 }
 
-/// Name validity stand-in (Java
-/// `IdentifiersDeobfuscation.isValidName(false, ...)`):
-/// exception names always pass, AS2 reserved words
-/// fail, then the `VALID_NAME_PATTERN` shape
-/// (`^[a-zA-Z_$][a-zA-Z0-9_$]*$`) or a Unicode
-/// identifier shape (alphabetic start, alphanumeric
-/// continue — the Java `IDENTIFIER_PATTERN` classes
-/// are Unicode ranges, approximated here).
+/// Name validity (Java
+/// `IdentifiersDeobfuscation.isValidName(false, ...)`,
+/// IdentifiersDeobfuscation.java:546): delegated
+/// to the ported check (6e-93).
 #[must_use]
 pub fn is_valid_name(name: &str, exceptions: &[&str]) -> bool {
-    if exceptions.contains(&name) {
-        return true;
-    }
-    if RESERVED_WORDS_AS2.contains(&name) {
-        return false;
-    }
-    let mut chars = name.chars();
-    let valid_first = match chars.next() {
-        Some(first) => {
-            first.is_ascii_uppercase()
-                || first.is_ascii_lowercase()
-                || first == '_'
-                || first == '$'
-                || first.is_alphabetic()
-        }
-        None => false,
-    };
-    valid_first
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$' || c.is_alphanumeric())
+    crate::flash::identifiers_deobfuscation::valid::is_valid_name(false, name, exceptions)
 }
 
 /// Appends the target without string quotes where Java

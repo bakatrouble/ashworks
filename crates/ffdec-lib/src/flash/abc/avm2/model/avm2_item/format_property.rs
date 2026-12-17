@@ -46,10 +46,12 @@ use super::{
     is_initializer, method_needs_activation,
 };
 
-/// Stand-in for `IdentifiersDeobfuscation.isValidName`
-/// (port pending; see module doc).
-pub(crate) fn is_valid_name_stand_in(_name: &str) -> bool {
-    false
+/// AS3 name validity for square-bracket decisions
+/// (Java `IdentifiersDeobfuscation.isValidName(true,
+/// localName)`, FullMultinameAVM2Item.java:290;
+/// delegated since 6e-93).
+pub(crate) fn is_valid_as3_name(name: &str) -> bool {
+    crate::flash::identifiers_deobfuscation::valid::is_valid_name(true, name, &[])
 }
 
 /// Lexical package property name (Java
@@ -304,7 +306,7 @@ pub fn format_property(
             {
                 is_valid_name = true;
             }
-            if is_valid_name_stand_in(&local_name) {
+            if is_valid_as3_name(&local_name) {
                 is_valid_name = true;
             }
         } else {

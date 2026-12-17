@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Raw-string form of `DottedChain` (split of `DottedChain.java` at
-//! the string-conversion seam): Java `toString(...)` with
-//! `raw = true`, i.e. `toRawString()`, plus `toList()`.
-//!
-//! The deobfuscated forms (`toPrintableString`, `toFilePath`,
-//! `parsePrintable`) need `IdentifiersDeobfuscation`/`SWF` and land
-//! with that slice (see file map, PARTIAL).
+//! String forms of `DottedChain` (split of
+//! `DottedChain.java` at the string-conversion seam):
+//! Java `toString(...)` raw (`toRawString()`) and printable
+//! (`toPrintableString` / `toFilePath`, 6e-93) forms,
+//! plus `toList()`.
 
-use super::DottedChain;
+use std::collections::HashSet;
+
+use crate::flash::exporters::exported_file::make_file_name;
+use crate::flash::identifiers_deobfuscation::escape::unescape_o_identifier;
+use crate::flash::identifiers_deobfuscation::print::print_identifier;
+use crate::flash::swf::Swf;
+
+use super::{DottedChain, PathPart};
 
 /// Java `String.hashCode()` over UTF-16 code units
 /// (`h = 31 * h + unit`), wrapping, as used by
@@ -21,6 +26,25 @@ pub(crate) fn java_string_hash(s: &str) -> i32 {
 }
 
 impl DottedChain {
+    /// Parses a dotted chain from a deobfuscated
+    /// (printable) string (Java static
+    /// `parsePrintable`, DottedChain.java:167):
+    /// `None` -> EMPTY, `""` -> TOPLEVEL, parts
+    /// unescaped through the SWF replacement map.
+    #[must_use]
+    pub fn parse_printable(swf: &crate::flash::swf::Swf, name: Option<&str>) -> Self {
+        match name {
+            None => Self::empty(),
+            Some("") => Self::top_level(),
+            Some(name) => Self {
+                parts: name
+                    .split('.')
+                    .map(|part| PathPart::new(unescape_o_identifier(swf, part), false, ""))
+                    .collect(),
+            },
+        }
+    }
+
     /// Raw string with namespace suffixes (Java `toRawString()`):
     /// parts joined by `.`, attributes prefixed with `@`.
     #[must_use]
@@ -61,6 +85,82 @@ impl DottedChain {
     #[must_use]
     pub fn to_list(&self) -> Vec<String> {
         self.parts().iter().map(|part| part.name.clone()).collect()
+    }
+
+    /// Full string form (Java protected `toString`,
+    /// DottedChain.java:466): parts joined by `.`,
+    /// `@` for attributes, printable identifiers
+    /// unless `raw` (a trailing `*` always prints raw).
+    #[must_use]
+    pub fn to_string_with(
+        &self,
+        used_deobfuscations: &mut HashSet<String>,
+        swf: Option<&Swf>,
+        as3: bool,
+        raw: bool,
+        with_suffix: bool,
+    ) -> String {
+        if self.parts().is_empty() {
+            return String::new();
+        }
+        let mut ret = String::new();
+        for (index, part) in self.parts().iter().enumerate() {
+            if index > 0 {
+                ret.push('.');
+            }
+            if part.attribute {
+                ret.push('@');
+            }
+            let last_star = index + 1 == self.parts().len() && part.name == "*";
+            if raw || last_star {
+                ret.push_str(&part.name);
+            } else {
+                ret.push_str(&print_identifier(
+                    swf,
+                    used_deobfuscations,
+                    as3,
+                    &part.name,
+                    &[],
+                ));
+            }
+            if with_suffix {
+                ret.push_str(&part.namespace_suffix);
+            }
+        }
+        ret
+    }
+
+    /// Printable string (Java `toPrintableString`,
+    /// DottedChain.java:534).
+    #[must_use]
+    pub fn to_printable_string(
+        &self,
+        used_deobfuscations: &mut HashSet<String>,
+        swf: Option<&Swf>,
+        as3: bool,
+    ) -> String {
+        self.to_string_with(used_deobfuscations, swf, as3, false, true)
+    }
+
+    /// File path form (Java `toFilePath`,
+    /// DottedChain.java:497): parts joined by the
+    /// platform separator (`/` in this port) after
+    /// `makeFileName` sanitization of each printed part.
+    #[must_use]
+    pub fn to_file_path(&self, swf: Option<&Swf>) -> String {
+        if self.parts().is_empty() {
+            return String::new();
+        }
+        let mut ret = String::new();
+        for (index, part) in self.parts().iter().enumerate() {
+            if index > 0 {
+                ret.push('/');
+            }
+            let mut used: HashSet<String> = HashSet::new();
+            let printed = print_identifier(swf, &mut used, true, &part.name, &[]);
+            ret.push_str(&make_file_name(&printed));
+        }
+        ret
     }
 }
 

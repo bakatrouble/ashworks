@@ -3,14 +3,20 @@
 //!
 //! Java statics (`BOOLEAN`, `STRING`, ..., `UNBOUNDED`, `UNKNOWN`)
 //! become associated functions (fresh values; Java shares mutable
-//! instances). `appendTo` needs `IdentifiersDeobfuscation`
-//! (printable identifier escaping, deferred to its slice): until
-//! then it prints the raw forms Java prints when no deobfuscation
-//! applies — the full raw chain when the last part is in
-//! `fullyQualifiedNames`, else the last part name (PARTIAL in the
-//! file map). The Java constructor accepting `subtypes` discards
-//! it; preserved here as a documented parameter-shaped absence.
+//! instances). `appendTo` prints through
+//! `IdentifiersDeobfuscation` (6e-93): the full printable
+//! chain when the last part is in `fullyQualifiedNames`, else
+//! the printed last part. Documented deviation: the port
+//! `LocalData` carries no SWF reference (dropped in its
+//! factory port), so `printIdentifier` receives `None` for
+//! the SWF (embed-name map lookups fall back to a local map)
+//! and a scratch used-deobfuscations set (tracking feeds
+//! only the replacements comment, a no-op at shipped
+//! defaults). The Java constructor accepting `subtypes`
+//! discards it; preserved here as a documented
+//! parameter-shaped absence.
 
+use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
@@ -173,18 +179,27 @@ impl GraphTargetItem for TypeItem {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        // Java: fully-qualified -> printable chain, else printable
-        // last identifier. Deobfuscation escaping deferred (see
-        // module doc): raw forms printed here.
+        // Java TypeItem.appendTo (TypeItem.java:168): fully
+        // qualified -> printable chain, else printable last
+        // identifier. `as3` is `constantsAvm2 != null` upstream.
+        let as3 = local_data.constants_avm2.is_some();
         let last_chain = DottedChain::parse_with_suffix(Some(self.full_type_name.get_last()));
+        let mut used: HashSet<String> = HashSet::new();
         let text = if local_data
             .fully_qualified_names
             .iter()
             .any(|name| name == &last_chain)
         {
-            self.full_type_name.to_raw_string()
+            self.full_type_name
+                .to_printable_string(&mut used, None, as3)
         } else {
-            self.full_type_name.get_last().to_string()
+            crate::flash::identifiers_deobfuscation::print::print_identifier(
+                None,
+                &mut used,
+                as3,
+                self.full_type_name.get_last(),
+                &[],
+            )
         };
         writer.hilight_special_with_value(
             &text,

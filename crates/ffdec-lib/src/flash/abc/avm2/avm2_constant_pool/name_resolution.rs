@@ -15,10 +15,12 @@
 //! which wraps the same in-tree `Abc` the Java code reads
 //! `abc.constants` from. Documented stand-ins, matching
 //! the rest of the port until their slices land:
-//! `IdentifiersDeobfuscation.printIdentifier` is identity
-//! (deobfuscation recording is dropped, as in
-//! `localRegName`); `DottedChain.toPrintableString`
-//! degrades to the raw form; the multiname
+//! `IdentifiersDeobfuscation.printIdentifier` delegates
+//! to the ported implementation (6e-93) with no SWF /
+//! scratch used-set (see `printable_identifier`);
+//! `DottedChain.toPrintableString` still degrades
+//! to the raw form here (the adapter has no SWF to
+//! resolve printable chains against); the multiname
 //! `displayNamespace` flag (set only by
 //! `ABC.getCollidingMultinameUsages` analysis) is not
 //! represented in the in-tree pool data, so
@@ -97,11 +99,23 @@ fn strip_api_mark(name: &str) -> &str {
     }
 }
 
-/// Identity stand-in for
-/// `IdentifiersDeobfuscation.printIdentifier` (that port
-/// is pending; see module doc).
-pub(crate) fn print_identifier_stand_in(name: &str) -> String {
-    name.to_string()
+/// Printable identifier delegated to the
+/// IdentifiersDeobfuscation port (6e-93; Java
+/// `Multiname.getName` calls
+/// `printIdentifier(abc.getSwf(), used, true, name)`
+/// — the adapter carries no SWF and the used set
+/// is shared-immutable in the port signatures, so
+/// both degrade to `None`/scratch, documented in
+/// the module doc).
+pub(crate) fn printable_identifier(name: &str) -> String {
+    let mut used: HashSet<String> = HashSet::new();
+    crate::flash::identifiers_deobfuscation::print::print_identifier(
+        None,
+        &mut used,
+        true,
+        name,
+        &[],
+    )
 }
 
 /// Whether the trait is a namespace slot/const (Java

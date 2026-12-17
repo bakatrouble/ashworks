@@ -15,7 +15,7 @@ use crate::graph::dotted_chain::DottedChain;
 
 use super::Avm2ConstantPool;
 use super::name_resolution::{
-    KIND_NAMESPACE, KIND_PACKAGE, KIND_PACKAGE_INTERNAL, print_identifier_stand_in,
+    KIND_NAMESPACE, KIND_PACKAGE, KIND_PACKAGE_INTERNAL, printable_identifier,
 };
 
 impl Avm2ConstantPool {
@@ -132,7 +132,7 @@ impl Avm2ConstantPool {
         if dont_deobfuscate {
             ret.push_str(&name);
         } else {
-            ret.push_str(&print_identifier_stand_in(&name));
+            ret.push_str(&printable_identifier(&name));
         }
         if with_suffix {
             ret.push_str(&self.multiname_namespace_suffix(index));
@@ -212,7 +212,7 @@ impl Avm2ConstantPool {
         if dont_deobfuscate {
             ret.push_str(&name);
         } else {
-            ret.push_str(&print_identifier_stand_in(&name));
+            ret.push_str(&printable_identifier(&name));
         }
         if with_suffix {
             ret.push_str(&self.multiname_namespace_suffix(index));
