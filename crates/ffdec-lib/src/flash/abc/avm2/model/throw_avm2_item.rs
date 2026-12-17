@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.ThrowAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`).
+//! Java `equals` casts to `GraphTargetItem` (not the
+//! concrete class) and compares the wrapped values —
+//! preserved here: any item whose base value equals
+//! this item's base value compares equal.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, NOPRECEDENCE, TargetBase, objects_value_equals,
+};
+use crate::graph::model::exit_item::ExitItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+
+/// Throw item (Java `ThrowAVM2Item`).
+#[derive(Debug, Clone)]
+pub struct ThrowAvm2Item {
+    avm2: Avm2ItemBase,
+}
+
+impl ThrowAvm2Item {
+    /// Constructs the item (Java constructor; value in
+    /// the base `value` field).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        value: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new_with_value(instruction, line_start_ins, NOPRECEDENCE, value),
+        }
+    }
+
+    /// The thrown value (Java base `value` field).
+    #[must_use]
+    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.avm2.base.value.as_deref()
+    }
+
+    /// Java `hashCode()` = 3.
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        3
+    }
+}
+
+impl GraphTargetItem for ThrowAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        writer.append("throw ");
+        if let Some(value) = self.get_value() {
+            value.append_to(writer, local_data);
+        }
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        match (self.get_value(), other.base().value.as_deref()) {
+            (None, None) => true,
+            (Some(a), Some(b)) => objects_value_equals(a, b),
+            _ => false,
+        }
+    }
+}
+
+impl Avm2Item for ThrowAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl ExitItem for ThrowAvm2Item {}
+
+impl SimpleValue for ThrowAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

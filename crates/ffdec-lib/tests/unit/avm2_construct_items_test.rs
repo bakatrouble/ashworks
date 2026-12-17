@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6c-5 tests: construct family, `Call`,
+//! `NewFunction`, `NewArray`, `NewObject` (+
+//! `NameValuePair`), return/throw exit items.
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use ffdec_lib::flash::abc::avm2::model::call_avm2_item::CallAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::call_property_avm2_item::CallPropertyAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::construct_avm2_item::ConstructAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::construct_prop_avm2_item::ConstructPropAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::construct_super_avm2_item::ConstructSuperAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::integer_value_avm2_item::IntegerValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::local_reg_avm2_item::LocalRegAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::name_value_pair::NameValuePair;
+use ffdec_lib::flash::abc::avm2::model::new_array_avm2_item::NewArrayAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::new_function_avm2_item::NewFunctionAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::new_object_avm2_item::NewObjectAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::exit_item::is_exit_item;
+
+use crate::avm2_property_fixture::{make_abc, make_local_data, render};
+
+fn full_name() -> Box<FullMultinameAvm2Item> {
+    Box::new(FullMultinameAvm2Item::new_no_name(
+        true, None, None, 1, None,
+    ))
+}
+
+fn local_reg(reg: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(LocalRegAvm2Item::new(None, None, reg, None, None))
+}
+
+fn int_item(value: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(IntegerValueAvm2Item::new(None, None, value))
+}
+
+#[test]
+fn construct_family_printing() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let construct = ConstructAvm2Item::new(None, None, full_name(), vec![int_item(1)]);
+    assert_eq!(render(&construct, &local_data), "new myProp(1)");
+
+    let call_object = CallPropertyAvm2Item::new(
+        None,
+        None,
+        false,
+        local_reg(1),
+        full_name(),
+        Vec::new(),
+        None,
+        false,
+    );
+    let construct_call = ConstructAvm2Item::new(None, None, Box::new(call_object), Vec::new());
+    assert_eq!(
+        render(&construct_call, &local_data),
+        "new (reg1.myProp())()"
+    );
+
+    let construct_prop = ConstructPropAvm2Item::new(
+        None,
+        None,
+        local_reg(1),
+        full_name(),
+        Vec::new(),
+        None,
+        false,
+    );
+    assert_eq!(render(&construct_prop, &local_data), "new reg1.myProp()");
+
+    let construct_super = ConstructSuperAvm2Item::new(
+        None,
+        None,
+        Box::new(ThisAvm2Item::new(None, None, None, false, false)),
+        vec![int_item(1)],
+    );
+    assert_eq!(render(&construct_super, &local_data), "super(1)");
+    let construct_super_reg = ConstructSuperAvm2Item::new(None, None, local_reg(2), Vec::new());
+    assert_eq!(render(&construct_super_reg, &local_data), "reg2.super()");
+}
+
+#[test]
+fn call_and_new_function_printing() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let call = CallAvm2Item::new(None, None, local_reg(1), local_reg(3), vec![int_item(2)]);
+    assert_eq!(render(&call, &local_data), "reg3(2)");
+
+    let new_function = NewFunctionAvm2Item::new(
+        None,
+        None,
+        "foo".to_string(),
+        "path".to_string(),
+        false,
+        -1,
+        -1,
+        abc_rc.clone(),
+        7,
+        None,
+    );
+    let rendered = render(&new_function, &local_data);
+    assert!(rendered.contains("function foo()"), "got: {rendered}");
+    assert!(new_function.is_empty() == false);
+
+    let mut seen_data = make_local_data(&abc_rc);
+    seen_data.seen_methods = HashSet::from([7]);
+    assert_eq!(
+        render(&new_function, &seen_data),
+        "undefined /* recursive function reference (id=7) */"
+    );
+
+    let call_function = CallAvm2Item::new(
+        None,
+        None,
+        local_reg(1),
+        Box::new(NewFunctionAvm2Item::new(
+            None,
+            None,
+            "bar".to_string(),
+            "path".to_string(),
+            false,
+            -1,
+            -1,
+            abc_rc.clone(),
+            8,
+            None,
+        )),
+        Vec::new(),
+    );
+    let rendered = render(&call_function, &local_data);
+    assert!(rendered.starts_with("(function bar()"), "got: {rendered}");
+}
+
+#[test]
+fn new_array_and_object_printing() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let new_array = NewArrayAvm2Item::new(None, None, vec![int_item(1), int_item(2)]);
+    assert_eq!(render(&new_array, &local_data), "[1,2]");
+    assert!(new_array.is_compile_time());
+    assert!(!new_array.has_side_effect());
+
+    let pair = NameValuePair::new(
+        Box::new(StringAvm2Item::new(None, None, "a".to_string())),
+        Some(int_item(1)),
+    );
+    let new_object = NewObjectAvm2Item::new(None, None, vec![pair]);
+    assert_eq!(render(&new_object, &local_data), "{\"a\":1}");
+    assert!(new_object.is_compile_time());
+}
+
+#[test]
+fn return_and_throw_items() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    let return_value = ReturnValueAvm2Item::new(None, None, Some(int_item(5)));
+    assert_eq!(render(&return_value, &local_data), "return 5");
+    assert!(is_exit_item(&return_value));
+    assert!(return_value.has_side_effect());
+
+    let return_void = ReturnVoidAvm2Item::new(None, None);
+    assert_eq!(render(&return_void, &local_data), "return");
+    assert!(is_exit_item(&return_void));
+    assert!(return_void.item_equals(&ReturnVoidAvm2Item::new(None, None)));
+
+    let throw = ThrowAvm2Item::new(
+        None,
+        None,
+        Some(Box::new(StringAvm2Item::new(None, None, "x".to_string()))),
+    );
+    assert_eq!(render(&throw, &local_data), "throw \"x\"");
+    assert!(is_exit_item(&throw));
+}

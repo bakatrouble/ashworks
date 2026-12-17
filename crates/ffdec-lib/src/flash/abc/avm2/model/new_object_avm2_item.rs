@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.NewObjectAVM2Item`
+//! (`toSource` deferred with `AVM2SourceGenerator`;
+//! `getResult` ECMA object construction deferred until
+//! the ecma `ObjectType` port — `get_result` stays
+//! `None` via the trait default).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase};
+use super::name_value_pair::NameValuePair;
+
+/// New-object item (Java `NewObjectAVM2Item`).
+#[derive(Debug)]
+pub struct NewObjectAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Name-value pairs (Java `pairs`).
+    pub pairs: Vec<NameValuePair>,
+}
+
+impl Clone for NewObjectAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            pairs: self.pairs.clone(),
+        }
+    }
+}
+
+impl NewObjectAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        pairs: Vec<NameValuePair>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            pairs,
+        }
+    }
+
+    /// Java `hashCode()` (`67`-based over the pairs list
+    /// hash; child hashes via `objects_hash_code`, see
+    /// `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let pairs_hash: i32 = self
+            .pairs
+            .iter()
+            .fold(1, |acc, pair| 31 * acc + pair.java_hash_code());
+        67 * 3 + pairs_hash
+    }
+}
+
+impl GraphTargetItem for NewObjectAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        for pair in &self.pairs {
+            visitor.visit(pair);
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let single_line = self.pairs.len() < 2;
+        // No new line before, as it may break return
+        // clause (upstream #593).
+        writer.append("{");
+        if !single_line {
+            writer.new_line();
+            writer.indent();
+        }
+        for (i, pair) in self.pairs.iter().enumerate() {
+            if i > 0 {
+                writer.append(",");
+                writer.new_line();
+            }
+            pair.append_to(writer, local_data);
+        }
+        if !single_line {
+            writer.new_line();
+            writer.unindent();
+        }
+        writer.append("}");
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.pairs.iter().all(|pair| {
+            pair.name.is_compile_time()
+                && pair
+                    .get_value()
+                    .is_some_and(crate::graph::graph_target_item::GraphTargetItem::is_compile_time)
+        })
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.pairs
+            .iter()
+            .any(crate::graph::graph_target_item::GraphTargetItem::has_side_effect)
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::from_chain(
+            crate::graph::dotted_chain::DottedChain::object(),
+        ))
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+        if implicit_coerce.is_empty() {
+            return self.clone_box();
+        }
+        GraphTargetItem::simplify(self, implicit_coerce)
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<NewObjectAvm2Item>()
+            .is_some_and(|other_item| {
+                self.pairs.len() == other_item.pairs.len()
+                    && self
+                        .pairs
+                        .iter()
+                        .zip(other_item.pairs.iter())
+                        .all(|(pair, other_pair)| objects_value_equals(pair, other_pair))
+            })
+    }
+}
+
+impl Avm2Item for NewObjectAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for NewObjectAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.CallAVM2Item`
+//! (compile-time evaluation of bundled ECMA functions is
+//! deferred until the `EcmaScript` port lands —
+//! `get_result` stays `None`; the bundled-name check in
+//! `isCompileTime` ports directly; `Callable` function
+//! items have no ported implementors yet).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use super::get_lex_avm2_item::GetLexAvm2Item;
+use super::get_property_avm2_item::GetPropertyAvm2Item;
+use super::new_function_avm2_item::NewFunctionAvm2Item;
+
+/// Bundled ECMA function names (Java `bundledFunctions`
+/// keys in `CallAVM2Item`).
+const BUNDLED_FUNCTION_NAMES: [&str; 12] = [
+    "parseInt",
+    "parseFloat",
+    "Number",
+    "isNaN",
+    "int",
+    "uint",
+    "encodeURI",
+    "decodeURI",
+    "encodeURIComponent",
+    "decodeURIComponent",
+    "escape",
+    "unescape",
+];
+
+/// Call item (Java `CallAVM2Item`).
+#[derive(Debug)]
+pub struct CallAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Receiver (Java `receiver`).
+    pub receiver: Box<dyn GraphTargetItem>,
+    /// Function (Java `function`).
+    pub function: Box<dyn GraphTargetItem>,
+    /// Arguments (Java `arguments`).
+    pub arguments: Vec<Box<dyn GraphTargetItem>>,
+}
+
+impl Clone for CallAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            receiver: self.receiver.clone_box(),
+            function: self.function.clone_box(),
+            arguments: self
+                .arguments
+                .iter()
+                .map(|argument| argument.clone_box())
+                .collect(),
+        }
+    }
+}
+
+impl CallAvm2Item {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        receiver: Box<dyn GraphTargetItem>,
+        function: Box<dyn GraphTargetItem>,
+        arguments: Vec<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new(instruction, line_start_ins, PRECEDENCE_PRIMARY),
+            receiver,
+            function,
+            arguments,
+        }
+    }
+
+    /// Java `hashCode()` (`97`-based over receiver,
+    /// function, arguments list hash; child hashes via
+    /// `objects_hash_code`, see `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 5;
+        hash = 97 * hash + objects_hash_code(Some(self.receiver.as_ref()));
+        hash = 97 * hash + objects_hash_code(Some(self.function.as_ref()));
+        let args_hash: i32 = self.arguments.iter().fold(1, |acc, arg| {
+            31 * acc + objects_hash_code(Some(arg.as_ref()))
+        });
+        hash = 97 * hash + args_hash;
+        hash
+    }
+}
+
+impl GraphTargetItem for CallAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.receiver.as_ref());
+        visitor.visit(self.function.as_ref());
+        for argument in &self.arguments {
+            visitor.visit(argument.as_ref());
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let function_any = self.function.as_ref().as_any();
+        if self.function.get_precedence() > PRECEDENCE_PRIMARY
+            || function_any.downcast_ref::<NewFunctionAvm2Item>().is_some()
+        {
+            writer.append("(");
+            self.function.append_to(writer, local_data);
+            writer.append(")");
+        } else {
+            self.function.append_to(writer, local_data);
+        }
+        writer.append("(");
+        for (i, argument) in self.arguments.iter().enumerate() {
+            if i > 0 {
+                writer.append(",");
+            }
+            argument.append_to(writer, local_data);
+        }
+        writer.append(")");
+    }
+
+    fn is_compile_time(&self) -> bool {
+        if !self
+            .arguments
+            .iter()
+            .all(|argument| argument.is_compile_time())
+        {
+            return false;
+        }
+        if let Some(get_lex) = self
+            .function
+            .as_ref()
+            .as_any()
+            .downcast_ref::<GetLexAvm2Item>()
+        {
+            return BUNDLED_FUNCTION_NAMES.contains(&get_lex.get_raw_property_name().as_str());
+        }
+        false
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        let function_any = self.function.as_ref().as_any();
+        if let Some(get_property) = function_any.downcast_ref::<GetPropertyAvm2Item>() {
+            return get_property
+                .call_type
+                .as_ref()
+                .map_or_else(TypeItem::unbounded_boxed, |item| item.clone_box());
+        }
+        if let Some(get_lex) = function_any.downcast_ref::<GetLexAvm2Item>() {
+            return get_lex
+                .call_type
+                .as_ref()
+                .map_or_else(TypeItem::unbounded_boxed, |item| item.clone_box());
+        }
+        TypeItem::unbounded_boxed()
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<CallAvm2Item>()
+            .is_some_and(|other_item| {
+                objects_value_equals(self.receiver.as_ref(), other_item.receiver.as_ref())
+                    && objects_value_equals(self.function.as_ref(), other_item.function.as_ref())
+                    && self.arguments.len() == other_item.arguments.len()
+                    && self.arguments.iter().zip(other_item.arguments.iter()).all(
+                        |(arg, other_arg)| objects_value_equals(arg.as_ref(), other_arg.as_ref()),
+                    )
+            })
+    }
+}
+
+impl Avm2Item for CallAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for CallAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

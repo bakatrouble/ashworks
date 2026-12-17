@@ -155,6 +155,72 @@ pub(crate) fn render_item_empty(item: &dyn GraphTargetItem) -> String {
     writer.as_str().to_string()
 }
 
+/// Appends the `getDefinitionByName` construct form
+/// when the multiname is a runtime-name multiname with
+/// a single namespace (Java `ConstructAVM2Item` /
+/// `ConstructPropAVM2Item` `isGetDefinition` branch);
+/// returns whether the form was printed. A missing
+/// runtime name item (Java NPE) prints nothing extra.
+pub(crate) fn append_get_definition_by_name(
+    writer: &mut GraphTextWriter,
+    fm: &crate::flash::abc::avm2::model::full_multiname_avm2_item::FullMultinameAvm2Item,
+    local_data: &LocalData,
+) -> bool {
+    use abc::constant_pool::Multiname;
+
+    if fm.multiname_index <= 0 {
+        return false;
+    }
+    let Some(constants) = &local_data.constants_avm2 else {
+        return false;
+    };
+    let Some(Multiname::MultinameL { ns_set }) = constants.get_multiname(fm.multiname_index) else {
+        return false;
+    };
+    if constants
+        .namespace_set(i32::try_from(*ns_set).unwrap_or(i32::MAX))
+        .len()
+        != 1
+    {
+        return false;
+    }
+    writer.append("(");
+    if local_data.fully_qualified_names.iter().any(|qualified| {
+        *qualified
+            == crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(
+                "flash.utils.getDefinitionByName",
+            ))
+    }) {
+        writer.append("flash.utils.getDefinitionByName");
+    } else {
+        writer.append("getDefinitionByName");
+    }
+    writer.append("(");
+    if let Some((_, name_index)) = constants.multiname_single_namespace(fm.multiname_index) {
+        let nname = if name_index == 0 {
+            String::new()
+        } else {
+            constants
+                .namespace_name_by_name_index(name_index)
+                .to_raw_string()
+        };
+        if !nname.is_empty() {
+            writer.append("\"");
+            writer.append(
+                &crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string(
+                    &nname,
+                ),
+            );
+            writer.append("\"+\".\"+");
+        }
+    }
+    if let Some(name) = &fm.name {
+        name.append_to(writer, local_data);
+    }
+    writer.append("))");
+    true
+}
+
 /// Creates an instruction (Java static `ins`): operands
 /// filter out `None` (Java null varargs entries).
 #[must_use]
@@ -279,11 +345,18 @@ pub fn method_needs_activation(abc: &Abc, method_info: u32) -> bool {
 pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
     use super::apply_type_avm2_item::ApplyTypeAvm2Item;
     use super::boolean_avm2_item::BooleanAvm2Item;
+    use super::call_avm2_item::CallAvm2Item;
+    use super::construct_avm2_item::ConstructAvm2Item;
+    use super::construct_prop_avm2_item::ConstructPropAvm2Item;
+    use super::construct_super_avm2_item::ConstructSuperAvm2Item;
     use super::double_value_avm2_item::DoubleValueAvm2Item;
     use super::find_property_avm2_item::FindPropertyAvm2Item;
     use super::full_multiname_avm2_item::FullMultinameAvm2Item;
     use super::integer_value_avm2_item::IntegerValueAvm2Item;
     use super::local_reg_avm2_item::LocalRegAvm2Item;
+    use super::new_array_avm2_item::NewArrayAvm2Item;
+    use super::new_function_avm2_item::NewFunctionAvm2Item;
+    use super::new_object_avm2_item::NewObjectAvm2Item;
     use super::next_name_avm2_item::NextNameAvm2Item;
     use super::next_value_avm2_item::NextValueAvm2Item;
     use super::null_avm2_item::NullAvm2Item;
@@ -322,6 +395,27 @@ pub(crate) fn objects_hash_code(item: Option<&dyn GraphTargetItem>) -> i32 {
         return value.java_hash_code();
     }
     if let Some(value) = any.downcast_ref::<NextValueAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<CallAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<ConstructAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<ConstructPropAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<ConstructSuperAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<NewArrayAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<NewFunctionAvm2Item>() {
+        return value.java_hash_code();
+    }
+    if let Some(value) = any.downcast_ref::<NewObjectAvm2Item>() {
         return value.java_hash_code();
     }
     if any.downcast_ref::<NullAvm2Item>().is_some() {

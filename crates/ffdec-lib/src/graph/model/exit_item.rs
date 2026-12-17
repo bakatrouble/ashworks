@@ -8,10 +8,23 @@ pub trait ExitItem {}
 use crate::graph::graph_target_item::GraphTargetItem;
 
 /// Whether `item` is an exit item (Java `instanceof ExitItem`).
-/// `ScriptEndItem` is the only implementor ported so far; flash
-/// exit items (return/throw) register here as they land.
+/// `ScriptEndItem` and the flash return/throw items register
+/// here; further flash exit items join as they land.
 pub fn is_exit_item(item: &dyn GraphTargetItem) -> bool {
-    item.as_any()
-        .downcast_ref::<crate::graph::model::script_end_item::ScriptEndItem>()
+    let any = item.as_any();
+    any.downcast_ref::<crate::graph::model::script_end_item::ScriptEndItem>()
         .is_some()
+        || any
+            .downcast_ref::<
+                crate::flash::abc::avm2::model::return_value_avm2_item::ReturnValueAvm2Item,
+            >()
+            .is_some()
+        || any
+            .downcast_ref::<
+                crate::flash::abc::avm2::model::return_void_avm2_item::ReturnVoidAvm2Item,
+            >()
+            .is_some()
+        || any
+            .downcast_ref::<crate::flash::abc::avm2::model::throw_avm2_item::ThrowAvm2Item>()
+            .is_some()
 }
