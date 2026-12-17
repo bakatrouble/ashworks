@@ -64,6 +64,36 @@ impl GraphHooksCheck for Avm2Graph {
         )
     }
 
+    /// Java `check`.
+    fn check(
+        &self,
+        graph: &mut Graph,
+        cx: &mut crate::graph::graph::print_state::PrintCx<'_>,
+        current_ret: &crate::graph::graph::cmd_list::CmdList,
+        code: &Rc<dyn crate::graph::graph_source::GraphSource>,
+        stack: &mut TranslateStack,
+        parent: Option<&GraphPartRef>,
+        part: &GraphPartRef,
+        stop_part: &[GraphPartRef],
+        stop_part_kind: &[StopPartKind],
+        output: &crate::graph::graph::cmd_list::CmdList,
+        current_loop: Option<&LoopRef>,
+    ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+        self.check_impl(
+            graph,
+            cx,
+            current_ret,
+            code,
+            stack,
+            parent,
+            part,
+            stop_part,
+            stop_part_kind,
+            output,
+            current_loop,
+        )
+    }
+
     /// Java `checkPartWithOutput`.
     fn check_part_with_output(
         &self,

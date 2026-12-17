@@ -251,26 +251,16 @@ impl Graph {
 
             if parse_next {
                 let ret_check = self.check(
-                    cx.has_empty_stack_pops,
+                    cx,
                     &current_ret,
-                    cx.found_gotos,
-                    cx.part_codes,
-                    cx.part_code_pos,
-                    cx.visited,
                     &code,
-                    cx.local_data,
-                    cx.all_parts,
                     stack_ref.as_mut(),
                     parent.as_ref(),
                     &part,
                     &stop_part,
                     &stop_part_kind,
-                    cx.loops.as_slice(),
-                    &*cx.throw_states,
                     &output,
                     state.current_loop.as_ref(),
-                    cx.static_operation,
-                    cx.path,
                 );
                 if let Some(check_items) = ret_check {
                     if !check_items.is_empty() {

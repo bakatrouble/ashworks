@@ -23,7 +23,6 @@ use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::loop_::LoopRef;
 use crate::graph::model::comma_expression_item::CommaExpressionItem;
 use crate::graph::model::duplicate_item::DuplicateItem;
-use crate::graph::model::goto_item::GotoItem;
 use crate::graph::model::has_temp_index::temp_index_of;
 use crate::graph::model::pop_item::PopItem;
 use crate::graph::model::push_item::PushItem;
@@ -31,7 +30,6 @@ use crate::graph::model::set_temporary_item::SetTemporaryItem;
 use crate::graph::stop_part_kind::StopPartKind;
 use crate::graph::throw_state::ThrowState;
 use crate::graph::translate_stack::TranslateStack;
-use crate::helpers::reference::Reference;
 
 fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
     a.is_some_and(|part| Rc::ptr_eq(part, b))
@@ -330,26 +328,16 @@ impl Graph {
     )]
     pub fn base_check(
         &self,
-        _has_empty_stack_pops: &Reference<bool>,
+        _cx: &mut PrintCx<'_>,
         _current_ret: &CmdList,
-        _found_gotos: &mut Vec<GotoItem>,
-        _part_codes: &mut Vec<(GraphPartRef, CmdList)>,
-        _part_code_pos: &mut Vec<(GraphPartRef, i32)>,
-        _visited: &mut Vec<GraphPartRef>,
         _code: &Rc<dyn GraphSource>,
-        _local_data: &Rc<RefCell<dyn BaseLocalData>>,
-        _all_parts: &[GraphPartRef],
         _stack: &mut TranslateStack,
         _parent: Option<&GraphPartRef>,
         _part: &GraphPartRef,
         _stop_part: &[GraphPartRef],
         _stop_part_kind: &[StopPartKind],
-        _loops: &[LoopRef],
-        _throw_states: &[ThrowState],
         _output: &CmdList,
         _current_loop: Option<&LoopRef>,
-        _static_operation: i32,
-        _path: Option<&str>,
     ) -> Option<Vec<Box<dyn GraphTargetItem>>> {
         None
     }

@@ -131,6 +131,13 @@ impl Avm2Graph {
                 .unwrap_or(-1)
         };
 
+        // Java appends the finally exception to
+        // catchedExceptions before recording parsed
+        // exceptions, then removes one occurrence below.
+        if let Some(finally_ex) = &finally_exception {
+            catched_exceptions.push(finally_ex.clone());
+        }
+
         // Mark throw states and record parsed exceptions.
         for throw_state in cx.throw_states.iter_mut() {
             if catched_ids_all.contains(&throw_state.exception_id) {
@@ -152,7 +159,13 @@ impl Avm2Graph {
         let mut catched_ids: Vec<i32> = catched_ids_all.clone();
 
         if finally_exception.is_some() {
-            catched_exceptions.retain(|ex| finally_exception.as_ref().is_none_or(|fin| ex != fin));
+            // Java List.remove removes the first occurrence.
+            if let Some(pos) = catched_exceptions
+                .iter()
+                .position(|ex| Some(ex) == finally_exception.as_ref())
+            {
+                catched_exceptions.remove(pos);
+            }
             if let Some(pos) = catched_ids.iter().position(|id| *id == finally_index) {
                 catched_ids.remove(pos);
             }
