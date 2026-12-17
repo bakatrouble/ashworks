@@ -312,6 +312,23 @@ impl GraphHooks for Avm2Graph {
         self.check_graph_impl(graph, all_blocks);
     }
 
+    /// Java `checkLoop` (loop-item replacement).
+    fn check_loop_item(
+        &self,
+        graph: &Graph,
+        output: &crate::graph::graph::cmd_list::CmdList,
+        loop_item: &dyn crate::graph::model::loop_item::LoopItem,
+        local_data: &dyn BaseLocalData,
+        _loops: &[LoopRef],
+        _throw_states: &[ThrowState],
+        stack: &mut TranslateStack,
+    ) -> Option<Box<dyn GraphTargetItem>> {
+        let data = local_data
+            .as_any()
+            .downcast_ref::<crate::flash::abc::avm2_local_data::Avm2LocalData>()?;
+        self.check_loop_impl(graph, output, loop_item, data, stack)
+    }
+
     /// Java `canBeBreakCandidate`: parts targeted by
     /// a throw state cannot be break candidates.
     fn can_be_break_candidate(

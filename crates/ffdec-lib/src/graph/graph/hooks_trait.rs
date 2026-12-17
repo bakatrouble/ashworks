@@ -162,6 +162,25 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_get_printed_children(item)
     }
 
+    /// Java `checkLoop` (loop-item replacement;
+    /// `None` = Java null, loop item is dropped).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Java checkLoop arity (output, loopItem, localData, loops, throwStates, stack) plus the graph receiver"
+    )]
+    fn check_loop_item(
+        &self,
+        graph: &Graph,
+        output: &CmdList,
+        loop_item: &dyn crate::graph::model::loop_item::LoopItem,
+        local_data: &dyn BaseLocalData,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+        stack: &mut TranslateStack,
+    ) -> Option<Box<dyn GraphTargetItem>> {
+        graph.base_check_loop_item(output, loop_item, local_data, loops, throw_states, stack)
+    }
+
     /// Java `finalProcess`.
     fn final_process(
         &self,

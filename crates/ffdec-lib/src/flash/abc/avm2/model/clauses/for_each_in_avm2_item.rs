@@ -64,11 +64,31 @@ impl ForEachInAvm2Item {
         expression: Box<InAvm2Item>,
         commands: Option<Vec<Box<dyn GraphTargetItem>>>,
     ) -> Self {
+        Self::new_with_src(
+            instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
+            line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+            loop_,
+            expression,
+            commands,
+        )
+    }
+
+    /// Constructs the item from untyped sources (Java
+    /// constructor takes `GraphSourceItem`; used when
+    /// replacing a `WhileItem`, whose sources are untyped).
+    #[must_use]
+    pub fn new_with_src(
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        loop_: LoopRef,
+        expression: Box<InAvm2Item>,
+        commands: Option<Vec<Box<dyn GraphTargetItem>>>,
+    ) -> Self {
         Self {
             loop_base: LoopItemBase::new(
                 Some(Avm2GraphTargetDialect::instance()),
-                instruction.map(|ins| ins as Rc<dyn GraphSourceItem>),
-                line_start_ins.map(|ins| ins as Rc<dyn GraphSourceItem>),
+                instruction,
+                line_start_ins,
                 loop_,
             ),
             expression,

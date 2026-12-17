@@ -11,8 +11,13 @@
 pub mod before_loops;
 pub mod catch_walks;
 pub mod check_collect;
+pub mod check_enumeration;
+pub mod check_enumeration_helpers;
+pub mod check_filtered;
+pub mod check_filtered_helpers;
 pub mod check_hook;
 pub mod check_hook_helpers;
+pub mod check_loop;
 pub mod check_try;
 pub mod check_try_assembly;
 pub mod check_try_catch;

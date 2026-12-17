@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph::Graph;
+use crate::graph::graph::cmd_list::CmdList;
 use crate::graph::graph_part::{GraphPart, GraphPartRef, contains_part};
 use crate::graph::graph_part_change_exception::GraphPartChangeException;
 use crate::graph::graph_source_item::GraphSourceItem;
@@ -260,25 +261,44 @@ impl Graph {
 
     /// Hook: replace a loop item (Java `checkLoop(LoopItem...)`;
     /// base returns the item unchanged). Java returns null to
-    /// signal "continue"; the base hook never does. Rust returns
-    /// a clone as a target item (Java `LoopItem` is one;
-    /// `Box<dyn LoopItem>` cloning needs a dedicated trait method
-    /// the loop items do not all provide yet — documented
-    /// deviation for the printGraph slice to resolve).
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "mirrors the 7-argument Java checkLoop overload"
-    )]
+    /// signal the loop item is dropped from the output.
     pub fn check_loop_item(
         &self,
-        _output: &[Box<dyn GraphTargetItem>],
+        output: &CmdList,
+        loop_item: &dyn LoopItem,
+        local_data: &dyn BaseLocalData,
+        loops: &[LoopRef],
+        throw_states: &[ThrowState],
+        stack: &mut TranslateStack,
+    ) -> Option<Box<dyn GraphTargetItem>> {
+        match &self.hooks {
+            Some(hooks) => hooks.check_loop_item(
+                self,
+                output,
+                loop_item,
+                local_data,
+                loops,
+                throw_states,
+                stack,
+            ),
+            None => {
+                self.base_check_loop_item(output, loop_item, local_data, loops, throw_states, stack)
+            }
+        }
+    }
+
+    /// Base `checkLoop(LoopItem...)` (Java base body:
+    /// return the loop item unchanged).
+    pub fn base_check_loop_item(
+        &self,
+        _output: &CmdList,
         loop_item: &dyn LoopItem,
         _local_data: &dyn BaseLocalData,
         _loops: &[LoopRef],
         _throw_states: &[ThrowState],
         _stack: &mut TranslateStack,
-    ) -> Box<dyn GraphTargetItem> {
+    ) -> Option<Box<dyn GraphTargetItem>> {
         let _ = self;
-        loop_item.clone_box()
+        Some(loop_item.clone_box())
     }
 }

@@ -10,7 +10,7 @@
 //! type comparison (base hook returns a clone).
 
 use crate::graph::graph::Graph;
-use crate::graph::graph::cmd_list::{cmd_is_empty, cmd_snapshot, cmd_take_items};
+use crate::graph::graph::cmd_list::{cmd_is_empty, cmd_take_items};
 use crate::graph::graph::loop_local_data::LoopLocalData;
 use crate::graph::graph::print_state::PrintCx;
 use crate::graph::graph_target_item::GraphTargetItem;
@@ -327,24 +327,34 @@ impl Graph {
                 return;
             };
             let replaced = self.check_loop_item(
-                &cmd_snapshot(&data.ret),
+                &data.ret,
                 li_loop,
                 &*cx.local_data.borrow(),
                 cx.loops.as_slice(),
                 &*cx.throw_states,
                 &mut s_pre_loop,
             );
-            if replaced.as_any().type_id() != li.as_any().type_id()
-                && let Some(index) = Self::find_loop_item_index(&data.ret).or_else(|| {
-                    data.ret
-                        .borrow()
-                        .items()
-                        .iter()
-                        .position(|item| item.as_any().type_id() == li.as_any().type_id())
-                })
-            {
-                data.ret.borrow_mut().remove_at(index);
-                data.ret.borrow_mut().add_at(index, replaced);
+            let loop_index = Self::find_loop_item_index(&data.ret).or_else(|| {
+                data.ret
+                    .borrow()
+                    .items()
+                    .iter()
+                    .position(|item| item.as_any().type_id() == li.as_any().type_id())
+            });
+            match replaced {
+                // Java null: the loop item is dropped.
+                None => {
+                    if let Some(index) = loop_index {
+                        data.ret.borrow_mut().remove_at(index);
+                    }
+                }
+                Some(replaced) if replaced.as_any().type_id() != li.as_any().type_id() => {
+                    if let Some(index) = loop_index {
+                        data.ret.borrow_mut().remove_at(index);
+                        data.ret.borrow_mut().add_at(index, replaced);
+                    }
+                }
+                Some(_) => {}
             }
         }
 
