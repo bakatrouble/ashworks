@@ -110,3 +110,37 @@ impl RuleId {
         RuleId::ALL.into_iter().find(|rule| rule.name() == name)
     }
 }
+
+/// Royale's `LineCommentPosition` enum (`above`/`beside`
+/// spellings are the enum's `getPosition()` strings).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineCommentPosition {
+    /// Comments must be on their own line above code.
+    Above,
+    /// Comments must share a line beside code.
+    Beside,
+}
+
+impl LineCommentPosition {
+    /// Royale's spelling (`above` / `beside`).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Above => "above",
+            Self::Beside => "beside",
+        }
+    }
+
+    /// Parse a spelling, case-insensitively (Royale's
+    /// config setter uppercases before `valueOf`).
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        if name.eq_ignore_ascii_case("above") {
+            Some(Self::Above)
+        } else if name.eq_ignore_ascii_case("beside") {
+            Some(Self::Beside)
+        } else {
+            None
+        }
+    }
+}

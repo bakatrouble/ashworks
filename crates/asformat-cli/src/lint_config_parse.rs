@@ -1,15 +1,9 @@
-//! XML pull-parser for `aslint-config.xml` texts (split from
-//! `lint_config` in slice 6 to keep files under the layout cap).
-//! Mirrors Royale's `FileConfigurator` SAX handler at this
-//! subset's size: root `aslint-config` (legacy `flex-config`
-//! too), child elements per variable with trimmed text chunks
-//! concatenated, CDATA as text, comments/PIs ignored, the
-//! `append` attribute validated, and (slice 6) `<files>` list
-//! values carried as `<string>` item elements — the generic
-//! list encoding `FileConfigurator.setVar` expects (item name
-//! must equal the arg name, `string` for `List<String>` vars).
+//! XML pull-parser for `aslint-config.xml` (split from
+//! `lint_config` for the layout cap; mirrors Royale's
+//! `FileConfigurator` handler: root `aslint-config`/`flex-config`,
+//! trimmed text chunks, CDATA, `append` validated, `<files>`
+//! values as `<string>` items).
 
-use crate::lint::LineCommentPosition;
 use crate::lint::RuleId;
 use crate::lint_config::{ConfigError, DEFERRED_VARS, UNSUPPORTED_RULES};
 use crate::lint_opts::{ConfigValue, ParsedConfig};
@@ -50,7 +44,7 @@ struct Parser {
     cfg: ParsedConfig,
     seen: HashSet<String>,
     open: Option<OpenElem>,
-    /// Text accumulator for the current `<string>` item.
+    /// Current `<string>` item accumulator.
     item: Option<String>,
     stray_root_text: bool,
     state: State,
@@ -149,9 +143,8 @@ impl Parser {
                 Ok(())
             }
             State::InElement => {
-                // `FileConfigurator.characters` trims each chunk.
-                // List variables (`files`) take named items only;
-                // bare text there is the handler's UnexpectedCDATA.
+                // Chunks trim (`characters`); `<files>` takes
+                // named items only (UnexpectedCDATA otherwise).
                 let is_files = matches!(self.open.as_ref().map(|e| e.kind), Some(ElemKind::Files));
                 if is_files {
                     return Err(self.err(
@@ -340,8 +333,7 @@ impl Parser {
 
     fn finish(&mut self, elem: &OpenElem) -> Result<(), ConfigError> {
         match elem.kind {
-            // `allowMultiple` in Royale: repeated elements are
-            // fine, each is existence-checked by the loader.
+            // `allowMultiple`: repeated elements are fine.
             ElemKind::LoadConfig => {
                 self.cfg
                     .load_configs
@@ -359,51 +351,16 @@ impl Parser {
                 self.cfg.files.extend(elem.items.iter().cloned());
                 return Ok(());
             }
-            ElemKind::Rule(rule)
-                if crate::lint::LintOptions::default_enum_value(rule).is_some() =>
-            {
-                let text = elem.text.trim();
-                let default = crate::lint::LintOptions::default_enum_value(rule)
-                    .unwrap_or(LineCommentPosition::Above);
-                let value = match text.to_lowercase().as_str() {
-                    "true" => ConfigValue::Enum(default),
-                    "false" => ConfigValue::Toggle(false),
-                    _ => match LineCommentPosition::from_name(text) {
-                        Some(position) => ConfigValue::Enum(position),
-                        None => {
-                            return Err(self.err(
-                                elem.line,
-                                format!(
-                                    "invalid value '{text}' for '{}' (expected 'above' or 'beside')",
-                                    elem.name
-                                ),
-                            ));
-                        }
-                    },
-                };
-                self.cfg.entries.push((rule, value));
-                return Ok(());
+            ElemKind::Rule(rule) => {
+                if let Some(value) =
+                    crate::lint_opts::typed_value(rule, elem.text.trim(), &elem.name)
+                        .map_err(|m| self.err(elem.line, m))?
+                {
+                    self.cfg.entries.push((rule, value));
+                    return Ok(());
+                }
             }
-            ElemKind::Rule(rule) if crate::lint::LintOptions::default_int_value(rule).is_some() => {
-                let text = elem.text.trim();
-                let default = crate::lint::LintOptions::default_int_value(rule).unwrap_or_default();
-                let value = match text.to_lowercase().as_str() {
-                    "true" => ConfigValue::Int(default),
-                    "false" => ConfigValue::Toggle(false),
-                    _ => match text.parse::<i64>() {
-                        Ok(v) if v >= 0 => ConfigValue::Int(u32::try_from(v).unwrap_or(u32::MAX)),
-                        _ => {
-                            return Err(self.err(
-                                elem.line,
-                                format!("invalid integer value '{text}' for '{}'", elem.name),
-                            ));
-                        }
-                    },
-                };
-                self.cfg.entries.push((rule, value));
-                return Ok(());
-            }
-            ElemKind::Rule(_) | ElemKind::SkipLocal | ElemKind::IgnoreParsingProblems => {}
+            ElemKind::SkipLocal | ElemKind::IgnoreParsingProblems => {}
         }
         if !self.seen.insert(elem.name.clone()) {
             return Err(self.err(elem.line, format!("duplicate element '{}'", elem.name)));

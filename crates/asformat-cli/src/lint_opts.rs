@@ -200,3 +200,43 @@ pub(crate) fn apply_config(opts: &mut crate::lint::LintOptions, cfg: &ParsedConf
         }
     }
 }
+
+/// Typed rule value for non-boolean rules: `true`/`false`
+/// shortcuts plus the rule's own spelling (enum name or
+/// non-negative integer). `None` for boolean-toggle rules and
+/// for malformed values (the parser's boolean path reports
+/// those with its own message).
+pub(crate) fn typed_value(
+    rule: RuleId,
+    text: &str,
+    elem_name: &str,
+) -> Result<Option<ConfigValue>, String> {
+    let lowered = text.to_lowercase();
+    if let Some(default) = LintOptions::default_enum_value(rule) {
+        return Ok(Some(match lowered.as_str() {
+            "true" => ConfigValue::Enum(default),
+            "false" => ConfigValue::Toggle(false),
+            _ => match LineCommentPosition::from_name(text) {
+                Some(position) => ConfigValue::Enum(position),
+                None => {
+                    return Err(format!(
+                        "invalid value '{text}' for '{elem_name}' (expected 'above' or 'beside')"
+                    ));
+                }
+            },
+        }));
+    }
+    if let Some(default) = LintOptions::default_int_value(rule) {
+        return Ok(Some(match lowered.as_str() {
+            "true" => ConfigValue::Int(default),
+            "false" => ConfigValue::Toggle(false),
+            _ => match text.parse::<i64>() {
+                Ok(v) if v >= 0 => ConfigValue::Int(u32::try_from(v).unwrap_or(u32::MAX)),
+                _ => {
+                    return Err(format!("invalid integer value '{text}' for '{elem_name}'"));
+                }
+            },
+        }));
+    }
+    Ok(None)
+}

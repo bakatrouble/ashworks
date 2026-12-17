@@ -224,5 +224,8 @@ fn corpus_sweep_zero_on_handwritten_exact_on_generated() {
         }
     }
     assert_eq!(handwritten_findings, 0, "hand-written corpus must be clean");
-    assert_eq!(generated_findings, 939, "generated-code snapshot pin");
+    // Pin moved 939 -> 940 at the a22286b8 rebase: master's
+    // halo-image.as rebless (MXMLGENCO) dropped a `[...]` wrapper
+    // around `source`, adding one grammar-site finding.
+    assert_eq!(generated_findings, 940, "generated-code snapshot pin");
 }
