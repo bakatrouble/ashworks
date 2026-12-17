@@ -7,7 +7,8 @@
 //! ordered pairs searched by `part_eq`. `abcIndex`
 //! (`AbcIndexing`) is not yet ported: the field holds
 //! an opaque `Rc<dyn Any>` until that slice lands.
-//! `codeStats` (`CodeStats`) likewise pending: `None`.
+//! `codeStats` shares a `RefCell` (Java walks mutate
+//! the per-instruction stats in place).
 
 pub mod copy;
 
@@ -106,8 +107,8 @@ pub struct Avm2LocalData {
     /// Setlocal-to-getlocal usages, shared (Java
     /// `setLocalPosToGetLocalPos`).
     pub set_local_pos_to_get_local_pos: Rc<RefCell<HashMap<i32, HashSet<i32>>>>,
-    /// Code stats (Java `codeStats`; pending port).
-    pub code_stats: Option<()>,
+    /// Code stats (Java `codeStats`).
+    pub code_stats: Option<Rc<RefCell<crate::flash::abc::avm2::code_stats::CodeStats>>>,
     /// Finally indices with double push (Java
     /// `finallyIndicesWithDoublePush`).
     pub finally_indices_with_double_push: HashSet<i32>,

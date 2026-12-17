@@ -7,6 +7,7 @@ pub mod avm2_constant_pool;
 pub mod avm2_final_process_local_data;
 pub mod avm2_runtime;
 pub mod avm2_runtime_info;
+pub mod code_stats;
 pub mod convert_exception;
 pub mod exceptions;
 pub mod graph;

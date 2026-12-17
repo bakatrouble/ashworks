@@ -15,6 +15,7 @@ mod avm2_executing_test;
 mod avm2_foundations_test;
 mod avm2_get_set_items_test;
 mod avm2_graph_source_test;
+mod avm2_graph_test;
 mod avm2_inc_dec_items_test;
 mod avm2_ins_behavior_test;
 mod avm2_instructions_test;

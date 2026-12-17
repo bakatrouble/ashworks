@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Simple `AVM2Graph` hook overrides:
+//! `canResolvePopsAfterExitIfs`,
+//! `getShortCircuitRightSide`, `canBeBreakCandidate`.
+
+use crate::flash::EcmaValue;
+use crate::flash::abc::avm2::avm2_code::declarations::is_unbounded_type;
+use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
+use crate::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph::Graph;
+use crate::graph::graph::hooks_trait::GraphHooks;
+use crate::graph::graph::hooks_trait_check::GraphHooksCheck;
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::pop_item::PopItem;
+use crate::graph::model::push_item::PushItem;
+use crate::graph::throw_state::ThrowState;
+
+use super::Avm2Graph;
+
+impl GraphHooksCheck for Avm2Graph {}
+
+impl GraphHooks for Avm2Graph {
+    /// Java `canResolvePopsAfterExitIfs` (always true).
+    fn can_resolve_pops_after_exit_ifs(&self, _graph: &Graph) -> bool {
+        true
+    }
+
+    /// Java `getShortCircuitRightSide`.
+    fn get_short_circuit_right_side(
+        &self,
+        graph: &Graph,
+        commands: &[Box<dyn GraphTargetItem>],
+    ) -> Option<Box<dyn GraphTargetItem>> {
+        if commands.len() == 3
+            && commands[0].as_any().downcast_ref::<PopItem>().is_some()
+            && commands[2].as_any().downcast_ref::<PushItem>().is_some()
+            && let Some(assignment) = commands[1].as_any().downcast_ref::<SetLocalAvm2Item>()
+            && let Some(assigned_ref) = assignment.get_value()
+        {
+            let assignment = assignment.clone();
+            let assigned = assigned_ref.clone_box();
+            let mut result = commands[2]
+                .base()
+                .value
+                .as_ref()
+                .map_or_else(|| commands[2].clone_box(), |value| value.clone_box());
+            while result.as_any().downcast_ref::<CoerceAvm2Item>().is_some()
+                && is_unbounded_type(result.return_type().as_ref())
+            {
+                result = result
+                    .base()
+                    .value
+                    .as_ref()
+                    .map_or_else(|| result.clone_box(), |value| value.clone_box());
+            }
+            if assignment.compound_operator.is_none()
+                && assigned.is_compile_time()
+                && result.is_compile_time()
+                && !assigned.has_side_effect()
+                && !result.has_side_effect()
+            {
+                let assigned_value = assigned.get_result();
+                let result_value = result.get_result();
+                if same_result_value(assigned_value.as_ref(), result_value.as_ref()) {
+                    // A compiler temporary can leave the
+                    // assigned constant on the stack
+                    // instead of duplicating the
+                    // assignment itself.
+                    return Some(Box::new(assignment));
+                }
+            }
+        }
+        graph.base_get_short_circuit_right_side(commands)
+    }
+
+    /// Java `canBeBreakCandidate`: parts targeted by
+    /// a throw state cannot be break candidates.
+    fn can_be_break_candidate(
+        &self,
+        _graph: &Graph,
+        _local_data: &dyn BaseLocalData,
+        part: &GraphPartRef,
+        throw_states: &[ThrowState],
+    ) -> bool {
+        for throw_state in throw_states {
+            if let Some(target) = &throw_state.target_part
+                && crate::graph::graph_part::part_eq(target, part)
+            {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+/// Java `sameValue` comparison: numeric results
+/// compare by `Double.doubleToLongBits` (NaN
+/// canonicalized, signed zero distinguished);
+/// other results compare by equality.
+fn same_result_value(left: Option<&EcmaValue>, right: Option<&EcmaValue>) -> bool {
+    match (left, right) {
+        (Some(EcmaValue::Number(a)), Some(EcmaValue::Number(b))) => {
+            java_double_bits(*a) == java_double_bits(*b)
+        }
+        _ => left == right,
+    }
+}
+
+fn java_double_bits(value: f64) -> u64 {
+    if value.is_nan() {
+        0x7ff8_0000_0000_0000
+    } else {
+        value.to_bits()
+    }
+}

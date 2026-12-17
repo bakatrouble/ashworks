@@ -52,7 +52,7 @@ impl Avm2LocalData {
             code: other.code.clone(),
             this_has_default_to_primitive: other.this_has_default_to_primitive,
             set_local_pos_to_get_local_pos: other.set_local_pos_to_get_local_pos.clone(),
-            code_stats: other.code_stats,
+            code_stats: other.code_stats.clone(),
             finally_indices_with_double_push: other.finally_indices_with_double_push.clone(),
             in_get_loops: other.in_get_loops,
             seen_methods: other.seen_methods.clone(),
