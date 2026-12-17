@@ -2,8 +2,13 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.instructions.construction.NewObjectIns`.
 
+use crate::flash::EcmaValue;
+use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_definition::InstructionDefinition;
+use crate::flash::abc::avm2::local_data_area::LocalDataArea;
+use crate::flash::ecma::object_type::ObjectType;
 
 use super::super::ins_behavior::{InsBehavior, InsTranslateCtx};
 
@@ -28,10 +33,22 @@ impl InsBehavior for NewObjectIns {
         })
     }
 
-    // Java execute pushes ObjectType.EMPTY_OBJECT when
-    // argCount == 0 (outside the port's primitive ECMA
-    // domain) and returns false otherwise; the trait
-    // default (false) ports the reachable behavior.
+    fn execute(
+        &self,
+        lda: &mut LocalDataArea,
+        _constants: &Avm2ConstantPool,
+        ins: &Avm2Instruction,
+    ) -> Result<bool, Avm2ExecutionException> {
+        // Java NewObjectIns.execute: 0 args pushes
+        // EMPTY_OBJECT (6e-112); other counts report
+        // not-executed upstream (`//TODO: moar`).
+        if ins.operands.first().copied().unwrap_or(0) == 0 {
+            lda.operand_stack
+                .push(EcmaValue::Object(ObjectType::empty_object()));
+            return Ok(true);
+        }
+        Ok(false)
+    }
 
     fn translate(&self, ctx: &mut InsTranslateCtx) {
         let arg_count = ctx.operand(0);

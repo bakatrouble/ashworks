@@ -6,10 +6,10 @@
 //! (`ThisAVM2Item` basic-object `"[object <class>]"`,
 //! `GlobalAVM2Item` `"global"`) are modeled with an
 //! explicit display string fixed at construction.
-//! `EMPTY_OBJECT` is a shared Java singleton; the port
-//! allocates per call (identity checks on it remain
-//! deferred with the execute slice, FLEX-221).
+//! `EMPTY_OBJECT` is a shared per-thread singleton,
+//! preserving Java `==` identity for execute checks.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -45,10 +45,20 @@ impl ObjectType {
         }
     }
 
-    /// The empty object (Java `EMPTY_OBJECT`).
+    /// The empty object singleton (Java
+    /// `EMPTY_OBJECT`; identity preserved per thread —
+    /// `Rc` values cannot live in a static, so this
+    /// mirrors the port's thread-local cache precedent).
     #[must_use]
     pub fn empty_object() -> Rc<Self> {
-        Rc::new(Self::new(HashMap::new()))
+        thread_local! {
+            static EMPTY_OBJECT: RefCell<Option<Rc<ObjectType>>> = const { RefCell::new(None) };
+        }
+        EMPTY_OBJECT.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            slot.get_or_insert_with(|| Rc::new(Self::new(HashMap::new())))
+                .clone()
+        })
     }
 
     /// Sets an attribute (Java `setAttribute`).

@@ -221,3 +221,117 @@ fn get_property_and_convert_string_results() {
         Some(EcmaValue::Str("null".to_string()))
     );
 }
+
+#[test]
+fn empty_object_array_singletons() {
+    // Java EMPTY_OBJECT/EMPTY_ARRAY identity (6e-112).
+    assert!(Rc::ptr_eq(
+        &ObjectType::empty_object(),
+        &ObjectType::empty_object()
+    ));
+    assert!(Rc::ptr_eq(
+        &ArrayType::empty_array(),
+        &ArrayType::empty_array()
+    ));
+}
+
+#[test]
+fn new_object_new_array_execute_empty() {
+    use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions as op;
+    use ffdec_lib::flash::abc::avm2::instructions::construction::new_array_ins::NewArrayIns;
+    use ffdec_lib::flash::abc::avm2::instructions::construction::new_object_ins::NewObjectIns;
+    use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
+
+    let constants = Avm2ConstantPool::new(Rc::new(crate::avm2_property_fixture::make_abc()));
+    let mut lda = LocalDataArea::new();
+
+    let ins0 = Avm2Instruction::new_with_code(0, op::NewObject, vec![0]);
+    assert!(
+        NewObjectIns
+            .execute(&mut lda, &constants, &ins0)
+            .expect("execute")
+    );
+    assert_eq!(lda.operand_stack.len(), 1);
+    assert!(matches!(
+        &lda.operand_stack[0],
+        EcmaValue::Object(object) if Rc::ptr_eq(object, &ObjectType::empty_object())
+    ));
+
+    let ins2 = Avm2Instruction::new_with_code(0, op::NewObject, vec![2]);
+    assert!(
+        !NewObjectIns
+            .execute(&mut lda, &constants, &ins2)
+            .expect("execute")
+    );
+    assert_eq!(lda.operand_stack.len(), 1);
+
+    let ins_array = Avm2Instruction::new_with_code(0, op::NewArray, vec![0]);
+    assert!(
+        NewArrayIns
+            .execute(&mut lda, &constants, &ins_array)
+            .expect("execute")
+    );
+    assert!(matches!(
+        &lda.operand_stack[1],
+        EcmaValue::Array(array) if Rc::ptr_eq(array, &ArrayType::empty_array())
+    ));
+}
+
+#[test]
+fn get_property_execute_empty_sentinels() {
+    use abc::constant_pool::Multiname;
+    use ffdec_lib::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
+    use ffdec_lib::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
+    use ffdec_lib::flash::abc::avm2::instructions::avm2_instructions as op;
+    use ffdec_lib::flash::abc::avm2::instructions::ins_behavior::InsBehavior;
+    use ffdec_lib::flash::abc::avm2::instructions::other::get_property_ins::GetPropertyIns;
+    use ffdec_lib::flash::abc::avm2::local_data_area::LocalDataArea;
+
+    let mut abc = crate::avm2_property_fixture::make_abc();
+    abc.pool.multinames = vec![
+        Multiname::QName { ns: 0, name: 0 },
+        Multiname::MultinameL { ns_set: 1 },
+    ];
+    let constants = Avm2ConstantPool::new(Rc::new(abc));
+    let ins = Avm2Instruction::new_with_code(0, op::GetProperty, vec![1]);
+
+    // EMPTY_OBJECT -> Undefined.
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack
+        .push(EcmaValue::Object(ObjectType::empty_object()));
+    lda.operand_stack
+        .push(EcmaValue::Str("anything".to_string()));
+    assert!(
+        GetPropertyIns
+            .execute(&mut lda, &constants, &ins)
+            .expect("execute")
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Undefined]);
+
+    // EMPTY_ARRAY "length" -> 0.
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack
+        .push(EcmaValue::Array(ArrayType::empty_array()));
+    lda.operand_stack.push(EcmaValue::Str("length".to_string()));
+    assert!(
+        GetPropertyIns
+            .execute(&mut lda, &constants, &ins)
+            .expect("execute")
+    );
+    assert_eq!(lda.operand_stack, vec![EcmaValue::Number(0.0)]);
+
+    // Non-empty object: Java returns true pushing nothing.
+    let mut lda = LocalDataArea::new();
+    lda.operand_stack
+        .push(EcmaValue::Object(Rc::new(ObjectType::new(HashMap::new()))));
+    lda.operand_stack.push(EcmaValue::Str("x".to_string()));
+    assert!(
+        GetPropertyIns
+            .execute(&mut lda, &constants, &ins)
+            .expect("execute")
+    );
+    assert!(lda.operand_stack.is_empty());
+}

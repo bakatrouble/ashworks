@@ -4,6 +4,7 @@
 //! (extends `ObjectType` upstream; the port embeds the
 //! empty-attributes base).
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::flash::EcmaValue;
@@ -28,10 +29,19 @@ impl ArrayType {
         }
     }
 
-    /// The empty array (Java `EMPTY_ARRAY`).
+    /// The empty array singleton (Java
+    /// `EMPTY_ARRAY`; identity preserved per thread,
+    /// as in `ObjectType::empty_object`).
     #[must_use]
     pub fn empty_array() -> Rc<Self> {
-        Rc::new(Self::new(Vec::new()))
+        thread_local! {
+            static EMPTY_ARRAY: RefCell<Option<Rc<ArrayType>>> = const { RefCell::new(None) };
+        }
+        EMPTY_ARRAY.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            slot.get_or_insert_with(|| Rc::new(Self::new(Vec::new())))
+                .clone()
+        })
     }
 
     /// Element values (Java `values` field).

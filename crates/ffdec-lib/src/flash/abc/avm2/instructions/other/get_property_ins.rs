@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.instructions.other.GetPropertyIns.java`.
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::exceptions::avm2_execution_exception::Avm2ExecutionException;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
@@ -94,20 +97,38 @@ impl InsBehavior for GetPropertyIns {
         ins: &Avm2Instruction,
     ) -> Result<bool, Avm2ExecutionException> {
         // Java handles only MULTINAMEL against the
-        // empty array/object sentinels (outside the
-        // port's primitive domain); other multinames
-        // report not-executed. Runtime name pops for
-        // MULTINAMEL are preserved.
+        // empty array/object sentinels (6e-112: identity
+        // branches landed with the ecma Object/Array
+        // extension); other multinames report
+        // not-executed. The Java fallthrough returns
+        // true having popped both operands and pushed
+        // nothing (preserved as written).
         use abc::constant_pool::Multiname;
+
+        use crate::flash::ecma::array_type::ArrayType;
+        use crate::flash::ecma::object_type::ObjectType;
 
         let multiname_index = ins.operands.first().copied().unwrap_or(0);
         if matches!(
             constants.get_multiname(multiname_index),
             Some(Multiname::MultinameL { .. })
         ) {
-            let _name = pop_operand(lda).to_string_value();
-            let _obj = pop_operand(lda);
-            return Ok(false);
+            let name = pop_operand(lda).to_string_value();
+            let obj = pop_operand(lda);
+            match &obj {
+                EcmaValue::Array(array) if Rc::ptr_eq(array, &ArrayType::empty_array()) => {
+                    if name == "length" {
+                        lda.operand_stack.push(EcmaValue::Number(0.0));
+                    } else {
+                        lda.operand_stack.push(EcmaValue::Undefined);
+                    }
+                }
+                EcmaValue::Object(object) if Rc::ptr_eq(object, &ObjectType::empty_object()) => {
+                    lda.operand_stack.push(EcmaValue::Undefined);
+                }
+                _ => {}
+            }
+            return Ok(true);
         }
         Ok(false)
     }

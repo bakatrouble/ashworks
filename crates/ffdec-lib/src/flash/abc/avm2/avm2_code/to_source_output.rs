@@ -7,9 +7,16 @@
 //! parameters have no port counterpart yet (the loop
 //! is straight-line; parts are handled by AVM2Graph
 //! once it lands) -- documented omission.
-//! `Configuration.simplifyExpressions` is assumed at
-//! its shipped default (true); `DEBUG_MODE` is false
-//! upstream, so the debug prints are omitted.
+//! `Configuration.simplifyExpressions` deviation:
+//! the shipped default is FALSE
+//! (`@ConfigurationDefaultBoolean(false)`,
+//! Configuration.java:647-650; single use at
+//! AVM2Code.java:1938), but the port simplifies
+//! unconditionally (assumption since 6e-1; flipping
+//! it changes graph shapes suite-wide and is its
+//! own slice — recorded FLEX-221, 6e-112).
+//! `DEBUG_MODE` is false upstream, so the debug
+//! prints are omitted.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -168,8 +175,8 @@ impl Avm2Code {
             if visited[ip] {
                 break;
             }
-            // Configuration.simplifyExpressions shipped
-            // default (true; see module doc).
+            // Configuration.simplifyExpressions: shipped
+            // default false; port deviation (see module doc).
             params.stack.simplify();
             visited[ip] = true;
 
