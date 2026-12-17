@@ -51,7 +51,7 @@ impl Codegen<'_> {
         let root = match model_root(children) {
             ModelRoot::Unsupported => {
                 return match id {
-                    Some(id) => self.stub_object_decl(&id),
+                    Some(id) => self.stub_object_decl(&id, line),
                     None => Ok(()),
                 };
             }
@@ -289,8 +289,8 @@ impl Codegen<'_> {
 impl Codegen<'_> {
     /// Object-stub declaration for faceless declarations whose
     /// reference initializers the port does not materialize yet.
-    pub(crate) fn stub_object_decl(&mut self, id: &str) -> Result<(), GenError> {
-        self.declare(id, "Object", false, false, 0)?;
+    pub(crate) fn stub_object_decl(&mut self, id: &str, line: u32) -> Result<(), GenError> {
+        self.declare(id, "Object", false, false, line)?;
         let n = self.next_num("Object");
         let class_name = self.opts.class_name.clone();
         let fname = format!("_{class_name}_Object{n}_i");
@@ -298,7 +298,7 @@ impl Codegen<'_> {
             name: fname.clone(),
             ret: "Object".to_string(),
             body: vec![format!("{id} = new Object();"), "return null;".to_string()],
-            line: 0,
+            line,
             body_lines: Vec::new(),
         }));
         self.decl_calls

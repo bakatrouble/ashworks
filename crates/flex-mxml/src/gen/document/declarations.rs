@@ -188,7 +188,7 @@ impl Codegen<'_> {
                 };
                 self.xml_roots.insert(id.clone());
                 if !self.xml_literal_decl(node, &id, attributes, children, *line)? {
-                    self.stub_object_decl(&id)?;
+                    self.stub_object_decl(&id, *line)?;
                 }
                 Ok(())
             }
@@ -197,12 +197,24 @@ impl Codegen<'_> {
                 children,
                 line,
             } => self.model_decl(attributes, children, *line),
-            Node::Operation { attributes, .. }
-            | Node::Method { attributes, .. }
-            | Node::Arguments { attributes, .. }
-            | Node::Definition { attributes, .. }
-            | Node::Reparent { attributes, .. }
-            | Node::DesignLayer { attributes, .. } => {
+            Node::Operation {
+                attributes, line, ..
+            }
+            | Node::Method {
+                attributes, line, ..
+            }
+            | Node::Arguments {
+                attributes, line, ..
+            }
+            | Node::Definition {
+                attributes, line, ..
+            }
+            | Node::Reparent {
+                attributes, line, ..
+            }
+            | Node::DesignLayer {
+                attributes, line, ..
+            } => {
                 // Faceless declarations with an `id` need a member so
                 // bindings (`{xdoc.a.b}`) resolve in the generated
                 // AS3; the value is a stub — the reference
@@ -212,7 +224,7 @@ impl Codegen<'_> {
                 let Some(id) = self.id_value(attributes) else {
                     return Ok(());
                 };
-                self.stub_object_decl(&id)
+                self.stub_object_decl(&id, *line)
             }
             Node::InlineComponent {
                 attributes,
