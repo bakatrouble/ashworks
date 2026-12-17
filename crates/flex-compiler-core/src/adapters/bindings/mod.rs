@@ -127,12 +127,20 @@ pub fn validate_mxml_bindings(
         script_programs.push(program);
     }
     let mut scope_statements = host_scope_statements(text, &script_programs);
-    let inner_scopes = inner::inner_scopes(text, &scope_statements, defines);
     // Inherited document-superclass members (instance and static,
     // sibling `.as` or SWC) are in scope for bare binding roots,
-    // exactly as in the generated class (`super_scope`).
+    // exactly as in the generated class (`super_scope`); inline
+    // regions scope through their root class's chain the same way.
     let cache = crate::resolve::AbcCache::new();
     let tables = crate::resolve::AbcMemberTables::new(symbols, &cache);
+    let inner_scopes = inner::inner_scopes(
+        text,
+        &scope_statements,
+        defines,
+        &bindings,
+        source_path,
+        &tables,
+    );
     scope_statements.extend(super_scope::superclass_scope_statements(
         text,
         &scope_statements,

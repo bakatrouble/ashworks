@@ -97,6 +97,7 @@ impl Resolver {
                     | UseKind::NewCall
                     | UseKind::MethodCall
                     | UseKind::MemberAccess
+                    | UseKind::StoreMemberAccess
                     | UseKind::LoadMember
                     | UseKind::AssignMember
             )
@@ -233,7 +234,10 @@ impl Resolver {
                 self.check_call_use(use_, catalog, classes);
                 return;
             }
-            UseKind::MethodCall | UseKind::MemberAccess | UseKind::LoadMember => {
+            UseKind::MethodCall
+            | UseKind::MemberAccess
+            | UseKind::StoreMemberAccess
+            | UseKind::LoadMember => {
                 self.check_member_load_use(use_, classes);
                 return;
             }
@@ -330,9 +334,7 @@ impl Resolver {
             return;
         }
         // Bare member reads in a class resolve through the instance chain
-        // (inherited player properties like `message` are found through
-        // the SWC member tables). Outside classes the strict open-world
-        // rule stands.
+        // (inherited player properties found through the SWC member tables).
         if matches!(use_.kind, UseKind::Load | UseKind::CallBase)
             && self.enclosing_bare_member_found(use_, classes)
         {
@@ -344,8 +346,7 @@ impl Resolver {
     /// Bare/new calls: interface instantiation is strict, call slots
     /// ignore broken imports, same-package siblings count, and bare calls
     /// in a class resolve through the instance chain (inherited player
-    /// methods like `dispatchEvent` are found through the SWC member
-    /// tables); anything else stays a strict-method error.
+    /// methods found through the SWC member tables).
     fn check_call_use(
         &mut self,
         use_: &Use,

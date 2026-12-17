@@ -61,6 +61,14 @@ impl Resolver {
         if !lookup.complete || lookup.first_partial {
             return;
         }
+        // Plain-store targets (`this.x = …`): an applicable setter
+        // trait satisfies the store with no GET slot
+        // (`ConstantEvaluator.java:927-973` SET lookup), so
+        // setter-only traits (`this.mxmlContent = …`) stay silent
+        // here; reads and compound stores keep the GET check below.
+        if use_.kind == UseKind::StoreMemberAccess && lookup.details.iter().any(|d| d.has_set) {
+            return;
+        }
         let display = receiver_display(is_static, &lookup, &ty);
         // GET-side applicability: setter-only traits have no GET
         // slot (`ConstantEvaluator.java:800-820`), so they witness

@@ -73,6 +73,9 @@ pub(super) fn inner_scopes(
     text: &str,
     scope_statements: &[Stmt],
     defines: &[(String, String)],
+    bindings: &[Binding],
+    source_path: Option<&crate::SourcePath>,
+    tables: &crate::resolve::AbcMemberTables<'_>,
 ) -> Vec<Option<Vec<Stmt>>> {
     let regions = inline_component_regions(&blanked_for_bindings(text));
     let host_imports: Vec<Stmt> = scope_statements
@@ -82,10 +85,29 @@ pub(super) fn inner_scopes(
         .collect();
     regions
         .iter()
-        .map(|region| {
+        .enumerate()
+        .map(|(index, region)| {
             inline_scope(text, region.start, region.end, defines).map(|mut scope| {
                 let mut merged = host_imports.clone();
                 merged.append(&mut scope);
+                // Inherited members of the inline root class's chain
+                // (`data` on a DataRenderer root, `width` on a Group
+                // root) scope the region's bindings exactly like
+                // document-superclass members scope the host's
+                // (`super_scope::inline_region_scope_statements`).
+                if let Some(root_element) = &region.root_element {
+                    let inherited = super::super_scope::inline_region_scope_statements(
+                        text,
+                        region.start,
+                        root_element,
+                        index,
+                        bindings,
+                        &merged,
+                        source_path,
+                        tables,
+                    );
+                    merged.extend(inherited);
+                }
                 merged
             })
         })
@@ -162,10 +184,22 @@ pub(super) fn collect_wrappers(
         );
         match asc_frontend::parser::parse(&wrapper) {
             Ok(mut program) => {
+                let scope: &[Stmt] = binding
+                    .inline_region
+                    .and_then(|region| inner_scopes.get(region))
+                    .and_then(|scope| scope.as_deref())
+                    .unwrap_or(scope_statements);
                 // An inline `*ItemRenderer` component inherits `data`
                 // from the renderer base class (the wrapper class has
-                // no base, so declare it in the binding scope).
+                // no base, so declare it in the binding scope) —
+                // unless the region scope already declares it through
+                // the root-class chain walk (`inline_region_scope_
+                // statements`), which would duplicate the declaration.
+                let declares_data = scope.iter().any(|stmt| {
+                    matches!(stmt, Stmt::Var(var) if var.bindings.iter().any(|b| b.name == "data"))
+                });
                 if binding.in_item_renderer
+                    && !declares_data
                     && let Ok(decl) = asc_frontend::parser::parse("var data:*;")
                 {
                     program.statements.extend(decl.statements);
@@ -179,11 +213,6 @@ pub(super) fn collect_wrappers(
                 {
                     program.statements.extend(decl.statements);
                 }
-                let scope: &[Stmt] = binding
-                    .inline_region
-                    .and_then(|region| inner_scopes.get(region))
-                    .and_then(|scope| scope.as_deref())
-                    .unwrap_or(scope_statements);
                 program.statements.extend(scope.iter().cloned());
                 resolver.add_source(&wrapper_path(index), &program);
                 wrapper_for.push(Some(index));

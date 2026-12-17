@@ -262,3 +262,79 @@ fn host_component_resolves_in_bindings_and_scripts() {
         "{text}"
     );
 }
+
+/// Inline-region bindings resolve through the root element class's
+/// inherited chain (`data` on a `DataRenderer` root,
+/// `spark.components.DataRenderer.as:118`; `width` on a `Group`
+/// root through `UIComponent`), exactly like host-document roots
+/// through the document superclass (`super_scope`). Needs
+/// `FLEX_HOME` for the SWC member tables (skip precedent:
+/// `component_info`).
+#[test]
+fn inline_bindings_resolve_inherited_root_members() {
+    fn seed_from(swc: &str, symbols: &mut SymbolTable) {
+        use std::io::Read;
+        let bytes = std::fs::read(swc).unwrap();
+        let cursor = std::io::Cursor::new(&bytes);
+        let mut archive = zip::ZipArchive::new(cursor).unwrap();
+        let mut catalog = String::new();
+        archive
+            .by_name("catalog.xml")
+            .unwrap()
+            .read_to_string(&mut catalog)
+            .unwrap();
+        for chunk in catalog.split("script name=\"").skip(1) {
+            let end = chunk.find('"').unwrap_or(chunk.len());
+            symbols.define(&chunk[..end].replace('/', "."), swc);
+        }
+    }
+    let flex = std::env::var("FLEX_HOME").unwrap_or_default();
+    if flex.is_empty() {
+        eprintln!("SKIP inline_bindings_resolve_inherited_root_members: no FLEX_HOME");
+        return;
+    }
+    let libs = format!("{flex}/frameworks/libs");
+    let compile_seeded = |source: &str| -> Result<(), CompileError> {
+        use flex_compiler_core::{AscAdapter, CssAdapter, SwcAdapter};
+        let (asc, mxml, css, swc) = (
+            AscAdapter::new(),
+            MxmlAdapter::new(),
+            CssAdapter::new(),
+            SwcAdapter::new(),
+        );
+        let mut bench = NullBenchmark;
+        let mut driver = Driver::new(
+            CompileConfig::default(),
+            vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+            &mut bench,
+        );
+        let mut symbols = SymbolTable::default();
+        seed_from(&format!("{libs}/spark.swc"), &mut symbols);
+        seed_from(&format!("{libs}/framework.swc"), &mut symbols);
+        seed_from(
+            &format!("{libs}/player/10.2/playerglobal.swc"),
+            &mut symbols,
+        );
+        let mut pre = NoPreLink;
+        let roots = vec![Source::inline("Main.mxml", mime::MXML, source.to_string())];
+        driver.compile(roots, &mut symbols, &mut pre).map(|_| ())
+    };
+    let doc = |root: &str, expr: &str| {
+        format!(
+            "{SKIN_HEAD}<fx:Declarations><fx:Component id=\"dt\">\
+             <s:{root}><s:Label text=\"{{{expr}}}\"/></s:{root}></fx:Component></fx:Declarations>\
+             <s:Label text=\"hi\"/></s:Skin>"
+        )
+    };
+    compile_seeded(&doc("DataRenderer", "data")).expect("DataRenderer data binding");
+    compile_seeded(&doc("Group", "width")).expect("Group width binding");
+    compile_seeded(&doc("ItemRenderer", "data")).expect("ItemRenderer data binding");
+    let err = compile_seeded(&doc("Group", "data")).expect_err("Group has no data");
+    let CompileError::ReportedDiagnostics { body, .. } = err else {
+        panic!("expected diagnostics, got {err:?}");
+    };
+    assert!(
+        body.contains("Access of undefined property data."),
+        "{body}"
+    );
+}

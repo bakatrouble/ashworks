@@ -339,7 +339,7 @@ impl Resolver {
             ),
             // Explicit-`this` member read/write (`kError_Strict_UndefinedProperty`):
             // same receiver rules as the method-call phrasing above.
-            UseKind::MemberAccess => (
+            UseKind::MemberAccess | UseKind::StoreMemberAccess => (
                 format!(
                     "Access of possibly undefined property {name} through a reference with static type {}.{}",
                     self.receiver_type_name(use_),

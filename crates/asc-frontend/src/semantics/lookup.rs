@@ -367,6 +367,7 @@ fn context_of(kind: UseKind) -> ScopeContext {
         | UseKind::CastInstanceOf => ScopeContext::Type,
         UseKind::MethodCall
         | UseKind::MemberAccess
+        | UseKind::StoreMemberAccess
         | UseKind::LoadMember
         | UseKind::AssignMember => ScopeContext::Member,
         UseKind::Qualifier

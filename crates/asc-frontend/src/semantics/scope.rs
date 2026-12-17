@@ -218,6 +218,7 @@ impl Resolver {
         scope: ScopeId,
         base: &Expr,
         selector: &Selector,
+        kind: UseKind,
     ) {
         if matches!(base.kind, ExprKind::This)
             && let SelectorKind::Name(name) = &selector.kind
@@ -228,7 +229,7 @@ impl Resolver {
                 path: name.clone(),
                 span: after_dot(selector.span),
                 scope,
-                kind: UseKind::MemberAccess,
+                kind,
                 receiver: Some(receiver),
                 file,
             });
@@ -250,7 +251,7 @@ impl Resolver {
             return;
         }
         if let ExprKind::Member { base, selector } = &target.kind {
-            self.note_this_member_access(file, scope, base, selector);
+            self.note_this_member_access(file, scope, base, selector, UseKind::MemberAccess);
         }
     }
 

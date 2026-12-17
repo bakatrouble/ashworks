@@ -71,12 +71,53 @@ pub(super) fn superclass_scope_statements(
     source_path: Option<&crate::SourcePath>,
     tables: &crate::resolve::AbcMemberTables<'_>,
 ) -> Vec<Stmt> {
-    use asc_frontend::typed::ClassCatalog as _;
     let Some(head) = root_superclass_qname(text) else {
         return Vec::new();
     };
     let wanted: HashSet<String> = bindings
         .iter()
+        .filter_map(|b| binding_root(&b.expr))
+        .collect();
+    let declared: HashSet<String> = script_declared_names(&[host_program(scope_statements)])
+        .into_iter()
+        .collect();
+    decl_statements(&inherited_names(
+        &head,
+        &wanted,
+        &declared,
+        source_path,
+        tables,
+    ))
+}
+
+/// Inherited-member scope statements for one inline `<fx:Component>`
+/// region: the generated inner class extends the region root
+/// element's class (`InterfaceCompiler.createInlineComponentUnit`,
+/// `InterfaceCompiler.java:1418-1473`), so binding roots in the
+/// region resolve through that class's whole chain exactly like
+/// host-document roots through the document superclass — `data`
+/// on a `DataRenderer` root, `width` on a `Group` root, and so on
+/// for every inherited member, not only renderer `data`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "region identity + bindings + scope + resolution inputs are the shared inline-scope context"
+)]
+pub(super) fn inline_region_scope_statements(
+    text: &str,
+    region_start: usize,
+    root_element: &str,
+    region_index: usize,
+    bindings: &[Binding],
+    scope_statements: &[Stmt],
+    source_path: Option<&crate::SourcePath>,
+    tables: &crate::resolve::AbcMemberTables<'_>,
+) -> Vec<Stmt> {
+    let Some(head) = inline_root_qname(text, region_start, root_element) else {
+        return Vec::new();
+    };
+    let wanted: HashSet<String> = bindings
+        .iter()
+        .filter(|b| b.inline_region == Some(region_index))
         .filter_map(|b| binding_root(&b.expr))
         .collect();
     if wanted.is_empty() {
@@ -85,9 +126,108 @@ pub(super) fn superclass_scope_statements(
     let declared: HashSet<String> = script_declared_names(&[host_program(scope_statements)])
         .into_iter()
         .collect();
+    decl_statements(&inherited_names(
+        &head,
+        &wanted,
+        &declared,
+        source_path,
+        tables,
+    ))
+}
+
+/// Class QName of an inline region's root element as written
+/// (`s:DataRenderer`): the `xmlns:<prefix>` declaration nearest
+/// before the region (the document-element declarations in every
+/// practical document) resolves through the same manifest table
+/// the host root uses (`component_qname`); an unprefixed element
+/// reads the default `xmlns` declaration, else the empty package.
+fn inline_root_qname(text: &str, region_start: usize, element: &str) -> Option<String> {
+    let (prefix, local) = match element.split_once(':') {
+        Some((prefix, local)) => (Some(prefix), local),
+        None => (None, element),
+    };
+    let uri = match prefix {
+        Some(prefix) => {
+            xmlns_uri_before(text, region_start, Some(prefix)).unwrap_or_else(|| "*".to_string())
+        }
+        None => xmlns_uri_before(text, region_start, None).unwrap_or_else(|| "*".to_string()),
+    };
+    crate::resolve::component_qname(&uri, local, &crate::resolve::NamespaceManifests::default())
+        .or_else(|| {
+            // Framework namespaces read the generator's manifest table
+            // (`resolve_tag_class`, the host-root fallback above).
+            flex_mxml::r#gen::resolve_tag_class(
+                &flex_mxml::dom::Tag {
+                    prefix: prefix.unwrap_or_default().to_string(),
+                    local: local.to_string(),
+                    namespace: uri,
+                    line: 0,
+                    col: 0,
+                },
+                None,
+            )
+        })
+}
+
+/// Value of the last `xmlns[:prefix]="…"` declaration starting
+/// before `upto` (`None` prefix reads the default declaration).
+fn xmlns_uri_before(text: &str, upto: usize, prefix: Option<&str>) -> Option<String> {
+    let needle = match prefix {
+        Some(prefix) => format!("xmlns:{prefix}="),
+        None => "xmlns=".to_string(),
+    };
+    let haystack = text.get(..upto.min(text.len()))?;
+    let mut found = None;
+    let mut search = 0usize;
+    while let Some(rel) = haystack[search..].find(&needle) {
+        let at = search + rel + needle.len();
+        let rest = haystack[at..].trim_start();
+        let quote = rest.as_bytes().first().copied()?;
+        if quote != b'"' && quote != b'\'' {
+            return found;
+        }
+        match rest[1..].find(quote as char) {
+            Some(end) => {
+                found = Some(rest[1..=end].to_string());
+                search = at;
+            }
+            None => return found,
+        }
+    }
+    found
+}
+
+/// `var name:*;` statements for inherited member `names` (empty
+/// when the parse fails, like the host-scope device).
+fn decl_statements(names: &[String]) -> Vec<Stmt> {
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let decls = names
+        .iter()
+        .map(|name| format!("var {name}:*;"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    asc_frontend::parser::parse(&decls).map_or_else(|_| Vec::new(), |program| program.statements)
+}
+
+/// Chain walk shared by the host-document and inline-region scopes:
+/// inherited member names of `head`'s chain in `wanted` that
+/// `declared` does not already name.
+fn inherited_names(
+    head: &str,
+    wanted: &HashSet<String>,
+    declared: &HashSet<String>,
+    source_path: Option<&crate::SourcePath>,
+    tables: &crate::resolve::AbcMemberTables<'_>,
+) -> Vec<String> {
+    use asc_frontend::typed::ClassCatalog as _;
+    if wanted.is_empty() {
+        return Vec::new();
+    }
     let mut names: Vec<String> = Vec::new();
     let mut visited: HashSet<String> = HashSet::new();
-    let mut stack = vec![head];
+    let mut stack = vec![head.to_string()];
     while let Some(current) = stack.pop() {
         if !visited.insert(current.clone()) || visited.len() > 512 {
             continue;
@@ -145,15 +285,7 @@ pub(super) fn superclass_scope_statements(
             stack.extend(view.interfaces);
         }
     }
-    if names.is_empty() {
-        return Vec::new();
-    }
-    let decls = names
-        .iter()
-        .map(|name| format!("var {name}:*;"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    asc_frontend::parser::parse(&decls).map_or_else(|_| Vec::new(), |program| program.statements)
+    names
 }
 
 /// Wrap host scope statements in the program shape

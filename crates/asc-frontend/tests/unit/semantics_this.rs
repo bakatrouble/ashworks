@@ -152,3 +152,41 @@ fn this_compound_unknown_member_reports_twice() {
     }
     assert_eq!(errors[0].span, errors[1].span);
 }
+
+#[test]
+fn this_setter_only_plain_store_stays_silent() {
+    // `this.mxmlContent = …` over a setter-only trait (spark Group):
+    // a plain `=` store records no load, so the missing GET slot
+    // stays silent; reads and compound stores still evaluate the
+    // GET side (`ConstantEvaluator.java:800-820`).
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    private var _content:Array;
+                    public function set content(v:Array):void { _content = v; }
+                    public function run():void {
+                        this.content = [];
+                    }
+                    public function read():Object { return this.content; }
+                    public function bump():void { this.content += []; }
+                }
+            }
+        ",
+    );
+    let errors: Vec<_> = resolution.errors().collect();
+    // The read and the compound load pair (the port records the
+    // compound `this.` load twice, like the unknown-member case);
+    // the plain store contributes none.
+    assert_eq!(errors.len(), 3, "errors: {errors:?}");
+    for error in &errors {
+        assert!(
+            error
+                .message
+                .starts_with("Access of possibly undefined property content"),
+            "{}",
+            error.message
+        );
+    }
+    assert_eq!(errors[1].span, errors[2].span);
+}

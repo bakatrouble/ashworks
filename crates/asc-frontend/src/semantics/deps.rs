@@ -5,9 +5,8 @@ use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
 use std::collections::HashSet;
 
-/// Per-use dependency kind, mirroring `SwcDependencySet`
-/// (`INHERITANCE`/`NAMESPACE`/`SIGNATURE`/`EXPRESSION` = `i`/`n`/`s`/`e`)
-/// and `CompilationUnit.{inheritance,namespaces,types,expressions}`.
+/// Per-use dependency kind, mirroring `SwcDependencySet` catalog codes
+/// (`i`/`n`/`s`/`e`) and `CompilationUnit` dependency sets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DepKind {
     /// `extends` / `implements` (`unit.inheritance`, catalog `i`).
@@ -60,6 +59,7 @@ impl DepKind {
             | UseKind::CallBase
             | UseKind::MethodCall
             | UseKind::MemberAccess
+            | UseKind::StoreMemberAccess
             | UseKind::LoadMember
             | UseKind::AssignTarget
             | UseKind::AssignTargetCompound
@@ -73,16 +73,14 @@ impl DepKind {
     }
 }
 
-/// One actually-referenced definition: the resolved QName plus the
-/// use kind that referenced it. Wildcard specs are never emitted.
+/// One actually-referenced definition (resolved QName + referencing use kind).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Dependency {
     pub qname: String,
     pub kind: DepKind,
 }
 
-/// External definition source for name resolution (SWC catalog, driver
-/// symbol table). This crate never reads SWC/driver tables directly.
+/// External definition source for name resolution (SWC catalog, driver table).
 pub trait DefinitionCatalog {
     /// `true` when `qname` names a known definition (both folds).
     fn has_definition(&self, qname: &str) -> bool;
@@ -161,6 +159,7 @@ impl Resolver {
             use_.kind,
             UseKind::MethodCall
                 | UseKind::MemberAccess
+                | UseKind::StoreMemberAccess
                 | UseKind::LoadMember
                 | UseKind::AssignMember
         ) {
@@ -371,16 +370,17 @@ impl Resolver {
     /// Bare single-segment names with no visible binding in their scope
     /// (locals, params, imports, builtins, same-file declarations all bind;
     /// `with`/filter bodies bind nothing). The staging layer probes these
-    /// against the source path: an unbound `NSHelp` may be a sibling file
-    /// (`NSHelp.as`), while a bound name never names one. Dotted paths are
-    /// out of scope here (the staging scanner reads those off the tree).
+    /// against the source path: an unbound `NSHelp` may be a sibling file.
     #[must_use]
     pub fn unbound_bare_names(&self) -> Vec<String> {
         let mut out = Vec::new();
         for use_ in &self.uses {
             if matches!(
                 use_.kind,
-                UseKind::MemberAccess | UseKind::LoadMember | UseKind::AssignMember
+                UseKind::MemberAccess
+                    | UseKind::StoreMemberAccess
+                    | UseKind::LoadMember
+                    | UseKind::AssignMember
             ) {
                 // `this.x` / `recv.x =` names a member, never a
                 // sibling source file.

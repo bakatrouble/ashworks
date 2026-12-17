@@ -30,21 +30,19 @@ pub(crate) enum UseKind {
     BareCall,
     /// `new X(args)`: callee is checked like a bare call.
     NewCall,
-    /// `recv.method(args)` where the receiver has a known static type.
-    /// Mirrors `kError_Strict_UndefinedMethod` ("Call to a possibly
-    /// undefined method %s through a reference with static type %s.",
-    /// id 1061). Receivers whose type is unknowable (dynamic values,
-    /// inherited members, off-path types) stay silent.
+    /// `recv.method(args)` with a known static receiver type
+    /// (`kError_Strict_UndefinedMethod`, id 1061); unknowable receivers stay silent.
     MethodCall,
     /// General member load (`recv.prop`): GET-branch slot check (`ConstantEvaluator.java:800-820`).
     LoadMember,
     /// Explicit-`this` member read/write at direct-method depth
-    /// (strict undefined-property phrasing); nested closures, script
-    /// level, and dynamic classes stay silent.
+    /// (strict undefined-property phrasing); nested closures stay silent.
     MemberAccess,
+    /// Explicit-`this` plain-store target (`this.x = …`): store-side
+    /// strict check without GET evaluation (setter-only traits pass).
+    StoreMemberAccess,
     /// Bare-identifier call receiver (`Helper` in `Helper.run()`):
-    /// diagnostics match [`UseKind::Load`], no dependency edge (the
-    /// receiver never triggers source discovery in the reference).
+    /// diagnostics match [`UseKind::Load`], no dependency edge.
     CallBase,
     /// Fully-qualified value reference: a dependency when the dotted
     /// name is known; silent otherwise (a package path or member read).

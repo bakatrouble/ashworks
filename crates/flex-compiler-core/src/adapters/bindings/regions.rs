@@ -4,12 +4,17 @@ use super::scrape::{find_close_tag, tag_end};
 
 /// One inline `<fx:Component>` / `<mx:Component>` body region in the
 /// masked document text (offsets preserved by blanking).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(crate) struct InlineRegion {
     pub(crate) start: usize,
     pub(crate) end: usize,
     /// The inline root element local name ends with `ItemRenderer`.
     pub(crate) is_item_renderer: bool,
+    /// The inline root element's qualified name as written
+    /// (`s:DataRenderer`), when the body starts with an element:
+    /// the generated inner class extends that element's class, so
+    /// its inherited members scope the region's bindings.
+    pub(crate) root_element: Option<String>,
 }
 
 /// Byte ranges of inline `<fx:Component>` / `<mx:Component>` bodies.
@@ -34,6 +39,7 @@ pub(crate) fn inline_component_regions(masked: &str) -> Vec<InlineRegion> {
                 i += 1;
             }
             let mut is_renderer = false;
+            let mut root_element = None;
             if masked[i..].starts_with('<') {
                 let name_start = i + 1;
                 let mut j = name_start;
@@ -46,6 +52,7 @@ pub(crate) fn inline_component_regions(masked: &str) -> Vec<InlineRegion> {
                 let name = &masked[name_start..j];
                 let local = name.rsplit(':').next().unwrap_or(name);
                 is_renderer = local.ends_with("ItemRenderer");
+                root_element = (!name.is_empty()).then(|| name.to_string());
             }
             // Matching close (nested inline components counted).
             let mut depth = 1i32;
@@ -72,6 +79,7 @@ pub(crate) fn inline_component_regions(masked: &str) -> Vec<InlineRegion> {
                 start,
                 end,
                 is_item_renderer: is_renderer,
+                root_element,
             });
             search = tag_stop;
         }

@@ -29,7 +29,17 @@ impl Resolver {
         } else {
             self.note_qualified_chain(file, scope, expr);
         }
-        self.note_this_member_access(file, scope, base, selector);
+        // Plain `=` stores record no load (see `collect_assign_target`):
+        // a `this.` store target notes the store-side kind, whose
+        // check accepts a setter-only trait (`this.mxmlContent = …`
+        // over Group's setter-only trait) instead of demanding a GET
+        // slot. Compound stores and value loads keep the load pair.
+        let kind = if record_load {
+            UseKind::MemberAccess
+        } else {
+            UseKind::StoreMemberAccess
+        };
+        self.note_this_member_access(file, scope, base, selector, kind);
         if record_load && !matches!(base.kind, ExprKind::This) {
             self.note_member_load(file, scope, base, selector);
         }
