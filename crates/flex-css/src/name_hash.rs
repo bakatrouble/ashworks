@@ -1,56 +1,47 @@
 //! Deterministic string hashing for generated embed names.
 //!
-//! Phase-out note (batch 2): the JDK8 `HashMap` bucket-order emulation
-//! that used to live here is gone; callers emit first-seen (source)
-//! order instead. The 31-based string hash below is retained: it is
-//! the shared naming scheme by which generated `_embed_css_…` names
+//! Shared naming scheme by which generated `_embed_css_…` names
 //! are reconstructed across crates (`flex-css`, `flex-media`,
-//! `flex-linker`, `flex-as3`), so every producer and consumer of those
-//! names must keep agreeing on it. It is a plain deterministic hash
-//! over the name inputs, not a byte-parity requirement on its own.
+//! `flex-linker`, `flex-as3`): every producer and consumer of
+//! those names must keep agreeing on it. The hash is FNV-1a 32
+//! over the UTF-8 bytes (phase-out R4; previously the Java
+//! `String.hashCode` 31-based form — generated names are
+//! same-compile bindings, and the comparator masks the hash
+//! segments, so the values are not a byte-parity requirement).
+//! `flex-media` carries an identical twin (`name_hash` there);
+//! the pinned vectors in each crate's tests must agree.
 
-/// `java.lang.String.hashCode()`: `s[0]*31^(n-1) + ... + s[n-1]` over
-/// UTF-16 code units, wrapping `i32`. Retained as the shared
-/// embed-naming hash (see module docs).
+/// FNV-1a 32-bit hash over the UTF-8 bytes of `s`.
 #[must_use]
-pub fn java_string_hash(s: &str) -> i32 {
-    let mut h: i32 = 0;
-    for unit in s.encode_utf16() {
-        h = h.wrapping_mul(31).wrapping_add(i32::from(unit));
+pub fn name_hash(s: &str) -> u32 {
+    let mut h: u32 = 0x811c_9dc5;
+    for byte in s.as_bytes() {
+        h ^= u32::from(*byte);
+        h = h.wrapping_mul(0x0100_0193);
     }
     h
 }
 
-/// `Math.abs(int)` semantics: `i32::MIN` maps to itself.
+/// Wrapping sum of `name_hash(key) ^ name_hash(value)` over the
+/// entries (Map-entry-hash shape over our own string hash).
 #[must_use]
-pub fn java_abs(hash: i32) -> i32 {
-    if hash == i32::MIN {
-        i32::MIN
-    } else {
-        hash.abs()
-    }
-}
-
-/// `HashMap<String, String>.hashCode()`: wrapping sum of
-/// `key.hashCode() ^ value.hashCode()` over the entries.
-#[must_use]
-pub fn attrs_hash(entries: &[(&str, &str)]) -> i32 {
-    let mut h: i32 = 0;
+pub fn attrs_hash(entries: &[(&str, &str)]) -> u32 {
+    let mut h: u32 = 0;
     for (k, v) in entries {
-        h = h.wrapping_add(java_string_hash(k) ^ java_string_hash(v));
+        h = h.wrapping_add(name_hash(k) ^ name_hash(v));
     }
     h
 }
 
-/// `AtEmbed.createMangledName(String name, int hash)`: scrub to
-/// `[A-Za-z0-9]` after appending `'_' + Math.abs(hash)`.
+/// Scrubbed mangled name: `base` scrubbed to `[A-Za-z0-9_]` with
+/// `'_' + hash` appended.
 #[must_use]
-pub fn create_mangled_name(base: &str, hash: i32) -> String {
+pub fn create_mangled_name(base: &str, hash: u32) -> String {
     let scrubbed: String = base
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
-    format!("{scrubbed}_{}", java_abs(hash))
+    format!("{scrubbed}_{hash}")
 }
 
 /// Mangled `_embed_css_…` variable name for an unresolved CSS
@@ -119,10 +110,7 @@ pub fn embed_css_declaration_var_name(
         .map(|(k, v)| (k.as_str(), v.as_str()))
         .collect();
     let hash = attrs_hash(&pairs);
-    let base = format!(
-        "_embed_css_{truncated}_{}",
-        java_string_hash(resolved_source)
-    );
+    let base = format!("_embed_css_{truncated}_{}", name_hash(resolved_source));
     Some(create_mangled_name(&base, hash))
 }
 
@@ -144,7 +132,7 @@ pub fn embed_css_var_name(attrs: &[(&str, &str)], resolved_source: &str) -> Opti
     ]);
     let base = format!(
         "_embed_css_{original}_{}_{symbol}",
-        java_string_hash(resolved_source)
+        name_hash(resolved_source)
     );
     Some(create_mangled_name(&base, hash))
 }

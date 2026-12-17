@@ -93,7 +93,7 @@ public class HSliderThumbSkin
 
         // events
         this.currentState = "up";
-        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_upSkin_469927732})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_overSkin_22016195})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_downSkin_1573535957})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_disabledSkin_1558907669})]})];
+        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_upSkin_609476612})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_overSkin_3575825811})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_downSkin_590009597})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_HSliderThumbSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderThumb_disabledSkin_3857573485})]})];
 
 
 
@@ -167,13 +167,13 @@ private function _HSliderThumbSkin_Image1_i(): mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_disabledSkin_1558907669: Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_disabledSkin_3857573485: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_downSkin_1573535957: Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_downSkin_590009597: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_overSkin_22016195: Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_overSkin_3575825811: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="SliderThumb_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_upSkin_469927732: Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderThumb_upSkin_609476612: Class;
 
 
 

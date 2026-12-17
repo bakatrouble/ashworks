@@ -155,7 +155,7 @@ fn declaration_mangled_name(
     } else {
         normalize_slash_path(&format!("{dir}/{truncated}"))
     };
-    crate::java_hash::embed_css_declaration_var_name(attrs, &resolved)
+    crate::name_hash::embed_css_declaration_var_name(attrs, &resolved)
 }
 
 /// Absolute parent directory of a stylesheet reporting name,
@@ -213,7 +213,7 @@ fn embed_mangled_name(attrs: &[(String, String)]) -> Option<String> {
         .iter()
         .map(|(key, value)| (key.as_str(), value.as_str()))
         .collect();
-    crate::java_hash::embed_css_var_name(&pairs, &resolved)
+    crate::name_hash::embed_css_var_name(&pairs, &resolved)
 }
 
 fn embed_attrs_key(attrs: &[(String, String)]) -> String {

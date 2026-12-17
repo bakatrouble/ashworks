@@ -40,19 +40,19 @@ fn style_def_class_declares_resolved_embeds_in_first_seen_order() {
     assert_eq!(emitted, keys, "{}", out.code);
 }
 
-/// Java `String.hashCode()` over UTF-16 code units, wrapping `i32`
-/// (used by `AtEmbed.createResolved` at AtEmbed.java:213).
-fn java_hash(s: &str) -> i32 {
-    s.encode_utf16()
-        .fold(0i32, |h, u| h.wrapping_mul(31).wrapping_add(i32::from(u)))
+/// FNV-1a 32 over UTF-8 bytes (the shared naming hash; oracle
+/// copy so the mangling assembly below stays independently derived).
+fn oracle_name_hash(s: &str) -> u32 {
+    s.bytes().fold(0x811c_9dc5u32, |h, b| {
+        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
+    })
 }
 
 #[test]
-fn declaration_embed_names_follow_java_mangling_rule() {
-    // `AtEmbed.createResolved` appends the signed `String.hashCode()` of
-    // the absolute resolved source to the source value (AtEmbed.java:213),
-    // then `createMangledName` scrubs every non-alphanumeric to '_' and
-    // appends `Math.abs(attrs.hashCode())` (AtEmbed.java:218, 395-397).
+fn declaration_embed_names_follow_mangling_rule() {
+    // The resolved-source naming hash (FNV-1a) is appended to the
+    // source value, then the mangled-name scrub turns every
+    // non-alphanumeric to '_' and appends the attrs hash.
     // Derive the expectation from that rule on a synthetic root instead
     // of pinning a measured reference name.
     let root = "/synthetic/theme";
@@ -71,20 +71,15 @@ fn declaration_embed_names_follow_java_mangling_rule() {
         .iter()
         .map(|src| {
             let resolved = format!("{root}/{src}");
-            let mut attrs = 0i32;
+            let mut attrs = 0u32;
             for (key, value) in [
                 ("original", *src),
                 ("_resolvedSource", resolved.as_str()),
                 ("source", resolved.as_str()),
             ] {
-                attrs = attrs.wrapping_add(java_hash(key) ^ java_hash(value));
+                attrs = attrs.wrapping_add(oracle_name_hash(key) ^ oracle_name_hash(value));
             }
-            let abs = if attrs == i32::MIN {
-                attrs
-            } else {
-                attrs.abs()
-            };
-            let base = format!("_embed_css_{src}_{}_{abs}", java_hash(&resolved));
+            let base = format!("_embed_css_{src}_{}_{attrs}", oracle_name_hash(&resolved));
             base.chars()
                 .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
                 .collect()

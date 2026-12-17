@@ -5,7 +5,7 @@
 //! rules must key off the Java patterns, not measured values.
 
 use golden_harness::normalize::{ALLOWED_DIFFS, NormRoots, canonicalize_link_report};
-use golden_harness::swf::mask_embed_css_hash_digits;
+use golden_harness::swf::mask_embed_css_hash_segments;
 
 fn canon(a: &str, b: &str) -> (String, String) {
     let roots = NormRoots::default();
@@ -61,20 +61,31 @@ fn parity_mask_unexplained_differences_still_diverge() {
 }
 
 #[test]
-fn parity_mask_swf_embed_digits_compare_equal_after_masking() {
-    // Same-width trailing hashes over absolute resolved paths: the
-    // length-preserving zeroing makes the payloads agree byte-for-byte.
+fn parity_mask_swf_embed_segments_compare_equal_after_masking() {
+    // Trailing hashes over absolute resolved paths: whole-segment
+    // replacement (§5.4) makes same- and different-width hashes
+    // agree byte-for-byte, token form `_<HASH>` like link-report.
     let a: &[u8] = b"\x04name_class_embed_css_icons_png_424242_cursor_A_987654321\x00tail";
-    let b: &[u8] = b"\x04name_class_embed_css_icons_png_424242_cursor_A_123456789\x00tail";
-    let (ma, mb) = (mask_embed_css_hash_digits(a), mask_embed_css_hash_digits(b));
+    let b: &[u8] = b"\x04name_class_embed_css_icons_png_424242_cursor_A_123456\x00tail";
+    let (ma, mb) = (
+        mask_embed_css_hash_segments(a),
+        mask_embed_css_hash_segments(b),
+    );
     assert_eq!(ma, mb);
-    assert_eq!(ma.len(), a.len(), "masking must preserve payload length");
-    // A different symbol is content, not a Java hash segment.
+    assert!(
+        ma.windows(b"_<HASH>".len()).any(|w| w == b"_<HASH>"),
+        "segment replaced whole: {:?}",
+        String::from_utf8_lossy(&ma)
+    );
+    // A different symbol is content, not a hash segment.
     let c: &[u8] = b"\x04name_class_embed_css_icons_png_424242_cursor_B_987654321\x00tail";
-    assert_ne!(mask_embed_css_hash_digits(a), mask_embed_css_hash_digits(c));
+    assert_ne!(
+        mask_embed_css_hash_segments(a),
+        mask_embed_css_hash_segments(c)
+    );
     // Short digit runs and non-embed names stay untouched.
     let d: &[u8] = b"com.example.Foo_987654321 _embed_css_x_12345";
-    assert_eq!(mask_embed_css_hash_digits(d), d);
+    assert_eq!(mask_embed_css_hash_segments(d), d);
 }
 
 #[test]
@@ -93,8 +104,8 @@ fn parity_mask_embed_mxml_hash_and_swf_digits_compare_equal() {
     let raw_a: &[u8] = b"LayoutDirectionTests__embed_mxml_______basicImage_jpg_987654321\0";
     let raw_b: &[u8] = b"LayoutDirectionTests__embed_mxml_______basicImage_jpg_123456789\0";
     assert_eq!(
-        mask_embed_css_hash_digits(raw_a),
-        mask_embed_css_hash_digits(raw_b)
+        mask_embed_css_hash_segments(raw_a),
+        mask_embed_css_hash_segments(raw_b)
     );
 }
 

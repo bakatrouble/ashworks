@@ -13,8 +13,8 @@ pub const CRATE_NAME: &str = "flex-media";
 pub mod embed_check;
 pub mod font;
 pub mod fxg;
-pub mod java_hash;
 pub mod mp3;
+pub mod name_hash;
 pub mod pbj;
 pub mod svg;
 pub mod swf_symbol;
@@ -88,10 +88,8 @@ pub use image::{
     ImageError, Jpeg3Asset, JpegAsset, LosslessAsset, Scale9Grid, bitmap_fill_shape,
     transcode_jpeg, transcode_jpeg3, transcode_lossless_compressed, transcode_png,
 };
-pub use java_hash::{
-    attrs_hash, class_embed_css_name, create_mangled_name, java_abs, java_string_hash,
-};
 pub use mp3::{Mp3Error, Mp3SoundInfo, define_sound_data, make_sound, probe_mp3, sound_format};
+pub use name_hash::{attrs_hash, class_embed_css_name, create_mangled_name, name_hash};
 pub use pbj::{PBJ_MAGIC, PbjError, transcode_pbj};
 pub use svg::{
     FillMap, FontDatabase, Gate, MAX_SWF_GRADIENT_RECORDS, MappedShape, NodeMapping,

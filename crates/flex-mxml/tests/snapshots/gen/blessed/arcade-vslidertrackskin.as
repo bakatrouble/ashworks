@@ -95,7 +95,7 @@ public class VSliderTrackSkin
 
         // events
         this.currentState = "up";
-        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_921944028})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_921944028})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_921944028})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_921944028})]})];
+        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_1212510492})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_1212510492})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_1212510492})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_VSliderTrackSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_1212510492})]})];
 
 
 
@@ -188,7 +188,7 @@ private function _VSliderTrackSkin_SolidColor1_c(): mx.graphics.SolidColor
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="SliderTrack_Skin")]
-    private var _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_921944028: Class;
+    private var _embed_mxml__assets_flex_skins_swf_SliderTrack_Skin_1212510492: Class;
 
 
 

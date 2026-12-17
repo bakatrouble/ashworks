@@ -234,7 +234,7 @@ private function _LayoutDirectionTests_CheckBox1_i(): spark.components.CheckBox
 private function _LayoutDirectionTests_BitmapImage1_i(): spark.primitives.BitmapImage
 {
 	var temp : spark.primitives.BitmapImage = new spark.primitives.BitmapImage();
-	temp.source = _embed_mxml_______basicImage_jpg_2088342021;
+	temp.source = _embed_mxml_______basicImage_jpg_881132209;
 	temp.width = 143;
 	temp.initialized(this, "spark_image")
 	spark_image = temp;
@@ -242,7 +242,7 @@ private function _LayoutDirectionTests_BitmapImage1_i(): spark.primitives.Bitmap
 	return temp;
 }
     [Embed(source="../../basicImage.jpg")]
-    private var _embed_mxml_______basicImage_jpg_2088342021: Class;
+    private var _embed_mxml_______basicImage_jpg_881132209: Class;
 
 
 

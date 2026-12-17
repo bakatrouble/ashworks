@@ -1,7 +1,7 @@
 //! SWF masked-payload helpers: `<dc:date>` masking, `rdf:Alt` li-order
 //! canonicalization, volatile windows, and length-preserving zeroing
 //! of the Java-dictated `_embed_css_` mangled-name hash segment (see
-//! [`mask_embed_css_hash_digits`]). The masked digest proper lives in
+//! [`mask_embed_css_hash_segments`]). The masked digest proper lives in
 //! [`masked`] (`SWC-MASKED-BODY`).
 
 mod masked;
@@ -101,43 +101,47 @@ fn mask_rdf_alt_li_order(mut buf: Vec<u8>) -> Vec<u8> {
     buf
 }
 
-/// Zero (length-preserving) the trailing `_<digits{6,}>` segment of
-/// every `AtEmbed` carrier name (`_embed_css_…`, `_embed_mxml_…`) in a
-/// decompressed SWF payload.
+/// Replace the trailing `_<digits{6,}>` segment of every `AtEmbed`
+/// carrier name (`_embed_css_…`, `_embed_mxml_…`) in a decompressed
+/// SWF payload with `_<HASH>` (§5.4 token normalization).
 ///
-/// The segment is the `Math.abs(hash)` suffix
-/// `AtEmbed.createMangledName` appends (`AtEmbed.java:395`) over
-/// `attrs.hashCode()` xor the resolved file `hashCode()`
-/// (`AtEmbed.java:358`, `AtEmbed.java:369`) — absolute resolved
-/// paths, bless-machine-specific by construction (the textual twin
-/// is `EMBED-MANGLED-HASH` in [`crate::normalize::ALLOWED_DIFFS`]).
-/// Digit bytes become `0`, so payload length and every offset stay
-/// put; only same-width segments compare equal afterwards, and a
-/// digit-count difference remains a hard mismatch here. Applied to
-/// both sides of the reference compare, never to the stored
-/// masked-payload hash basis ([`mask_swf`] is unchanged).
+/// The segment is the generated-name hash suffix over the embed
+/// attribute map and resolved file path — bless-machine-specific
+/// by construction (the textual twin is `EMBED-MANGLED-HASH` in
+/// [`crate::normalize::ALLOWED_DIFFS`]). Whole-segment replacement
+/// (not length-preserving zeroing) so a digit-count difference
+/// between producers masks equal, mirroring the link-report side.
+/// Applied to both sides of the reference compare, never to the
+/// stored masked-payload hash basis ([`mask_swf`] is unchanged).
 #[must_use]
-pub fn mask_embed_css_hash_digits(payload: &[u8]) -> Vec<u8> {
+pub fn mask_embed_css_hash_segments(payload: &[u8]) -> Vec<u8> {
     const MARKERS: &[&[u8]] = &[b"_embed_css_", b"_embed_mxml_"];
     let is_token = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'$';
-    let mut out = payload.to_vec();
+    let mut out: Vec<u8> = Vec::with_capacity(payload.len());
     let mut i = 0;
-    while i < out.len() {
-        let matched = MARKERS.iter().find(|m| out[i..].starts_with(m));
+    while i < payload.len() {
+        let matched = MARKERS.iter().find(|m| payload[i..].starts_with(m));
         if let Some(marker) = matched {
             let mut end = i + marker.len();
-            while end < out.len() && is_token(&out[end]) {
+            while end < payload.len() && is_token(&payload[end]) {
                 end += 1;
             }
-            if let Some(underscore) = out[i..end].iter().rposition(|b| *b == b'_') {
-                let digits_start = i + underscore + 1;
-                let digits = &out[digits_start..end];
-                if digits.len() >= 6 && digits.iter().all(u8::is_ascii_digit) {
-                    out[digits_start..end].fill(b'0');
+            let segment = &payload[i..end];
+            match segment.iter().rposition(|b| *b == b'_') {
+                Some(underscore) => {
+                    let digits = &segment[underscore + 1..];
+                    if digits.len() >= 6 && digits.iter().all(u8::is_ascii_digit) {
+                        out.extend_from_slice(&segment[..=underscore]);
+                        out.extend_from_slice(b"<HASH>");
+                    } else {
+                        out.extend_from_slice(segment);
+                    }
                 }
+                None => out.extend_from_slice(segment),
             }
             i = end.max(i + 1);
         } else {
+            out.push(payload[i]);
             i += 1;
         }
     }

@@ -1,18 +1,18 @@
-//! Java `HashMap.hashCode()` over a `@font-face` rule's embed-params
-//! map (`FontFaceRule.initialize` + the `_file`/`_line` entries
-//! `addFontFaceRule` adds), for `AtEmbed.createMangledName` prop names.
+//! Naming hash over a `@font-face` rule's embed-params map
+//! (`FontFaceRule.initialize` + the `_file`/`_line` entries
+//! `addFontFaceRule` adds), for mangled prop names: wrapping sum
+//! of `name_hash(key) ^ name_hash(value)` per entry (entries
+//! already reduced to value hashes below).
 
-use crate::java_hash::java_string_hash;
 use crate::model::{FontFaceRule, FontSource};
+use crate::name_hash::name_hash;
 
-/// Java `HashMap.hashCode()` over the `FontFaceRule.initialize`
-/// embed-params map (+`_file`/`_line` from `addFontFaceRule`): sum of
-/// `key.hashCode() ^ value.hashCode()` per entry. A multi-source
-/// `sourceList` hashes its elements' values (the Java `LocalSource`/
-/// `URLSource` identity hashes are run-relative and masked).
-pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
-    let mut entries: Vec<(String, i32)> = Vec::new();
-    let mut put = |key: &str, value_hash: i32| {
+/// Naming hash over the `FontFaceRule.initialize` embed-params
+/// map (+`_file`/`_line` from `addFontFaceRule`). A multi-source
+/// `sourceList` folds its elements' value hashes in order.
+pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> u32 {
+    let mut entries: Vec<(String, u32)> = Vec::new();
+    let mut put = |key: &str, value_hash: u32| {
         entries.push((key.to_string(), value_hash));
     };
     let mut mime = "application/x-font";
@@ -22,25 +22,23 @@ pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
     {
         mime = "application/x-shockwave-flash";
     }
-    put("mimeType", java_string_hash(mime));
+    put("mimeType", name_hash(mime));
     if let Some(family) = face.family.as_deref() {
-        put("fontName", java_string_hash(family));
+        put("fontName", name_hash(family));
         match face.sources.len() {
-            0 => put("systemFont", java_string_hash(family)),
+            0 => put("systemFont", name_hash(family)),
             1 => match &face.sources[0] {
-                FontSource::Url(url) => put("source", java_string_hash(url)),
-                FontSource::Local(name) => put("systemFont", java_string_hash(name)),
+                FontSource::Url(url) => put("source", name_hash(url)),
+                FontSource::Local(name) => put("systemFont", name_hash(name)),
             },
             _ => {
-                let mut list_hash: i32 = 1;
+                let mut list_hash: u32 = 1;
                 for source in &face.sources {
                     let value = match source {
                         FontSource::Url(url) => url,
                         FontSource::Local(name) => name,
                     };
-                    list_hash = list_hash
-                        .wrapping_mul(31)
-                        .wrapping_add(java_string_hash(value));
+                    list_hash = list_hash.wrapping_mul(31).wrapping_add(name_hash(value));
                 }
                 put("sourceList", list_hash);
             }
@@ -61,7 +59,7 @@ pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
     if let Some(range) = extra_value(&["unicode-range", "unicodeRange"]) {
         let range = range.trim();
         let range = range.split(';').next().unwrap_or(range);
-        put("unicodeRange", java_string_hash(range));
+        put("unicodeRange", name_hash(range));
     }
     if let Some(flash_type) = extra_value(&[
         "advanced-anti-aliasing",
@@ -69,20 +67,20 @@ pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
         "flash-type",
         "flashType",
     ]) {
-        put("advancedAntiAliasing", java_string_hash(&flash_type));
+        put("advancedAntiAliasing", name_hash(&flash_type));
     }
     if let Some(cff) = extra_value(&["embedAsCFF", "embed-as-cff"]) {
-        put("embedAsCFF", java_string_hash(&cff));
+        put("embedAsCFF", name_hash(&cff));
     }
     if face.bold {
-        put("fontWeight", java_string_hash("bold"));
+        put("fontWeight", name_hash("bold"));
     }
     if face.italic {
-        put("fontStyle", java_string_hash("italic"));
+        put("fontStyle", name_hash("italic"));
     }
-    put("_file", java_string_hash(path));
+    put("_file", name_hash(path));
     if path.contains('\\') {
-        put("_pathsep", java_string_hash("true"));
+        put("_pathsep", name_hash("true"));
     }
     // Java `_line` is the opening-brace line + 1 (driver-captured
     // `hash_line`); programmatic rules fall back to the rule line.
@@ -91,10 +89,10 @@ pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
     } else {
         face.line
     };
-    put("_line", java_string_hash(&hash_line.to_string()));
-    let mut hash: i32 = 0;
+    put("_line", name_hash(&hash_line.to_string()));
+    let mut hash: u32 = 0;
     for (key, value_hash) in entries {
-        hash = hash.wrapping_add(java_string_hash(&key) ^ value_hash);
+        hash = hash.wrapping_add(name_hash(&key) ^ value_hash);
     }
     hash
 }

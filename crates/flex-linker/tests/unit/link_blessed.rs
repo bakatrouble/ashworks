@@ -21,9 +21,9 @@ fn assets_swf() -> Option<Vec<u8>> {
 /// names: the `VirtualZipFile` name `<framework.swc>$Assets.swf`
 /// (`VirtualZipFile.java:187-188`) at the fixture flexlib that
 /// carries `framework.swc` (same roots as [`fixture_bytes`], bin
-/// root first). At the bless flexlib its Java hash is `298482229`,
-/// so the derived names match the blessed `SymbolClass` entries
-/// byte-exact (`AtEmbed.java:210-213,484-488`).
+/// root first). Derived names carry our naming-hash segments;
+/// the blessed-oracle compare masks those digit segments (§5.4)
+/// instead of requiring byte-exact digits.
 fn blessed_assets_resolved_source() -> String {
     let roots = [
         "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),

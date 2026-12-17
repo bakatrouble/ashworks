@@ -149,17 +149,17 @@ fn unit_with_class(units: &[Vec<u8>], name: &str) -> abc::structured::Abc {
 fn assert_template_traits(abc: &abc::structured::Abc, inst: &abc::structured::Instance) {
     let shapes = trait_shapes(abc, inst);
     for expected in [
-        ("_3373707name", 0u8),
+        ("_2369371622name", 0u8),
         ("name", 2),
         ("name", 3),
-        ("_115792uid", 2),
-        ("_115792uid", 3),
+        ("_1556604621uid", 2),
+        ("_1556604621uid", 3),
         ("uid", 2),
         ("uid", 3),
         ("referencedIds", 0),
         ("destination", 0),
         ("_eventDispatcher", 0),
-        ("_94631196child", 0),
+        ("_3852476509child", 0),
         ("child", 2),
         ("child", 3),
         ("scratch", 0),
@@ -238,7 +238,7 @@ fn assert_metadata_placement(abc: &abc::structured::Abc, inst: &abc::structured:
                 && v == &vec!["propertyChange".to_string()]),
         "{bindable:?}"
     );
-    assert!(trait_meta(abc, inst, "_3373707name", 0).is_empty());
+    assert!(trait_meta(abc, inst, "_2369371622name", 0).is_empty());
 
     let child_meta = trait_meta(abc, inst, "child", 2);
     assert!(
@@ -267,8 +267,8 @@ fn assert_metadata_placement(abc: &abc::structured::Abc, inst: &abc::structured:
         .collect();
     assert_eq!(uid_getters.len(), 1, "generated uid getter only");
     assert_eq!(metadata_names(abc, uid_getters[0]), vec!["Bindable"]);
-    assert!(trait_meta(abc, inst, "_115792uid", 2).is_empty());
-    assert!(trait_meta(abc, inst, "_115792uid", 3).is_empty());
+    assert!(trait_meta(abc, inst, "_1556604621uid", 2).is_empty());
+    assert!(trait_meta(abc, inst, "_1556604621uid", 3).is_empty());
 }
 
 #[test]
@@ -295,7 +295,7 @@ fn managed_no_uid_accessor_generates_transient_uid() {
     let inst = find_instance(&abc, "T2");
     let shapes = trait_shapes(&abc, inst);
     assert!(
-        shapes.contains(&("_115792uid".to_string(), 0)),
+        shapes.contains(&("_1556604621uid".to_string(), 0)),
         "{shapes:?}"
     );
     assert!(shapes.contains(&("uid".to_string(), 2)), "{shapes:?}");

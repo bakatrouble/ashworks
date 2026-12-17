@@ -64,26 +64,24 @@ pub struct BindableInfo {
 }
 
 impl BindableInfo {
-    /// Mangled backing-field prefix: `"_" + Math.abs(name.hashCode())
-    /// + name` (`GenerativeClassInfo.mangledPrefix`,
+    /// Mangled backing-field prefix: `"_" + name_hash(name) + name`
+    /// (shape of `GenerativeClassInfo.mangledPrefix`,
     /// `GenerativeClassInfo.java:450`, used for both
     /// `AccessorInfo.getBackingPropertyName` and the static
     /// `mangledName`, `:458`).
     ///
-    /// The hash is the Java `String.hashCode()` over UTF-16 code
-    /// units with wrapping `i32` arithmetic, rendered via Java
-    /// `Math.abs` semantics (`i32::MIN` maps to itself, so that one
-    /// name keeps the `-` sign Java would emit). Reproducing the
-    /// exact digits — not just the shape — keeps generated ABC
-    /// string-pool entries byte-length-identical to the reference,
-    /// so link-report script sizes match without masking. The
-    /// property suffix keeps backing names distinct even if two
-    /// hashes collide, and the leading `_` + digits keeps the name
-    /// from colliding with the property itself.
+    /// The hash is the shared FNV-1a naming hash (`flex_css::
+    /// name_hash`): backing names are generated and consumed
+    /// within the same compile (external SWC traits are never
+    /// recomputed here), and the comparator masks the digit run
+    /// by shape (`BACKING-NAME-HASH`), so exact digits are not a
+    /// byte-parity requirement. The property suffix keeps backing
+    /// names distinct even if two hashes collide, and the leading
+    /// `_` + digits keeps the name from colliding with the
+    /// property itself.
     #[must_use]
     pub fn backing(name: &str) -> String {
-        let hash = flex_css::java_hash::java_string_hash(name);
-        format!("_{}{name}", flex_css::java_hash::java_abs(hash))
+        format!("_{}{name}", flex_css::name_hash::name_hash(name))
     }
 }
 

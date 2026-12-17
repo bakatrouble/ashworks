@@ -18,27 +18,17 @@ pub(crate) struct FontEmbed {
     pub(crate) italic: bool,
 }
 
-/// Shared embed-naming string hash over UTF-16 code units
-/// (mirrors `flex-css`'s naming hash; `flex-mxml` sits below it).
-/// Retained so font-embed prop names agree with the names the CSS
-/// codegen reconstructs for the same rules.
-fn string_hash(s: &str) -> i32 {
-    let mut h: i32 = 0;
-    for unit in s.encode_utf16() {
-        h = h.wrapping_mul(31).wrapping_add(i32::from(unit));
-    }
-    h
-}
-
 /// Naming hash over the embed-params map (sum of
-/// `key_hash ^ value_hash`), whose absolute value is the mangled
-/// prop-name suffix.
+/// `key_hash ^ value_hash`), the mangled prop-name suffix.
+/// Delegates to the shared `flex-css` naming hash so font-embed
+/// prop names agree with the names the CSS codegen reconstructs
+/// for the same rules.
 fn embed_params_hash(entries: &[(String, String)]) -> u32 {
-    let mut hash: i32 = 0;
-    for (key, value) in entries {
-        hash = hash.wrapping_add(string_hash(key) ^ string_hash(value));
-    }
-    hash.unsigned_abs()
+    let key_refs: Vec<(&str, &str)> = entries
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
+    flex_css::name_hash::attrs_hash(&key_refs)
 }
 
 /// Absolute resolved source path for a `url(…)` source: the authored

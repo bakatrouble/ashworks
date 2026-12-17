@@ -24,7 +24,7 @@
 //! term is bless-machine-specific. The name therefore depends only on
 //! the `@Embed` arguments, in both embed-base modes.
 
-use flex_css::java_hash::{attrs_hash, create_mangled_name};
+use flex_css::name_hash::{attrs_hash, create_mangled_name};
 
 use super::values::escape_as3_string;
 

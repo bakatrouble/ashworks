@@ -102,7 +102,7 @@ public class ButtonSkin
 
         // events
         this.currentState = "up";
-        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_upSkin_286286953})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_overSkin_212554976})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_1071643698})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({name: "alpha", value: 0.5}), new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1049340360})]}), new State({name: "upAndSelected", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_1071643698})]}), new State({name: "overAndSelected", stateGroups: ["overStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_1071643698})]}), new State({name: "downAndSelected", stateGroups: ["downStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_1071643698})]}), new State({name: "disabledAndSelected", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1049340360})]})];
+        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_upSkin_960721799})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_overSkin_4177906648})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_4267290798})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({name: "alpha", value: 0.5}), new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1848147022})]}), new State({name: "upAndSelected", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_4267290798})]}), new State({name: "overAndSelected", stateGroups: ["overStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_4267290798})]}), new State({name: "downAndSelected", stateGroups: ["downStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_downSkin_4267290798})]}), new State({name: "disabledAndSelected", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1848147022})]})];
 
 
 
@@ -196,13 +196,13 @@ private function _ButtonSkin_Label1_i(): spark.components.Label
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="Button_upSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_upSkin_286286953: Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_upSkin_960721799: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Button_overSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_overSkin_212554976: Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_overSkin_4177906648: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Button_downSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_downSkin_1071643698: Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_downSkin_4267290798: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="Button_disabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1049340360: Class;
+    private var _embed_mxml__assets_flex_skins_swf_Button_disabledSkin_1848147022: Class;
 
 
 

@@ -48,8 +48,8 @@ pub fn css_embed_asset_order(class_names: &[String]) -> Vec<usize> {
 /// `Assets.swf` embed (`resolvedFile.getName()` with `'\'` -> `'/'`,
 /// `AtEmbed.java:484-488`): for the stock SDK the `VirtualZipFile` name
 /// `<framework.swc path>$Assets.swf` (`VirtualZipFile.java:187-188`).
-/// The hash segment is `java_string_hash(resolved_source)`
-/// (`AtEmbed.java:210-213`), never a pinned constant.
+/// The hash segment is `name_hash(resolved_source)`
+/// (`flex_media::name_hash`, FNV-1a), never a pinned constant.
 ///
 /// `pub` so the CLI movie path can stage cursor symbols without depending
 /// on `flex-media` directly.

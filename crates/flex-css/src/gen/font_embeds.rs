@@ -56,7 +56,7 @@ pub fn font_face_embeds_with_path(sheet: &StyleSheet, file_path: Option<&str>) -
             if face.italic { "italic" } else { "normal" }
         );
         let prop_name = match file_path {
-            Some(path) => crate::java_hash::create_mangled_name(
+            Some(path) => crate::name_hash::create_mangled_name(
                 &base,
                 super::font_hash::font_embed_params_hash(face, path),
             ),

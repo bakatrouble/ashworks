@@ -258,7 +258,7 @@ fn embed_var_name(args: &[String]) -> Option<String> {
         .iter()
         .map(|(key, value)| (key.as_str(), value.as_str()))
         .collect();
-    crate::java_hash::embed_css_var_name(&refs, &resolved)
+    crate::name_hash::embed_css_var_name(&refs, &resolved)
 }
 
 pub(super) fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {

@@ -101,7 +101,7 @@ public class CheckBoxSkin
 
         // events
         this.currentState = "up";
-        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_upIcon_782833182})]}), new State({name: "over", stateGroups: ["overStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_overIcon_1162121131})]}), new State({name: "down", stateGroups: ["downStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_downIcon_284835433})]}), new State({name: "disabled", stateGroups: ["disabledStates"], overrides: [new mx.states.SetProperty().initializeFromObject({name: "alpha", value: 0.5}), new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_disabledIcon_512462013})]}), new State({name: "upAndSelected", stateGroups: ["selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedUpIcon_1412278419})]}), new State({name: "overAndSelected", stateGroups: ["overStates", "selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedOverIcon_392380554})]}), new State({name: "downAndSelected", stateGroups: ["downStates", "selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDownIcon_1408012508})]}), new State({name: "disabledAndSelected", stateGroups: ["disabledStates", "selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({name: "alpha", value: 0.5}), new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDisabledIcon_2131161714})]})];
+        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_upIcon_3203390872})]}), new State({name: "over", stateGroups: ["overStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_overIcon_3520699671})]}), new State({name: "down", stateGroups: ["downStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_downIcon_3184341369})]}), new State({name: "disabled", stateGroups: ["disabledStates"], overrides: [new mx.states.SetProperty().initializeFromObject({name: "alpha", value: 0.5}), new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_disabledIcon_1414552073})]}), new State({name: "upAndSelected", stateGroups: ["selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedUpIcon_2908596909})]}), new State({name: "overAndSelected", stateGroups: ["overStates", "selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedOverIcon_2600792810})]}), new State({name: "downAndSelected", stateGroups: ["downStates", "selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDownIcon_4202937656})]}), new State({name: "disabledAndSelected", stateGroups: ["disabledStates", "selectedStates"], overrides: [new mx.states.SetProperty().initializeFromObject({name: "alpha", value: 0.5}), new mx.states.SetProperty().initializeFromObject({target: "_CheckBoxSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDisabledIcon_167509924})]})];
 
 
 
@@ -201,21 +201,21 @@ private function _CheckBoxSkin_Label1_i(): spark.components.Label
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_upIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_upIcon_782833182: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_upIcon_3203390872: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_overIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_overIcon_1162121131: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_overIcon_3520699671: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_downIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_downIcon_284835433: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_downIcon_3184341369: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_disabledIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_disabledIcon_512462013: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_disabledIcon_1414552073: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedDisabledIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDisabledIcon_2131161714: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDisabledIcon_167509924: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedDownIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDownIcon_1408012508: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedDownIcon_4202937656: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedOverIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedOverIcon_392380554: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedOverIcon_2600792810: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="CheckBox_selectedUpIcon")]
-    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedUpIcon_1412278419: Class;
+    private var _embed_mxml__assets_flex_skins_swf_CheckBox_selectedUpIcon_2908596909: Class;
 
 
 

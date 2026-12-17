@@ -47,8 +47,8 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
          resolved file hashCode (AtEmbed.java:358, AtEmbed.java:369) — absolute \
          resolved paths, bless-machine-specific by construction. Scoped to the literal `_embed_css_`/`_embed_mxml_` carriers and the final segment only: the \
          source/symbol stem and every non-embed name stay byte-exact. In SWF \
-         payloads the same segment is zeroed length-preservingly on both sides \
-         of the reference compare (see `swf::mask_embed_css_hash_digits`)",
+         payloads the same segment is replaced whole on both sides \
+         of the reference compare (see `swf::mask_embed_css_hash_segments`)",
     ),
     (
         "STDOUT-SIZE",

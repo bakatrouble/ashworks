@@ -134,6 +134,25 @@ fn sort_define_runs(tags: &mut [(String, usize)]) {
     }
 }
 
+/// Mask whole digit segments in `_class_embed_css_…` generated
+/// names (§5.4): naming-hash segments differ by producer by
+/// design; the symbol stem stays exact.
+pub(crate) fn mask_embed_name(name: &str) -> String {
+    if !name.starts_with("_class_embed_css_") {
+        return name.to_string();
+    }
+    name.split('_')
+        .map(|seg| {
+            if !seg.is_empty() && seg.bytes().all(|b| b.is_ascii_digit()) {
+                "<HASH>".to_string()
+            } else {
+                seg.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("_")
+}
+
 pub(crate) fn assert_movie_matches_blessed(case: &str, ours: &[u8]) {
     let blessed = blessed_swf(case).expect("blessed swf must exist for harness rows");
     let mut our_tags = tag_sizes(ours);
@@ -154,11 +173,37 @@ pub(crate) fn assert_movie_matches_blessed(case: &str, ours: &[u8]) {
         blessed_tags.len(),
         "{case}: tag count differs"
     );
+    // SymbolClass payloads compare with embed hash segments
+    // masked (§5.4): entry multisets must agree exactly, so the
+    // size assert below skips SymbolClass (digit lengths move
+    // the payload size by design).
+    let symbol_entries = |bytes: &[u8]| {
+        let buf = swf::decompress_swf(bytes).expect("decompress");
+        let movie = swf::parse_swf(&buf).expect("parse");
+        let mut entries: Vec<(u16, String)> = Vec::new();
+        for tag in &movie.tags {
+            if let swf::Tag::SymbolClass(links) = tag {
+                for l in links {
+                    entries.push((
+                        l.id,
+                        mask_embed_name(&l.class_name.to_string_lossy(swf::UTF_8)),
+                    ));
+                }
+            }
+        }
+        entries.sort_unstable();
+        entries
+    };
+    assert_eq!(
+        symbol_entries(ours),
+        symbol_entries(&blessed),
+        "{case}: SymbolClass entries differ (embed hash segments masked)"
+    );
     for (i, ((name, our_size), (_, blessed_size))) in
         our_tags.iter().zip(blessed_tags.iter()).enumerate()
     {
-        if name == "DoAbc2" {
-            continue; // stub vs merged ABC (blocker 1); names already match
+        if name == "DoAbc2" || name == "SymbolClass" {
+            continue; // stub vs merged ABC (blocker 1); SymbolClass covered above
         }
         assert_eq!(
             our_size, blessed_size,
@@ -198,7 +243,7 @@ pub(crate) fn assert_exports_match_blessed(case: &str, ours: &[u8]) {
     // name multisets and id sets. Payload identity per character
     // is covered by the `(name, size)` tag comparison above.
     let names_of = |list: &[(u16, String)]| {
-        let mut names: Vec<String> = list.iter().map(|(_, n)| n.clone()).collect();
+        let mut names: Vec<String> = list.iter().map(|(_, n)| mask_embed_name(n)).collect();
         names.sort_unstable();
         names
     };

@@ -242,7 +242,7 @@ private function _FXG2RuntimeTests_Group3_i(): spark.components.Group
 private function _FXG2RuntimeTests_BitmapImage1_i(): spark.primitives.BitmapImage
 {
 	var temp : spark.primitives.BitmapImage = new spark.primitives.BitmapImage();
-	temp.source = _embed_mxml_______basicImage_jpg_2088342021;
+	temp.source = _embed_mxml_______basicImage_jpg_881132209;
 	temp.x = 10;
 	temp.y = 10;
 	temp.initialized(this, "image1")
@@ -251,7 +251,7 @@ private function _FXG2RuntimeTests_BitmapImage1_i(): spark.primitives.BitmapImag
 	return temp;
 }
     [Embed(source="../../basicImage.jpg")]
-    private var _embed_mxml_______basicImage_jpg_2088342021: Class;
+    private var _embed_mxml_______basicImage_jpg_881132209: Class;
 
 
 

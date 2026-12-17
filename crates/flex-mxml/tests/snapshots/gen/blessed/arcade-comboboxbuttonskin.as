@@ -95,7 +95,7 @@ public class ComboBoxButtonSkin
 
         // events
         this.currentState = "up";
-        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableUpSkin_262014575})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableOverSkin_628300170})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDownSkin_253179832})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDisabledSkin_129040290})]})];
+        states = [new State({name: "up", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableUpSkin_3397656641})]}), new State({name: "over", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableOverSkin_2180171534})]}), new State({name: "down", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDownSkin_3674350028})]}), new State({name: "disabled", overrides: [new mx.states.SetProperty().initializeFromObject({target: "_ComboBoxButtonSkin_Image1", name: "source", value: _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDisabledSkin_163355952})]})];
 
 
 
@@ -169,13 +169,13 @@ private function _ComboBoxButtonSkin_Image1_i(): mx.controls.Image
 	return temp;
 }
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_editableUpSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableUpSkin_262014575: Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableUpSkin_3397656641: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_editableOverSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableOverSkin_628300170: Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableOverSkin_2180171534: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_editableDownSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDownSkin_253179832: Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDownSkin_3674350028: Class;
     [Embed(source="/assets/flex_skins.swf", symbol="ComboBoxArrow_editableDisabledSkin")]
-    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDisabledSkin_129040290: Class;
+    private var _embed_mxml__assets_flex_skins_swf_ComboBoxArrow_editableDisabledSkin_163355952: Class;
 
 
 

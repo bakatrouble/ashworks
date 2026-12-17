@@ -88,8 +88,8 @@ fn embed_mangled_name_hashes_args_only() {
         format!("{APP}<s:BitmapImage source=\"@Embed(source='basicImage.jpg')\"/></s:Application>");
     let opts = GenOptions::new("", "Main").with_embed_base(&doc.to_string_lossy());
     let code = gen_with(&source, &opts);
-    let hash = flex_css::java_hash::attrs_hash(&[("source", "basicImage.jpg")]);
-    let expected = flex_css::java_hash::create_mangled_name("_embed_mxml_basicImage_jpg", hash);
+    let hash = flex_css::name_hash::attrs_hash(&[("source", "basicImage.jpg")]);
+    let expected = flex_css::name_hash::create_mangled_name("_embed_mxml_basicImage_jpg", hash);
     assert!(
         code.contains(&format!("private var {expected}: Class;")),
         "expected {expected}:\n{code}"
