@@ -46,6 +46,37 @@ fn compile_one_argv_is_the_equivalent_flag_invocation() {
     );
 }
 
+/// FLEX-74 slice 15: `[compiler] benchmark` /
+/// `benchmark-compiler-details` merge (target wins) and render as
+/// CLI scalars in the target argv (slice 13's project-mode drop
+/// closed); absent fields render nothing.
+#[test]
+fn benchmark_fields_merge_and_render_in_argv() {
+    let text = "\
+[compiler]\nbenchmark = true\nbenchmark-compiler-details = 1\n\n[[target]]\nmain = \"TinyMain.as\"\ncompiler = { benchmark-compiler-details = 5 }\n";
+    let file = parse_project_str(text).expect("parse");
+    let targets = file.resolved_targets(Path::new("/proj"));
+    assert_eq!(targets[0].compiler.benchmark, Some(true));
+    assert_eq!(targets[0].compiler.benchmark_compiler_details, Some(5));
+    let argv = compile_one_argv(&targets[0]);
+    assert!(
+        argv.contains(&"--benchmark=true".to_string()),
+        "argv: {argv:?}"
+    );
+    assert!(
+        argv.contains(&"--benchmark-compiler-details=5".to_string()),
+        "argv: {argv:?}"
+    );
+    // Absent in a bare project: no benchmark flags synthesized.
+    let bare = parse_project_str("[[target]]\nmain = \"TinyMain.as\"\n").expect("parse");
+    let bare_targets = bare.resolved_targets(Path::new("/proj"));
+    let bare_argv = compile_one_argv(&bare_targets[0]);
+    assert!(
+        bare_argv.iter().all(|a| !a.contains("benchmark")),
+        "argv: {bare_argv:?}"
+    );
+}
+
 #[test]
 fn unknown_key_is_hard_error_naming_key_with_line() {
     let text = "[project]\nname = \"x\"\n\n[[target]]\nmain = \"TinyMain.as\"\nbogus-key = 1\n";

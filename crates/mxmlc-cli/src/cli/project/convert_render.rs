@@ -82,6 +82,10 @@ fn render_compiler(opts: &CompilerOptions) -> Vec<String> {
         "static-link-runtime-shared-libraries",
         opts.static_link_runtime_shared_libraries,
     );
+    bool_line("benchmark", opts.benchmark);
+    if let Some(v) = opts.benchmark_compiler_details {
+        lines.push(format!("benchmark-compiler-details = {v}"));
+    }
     if let Some(pair) = &opts.default_size {
         lines.push(format!(
             "default-size = [{}]",

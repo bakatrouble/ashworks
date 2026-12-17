@@ -159,6 +159,10 @@ fn merge_compiler(defaults: &CompilerOptions, own: &CompilerOptions) -> Compiler
         .default_script_limits
         .clone()
         .or_else(|| merged.default_script_limits.clone());
+    merged.benchmark = own.benchmark.or(merged.benchmark);
+    merged.benchmark_compiler_details = own
+        .benchmark_compiler_details
+        .or(merged.benchmark_compiler_details);
     merged.jobs = own.jobs.clone().or_else(|| merged.jobs.clone());
     merged
 }

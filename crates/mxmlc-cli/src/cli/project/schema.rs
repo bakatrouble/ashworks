@@ -39,6 +39,8 @@ pub(crate) const COMPILER_KEYS: &[&str] = &[
     "default-background-color",
     "default-frame-rate",
     "default-script-limits",
+    "benchmark",
+    "benchmark-compiler-details",
     "jobs",
 ];
 
