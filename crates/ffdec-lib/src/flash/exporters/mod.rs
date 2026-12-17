@@ -6,10 +6,12 @@
 pub mod binary_data_exporter;
 pub mod exported_file;
 pub mod image_exporter;
+pub mod image_formats;
 pub mod image_pixel_data;
 pub mod modes;
 pub mod script;
 pub mod settings;
+pub mod shape;
 pub mod sound_exporter;
 pub mod symbol_class_exporter;
 pub mod text_exporter;

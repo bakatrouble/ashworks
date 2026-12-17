@@ -16,7 +16,7 @@
 //! quality: Java ImageIO defaults to 0.75; the `image` crate
 //! gets quality 75 to match.
 
-use image::{DynamicImage, RgbaImage};
+use image::RgbaImage;
 
 use crate::flash::tags::define_bits_jpeg2_tag::DefineBitsJpeg2Tag;
 use crate::flash::tags::define_bits_jpeg3_tag::DefineBitsJpeg3Tag;
@@ -26,58 +26,9 @@ use crate::flash::tags::define_bits_lossless2_tag::DefineBitsLossless2Tag;
 use crate::flash::tags::define_bits_tag::DefineBitsTag;
 
 use super::exported_file::{ExportedFile, character_export_file_name, make_file_name};
+use super::image_formats::{ImageFormat, encode_image, sniff_jpeg};
 use super::image_pixel_data::{self, ImagePixelError};
 use super::modes::image_export_mode::ImageExportMode;
-
-/// Image format (Java `flash/tags/enums/ImageFormat`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImageFormat {
-    /// Unknown.
-    Unknown,
-    /// JPEG (`.jpg`).
-    Jpeg,
-    /// GIF (`.gif`).
-    Gif,
-    /// PNG (`.png`).
-    Png,
-    /// BMP (`.bmp`).
-    Bmp,
-    /// WEBP (`.webp`).
-    Webp,
-    /// JPEG-XR (`.jxr`).
-    Jxr,
-}
-
-impl ImageFormat {
-    /// File extension with dot (Java `getExtension()`).
-    #[must_use]
-    pub const fn extension(self) -> &'static str {
-        match self {
-            Self::Unknown => "",
-            Self::Jpeg => ".jpg",
-            Self::Gif => ".gif",
-            Self::Png => ".png",
-            Self::Bmp => ".bmp",
-            Self::Webp => ".webp",
-            Self::Jxr => ".jxr",
-        }
-    }
-
-    /// Extension without dot (Java
-    /// `ImageHelper.getImageFormatString`).
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Unknown => "",
-            Self::Jpeg => "jpg",
-            Self::Gif => "gif",
-            Self::Png => "png",
-            Self::Bmp => "bmp",
-            Self::Webp => "webp",
-            Self::Jxr => "jxr",
-        }
-    }
-}
 
 /// An exportable image tag (Java `ImageTag` implementors
 /// covered here; profile images are separate seams).
@@ -254,54 +205,6 @@ impl ImageTagRef<'_> {
     }
 }
 
-fn sniff_jpeg(data: &[u8]) -> ImageFormat {
-    if data.starts_with(&[0xFF, 0xD8]) {
-        ImageFormat::Jpeg
-    } else if data.starts_with(&[0x89, b'P', b'N', b'G']) {
-        ImageFormat::Png
-    } else if data.starts_with(b"GIF8") {
-        ImageFormat::Gif
-    } else {
-        ImageFormat::Unknown
-    }
-}
-
-fn encode(img: &RgbaImage, format: ImageFormat) -> Result<Vec<u8>, ImageExportError> {
-    let dyn_img = DynamicImage::ImageRgba8(img.clone());
-    let mut out = Vec::new();
-    match format {
-        ImageFormat::Png => dyn_img
-            .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
-            .map_err(|e| ImageExportError::Encode(e.to_string()))?,
-        ImageFormat::Jpeg => {
-            // ImageIO default quality 0.75 (ImageHelper.write).
-            let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 75);
-            let rgb = DynamicImage::ImageRgba8(img.clone()).to_rgb8();
-            enc.encode(
-                rgb.as_raw(),
-                rgb.width(),
-                rgb.height(),
-                image::ExtendedColorType::Rgb8,
-            )
-            .map_err(|e| ImageExportError::Encode(e.to_string()))?;
-        }
-        ImageFormat::Gif => dyn_img
-            .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Gif)
-            .map_err(|e| ImageExportError::Encode(e.to_string()))?,
-        ImageFormat::Bmp => dyn_img
-            .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Bmp)
-            .map_err(|e| ImageExportError::Encode(e.to_string()))?,
-        ImageFormat::Webp => return Err(ImageExportError::WebpUnsupported),
-        ImageFormat::Unknown | ImageFormat::Jxr => {
-            return Err(ImageExportError::Encode(format!(
-                "unsupported export format {}",
-                format.as_str()
-            )));
-        }
-    }
-    Ok(out)
-}
-
 /// Export one image (Java `exportImages` per-tag core,
 /// `ImageExporter.java:120-174`): main file in the routed
 /// format (verbatim JPEG passthrough when formats match),
@@ -327,14 +230,14 @@ pub fn export_image(
     let data = if format == original {
         match tag.passthrough_jpeg() {
             Some(bytes) => bytes,
-            None => encode(&tag.pixels(jpeg_tables)?, format)?,
+            None => encode_image(&tag.pixels(jpeg_tables)?, format)?,
         }
     } else if format == ImageFormat::Bmp {
-        encode(&tag.pixels(jpeg_tables)?, format)?
+        encode_image(&tag.pixels(jpeg_tables)?, format)?
     } else if format == ImageFormat::Webp {
         return Err(ImageExportError::WebpUnsupported);
     } else {
-        encode(&tag.pixels(jpeg_tables)?, format)?
+        encode_image(&tag.pixels(jpeg_tables)?, format)?
     };
 
     let main_name = make_file_name(&format!("{stem}{}", format.extension()));
@@ -359,7 +262,7 @@ pub fn export_image(
         }
         alpha_file = Some(ExportedFile {
             file_name: make_file_name(&format!("{stem}.alpha.png")),
-            data: encode(&gray, ImageFormat::Png)?,
+            data: encode_image(&gray, ImageFormat::Png)?,
         });
     }
 
@@ -392,7 +295,9 @@ pub fn export_image(
 mod tests {
     use std::io::Write;
 
-    use super::{ImageFormat, ImageTagRef, export_image};
+    use super::ImageTagRef;
+    use super::export_image;
+    use crate::flash::exporters::image_formats::ImageFormat;
     use crate::flash::exporters::modes::image_export_mode::ImageExportMode;
     use crate::flash::helpers::byte_array_range::ByteArrayRange;
     use crate::flash::tags::define_bits_jpeg2_tag::DefineBitsJpeg2Tag;
