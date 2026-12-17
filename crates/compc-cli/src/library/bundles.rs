@@ -59,7 +59,11 @@ pub(super) fn archive_files(args: &CompcArgs, config: &Config) -> Result<Vec<Ext
                 None => String::new(),
             };
             for source in &directives.embeds {
-                let original = source.split('#').next().unwrap_or(source).replace('\\', "/");
+                let original = source
+                    .split('#')
+                    .next()
+                    .unwrap_or(source)
+                    .replace('\\', "/");
                 let candidate = Path::new(&original);
                 let resolved = if candidate.is_absolute() {
                     candidate.to_path_buf()

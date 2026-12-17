@@ -119,7 +119,11 @@ fn resolvable_embed_assets_archive_into_swc() {
     std::fs::create_dir_all(dir.join("flexlib/libs")).unwrap();
     std::fs::create_dir_all(dir.join("bundles/en_US/assets")).unwrap();
     std::fs::create_dir_all(dir.join("com")).unwrap();
-    std::fs::write(dir.join("com/Helper.as"), "package com { public class Helper {} }\n").unwrap();
+    std::fs::write(
+        dir.join("com/Helper.as"),
+        "package com { public class Helper {} }\n",
+    )
+    .unwrap();
     std::fs::write(dir.join("bundles/en_US/assets/icon.png"), b"PNGDATA").unwrap();
     std::fs::write(
         dir.join("bundles/en_US/test.properties"),
