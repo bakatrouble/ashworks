@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of
+//! `com.jpexs.decompiler.flash.abc.avm2.model.SetSlotAVM2Item`
+//! (Java interfaces `SetTypeAVM2Item` +
+//! `AssignmentAVM2Item` from the clauses slice are not
+//! ported yet: `declaration` is held as a generic item
+//! stand-in and the interface accessors port as inherent
+//! methods; `handleSetCoerce` insertion deferred with
+//! the coerce items, so the assigned value prints
+//! directly. `getFirstPart` needs no override: the port
+//! trait default already delegates to the base value.
+//! The src-data name-equality early-out compares
+//! rendered strings, as Java does via
+//! `getSrcData().localName`.)
+//!
+//! Mapping: Java `slotName` holds an FFDec `Multiname`
+//! object; the port stores its pool index
+//! (`slot_name_index`, `None` for Java null).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+use super::avm2_item::{Avm2Item, Avm2ItemBase, objects_hash_code};
+use super::get_slot_avm2_item::GetSlotAvm2Item;
+
+/// Set-slot item (Java `SetSlotAVM2Item`).
+#[derive(Debug)]
+pub struct SetSlotAvm2Item {
+    avm2: Avm2ItemBase,
+    /// Slot multiname pool index (Java `slotName`;
+    /// `None` for Java null).
+    pub slot_name_index: Option<i32>,
+    /// Scope (Java `scope`).
+    pub scope: Box<dyn GraphTargetItem>,
+    /// Declaration (Java `declaration`; stand-in type
+    /// until the clauses slice — see module doc).
+    pub declaration: Option<Box<dyn GraphTargetItem>>,
+    /// Slot object (Java `slotObject`).
+    pub slot_object: Box<dyn GraphTargetItem>,
+    /// Slot index (Java `slotIndex`).
+    pub slot_index: i32,
+    /// Compound-assignment value (Java `compoundValue`).
+    pub compound_value: Option<Box<dyn GraphTargetItem>>,
+    /// Compound-assignment operator (Java
+    /// `compoundOperator`).
+    pub compound_operator: Option<String>,
+    /// Declared type (Java `type`).
+    pub type_item: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl Clone for SetSlotAvm2Item {
+    fn clone(&self) -> Self {
+        Self {
+            avm2: self.avm2.clone(),
+            slot_name_index: self.slot_name_index,
+            scope: self.scope.clone_box(),
+            declaration: self.declaration.as_ref().map(|item| item.clone_box()),
+            slot_object: self.slot_object.clone_box(),
+            slot_index: self.slot_index,
+            compound_value: self.compound_value.as_ref().map(|item| item.clone_box()),
+            compound_operator: self.compound_operator.clone(),
+            type_item: self.type_item.as_ref().map(|item| item.clone_box()),
+        }
+    }
+}
+
+impl SetSlotAvm2Item {
+    /// Constructs the item (Java constructor; the value
+    /// is stored in the base `value` field as in Java).
+    #[allow(clippy::too_many_arguments, reason = "Java constructor arity")]
+    #[must_use]
+    pub fn new(
+        instruction: Option<Rc<Avm2Instruction>>,
+        line_start_ins: Option<Rc<Avm2Instruction>>,
+        scope: Box<dyn GraphTargetItem>,
+        slot_object: Box<dyn GraphTargetItem>,
+        slot_index: i32,
+        slot_name_index: Option<i32>,
+        value: Option<Box<dyn GraphTargetItem>>,
+        type_item: Option<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            avm2: Avm2ItemBase::new_with_value(
+                instruction,
+                line_start_ins,
+                PRECEDENCE_ASSIGNMENT,
+                value,
+            ),
+            slot_name_index,
+            scope,
+            declaration: None,
+            slot_object,
+            slot_index,
+            compound_value: None,
+            compound_operator: None,
+            type_item,
+        }
+    }
+
+    /// The assigned value (Java `getValue` / base
+    /// `value` field).
+    #[must_use]
+    pub fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.avm2.base.value.as_deref()
+    }
+
+    /// Slot name as string (Java `getNameAsStr`).
+    #[must_use]
+    pub fn get_name_as_str(&self, local_data: &LocalData) -> String {
+        match self.slot_name_index {
+            None => {
+                let mut writer = GraphTextWriter::new();
+                self.slot_object.append_to(&mut writer, local_data);
+                format!("{}.§§slot[{}]", writer.as_str(), self.slot_index)
+            }
+            Some(index) => match &local_data.constants_avm2 {
+                Some(constants) => constants.multiname_get_name(
+                    index,
+                    &local_data.used_deobfuscations,
+                    &local_data.fully_qualified_names,
+                    false,
+                    true,
+                ),
+                None => String::new(),
+            },
+        }
+    }
+
+    /// Appends the slot name (Java `getName`).
+    pub fn get_name(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let name = self.get_name_as_str(local_data);
+        writer.append(&name);
+    }
+
+    /// The corresponding get-slot item (Java
+    /// `SetTypeAVM2Item.getObject`).
+    #[must_use]
+    pub fn get_object(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(GetSlotAvm2Item::new(
+            self.avm2.instruction.clone(),
+            self.avm2.line_start_ins.clone(),
+            self.scope.clone_box(),
+            self.slot_object.clone_box(),
+            self.slot_index,
+            self.slot_name_index,
+            self.type_item.as_ref().map(|item| item.clone_box()),
+        ))
+    }
+
+    /// Declaration (Java `getDeclaration`).
+    #[must_use]
+    pub fn get_declaration(&self) -> Option<&dyn GraphTargetItem> {
+        self.declaration.as_deref()
+    }
+
+    /// Sets the declaration (Java `setDeclaration`).
+    pub fn set_declaration(&mut self, declaration: Option<Box<dyn GraphTargetItem>>) {
+        self.declaration = declaration;
+    }
+
+    /// Compound value (Java `getCompoundValue`).
+    #[must_use]
+    pub fn get_compound_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.compound_value.as_deref()
+    }
+
+    /// Sets the compound value (Java `setCompoundValue`).
+    pub fn set_compound_value(&mut self, value: Option<Box<dyn GraphTargetItem>>) {
+        self.compound_value = value;
+    }
+
+    /// Compound operator (Java `getCompoundOperator`).
+    #[must_use]
+    pub fn get_compound_operator(&self) -> Option<&str> {
+        self.compound_operator.as_deref()
+    }
+
+    /// Sets the compound operator (Java
+    /// `setCompoundOperator`).
+    pub fn set_compound_operator(&mut self, operator: Option<String>) {
+        self.compound_operator = operator;
+    }
+
+    /// Java `hashCode()` (`29`-based over scope and slot
+    /// index; scope hash via `objects_hash_code`, see
+    /// `avm2_item`).
+    #[must_use]
+    pub fn java_hash_code(&self) -> i32 {
+        let mut hash = 3;
+        hash = 29 * hash + objects_hash_code(Some(self.scope.as_ref()));
+        hash = 29 * hash + self.slot_index;
+        hash
+    }
+}
+
+impl GraphTargetItem for SetSlotAvm2Item {
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.avm2.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.avm2.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.scope.as_ref());
+        visitor.visit(self.slot_object.as_ref());
+        if let Some(value) = self.get_value() {
+            visitor.visit(value);
+        }
+        if let Some(compound_value) = &self.compound_value {
+            visitor.visit(compound_value.as_ref());
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        let local_name = self.get_name_as_str(local_data);
+        if let Some(value) = self.get_value() {
+            let mut value_writer = GraphTextWriter::new();
+            value.append_to(&mut value_writer, local_data);
+            if local_name == value_writer.as_str() {
+                // Assigning parameters to activation reg.
+                return;
+            }
+        }
+        writer.append(&local_name);
+        if let Some(compound_operator) = &self.compound_operator {
+            writer.append(" ");
+            writer.append(compound_operator);
+            writer.append("= ");
+            if let Some(compound_value) = &self.compound_value {
+                compound_value.append_to(writer, local_data);
+            }
+            return;
+        }
+        writer.append(" = ");
+        if let Some(value) = self.get_value() {
+            value.append_to(writer, local_data);
+        }
+    }
+
+    fn has_side_effect(&self) -> bool {
+        true
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        match &self.type_item {
+            Some(type_item) => type_item.clone_box(),
+            None => TypeItem::unbounded_boxed(),
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        true
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<SetSlotAvm2Item>()
+            .is_some_and(|other_item| {
+                self.slot_index == other_item.slot_index
+                    && objects_value_equals(self.scope.as_ref(), other_item.scope.as_ref())
+                    && match (self.get_value(), other_item.get_value()) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => objects_value_equals(a, b),
+                        _ => false,
+                    }
+            })
+    }
+}
+
+impl Avm2Item for SetSlotAvm2Item {
+    fn avm2_base(&self) -> &Avm2ItemBase {
+        &self.avm2
+    }
+
+    fn avm2_base_mut(&mut self) -> &mut Avm2ItemBase {
+        &mut self.avm2
+    }
+}
+
+impl SimpleValue for SetSlotAvm2Item {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}

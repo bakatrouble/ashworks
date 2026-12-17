@@ -47,8 +47,10 @@ pub const AS3_QNAME_OBFUSCATED_PROPS_IN_SQUARE_BRACKETS: bool = false;
 use crate::flash::abc::avm2::graph::avm2_graph_target_dialect::Avm2GraphTargetDialect;
 use crate::flash::abc::avm2::instructions::avm2_instruction::Avm2Instruction;
 use crate::flash::abc::avm2::instructions::instruction_set_at;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_source_item::GraphSourceItem;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
+use crate::graph::model::local_data::LocalData;
 
 /// Shared AVM2 item state (Java `AVM2Item` fields).
 #[derive(Debug, Clone)]
@@ -140,6 +142,17 @@ pub trait Avm2Item: GraphTargetItem {
     {
         items_are_identical(self, other)
     }
+}
+
+/// Renders an item with an empty `LocalData` (Java
+/// no-arg `GraphTargetItem.toString()` comparison form,
+/// used by the super items' `this` checks).
+#[must_use]
+pub(crate) fn render_item_empty(item: &dyn GraphTargetItem) -> String {
+    let local_data = LocalData::new();
+    let mut writer = GraphTextWriter::new();
+    item.append_to(&mut writer, &local_data);
+    writer.as_str().to_string()
 }
 
 /// Creates an instruction (Java static `ins`): operands
