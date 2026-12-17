@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::io;
 use std::net::TcpStream;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -118,7 +118,7 @@ pub struct Session {
     halted: Arc<AtomicBool>,
     pub options: Arc<Mutex<BTreeMap<String, String>>>,
     pub params: Arc<Mutex<BTreeMap<String, String>>>,
-    ptr_size: usize,
+    ptr_size: Arc<AtomicUsize>,
 }
 
 impl Session {
@@ -186,6 +186,7 @@ impl Session {
         let received = Arc::new(AtomicU64::new(0));
         let options = Arc::new(Mutex::new(BTreeMap::new()));
         let params = Arc::new(Mutex::new(BTreeMap::new()));
+        let ptr_size_arc = Arc::new(AtomicUsize::new(ptr_size));
         spawn_reader(
             reader,
             pending,
@@ -195,7 +196,7 @@ impl Session {
             Arc::clone(&received),
             Arc::clone(&options),
             Arc::clone(&params),
-            ptr_size,
+            Arc::clone(&ptr_size_arc),
         );
         Ok(Session {
             writer: shared_writer,
@@ -206,7 +207,7 @@ impl Session {
             halted,
             options,
             params,
-            ptr_size,
+            ptr_size: ptr_size_arc,
         })
     }
 
@@ -237,14 +238,7 @@ impl Session {
     /// Send one fire-and-forget message (continue/step/exit family
     /// carry no payload in the reference).
     pub fn send_simple(&self, command: u32) -> io::Result<()> {
-        let message = Message::new(command);
-        let mut writer = self
-            .writer
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        crate::protocol::write_message(&mut *writer, &message)?;
-        self.messages_sent.fetch_add(1, Ordering::SeqCst);
-        Ok(())
+        self.send_message(&Message::new(command))
     }
 
     /// Send `OutContinue`.
@@ -257,9 +251,27 @@ impl Session {
         self.send_simple(kind.command())
     }
 
-    /// Send `OutExit` and drop the session.
+    /// Send `OutExit` with the reference 1-byte payload
+    /// (`unbind`: terminate-request byte; 0 = just disconnect, the
+    /// default — only AIR players advertise terminate capability).
     pub fn exit_player(&self) -> io::Result<()> {
-        self.send_simple(ids::OUT_EXIT)
+        let mut payload = PayloadWriter::new(self.ptr_size());
+        payload.byte(0);
+        self.send_message(&Message {
+            command: ids::OUT_EXIT,
+            payload: payload.into_bytes(),
+        })
+    }
+
+    /// Send a fully-formed message.
+    pub fn send_message(&self, message: &Message) -> io::Result<()> {
+        let mut writer = self
+            .writer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        crate::protocol::write_message(&mut *writer, message)?;
+        self.messages_sent.fetch_add(1, Ordering::SeqCst);
+        Ok(())
     }
 
     /// Poll one pending event without blocking.
@@ -276,7 +288,7 @@ impl Session {
 
     #[must_use]
     pub fn ptr_size(&self) -> usize {
-        self.ptr_size
+        self.ptr_size.load(Ordering::SeqCst)
     }
 }
 

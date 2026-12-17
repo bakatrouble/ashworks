@@ -17,6 +17,7 @@ pub mod protocol;
 pub(crate) mod reader;
 pub mod repl;
 pub mod session;
+pub(crate) mod session_repl;
 pub mod state;
 
 use std::io::BufRead as _;

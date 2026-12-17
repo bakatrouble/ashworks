@@ -144,10 +144,17 @@ fn abbreviations_dispatch() {
 }
 
 #[test]
-fn run_entrypoints_report_no_session_until_transport_slice() {
-    let (out, _) = drive(&["run", "quit"]);
+fn run_with_uri_prints_launch_banner_and_named_gate() {
+    // No Flash Player launcher exists in this build (GATE-LIVE-PLAYER):
+    // the reference banner prints, then the explicit gate line.
+    let (out, _) = drive(&["run http://example.invalid/app.mxml", "quit"]);
     assert!(
-        out.contains("Command not valid without a session."),
+        out.contains("Attempting to launch and connect to Player using URL"),
+        "{out}"
+    );
+    assert!(out.contains("http://example.invalid/app.mxml"), "{out}");
+    assert!(
+        out.contains("Launching a player process is not supported by this build."),
         "{out}"
     );
 }

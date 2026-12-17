@@ -11,3 +11,4 @@ mod help;
 mod protocol;
 mod repl;
 mod session;
+mod session_repl;

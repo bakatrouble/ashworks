@@ -11,20 +11,37 @@
 //! Commands that need a player session print
 //! `Command not valid without a session.` while disconnected —
 //! `illegalStateException` in the reference, where the same commands
-//! throw `IllegalStateException` before any session exists. Slice 4
-//! (transport) replaces this path with real wire sends.
+//! throw `IllegalStateException` before any session exists.
+//! Connected-session dispatch lives in `session_repl.rs` (run/
+//! connect entry points, event pumping, execution commands).
+//! Deviation: the reference keyboard thread prints `[trace]` lines
+//! the moment they arrive; this synchronous seam pumps events at
+//! prompt/command boundaries instead.
 
 use crate::commands::{self, Match};
+use crate::session::{FrameInfo, ScriptInfo, Session};
 use crate::state::CliState;
+use std::collections::BTreeMap;
 
 /// `illegalStateException` (`fdb_en.properties`).
-const NO_SESSION: &str = "Command not valid without a session.";
+pub(crate) const NO_SESSION: &str = "Command not valid without a session.";
+
+/// Pending yes/no confirmation (`yesNoQuery`): which question.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Confirm {
+    QuitWithSession,
+    KillProgram,
+}
 
 pub struct Repl<'w> {
-    state: CliState,
-    out: &'w mut dyn std::fmt::Write,
-    repeat_line: Option<String>,
-    extra_lines: Vec<String>,
+    pub(crate) state: CliState,
+    pub(crate) out: &'w mut dyn std::fmt::Write,
+    pub(crate) repeat_line: Option<String>,
+    pub(crate) extra_lines: Vec<String>,
+    pub(crate) session: Option<Session>,
+    pub(crate) scripts: BTreeMap<u32, ScriptInfo>,
+    pub(crate) frames: Vec<FrameInfo>,
+    pub(crate) pending_confirm: Option<Confirm>,
 }
 
 impl<'w> Repl<'w> {
@@ -34,6 +51,10 @@ impl<'w> Repl<'w> {
             out,
             repeat_line: None,
             extra_lines: Vec::new(),
+            session: None,
+            scripts: BTreeMap::new(),
+            frames: Vec::new(),
+            pending_confirm: None,
         }
     }
 
@@ -66,8 +87,15 @@ impl<'w> Repl<'w> {
                 }
                 continue;
             }
+            self.pump_events();
             let _ = write!(self.out, "(fdb) ");
             let Some(mut line) = input.next() else { break };
+            if let Some(confirm) = self.pending_confirm.take() {
+                if self.answer_confirm(confirm, &line) {
+                    return;
+                }
+                continue;
+            }
             if line.trim().is_empty()
                 && let Some(repeat) = self.repeat_line.clone()
             {
@@ -81,6 +109,9 @@ impl<'w> Repl<'w> {
 
     /// Process one input line; returns true when `quit` was hit.
     pub fn process_line(&mut self, raw: &str) -> bool {
+        if let Some(confirm) = self.pending_confirm.take() {
+            return self.answer_confirm(confirm, raw);
+        }
         let line = raw.trim();
         if line.is_empty() || line.starts_with('#') {
             return false;
@@ -108,10 +139,23 @@ impl<'w> Repl<'w> {
                 return false;
             }
         };
-        match commands::canonical(name) {
-            "quit" => true,
+        self.dispatch(commands::canonical(name), &args, line)
+    }
+
+    fn dispatch(&mut self, name: &str, args: &[&str], line: &str) -> bool {
+        match name {
+            "quit" => {
+                if self.session.is_some() {
+                    // doQuit asks before abandoning a live session.
+                    let _ = write!(self.out, "The program is running.  Exit anyway? (y or n) ");
+                    self.pending_confirm = Some(Confirm::QuitWithSession);
+                    false
+                } else {
+                    true
+                }
+            }
             "help" => {
-                self.do_help(&args);
+                self.do_help(args);
                 false
             }
             "tutorial" => {
@@ -123,11 +167,11 @@ impl<'w> Repl<'w> {
                 false
             }
             "directory" => {
-                self.do_directory(&args, line);
+                self.do_directory(args, line);
                 false
             }
             "show" => {
-                self.do_show(&args);
+                self.do_show(args);
                 false
             }
             "set" => {
@@ -135,7 +179,7 @@ impl<'w> Repl<'w> {
                 false
             }
             "source" => {
-                self.do_source(&args);
+                self.do_source(args);
                 false
             }
             "file" => {
@@ -146,41 +190,52 @@ impl<'w> Repl<'w> {
                 };
                 false
             }
-            "run" | "connect" => {
-                // Waiting-for-player entry points (slice 4 transport).
-                self.no_session();
+            "run" => {
+                self.do_run(args);
+                false
+            }
+            "connect" => {
+                self.do_connect(args);
+                false
+            }
+            "kill" => {
+                self.do_kill();
                 false
             }
             "info" => {
-                self.do_info(&args);
+                self.do_info(args);
                 false
             }
             "display" | "undisplay" | "delete" | "enable" | "disable" => {
-                self.do_client_tables(name, &args);
+                self.do_client_tables(name, args);
                 false
             }
-            "continue" | "step" | "next" | "finish" | "print" => {
+            "continue" | "step" | "next" | "finish" => {
                 self.repeat_line = Some(line.to_string());
-                self.no_session();
+                self.do_execution_control(name);
                 false
             }
-            "list" => {
-                self.repeat_line = Some("list".to_string());
-                self.no_session();
+            "print" | "list" => {
+                if name == "print" {
+                    self.repeat_line = Some(line.to_string());
+                } else {
+                    self.repeat_line = Some("list".to_string());
+                }
+                self.dispatch_halted_only();
                 false
             }
             _ => {
-                self.no_session();
+                self.dispatch_halted_only();
                 false
             }
         }
     }
 
-    fn println(&mut self, text: &str) {
+    pub(crate) fn println(&mut self, text: &str) {
         let _ = writeln!(self.out, "{text}");
     }
 
-    fn no_session(&mut self) {
+    pub(crate) fn no_session(&mut self) {
         self.println(NO_SESSION);
     }
 
@@ -324,63 +379,7 @@ impl<'w> Repl<'w> {
             }
         }
     }
-
-    fn do_client_tables(&mut self, name: &str, args: &[&str]) {
-        // `display`/`undisplay` operate on client-side expressions
-        // (values still need a session to evaluate; listing is local).
-        let rest = args.join(" ");
-        match name {
-            "display" if !rest.is_empty() => {
-                let number = self.state.displays.len() + 1;
-                self.state.displays.push(crate::state::DisplayEntry {
-                    number,
-                    expression: rest,
-                    enabled: true,
-                });
-            }
-            "undisplay" => {
-                if args.is_empty() {
-                    self.state.displays.clear();
-                } else {
-                    let remove: Vec<usize> =
-                        args.iter().filter_map(|arg| arg.parse().ok()).collect();
-                    self.state
-                        .displays
-                        .retain(|entry| !remove.contains(&entry.number));
-                }
-            }
-            "delete" => {
-                if args.contains(&"display") {
-                    self.state.displays.clear();
-                } else if args.is_empty() {
-                    self.state.breakpoints.clear();
-                } else {
-                    let remove: Vec<usize> =
-                        args.iter().filter_map(|arg| arg.parse().ok()).collect();
-                    self.state
-                        .breakpoints
-                        .retain(|entry| !remove.contains(&entry.number));
-                }
-            }
-            "enable" | "disable" => {
-                let enabled = name == "enable";
-                let numbers: Vec<usize> = args.iter().filter_map(|arg| arg.parse().ok()).collect();
-                for bp in &mut self.state.breakpoints {
-                    if numbers.is_empty() || numbers.contains(&bp.number) {
-                        bp.enabled = enabled;
-                    }
-                }
-                for entry in &mut self.state.displays {
-                    if numbers.is_empty() || numbers.contains(&entry.number) {
-                        entry.enabled = enabled;
-                    }
-                }
-            }
-            _ => self.no_session(),
-        }
-    }
 }
-
 fn sub_name(table: &[&str], input: &str) -> String {
     match commands::determine(table, input) {
         Match::Hit(index) => table[index].to_string(),

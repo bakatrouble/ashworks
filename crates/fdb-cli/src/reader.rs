@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::net::TcpStream;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::protocol::ids;
@@ -26,14 +26,26 @@ pub(crate) fn spawn_reader(
     received: Arc<AtomicU64>,
     options: Arc<Mutex<BTreeMap<String, String>>>,
     params: Arc<Mutex<BTreeMap<String, String>>>,
-    ptr_size: usize,
+    ptr_size: Arc<AtomicUsize>,
 ) {
     let _ = reader.set_read_timeout(None);
     std::thread::spawn(move || {
         let dispatch = |message: &Message, tx: &std::sync::mpsc::Sender<SessionEvent>| {
             received.fetch_add(1, Ordering::SeqCst);
-            let mut input = PayloadReader::new(&message.payload, ptr_size);
+            let mut input = PayloadReader::new(&message.payload, ptr_size.load(Ordering::SeqCst));
             match message.command {
+                ids::IN_VERSION => {
+                    // DManager: dword version + optional ptr-size byte
+                    // (default 4); negotiated here for later decodes.
+                    let _version = input.dword().unwrap_or(0);
+                    let size = if input.remaining() >= 1 {
+                        usize::from(input.byte().unwrap_or(4))
+                    } else {
+                        4
+                    };
+                    ptr_size.store(size, Ordering::SeqCst);
+                    let _ = tx.send(SessionEvent::Other(message.clone()));
+                }
                 ids::IN_TRACE => {
                     if let Ok(text) = input.string() {
                         let _ = tx.send(SessionEvent::Trace(text));
