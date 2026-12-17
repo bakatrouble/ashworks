@@ -1,6 +1,14 @@
-//! The `_<Main>_Styles` source (`StylesContainer.generateStyleSource` port).
+//! The `_<Main>_Styles` source (`StylesContainer.generateStyleSource` port),
+//! built as genco-as3 tokens (FLEX-231).
 
-use std::fmt::Write as _;
+use genco::quote;
+use genco_as3::helpers::{
+    ArrayItem, ClassItem, ExpressionStatementItem, ForItem, FunctionItem, IfItem,
+    ImportDirectiveItem, MetadataItem, PackageItem, Parameter, VariableItem,
+};
+
+use super::genco_render::{Tokens, blank_line, line, quoted, raw, render, seq};
+
 /// One `@Embed` asset carried by a `_Styles` unit.
 #[derive(Debug, Clone, Default)]
 pub struct EmbedAsset {
@@ -27,57 +35,97 @@ pub struct StylesData {
 /// the filtered per-selector declaration body is a documented gap).
 #[must_use]
 pub fn emit_styles(data: &StylesData) -> String {
-    let mut out = String::new();
-    // StyleDef.vm renders two leading blank lines before `package`.
-    out.push_str("\n\npackage \n{\n\n");
-    out.push_str("import mx.core.IFlexModuleFactory;\n");
-    out.push_str("import mx.core.mx_internal;\n");
-    out.push_str("import mx.styles.CSSCondition;\n");
-    out.push_str("import mx.styles.CSSSelector;\n");
-    out.push_str("import mx.styles.CSSStyleDeclaration;\n");
-    out.push_str("import mx.styles.IStyleManager2;\n");
-    out.push_str("\n[ExcludeClass]\n\n");
-    let _ = writeln!(out, "public class {}", data.class_name);
-    out.push_str("{\n");
+    let mut members = Tokens::new();
     for embed in &data.embeds {
-        let params = embed
+        let args: Vec<Tokens> = embed
             .attrs
             .iter()
-            .map(|(key, value)| format!("{key}='{value}'"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let _ = writeln!(out, "    [Embed({params})]");
-        let _ = writeln!(out, "    private static var {}:Class;", embed.prop);
+            .map(|(key, value)| {
+                let mut arg = Tokens::new();
+                arg.append(key.clone());
+                arg.append("='");
+                arg.append(raw(value));
+                arg.append("'");
+                arg
+            })
+            .collect();
+        line(
+            &mut members,
+            MetadataItem::tokens(
+                "Embed",
+                &args,
+                &VariableItem::tokens("private static", false, &embed.prop, Some("Class"), None),
+            ),
+        );
     }
-    out.push_str("    public static function init(fbs:IFlexModuleFactory):void\n");
-    out.push_str("    {\n");
-    out.push_str("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;\n");
-    out.push_str("        var style:CSSStyleDeclaration;\n");
+    blank_line(&mut members, init_function(data));
+    let class = ClassItem::tokens("public", &data.class_name, None, &[], &members);
+    let body = MetadataItem::tokens("ExcludeClass", &[], &class);
+    let imports: Vec<ImportDirectiveItem> = [
+        "mx.core.IFlexModuleFactory",
+        "mx.core.mx_internal",
+        "mx.styles.CSSCondition",
+        "mx.styles.CSSSelector",
+        "mx.styles.CSSStyleDeclaration",
+        "mx.styles.IStyleManager2",
+    ]
+    .iter()
+    .map(|name| ImportDirectiveItem::new(name))
+    .collect();
+    render(&PackageItem::tokens_with_directives("", &imports, &body))
+}
+
+/// The static `init` hook (`generateStyleSource` body arm).
+fn init_function(data: &StylesData) -> Tokens {
+    let impl_name = quoted("mx.styles::IStyleManager2");
+    let mut body: Vec<Tokens> = vec![
+        VariableItem::tokens(
+            "",
+            false,
+            "styleManager",
+            Some("IStyleManager2"),
+            Some(&quote!(fbs.getImplementation($impl_name) as IStyleManager2)),
+        ),
+        VariableItem::tokens("", false, "style", Some("CSSStyleDeclaration"), None),
+    ];
     for embed in &data.embeds {
         if embed.is_font {
-            let _ = writeln!(out, "        Font.registerFont({});", embed.prop);
+            let prop = embed.prop.as_str();
+            body.push(quote!(Font.registerFont($prop);));
         }
     }
     if !data.inheriting_styles.is_empty() {
-        out.push_str("        var styleNames:Array = [");
-        out.push_str(
-            &data
-                .inheriting_styles
-                .iter()
-                .map(|name| format!("\"{name}\""))
-                .collect::<Vec<_>>()
-                .join(", "),
-        );
-        out.push_str("];\n");
-        out.push_str("        for (var i:int = 0; i < styleNames.length; i++)\n");
-        out.push_str("        {\n");
-        out.push_str("           styleManager.registerInheritingStyle(styleNames[i]);\n");
-        out.push_str("        }\n");
+        let names: Vec<Tokens> = data.inheriting_styles.iter().map(|n| quoted(n)).collect();
+        body.push(VariableItem::tokens(
+            "",
+            false,
+            "styleNames",
+            Some("Array"),
+            Some(&ArrayItem::tokens(&names)),
+        ));
+        body.push(ForItem::tokens(
+            &quote!(var i:int = 0),
+            &quote!(i < styleNames.length),
+            &quote!(i++),
+            &ExpressionStatementItem::tokens(&quote!(
+                styleManager.registerInheritingStyle(styleNames[i])
+            )),
+        ));
     }
-    out.push_str("        if (styleManager == null) {\n");
-    out.push_str("            style = null;\n");
-    out.push_str("        }\n");
-    out.push_str("    }\n");
-    out.push_str("}\n\n}\n");
-    out
+    body.push(IfItem::tokens(
+        &quote!(styleManager == null),
+        &ExpressionStatementItem::tokens(&quote!(style = null)),
+        None,
+    ));
+    FunctionItem::tokens(
+        "public static",
+        "init",
+        &[Parameter {
+            name: "fbs",
+            ty: Some("IFlexModuleFactory"),
+            default: None,
+        }],
+        Some("void"),
+        &seq(&body),
+    )
 }

@@ -19,6 +19,8 @@ mod merge;
 use merge::{block_rule, merge_declaration};
 use std::collections::{HashMap, HashSet};
 
+use super::genco_render::{Tokens, quoted, render};
+
 use flex_css::r#gen::{CodegenOptions, emit_style_def_class};
 use flex_css::model::{CssValue, Declaration, Rule, StyleSheet};
 use flex_css::selector::SelectorAst;
@@ -304,23 +306,26 @@ fn embed_value(
                 format!("{origin}$defaults.css")
             };
             let line = decl.line.to_string();
-            let embed_args = [
-                format!("symbol=\"{symbol}\""),
-                format!("_file=\"{file}\""),
-                format!("original=\"{source}\""),
-                format!("_resolvedSource=\"{resolved}\""),
-                format!("source=\"{resolved}\""),
-                format!("_line=\"{line}\""),
+            let embed_pairs: [(&str, &str); 6] = [
+                ("symbol", &symbol),
+                ("_file", &file),
+                ("original", &source),
+                ("_resolvedSource", &resolved),
+                ("source", &resolved),
+                ("_line", &line),
             ];
             if !classes.iter().any(|c| c.name == class) {
                 classes.push(EmbedClass {
-                    code: embed_class_source(&class, &embed_args),
+                    code: embed_class_source(&class, &embed_pairs),
                     name: class.clone(),
                 });
             }
             out.value = CssValue::Function {
                 name: "Embed".to_string(),
-                args: embed_args.to_vec(),
+                args: embed_pairs
+                    .iter()
+                    .map(|(key, value)| format!("{key}=\"{value}\""))
+                    .collect(),
             };
         }
         _ => {
@@ -335,11 +340,38 @@ fn embed_value(
 
 /// Source of one generated embed class: an unbound `SpriteAsset` subclass
 /// carrying the resolved `[Embed(…)]` metadata (the SWC symbol binds at
-/// link time). The two leading blank lines mirror `EmbedClass.vm`,
-/// whose CRLF + license-comment header renders before `package`.
-fn embed_class_source(class: &str, embed_args: &[String]) -> String {
-    let attrs = embed_args.join(", ");
-    format!(
-        "\n\npackage \n{{\n\nimport mx.core.SpriteAsset;\n\n[ExcludeClass]\n[Embed({attrs})]\n\npublic class {class} extends mx.core.SpriteAsset \n{{\n    public function {class}() \n    {{ \n\t    super(); \n    }}\n\n}}\n\n}}\n"
-    )
+/// link time), built as genco-as3 tokens (FLEX-231). The reference
+/// `EmbedClass.vm` header (license comment) is not reproduced; the
+/// class/metadata token sequence is.
+fn embed_class_source(class: &str, embed_pairs: &[(&str, &str)]) -> String {
+    use genco_as3::helpers::{
+        ClassItem, ExpressionStatementItem, FunctionItem, ImportDirectiveItem, MetadataItem,
+        PackageItem, SuperCallItem,
+    };
+
+    let args: Vec<Tokens> = embed_pairs
+        .iter()
+        .map(|(key, value)| {
+            let mut arg = Tokens::new();
+            arg.append((*key).to_string());
+            arg.append("=");
+            arg.append(quoted(value));
+            arg
+        })
+        .collect();
+    let ctor = FunctionItem::tokens(
+        "public",
+        class,
+        &[],
+        None,
+        &ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[])),
+    );
+    let class_tokens = ClassItem::tokens("public", class, Some("mx.core.SpriteAsset"), &[], &ctor);
+    let with_embed = MetadataItem::tokens("Embed", &args, &class_tokens);
+    let body = MetadataItem::tokens("ExcludeClass", &[], &with_embed);
+    render(&PackageItem::tokens_with_directives(
+        "",
+        &[ImportDirectiveItem::new("mx.core.SpriteAsset")],
+        &body,
+    ))
 }
