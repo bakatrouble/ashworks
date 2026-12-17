@@ -261,6 +261,26 @@ fn model_cdata_then_plain_text_is_invalid_token() {
         )),
         "Parse error: 'b' is not allowed to follow 'a'."
     );
+    // Position: a plain run right after a CDATA section reports the
+    // closing `>` column (one before the run's first character).
+    let source = app(
+        "<fx:Declarations><fx:Model id=\"m\"><![CDATA[a]]>b</fx:Model></fx:Declarations>",
+    );
+    let err = parse(&source).expect_err("second text token must be rejected");
+    match err {
+        flex_mxml::ParseError::InvalidToken {
+            parent,
+            child,
+            line,
+            col,
+        } => {
+            assert_eq!((parent.as_str(), child.as_str()), ("a", "b"));
+            assert_eq!(line, 1);
+            let b_index = source.find("]]>b").expect("marker") + 3;
+            assert_eq!(col as usize, b_index, "col at the CDATA closing >");
+        }
+        other => panic!("expected InvalidToken, got {other:?}"),
+    }
 }
 
 #[test]

@@ -22,6 +22,14 @@ pub(super) fn check_vector(
     let elem = elem.trim();
     for child in children {
         let bad = match child {
+            // Character data is an `Object` rvalue (`processRValueNodes`
+            // text arm): assignable only to `*`/`Object` targets.
+            // Binding-expression text rides the binding checks.
+            Node::Text(t) => {
+                !t.trim().is_empty()
+                    && !flex_mxml::r#gen::is_binding_expression(t.trim())
+                    && !matches!(elem, "*" | "Object")
+            }
             Node::Primitive { kind, .. } => !primitive_assignable(kind.as_str(), elem),
             Node::Application { tag, .. }
             | Node::Component { tag, .. }

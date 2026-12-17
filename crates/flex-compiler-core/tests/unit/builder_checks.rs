@@ -94,6 +94,20 @@ fn vector_wrong_primitive_children_rejected() {
 }
 
 #[test]
+fn vector_text_child_is_object_rvalue() {
+    // Character data in a Vector is an `Object` rvalue: assignable
+    // to `String` targets? No — `VectorBuilder` logs per element.
+    let (errors, body) = compile_mxml(
+        "<fx:Declarations><fx:Vector type='String' id='v'>hello</fx:Vector></fx:Declarations>",
+    );
+    assert_eq!(errors, 1, "{body}");
+    assert!(
+        body.contains("Elements of this Vector must be assignable to 'String'."),
+        "{body}"
+    );
+}
+
+#[test]
 fn unknown_state_reference_rejected() {
     let (errors, body) = compile_mxml("<s:Button includeIn='ghost'/>");
     assert_eq!(errors, 1, "{body}");

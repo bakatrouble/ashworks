@@ -216,8 +216,17 @@ pub(super) fn push_text_segment(
         // CDATA -> plain: whitespace-only runs are skipped and the
         // CDATA section stays open (`:767-776`); a non-whitespace
         // run starts a new plain token. The `None` arm is the same
-        // gate for a section's first run (`:786-805`).
-        Some((true, _)) | None => {
+        // gate for a section's first run (`:786-805`). A plain token
+        // starting right after a CDATA section reports the locator
+        // column of the section's closing `>` (one before the run's
+        // first character) — probed: `'b' is not allowed to follow
+        // 'a'` after `<![CDATA[a]]>b` sits at the `>` column.
+        Some((true, _)) => {
+            if !text.trim().is_empty() {
+                push_fresh_text(toks, last, text, in_cdata, line, col.saturating_sub(1).max(1));
+            }
+        }
+        None => {
             if !text.trim().is_empty() {
                 push_fresh_text(toks, last, text, in_cdata, line, col);
             }
