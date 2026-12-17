@@ -213,5 +213,4 @@ impl ShapeRecord {
         }
         Rect::new(min_x, max_x, min_y, max_y)
     }
-
 }
