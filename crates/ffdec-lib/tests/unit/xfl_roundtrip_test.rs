@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! SDT.swf XFL round-trip co-bar (FLEX-157 lane=xfl):
+//! SWF -> XFL package on disk -> repo compiler XFL entry
+//! (`open_package` + `lower_document`) -> assembled SWF
+//! -> ffdec parse + ABC decode + inventory equivalence.
+//! Byte identity is not required (parity scope).
+//!
+//! Boundary surfaces that cannot round-trip yet are
+//! stripped test-locally and *counted from the model*
+//! (never silently; see `xfl_roundtrip_support_test`):
+//! scripted+tweened timelines lose frame scripts
+//! (tested flex-media `Tweened` gate semantics);
+//! authored morph hints drop to automatic pairing
+//! (flex-media hint snapping gates on SDT's hinted
+//! spans); library-face static text drops (XFL font
+//! items carry no glyph outlines — Java parity — and
+//! flex-media resolves static faces from system
+//! fonts, absent here); symbols whose authored scale
+//! grid flex-media gates (negative corners) lose the
+//! grid. AS3 whole-SWF script packs (incl. sound
+//! embed classes) are not timeline lowering: SDT has
+//! no timeline sound placements, so recompiled sound
+//! chars are zero.
+
+use crate::xfl_roundtrip_support_test::{
+    Reach, kind_counts, main_total_frames, reachable, scripted_remaining, strip_gated_scale_grids,
+    strip_hints, strip_library_static, strip_tweened_scripted,
+};
+use ffdec_lib::flash::tags::resolved_tag::ResolvedTag;
+
+fn sdt_path() -> String {
+    std::env::var("FFDEC_SDT_SWF").unwrap_or_else(|_| {
+        "/home/user/tmp/sdtl2_revival_source/sby_loader_pack_17_545d/Loader5.45/SDT.swf".to_string()
+    })
+}
+
+/// Assemble (scaffolding around `lower_document` output:
+/// header from the original + timeline-class ABC tags
+/// and SymbolClass links + lowered document tags).
+fn assemble_swf(
+    orig: &ffdec_lib::flash::swf::Swf,
+    tags: Vec<swf::Tag<'_>>,
+    classes: &[(String, u16, Vec<u8>)],
+) -> Result<Vec<u8>, swf::error::Error> {
+    let header = swf::Header {
+        compression: swf::Compression::None,
+        version: u8::try_from(orig.version).unwrap_or(10),
+        stage_size: swf::Rectangle {
+            x_min: swf::Twips::new(orig.display_rect.x_min),
+            x_max: swf::Twips::new(orig.display_rect.x_max),
+            y_min: swf::Twips::new(orig.display_rect.y_min),
+            y_max: swf::Twips::new(orig.display_rect.y_max),
+        },
+        frame_rate: swf::Fixed8::from_f32(orig.frame_rate),
+        num_frames: u16::try_from(orig.frame_count).unwrap_or(1),
+    };
+    let mut all_tags: Vec<swf::Tag<'_>> = Vec::new();
+    let mut links = Vec::new();
+    for (name, id, abc) in classes {
+        all_tags.push(swf::Tag::DoAbc2(swf::DoAbc2 {
+            flags: swf::DoAbc2Flag::empty(),
+            name: swf::SwfStr::from_utf8_str(name),
+            data: abc,
+        }));
+        links.push(swf::SymbolClassLink {
+            id: *id,
+            class_name: swf::SwfStr::from_utf8_str(name),
+        });
+    }
+    if !links.is_empty() {
+        all_tags.push(swf::Tag::SymbolClass(links));
+    }
+    all_tags.extend(tags);
+    let mut out = Vec::new();
+    swf::write_swf(&header, &all_tags, &mut out)?;
+    Ok(out)
+}
+
+fn assert_header(
+    orig: &ffdec_lib::flash::swf::Swf,
+    re: &ffdec_lib::flash::swf::Swf,
+    document: &flex_xfl::DomDocument,
+) {
+    assert_eq!(re.version, orig.version);
+    assert_eq!(re.frame_rate, orig.frame_rate);
+    assert_eq!(re.display_rect.x_min, orig.display_rect.x_min);
+    assert_eq!(re.display_rect.x_max, orig.display_rect.x_max);
+    assert_eq!(re.display_rect.y_min, orig.display_rect.y_min);
+    assert_eq!(re.display_rect.y_max, orig.display_rect.y_max);
+    assert_eq!(re.frame_count, orig.frame_count);
+    let show_frames = re
+        .tags
+        .iter()
+        .filter(|t| matches!(t, ResolvedTag::ShowFrame(_)))
+        .count();
+    assert_eq!(
+        show_frames,
+        main_total_frames(document),
+        "main timeline frames"
+    );
+}
+
+fn assert_kinds(orig: &ffdec_lib::flash::swf::Swf, re: &ffdec_lib::flash::swf::Swf, reach: &Reach) {
+    let kinds = kind_counts(re);
+    let get = |k: &str| kinds.get(k).copied().unwrap_or(0);
+    assert_eq!(
+        get("sprite") + get("button"),
+        reach.syms.len(),
+        "reachable timeline symbols"
+    );
+    assert_eq!(get("edittext"), reach.dyn_text, "dynamic text chars");
+    assert_eq!(
+        get("text"),
+        reach.static_kept,
+        "non-library static text chars"
+    );
+    assert_eq!(get("image"), reach.bitmaps.len(), "reachable bitmap chars");
+    assert_eq!(
+        get("sound"),
+        reach.sound_frames,
+        "timeline sound placements"
+    );
+    assert_eq!(get("font"), reach.dyn_faces.len(), "dynamic device fonts");
+    // Shape tweens bake per-frame shapes; no morph chars.
+    assert_eq!(get("morph"), 0, "recompiled morph chars");
+    assert!(kind_counts(orig).get("morph").copied().unwrap_or(0) > 0);
+}
+
+fn assert_abc(re: &ffdec_lib::flash::swf::Swf, scripted_left: usize, classes_len: usize) {
+    assert_eq!(classes_len, scripted_left, "scripted symbols lowered");
+    let mut abc_tags = 0usize;
+    for tag in &re.tags {
+        if let ResolvedTag::DoAbc2(t) = tag {
+            abc_tags += 1;
+            let Ok(abc) = abc::structured::decode_abc(&t.abc_data.get_range_data()) else {
+                panic!("recompiled ABC decodes");
+            };
+            assert!(!abc.bodies.is_empty(), "recompiled ABC has bodies");
+        }
+    }
+    assert!(abc_tags >= classes_len, "ABC tags present");
+}
+
+fn assert_equivalence(
+    orig: &ffdec_lib::flash::swf::Swf,
+    re: &ffdec_lib::flash::swf::Swf,
+    document: &flex_xfl::DomDocument,
+    reach: &Reach,
+    scripted_left: usize,
+    classes_len: usize,
+) {
+    assert_header(orig, re, document);
+    assert_kinds(orig, re, reach);
+    assert_abc(re, scripted_left, classes_len);
+}
+
+#[test]
+fn sdt_xfl_round_trip() {
+    let path = sdt_path();
+    let Ok(bytes) = std::fs::read(&path) else {
+        eprintln!("round-trip skipped: {path} not readable");
+        return;
+    };
+    let orig = ffdec_lib::flash::swf::Swf::from_bytes(&bytes).expect("SDT parses");
+
+    let dir = std::env::temp_dir().join(format!("ffdec-xfl-roundtrip-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let export = ffdec_lib::flash::xfl::export::export_package_with(
+        &orig,
+        &dir,
+        ffdec_lib::flash::xfl::XflExportSettings::default(),
+        ffdec_lib::flash::xfl::FlaVersion::Cs6,
+        "SDT",
+    )
+    .expect("XFL export succeeds");
+    let (package, document, symbols) =
+        flex_compiler_core::adapters::xfl::open_package(&dir).expect("package opens");
+    assert_eq!(
+        symbols.len(),
+        export.symbols.len(),
+        "disk package resolves every exported symbol"
+    );
+
+    // Boundary strips (counted in support, applied to clones).
+    let (mut doc, mut syms, stripped_ts) = strip_tweened_scripted(&document, &symbols);
+    let hinted_frames = strip_hints(&mut doc, &mut syms);
+    let stripped_static = strip_library_static(&mut doc, &mut syms, &document);
+    let stripped_grids = strip_gated_scale_grids(&mut syms);
+    assert!(
+        !stripped_ts.is_empty(),
+        "tweened-scripted boundary present: {stripped_ts:?}"
+    );
+    assert!(hinted_frames > 0, "morph-hint boundary present");
+    assert!(stripped_static > 0, "library static-text boundary present");
+    assert!(
+        !stripped_grids.is_empty(),
+        "gated-grid boundary present: {stripped_grids:?}"
+    );
+
+    let reach = reachable(&document, &symbols);
+    let scripted_left = scripted_remaining(&symbols, &stripped_ts.iter().cloned().collect());
+
+    let (tags, classes) = flex_compiler_core::adapters::xfl::lower_document(
+        &doc,
+        &syms,
+        &package,
+        &flex_compiler_core::abc_emit::EmitOptions::default(),
+        None,
+    )
+    .expect("boundary-stripped package lowers");
+
+    let out = assemble_swf(&orig, tags, &classes).expect("assemble swf");
+    let re = ffdec_lib::flash::swf::Swf::from_bytes(&out).expect("recompiled parses");
+    assert_equivalence(&orig, &re, &document, &reach, scripted_left, classes.len());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

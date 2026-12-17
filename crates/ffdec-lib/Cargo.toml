@@ -29,6 +29,11 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 # ZLib inflate for CWS decompression (SWF container).
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 [dev-dependencies]
+# Round-trip co-bar test: recompiles XFL projects through the
+# repo compiler entry (flex-compiler-core XFL adapter).
+flex-compiler-core = { workspace = true }
+flex-media = { workspace = true }
+swf = { workspace = true }
 flate2 = { version = "1", default-features = false, features = ["zlib"] }
 # Same stack as the main dep, for JPEG fixture encoding in tests.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "bmp"] }

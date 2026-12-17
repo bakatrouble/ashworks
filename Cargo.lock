@@ -888,12 +888,15 @@ version = "0.1.0"
 dependencies = [
  "abc",
  "flate2",
+ "flex-compiler-core",
+ "flex-media",
  "flex-xfl",
  "image",
  "indexmap",
  "lzma-rust2",
  "roxmltree",
  "sha2",
+ "swf",
  "thiserror",
 ]
 
