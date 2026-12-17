@@ -38,8 +38,8 @@ pub(super) fn merge_similar(
     layers: &[i32],
     base_fill_styles: &FillStyleArray,
     base_line_styles: &LineStyleArray,
-    fill_style_layers: &[FillStyleArray],
-    line_style_layers: &[LineStyleArray],
+    fill_style_layers: &[Option<FillStyleArray>],
+    line_style_layers: &[Option<LineStyleArray>],
 ) {
     let (closed_shapes, closed_fill, closed_line, closed_layers) =
         collect_closed_batches(shapes, fill_styles0, line_styles, layers);
@@ -166,23 +166,27 @@ pub(super) fn merge_similar(
 fn fill_array_for<'a>(
     layer: i32,
     base: &'a FillStyleArray,
-    layers: &'a [FillStyleArray],
+    layers: &'a [Option<FillStyleArray>],
 ) -> Option<&'a FillStyleArray> {
     if layer == -1 {
         Some(base)
     } else {
-        layers.get(usize::try_from(layer).ok()?)
+        layers
+            .get(usize::try_from(layer).ok()?)
+            .and_then(|option| option.as_ref())
     }
 }
 
 fn line_array_for<'a>(
     layer: i32,
     base: &'a LineStyleArray,
-    layers: &'a [LineStyleArray],
+    layers: &'a [Option<LineStyleArray>],
 ) -> Option<&'a LineStyleArray> {
     if layer == -1 {
         Some(base)
     } else {
-        layers.get(usize::try_from(layer).ok()?)
+        layers
+            .get(usize::try_from(layer).ok()?)
+            .and_then(|option| option.as_ref())
     }
 }
