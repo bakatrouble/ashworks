@@ -12,6 +12,8 @@ use super::define_edit_text_tag::DefineEditTextTag;
 use super::define_font_info_tag::DefineFontInfoTag;
 use super::define_font_tag::DefineFontTag;
 use super::define_font2_tag::DefineFont2Tag;
+use super::define_font3_tag::DefineFont3Tag;
+use super::define_font4_tag::DefineFont4Tag;
 use super::define_morph_shape_tag::DefineMorphShapeTag;
 use super::define_morph_shape2_tag::DefineMorphShape2Tag;
 use super::define_shape_tag::DefineShapeTag;
@@ -34,7 +36,7 @@ use super::resolve_helpers::{data_range, resolve_with};
 
 /// Late-batch `resolveTag` arms (Java
 /// `SWFInputStream.resolveTag` cases 2, 4, 7, 10, 12,
-/// 11, 13, 17, 22, 23, 26, 32, 33, 34, 37, 42, 46, 48, 51, 64, 70, 83, 84, 94).
+/// 11, 13, 17, 22, 23, 26, 32, 33, 34, 37, 42, 46, 48, 51, 64, 70, 75, 83, 84, 91, 94).
 #[allow(
     clippy::too_many_lines,
     reason = "mirrors the upstream resolveTag switch arm-for-arm"
@@ -185,6 +187,18 @@ pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
             data,
             |sis, data| Ok(DefineFont2Tag::from_data(sis, data)?),
             ResolvedTag::DefineFont2,
+        )),
+        DefineFont3Tag::ID => Some(resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineFont3Tag::from_data(sis, data)?),
+            ResolvedTag::DefineFont3,
+        )),
+        DefineFont4Tag::ID => Some(resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineFont4Tag::from_data(sis, data)?),
+            ResolvedTag::DefineFont4,
         )),
         _ => None,
     }

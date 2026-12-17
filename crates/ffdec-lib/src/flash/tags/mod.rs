@@ -25,6 +25,8 @@ pub mod define_button_sound_tag;
 pub mod define_button_tag;
 pub mod define_edit_text_tag;
 pub mod define_font2_tag;
+pub mod define_font3_tag;
+pub mod define_font4_tag;
 pub mod define_font_align_zones_tag;
 pub mod define_font_info2_tag;
 pub mod define_font_info_tag;
