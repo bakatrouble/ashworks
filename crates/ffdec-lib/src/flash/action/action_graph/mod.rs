@@ -34,6 +34,7 @@ pub mod second_pass;
 pub mod short_circuit;
 pub mod tell_target;
 pub mod translate;
+pub mod wait_body;
 
 use std::cell::RefCell;
 use std::collections::HashSet;

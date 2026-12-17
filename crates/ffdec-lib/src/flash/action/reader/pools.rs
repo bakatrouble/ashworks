@@ -5,11 +5,15 @@
 //!
 //! Documented deviations: the pool-aware set is
 //! `ActionPush` (the only ported `ConstantPoolAwareAction`
+//! implementor; stamped through the trait)
 //! implementor); listener progress callbacks dropped.
 
 use std::collections::{HashMap, VecDeque};
 
 use crate::flash::action::action::Action;
+use crate::flash::action::constant_pool_aware_action::{
+    ConstantPoolAwareAction, is_constant_pool_aware,
+};
 use crate::flash::action::swf4::push::ActionPush;
 use crate::flash::action::swf5::field::ActionConstantPool;
 
@@ -97,7 +101,7 @@ fn walk(
             // Classify before mutating (Java else-if).
             let act = {
                 let action = actions[index].as_ref();
-                if action.as_any().downcast_ref::<ActionPush>().is_some() {
+                if is_constant_pool_aware(action.as_any()) {
                     Act::Push
                 } else if let Some(pool_action) =
                     action.as_any().downcast_ref::<ActionConstantPool>()
@@ -123,9 +127,9 @@ fn walk(
                 Act::Push => {
                     if let Some(pool) = &cpool
                         && let Some(push) = actions[index].as_any_mut().downcast_mut::<ActionPush>()
-                        && push.constant_pool.as_ref() != Some(pool)
+                        && push.get_constant_pool() != Some(pool.as_slice())
                     {
-                        push.constant_pool = Some(pool.clone());
+                        push.set_constant_pool(pool.clone());
                         if !pool.is_empty() {
                             ret = true;
                         }

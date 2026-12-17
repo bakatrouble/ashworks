@@ -105,7 +105,12 @@ pub fn actions_part_to_tree(
     let inner_cell: Rc<RefCell<dyn BaseLocalData>> = Rc::new(RefCell::new(inner));
 
     let mut ip = start;
+    let mut skip_next = false;
     while ip <= end {
+        if skip_next {
+            ip += 1;
+            skip_next = false;
+        }
         if ip > end {
             break;
         }
@@ -141,7 +146,9 @@ pub fn actions_part_to_tree(
             ip += 1;
             continue;
         }
-        // SkipNextAction: no ported implementors (see doc).
+        if crate::flash::action::skip_next_action::is_skip_next_action(action_rc.source_as_any()) {
+            skip_next = true;
+        }
         let stack_all_functions = (0..stack.size()).all(|index| {
             stack
                 .get(index)

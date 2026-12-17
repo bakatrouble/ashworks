@@ -15,6 +15,7 @@ mod action_command_test;
 mod action_graph_test;
 mod action_model_test;
 mod action_reader_test;
+mod action_support_test;
 mod action_test;
 mod action_translate5_test;
 mod action_translate_test;

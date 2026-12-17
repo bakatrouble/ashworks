@@ -13,8 +13,11 @@
 use std::any::Any;
 
 use crate::flash::abc::avm2::model::string_avm2_item::escape_action_script_string;
+use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::translate_stack::TranslateStack;
 
 use super::action::{Action, ActionBase, UTF8_CHARSET};
 use super::special::ActionStore;
@@ -237,6 +240,37 @@ impl Action for ActionWaitForFrame {
 
     fn content_bytes_length(&self) -> i32 {
         3
+    }
+
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        static_operation: i32,
+        path: &str,
+    ) {
+        let frame = Box::new(
+            crate::flash::action::model::direct_value_action_item::DirectValueActionItem::new_value(
+                crate::flash::action::swf4::push::PushValue::Int(i64::from(self.frame) + 1),
+            ),
+        ) as Box<dyn GraphTargetItem>;
+        let body = crate::flash::action::action_graph::wait_body::translate_wait_body(
+            local_data,
+            &self.skipped,
+            self.swf_version,
+            &self.base.charset.clone(),
+            static_operation,
+            path,
+        );
+        stack.add_to_output(Box::new(
+            crate::flash::action::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem::new(
+                frame,
+                body,
+                Some(self.clone_rc()),
+                local_data.line_start_instruction(),
+            ),
+        ));
     }
 
     fn java_to_string(&self) -> String {

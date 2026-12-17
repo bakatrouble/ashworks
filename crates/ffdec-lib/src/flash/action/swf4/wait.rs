@@ -3,9 +3,10 @@
 //! the `swf4` package module for the <400-line layout
 //! gate; mapping recorded in the port map).
 //!
-//! Documented deviations: `execute`, `translate`
-//! (model items) and FlasmLexer construction are
-//! deferred to later slices (see `action` module doc).
+//! Documented deviations: `execute` and FlasmLexer
+//! construction are deferred to later slices (see the
+//! `action` module doc); `translate` landed in 6e-78 via
+//! the shared wait-body helper.
 
 use std::any::Any;
 
@@ -14,7 +15,11 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::graph::translate_stack::TranslateStack;
 
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::pop_item::PopItem;
+
 use super::super::action::{Action, ActionBase, UTF8_CHARSET};
+use super::super::model::clauses::if_frame_loaded_action_item::IfFrameLoadedActionItem;
 use super::super::special::ActionStore;
 
 /// Wait for frame level 2 (Java `ActionWaitForFrame2`):
@@ -116,6 +121,33 @@ impl Action for ActionWaitForFrame2 {
         _stack: &TranslateStack,
     ) -> i32 {
         1
+    }
+
+    fn action_translate(
+        &self,
+        local_data: &mut dyn BaseLocalData,
+        stack: &mut TranslateStack,
+        _output: &mut Vec<Box<dyn GraphTargetItem>>,
+        static_operation: i32,
+        path: &str,
+    ) {
+        let frame = stack
+            .pop()
+            .unwrap_or_else(|| Box::new(PopItem::fresh_for_stack()));
+        let body = crate::flash::action::action_graph::wait_body::translate_wait_body(
+            local_data,
+            &self.skipped,
+            self.swf_version,
+            &self.base.charset.clone(),
+            static_operation,
+            path,
+        );
+        stack.add_to_output(Box::new(IfFrameLoadedActionItem::new(
+            frame,
+            body,
+            Some(self.clone_rc()),
+            local_data.line_start_instruction(),
+        )));
     }
 
     fn java_to_string(&self) -> String {
