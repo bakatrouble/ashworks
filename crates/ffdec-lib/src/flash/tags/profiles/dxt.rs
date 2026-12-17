@@ -48,9 +48,15 @@ fn color2_1(c0: u32, c1: u32, a: u32) -> u32 {
 
 // Java getDXTColor1_1 (DDSReader.java:488-494): (c0+c1)/2.
 fn color1_1(c0: u32, c1: u32, a: u32) -> u32 {
-    let r = (BIT5[((c0 & 0xFC00) >> 11) as usize] + BIT5[((c1 & 0xFC00) >> 11) as usize]) / 2;
-    let g = (BIT6[((c0 & 0x07E0) >> 5) as usize] + BIT6[((c1 & 0x07E0) >> 5) as usize]) / 2;
-    let b = (BIT5[(c0 & 0x001F) as usize] + BIT5[(c1 & 0x001F) as usize]) / 2;
+    let r = u32::midpoint(
+        BIT5[((c0 & 0xFC00) >> 11) as usize],
+        BIT5[((c1 & 0xFC00) >> 11) as usize],
+    );
+    let g = u32::midpoint(
+        BIT6[((c0 & 0x07E0) >> 5) as usize],
+        BIT6[((c1 & 0x07E0) >> 5) as usize],
+    );
+    let b = u32::midpoint(BIT5[(c0 & 0x001F) as usize], BIT5[(c1 & 0x001F) as usize]);
     (a << 24) | (r << 16) | (g << 8) | b
 }
 

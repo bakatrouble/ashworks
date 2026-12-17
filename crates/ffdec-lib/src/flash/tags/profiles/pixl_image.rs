@@ -11,6 +11,7 @@
 
 #![allow(
     clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
     reason = "UI32/SI32 tag fields bounded by the SWF stream"
 )]
@@ -135,7 +136,7 @@ impl PixlImage {
             return Err(EndOfStreamException::new());
         }
         let relocation_count = le_u32(&payload_bytes, payload_len - 4);
-        if relocation_count > 8 || relocation_count < 0 {
+        if !(0..=8).contains(&relocation_count) {
             return Err(EndOfStreamException::new());
         }
         let footer_len = (relocation_count as usize) * 4 + 4;
@@ -147,9 +148,8 @@ impl PixlImage {
                 break;
             }
         }
-        let header_offset = match header_offset {
-            Some(o) => o,
-            None => return Err(EndOfStreamException::new()),
+        let Some(header_offset) = header_offset else {
+            return Err(EndOfStreamException::new());
         };
 
         let character_id = sis.read_ui16()?;

@@ -145,7 +145,7 @@ pub fn export_texts(
                 core::fmt::Write::write_fmt(&mut out, format_args!("ID: {}\n", tag.character_id()));
             let texts = get_texts(tag.text_records(), &mut font_code_table);
             out.push_str(&joined_records(&texts));
-            out.push_str(&format!("\n{file_separator}\n"));
+            let _ = core::fmt::Write::write_fmt(&mut out, format_args!("\n{file_separator}\n"));
         }
         return Ok(vec![ExportedFile {
             file_name: TEXT_EXPORT_FILENAME_PLAIN.to_string(),
