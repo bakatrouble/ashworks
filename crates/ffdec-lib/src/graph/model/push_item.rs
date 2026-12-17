@@ -18,6 +18,8 @@ pub struct PushItem {
     base: TargetBase,
     /// As comment (Java `asComment`).
     pub as_comment: bool,
+    /// Comment text (Java `comment`).
+    pub comment: Option<String>,
 }
 
 impl PushItem {
@@ -29,6 +31,7 @@ impl PushItem {
         Self {
             base,
             as_comment: false,
+            comment: None,
         }
     }
 

@@ -9,6 +9,7 @@
 pub mod change_breaks;
 pub mod cmd_list;
 pub mod common_part;
+pub mod conditional_tails;
 pub mod eliminate_breaks;
 pub mod final_process;
 pub mod finalize;
@@ -23,6 +24,8 @@ pub mod hooks;
 pub mod loop_local_data;
 pub mod make_graph;
 pub mod merge_conditionals;
+pub mod one_loop_tail;
+pub mod pops_temporaries;
 pub mod populate;
 pub mod print_branches;
 pub mod print_graph;
@@ -44,6 +47,8 @@ pub mod reachability_cache;
 pub mod reachability_plumbing;
 pub mod restructure_while;
 pub mod search_helpers;
+pub mod set_temporary_declarations;
+pub mod tail_checks;
 pub mod translate_part;
 
 use std::rc::Rc;
