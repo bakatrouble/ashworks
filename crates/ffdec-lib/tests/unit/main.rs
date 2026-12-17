@@ -6,6 +6,7 @@
 mod abc_indexing_test;
 mod action_model_test;
 mod action_test;
+mod action_unary_test;
 mod avm2_alchemy_test;
 mod avm2_asm_test;
 mod avm2_branch_hooks_test;

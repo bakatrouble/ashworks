@@ -15,6 +15,7 @@ pub mod bitwise_binary_op_action_item;
 pub mod comparison_macro;
 pub mod comparisons;
 pub mod inverted;
+pub mod pre_increment_action_item;
 pub mod relational;
 pub mod string_add_action_item;
 pub mod string_comparisons;
@@ -29,6 +30,7 @@ pub use bit_xor_action_item::BitXorActionItem;
 pub use bitwise::{BitAndActionItem, BitOrActionItem};
 pub use bitwise_binary_op_action_item::BitwiseBinaryOpActionItemBase;
 pub use comparisons::{EqActionItem, NeqActionItem, StrictEqActionItem, StrictNeqActionItem};
+pub use pre_increment_action_item::{PreDecrementActionItem, PreIncrementActionItem};
 pub use relational::{GeActionItem, GtActionItem, LeActionItem, LtActionItem};
 pub use string_add_action_item::StringAddActionItem;
 pub use string_comparisons::{

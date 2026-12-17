@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Ports of `PreIncrementActionItem.java` and
+//! `PreDecrementActionItem.java` (macro pair differing
+//! only in operator/delta; `toSource` deferred with
+//! `ActionSourceGenerator`).
+//!
+//! Documented deviations: Java's empty coerce ports as
+//! `None` (as elsewhere); `getResult` requires the
+//! operand result (Java `getResultAsNumber` on a null
+//! result computes NaN ± 1 — the missing-result stance
+//! applies); `returnType` falls back to unbounded when
+//! the operand is absent (Java would throw).
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::action::action_graph_target_dialect::ActionGraphTargetDialect;
+use crate::flash::ecma::to_number_as2;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::unary_op::UnaryOp;
+use crate::graph::model::unary_op_item::UnaryOpItemBase;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+macro_rules! pre_op_item {
+    ($name:ident, $operator:expr, $delta:expr, $doc:expr) => {
+        #[doc = $doc]
+        #[derive(Debug, Clone)]
+        pub struct $name {
+            unary: UnaryOpItemBase,
+        }
+
+        impl $name {
+            /// Constructs the item (Java constructor).
+            #[must_use]
+            pub fn new(
+                instruction: Option<Rc<dyn GraphSourceItem>>,
+                line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+                object: Box<dyn GraphTargetItem>,
+            ) -> Self {
+                Self {
+                    unary: UnaryOpItemBase::new(
+                        Some(ActionGraphTargetDialect::instance()),
+                        instruction,
+                        line_start_ins,
+                        PRECEDENCE_UNARY,
+                        Some(object),
+                        $operator,
+                        None,
+                    ),
+                }
+            }
+
+            /// Shared unary-operation state.
+            #[must_use]
+            pub fn unary_base(&self) -> &UnaryOpItemBase {
+                &self.unary
+            }
+
+            /// Mutable shared unary-operation state.
+            pub fn unary_base_mut(&mut self) -> &mut UnaryOpItemBase {
+                &mut self.unary
+            }
+        }
+
+        impl GraphTargetItem for $name {
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+
+            fn as_any_mut(&mut self) -> &mut dyn Any {
+                self
+            }
+
+            fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+                Some(self)
+            }
+
+            fn base(&self) -> &TargetBase {
+                self.unary.base()
+            }
+
+            fn base_mut(&mut self) -> &mut TargetBase {
+                self.unary.base_mut()
+            }
+
+            fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+                <UnaryOpItemBase as GraphTargetItem>::visit_children(&self.unary, visitor);
+            }
+
+            fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+                self.unary.append_unary_to(writer, local_data);
+            }
+
+            fn is_compile_time(&self) -> bool {
+                self.unary.is_compile_time()
+            }
+
+            fn is_variable_computed(&self) -> bool {
+                self.unary.is_variable_computed()
+            }
+
+            fn get_result(&self) -> Option<EcmaValue> {
+                let value = self.unary.value()?.get_result()?;
+                Some(EcmaValue::Number(to_number_as2(&value) + $delta))
+            }
+
+            fn has_side_effect(&self) -> bool {
+                self.unary.has_side_effect()
+            }
+
+            fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
+                self.unary.get_first_part()
+            }
+
+            fn has_return_value(&self) -> bool {
+                true
+            }
+
+            fn return_type(&self) -> Box<dyn GraphTargetItem> {
+                match self.unary.value() {
+                    Some(value) => value.return_type(),
+                    None => TypeItem::unbounded_boxed(),
+                }
+            }
+
+            fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+                Box::new(self.clone())
+            }
+
+            fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+                other
+                    .as_any()
+                    .downcast_ref::<$name>()
+                    .is_some_and(|other_item| self.unary.base_equals(&other_item.unary))
+            }
+
+            fn value_equals(&self, other: &dyn GraphTargetItem) -> bool {
+                other
+                    .as_any()
+                    .downcast_ref::<$name>()
+                    .is_some_and(|other_item| self.unary.base_value_equals(&other_item.unary))
+            }
+        }
+
+        impl UnaryOp for $name {
+            fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+                <UnaryOpItemBase as UnaryOp>::get_value(&self.unary)
+            }
+
+            fn get_precedence(&self) -> i32 {
+                <UnaryOpItemBase as UnaryOp>::get_precedence(&self.unary)
+            }
+        }
+
+        impl SimpleValue for $name {
+            fn is_simple_value(&self) -> bool {
+                false
+            }
+        }
+    };
+}
+
+pre_op_item!(
+    PreIncrementActionItem,
+    "++",
+    1.0,
+    "Pre-increment (Java `PreIncrementActionItem`)."
+);
+pre_op_item!(
+    PreDecrementActionItem,
+    "--",
+    -1.0,
+    "Pre-decrement (Java `PreDecrementActionItem`)."
+);
