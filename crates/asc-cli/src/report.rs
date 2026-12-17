@@ -16,6 +16,11 @@ pub struct DiagRow {
     pub line: i32,
     pub col: i32,
     pub source: String,
+    /// Sanity-style error arguments (`Context.error` arg1..arg3);
+    /// empty unless the emitting phase knows the reference values.
+    pub arg1: String,
+    pub arg2: String,
+    pub arg3: String,
 }
 
 impl DiagRow {
@@ -28,6 +33,9 @@ impl DiagRow {
             line: i32::try_from(span.line).unwrap_or(i32::MAX),
             col: i32::try_from(span.column).unwrap_or(i32::MAX),
             source: source.to_string(),
+            arg1: String::new(),
+            arg2: String::new(),
+            arg3: String::new(),
         }
     }
 
@@ -40,7 +48,18 @@ impl DiagRow {
             line: -1,
             col: -1,
             source: String::new(),
+            arg1: String::new(),
+            arg2: String::new(),
+            arg3: String::new(),
         }
+    }
+
+    /// Attach the first sanity argument (the reference passes the
+    /// offending name there for the name-carrying error codes).
+    #[must_use]
+    pub fn with_arg1(mut self, arg1: &str) -> Self {
+        self.arg1 = arg1.to_string();
+        self
     }
 }
 
@@ -79,17 +98,21 @@ pub fn asc_code_number(code: AscCode) -> Option<i32> {
         AscCode::StrictUndefinedProperty => 1062,
         AscCode::InaccessibleMethodReference => 1195,
         AscCode::UnknownType => 1046,
+        AscCode::DuplicateClassDefinition => 1018,
+        AscCode::DuplicateInterfaceDefinition => 1129,
         _ => return None,
     })
 }
 
-/// Message-keyed codes for parser diagnostics whose `AscCode` is
-/// uncoded (the common syntax shapes only; see the gap note in
+/// Message-keyed codes for diagnostics whose `AscCode` is uncoded
+/// (the common syntax/namespace shapes; see the gap note in
 /// `docs/workflow/small-tools.md`).
 #[must_use]
 pub fn message_code(message: &str) -> Option<i32> {
-    if message.contains("expecting identifier") {
+    if message.starts_with("Syntax error: expecting") {
         Some(1084)
+    } else if message.starts_with("Namespace was not found or is not a compile-time constant") {
+        Some(1004)
     } else {
         None
     }
@@ -146,10 +169,11 @@ pub fn render_standard(row: &DiagRow, err: &mut dyn std::fmt::Write) {
 }
 
 /// Sanity handler block (`ERROR:   file = base(ln:col)` …). The
-/// reference `mesg` carries `code=…; arg1=…; arg2=…`; asc-frontend
-/// diagnostics carry no Java arg values, so the port emits the
-/// known numeric code when there is one and the rendered message
-/// otherwise (documented gap).
+/// reference `mesg` carries `code=…; arg1=…; arg2=…; arg3=…` from
+/// `Context.error` (`Context.java:261`); parser syntax errors are
+/// formatted with only arg1/arg2 (`expecting X before Y` token
+/// names). Rows whose phase did not supply Java arg values render
+/// them empty; uncoded rows render the message (documented gap).
 pub fn render_sanity(row: &DiagRow, err: &mut dyn std::fmt::Write) {
     let base = row
         .file
@@ -160,15 +184,33 @@ pub fn render_sanity(row: &DiagRow, err: &mut dyn std::fmt::Write) {
         .next()
         .unwrap_or(&row.file);
     let mesg = match row.code {
-        Some(1084) if row.message.contains("identifier") && row.message.contains("semicolon") => {
-            "code=1084; arg1=identifier; arg2=semicolon".to_string()
-        }
-        Some(code) => format!("code={code}; arg1=; arg2="),
+        Some(1084) => match syntax_args(&row.message) {
+            Some((before, after)) => format!("code=1084; arg1={before}; arg2={after}"),
+            None => format!(
+                "code=1084; arg1={}; arg2={}; arg3={}",
+                row.arg1, row.arg2, row.arg3
+            ),
+        },
+        Some(code) => format!(
+            "code={code}; arg1={}; arg2={}; arg3={}",
+            row.arg1, row.arg2, row.arg3
+        ),
         None => row.message.clone(),
     };
     let _ = writeln!(err, "ERROR:   file = {base}({}:{})", row.line, row.col);
     let _ = writeln!(err, "         mesg = {mesg}");
     let _ = writeln!(err, "         srce = {}", row.source.trim());
+}
+
+/// `expecting <arg1> before <arg2>` token names out of a syntax
+/// message (`Syntax error: expecting identifier before assign.`),
+/// for the two-argument sanity form. The trailing token name runs
+/// to the sentence period (or `end of program` without one).
+fn syntax_args(message: &str) -> Option<(String, String)> {
+    let rest = message.strip_prefix("Syntax error: expecting ")?;
+    let (before, after) = rest.split_once(" before ")?;
+    let after = after.strip_suffix('.').unwrap_or(after);
+    Some((before.to_string(), after.to_string()))
 }
 
 /// Render one diagnostic through the active handler.

@@ -45,45 +45,6 @@ fn collect_stmts(stmts: &[Stmt], names: &mut BTreeSet<String>) {
     }
 }
 
-/// Count class/interface definitions with no explicit base, per
-/// program file (one implicit-`Object` error each in the reference).
-#[must_use]
-pub fn implicit_base_count(program: &Program) -> usize {
-    let mut count = 0usize;
-    count_in_stmts(&program.statements, &mut count);
-    for pkg in &program.packages {
-        for item in &pkg.items {
-            if let PackageItem::Stmt(stmt) = item {
-                count_in_stmts(std::slice::from_ref(stmt.as_ref()), &mut count);
-            }
-        }
-    }
-    count
-}
-
-fn count_in_stmts(stmts: &[Stmt], count: &mut usize) {
-    for stmt in stmts {
-        match stmt {
-            Stmt::Class(def) => {
-                if def.base.is_none() {
-                    // Explicit `extends Object` still needs an Object
-                    // definition; the resolver reports the base when
-                    // it cannot resolve it, so only implicit bases
-                    // are counted here.
-                    *count += 1;
-                }
-            }
-            Stmt::Interface(def) => {
-                if def.bases.is_empty() {
-                    *count += 1;
-                }
-            }
-            Stmt::Block(inner) => count_in_stmts(inner, count),
-            _ => {}
-        }
-    }
-}
-
 /// Whether any source declares `namespace <name>` (any form).
 #[must_use]
 pub fn namespace_declared(programs: &[&Program], name: &str) -> bool {
@@ -134,16 +95,39 @@ pub fn undefined_annotation_types(
 }
 
 fn check_type(ty: &TypeExpression, defined: &BTreeSet<String>, out: &mut Vec<(String, Span)>) {
+    check_type_inner(ty, defined, out, None);
+}
+
+/// `Vector.<T>` is a type template: the reference does not flag
+/// `Vector` itself, and an unknown argument reports at the whole
+/// type's position with the argument's name (`ConstantEvaluator`
+/// diagnostic type name for the template).
+fn check_type_inner(
+    ty: &TypeExpression,
+    defined: &BTreeSet<String>,
+    out: &mut Vec<(String, Span)>,
+    anchor: Option<Span>,
+) {
     let short = ty.base.rsplit('.').next().unwrap_or(&ty.base);
-    if !short.is_empty() && short != "*" && short != "void" && !defined.contains(short) {
-        let mut span = ty.span;
-        if let Some(dot) = ty.base.rfind('.') {
-            span.column += u32::try_from(dot + 1).unwrap_or(0);
-        }
+    let is_vector_template = short == "Vector" && !ty.args.is_empty();
+    if !is_vector_template
+        && !short.is_empty()
+        && short != "*"
+        && short != "void"
+        && !defined.contains(short)
+    {
+        let span = anchor.unwrap_or_else(|| {
+            let mut span = ty.span;
+            if let Some(dot) = ty.base.rfind('.') {
+                span.column += u32::try_from(dot + 1).unwrap_or(0);
+            }
+            span
+        });
         out.push((short.to_string(), span));
     }
+    let anchor = anchor.or(Some(ty.span));
     for arg in &ty.args {
-        check_type(arg, defined, out);
+        check_type_inner(arg, defined, out, anchor);
     }
 }
 
@@ -175,9 +159,8 @@ fn walk_stmts(stmts: &[Stmt], defined: &BTreeSet<String>, out: &mut Vec<(String,
             Stmt::Function(def) => walk_function(def, defined, out),
             Stmt::Class(def) => walk_stmts(&def.members, defined, out),
             Stmt::Interface(def) => {
-                for base in &def.bases {
-                    check_type(base, defined, out);
-                }
+                // Interface bases are main-phase (`#1045`/`#1142`),
+                // not constant-evaluator `#1046` (`alone::site_rows`).
                 for member in &def.members {
                     match member {
                         InterfaceMember::Method { sig, .. } => check_sig(sig, defined, out),

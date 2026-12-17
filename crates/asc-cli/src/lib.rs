@@ -11,12 +11,13 @@
 //! empty `-o2` optimizer configs) exit 1. See
 //! `docs/workflow/small-tools.md` for the behavior map and gaps.
 
+pub mod alone;
 pub mod compile;
-pub mod cycle;
 pub mod emit;
 pub mod flags;
 pub mod names;
 pub mod outputs;
+pub mod registration;
 pub mod report;
 pub mod resolve;
 pub mod swf;

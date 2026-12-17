@@ -1,0 +1,248 @@
+//! Registration/sort/main/CE phase behavior (`FlowAnalyzer`
+//! registration + `sortClassDefinitions`, `Compiler` phase
+//! gating): duplicate definitions, interface base family,
+//! explicit-base intrinsics, topo-ordered `#1017` rows, and
+//! CE suppression once the main phase errors.
+
+use crate::common::{TempDir, run_port};
+
+fn compile(temp: &TempDir, args: &[&str]) -> (i32, String, String) {
+    let res = run_port(&temp.path, args);
+    (res.code, res.stdout, res.stderr)
+}
+
+#[test]
+fn duplicate_class_only_error_and_suppresses_sort_and_main() {
+    let temp = TempDir::new("dupcls");
+    // Duplicate + a cycle + a missing base: only `#1018` rows.
+    temp.write_src(
+        "D.as",
+        "class A extends B {}\nclass B extends A {}\nclass A {}\n",
+    );
+    let (_, _, err) = compile(&temp, &["src/D.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1018: Duplicate class definition: A.\n   src/D.as, Ln 3, Col 7: \n   class A {}\n   ......^\n\n1 error found\n",
+        "{err}"
+    );
+    let temp2 = TempDir::new("dupcls3");
+    temp2.write_src("D.as", "class Foo {}\nclass Foo {}\nclass Foo {}\n");
+    let (_, _, err2) = compile(&temp2, &["src/D.as"]);
+    assert!(err2.contains("Ln 2, Col 7"), "{err2}");
+    assert!(err2.contains("Ln 3, Col 7"), "{err2}");
+    assert!(err2.ends_with("2 errors found\n"), "{err2}");
+    assert!(!err2.contains("#1017"), "{err2}");
+}
+
+#[test]
+fn duplicate_interface_sorts_and_reports_leftovers() {
+    let temp = TempDir::new("dupiface");
+    temp.write_src("D.as", "interface I {}\ninterface I {}\ninterface I {}\n");
+    let (_, _, err) = compile(&temp, &["src/D.as"]);
+    // Two `#1129` rows, then `#1113` for the first two sites
+    // (the sort keeps only the last site of the name).
+    assert_eq!(err.matches("#1129").count(), 2, "{err}");
+    assert_eq!(err.matches("#1113").count(), 2, "{err}");
+    assert!(err.ends_with("4 errors found\n"), "{err}");
+    assert!(!err.contains("#1017"), "{err}");
+
+    // Class/interface name collision: `#1129` at the interface,
+    // `#1113` at the class (either order of kinds).
+    let temp2 = TempDir::new("dupmix");
+    temp2.write_src("D.as", "class Foo {}\ninterface Foo {}\n");
+    let (_, _, err2) = compile(&temp2, &["src/D.as"]);
+    assert!(
+        err2.contains("#1129: Duplicate interface definition: Foo."),
+        "{err2}"
+    );
+    assert!(
+        err2.contains("#1113: Circular type reference was detected in Foo."),
+        "{err2}"
+    );
+    assert!(err2.ends_with("2 errors found\n"), "{err2}");
+}
+
+#[test]
+fn interface_base_family_rows() {
+    let temp = TempDir::new("ibase");
+    temp.write_src(
+        "I.as",
+        "interface J {}\ninterface I extends J, Missing {}\n",
+    );
+    let (_, _, err) = compile(&temp, &["src/I.as"]);
+    // Synthetic Object per interface, then `#1045` for Missing.
+    assert_eq!(
+        err.matches("#1017: The definition of base class Object")
+            .count(),
+        2,
+        "{err}"
+    );
+    assert!(
+        err.contains("#1045: Interface Missing was not found."),
+        "{err}"
+    );
+    assert!(err.contains("Col 24"), "{err}");
+    assert!(err.ends_with("3 errors found\n"), "{err}");
+    assert!(!err.contains("#1046"), "{err}");
+}
+
+#[test]
+fn implements_and_kind_mismatch_rows() {
+    let temp = TempDir::new("implmiss");
+    temp.write_src("C.as", "class Foo implements Missing {}\n");
+    let (_, _, err) = compile(&temp, &["src/C.as"]);
+    assert!(
+        err.contains("#1045: Interface Missing was not found."),
+        "{err}"
+    );
+    assert!(err.ends_with("2 errors found\n"), "{err}");
+
+    let temp2 = TempDir::new("impclass");
+    temp2.write_src("C.as", "class Bar {}\nclass Foo implements Bar {}\n");
+    let (_, _, err2) = compile(&temp2, &["src/C.as"]);
+    assert!(
+        err2.contains("#1142: An interface can only extend other interfaces, but Bar is a class."),
+        "{err2}"
+    );
+    assert!(err2.ends_with("3 errors found\n"), "{err2}");
+
+    let temp3 = TempDir::new("extiface");
+    temp3.write_src("C.as", "interface I {}\nclass Foo extends I {}\n");
+    let (_, _, err3) = compile(&temp3, &["src/C.as"]);
+    assert!(
+        err3.contains("#1141: A class can only extend another class, not an interface."),
+        "{err3}"
+    );
+    assert!(err3.ends_with("2 errors found\n"), "{err3}");
+}
+
+#[test]
+fn explicit_intrinsic_bases_are_unresolved() {
+    for (tag, src, name) in [
+        ("extobj", "class Foo extends Object {}\n", "Object"),
+        ("extarr", "class Foo extends Array {}\n", "Array"),
+        ("extint", "class Foo extends int {}\n", "int"),
+    ] {
+        let temp = TempDir::new(tag);
+        temp.write_src("C.as", src);
+        let (_, _, err) = compile(&temp, &["src/C.as"]);
+        assert!(
+            err.contains(&format!(
+                "#1017: The definition of base class {name} was not found."
+            )),
+            "{tag}: {err}"
+        );
+        assert!(err.contains("Col 19"), "{tag}: {err}");
+        assert!(err.ends_with("1 error found\n"), "{tag}: {err}");
+    }
+    // Dotted bases anchor at (and name) the short segment.
+    let temp = TempDir::new("extdot");
+    temp.write_src("C.as", "class Foo extends p.Object {}\n");
+    let (_, _, err) = compile(&temp, &["src/C.as"]);
+    assert!(err.contains("base class Object was not found"), "{err}");
+    assert!(err.contains("Col 21"), "{err}");
+}
+
+#[test]
+fn base_rows_follow_topological_definition_order() {
+    let temp = TempDir::new("topo1017");
+    temp.write_src("C.as", "class A extends Missing1 {}\nclass B {}\n");
+    let (_, _, err) = compile(&temp, &["src/C.as"]);
+    let missing = err.find("Missing1").expect("missing row");
+    let object = err.find("Object").expect("object row");
+    assert!(missing < object, "{err}");
+    assert!(err.ends_with("2 errors found\n"), "{err}");
+}
+
+#[test]
+fn main_phase_errors_suppress_constant_evaluator_rows() {
+    // Unknown var type (`#1046`, CE) suppressed by `#1017`.
+    let temp = TempDir::new("gate1046");
+    temp.write_src("C.as", "class Foo {}\nvar x:Missing;\n");
+    let (_, _, err) = compile(&temp, &["src/C.as"]);
+    assert!(err.contains("#1017"), "{err}");
+    assert!(!err.contains("#1046"), "{err}");
+    assert!(err.ends_with("1 error found\n"), "{err}");
+
+    // Strict Vector (`#1172`, CE) suppressed by `#1017`.
+    let temp2 = TempDir::new("gate1172");
+    temp2.write_src("C.as", "class Foo extends Missing {}\n");
+    let (_, _, err2) = compile(&temp2, &["-strict", "src/C.as"]);
+    assert_eq!(err2.matches("Error #").count(), 1, "{err2}");
+    assert!(!err2.contains("#1172"), "{err2}");
+
+    // Unknown `use namespace` (CE) suppressed by `#1017`; alone
+    // it carries code `#1004` and precedes `#1046`.
+    let temp3 = TempDir::new("gate1004");
+    temp3.write_src("C.as", "use namespace nope;\nvar x:Missing;\n");
+    let (_, _, err3) = compile(&temp3, &["src/C.as"]);
+    assert!(err3.contains("#1004: Namespace was not found"), "{err3}");
+    let ns = err3.find("#1004").expect("ns row");
+    let ty = err3.find("#1046").expect("type row");
+    assert!(ns < ty, "{err3}");
+}
+
+#[test]
+fn duplicate_and_cycle_across_include_splice() {
+    let temp = TempDir::new("incdup");
+    temp.write_src("Main.as", "class Foo {}\n");
+    temp.write_src("Inc.as", "class Foo {}\n");
+    let (_, _, err) = compile(&temp, &["-in", "src/Inc.as", "src/Main.as"]);
+    assert_eq!(
+        err,
+        "\n[Compiler] Error #1018: Duplicate class definition: Foo.\n   src/Main.as, Ln 1, Col 7: \n   class Foo {}\n   ......^\n\n1 error found\n",
+        "{err}"
+    );
+
+    let temp2 = TempDir::new("inccyc");
+    temp2.write_src("Main.as", "class A extends B {}\n");
+    temp2.write_src("Inc.as", "class B extends A {}\n");
+    let (_, _, err2) = compile(&temp2, &["-in", "src/Inc.as", "src/Main.as"]);
+    assert!(
+        err2.contains("#1113: Circular type reference was detected in B."),
+        "{err2}"
+    );
+    assert!(
+        err2.contains("#1113: Circular type reference was detected in A."),
+        "{err2}"
+    );
+    assert!(err2.ends_with("2 errors found\n"), "{err2}");
+}
+
+#[test]
+fn sanity_args_carry_reference_names() {
+    let temp = TempDir::new("sanargs");
+    temp.write_src("C.as", "class Foo extends Missing {}\n");
+    let (_, _, err) = compile(&temp, &["-sanity", "src/C.as"]);
+    assert!(
+        err.contains("mesg = code=1017; arg1=Missing; arg2=; arg3="),
+        "{err}"
+    );
+    let temp2 = TempDir::new("sanargs2");
+    temp2.write_src("C.as", "class Foo {}\nclass Foo {}\n");
+    let (_, _, err2) = compile(&temp2, &["-sanity", "src/C.as"]);
+    assert!(
+        err2.contains("mesg = code=1018; arg1=Foo; arg2=; arg3="),
+        "{err2}"
+    );
+    let temp3 = TempDir::new("sanargs3");
+    temp3.write_src("C.as", "trace(1);\n");
+    let (_, _, err3) = compile(&temp3, &["-sanity", "-use", "nope::ns", "src/C.as"]);
+    assert!(
+        err3.contains("mesg = code=1004; arg1=; arg2=; arg3="),
+        "{err3}"
+    );
+}
+
+#[test]
+fn vector_template_arg_reports_at_type_start() {
+    let temp = TempDir::new("vect");
+    temp.write_src("V.as", "var y:Vector.<Missing2>;\n");
+    let (_, _, err) = compile(&temp, &["src/V.as"]);
+    assert!(
+        err.contains("constant: Missing2.") && err.contains("Col 7"),
+        "{err}"
+    );
+    assert!(!err.contains("constant: Vector."), "{err}");
+    assert!(err.ends_with("1 error found\n"), "{err}");
+}

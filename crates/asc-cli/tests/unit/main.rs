@@ -10,4 +10,5 @@ mod cli;
 mod common;
 mod compile;
 mod outputs;
+mod phases;
 mod probe_compare;
