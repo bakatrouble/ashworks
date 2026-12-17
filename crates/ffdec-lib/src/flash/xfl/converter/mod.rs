@@ -193,6 +193,20 @@ pub fn convert_swf(
         }
         _ => None,
     });
+    let extra_files = collect_extra_files(&converter, swf);
+    Ok(XflExport {
+        document,
+        symbols,
+        extra_files,
+        publish_settings_xml,
+        metadata_xml,
+    })
+}
+
+/// Package extra files: library media, bin dat files,
+/// AS1/2 class scripts (`scripts/<path>.as`, S4), and
+/// whole-SWF AS3 class scripts (`scripts/`, below).
+fn collect_extra_files(converter: &Converter<'_>, swf: &Swf) -> Vec<(String, Vec<u8>)> {
     let mut extra_files: Vec<(String, Vec<u8>)> = Vec::new();
     for (name, bytes) in &converter.files {
         extra_files.push((format!("LIBRARY/{name}"), bytes.clone()));
@@ -206,13 +220,40 @@ pub fn convert_swf(
             &converter.as2_components.bundled,
         ));
     }
-    Ok(XflExport {
-        document,
-        symbols,
-        extra_files,
-        publish_settings_xml,
-        metadata_xml,
-    })
+    if converter.is_as3 && converter.settings.export_script {
+        extra_files.extend(as3_class_scripts(swf));
+    }
+    extra_files
+}
+
+/// Whole-SWF AS3 class export into `scripts/`
+/// (Java `XFLConverter.java:6823-6843`: gated on
+/// `useAS3 && settings.exportScript`; settings ctor
+/// mapped with config defaults —
+/// `exportFlaAs3DisableScriptLayer=false` gives
+/// `ignoreFrameScripts=true` (frame scripts live in
+/// timelines), `linkAllClasses=false`).
+/// Delegates to the landed `exportActionScript`
+/// AS3 branch (`flash::exporters::script`).
+fn as3_class_scripts(swf: &Swf) -> Vec<(String, Vec<u8>)> {
+    use crate::flash::exporters::modes::script_export_mode::ScriptExportMode;
+    use crate::flash::exporters::script::as3_script_exporter::export_action_script;
+    use crate::flash::exporters::settings::script_export_settings::ScriptExportSettings;
+    let script_settings = ScriptExportSettings {
+        mode: ScriptExportMode::As,
+        single_file: false,
+        ignore_frame_scripts: true,
+        ignore_accessibility: true,
+        export_embed: false,
+        export_embed_fla_mode: true,
+        resample_wav: false,
+        assets_dir: Some("/_assets/".to_string()),
+        include_all_classes: false,
+    };
+    export_action_script(swf, None, &script_settings)
+        .into_iter()
+        .map(|f| (format!("scripts/{}", f.file_name), f.data))
+        .collect()
 }
 
 /// Authored-include convention (Flash XFL): complete

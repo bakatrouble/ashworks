@@ -19,11 +19,15 @@
 //! none of which are installed on the gate host. A
 //! tractable path would need glyph-outline carriage
 //! the XFL format does not have (no SWF->TTF writer is
-//! landed; see FontExporter census row)). AS3 whole-SWF script packs (incl. sound
-//! embed classes) are not timeline lowering: SDT has
-//! no timeline sound placements, so recompiled sound
-//! chars are zero (the placement carriage path itself is
-//! proven synthetically by `xfl_sound_placement_test`).
+//! landed; see FontExporter census row)). AS3 whole-SWF
+//! packs (incl. sound embed/linkage classes) are now
+//! emitted into `scripts/` by the converter, but the
+//! repo compiler does not yet consume `scripts/` packs
+//! (linker staging unwired), so recompiled sound chars
+//! remain timeline-placement sounds only — zero for
+//! SDT, which has no timeline placements (placement
+//! carriage itself is proven synthetically by
+//! `xfl_sound_placement_test`).
 
 use crate::xfl_roundtrip_support_test::{
     Reach, count_hinted_frames, kind_counts, main_scripted, main_total_frames, reachable,
@@ -191,6 +195,36 @@ fn sdt_xfl_round_trip() {
         export.symbols.len(),
         "disk package resolves every exported symbol"
     );
+
+    // Whole-SWF AS3 packs emitted into scripts/ (converter
+    // wiring, Java XFLConverter.java:6823), including the
+    // sound-linkage classes as plain Sound subclasses
+    // (FLA-mode linkage; no [Embed] under Java XFL
+    // settings). Compiler consumption of scripts/ packs
+    // (linker staging) is not yet wired, so recompiled
+    // sound chars remain timeline-placement sounds only.
+    let script_paths: std::collections::HashSet<&str> = export
+        .extra_files
+        .iter()
+        .map(|(p, _)| p.as_str())
+        .filter(|p| p.starts_with("scripts/"))
+        .collect();
+    assert!(!script_paths.is_empty(), "AS3 packs emitted into scripts/");
+    let linkage_sounds: Vec<String> = export
+        .document
+        .media
+        .iter()
+        .filter(|m| m.kind == flex_xfl::MediaKind::Sound)
+        .filter_map(|m| m.raw_attrs.get("linkageClassName").cloned())
+        .collect();
+    assert!(!linkage_sounds.is_empty(), "sound linkage classes present");
+    for class in &linkage_sounds {
+        let expect = format!("scripts/{}.as", class.replace('.', "/"));
+        assert!(
+            script_paths.contains(expect.as_str()),
+            "sound embed class {class} emitted as {expect}"
+        );
+    }
 
     // Boundary strips (counted in support, applied to clones).
     // Scripted+tweened timelines lower through the generator
