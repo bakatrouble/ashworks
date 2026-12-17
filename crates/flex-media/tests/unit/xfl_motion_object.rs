@@ -14,12 +14,13 @@ fn key(time: f64, anchor: f64, prev: (f64, f64), next: (f64, f64)) -> MotionKeyf
         anchor,
         previous: prev,
         next,
+        color_value: None,
     }
 }
 
 /// Two-key property at times 0..4000 (span 4 frames at
 /// TimeScale 24000) with linear third-handles.
-fn linear_prop(id: &str, start: f64, end: f64) -> MotionProperty {
+pub(super) fn linear_prop(id: &str, start: f64, end: f64) -> MotionProperty {
     MotionProperty {
         id: id.to_string(),
         enabled: true,
@@ -43,7 +44,7 @@ fn linear_prop(id: &str, start: f64, end: f64) -> MotionProperty {
     }
 }
 
-fn motion_object(properties: Vec<MotionProperty>) -> MotionObject {
+pub(super) fn motion_object(properties: Vec<MotionProperty>) -> MotionObject {
     MotionObject {
         time_scale: 24000.0,
         duration: 4000.0,
@@ -53,7 +54,7 @@ fn motion_object(properties: Vec<MotionProperty>) -> MotionObject {
     }
 }
 
-fn mover_with(mo: MotionObject, end_tx: f64) -> Vec<flex_xfl::SymbolItem> {
+pub(super) fn mover_with(mo: MotionObject, end_tx: f64) -> Vec<flex_xfl::SymbolItem> {
     let start_m = flex_xfl::Matrix2d {
         tx: 100.0,
         ty: 50.0,
@@ -75,7 +76,7 @@ fn mover_with(mo: MotionObject, end_tx: f64) -> Vec<flex_xfl::SymbolItem> {
     vec![ball_symbol(), mover]
 }
 
-fn lowers(mo: MotionObject, end_tx: f64) -> Vec<Vec<super::xfl_tween::OwnedPlace>> {
+pub(super) fn lowers(mo: MotionObject, end_tx: f64) -> Vec<Vec<super::xfl_tween::OwnedPlace>> {
     // Leak symbols: the Lowerer borrows them; tests are
     // short-lived and the placement snapshot is owned.
     let symbols: &'static [flex_xfl::SymbolItem] =
@@ -319,60 +320,4 @@ fn motion_object_color_curves_evaluate() {
         (186.0 / 256.0..=192.0 / 256.0).contains(&f2),
         "f2 in quantized window: {f2}"
     );
-}
-
-#[test]
-fn motion_object_blur_filter_curves_evaluate() {
-    // Blur_BlurX 2 -> 6 linear handles: interior
-    // frames evaluate 3,4,5 (Fixed16 rounding); the
-    // end keyframe places the authored element (2).
-    let mut mo = motion_object(vec![linear_prop("Blur_BlurX", 2.0, 6.0)]);
-    mo.properties[0].ignore_time_map = Some(true);
-    let mut symbols = mover_with(mo, 140.0);
-    for frame in &mut symbols[1].timeline.as_mut().unwrap().layers[0].frames {
-        for el in &mut frame.elements {
-            el.filters = vec![flex_xfl::FilterEntry {
-                kind: flex_xfl::FilterKind::Blur(flex_xfl::BlurData {
-                    blur_x: Some(2.0),
-                    blur_y: Some(5.0),
-                    quality: Some(2.0),
-                }),
-                raw_attrs: std::collections::BTreeMap::new(),
-            }];
-        }
-    }
-    let symbols: &'static [flex_xfl::SymbolItem] = Box::leak(symbols.into_boxed_slice());
-    let mut lowerer = flex_media::Lowerer::new(symbols);
-    let sprite_id = lowerer
-        .symbol_sprite(&symbols[1])
-        .expect("blur mover lowers");
-    let _frames = placements_by_frame(&lowerer, sprite_id);
-    let sprite = lowerer
-        .defs()
-        .iter()
-        .find_map(|t| match t {
-            swf::Tag::DefineSprite(s) if s.id == sprite_id => Some(s),
-            _ => None,
-        })
-        .expect("mover sprite");
-    let blur_xs: Vec<f32> = sprite
-        .tags
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::PlaceObject(p) => {
-                p.filters
-                    .as_ref()
-                    .and_then(|fs| fs.first())
-                    .and_then(|f| match f {
-                        swf::Filter::BlurFilter(b) => Some(b.blur_x.to_f32()),
-                        _ => None,
-                    })
-            }
-            _ => None,
-        })
-        .collect();
-    assert_eq!(blur_xs.len(), 5, "{blur_xs:?}");
-    for (got, want) in blur_xs.iter().zip([2.0, 3.0, 4.0, 5.0, 2.0]) {
-        assert!((got - want).abs() < 0.001, "blur_x {got} != {want}");
-    }
 }

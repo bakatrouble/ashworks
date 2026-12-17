@@ -28,6 +28,36 @@ const DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
  </DOMDocument>"#;
 
 #[test]
+fn color_golden_keyframes_parse() {
+    // FFDec writeKeys color form: Keyframe value=
+    // "0xAARRGGBB" (no anchor points). Parse carries
+    // the packed golden per keyframe.
+    let doc = DOC.replace(
+        "<PropertyContainer id=\"Basic_Motion\">",
+        "<PropertyContainer id=\"Filters\"><PropertyContainer id=\"Glow_Filter\">\
+         <Property id=\"Glow_Color\" enabled=\"1\" ignoreTimeMap=\"1\">\
+          <Keyframe timevalue=\"0\" roving=\"0\" value=\"0xFFFF0000\"/>\
+          <Keyframe timevalue=\"4000\" roving=\"0\" value=\"0xFF00FF00\"/>\
+         </Property></PropertyContainer></PropertyContainer>\
+         <PropertyContainer id=\"Basic_Motion\">",
+    );
+    let dir = scratch("motion-color-golden");
+    let path = write_zip(&dir, &[("DOMDocument.xml", doc.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let parsed = pkg.parse_document().unwrap();
+    let frame = &parsed.timelines[0].layers[0].frames[0];
+    let mo = frame.motion_object.as_ref().expect("motion object parses");
+    let prop = mo
+        .properties
+        .iter()
+        .find(|p| p.id == "Glow_Color")
+        .expect("color prop present");
+    assert_eq!(prop.keyframes.len(), 2);
+    assert_eq!(prop.keyframes[0].color_value, Some(0xFFFF_0000));
+    assert_eq!(prop.keyframes[1].color_value, Some(0xFF00_FF00));
+}
+
+#[test]
 fn motion_object_parses_typed_properties_and_timemaps() {
     let dir = scratch("motion-object");
     let path = write_zip(&dir, &[("DOMDocument.xml", DOC.as_bytes())]);

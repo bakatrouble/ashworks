@@ -47,6 +47,9 @@ pub struct MotionKeyframe {
     pub anchor: f64,
     pub previous: (f64, f64),
     pub next: (f64, f64),
+    /// Packed `0xAARRGGBB` golden (filter color
+    /// curves; `None` for numeric curves).
+    pub color_value: Option<u32>,
 }
 
 /// One animated property (`Motion_X`, `Scale_Y`, ...).
@@ -86,12 +89,27 @@ fn point(raw: &str) -> Option<(f64, f64)> {
     ))
 }
 
+fn parse_packed_color(raw: &str) -> Option<u32> {
+    let hex = raw.trim().strip_prefix("0x")?;
+    u32::from_str_radix(hex, 16).ok()
+}
+
 fn parse_keyframe(node: Node) -> Option<MotionKeyframe> {
+    if let Some(raw) = attr(node, "value") {
+        return Some(MotionKeyframe {
+            time: num(node, "timevalue")?,
+            anchor: 0.0,
+            previous: (0.0, 0.0),
+            next: (0.0, 0.0),
+            color_value: Some(parse_packed_color(raw)?),
+        });
+    }
     Some(MotionKeyframe {
         time: num(node, "timevalue")?,
         anchor: point(attr(node, "anchor")?)?.1,
         previous: point(attr(node, "previous")?)?,
         next: point(attr(node, "next")?)?,
+        color_value: None,
     })
 }
 

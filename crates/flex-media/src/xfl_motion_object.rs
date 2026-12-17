@@ -10,9 +10,8 @@
 //! keyframes are cubic beziers in the (time, value) plane
 //! and TimeMaps remap normalized progress with the
 //! `NativeTimeMap.progress` formulas (incl. wave
-//! easings f81, color curves f82). Filters,
-//! orient-to-path, transform offsets, reflected
-//! starts gate whole-object.
+//! easings f81, color curves f82, filter curves f84
+//! in `xfl_filter_curves`).
 #![allow(
     clippy::cast_precision_loss,
     reason = "frame indices are u16-bounded by timeline_tags before the frame loop"
@@ -48,7 +47,7 @@ const TRANSFORM_IDS: [&str; 6] = [
     clippy::option_option,
     reason = "outer None gates; inner None = no TimeMap applies"
 )]
-fn effective_time_map<'m>(
+pub(crate) fn effective_time_map<'m>(
     mo: &'m MotionObject,
     prop: &MotionProperty,
 ) -> Option<Option<&'m TimeMap>> {
@@ -67,35 +66,80 @@ fn effective_time_map<'m>(
 /// supported only when start/end filter lists match
 /// kind-for-kind with a single Blur entry each, and
 /// present Blur_* curves are the only Blur_ props.
-fn blur_curves_supported(mo: &MotionObject, frame: &Frame, end: &Frame) -> bool {
-    let blur_props: Vec<&str> = mo
+fn filter_curves_supported(mo: &MotionObject, frame: &Frame, end: &Frame) -> bool {
+    let props: Vec<&str> = mo
         .properties
         .iter()
-        .filter(|p| p.enabled && p.id.starts_with("Blur_"))
+        .filter(|p| p.enabled)
         .map(|p| p.id.as_str())
         .collect();
-    if blur_props.is_empty() {
+    let blur = props.iter().filter(|id| id.starts_with("Blur_")).count();
+    let glow = props.iter().filter(|id| id.starts_with("Glow_")).count();
+    let shadow = props
+        .iter()
+        .filter(|id| id.starts_with("DropShadow_"))
+        .count();
+    if blur + glow + shadow == 0 {
         return true;
     }
-    if !blur_props
+    // One filter family per span; ids limited to the
+    // landed channel sets (FilterTweenDetector tables).
+    let families = [blur > 0, glow > 0, shadow > 0]
         .iter()
-        .all(|id| matches!(*id, "Blur_BlurX" | "Blur_BlurY"))
+        .filter(|b| **b)
+        .count();
+    if families != 1 {
+        return false;
+    }
+    let allowed = |id: &str| {
+        matches!(
+            id,
+            "Blur_BlurX"
+                | "Blur_BlurY"
+                | "Glow_BlurX"
+                | "Glow_BlurY"
+                | "Glow_Strength"
+                | "Glow_Color"
+                | "DropShadow_BlurX"
+                | "DropShadow_BlurY"
+                | "DropShadow_Strength"
+                | "DropShadow_Angle"
+                | "DropShadow_Distance"
+                | "DropShadow_Color"
+        )
+    };
+    if !props
+        .iter()
+        .filter(|id| {
+            id.starts_with("Blur_") || id.starts_with("Glow_") || id.starts_with("DropShadow_")
+        })
+        .all(|id| allowed(id))
     {
         return false;
     }
-    let is_blur = |f: &flex_xfl::FilterEntry| matches!(f.kind, flex_xfl::FilterKind::Blur(_));
+    let kind_ok = |f: &flex_xfl::FilterEntry, glow: bool, shadow: bool| {
+        if glow {
+            matches!(f.kind, flex_xfl::FilterKind::Glow(_))
+        } else if shadow {
+            matches!(f.kind, flex_xfl::FilterKind::DropShadow(_))
+        } else {
+            matches!(f.kind, flex_xfl::FilterKind::Blur(_))
+        }
+    };
     frame.elements.len() == end.elements.len()
         && frame.elements.iter().zip(&end.elements).all(|(a, b)| {
             a.filters.len() == b.filters.len()
+                && a.filters.iter().zip(&b.filters).all(|(x, y)| {
+                    kind_ok(x, glow > 0, shadow > 0) == kind_ok(y, glow > 0, shadow > 0)
+                })
                 && a.filters
                     .iter()
-                    .zip(&b.filters)
-                    .all(|(x, y)| is_blur(x) == is_blur(y))
-                && a.filters.iter().filter(|x| is_blur(x)).count() <= 1
+                    .filter(|x| kind_ok(x, glow > 0, shadow > 0))
+                    .count()
+                    <= 1
         })
 }
-
-fn frame_time(mo: &MotionObject, time: f64, fps: f64) -> f64 {
+pub(crate) fn frame_time(mo: &MotionObject, time: f64, fps: f64) -> f64 {
     time / mo.time_scale * fps
 }
 
@@ -156,7 +200,7 @@ fn cubic(p0: f64, p1: f64, p2: f64, p3: f64, u: f64) -> f64 {
     v * v * v * p0 + 3.0 * v * v * u * p1 + 3.0 * v * u * u * p2 + u * u * u * p3
 }
 
-fn property<'m>(mo: &'m MotionObject, id: &str) -> Option<&'m MotionProperty> {
+pub(crate) fn property<'m>(mo: &'m MotionObject, id: &str) -> Option<&'m MotionProperty> {
     mo.properties.iter().find(|p| p.enabled && p.id == id)
 }
 
@@ -164,7 +208,7 @@ fn property<'m>(mo: &'m MotionObject, id: &str) -> Option<&'m MotionProperty> {
     clippy::option_option,
     reason = "outer None gates; inner None = property absent"
 )]
-fn evaluated(
+pub(crate) fn evaluated(
     mo: &MotionObject,
     id: &str,
     t_frames: f64,
@@ -215,7 +259,9 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
             && !COLOR_PCT_IDS.contains(&prop.id.as_str())
             && !COLOR_OFFSET_IDS.contains(&prop.id.as_str())
             && prop.id != "Alpha_Amount"
-            && !matches!(prop.id.as_str(), "Blur_BlurX" | "Blur_BlurY")
+            && !prop.id.starts_with("Blur_")
+            && !prop.id.starts_with("Glow_")
+            && !prop.id.starts_with("DropShadow_")
         {
             return None;
         }
@@ -232,7 +278,7 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
     }
     let end_index = frame.index + frame.duration as usize;
     let end = layer.frames.iter().find(|f| f.index == end_index)?;
-    if !blur_curves_supported(mo, frame, end) {
+    if !filter_curves_supported(mo, frame, end) {
         return None;
     }
     if frame.elements.len() != end.elements.len() {
@@ -253,26 +299,12 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
 }
 
 /// CS6 whole-percent quantization (MotionTweenDetector:349-356).
-fn quantize_percent(v: f64) -> f64 {
+pub(crate) fn quantize_percent(v: f64) -> f64 {
     let whole = v.floor().clamp(0.0, 100.0);
     (whole * 256.0 / 100.0).round() / 256.0
 }
 
-fn apply_blur_curves(el: &mut TimelineElement, x: Option<f64>, y: Option<f64>) {
-    if x.is_none() && y.is_none() {
-        return;
-    }
-    for entry in &mut el.filters {
-        if let flex_xfl::FilterKind::Blur(data) = &mut entry.kind {
-            if let Some(v) = x {
-                data.blur_x = Some(v);
-            }
-            if let Some(v) = y {
-                data.blur_y = Some(v);
-            }
-        }
-    }
-}
+use crate::xfl_filter_curves::apply_filter_curves;
 
 fn evaluated_color(
     mo: &MotionObject,
@@ -350,10 +382,8 @@ pub(crate) fn motion_object_element<'x>(
     };
     let tx = base.tx + evaluated(mo, "Motion_X", t_frames, span_frames, fps)?.unwrap_or(0.0);
     let ty = base.ty + evaluated(mo, "Motion_Y", t_frames, span_frames, fps)?.unwrap_or(0.0);
-    let blur_x = evaluated(mo, "Blur_BlurX", t_frames, span_frames, fps)?;
-    let blur_y = evaluated(mo, "Blur_BlurY", t_frames, span_frames, fps)?;
     let mut placed = element.clone();
-    apply_blur_curves(&mut placed, blur_x, blur_y);
+    apply_filter_curves(mo, &mut placed, t_frames, span_frames, fps)?;
     let color = evaluated_color(mo, element, t_frames, span_frames, fps);
     if color != flex_xfl::InstanceColor::default() || element.color.is_some() {
         placed.color = Some(color);
