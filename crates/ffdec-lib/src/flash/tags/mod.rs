@@ -75,6 +75,7 @@ pub mod place_object3_tag;
 pub mod place_object4_tag;
 pub mod place_object_tag;
 pub mod product_info_tag;
+pub mod profiles;
 pub mod protect_tag;
 pub mod remove_object2_tag;
 pub mod remove_object_tag;
