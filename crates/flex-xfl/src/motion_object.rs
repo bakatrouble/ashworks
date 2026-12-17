@@ -25,6 +25,8 @@ use roxmltree::Node;
 pub struct TimeMap {
     pub strength: i32,
     pub type_name: String,
+    /// Bounce interval count (0 for non-bounce types).
+    pub intervals: i32,
 }
 
 /// `AnimationCore` settings affecting evaluation.
@@ -133,6 +135,10 @@ pub(crate) fn parse_motion_object(frame: Node) -> Option<MotionObject> {
         time_maps.push(TimeMap {
             strength: attr(node, "strength")?.trim().parse::<i32>().ok()?,
             type_name: attr(node, "type")?.to_string(),
+            intervals: match attr(node, "intervals") {
+                None => 0,
+                Some(raw) => raw.trim().parse::<i32>().ok()?,
+            },
         });
     }
     let mut settings = MotionSettings::default();

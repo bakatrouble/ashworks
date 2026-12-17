@@ -198,6 +198,7 @@ fn motion_object_timemap_quadratic_progress() {
     mo.time_maps = vec![TimeMap {
         strength: 50,
         type_name: "Quadratic".to_string(),
+        intervals: 0,
     }];
     let frames = lowers(mo, 140.0);
     assert_eq!(frames[1][0].matrix.expect("matrix").tx.get(), 2275);
@@ -205,14 +206,6 @@ fn motion_object_timemap_quadratic_progress() {
 
 #[test]
 fn motion_object_gated_forms_gate() {
-    let mut spring_prop = linear_prop("Motion_X", 0.0, 40.0);
-    spring_prop.ignore_time_map = Some(false);
-    spring_prop.time_map_index = Some(0);
-    let mut spring_mo = motion_object(vec![spring_prop]);
-    spring_mo.time_maps = vec![TimeMap {
-        strength: 50,
-        type_name: "Spring".to_string(),
-    }];
     let mut oriented_mo = motion_object(vec![linear_prop("Motion_X", 0.0, 40.0)]);
     oriented_mo.settings.orient_to_path = 1.0;
     for (name, mo) in [
@@ -227,7 +220,6 @@ fn motion_object_gated_forms_gate() {
                 linear_prop("Skew_Y", 0.0, 30.0),
             ]),
         ),
-        ("spring-timemap", spring_mo),
         ("orient-to-path", oriented_mo),
     ] {
         let symbols = mover_with(mo, 140.0);
@@ -243,4 +235,66 @@ fn motion_object_gated_forms_gate() {
         lowerer.symbol_sprite(&symbols[1]).is_none(),
         "absent payload gates"
     );
+}
+
+/// Rule: wave TimeMaps evaluate per FFDec
+/// `NativeTimeMap.progress` (Spring :70-77, Bounce/
+/// BounceIn :78-102). Span 4 frames, Motion_X 0->40px,
+/// start tx 140px: expected twips hand-derived from
+/// the Java formulas (frame 1 = t 0.25, frame 2 = 0.5).
+#[test]
+fn motion_object_wave_timemaps_progress() {
+    let cases: [(&str, i32, i32, i32, i32); 3] = [
+        // (type, strength, intervals, tx@f1, tx@f2)
+        ("Spring", 2, 0, 2710, 2560),
+        ("Bounce", 2, 4, 2711, 2711),
+        ("BounceIn", 2, 4, 2089, 2356),
+    ];
+    for (kind, strength, intervals, tx1, tx2) in cases {
+        let mut prop = linear_prop("Motion_X", 0.0, 40.0);
+        prop.ignore_time_map = Some(false);
+        prop.time_map_index = Some(0);
+        let mut mo = motion_object(vec![prop]);
+        mo.time_maps = vec![TimeMap {
+            strength,
+            type_name: kind.to_string(),
+            intervals,
+        }];
+        let frames = lowers(mo, 140.0);
+        eprintln!(
+            "{kind}: lens={:?}",
+            frames.iter().map(Vec::len).collect::<Vec<_>>()
+        );
+        assert_eq!(
+            frames[1][0].matrix.expect("matrix").tx.get(),
+            tx1,
+            "{kind} f1"
+        );
+        // Identical consecutive matrices emit no new
+        // placement (frame holds); read through.
+        let held = frames[..=2]
+            .iter()
+            .rev()
+            .find_map(|f| f.first())
+            .expect("placement");
+        assert_eq!(held.matrix.expect("matrix").tx.get(), tx2, "{kind} f2");
+    }
+    // Invalid wave params gate (NativeTimeMap ctor).
+    for (kind, strength, intervals) in [("Spring", 0, 0), ("Bounce", 2, 0), ("BounceIn", -1, 4)] {
+        let mut prop = linear_prop("Motion_X", 0.0, 40.0);
+        prop.ignore_time_map = Some(false);
+        prop.time_map_index = Some(0);
+        let mut mo = motion_object(vec![prop]);
+        mo.time_maps = vec![TimeMap {
+            strength,
+            type_name: kind.to_string(),
+            intervals,
+        }];
+        let symbols = mover_with(mo, 140.0);
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(
+            lowerer.symbol_sprite(&symbols[1]).is_none(),
+            "{kind} invalid gates"
+        );
+    }
 }
