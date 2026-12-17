@@ -44,9 +44,14 @@ pub const METADATA_DEFINITION: &str = "__go_to_definition_help";
 pub const METADATA_CTOR_DEFINITION: &str = "__go_to_ctor_definition_help";
 
 pub mod class_trait;
+pub mod dependencies;
 pub mod method_trait;
 pub mod script_pack;
 pub mod value_kind;
+pub mod write_imports;
+
+pub use dependencies::{trait_get_dependencies, trait_package};
+pub use write_imports::{BUILTIN_CLASSES, write_imports};
 
 pub use script_pack::{ScriptPack, script_packs};
 

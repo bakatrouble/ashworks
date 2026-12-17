@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6e-50 tests: `Trait.writeImports`
+//! core (signature + inheritance deps,
+//! packaged script import block).
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use abc::constant_pool::{ConstantPool, Multiname};
+use abc::structured::{Abc, Class, Instance, Method, Script, Trait};
+use ffdec_lib::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use ffdec_lib::flash::abc::types::convert_data::ConvertData;
+use ffdec_lib::flash::abc::types::traits::trait_convert::{script_packs, write_imports};
+use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
+use ffdec_lib::graph::dotted_chain::DottedChain;
+
+/// Strings: 0="" 1=pack 2=go 3=pack2 4=Thing
+/// 5=Object 6=val 7=Base. Namespaces: 0=any
+/// 1=package pack 2=package pack2.
+/// Multinames: 0=any 1=pack::go 2=pack2::Thing
+/// 3=pack::Object 4=pack::val 5=pack2::Base.
+fn fixture_abc(
+    script_traits: Vec<Trait>,
+    instances: Vec<Instance>,
+    classes: Vec<Class>,
+) -> Rc<Abc> {
+    let pool = ConstantPool {
+        ints: vec![0],
+        uints: vec![0],
+        doubles: vec![0],
+        decimals: None,
+        strings: vec![
+            b"".to_vec(),
+            b"pack".to_vec(),
+            b"go".to_vec(),
+            b"pack2".to_vec(),
+            b"Thing".to_vec(),
+            b"Object".to_vec(),
+            b"val".to_vec(),
+            b"Base".to_vec(),
+        ],
+        namespaces: vec![(0, 0), (22, 1), (22, 3)],
+        ns_sets: vec![vec![0]],
+        multinames: vec![
+            Multiname::QName { ns: 0, name: 0 },
+            Multiname::QName { ns: 1, name: 2 },
+            Multiname::QName { ns: 2, name: 4 },
+            Multiname::QName { ns: 1, name: 5 },
+            Multiname::QName { ns: 1, name: 6 },
+            Multiname::QName { ns: 2, name: 7 },
+        ],
+    };
+    Rc::new(Abc {
+        minor: 16,
+        major: 46,
+        pool,
+        methods: vec![Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances,
+        classes,
+        scripts: vec![Script {
+            init_method: 0,
+            traits: script_traits,
+        }],
+        bodies: vec![],
+    })
+}
+
+fn slot_trait() -> Trait {
+    Trait {
+        name: 4,
+        kind: 0,
+        slot_or_disp: 1,
+        type_or_target: 2,
+        value: 0,
+        value_kind: 0,
+        metadata: None,
+    }
+}
+
+#[test]
+fn write_imports_emits_signature_dependency() {
+    let abc = fixture_abc(vec![slot_trait()], vec![], vec![]);
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let mut writer = GraphTextWriter::new();
+    let mut fqn: Vec<DottedChain> = Vec::new();
+    let has = write_imports(
+        &mut writer,
+        &abc,
+        &index,
+        &[slot_trait()],
+        -1,
+        0,
+        -1,
+        false,
+        Some(&DottedChain::parse_no_suffix(Some("pack"))),
+        &mut fqn,
+    );
+    let text = writer.to_string();
+    assert!(has, "{text:?}");
+    assert!(text.contains("import pack2.Thing;"), "{text:?}");
+}
+
+#[test]
+fn write_imports_emits_inheritance_dependency() {
+    let class_trait = Trait {
+        name: 4,
+        kind: 4,
+        slot_or_disp: 0,
+        type_or_target: 0,
+        value: 0,
+        value_kind: 0,
+        metadata: None,
+    };
+    let instance = Instance {
+        name: 4,
+        super_name: 5,
+        flags: 0,
+        protected_ns: 0,
+        has_protected_ns: false,
+        interfaces: vec![],
+        init_method: 0,
+        traits: vec![],
+    };
+    let class = Class {
+        init_method: 0,
+        traits: vec![],
+    };
+    let abc = fixture_abc(vec![class_trait.clone()], vec![instance], vec![class]);
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let mut writer = GraphTextWriter::new();
+    let mut fqn: Vec<DottedChain> = Vec::new();
+    let has = write_imports(
+        &mut writer,
+        &abc,
+        &index,
+        &[class_trait],
+        -1,
+        0,
+        -1,
+        false,
+        Some(&DottedChain::parse_no_suffix(Some("pack"))),
+        &mut fqn,
+    );
+    let text = writer.to_string();
+    assert!(has, "{text:?}");
+    assert!(text.contains("import pack2.Base;"), "{text:?}");
+}
+
+#[test]
+fn packaged_slotconst_prints_import_inside_package() {
+    let abc = fixture_abc(vec![slot_trait()], vec![], vec![]);
+    let packs = script_packs(&abc, 0, None);
+    assert_eq!(packs.len(), 1, "{packs:?}");
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+    let mut writer = GraphTextWriter::new();
+    packs[0].to_source_pack(
+        &mut writer,
+        &index,
+        &mut ConvertData::new(),
+        10,
+        true,
+        &HashSet::new(),
+    );
+    let text = writer.to_string();
+    assert!(text.contains("package pack"), "{text:?}");
+    assert!(text.contains("import pack2.Thing;"), "{text:?}");
+    assert!(text.contains("val"), "{text:?}");
+}

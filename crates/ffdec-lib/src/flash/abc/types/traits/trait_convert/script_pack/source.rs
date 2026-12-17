@@ -2,22 +2,24 @@
 //! `ScriptPack.convert`/`appendTo` core +
 //! `Trait.toStringPackaged` core (split of
 //! `script_pack` for the layout gate; see
-//! `super` module doc).
+//! `super` module doc). `writeImports` is
+//! wired with its method-info branch deferred
+//! (see `super::super::write_imports`).
 
 use std::collections::HashSet;
-use std::rc::Rc;
 
 use abc::structured::Trait;
 
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
-use crate::flash::abc::types::convert_data::{ConvertData, TraitKey};
+use crate::flash::abc::types::convert_data::ConvertData;
 use crate::flash::abc::types::method_body::{convert_method_body_items, write_method_body_items};
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::helpers::graph_text_writer::TRAIT_SCRIPT_INITIALIZER;
 use crate::graph::dotted_chain::DottedChain;
 
 use super::dispatch::write_trait_dispatch;
+use super::phases::{write_bare_traits, write_include_lines, write_slotconst_traits};
 use super::{ScriptPack, find_body_rc, is_package_kind, simple_kind};
 
 impl ScriptPack {
@@ -66,16 +68,19 @@ impl ScriptPack {
     }
 
     /// Writes the packaged form of one trait
-    /// (Java `Trait.toStringPackaged` core;
-    /// imports deferred).
-    fn write_packaged(
+    /// (Java `Trait.toStringPackaged` core).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Java toStringPackaged arity mirrors the upstream signature"
+    )]
+    pub(super) fn write_packaged(
         &self,
         writer: &mut GraphTextWriter,
         abc_index: &AbcIndexing,
         trait_: &Trait,
         convert_data: &mut ConvertData,
         swf_version: i32,
-        fully_qualified_names: &[DottedChain],
+        fully_qualified_names: &mut Vec<DottedChain>,
     ) {
         let pool = Avm2ConstantPool::new(self.abc.clone());
         if !is_package_kind(simple_kind(&pool, trait_)) {
@@ -94,6 +99,18 @@ impl ScriptPack {
         let pkg_chain = pool
             .multiname_get_name_with_namespace(name_idx, &HashSet::new(), true)
             .get_without_last();
+        super::super::write_imports(
+            writer,
+            &self.abc,
+            abc_index,
+            std::slice::from_ref(trait_),
+            -1,
+            self.script_index,
+            -1,
+            false,
+            Some(&pkg_chain),
+            fully_qualified_names,
+        );
         write_trait_dispatch(
             writer,
             &self.abc,
@@ -110,8 +127,7 @@ impl ScriptPack {
     }
 
     /// Script text generation (Java
-    /// `ScriptPack.appendTo` core; imports
-    /// deferred).
+    /// `ScriptPack.appendTo` core).
     #[allow(
         clippy::too_many_arguments,
         reason = "Java appendTo arity mirrors the upstream signature"
@@ -144,6 +160,37 @@ impl ScriptPack {
             .filter_map(|index| script.traits.get(*index).cloned())
             .collect();
         let pkg_chain = DottedChain::parse_no_suffix(Some(&self.package_name));
+        let mut fully_qualified_names: Vec<DottedChain> = Vec::new();
+
+        // Import block for the pack's traits
+        // (Java `Trait.writeImports`; the
+        // script-init method branch is inert
+        // until the method-info slice).
+        let prints_sinit =
+            (self.is_simple || self.trait_indices.is_empty()) && !script_initializer_is_empty;
+        let needs_sinit_deps = prints_sinit
+            || remaining
+                .iter()
+                .any(|trait_| trait_.tag() == 0 || trait_.tag() == 6);
+        if !remaining.is_empty() || prints_sinit {
+            let method_index = if needs_sinit_deps {
+                i32::try_from(script.init_method).unwrap_or(-1)
+            } else {
+                -1
+            };
+            super::super::write_imports(
+                writer,
+                abc,
+                abc_index,
+                &remaining.clone(),
+                method_index,
+                self.script_index,
+                -1,
+                true,
+                None,
+                &mut fully_qualified_names,
+            );
+        }
 
         self.write_packaged_traits(
             writer,
@@ -153,6 +200,7 @@ impl ScriptPack {
             swf_version,
             &mut remaining,
             &mut first,
+            &mut fully_qualified_names,
         );
         if !first {
             writer.new_line();
@@ -168,6 +216,7 @@ impl ScriptPack {
             &pkg_chain,
             &mut remaining,
             &mut first,
+            &fully_qualified_names,
         );
         write_slotconst_traits(
             self,
@@ -179,6 +228,7 @@ impl ScriptPack {
             &pkg_chain,
             &remaining,
             &mut first,
+            &mut fully_qualified_names,
         );
         self.write_sinit_body(
             writer,
@@ -204,6 +254,7 @@ impl ScriptPack {
         swf_version: i32,
         remaining: &mut Vec<Trait>,
         first: &mut bool,
+        fully_qualified_names: &mut Vec<DottedChain>,
     ) {
         let mut index = 0_usize;
         while index < remaining.len() {
@@ -215,7 +266,14 @@ impl ScriptPack {
                 writer.new_line();
             }
             let trait_ = remaining[index].clone();
-            self.write_packaged(writer, abc_index, &trait_, convert_data, swf_version, &[]);
+            self.write_packaged(
+                writer,
+                abc_index,
+                &trait_,
+                convert_data,
+                swf_version,
+                fully_qualified_names,
+            );
             *first = false;
             remaining.remove(index);
         }
@@ -282,116 +340,5 @@ impl ScriptPack {
             );
             *first = false;
         }
-    }
-}
-
-/// Include lines for the non-simple script
-/// pack (Java `appendTo` script_N branch).
-fn write_include_lines(
-    writer: &mut GraphTextWriter,
-    pool: &Avm2ConstantPool,
-    traits: &[Trait],
-    used_deobfuscations: &HashSet<String>,
-) {
-    for trait_ in traits {
-        if trait_.tag() == 0 || trait_.tag() == 6 {
-            continue;
-        }
-        if !is_package_kind(simple_kind(pool, trait_)) {
-            continue;
-        }
-        let name_idx = i32::try_from(trait_.name).unwrap_or(0);
-        let full = pool
-            .multiname_get_name_with_namespace(name_idx, used_deobfuscations, false)
-            .to_string();
-        writer.append(&format!("include \"{}.as\";", full.replace('.', "/")));
-        writer.new_line();
-    }
-    writer.new_line();
-}
-
-/// Remaining non-slotconst traits, bare
-/// (Java `appendTo` second phase).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java appendTo phase arity mirrors the upstream signature"
-)]
-fn write_bare_traits(
-    writer: &mut GraphTextWriter,
-    abc: &Rc<abc::structured::Abc>,
-    abc_index: &AbcIndexing,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    script_index: i32,
-    pkg_chain: &DottedChain,
-    remaining: &mut Vec<Trait>,
-    first: &mut bool,
-) {
-    let mut index = 0_usize;
-    while index < remaining.len() {
-        if remaining[index].tag() == 0 || remaining[index].tag() == 6 {
-            index += 1;
-            continue;
-        }
-        if !*first {
-            writer.new_line();
-        }
-        let trait_ = remaining[index].clone();
-        write_trait_dispatch(
-            writer,
-            abc,
-            abc_index,
-            &trait_,
-            convert_data,
-            swf_version,
-            script_index,
-            pkg_chain,
-            &[],
-        );
-        *first = false;
-        remaining.remove(index);
-    }
-}
-
-/// Slotconst traits last (assigned ones were
-/// printed by the script initializer).
-#[allow(
-    clippy::too_many_arguments,
-    reason = "Java appendTo phase arity mirrors the upstream signature"
-)]
-fn write_slotconst_traits(
-    pack: &ScriptPack,
-    writer: &mut GraphTextWriter,
-    abc_index: &AbcIndexing,
-    pool: &Avm2ConstantPool,
-    convert_data: &mut ConvertData,
-    swf_version: i32,
-    pkg_chain: &DottedChain,
-    remaining: &[Trait],
-    first: &mut bool,
-) {
-    for trait_ in remaining {
-        if convert_data.has_assigned_value(&TraitKey::of(trait_)) {
-            continue;
-        }
-        if !*first {
-            writer.new_line();
-        }
-        if is_package_kind(simple_kind(pool, trait_)) {
-            pack.write_packaged(writer, abc_index, trait_, convert_data, swf_version, &[]);
-        } else {
-            write_trait_dispatch(
-                writer,
-                &pack.abc,
-                abc_index,
-                trait_,
-                convert_data,
-                swf_version,
-                pack.script_index,
-                pkg_chain,
-                &[],
-            );
-        }
-        *first = false;
     }
 }

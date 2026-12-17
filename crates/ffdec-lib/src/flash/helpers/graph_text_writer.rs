@@ -28,10 +28,17 @@ pub const TRAIT_UNKNOWN: i32 = -4;
 
 /// Plain-text graph text writer (Java `GraphTextWriter` core).
 #[derive(Debug, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "writer mode flags mirror the Java writer state"
+)]
 pub struct GraphTextWriter {
     buf: String,
     indent_level: usize,
     generated_namespaces: HashMap<String, DottedChain>,
+    // Java `generatedNamespaces == null` until
+    // `setGeneratedNamespaces` is called.
+    generated_namespaces_set: bool,
     measure_suspended: bool,
     suspended_length: usize,
     // NulWriter mode (Java NulWriter subclass): text is counted,
@@ -334,6 +341,21 @@ impl GraphTextWriter {
     /// Sets generated namespaces (Java `setGeneratedNamespaces`).
     pub fn set_generated_namespaces(&mut self, namespaces: HashMap<String, DottedChain>) {
         self.generated_namespaces = namespaces;
+        self.generated_namespaces_set = true;
+    }
+
+    /// Whether generated namespaces were set
+    /// (Java `getGeneratedNamespaces() != null`).
+    #[must_use]
+    pub fn generated_namespaces_enabled(&self) -> bool {
+        self.generated_namespaces_set
+    }
+
+    /// Mutable generated namespaces (Java live
+    /// map returned by `getGeneratedNamespaces()`).
+    pub fn generated_namespaces_mut(&mut self) -> &mut HashMap<String, DottedChain> {
+        self.generated_namespaces_set = true;
+        &mut self.generated_namespaces
     }
 
     /// Generated namespace for a uri (Java

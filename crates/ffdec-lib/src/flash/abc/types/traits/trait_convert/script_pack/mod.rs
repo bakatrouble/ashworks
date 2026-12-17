@@ -6,9 +6,9 @@
 //! collapses to plain fields here).
 //!
 //! Documented deviations:
-//! - `Trait.writeImports` dependency import
-//!   blocks are deferred (follow-up slice);
-//!   script text is emitted without them.
+//! - `Trait.writeImports` runs with its
+//!   method-info branch deferred (see
+//!   `super::write_imports` module doc).
 //! - Trait `convert()` passes run lazily at
 //!   print time (the script-initializer
 //!   pre-convert still runs for assigned
@@ -25,6 +25,7 @@ use abc::structured::{Abc, Trait};
 use crate::flash::abc::avm2::avm2_constant_pool::Avm2ConstantPool;
 
 pub mod dispatch;
+pub mod phases;
 pub mod source;
 
 const KIND_PACKAGE: i32 = 22;

@@ -208,10 +208,19 @@ impl Avm2ConstantPool {
         String::from_utf8_lossy(entry).into_owned()
     }
 
-    /// Multiname at an index (Java `getMultiname`).
+    /// Whether the multiname displays its
+    /// namespace (Java `Multiname.doesDisplayNamespace`).
+    /// Java defaults the flag to false (set only
+    /// by deobfuscation passes, not ported), so
+    /// this is always false here.
     #[must_use]
+    pub fn multiname_does_display_namespace(&self, _index: i32) -> bool {
+        false
+    }
+
     /// Whether the multiname needs a name popped from
     /// the stack (Java `Multiname.needsName`).
+    #[must_use]
     pub fn multiname_needs_name(&self, index: i32) -> bool {
         matches!(
             self.get_multiname(index),
@@ -239,6 +248,7 @@ impl Avm2ConstantPool {
         )
     }
 
+    /// Multiname at an index (Java `getMultiname`).
     #[must_use]
     pub fn get_multiname(&self, index: i32) -> Option<&Multiname> {
         if index <= 0 {

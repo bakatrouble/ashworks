@@ -117,6 +117,25 @@ impl AbcIndexing {
         self.find_property(&parent_def, find_static, find_instance, find_protected)
     }
 
+    /// Namespace value to name chain (Java
+    /// `nsValueToName`): each ABC's namespace
+    /// map, then the parent index; `None`
+    /// when unmapped (Java `null`).
+    #[must_use]
+    pub fn ns_value_to_name(&self, value: &str) -> Option<crate::graph::dotted_chain::DottedChain> {
+        for abc in &self.abcs {
+            let ret = crate::flash::exporters::script::dependency_parser::abc_ns_value_to_name(
+                abc, value,
+            );
+            if !ret.is_empty() {
+                return Some(ret);
+            }
+        }
+        self.parent
+            .as_deref()
+            .and_then(|parent| parent.ns_value_to_name(value))
+    }
+
     /// Finds a namespace property (Java
     /// `findNsProperty`): static NS map,
     /// instance NS map, then the parent index

@@ -11,6 +11,7 @@ pub mod app_resources;
 pub mod base_local_data;
 pub mod ecma;
 pub mod end_of_stream_exception;
+pub mod exporters;
 pub mod final_process_local_data;
 pub mod harman;
 pub mod helpers;
