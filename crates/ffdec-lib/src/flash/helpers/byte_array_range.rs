@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 /// Byte array range (Java `ByteArrayRange`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ByteArrayRange {
     /// Backing array (Java `array`).
     array: Rc<[u8]>,

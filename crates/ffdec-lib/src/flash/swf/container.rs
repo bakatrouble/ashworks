@@ -134,6 +134,45 @@ impl Swf {
         ids
     }
 
+    /// Character by class name (Java
+    /// `getCharacterByClass`): symbol-class /
+    /// export-assets name to character id.
+    #[must_use]
+    pub fn get_character_by_class(&self, class_name: &str) -> Option<&ResolvedTag> {
+        fn find_id(tags: &[ResolvedTag], class_name: &str, out: &mut Option<i32>) {
+            for tag in tags {
+                match tag {
+                    ResolvedTag::SymbolClass(symbol) => {
+                        for (name, id) in symbol.names.iter().zip(&symbol.tags) {
+                            if name == class_name {
+                                *out = Some(*id);
+                                return;
+                            }
+                        }
+                    }
+                    ResolvedTag::ExportAssets(export) => {
+                        for (name, id) in export.names.iter().zip(&export.tags) {
+                            if name == class_name {
+                                *out = Some(*id);
+                                return;
+                            }
+                        }
+                    }
+                    ResolvedTag::DefineSprite(sprite) => {
+                        find_id(&sprite.sub_tags, class_name, out);
+                        if out.is_some() {
+                            return;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut mapped_id: Option<i32> = None;
+        find_id(&self.tags, class_name, &mut mapped_id);
+        mapped_id.and_then(|id| self.get_character(id))
+    }
+
     /// Top-level tags with the given tag id (Java
     /// `getTagData(tagId)` over the tag list).
     #[must_use]

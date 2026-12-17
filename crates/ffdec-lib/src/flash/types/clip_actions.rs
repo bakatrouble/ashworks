@@ -10,7 +10,7 @@ use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use super::clip_event_flags::ClipEventFlags;
 
 /// Clip actions block (Java `CLIPACTIONS`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClipActions {
     /// Reserved UI16 (Java `reserved`).
     pub reserved: i32,

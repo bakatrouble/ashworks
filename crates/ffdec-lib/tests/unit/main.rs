@@ -91,6 +91,7 @@ mod swf_simple_tags3_test;
 mod swf_simple_tags_test;
 mod swf_sound_tags_test;
 mod swf_tag_test;
+mod timeline_test;
 mod trait_class_test;
 mod trait_convert_test;
 mod trait_method_test;
