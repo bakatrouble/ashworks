@@ -11,6 +11,7 @@ use super::{Codegen, GenError};
 
 mod children;
 mod events;
+mod promoted;
 mod render;
 mod repeater;
 mod scoped;

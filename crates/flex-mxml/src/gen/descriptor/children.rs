@@ -68,55 +68,11 @@ impl Codegen<'_> {
         let deferred = prop_ty == Some("mx.core.IDeferredInstance")
             || transient
             || (prop_ty.is_none() && super::super::names::uses_content_factory(info.as_ref()));
-        // Child indices a filtered sibling's relative placement will
-        // name: walk backwards to the first persistent sibling
-        // (`buildRelativeSiblingList` stops there).
-        let is_candidate = |child: &Node| {
-            matches!(child, Node::Component { tag, .. }
-                if !(Self::is_named_property(child)
-                    || is_component_ns(tag)
-                        && tag.local.starts_with(|c: char| c.is_ascii_lowercase())))
-        };
         // DesignLayer children splice into this list with their
         // layer chain (`SyntaxAnalyzer.traverse`,
         // SyntaxAnalyzer.java:497-518).
         let flat = super::super::flatten(children);
-        let mut promoted: std::collections::HashSet<usize> = std::collections::HashSet::new();
-        if halo_container {
-            let candidates: Vec<usize> = flat
-                .iter()
-                .enumerate()
-                .filter(|(_, fc)| is_candidate(fc.node))
-                .map(|(i, _)| i)
-                .collect();
-            for (pos, &idx) in candidates.iter().enumerate() {
-                let Node::Component {
-                    tag,
-                    attributes,
-                    children: kids,
-                } = flat[idx].node
-                else {
-                    continue;
-                };
-                if !self.is_state_filtered(tag, attributes, kids) {
-                    continue;
-                }
-                for &prev in candidates[..pos].iter().rev() {
-                    let Node::Component {
-                        tag: ptag,
-                        attributes: pattrs,
-                        children: pkids,
-                    } = flat[prev].node
-                    else {
-                        continue;
-                    };
-                    if !self.is_state_filtered(ptag, pattrs, pkids) {
-                        promoted.insert(prev);
-                        break;
-                    }
-                }
-            }
-        }
+        let promoted = super::promoted::promoted_siblings(self, &flat, halo_container);
         let mut child_descs: Vec<Vec<String>> = Vec::new();
         let mut default_items: Vec<String> = Vec::new();
         // Character-data runs, resolved after the walk (`text_runs`).
