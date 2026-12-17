@@ -125,10 +125,11 @@ impl ElementValidator<'_> {
                     },
                     true,
                 )),
-                Node::Array { line, .. } => rvalues.push((
+                Node::Array { .. } => rvalues.push((
                     RValueChild {
                         type_name: "Array".to_string(),
-                        line: *line,
+                        // No source line in the port DOM for `Array` nodes.
+                        line: 0,
                     },
                     true,
                 )),

@@ -137,7 +137,7 @@ fn check_script(
     inline_text: &str,
     include_line: u32,
     base: &Path,
-    display: &str,
+    source_display: &str,
     lines: &[&str],
     blocks: &mut Vec<String>,
     warnings: &mut Vec<(u32, String)>,
@@ -155,7 +155,7 @@ fn check_script(
     }
     if flex_mxml::r#gen::is_binding_expression(&attr.value) {
         blocks.push(report::generic(
-            display,
+            source_display,
             i32::try_from(include_line).unwrap_or(i32::MAX),
             false,
             "Data binding expressions not supported with attributes processed at compile time.",
@@ -174,7 +174,7 @@ fn check_script(
     let Ok(bytes) = std::fs::read(&path) else {
         // `ScriptNotFound` (`SyntaxAnalyzer.java:609-613`).
         blocks.push(report::generic(
-            display,
+            source_display,
             i32::try_from(include_line).unwrap_or(i32::MAX),
             false,
             &format!("Problem finding external file: {}", attr.value),

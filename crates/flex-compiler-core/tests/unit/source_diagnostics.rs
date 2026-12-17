@@ -9,6 +9,21 @@ use flex_compiler_core::{
     SubCompiler, SymbolTable, mime,
 };
 
+/// Drive one inline root through a single adapter, returning the abort.
+fn drive_inline(
+    adapter: &dyn SubCompiler,
+    name: &str,
+    mime_type: &str,
+    text: &str,
+) -> Result<(), CompileError> {
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(CompileConfig::default(), vec![adapter], &mut bench);
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let roots = vec![Source::inline(name, mime_type, text)];
+    driver.compile(roots, &mut symbols, &mut pre).map(|_| ())
+}
+
 /// File-based full drive (all adapters) for `source=` shapes that
 /// need a generated class / unit diagnostics.
 fn drive_file_full(main: &std::path::Path) -> Result<flex_compiler_core::LinkInput, CompileError> {

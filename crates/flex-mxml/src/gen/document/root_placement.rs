@@ -211,8 +211,9 @@ pub fn root_default_value_errors(
                 *line,
                 primitive_type(*kind).to_string(),
             )),
-            Node::Array { line, .. } => {
-                values.push(("Array".to_string(), *line, "Array".to_string()));
+            Node::Array { .. } => {
+                // No source line in the port DOM for `Array` nodes.
+                values.push(("Array".to_string(), 0, "Array".to_string()));
             }
             Node::Component { tag, .. } if is_object_literal(tag) => {
                 values.push(("Object".to_string(), tag.line, "Object".to_string()));
