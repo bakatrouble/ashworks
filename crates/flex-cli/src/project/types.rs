@@ -8,8 +8,9 @@
 //! `resource-bundle-list`, `link-report`, `diagnostics-format`,
 //! `diagnostics-output` and
 //! `[project] configname` — plus `defines`, which the pipeline
-//! schema already carries (`--compiler.define=`) even though `flex`
-//! has no `--define` flag. A pipeline-schema file therefore parses
+//! schema already carries (`--compiler.define=`; the modern CLI
+//! `--define` spelling landed with the FLEX-2 compiler group).
+//! A pipeline-schema file therefore parses
 //! unchanged here; the flex-only keys cannot be forwarded to the
 //! pipeline's project parser (it rejects unknown keys), which is
 //! why this layer consumes the file itself (see `super::exec`).
@@ -99,8 +100,8 @@ pub struct CompilerOptions {
     /// flex-only key).
     #[serde(default)]
     pub rsl_domain: Vec<String>,
-    /// `NAMESPACE::name,value` defines (`--compiler.define`, list;
-    /// TOML-only on the modern surface — there is no `--define` flag).
+    /// `NAMESPACE::name,value` defines (`--define`, list; translated
+    /// to `--compiler.define=`).
     #[serde(default)]
     pub defines: Vec<String>,
     /// Extern classes (`--externs`, list).
@@ -166,7 +167,7 @@ pub struct CompilerOptions {
     /// (`--default-script-limits`).
     pub default_script_limits: Option<Vec<i64>>,
     /// Parallel worker count (`--jobs`; integer, numeric string or
-    /// `"auto"`, as in the pipeline schema; no modern CLI flag).
+    /// `"auto"`, as in the pipeline schema).
     #[serde(default, deserialize_with = "deserialize_jobs")]
     pub jobs: Option<String>,
     /// Link report destination (`--link-report`; flex-only key).

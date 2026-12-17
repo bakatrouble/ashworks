@@ -28,6 +28,7 @@
 //! - a positional target starting with `-` is shielded behind `--`.
 
 use super::args::{Command, CommonArgs};
+use super::compiler_flags::CompilerFlags;
 use super::config_args::{MovieDefaults, OutputScalars, SwcLists, SwcRslRemainder};
 
 /// Translate a parsed `flex` command into the `mxmlc` argv (without
@@ -158,9 +159,9 @@ fn head_argv(common: &CommonArgs, include_project: bool) -> Vec<String> {
 }
 
 /// Everything after the output/dump slot in canonical order:
-/// target-player, booleans, paths, SWC lists, the SWC/RSL
-/// remainder, movie defaults, output scalars and the
-/// diagnostics flags.
+/// target-player, booleans (debug toggles, then the compiler
+/// flags), paths, SWC lists, the SWC/RSL remainder, movie
+/// defaults, output scalars and the diagnostics flags.
 fn tail_argv(common: &CommonArgs) -> Vec<String> {
     let mut argv: Vec<String> = Vec::new();
     if let Some(version) = &common.target_player.target_player {
@@ -169,6 +170,7 @@ fn tail_argv(common: &CommonArgs) -> Vec<String> {
     push_bool(&mut argv, "debug", common.toggles.debug);
     push_bool(&mut argv, "optimize", common.toggles.optimize);
     push_bool(&mut argv, "strict", common.toggles.strict);
+    push_compiler_flags(&mut argv, &common.compiler_flags);
     push_paths(&mut argv, common);
     push_swc_lists(&mut argv, &common.swc_lists);
     push_swc_remainder(&mut argv, &common.swc_remainder);
@@ -180,6 +182,49 @@ fn tail_argv(common: &CommonArgs) -> Vec<String> {
         argv.push(format!("--diagnostics-output={path}"));
     }
     argv
+}
+
+/// Emit the compiler-flag group in canonical order (after the
+/// debug/optimize/strict toggles): the GNU leaf spellings the
+/// pipeline defines as aliases, `--compiler.allow-source-path-overlap`
+/// for the dotted-only field, one `--compiler.define=<v>` per
+/// `--define` use (argv order), then `--jobs`/incremental-cache-dir.
+fn push_compiler_flags(argv: &mut Vec<String>, flags: &CompilerFlags) {
+    push_bool(argv, "accessible", flags.accessible);
+    push_bool(argv, "as3", flags.as3);
+    push_bool(argv, "es", flags.es);
+    push_bool(argv, "warnings", flags.warnings);
+    push_bool(
+        argv,
+        "keep-generated-actionscript",
+        flags.keep_generated_actionscript,
+    );
+    push_bool(
+        argv,
+        "show-actionscript-warnings",
+        flags.show_actionscript_warnings,
+    );
+    push_bool(argv, "show-binding-warnings", flags.show_binding_warnings);
+    push_bool(
+        argv,
+        "show-deprecation-warnings",
+        flags.show_deprecation_warnings,
+    );
+    push_bool(argv, "omit-trace-statements", flags.omit_trace_statements);
+    push_bool(
+        argv,
+        "compiler.allow-source-path-overlap",
+        flags.allow_source_path_overlap,
+    );
+    for value in &flags.define {
+        argv.push(format!("--compiler.define={value}"));
+    }
+    if let Some(value) = &flags.jobs {
+        argv.push(format!("--jobs={value}"));
+    }
+    if let Some(value) = &flags.incremental_cache_dir {
+        argv.push(format!("--incremental-cache-dir={value}"));
+    }
 }
 
 /// Emit the path-list flags in canonical order: source-path,

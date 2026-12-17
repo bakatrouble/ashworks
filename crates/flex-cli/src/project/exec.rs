@@ -80,6 +80,30 @@ fn cli_scalars(parts: &Parts<'_>) -> HashSet<&'static str> {
     insert_if(&mut set, "debug", common.toggles.debug.is_some());
     insert_if(&mut set, "optimize", common.toggles.optimize.is_some());
     insert_if(&mut set, "strict", common.toggles.strict.is_some());
+    let compiler_flags = &common.compiler_flags;
+    insert_if(&mut set, "accessible", compiler_flags.accessible.is_some());
+    insert_if(&mut set, "warnings", compiler_flags.warnings.is_some());
+    insert_if(
+        &mut set,
+        "keep-generated-actionscript",
+        compiler_flags.keep_generated_actionscript.is_some(),
+    );
+    insert_if(
+        &mut set,
+        "show-actionscript-warnings",
+        compiler_flags.show_actionscript_warnings.is_some(),
+    );
+    insert_if(
+        &mut set,
+        "show-binding-warnings",
+        compiler_flags.show_binding_warnings.is_some(),
+    );
+    insert_if(
+        &mut set,
+        "show-deprecation-warnings",
+        compiler_flags.show_deprecation_warnings.is_some(),
+    );
+    insert_if(&mut set, "jobs", compiler_flags.jobs.is_some());
     let defaults = &common.movie_defaults;
     insert_if(&mut set, "use-network", defaults.use_network.is_some());
     insert_if(&mut set, "default-size", defaults.default_size.is_some());

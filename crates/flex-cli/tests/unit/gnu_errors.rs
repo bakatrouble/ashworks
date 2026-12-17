@@ -122,6 +122,54 @@ const ERROR_CASES: &[(&[&str], &str)] = &[
         &["build", "--benchmark=", "X.as"],
         "a value is required for '--benchmark[=<bool>]' but none was supplied",
     ),
+    // FLEX-2 compiler flags: dotted spellings stay unexposed,
+    // single-dash forms reject, duplicates/bad bools/missing
+    // values reject at the flex layer.
+    (
+        &["build", "--compiler.accessible=false", "X.as"],
+        "unexpected argument '--compiler.accessible'",
+    ),
+    (
+        &["build", "--compiler.define=CONFIG::A,1", "X.as"],
+        "unexpected argument '--compiler.define'",
+    ),
+    (
+        &[
+            "build",
+            "--compiler.show-actionscript-warnings=true",
+            "X.as",
+        ],
+        "unexpected argument '--compiler.show-actionscript-warnings'",
+    ),
+    (
+        &["build", "-warnings=false", "X.as"],
+        "unexpected argument '-w'",
+    ),
+    (
+        &["build", "--define+=CONFIG::A,1", "X.as"],
+        "unexpected argument '--define+'",
+    ),
+    (
+        &["build", "--warnings", "--warnings=false", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "--jobs=2", "--jobs=3", "X.as"],
+        "cannot be used multiple times",
+    ),
+    (
+        &["build", "--warnings=maybe", "X.as"],
+        "invalid value 'maybe' for '--warnings[=<bool>]'",
+    ),
+    (
+        &["build", "--accessible=", "X.as"],
+        "a value is required for '--accessible[=<bool>]' but none was supplied",
+    ),
+    (&["build", "--define"], "--define <name,value>"),
+    (
+        &["build", "--incremental-cache-dir"],
+        "--incremental-cache-dir <dir>",
+    ),
     // check has no --output (any spelling): probed exit 2.
     (
         &["check", "--output", "out.swf", "X.as"],

@@ -14,6 +14,7 @@
 
 use clap::{Args as ClapArgs, Parser, Subcommand};
 
+use super::compiler_flags::CompilerFlags;
 use super::config_args::{
     Invocation, MovieDefaults, OutputScalars, Paths, Remainder, SwcLists, SwcRslRemainder, Toggles,
 };
@@ -106,6 +107,13 @@ pub struct CommonArgs {
     /// `--debug`/`--optimize`/`--strict` (flex-only group).
     #[command(flatten)]
     pub toggles: Toggles,
+
+    /// Remaining `Compiler` group flags: accessible/as3/es/
+    /// warnings toggles, show-*-warnings, omit-trace,
+    /// allow-source-path-overlap, `--define`, `--jobs`,
+    /// `--incremental-cache-dir` (flex-only group).
+    #[command(flatten)]
+    pub compiler_flags: CompilerFlags,
 
     /// Shared structured-diagnostics format (`flex_config::defs`).
     #[command(flatten)]

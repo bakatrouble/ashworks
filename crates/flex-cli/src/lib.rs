@@ -19,6 +19,7 @@
 //! slice-2 shape decisions and the remaining gaps.
 
 pub mod args;
+pub mod compiler_flags;
 pub mod config_args;
 pub mod project;
 pub mod translate;

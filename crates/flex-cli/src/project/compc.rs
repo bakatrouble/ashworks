@@ -45,8 +45,8 @@ fn pipeline_target(target: &ResolvedTarget) -> mxmlc_cli::cli::project::TargetCo
             externs: opts.externs.clone(),
             includes: opts.includes.clone(),
             keep_as3_metadata: opts.keep_as3_metadata.clone(),
-            // flex-cli surface does not carry this yet (slice 9
-            // mxmlc-side only); absent = config/default layer.
+            // No TOML key on the flex schema; the CLI spelling
+            // rides the compc-filtered CLI segment instead.
             allow_source_path_overlap: None,
             frames: opts
                 .frames
@@ -89,6 +89,8 @@ const COMPC_FLAGS: &str = "load-config target-player debug compiler.debug strict
     external-library-path compiler.external-library-path locale compiler.locale \
     namespace compiler.namespaces.namespace include-libraries \
     compiler.include-libraries keep-as3-metadata compiler.keep-as3-metadata \
+    omit-trace-statements compiler.omit-trace-statements \
+    allow-source-path-overlap compiler.allow-source-path-overlap \
     jobs flexlib configname output link-report include-classes include-sources \
     include-namespaces include-resource-bundles include-file directory \
     size-report compute-digest benchmark verbose-stacktraces \
