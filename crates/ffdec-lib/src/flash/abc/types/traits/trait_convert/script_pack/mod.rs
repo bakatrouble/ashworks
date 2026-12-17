@@ -34,11 +34,16 @@ use crate::flash::swf::Swf;
 use crate::graph::dotted_chain::DottedChain;
 
 pub mod batch;
+pub mod batch_settings;
 pub mod dispatch;
 pub mod phases;
 pub mod source;
 
 pub use batch::{BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential};
+pub use batch_settings::{
+    BatchPackSettings, to_source_packs_parallel_with_settings,
+    to_source_packs_sequential_with_settings,
+};
 
 const KIND_PACKAGE: i32 = 22;
 const KIND_PACKAGE_INTERNAL: i32 = 23;

@@ -11,8 +11,9 @@
 //! pattern): the Java `AbortRetryIgnoreHandler` /
 //! `EventListener` / parallel `ExecutorService` /
 //! export-timeout machinery is application-level IO
-//! and progress plumbing; the port runs
-//! sequentially and returns [`ExportedFile`] pairs
+//! and progress plumbing; pack rendering runs
+//! on the parallel batch seam (sequential fallback
+//! per pack) and returns [`ExportedFile`] pairs
 //! (relative file name + bytes) so the caller owns
 //! IO. `Configuration.overwriteExistingFiles`
 //! (skip-existing check in `ScriptPack.export`) is
@@ -45,6 +46,7 @@
 //! `Path.resolve(documentPkg)`, :521).
 
 pub mod embedded;
+pub mod jobs;
 pub mod mxml;
 
 use std::collections::HashSet;
@@ -61,6 +63,7 @@ use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::flash::swf::Swf;
 use crate::flash::tags::resolved_tag::ResolvedTag;
 use crate::graph::dotted_chain::DottedChain;
+use jobs::{ExportJob, collect_export_jobs, pack_threads};
 
 /// `Configuration.ignoreCLikePackages` shipped
 /// default (Configuration.java:555-557).
@@ -117,7 +120,9 @@ pub fn export_action_script(
 
 /// Export AS3 scripts (Java
 /// `AS3ScriptExporter.exportActionScript3`,
-/// AS3ScriptExporter.java:397-602), sequentially.
+/// AS3ScriptExporter.java:397-602): job assembly
+/// sequential, pack rendering on the parallel
+/// batch (see `jobs`), output assembly in order.
 /// `as3scripts` mirrors the Java parameter: `None`
 /// exports every pack of the SWF (`getAS3Packs`).
 #[must_use]
@@ -180,55 +185,70 @@ pub fn export_action_script3(
     );
 
     let mut ret: Vec<ExportedFile> = Vec::new();
-    let mut files: HashSet<String> = HashSet::new();
     let mut single_buffer = String::new();
 
-    for item in &packs {
-        if !item.is_simple && IGNORE_CLIKE_PACKAGES {
-            continue;
-        }
-        let raw = item.class_path_raw();
-        if ignored_classes.contains(&raw) {
-            continue;
-        }
-        if flex_class.as_deref() == Some(raw.as_str()) {
-            // Java :471-479: flex main class exports
-            // as MXML instead of the pack source.
-            let mxml = mxml::generate_mxml(swf.version, &indexing, item);
-            let file_name = item.export_file_name(".mxml", Some(swf));
-            files.insert(file_name.to_lowercase());
-            ret.push(ExportedFile {
-                file_name,
-                data: mxml.into_bytes(),
-            });
-            continue;
-        }
+    let (jobs, render_packs) = collect_export_jobs(
+        &packs,
+        flex_class.as_deref(),
+        &ignored_classes,
+        &effective_settings,
+        &indexing,
+        swf,
+    );
 
-        let mut rel_file: Option<String> = None;
-        if !effective_settings.single_file {
-            let mut file_path =
-                item.export_file_name(effective_settings.file_extension(), Some(swf));
-            if files.contains(&file_path.to_lowercase()) {
-                file_path = embedded::dedup_file_name(&file_path, &files);
-            }
-            files.insert(file_path.to_lowercase());
-            rel_file = Some(file_path);
-        }
-
-        let text = render_pack(
-            swf,
-            &indexing,
-            item,
-            &effective_settings,
-            document_class.as_deref(),
-            &embed_lines,
+    // Pass 2 (parallel): render pack texts on the
+    // batch pool (Java ExportPackTask pool,
+    // AS3ScriptExporter.java:536-586). Outcomes are
+    // index-ordered; assembly below stays in job
+    // order. A failed outcome falls back to the
+    // sequential render (identical panic behavior).
+    let batch_settings =
+        crate::flash::abc::types::traits::trait_convert::script_pack::BatchPackSettings {
+            ignore_frame_scripts: effective_settings.ignore_frame_scripts,
+            ignore_accessibility: effective_settings.ignore_accessibility,
+            export_embed: effective_settings.export_embed,
+            export_embed_fla_mode: effective_settings.export_embed_fla_mode,
+            assets_dir: effective_settings.assets_dir.clone(),
+            include_all_classes: effective_settings.include_all_classes,
+            document_class: document_class.clone(),
+            embed_lines: embed_lines.clone(),
+        };
+    let outcomes =
+        crate::flash::abc::types::traits::trait_convert::script_pack::to_source_packs_parallel_with_settings(
+            &render_packs,
+            swf.version,
+            pack_threads(),
+            &batch_settings,
         );
-        match rel_file {
-            Some(file_name) => ret.push(ExportedFile {
+
+    // Pass 3: assemble outputs in job order.
+    for job in jobs {
+        match job {
+            ExportJob::Mxml(file) => ret.push(file),
+            ExportJob::Render {
+                render_pos,
+                pack_pos,
                 file_name,
-                data: text.into_bytes(),
-            }),
-            None => single_buffer.push_str(&text),
+            } => {
+                let text = match outcomes.get(render_pos) {
+                    Some(outcome) if outcome.is_ok() => outcome.text.clone(),
+                    _ => render_pack(
+                        swf,
+                        &indexing,
+                        &packs[pack_pos],
+                        &effective_settings,
+                        document_class.as_deref(),
+                        &embed_lines,
+                    ),
+                };
+                match file_name {
+                    Some(file_name) => ret.push(ExportedFile {
+                        file_name,
+                        data: text.into_bytes(),
+                    }),
+                    None => single_buffer.push_str(&text),
+                }
+            }
         }
     }
 

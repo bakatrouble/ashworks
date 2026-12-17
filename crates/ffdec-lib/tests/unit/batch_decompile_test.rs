@@ -20,7 +20,9 @@ use ffdec_lib::flash::abc::types::method_body::{
     panic_message,
 };
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_pack::{
-    BatchPackOutcome, to_source_packs_parallel, to_source_packs_sequential,
+    BatchPackOutcome, BatchPackSettings, to_source_packs_parallel,
+    to_source_packs_parallel_with_settings, to_source_packs_sequential,
+    to_source_packs_sequential_with_settings,
 };
 use ffdec_lib::flash::abc::types::traits::trait_convert::script_packs;
 
@@ -134,6 +136,49 @@ fn synthetic_packs_parallel_equals_sequential() {
         "packs succeed: {seq:?}"
     );
     assert!(seq.iter().all(|o| !o.text.is_empty()), "pack text produced");
+}
+
+/// Settings-carrying batch (exporter shape, XFL
+/// settings): parallel == sequential, and the
+/// include-all-classes tail actually fires for
+/// the document-class pack (settings exercised,
+/// not just threaded through).
+#[test]
+fn synthetic_packs_with_settings_parallel_equals_sequential() {
+    let abc = Rc::new(synthetic_abc());
+    let mut packs = script_packs(&abc, 0, None);
+    assert!(!packs.is_empty(), "packs built");
+    let first = packs[0].clone();
+    packs.push(first);
+    let document_class = packs[0].class_path_raw();
+    let settings = BatchPackSettings {
+        ignore_frame_scripts: true,
+        ignore_accessibility: true,
+        export_embed: false,
+        export_embed_fla_mode: true,
+        assets_dir: Some("/_assets/".to_string()),
+        include_all_classes: true,
+        document_class: Some(document_class),
+    };
+    let seq = to_source_packs_sequential_with_settings(&packs, 10, &settings);
+    let par = to_source_packs_parallel_with_settings(&packs, 10, 4, &settings);
+    assert_eq!(seq, par, "parallel settings batch must equal sequential");
+    assert!(
+        seq.iter().all(BatchPackOutcome::is_ok),
+        "packs succeed: {seq:?}"
+    );
+    assert!(
+        seq[0]
+            .text
+            .contains("function __ffdec_include_classes():void"),
+        "include-all-classes tail fires for document pack: {}",
+        seq[0].text
+    );
+    let defaults = to_source_packs_sequential(&packs, 10);
+    assert_ne!(
+        seq[0].text, defaults[0].text,
+        "settings visibly change the document pack (tail)"
+    );
 }
 
 /// DoABC payloads from SWF bytes (test-local scan,
