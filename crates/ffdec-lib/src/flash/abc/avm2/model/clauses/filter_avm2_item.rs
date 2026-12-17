@@ -2,8 +2,8 @@
 //! Port of
 //! `com.jpexs.decompiler.flash.abc.avm2.model.clauses.FilterAVM2Item`
 //! (`toSource` has no Java counterpart here; the
-//! `Boolean` coerce wrapper on the expression printing
-//! is the deferred appendTry-coerce insertion.)
+//! `Boolean` coerce expression print landed in 6e-106
+//! via `append_try_coerce`.)
 
 use std::any::Any;
 use std::rc::Rc;
@@ -85,7 +85,9 @@ impl GraphTargetItem for FilterAvm2Item {
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
         self.collection.append_to(writer, local_data);
         writer.append(".(");
-        self.expression.append_to(writer, local_data);
+        // Java FilterAVM2Item: expression.toString(.., "Boolean", true).
+        self.expression
+            .append_try_coerce(writer, local_data, "Boolean", true);
         writer.append(")");
     }
 

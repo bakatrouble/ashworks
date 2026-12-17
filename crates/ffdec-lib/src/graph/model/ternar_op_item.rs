@@ -115,7 +115,9 @@ impl GraphTargetItem for TernarOpItem {
         if self.expression.get_precedence() >= precedence {
             writer.append("(");
         }
-        self.expression.append_to(writer, local_data);
+        // Java TernarOpItem: expression.toString(.., "Boolean", true).
+        self.expression
+            .append_try_coerce(writer, local_data, "Boolean", true);
         if self.expression.get_precedence() >= precedence {
             writer.append(")");
         }
@@ -175,7 +177,8 @@ impl TernarOpItem {
         if wrap {
             writer.append("(");
         }
-        branch.append_to(writer, local_data);
+        // Java TernarOpItem: branch.toString(.., "", true).
+        branch.append_try_coerce(writer, local_data, "", true);
         if wrap {
             writer.append(")");
         }

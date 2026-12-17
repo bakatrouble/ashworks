@@ -21,6 +21,7 @@ use std::any::Any;
 use std::rc::Rc;
 
 use crate::flash::abc::avm2::instructions::Avm2Instruction;
+use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::graph_target_item::{
     GraphTargetItem, PRECEDENCE_ASSIGNMENT, TargetBase, objects_value_equals,
@@ -262,7 +263,12 @@ impl GraphTargetItem for SetSlotAvm2Item {
         }
         writer.append(" = ");
         if let Some(value) = self.get_value() {
-            value.append_to(writer, local_data);
+            // Java: SetTypeIns.handleSetCoerce(value, type) unwrap.
+            handle_set_coerce(
+                value.clone_box(),
+                self.type_item.as_ref().map(|t| t.clone_box()),
+            )
+            .append_to(writer, local_data);
         }
     }
 

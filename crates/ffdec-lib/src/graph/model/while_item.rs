@@ -213,7 +213,8 @@ impl GraphTargetItem for WhileItem {
                 }
                 first = false;
                 if i == last {
-                    item.append_try(writer, local_data);
+                    // Java WhileItem: last.toStringBoolean.
+                    item.to_string_boolean(writer, local_data);
                 } else {
                     item.append_to(writer, local_data);
                 }

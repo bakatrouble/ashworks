@@ -233,7 +233,8 @@ impl GraphTargetItem for ForItem {
             }
         }
         writer.append("; ");
-        self.expression.append_try(writer, local_data);
+        // Java ForItem: expression.toStringBoolean.
+        self.expression.to_string_boolean(writer, local_data);
         writer.append("; ");
         printed = 0;
         if let Some(final_commands) = &self.final_commands {

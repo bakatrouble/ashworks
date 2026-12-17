@@ -182,7 +182,8 @@ impl GraphTargetItem for IfItem {
         };
         writer.append("if");
         writer.append("(");
-        expr_ref.append_try(writer, local_data);
+        // Java IfItem: expr.toStringBoolean.
+        expr_ref.to_string_boolean(writer, local_data);
         writer.append(")");
         append_block(Some(expr_ref), writer, local_data, if_branch);
         if !else_branch.is_empty() {

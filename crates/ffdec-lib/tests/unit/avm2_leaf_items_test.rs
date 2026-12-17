@@ -8,8 +8,10 @@ use std::rc::Rc;
 
 use ffdec_lib::flash::EcmaValue;
 use ffdec_lib::flash::abc::avm2::model::class_avm2_item::ClassAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::convert_avm2_item::ConvertAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::d_nan_avm2_item::DNanAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::default_xml_namespace::DefaultXmlNamespace;
+use ffdec_lib::flash::abc::avm2::model::double_value_avm2_item::DoubleValueAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::escape_x_attr_avm2_item::EscapeXAttrAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::escape_x_elem_avm2_item::EscapeXElemAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::filtered_check_avm2_item::FilteredCheckAvm2Item;
@@ -24,15 +26,20 @@ use ffdec_lib::flash::abc::avm2::model::nan_avm2_item::NanAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::new_activation_avm2_item::NewActivationAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::null_coalesce_avm2_item::NullCoalesceAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::package_avm2_item::PackageAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::set_local_avm2_item::SetLocalAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::store_new_activation_avm2_item::StoreNewActivationAvm2Item;
+use ffdec_lib::flash::abc::avm2::model::string_avm2_item::StringAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::this_avm2_item::ThisAvm2Item;
 use ffdec_lib::flash::abc::avm2::model::unparsed_avm2_item::UnparsedAvm2Item;
+use ffdec_lib::flash::helpers::graph_text_writer::GraphTextWriter;
 use ffdec_lib::graph::dotted_chain::DottedChain;
 use ffdec_lib::graph::graph_target_item::GraphTargetItem;
 use ffdec_lib::graph::model::binary_op::BinaryOp;
 use ffdec_lib::graph::model::exit_item::is_exit_item;
+use ffdec_lib::graph::model::local_data::LocalData;
 use ffdec_lib::graph::model::not_item::NotItem;
 use ffdec_lib::graph::simple_value::SimpleValue;
+use ffdec_lib::graph::type_item::TypeItem;
 
 use crate::avm2_property_fixture::{make_abc, make_local_data, render};
 
@@ -200,4 +207,84 @@ fn escape_and_null_coalesce_items() {
     assert_eq!(coalesce.get_operator(), "??");
     assert!(coalesce.get_operator_instruction().is_empty());
     assert_eq!(render(coalesce.return_type().as_ref(), &local_data), "int");
+}
+
+fn render_with<F: Fn(&mut GraphTextWriter)>(f: F) -> String {
+    let mut writer = GraphTextWriter::new();
+    f(&mut writer);
+    writer.as_str().to_string()
+}
+
+#[test]
+fn append_try_coerce_family() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    // NotItem elision (Java NotItem.toString): in a Boolean
+    // context !!x prints as x (6e-106).
+    let double_not = NotItem::new(
+        None,
+        None,
+        None,
+        Box::new(NotItem::new(None, None, None, int_item(1))),
+    );
+    let boolean_text = render_with(|writer| {
+        double_not.to_string_boolean(writer, &local_data);
+    });
+    assert_eq!(boolean_text, "1");
+    assert_eq!(render(&double_not, &local_data), "!!1");
+
+    // appendTry Convert insertion (GraphTargetItem.java:551):
+    // a String-typed value coerced to int wraps in Convert
+    // when localData.abc is set; without an ABC it does not.
+    let string_item = StringAvm2Item::new(None, None, "x");
+    let coerced = render_with(|writer| {
+        string_item.append_try_coerce(writer, &local_data, "int", false);
+    });
+    assert_eq!(coerced, "int(\"x\")");
+    let no_abc = LocalData::new();
+    let plain = render_with(|writer| {
+        string_item.append_try_coerce(writer, &no_abc, "int", false);
+    });
+    assert_eq!(plain, "\"x\"");
+}
+
+#[test]
+fn set_local_handle_set_coerce_unwraps() {
+    let abc_rc = Rc::new(make_abc());
+    let local_data = make_local_data(&abc_rc);
+
+    // Java SetTypeIns.handleSetCoerce print unwrap: an
+    // int-typed Convert around a Number value assigned to an
+    // int variable prints the inner value only (6e-106).
+    let convert = ConvertAvm2Item::new(
+        None,
+        None,
+        Box::new(DoubleValueAvm2Item::new(None, None, 1.5)),
+        Box::new(TypeItem::int()),
+    );
+    let set_int = SetLocalAvm2Item::new(
+        None,
+        None,
+        1,
+        Some(Box::new(convert)),
+        Some(Box::new(TypeItem::int())),
+    );
+    assert_eq!(render(&set_int, &local_data), "_loc1_ = 1.5");
+
+    // Mismatched declared type keeps the Convert wrapper.
+    let convert = ConvertAvm2Item::new(
+        None,
+        None,
+        Box::new(DoubleValueAvm2Item::new(None, None, 1.5)),
+        Box::new(TypeItem::int()),
+    );
+    let set_string = SetLocalAvm2Item::new(
+        None,
+        None,
+        1,
+        Some(Box::new(convert)),
+        Some(Box::new(TypeItem::string())),
+    );
+    assert_eq!(render(&set_string, &local_data), "_loc1_ = int(1.5)");
 }

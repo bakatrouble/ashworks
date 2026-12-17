@@ -5,12 +5,11 @@
 //! `HighlightData` source-info assignments landed
 //! in 6e-103 over `TargetBase.src_data`; the
 //! `SetTypeIns.handleSetCoerce` value wrapping
-//! remains deferred with the appendTry family
-//! (FLEX-215) — declared values print directly,
-//! as in the port's set items.)
+//! landed in 6e-106.)
 
 use std::any::Any;
 
+use crate::flash::abc::avm2::instructions::set_type_ins::handle_set_coerce;
 use crate::flash::helpers::graph_text_writer::GraphTextWriter;
 use crate::graph::dotted_chain::DottedChain;
 use crate::graph::graph_target_item::{GraphTargetItem, TargetBase};
@@ -238,7 +237,12 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 && let Some(value) = set_local.get_value()
             {
                 writer.append(" = ");
-                value.append_to(writer, local_data);
+                // Java: SetTypeIns.handleSetCoerce(val, type).
+                handle_set_coerce(
+                    value.clone_box(),
+                    self.type_item.as_ref().map(|item| item.clone_box()),
+                )
+                .append_to(writer, local_data);
             }
             return;
         }
@@ -260,7 +264,12 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 && let Some(value) = set_slot.get_value()
             {
                 writer.append(" = ");
-                value.append_to(writer, local_data);
+                // Java: SetTypeIns.handleSetCoerce(val, type).
+                handle_set_coerce(
+                    value.clone_box(),
+                    self.type_item.as_ref().map(|item| item.clone_box()),
+                )
+                .append_to(writer, local_data);
             }
             return;
         }
@@ -298,7 +307,12 @@ impl GraphTargetItem for DeclarationAvm2Item {
                 && let Some(value) = set_property.get_value()
             {
                 writer.append(" = ");
-                value.append_to(writer, local_data);
+                // Java: SetTypeIns.handleSetCoerce(val, type).
+                handle_set_coerce(
+                    value.clone_box(),
+                    self.type_item.as_ref().map(|item| item.clone_box()),
+                )
+                .append_to(writer, local_data);
             }
             return;
         }

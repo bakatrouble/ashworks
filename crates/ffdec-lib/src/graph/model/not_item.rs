@@ -2,9 +2,9 @@
 //! Port of `com.jpexs.decompiler.graph.model.NotItem`: logical NOT.
 //!
 //! Java `toString(..., implicitCoerce, noParenthesis)` override
-//! (Boolean coerce + nested NotItem elision) needs the
-//! `appendTry` coerce machinery deferred to the AVM2 slice; the
-//! plain `appendTo` (operator + value) is ported via
+//! (Boolean coerce + nested NotItem elision) landed with the
+//! `append_try_coerce` trait hook in 6e-106; the plain
+//! `appendTo` (operator + value) is ported via
 //! `UnaryOpItemBase`. `getResultAsBoolean` in Java uses
 //! `value.getResultAsBoolean()` (EcmaScript.toBoolean of the raw
 //! result); here `get_result()` of the value converted with
@@ -150,6 +150,39 @@ impl GraphTargetItem for NotItem {
         self.unary
             .value()
             .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
+    }
+
+    #[allow(
+        clippy::only_used_in_recursion,
+        reason = "Java toString forwards noParenthesis to super; elision path ignores it"
+    )]
+    fn append_try_coerce(
+        &self,
+        writer: &mut GraphTextWriter,
+        local_data: &LocalData,
+        implicit_coerce: &str,
+        no_parenthesis: bool,
+    ) {
+        // Java NotItem.toString: in a Boolean context a nested
+        // NotItem elides (the explicit boolean conversion is
+        // implicit) — print the inner value as Boolean.
+        if implicit_coerce == "Boolean"
+            && let Some(inner) = self.get_original()
+            && let Some(not_inner) = inner.as_any().downcast_ref::<NotItem>()
+            && let Some(value) = not_inner.get_original()
+        {
+            value.to_string_boolean(writer, local_data);
+            return;
+        }
+        // Trait-default body (no trait-super call exists;
+        // delegate to the free fn as other port helpers do).
+        crate::graph::graph_target_item::append_try::append_try_coerce(
+            self.clone_box().as_ref(),
+            writer,
+            local_data,
+            implicit_coerce,
+            no_parenthesis,
+        );
     }
 
     fn get_result(&self) -> Option<EcmaValue> {

@@ -10,8 +10,8 @@
 //! defaults verified): precedence/accessors, `isEmpty`/
 //! `isCompileTime(Set)` false, `getMoreSrc`/`getNeededSources`,
 //! `visit` base semantics, recursive-visit/sub-item helpers, and
-//! the `toSource` family. Deferred: `appendTry` coerce insertion
-//! (needs `ConvertAVM2Item`).
+//! the `toSource` family, and `appendTry` coerce insertion
+//! (`append_try_coerce`, 6e-106).
 
 use std::rc::Rc;
 
@@ -25,44 +25,10 @@ use crate::graph::model::local_data::LocalData;
 use crate::graph::simple_value::SimpleValue;
 use crate::graph::source_generator::SourceGenerator;
 
-/// Primary precedence (Java `PRECEDENCE_PRIMARY`).
-pub const PRECEDENCE_PRIMARY: i32 = 0;
-/// Postfix precedence (Java `PRECEDENCE_POSTFIX`).
-pub const PRECEDENCE_POSTFIX: i32 = 1;
-/// Unary precedence (Java `PRECEDENCE_UNARY`).
-pub const PRECEDENCE_UNARY: i32 = 2;
-/// Multiplicative precedence (Java `PRECEDENCE_MULTIPLICATIVE`).
-pub const PRECEDENCE_MULTIPLICATIVE: i32 = 3;
-/// Additive precedence (Java `PRECEDENCE_ADDITIVE`).
-pub const PRECEDENCE_ADDITIVE: i32 = 4;
-/// Bitwise shift precedence (Java `PRECEDENCE_BITWISESHIFT`).
-pub const PRECEDENCE_BITWISESHIFT: i32 = 5;
-/// Relational precedence (Java `PRECEDENCE_RELATIONAL`).
-pub const PRECEDENCE_RELATIONAL: i32 = 6;
-/// Equality precedence (Java `PRECEDENCE_EQUALITY`).
-pub const PRECEDENCE_EQUALITY: i32 = 7;
-/// Bitwise AND precedence (Java `PRECEDENCE_BITWISEAND`).
-pub const PRECEDENCE_BITWISEAND: i32 = 8;
-/// Bitwise XOR precedence (Java `PRECEDENCE_BITWISEXOR`).
-pub const PRECEDENCE_BITWISEXOR: i32 = 9;
-/// Bitwise OR precedence (Java `PRECEDENCE_BITWISEOR`).
-pub const PRECEDENCE_BITWISEOR: i32 = 10;
-/// Logical AND precedence (Java `PRECEDENCE_LOGICALAND`).
-pub const PRECEDENCE_LOGICALAND: i32 = 11;
-/// Logical OR precedence (Java `PRECEDENCE_LOGICALOR`).
-pub const PRECEDENCE_LOGICALOR: i32 = 12;
-/// Null-coalesce precedence (Java `PRECEDENCE_NULLCOALESCE`).
-pub const PRECEDENCE_NULLCOALESCE: i32 = 13;
-/// Conditional precedence (Java `PRECEDENCE_CONDITIONAL`).
-pub const PRECEDENCE_CONDITIONAL: i32 = 14;
-/// Assignment precedence (Java `PRECEDENCE_ASSIGNMENT`).
-pub const PRECEDENCE_ASSIGNMENT: i32 = 15;
-/// Comma precedence (Java `PRECEDENCE_COMMA`).
-pub const PRECEDENCE_COMMA: i32 = 16;
-/// No precedence (Java `NOPRECEDENCE`).
-pub const NOPRECEDENCE: i32 = 17;
-
+pub mod precedence;
 pub mod target_base;
+
+pub use precedence::*;
 
 pub use target_base::TargetBase;
 
@@ -301,6 +267,38 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.append_to(writer, local_data);
     }
 
+    /// Appends with implicit-coerce insertion (Java
+    /// `appendTry(writer, localData, implicitCoerce,
+    /// noParenthesis)`, GraphTargetItem.java:551-582): in AS3
+    /// (`localData.abc != null`) a mismatched known return type
+    /// wraps the item in a `ConvertAVM2Item` to the coerced
+    /// type. The `simplify(implicitCoerce)` branch is inert at
+    /// shipped defaults (`Configuration.simplifyExpressions`
+    /// default false, Configuration.java:647-650) and is not
+    /// applied (6e-106). Items with a `toString` override in
+    /// Java (e.g. `NotItem` elision) override this hook.
+    fn append_try_coerce(
+        &self,
+        writer: &mut GraphTextWriter,
+        local_data: &LocalData,
+        implicit_coerce: &str,
+        no_parenthesis: bool,
+    ) {
+        append_try::append_try_coerce(
+            self.clone_box().as_ref(),
+            writer,
+            local_data,
+            implicit_coerce,
+            no_parenthesis,
+        );
+    }
+
+    /// Appends as Boolean (Java final `toStringBoolean`,
+    /// GraphTargetItem.java:410-412).
+    fn to_string_boolean(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        append_try::to_string_boolean(self.clone_box().as_ref(), writer, local_data);
+    }
+
     /// Inverts the item (Java `invert(GraphSourceItem)`, default:
     /// wrap in `NotItem`).
     fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
@@ -387,6 +385,7 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     }
 }
 
+pub mod append_try;
 pub mod helpers;
 mod needed_sources;
 
