@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-6e-76 tests: parser/script `VariableActionItem`,
+//! `As2ClassMemberScope::for_function` + `VariableActionItem`
+//! path roots, and `ClassActionItem` uninitialized-var
+//! detection through `this.*` variable items.
+
+use std::collections::{HashMap, HashSet};
+
+use ffdec_lib::flash::action::model::as2_class_member_scope::{As2ClassMemberScope, path};
+use ffdec_lib::flash::action::model::clauses::class_action_item::ClassActionItem;
+use ffdec_lib::flash::action::model::define_local_action_item::DefineLocalActionItem;
+use ffdec_lib::flash::action::model::direct_value_action_item::DirectValueActionItem;
+use ffdec_lib::flash::action::model::function_action_item::FunctionActionItem;
+use ffdec_lib::flash::action::model::get_member_action_item::GetMemberActionItem;
+use ffdec_lib::flash::action::model::get_variable_action_item::GetVariableActionItem;
+use ffdec_lib::flash::action::model::set_member_action_item::SetMemberActionItem;
+use ffdec_lib::flash::action::parser::script::variable_action_item::VariableActionItem;
+use ffdec_lib::flash::action::swf4::push::PushValue;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::local_data::LocalData;
+
+fn dv_str(s: &str) -> Box<dyn GraphTargetItem> {
+    Box::new(DirectValueActionItem::new_value(PushValue::Str(
+        s.to_string(),
+    )))
+}
+
+fn func_with(name: &str, actions: Vec<Box<dyn GraphTargetItem>>) -> FunctionActionItem {
+    FunctionActionItem::new(
+        None,
+        None,
+        name.to_string(),
+        Vec::new(),
+        HashMap::new(),
+        actions,
+        Vec::new(),
+        1,
+        Vec::new(),
+        Vec::new(),
+        false,
+        Vec::new(),
+        Some(Vec::new()),
+    )
+}
+
+#[test]
+fn variable_action_item_basics() {
+    let mut item = VariableActionItem::new("myVar", None, false);
+    assert_eq!(item.get_variable_name(), "myVar");
+    assert_eq!(item.get_position(), -1);
+    item.set_position(7);
+    assert_eq!(item.get_position(), 7);
+    assert!(!item.is_definition());
+    assert!(item.has_return_value());
+    assert!(!item.needs_semicolon());
+    item.set_definition(true);
+    assert!(item.is_definition());
+    assert!(!item.has_return_value());
+    assert!(item.needs_semicolon());
+}
+
+#[test]
+fn variable_action_item_boxing() {
+    let mut item = VariableActionItem::new("x", None, false);
+    // Unresolved: boxing fails and nothing is boxed.
+    assert!(!item.box_resolved_member());
+    assert!(item.get_boxed_value().is_none());
+
+    // Resolved without a store value: boxes the member.
+    let mut item = VariableActionItem::new("x", None, false);
+    item.set_resolved_member(GetMemberActionItem::new(
+        None,
+        None,
+        Box::new(GetVariableActionItem::new(None, None, dv_str("obj"))),
+        dv_str("field"),
+    ));
+    assert!(item.box_resolved_member());
+    let boxed = item.get_boxed_value().expect("boxed present");
+    assert!(
+        boxed
+            .as_any()
+            .downcast_ref::<GetMemberActionItem>()
+            .is_some()
+    );
+    // Precedence synced from the boxed item.
+    assert_eq!(item.base().precedence, boxed.base().precedence);
+
+    // Resolved with a store value: boxes a set-member.
+    let mut item = VariableActionItem::new("x", Some(dv_str("stored")), false);
+    item.set_resolved_member(GetMemberActionItem::new(
+        None,
+        None,
+        Box::new(GetVariableActionItem::new(None, None, dv_str("obj"))),
+        dv_str("field"),
+    ));
+    assert!(item.box_resolved_member());
+    let boxed = item.get_boxed_value().expect("boxed present");
+    let set_member = boxed
+        .as_any()
+        .downcast_ref::<SetMemberActionItem>()
+        .expect("boxed set-member");
+    assert_eq!(
+        set_member
+            .value()
+            .as_any()
+            .downcast_ref::<DirectValueActionItem>()
+            .and_then(DirectValueActionItem::get_as_string),
+        Some("stored".to_string())
+    );
+    assert!(item.get_store_value().is_some());
+}
+
+#[test]
+fn scope_path_variable_root() {
+    let var_item: Box<dyn GraphTargetItem> = Box::new(VariableActionItem::new("com", None, false));
+    let chained = GetMemberActionItem::new(None, None, var_item, dv_str("My"));
+    assert_eq!(
+        path(&chained),
+        Some(vec!["com".to_string(), "My".to_string()])
+    );
+    let global_var: Box<dyn GraphTargetItem> =
+        Box::new(VariableActionItem::new("_global", None, false));
+    assert_eq!(path(global_var.as_ref()), Some(Vec::new()));
+}
+
+#[test]
+fn scope_for_function_shadows_params_and_locals() {
+    let class_name = GetMemberActionItem::new(
+        None,
+        None,
+        Box::new(GetVariableActionItem::new(None, None, dv_str("My"))),
+        dv_str("Cls"),
+    );
+    let mut members: HashSet<String> = HashSet::new();
+    members.insert("foo".to_string());
+    members.insert("bar".to_string());
+    members.insert("baz".to_string());
+    let scope = As2ClassMemberScope::new(&class_name, members);
+    assert_eq!(
+        scope.class_path(),
+        Some(["My".to_string(), "Cls".to_string()].as_slice())
+    );
+
+    let mut function = func_with(
+        "method",
+        vec![
+            Box::new(DefineLocalActionItem::new(
+                None,
+                None,
+                dv_str("bar"),
+                Some(dv_str("1")),
+            )),
+            Box::new(func_with("innerFn", Vec::new())),
+        ],
+    );
+    function.param_names = vec!["foo".to_string()];
+    function.reg_names = HashMap::from([(1, "loc1".to_string())]);
+    let scoped = scope.for_function(&function);
+    assert!(scoped.shadowed().contains("foo"));
+    assert!(scoped.shadowed().contains("loc1"));
+    assert!(scoped.shadowed().contains("bar"));
+    assert!(scoped.shadowed().contains("innerFn"));
+
+    // canShorten: shadowed foo is blocked, unshadowed baz
+    // on the class path shortens.
+    let mut local_data = LocalData::empty();
+    local_data.as2_class_member_scope = Some(scoped);
+    let object = GetMemberActionItem::new(
+        None,
+        None,
+        Box::new(GetVariableActionItem::new(None, None, dv_str("My"))),
+        dv_str("Cls"),
+    );
+    assert!(!As2ClassMemberScope::can_shorten(
+        &object,
+        dv_str("foo").as_ref(),
+        &local_data
+    ));
+    assert!(As2ClassMemberScope::can_shorten(
+        &object,
+        dv_str("baz").as_ref(),
+        &local_data
+    ));
+}
+
+#[test]
+fn class_uninitialized_vars_detects_this_members() {
+    let this_var =
+        || -> Box<dyn GraphTargetItem> { Box::new(VariableActionItem::new("this", None, false)) };
+    let ctor_body: Vec<Box<dyn GraphTargetItem>> = vec![
+        Box::new(GetMemberActionItem::new(
+            None,
+            None,
+            this_var(),
+            dv_str("fieldX"),
+        )),
+        Box::new(GetMemberActionItem::new(
+            None,
+            None,
+            this_var(),
+            dv_str("fieldY"),
+        )),
+    ];
+    let class_item = ClassActionItem::new(
+        Box::new(GetVariableActionItem::new(None, None, dv_str("Cls"))),
+        None,
+        Vec::new(),
+        vec![
+            (dv_str("fieldY"), None),
+            (
+                dv_str("Cls"),
+                Some(Box::new(func_with("Cls", ctor_body)) as Box<dyn GraphTargetItem>),
+            ),
+        ],
+        vec![false, false],
+    );
+    // fieldX is used through this.* but never declared as a
+    // trait; fieldY is declared, so only fieldX remains.
+    assert!(class_item.uninitialized_vars.contains("fieldX"));
+    assert!(!class_item.uninitialized_vars.contains("fieldY"));
+}

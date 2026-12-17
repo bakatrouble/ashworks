@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of
-//! `com.jpexs.decompiler.flash.action.model.As2ClassMemberScope`
-//! (`forFunction` deferred until the `FunctionActionItem`
-//! port lands; the parser/script `VariableActionItem`
-//! root branch of `path` is deferred on the same slice).
-//!
-//! Documented deviations: `path()` resolves the
-//! `VariableActionItem` root branch by returning `None`
-//! (that item type is not ported yet).
+//! `com.jpexs.decompiler.flash.action.model.As2ClassMemberScope`.
 
 use std::collections::HashSet;
 
 use crate::graph::graph_target_item::GraphTargetItem;
 use crate::graph::model::local_data::LocalData;
 
+use crate::flash::action::parser::script::variable_action_item::VariableActionItem;
+use crate::graph::graph_target_item::helpers::visit_recursively;
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+
 use super::action_item::is_valid_name;
+use super::define_local_action_item::DefineLocalActionItem;
 use super::direct_value_action_item::DirectValueActionItem;
+use super::function_action_item::FunctionActionItem;
 use super::get_member_action_item::GetMemberActionItem;
 use super::get_variable_action_item::GetVariableActionItem;
 
@@ -37,6 +36,27 @@ impl As2ClassMemberScope {
             class_path: path(class_name),
             members,
             shadowed: HashSet::new(),
+        }
+    }
+
+    /// Scope inside a function body (Java `forFunction`):
+    /// parameter names, register names and nested
+    /// function/define-local names shadow members.
+    #[must_use]
+    pub fn for_function(&self, function: &FunctionActionItem) -> Self {
+        let mut names: HashSet<String> = self.shadowed.clone();
+        names.extend(function.param_names.iter().cloned());
+        names.extend(function.reg_names.values().cloned());
+        let mut visitor = ShadowVisitor { names: &mut names };
+        for action in &function.actions {
+            if visitor.visit(action.as_ref()) {
+                visit_recursively(action.as_ref(), &mut visitor);
+            }
+        }
+        Self {
+            class_path: self.class_path.clone(),
+            members: self.members.clone(),
+            shadowed: names,
         }
     }
 
@@ -102,6 +122,29 @@ impl As2ClassMemberScope {
     }
 }
 
+/// `forFunction` shadow collector (Java anonymous
+/// visitor).
+struct ShadowVisitor<'a> {
+    names: &'a mut HashSet<String>,
+}
+
+impl GraphTargetVisitorInterface for ShadowVisitor<'_> {
+    fn visit(&mut self, item: &dyn GraphTargetItem) -> bool {
+        if let Some(inner) = item.as_any().downcast_ref::<FunctionActionItem>() {
+            self.names.insert(inner.function_name.clone());
+            return false;
+        }
+        if let Some(define) = item.as_any().downcast_ref::<DefineLocalActionItem>()
+            && let Some(dv) = define.name.as_any().downcast_ref::<DirectValueActionItem>()
+            && dv.is_string()
+            && let Some(s) = dv.get_as_string()
+        {
+            self.names.insert(s);
+        }
+        true
+    }
+}
+
 /// Dotted path of an item chain (Java private static
 /// `path`); `None` where Java returns `null`.
 #[must_use]
@@ -119,9 +162,9 @@ pub fn path(item: &dyn GraphTargetItem) -> Option<Vec<String>> {
         result.insert(0, name_item.get_as_string()?);
         current = member.object.as_ref();
     }
-    // Java `VariableActionItem` root branch deferred
-    // (parser/script item unported).
-    let root = {
+    let root = if let Some(variable) = current.as_any().downcast_ref::<VariableActionItem>() {
+        variable.get_variable_name().to_string()
+    } else {
         let variable = current.as_any().downcast_ref::<GetVariableActionItem>()?;
         let name_item = variable
             .name

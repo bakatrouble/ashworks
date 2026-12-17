@@ -32,6 +32,7 @@ pub mod action_second_pass;
 pub mod as2;
 pub mod flashlite;
 pub mod model;
+pub mod parser;
 pub mod reader;
 pub mod special;
 pub mod swf1;

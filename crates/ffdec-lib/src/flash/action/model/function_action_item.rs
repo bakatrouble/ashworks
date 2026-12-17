@@ -12,12 +12,10 @@
 //! - `paramNames` nulls map to empty strings (Java
 //!   treats null and empty alike in `appendTo`, falling
 //!   back to the register name).
-//! - Highlight data, `startFunction`/`endMethod` writer
-//!   hooks and the `As2ClassMemberScope.forFunction`
-//!   body swap are dropped/deferred (`forFunction`
-//!   lands with the rest of the scope port; the scope
-//!   is passed through unchanged on a cloned
-//!   `LocalData`).
+//! - Highlight data and `startFunction`/`endMethod`
+//!   writer hooks are dropped; the
+//!   `As2ClassMemberScope.forFunction` body swap runs on
+//!   a cloned `LocalData` (6e-76).
 //! - `getResult`'s trailing-`ReturnActionItem` branch
 //!   landed with that item (6e-68); a null return
 //!   value yields the fallback `0` here.
@@ -334,10 +332,13 @@ impl GraphTargetItem for FunctionActionItem {
         }
         writer.append(")");
         writer.start_block();
-        // Java swaps in previousScope.forFunction(this)
-        // around the body print; deferred with
-        // forFunction (scope passed through unchanged).
-        let owned = local_data.clone();
+        // Java scope swap (forFunction) around the body.
+        let mut owned = local_data.clone();
+        let scoped = owned
+            .as2_class_member_scope
+            .as_ref()
+            .map(|s| s.for_function(self));
+        owned.as2_class_member_scope = scoped;
         Graph::graph_to_string(&self.actions, writer, &owned);
         writer.end_block();
     }

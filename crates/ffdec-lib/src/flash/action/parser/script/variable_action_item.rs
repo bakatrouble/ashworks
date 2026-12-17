@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `flash/action/parser/script/VariableActionItem.java`:
+//! a variable reference wrapper whose boxed value is
+//! resolved later by the parser (and consulted by the
+//! class detector / member scope).
+//!
+//! Documented deviations:
+//! - The boxed value field is `Box<dyn GraphTargetItem>`
+//!   (Java `ActionItem` interface field; all ported
+//!   `ActionItem`s are `GraphTargetItem`s).
+//! - `toSource`/`toSourceIgnoreReturnValue` are deferred
+//!   with the source-generator port (the item contributes
+//!   nothing until boxed, as upstream).
+
+use std::any::Any;
+
+use crate::flash::action::model::action_item::{ActionItem, ActionItemBase};
+use crate::flash::action::model::get_member_action_item::GetMemberActionItem;
+use crate::flash::action::model::set_member_action_item::SetMemberActionItem;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::graph_target_item::target_base::TargetBase;
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// Variable action item (Java `VariableActionItem`).
+pub struct VariableActionItem {
+    action_item: ActionItemBase,
+    boxed_value: Option<Box<dyn GraphTargetItem>>,
+    variable_name: String,
+    store_value: Option<Box<dyn GraphTargetItem>>,
+    definition: bool,
+    resolved_member: Option<Box<GetMemberActionItem>>,
+    position: i32,
+}
+
+impl Clone for VariableActionItem {
+    fn clone(&self) -> Self {
+        Self {
+            action_item: self.action_item.clone(),
+            boxed_value: self.boxed_value.as_ref().map(|item| item.clone_box()),
+            variable_name: self.variable_name.clone(),
+            store_value: self.store_value.as_ref().map(|item| item.clone_box()),
+            definition: self.definition,
+            resolved_member: self.resolved_member.clone(),
+            position: self.position,
+        }
+    }
+}
+
+impl std::fmt::Debug for VariableActionItem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VariableActionItem")
+            .field("variable_name", &self.variable_name)
+            .field("definition", &self.definition)
+            .field("position", &self.position)
+            .field("has_boxed", &self.boxed_value.is_some())
+            .field("has_store", &self.store_value.is_some())
+            .finish_non_exhaustive()
+    }
+}
+
+impl VariableActionItem {
+    /// Constructs the item (Java constructor).
+    #[must_use]
+    pub fn new(
+        variable_name: &str,
+        store_value: Option<Box<dyn GraphTargetItem>>,
+        definition: bool,
+    ) -> Self {
+        Self {
+            action_item: ActionItemBase::new(),
+            boxed_value: None,
+            variable_name: variable_name.to_string(),
+            store_value,
+            definition,
+            resolved_member: None,
+            position: -1,
+        }
+    }
+
+    /// Sets the resolved member (Java `setResolvedMember`).
+    pub fn set_resolved_member(&mut self, resolved_member: GetMemberActionItem) {
+        self.resolved_member = Some(Box::new(resolved_member));
+    }
+
+    /// Boxes the resolved member (Java
+    /// `boxResolvedMember`); false when unresolved.
+    pub fn box_resolved_member(&mut self) -> bool {
+        let Some(resolved) = self.resolved_member.clone() else {
+            return false;
+        };
+        match &self.store_value {
+            None => {
+                self.set_boxed_value(Some(Box::new(*resolved) as Box<dyn GraphTargetItem>));
+            }
+            Some(store) => {
+                let store = store.clone_box();
+                self.set_boxed_value(Some(Box::new(SetMemberActionItem::new(
+                    None,
+                    None,
+                    resolved.object.clone_box(),
+                    resolved.member_name.clone_box(),
+                    store,
+                ))));
+            }
+        }
+        true
+    }
+
+    /// Sets definition flag (Java `setDefinition`).
+    pub fn set_definition(&mut self, definition: bool) {
+        self.definition = definition;
+    }
+
+    /// Sets the store value (Java `setStoreValue`).
+    pub fn set_store_value(&mut self, store_value: Option<Box<dyn GraphTargetItem>>) {
+        self.store_value = store_value;
+    }
+
+    /// Variable name (Java `getVariableName`).
+    #[must_use]
+    pub fn get_variable_name(&self) -> &str {
+        &self.variable_name
+    }
+
+    /// Sets the source position (Java `setPosition`).
+    pub fn set_position(&mut self, position: i32) {
+        self.position = position;
+    }
+
+    /// Source position (Java `getPosition`).
+    #[must_use]
+    pub fn get_position(&self) -> i32 {
+        self.position
+    }
+
+    /// Whether a definition (Java `isDefinition`).
+    #[must_use]
+    pub fn is_definition(&self) -> bool {
+        self.definition
+    }
+
+    /// Sets the boxed value, syncing precedence (Java
+    /// `setBoxedValue`).
+    pub fn set_boxed_value(&mut self, boxed: Option<Box<dyn GraphTargetItem>>) {
+        if let Some(item) = &boxed {
+            let precedence = item.base().precedence;
+            self.action_item.base.precedence = precedence;
+        }
+        self.boxed_value = boxed;
+    }
+
+    /// Boxed value (Java `getBoxedValue`).
+    #[must_use]
+    pub fn get_boxed_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.boxed_value.as_deref()
+    }
+
+    /// Store value (Java `getStoreValue`).
+    #[must_use]
+    pub fn get_store_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.store_value.as_deref()
+    }
+}
+
+impl SimpleValue for VariableActionItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl ActionItem for VariableActionItem {
+    fn action_item_base(&self) -> &ActionItemBase {
+        &self.action_item
+    }
+
+    fn action_item_base_mut(&mut self) -> &mut ActionItemBase {
+        &mut self.action_item
+    }
+}
+
+impl GraphTargetItem for VariableActionItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.action_item.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.action_item.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        if let Some(store) = &self.store_value {
+            visitor.visit(store.as_ref());
+        }
+        if let Some(boxed) = &self.boxed_value {
+            visitor.visit(boxed.as_ref());
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        if let Some(boxed) = &self.boxed_value {
+            boxed.append_try(writer, local_data);
+        }
+    }
+
+    fn has_return_value(&self) -> bool {
+        !self.definition
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        self.definition
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+}

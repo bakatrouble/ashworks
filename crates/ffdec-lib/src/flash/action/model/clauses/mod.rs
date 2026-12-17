@@ -11,9 +11,8 @@
 //! - `ClassActionItem` traits use `(key, value)` pairs
 //!   (Java `MyEntry` unported; value may be absent).
 //! - `ClassActionItem` uninitialized-var detection's
-//!   `isThis` check needs the parser/script
-//!   `VariableActionItem` (unported), so detection finds
-//!   nothing until that port lands.
+//!   `isThis` check reads the parser/script
+//!   `VariableActionItem` (ported in 6e-76).
 //! - Scope swaps during printing run on a cloned
 //!   `LocalData` (the trait signature borrows it).
 

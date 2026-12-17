@@ -8,10 +8,10 @@
 //!   `MyEntry` unported).
 //! - `startClass`/`endClass` writer hooks dropped.
 //! - Scope installation runs on a cloned `LocalData`.
-//! - Uninitialized-var detection: `isThis` needs the
-//!   parser/script `VariableActionItem` (unported), so
-//!   detection currently finds nothing (see `clauses`
-//!   module doc).
+//! - Uninitialized-var detection runs over the trait
+//!   function bodies (Java `detectUninitializedVars`;
+//!   `isThis` reads the parser/script
+//!   `VariableActionItem`, ported in 6e-76).
 //! - `makePrintObfuscated` mutates owned clones of the
 //!   implements items (Java mutates in place).
 
@@ -83,10 +83,12 @@ impl Clone for ClassActionItem {
     }
 }
 
-/// Java `isThis` check (deferred: needs the
-/// parser/script `VariableActionItem`).
-fn is_this(_item: &dyn GraphTargetItem) -> bool {
-    false
+/// Java `isThis` check: a `VariableActionItem` named
+/// `this`.
+fn is_this(item: &dyn GraphTargetItem) -> bool {
+    item.as_any()
+        .downcast_ref::<crate::flash::action::parser::script::variable_action_item::VariableActionItem>()
+        .is_some_and(|var| var.get_variable_name() == "this")
 }
 
 fn detect_uninitialized_vars(item: &dyn GraphTargetItem, ret: &mut Vec<Box<dyn GraphTargetItem>>) {
