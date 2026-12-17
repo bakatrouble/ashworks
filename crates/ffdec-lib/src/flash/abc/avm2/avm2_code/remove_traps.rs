@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use abc::structured::{Abc, MethodBody, Trait};
 
-use crate::flash::abc::avm2::deobfuscation::jumps;
+use crate::flash::abc::avm2::deobfuscation::{jumps, zero_jumps_null_pushes};
 use crate::flash::helpers::swf_decompiler_plugin::fire_avm2_code_remove_traps;
 
 use super::Avm2Code;
@@ -47,8 +47,7 @@ impl Avm2Code {
         // AVM2DeobfuscatorRegistersOld are
         // deferred (follow-up slices).
         jumps::avm2_code_remove_traps(self, body);
-        // AVM2DeobfuscatorZeroJumpsNullPushes
-        // is deferred (follow-up slice).
+        zero_jumps_null_pushes::avm2_code_remove_traps(self, body);
         1
     }
 }

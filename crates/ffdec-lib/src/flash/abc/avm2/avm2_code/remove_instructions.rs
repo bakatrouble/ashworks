@@ -199,7 +199,19 @@ impl Avm2Code {
             removed_flags,
         };
         self.update_offsets(&updater, body);
-        self.code.retain(|ins| !remove(ins));
+        // Retain by the precomputed flags: the
+        // predicate must not be re-evaluated
+        // after `update_offsets` renumbered
+        // addresses (structural matches would
+        // miss shifted instructions; Java
+        // removes by identity set).
+        let flags = updater.removed_flags.clone();
+        let old_code = std::mem::take(&mut self.code);
+        self.code = old_code
+            .into_iter()
+            .zip(flags)
+            .filter_map(|(ins, removed)| if removed { None } else { Some(ins) })
+            .collect();
         true
     }
 }
