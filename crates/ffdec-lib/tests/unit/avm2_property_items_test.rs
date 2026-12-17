@@ -154,12 +154,12 @@ fn format_property_paths() {
     let object = LocalRegAvm2Item::new(None, None, 1, None, None);
     let mut writer = GraphTextWriter::new();
     format_property(&mut writer, &object, &property, &local_data, false, false);
-    assert_eq!(writer.as_str(), "reg1.myProp");
+    assert_eq!(writer.as_str(), "_loc1_.myProp");
 
     // Null condition operator.
     let mut writer = GraphTextWriter::new();
     format_property(&mut writer, &object, &property, &local_data, false, true);
-    assert_eq!(writer.as_str(), "reg1?.myProp");
+    assert_eq!(writer.as_str(), "_loc1_?.myProp");
 
     // Findproperty object: bare property name.
     let fp_object = FindPropertyAvm2Item::new(
@@ -204,7 +204,7 @@ fn format_property_paths() {
         false,
         false,
     );
-    assert_eq!(writer.as_str(), "reg1[\"myProp\"]");
+    assert_eq!(writer.as_str(), "_loc1_[\"myProp\"]");
 }
 
 #[test]

@@ -63,7 +63,7 @@ fn construct_family_printing() {
     let construct_call = ConstructAvm2Item::new(None, None, Box::new(call_object), Vec::new());
     assert_eq!(
         render(&construct_call, &local_data),
-        "new (reg1.myProp())()"
+        "new (_loc1_.myProp())()"
     );
 
     let construct_prop = ConstructPropAvm2Item::new(
@@ -75,7 +75,7 @@ fn construct_family_printing() {
         None,
         false,
     );
-    assert_eq!(render(&construct_prop, &local_data), "new reg1.myProp()");
+    assert_eq!(render(&construct_prop, &local_data), "new _loc1_.myProp()");
 
     let construct_super = ConstructSuperAvm2Item::new(
         None,
@@ -85,7 +85,7 @@ fn construct_family_printing() {
     );
     assert_eq!(render(&construct_super, &local_data), "super(1)");
     let construct_super_reg = ConstructSuperAvm2Item::new(None, None, local_reg(2), Vec::new());
-    assert_eq!(render(&construct_super_reg, &local_data), "reg2.super()");
+    assert_eq!(render(&construct_super_reg, &local_data), "_loc2_.super()");
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn call_and_new_function_printing() {
     let local_data = make_local_data(&abc_rc);
 
     let call = CallAvm2Item::new(None, None, local_reg(1), local_reg(3), vec![int_item(2)]);
-    assert_eq!(render(&call, &local_data), "reg3(2)");
+    assert_eq!(render(&call, &local_data), "_loc3_(2)");
 
     let new_function = NewFunctionAvm2Item::new(
         None,

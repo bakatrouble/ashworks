@@ -18,9 +18,9 @@
 //! `IdentifiersDeobfuscation.printIdentifier` delegates
 //! to the ported implementation (6e-93) with no SWF /
 //! scratch used-set (see `printable_identifier`);
-//! `DottedChain.toPrintableString` still degrades
-//! to the raw form here (the adapter has no SWF to
-//! resolve printable chains against); the multiname
+//! `DottedChain.toPrintableString` delegates likewise
+//! (6e-95, SWF `None` + cloned used set — the adapter
+//! has no SWF to resolve obfuscated names against); the multiname
 //! `displayNamespace` flag (set only by
 //! `ABC.getCollidingMultinameUsages` analysis) is not
 //! represented in the in-tree pool data, so

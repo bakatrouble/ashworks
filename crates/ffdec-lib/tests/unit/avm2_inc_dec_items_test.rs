@@ -38,7 +38,7 @@ fn increment_decrement_printing_and_results() {
         None,
         Some(Box::new(LocalRegAvm2Item::new(None, None, 1, None, None))),
     );
-    assert_eq!(render(&decrement, &local_data), "reg1 - 1");
+    assert_eq!(render(&decrement, &local_data), "_loc1_ - 1");
 
     let float_increment = IncrementAvm2Item::new(None, None, Some(int_item(5)));
     let float_type = float_increment.return_type();
@@ -61,7 +61,7 @@ fn post_and_local_inc_dec_printing() {
         Box::new(LocalRegAvm2Item::new(None, None, 2, None, None)),
         None,
     );
-    assert_eq!(render(&post_increment, &local_data), "reg2++");
+    assert_eq!(render(&post_increment, &local_data), "_loc2_++");
     assert!(post_increment.has_side_effect());
 
     let post_decrement = PostDecrementAvm2Item::new(
@@ -70,14 +70,14 @@ fn post_and_local_inc_dec_printing() {
         Box::new(LocalRegAvm2Item::new(None, None, 2, None, None)),
         None,
     );
-    assert_eq!(render(&post_decrement, &local_data), "reg2--");
+    assert_eq!(render(&post_decrement, &local_data), "_loc2_--");
 
     let inc_local = IncLocalAvm2Item::new(None, None, 3, None);
-    assert_eq!(render(&inc_local, &local_data), "reg3++");
+    assert_eq!(render(&inc_local, &local_data), "_loc3_++");
     assert!(!inc_local.has_return_value());
 
     let dec_local = DecLocalAvm2Item::new(None, None, 3, None);
-    assert_eq!(render(&dec_local, &local_data), "reg3--");
+    assert_eq!(render(&dec_local, &local_data), "_loc3_--");
     assert!(inc_local.item_equals(&IncLocalAvm2Item::new(None, None, 3, None)));
     assert!(!inc_local.item_equals(&dec_local));
 }

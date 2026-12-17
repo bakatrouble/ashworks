@@ -52,7 +52,10 @@ fn call_property_and_method_printing() {
         None,
         false,
     );
-    assert_eq!(render(&call_property, &local_data), "reg1.myProp(1,\"x\")");
+    assert_eq!(
+        render(&call_property, &local_data),
+        "_loc1_.myProp(1,\"x\")"
+    );
     assert!(call_property.has_side_effect());
 
     let call_method = CallMethodAvm2Item::new(
@@ -62,7 +65,7 @@ fn call_property_and_method_printing() {
         "foo".to_string(),
         vec![Box::new(IntegerValueAvm2Item::new(None, None, 3))],
     );
-    assert_eq!(render(&call_method, &local_data), "reg2.foo(3)");
+    assert_eq!(render(&call_method, &local_data), "_loc2_.foo(3)");
 
     let int_receiver = CallStaticAvm2Item::new(
         None,
@@ -95,7 +98,10 @@ fn super_family_printing() {
 
     let call_super_reg =
         CallSuperAvm2Item::new(None, None, true, local_reg(1), full_name(), Vec::new());
-    assert_eq!(render(&call_super_reg, &local_data), "reg1.super.myProp()");
+    assert_eq!(
+        render(&call_super_reg, &local_data),
+        "_loc1_.super.myProp()"
+    );
 
     let get_super = GetSuperAvm2Item::new(None, None, this_item(), full_name(), None, None, false);
     assert_eq!(render(&get_super, &local_data), "super.myProp");
@@ -126,7 +132,7 @@ fn slot_family_printing() {
     let mut local_data = make_local_data(&abc_rc);
 
     let unnamed = GetSlotAvm2Item::new(None, None, local_reg(1), local_reg(2), 4, None, None);
-    assert_eq!(render(&unnamed, &local_data), "reg2.§§slot[4]");
+    assert_eq!(render(&unnamed, &local_data), "_loc2_.§§slot[4]");
 
     let named = GetSlotAvm2Item::new(None, None, local_reg(1), local_reg(2), 4, Some(1), None);
     assert_eq!(render(&named, &local_data), "myProp");

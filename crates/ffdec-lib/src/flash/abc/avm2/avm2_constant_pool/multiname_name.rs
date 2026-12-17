@@ -121,9 +121,17 @@ impl Avm2ConstantPool {
         {
             let chain =
                 self.multiname_get_name_with_namespace(index, used_deobfuscations, with_suffix);
-            // Java: dontDeobfuscate ? toRawString : toPrintableString
-            // (printable degrades to raw in the port).
-            return chain.to_raw_string();
+            // Java: dontDeobfuscate ? toRawString :
+            // toPrintableString(used, swf, true)
+            // (Multiname.java:705). Documented deviation
+            // (6e-95): the adapter carries no SWF (None);
+            // the used set is cloned for the &mut print
+            // (tracking writes discarded).
+            if dont_deobfuscate {
+                return chain.to_raw_string();
+            }
+            let mut used = used_deobfuscations.clone();
+            return chain.to_printable_string(&mut used, None, true);
         }
         let mut ret = String::new();
         if self.multiname_is_attribute(index) {
@@ -203,7 +211,13 @@ impl Avm2ConstantPool {
         {
             let chain =
                 self.multiname_get_name_with_namespace(index, used_deobfuscations, with_suffix);
-            return (chain.to_raw_string(), custom_ns);
+            let rendered = if dont_deobfuscate {
+                chain.to_raw_string()
+            } else {
+                let mut used = used_deobfuscations.clone();
+                chain.to_printable_string(&mut used, None, true)
+            };
+            return (rendered, custom_ns);
         }
         let mut ret = String::new();
         if self.multiname_is_attribute(index) {

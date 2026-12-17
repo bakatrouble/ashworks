@@ -109,22 +109,22 @@ fn set_local_printing_hide_value_and_compound() {
     let local_data = make_local_data(&abc_rc);
 
     let plain = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
-    assert_eq!(render(&plain, &local_data), "reg2 = 5");
+    assert_eq!(render(&plain, &local_data), "_loc2_ = 5");
     assert!(plain.has_side_effect());
     assert!(!plain.has_return_value());
 
     let mut hidden = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
     hidden.hide_value = true;
-    assert_eq!(render(&hidden, &local_data), "reg2");
+    assert_eq!(render(&hidden, &local_data), "_loc2_");
     assert_eq!(hidden.get_precedence(), PRECEDENCE_PRIMARY);
 
     let mut compound = SetLocalAvm2Item::new(None, None, 2, None, None);
     compound.set_compound_operator(Some("+".to_string()));
     compound.set_compound_value(Some(int_item(7)));
-    assert_eq!(render(&compound, &local_data), "reg2 += 7");
+    assert_eq!(render(&compound, &local_data), "_loc2_ += 7");
     assert_eq!(compound.get_compound_operator(), Some("+"));
 
     // get_object mints the matching local-reg item.
     let object = plain.get_object();
-    assert_eq!(render(object.as_ref(), &local_data), "reg2");
+    assert_eq!(render(object.as_ref(), &local_data), "_loc2_");
 }

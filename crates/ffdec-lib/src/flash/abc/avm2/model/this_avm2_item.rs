@@ -87,13 +87,28 @@ impl GraphTargetItem for ThisAvm2Item {
                 .iter()
                 .any(|qualified| qualified == class_name)
             {
-                // Java: className.toPrintableString(...) + ".this";
-                // toPrintableString is PARTIAL in the port —
-                // plain chain form used until then.
-                writer.append(&format!("{class_name}.this"));
+                // Java: className.toPrintableString(used,
+                // swf, true) + ".this" (ThisAVM2Item.java:117);
+                // SWF is None + cloned used set (FindDef doc).
+                let mut used = local_data.used_deobfuscations.clone();
+                writer.append(&format!(
+                    "{}.this",
+                    class_name.to_printable_string(&mut used, None, true)
+                ));
                 return;
             }
-            writer.append(class_name.get_last());
+            // Java: printIdentifier(swf, used, true, last)
+            // (ThisAVM2Item.java:119).
+            let mut used = local_data.used_deobfuscations.clone();
+            writer.append(
+                &crate::flash::identifiers_deobfuscation::print::print_identifier(
+                    None,
+                    &mut used,
+                    true,
+                    class_name.get_last(),
+                    &[],
+                ),
+            );
             writer.append(".this");
             return;
         }

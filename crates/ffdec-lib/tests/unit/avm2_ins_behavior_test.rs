@@ -49,7 +49,7 @@ fn arithmetic_translate_dispatch() {
         ),
     ));
     fx.translate(avm2_instructions::Increment, Vec::new());
-    assert_eq!(fx.pop_rendered(), "reg3 + 1");
+    assert_eq!(fx.pop_rendered(), "_loc3_ + 1");
 
     let mut fx = Fixture::new();
     fx.stack

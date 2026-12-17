@@ -39,7 +39,7 @@ fn next_name_value_printing_and_intact() {
         make_index(),
         Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
     );
-    assert_eq!(render(&next_name, &local_data), "§§nextname(0,reg1)");
+    assert_eq!(render(&next_name, &local_data), "§§nextname(0,_loc1_)");
     assert!(must_stay_intact2(&next_name));
     assert!(!must_stay_intact1(&next_name));
 
@@ -50,7 +50,7 @@ fn next_name_value_printing_and_intact() {
         Box::new(LocalRegAvm2Item::new(None, None, 1, None, None)),
     );
     local_reg_item.local_reg = Some(Box::new(LocalRegAvm2Item::new(None, None, 3, None, None)));
-    assert_eq!(render(&local_reg_item, &local_data), "reg3");
+    assert_eq!(render(&local_reg_item, &local_data), "_loc3_");
     assert!(must_stay_intact2(&local_reg_item));
     let null_item = NullAvm2Item::new(None, None);
     assert!(!must_stay_intact2(&null_item));
@@ -86,7 +86,7 @@ fn get_lex_and_descendants_printing() {
             true, None, None, 1, None,
         ))),
     );
-    assert_eq!(render(&descendants, &local_data), "reg1..myProp");
+    assert_eq!(render(&descendants, &local_data), "_loc1_..myProp");
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn get_property_paths() {
         None,
         false,
     );
-    assert_eq!(render(&get_property, &local_data), "reg1.myProp");
+    assert_eq!(render(&get_property, &local_data), "_loc1_.myProp");
     assert!(!get_property.is_compile_time());
 
     let mut null_cond = GetPropertyAvm2Item::new(
@@ -119,7 +119,7 @@ fn get_property_paths() {
         false,
     );
     null_cond.null_condition = true;
-    assert_eq!(render(&null_cond, &local_data), "reg1?.myProp");
+    assert_eq!(render(&null_cond, &local_data), "_loc1_?.myProp");
 
     // FindProperty object + matching resolved name gives
     // the NaN/undefined return types (Java returnType).
@@ -173,7 +173,7 @@ fn set_and_init_property_paths() {
         None,
         false,
     );
-    assert_eq!(render(&set_property, &local_data), "reg1.myProp = 42");
+    assert_eq!(render(&set_property, &local_data), "_loc1_.myProp = 42");
     assert!(set_property.has_side_effect());
     // Untyped assignment yields the value's return type.
     let set_return = set_property.return_type();
@@ -184,12 +184,12 @@ fn set_and_init_property_paths() {
         .expect("int type item");
     assert_eq!(set_type.full_type_name.to_raw_string(), "int");
     let get_object = set_property.get_object();
-    assert_eq!(render(get_object.as_ref(), &local_data), "reg1.myProp");
+    assert_eq!(render(get_object.as_ref(), &local_data), "_loc1_.myProp");
 
     // Java appends the operator then "= " itself.
     set_property.compound_operator = Some("+".to_string());
     set_property.compound_value = Some(Box::new(IntegerValueAvm2Item::new(None, None, 3)));
-    assert_eq!(render(&set_property, &local_data), "reg1.myProp += 3");
+    assert_eq!(render(&set_property, &local_data), "_loc1_.myProp += 3");
 
     let init_property = InitPropertyAvm2Item::new(
         None,
@@ -201,7 +201,10 @@ fn set_and_init_property_paths() {
         None,
         false,
     );
-    assert_eq!(render(&init_property, &local_data), "reg1.myProp = \"hi\"");
+    assert_eq!(
+        render(&init_property, &local_data),
+        "_loc1_.myProp = \"hi\""
+    );
     let init_return = init_property.return_type();
     assert!(
         init_return

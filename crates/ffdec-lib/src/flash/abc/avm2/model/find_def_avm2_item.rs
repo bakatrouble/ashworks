@@ -81,9 +81,13 @@ impl GraphTargetItem for FindDefAvm2Item {
     }
 
     fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
-        // Java: namespace name chain printed printable;
-        // the port prints the raw chain (printable-form
-        // deobfuscation is the identity stand-in elsewhere).
+        // Java FindDefAVM2Item.appendTo: namespace name
+        // chain printed printable. Documented deviation
+        // (6e-95): the port LocalData carries no SWF
+        // reference, so toPrintableString receives None;
+        // the used-deobfuscations set is cloned because
+        // appendTo takes &LocalData (tracking writes are
+        // discarded, reads observe existing entries).
         if let Some(constants) = local_data.constants_avm2.as_deref()
             && let Some((_, name_index)) = constants.multiname_namespace(self.property_name_index)
             && name_index != 0
@@ -91,7 +95,8 @@ impl GraphTargetItem for FindDefAvm2Item {
             let chain = crate::graph::dotted_chain::DottedChain::parse_no_suffix(Some(
                 &constants.get_string(name_index),
             ));
-            writer.append(&chain.to_raw_string());
+            let mut used = local_data.used_deobfuscations.clone();
+            writer.append(&chain.to_printable_string(&mut used, None, true));
         }
     }
 

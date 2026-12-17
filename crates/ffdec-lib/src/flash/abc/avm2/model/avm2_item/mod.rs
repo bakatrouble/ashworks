@@ -18,10 +18,12 @@
 //! `ExceptionAVM2Item`; `mustStayIntact2` resolved with
 //! the NextName/NextValue items),
 //! `getFreeRegister`/`killRegister` (needs
-//! `AVM2SourceGenerator`). `localRegName` uses documented
-//! stand-ins for `IdentifiersDeobfuscation.printIdentifier`
-//! (identity) and `Configuration.registerNameFormat`
-//! (`reg<N>`) until those ports land.
+//! `AVM2SourceGenerator`). `localRegName` delegates
+//! to the IdentifiersDeobfuscation port (6e-95;
+//! SWF None + cloned used set, see FindDefAVM2Item
+//! doc) and the shipped-default
+//! `Configuration.registerNameFormat` (`_loc%d_`,
+//! Configuration.java:280).
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -183,21 +185,30 @@ pub fn ins(instruction_code: i32, operands: &[Option<i32>]) -> Avm2Instruction {
     Avm2Instruction::new(0, definition, ops)
 }
 
-/// Local register name (Java static `localRegName`, with the
-/// documented stand-ins in the module doc).
+/// Local register name (Java static `localRegName`,
+/// AVM2Item.java:400-410).
 #[must_use]
 pub fn local_reg_name<S: std::hash::BuildHasher>(
     local_reg_names: &HashMap<i32, String, S>,
     reg: i32,
-    _used_deobfuscations: &HashSet<String, S>,
+    used_deobfuscations: &HashSet<String, S>,
 ) -> String {
     if let Some(name) = local_reg_names.get(&reg) {
-        return name.clone();
+        let mut used: HashSet<String> = used_deobfuscations.iter().cloned().collect();
+        return crate::flash::identifiers_deobfuscation::print::print_identifier(
+            None,
+            &mut used,
+            true,
+            name,
+            &[],
+        );
     }
     if reg == 0 {
         return "this".to_string();
     }
-    format!("reg{reg}")
+    // Configuration.registerNameFormat shipped
+    // default "_loc%d_" (Configuration.java:280).
+    format!("_loc{reg}_")
 }
 
 /// Whether a method is a class or script initializer (Java

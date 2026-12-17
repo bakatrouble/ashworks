@@ -44,21 +44,21 @@ fn declaration_printing_branches() {
 
     // LocalReg assignment (for..in form).
     let decl = DeclarationAvm2Item::new(local_reg(2), Some(Box::new(TypeItem::int())));
-    assert_eq!(render(&decl, &local_data), "var reg2:int");
+    assert_eq!(render(&decl, &local_data), "var _loc2_:int");
 
     let decl_untyped = DeclarationAvm2Item::new_without_type(local_reg(2));
-    assert_eq!(render(&decl_untyped, &local_data), "var reg2");
+    assert_eq!(render(&decl_untyped, &local_data), "var _loc2_");
 
     // SetLocal assignment with value.
     let set_local = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
     let decl_set = DeclarationAvm2Item::new(Box::new(set_local), Some(Box::new(TypeItem::int())));
-    assert_eq!(render(&decl_set, &local_data), "var reg2:int = 5");
+    assert_eq!(render(&decl_set, &local_data), "var _loc2_:int = 5");
 
     let set_local2 = SetLocalAvm2Item::new(None, None, 2, Some(int_item(5)), None);
     let mut decl_hidden =
         DeclarationAvm2Item::new(Box::new(set_local2), Some(Box::new(TypeItem::int())));
     decl_hidden.show_value = false;
-    assert_eq!(render(&decl_hidden, &local_data), "var reg2:int");
+    assert_eq!(render(&decl_hidden, &local_data), "var _loc2_:int");
 
     // Generic fallback branch.
     let decl_generic = DeclarationAvm2Item::new(int_item(5), Some(Box::new(TypeItem::int())));
@@ -184,13 +184,13 @@ fn set_type_and_assignment_traits() {
     assert!(is_assignment_item(&set_local));
 
     let object = AssignmentAvm2Item::get_object(&set_local);
-    assert_eq!(render(object.as_ref(), &local_data), "reg2");
+    assert_eq!(render(object.as_ref(), &local_data), "_loc2_");
 
     let post_inc = PostIncrementAvm2Item::new(None, None, local_reg(1), None);
     assert!(is_assignment_item(&post_inc));
     assert!(!ffdec_lib::flash::abc::avm2::model::set_type_avm2_item::is_set_type_item(&post_inc));
     let object = AssignmentAvm2Item::get_object(&post_inc);
-    assert_eq!(render(object.as_ref(), &local_data), "reg1");
+    assert_eq!(render(object.as_ref(), &local_data), "_loc1_");
 }
 
 #[test]

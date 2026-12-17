@@ -83,6 +83,22 @@ fn local_reg_naming_and_through_register() {
     this_reg.append_to(&mut writer, &LocalData::new());
     assert_eq!(writer.to_string(), "this");
 
+    // Unnamed registers use the shipped-default
+    // Configuration.registerNameFormat "_loc%d_"
+    // (6e-95); named registers print through
+    // IdentifiersDeobfuscation.
+    let unnamed = LocalRegAvm2Item::new(None, None, 3, None, None);
+    let mut writer = GraphTextWriter::new();
+    unnamed.append_to(&mut writer, &LocalData::new());
+    assert_eq!(writer.to_string(), "_loc3_");
+
+    let mut invalid_named = LocalData::new();
+    invalid_named.local_reg_names.insert(4, "9bad".to_string());
+    let invalid_reg = LocalRegAvm2Item::new(None, None, 4, None, None);
+    let mut writer = GraphTextWriter::new();
+    invalid_reg.append_to(&mut writer, &invalid_named);
+    assert_eq!(writer.to_string(), "§9bad§");
+
     // Through-register follows the computed value.
     let computed: Box<dyn GraphTargetItem> = Box::new(NullAvm2Item::new(None, None));
     let reg2 = LocalRegAvm2Item::new(None, None, 5, Some(computed), None);

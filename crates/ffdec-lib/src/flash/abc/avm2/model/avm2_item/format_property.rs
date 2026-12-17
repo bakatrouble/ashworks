@@ -60,9 +60,8 @@ pub(crate) fn is_valid_as3_name(name: &str) -> bool {
 /// `abcIndex`; otherwise the lexical package
 /// property from `AbcIndexing`, printable when
 /// the last segment is fully qualified
-/// (`DottedChain.toPrintableString` is deferred
-/// to the IdentifiersDeobfuscation slice — the
-/// raw form stands in, as elsewhere), else the
+/// (`toPrintableString` with SWF None + cloned
+/// used set — see FindDefAVM2Item doc), else the
 /// plain multiname name.
 #[must_use]
 pub fn get_lexical_package_property_name(
@@ -77,7 +76,8 @@ pub fn get_lexical_package_property_name(
         package_property.get_last(),
     ));
     if local_data.fully_qualified_names.contains(&last) {
-        return Some(package_property.to_raw_string());
+        let mut used = local_data.used_deobfuscations.clone();
+        return Some(package_property.to_printable_string(&mut used, None, true));
     }
     let constants = local_data.constants_avm2.as_ref()?;
     Some(constants.multiname_get_name(

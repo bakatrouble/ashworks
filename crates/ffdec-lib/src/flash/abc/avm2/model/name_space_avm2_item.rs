@@ -104,8 +104,21 @@ impl GraphTargetItem for NameSpaceAvm2Item {
         if let Some(chain) = &chain {
             let last = chain.get_last().to_string();
             if !last.is_empty() {
-                writer.append(&last);
-                return;
+                // Java NameSpaceAVM2Item.appendTo (:68):
+                // printIdentifier(swf, used, true, nsname);
+                // SWF None + cloned used set (FindDef doc).
+                let mut used = local_data.used_deobfuscations.clone();
+                let identifier = crate::flash::identifiers_deobfuscation::print::print_identifier(
+                    None,
+                    &mut used,
+                    true,
+                    &last,
+                    &[],
+                );
+                if !identifier.is_empty() {
+                    writer.append(&identifier);
+                    return;
+                }
             }
         }
         // Java: "new Namespace" + spaceBeforeCallParenthesis(1)

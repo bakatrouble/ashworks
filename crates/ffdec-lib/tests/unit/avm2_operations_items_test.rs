@@ -51,7 +51,7 @@ fn arithmetic_results_and_printing() {
     let local_data = make_local_data(&abc_rc);
 
     let add = AddAvm2Item::new(None, None, int_item(1), local_reg(2));
-    assert_eq!(render(&add, &local_data), "1 + reg2");
+    assert_eq!(render(&add, &local_data), "1 + _loc2_");
     let literal_add = AddAvm2Item::new(None, None, int_item(1), int_item(2));
     assert_eq!(literal_add.get_result(), Some(EcmaValue::Number(3.0)));
 
@@ -126,10 +126,13 @@ fn unary_and_relational_items() {
     );
 
     let pre_increment = PreIncrementAvm2Item::new(None, None, local_reg(1), None);
-    assert_eq!(render(&pre_increment, &local_data), "++reg1");
+    assert_eq!(render(&pre_increment, &local_data), "++_loc1_");
 
     let instance_of = InstanceOfAvm2Item::new(None, None, local_reg(1), local_reg(2));
-    assert_eq!(render(&instance_of, &local_data), "reg1 instanceof reg2");
+    assert_eq!(
+        render(&instance_of, &local_data),
+        "_loc1_ instanceof _loc2_"
+    );
     let instance_type = instance_of.return_type();
     let bool_type = instance_type
         .as_ref()
@@ -156,7 +159,10 @@ fn unary_and_relational_items() {
         ))),
         false,
     );
-    assert_eq!(render(&delete_property, &local_data), "delete reg1.myProp");
+    assert_eq!(
+        render(&delete_property, &local_data),
+        "delete _loc1_.myProp"
+    );
 }
 
 #[test]
