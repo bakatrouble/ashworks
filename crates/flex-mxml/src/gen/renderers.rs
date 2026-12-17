@@ -52,6 +52,7 @@ fn inline_body_document(body: &[Node]) -> Option<Document> {
             tag: Tag {
                 line: 0,
                 col: 0,
+                end_line: 0,
                 ..tag.clone()
             },
             // The root element's own attributes (bindings included)

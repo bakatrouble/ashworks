@@ -60,6 +60,7 @@ impl Codegen<'_> {
                     namespace: String::new(),
                     line: *line,
                     col: 0,
+                    end_line: *line,
                 };
                 let mark = self.support.len();
                 let call =
@@ -83,6 +84,7 @@ impl Codegen<'_> {
                     namespace: String::new(),
                     line: *line,
                     col: 0,
+                    end_line: *line,
                 };
                 let mark = self.support.len();
                 let call =
@@ -244,6 +246,7 @@ impl Codegen<'_> {
             namespace: super::super::manifest::MX_NS.to_string(),
             line,
             col: 0,
+            end_line: line,
         };
         let mark = self.support.len();
         let call = self.support_component(&tag, attributes, children, id, false, chain)?;

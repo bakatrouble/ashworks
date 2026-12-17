@@ -277,6 +277,9 @@ pub(crate) fn register_open(
     push_scope: bool,
 ) -> Result<super::Tok, ParseError> {
     let (line, col) = tag_position(source, end);
+    // `end` sits just past the closing `>`: its line is the tag's
+    // end-of-start-tag line.
+    let end_line = position_after(source, end.saturating_sub(1)).0;
     let namespace = resolve_open(
         scopes,
         language_namespace,
@@ -294,6 +297,7 @@ pub(crate) fn register_open(
             namespace,
             line,
             col,
+            end_line,
         },
         lang,
         attrs,

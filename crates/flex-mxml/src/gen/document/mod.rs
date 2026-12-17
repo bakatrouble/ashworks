@@ -150,7 +150,7 @@ impl Codegen<'_> {
         if self.halo {
             self.emit_halo_root(attributes, children, tag.line)?;
         } else {
-            self.emit_spark_root(attributes, children, tag.line)?;
+            self.emit_spark_root(attributes, children, tag.line, tag.end_line)?;
         }
         // Deferred reparents resolve against the finished document
         // (`MxmlDocument.postProcessStates`, MxmlDocument.java:956-964)

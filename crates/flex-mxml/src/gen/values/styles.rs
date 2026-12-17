@@ -79,6 +79,7 @@ pub(crate) fn parse_style_rules(
             namespace: uri.to_string(),
             line: 0,
             col: 0,
+            end_line: 0,
         })
     };
     flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);

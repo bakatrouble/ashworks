@@ -17,6 +17,7 @@ fn tag(namespace: &str, prefix: &str, local: &str) -> Tag {
         namespace: namespace.to_string(),
         line: 1,
         col: 0,
+        end_line: 1,
     }
 }
 

@@ -340,6 +340,7 @@ pub(crate) fn id_classes(text: &str) -> HashMap<String, String> {
             namespace,
             line: hit.line,
             col: 0,
+            end_line: hit.line,
         };
         if let Some(class) = flex_mxml::r#gen::resolve_tag_class(&tag, None) {
             out.entry(id).or_insert(class);

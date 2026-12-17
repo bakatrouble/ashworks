@@ -47,6 +47,7 @@ impl Codegen<'_> {
         class: &str,
         defaults: Vec<FlatChild<'_>>,
         member: Option<&str>,
+        owner_line: u32,
     ) -> Result<(), GenError> {
         if self.emit_rpc_content(lines, target, class, &defaults)? {
             return Ok(());
@@ -215,7 +216,11 @@ impl Codegen<'_> {
                             format!("var temp : Array = [{}];", sub_items.join(", ")),
                             "return temp;".to_string(),
                         ],
-                        line: 0,
+                        // Nested synthetic content arrays anchor at
+                        // the owning element's line (bin-SDK ABC
+                        // probe, Panel `_Array2_c`), unlike the root
+                        // array (root tag close line).
+                        line: owner_line,
                         body_lines: Vec::new(),
                     }),
                 );
@@ -275,6 +280,7 @@ impl Codegen<'_> {
                         namespace: String::new(),
                         line: *line,
                         col: 0,
+                        end_line: *line,
                     };
                     return self.support_component(&tag, attributes, children, id, false, chain);
                 }

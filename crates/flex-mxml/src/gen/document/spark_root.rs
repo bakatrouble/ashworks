@@ -20,6 +20,7 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
         root_line: u32,
+        root_end_line: u32,
     ) -> Result<(), GenError> {
         for fc in super::super::flatten(children) {
             if let Node::Declarations { children } = fc.node {
@@ -215,7 +216,10 @@ impl Codegen<'_> {
                             format!("var temp : Array = [{call}];"),
                             "return temp;".to_string(),
                         ],
-                        line: 0,
+                        // The synthetic root-content array anchors
+                        // at the root tag's close line (bin-SDK ABC
+                        // probe: `_ArrayN_c` flushes it per line).
+                        line: root_end_line,
                         body_lines: Vec::new(),
                     }),
                 );

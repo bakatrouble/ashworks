@@ -390,7 +390,7 @@ impl Codegen<'_> {
             descriptor_lines =
                 self.halo_container_descriptor_lines(class, attributes, children, member, line)?;
         } else {
-            self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
+            self.emit_default_content(&mut lines, "temp", class, defaults, member, line)?;
         }
         self.emit_id_wiring(&mut lines, class, info, member, chain, &descriptor_lines)?;
         lines.push("return temp;".to_string());

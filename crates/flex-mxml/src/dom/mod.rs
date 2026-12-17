@@ -26,6 +26,10 @@ pub struct Tag {
     /// 1-based source column of the element's `<` (`0` for synthesized
     /// tags, same rule as `line`).
     pub col: u32,
+    /// 1-based source line of the `>` closing the start tag (the
+    /// synthetic root-content array anchors there; equal to `line`
+    /// for single-line tags, `0` for synthesized tags).
+    pub end_line: u32,
 }
 
 impl Tag {

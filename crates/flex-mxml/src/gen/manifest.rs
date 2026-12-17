@@ -279,6 +279,7 @@ pub fn service_tag(local: &str, line: u32) -> Tag {
         namespace: MX.to_string(),
         line,
         col: 0,
+        end_line: line,
     }
 }
 
@@ -295,6 +296,7 @@ pub fn state_tag(line: u32) -> Tag {
         namespace: MXML_2006.to_string(),
         line,
         col: 0,
+        end_line: line,
     }
 }
 
