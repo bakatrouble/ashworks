@@ -703,3 +703,125 @@ fn index_property_ambiguous_lookup() {
         None
     );
 }
+
+#[test]
+fn namespace_item_resolution_deferreds() {
+    use ffdec_lib::flash::abc::avm2::parser::script::namespace_item::NamespaceItem;
+
+    let abc = lexical_fixture_abc();
+    let index = AbcIndexing::with_abcs(None, std::slice::from_ref(&abc));
+
+    // forceResolve finds the package namespace (id 1).
+    let mut item = NamespaceItem::from_name("com.example", 22, 7);
+    assert!(!item.is_resolved());
+    item.force_resolve(&index);
+    assert!(item.is_resolved());
+    assert_eq!(item.ns_index(), 1);
+    assert_eq!(item.get_cpool_index(&index).unwrap(), 1);
+
+    // Kind-8 namespaces must be set manually (Java error).
+    let mut manual = NamespaceItem::from_name("com.example", 8, 3);
+    let err = manual.get_cpool_index(&index).unwrap_err();
+    assert_eq!(err.line, 3);
+    assert_eq!(err.text, "Namespace \"com.example\" unresolved");
+
+    // toString (Java kindToStr + raw name; null kind renders "null").
+    assert_eq!(
+        format!("{}", NamespaceItem::from_name("com.example", 8, 0)),
+        "Namespace com.example"
+    );
+    assert_eq!(
+        format!("{}", NamespaceItem::from_name("com.example", 999, 0)),
+        "null com.example"
+    );
+
+    // Namespace-set lookup: add set [1] to a pool copy.
+    let mut owned = (*abc).clone();
+    owned.pool.ns_sets.push(vec![1]);
+    let index2 = AbcIndexing::with_abcs(None, &[Rc::new(owned)]);
+    let mut items = vec![NamespaceItem::from_name("com.example", 22, 0)];
+    assert_eq!(
+        NamespaceItem::get_cpool_set_index(&index2, &mut items).unwrap(),
+        1
+    );
+    assert!(items[0].is_resolved());
+}
+
+#[test]
+fn abc_method_indexing_port() {
+    use abc::structured::MethodBody;
+    use ffdec_lib::flash::abc::AbcMethodIndexing;
+
+    let body = |method: u32, code: Vec<u8>| MethodBody {
+        method,
+        max_stack: 0,
+        max_locals: 0,
+        init_scope_depth: 0,
+        max_scope_depth: 0,
+        code,
+        exceptions: vec![],
+        traits: vec![],
+    };
+    let method = || Method {
+        return_type: 0,
+        params: vec![],
+        name: 0,
+        flags: 0,
+        optional: vec![],
+        param_names: vec![],
+    };
+    let abc = Rc::new(Abc {
+        minor: 16,
+        major: 46,
+        pool: ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![Vec::new()],
+            namespaces: vec![(0, 0)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![Multiname::QName { ns: 0, name: 0 }],
+        },
+        methods: vec![method(), method()],
+        metadata: vec![],
+        instances: vec![Instance {
+            name: 0,
+            super_name: 0,
+            flags: 0,
+            protected_ns: 0,
+            has_protected_ns: false,
+            interfaces: vec![],
+            init_method: 0,
+            traits: vec![trait_(10, 1, 1, 0)], // method -> info 1
+        }],
+        classes: vec![Class {
+            init_method: 0,
+            traits: vec![trait_(11, 2, 1, 0)], // getter -> info 1
+        }],
+        scripts: vec![Script {
+            init_method: 0,
+            traits: vec![
+                trait_(12, 4, 0, 0), // class 0
+                trait_(13, 5, 1, 0), // function -> info 1
+                trait_(14, 0, 1, 0), // slot (never matched)
+            ],
+        }],
+        bodies: vec![body(1, vec![8]), body(1, vec![9]), body(0, vec![7])],
+    });
+    let indexing = AbcMethodIndexing::new(&abc);
+    // Duplicate bodies for method 1: last wins (Java put).
+    assert_eq!(indexing.find_method_body_index(1), 1);
+    assert_eq!(indexing.find_method_body_index(0), 2);
+    assert_eq!(indexing.find_method_body_index(9), -1);
+    assert_eq!(indexing.find_method_body(1).unwrap().code, vec![9]);
+    assert!(indexing.find_method_body(9).is_none());
+
+    // Class descent (instance then static), then the
+    // script-level function trait.
+    let found = indexing.find_method_traits(0, &[0, 1, 2], 0);
+    let names: Vec<u32> = found.iter().map(|trait_| trait_.name).collect();
+    assert_eq!(names, vec![10, 11, 13]);
+    // Out-of-range body index: empty (guarded).
+    assert!(indexing.find_method_traits(0, &[0], 99).is_empty());
+}

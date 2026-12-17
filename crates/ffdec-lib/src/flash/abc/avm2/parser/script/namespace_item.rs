@@ -3,14 +3,23 @@
 //! `com.jpexs.decompiler.flash.abc.avm2.parser.script.NamespaceItem`.
 //!
 //! Ported: fields, constructors, `equals` (name + kind),
-//! `hashCode` (= 7), `isResolved`. Deferred to the
-//! `AbcIndexing`/`AVM2ConstantPool` slices: `forceResolve`,
-//! `resolveCustomNs`, `getCpoolIndex`, `getCpoolSetIndex`, and
-//! `toString` (needs `Namespace.kindToStr` from the
-//! `flash/abc/types/Namespace` port).
+//! `hashCode` (= 7), `isResolved`, `forceResolve`,
+//! `getCpoolIndex`, `getCpoolSetIndex`, `toString`.
+//! Deferred: `resolveCustomNs` (needs the
+//! `PropertyAVM2Item` parser-script port).
+//!
+//! Documented deviation: Java resolves through the
+//! selected ABC's mutable constant pool with
+//! add-if-missing semantics; in-tree pools are
+//! immutable, so lookups only find existing entries
+//! (absent stays unresolved / `-1`).
 
 use std::hash::{Hash, Hasher};
 
+use abc::structured::Abc;
+
+use crate::flash::abc::avm2::parser::script::abc_indexing::AbcIndexing;
+use crate::graph::compilation_exception::CompilationException;
 use crate::graph::dotted_chain::DottedChain;
 
 /// Custom namespace kind (Java `KIND_NAMESPACE_CUSTOM`).
@@ -74,6 +83,58 @@ impl NamespaceItem {
         self.ns_index > -1
     }
 
+    /// Force-resolves the namespace in the selected
+    /// ABC (Java `forceResolve`, NamespaceItem.java:69-71;
+    /// lookup-only deviation, module doc).
+    pub fn force_resolve(&mut self, abc_index: &AbcIndexing) {
+        if let Some(abc) = abc_index.get_selected_abc() {
+            self.ns_index = lookup_namespace_id(abc, self.kind, &self.name.to_raw_string());
+        }
+    }
+
+    /// Constant-pool index (Java `getCpoolIndex`,
+    /// NamespaceItem.java:204-216).
+    pub fn get_cpool_index(
+        &mut self,
+        abc_index: &AbcIndexing,
+    ) -> Result<i32, CompilationException> {
+        if self.ns_index > -1 {
+            return Ok(self.ns_index);
+        }
+        if self.kind == KIND_NAMESPACE || self.kind == KIND_NAMESPACE_CUSTOM {
+            // Must set manually upstream.
+            return Err(CompilationException::new(
+                format!("Namespace \"{}\" unresolved", self.name),
+                self.line,
+            ));
+        }
+        self.force_resolve(abc_index);
+        Ok(self.ns_index)
+    }
+
+    /// Namespace-set constant-pool index (Java
+    /// `getCpoolSetIndex`, NamespaceItem.java:225-232;
+    /// lookup-only deviation, module doc).
+    pub fn get_cpool_set_index(
+        abc_index: &AbcIndexing,
+        namespaces: &mut [NamespaceItem],
+    ) -> Result<i32, CompilationException> {
+        let mut indices: Vec<u32> = Vec::with_capacity(namespaces.len());
+        for namespace in namespaces {
+            let index = namespace.get_cpool_index(abc_index)?;
+            indices.push(u32::try_from(index).unwrap_or(u32::MAX));
+        }
+        let Some(abc) = abc_index.get_selected_abc() else {
+            return Ok(-1);
+        };
+        Ok(abc
+            .pool
+            .ns_sets
+            .iter()
+            .position(|set| set == &indices)
+            .map_or(-1, |pos| i32::try_from(pos).unwrap_or(i32::MAX)))
+    }
+
     /// Java `hashCode()` (always 7).
     #[must_use]
     pub const fn java_hash_code() -> i32 {
@@ -95,4 +156,55 @@ impl Hash for NamespaceItem {
         // Java hashCode() = 7 for all instances.
         state.write_i32(7);
     }
+}
+
+/// Namespace kind name (Java `Namespace.kindToStr`,
+/// Namespace.java:85,114-122; `None` = Java `null`).
+fn kind_to_str(kind: i32) -> Option<&'static str> {
+    match kind {
+        8 => Some("Namespace"),
+        5 => Some("PrivateNamespace"),
+        22 => Some("PackageNamespace"),
+        23 => Some("PackageInternalNs"),
+        24 => Some("ProtectedNamespace"),
+        25 => Some("ExplicitNamespace"),
+        26 => Some("StaticProtectedNs"),
+        _ => None,
+    }
+}
+
+impl std::fmt::Display for NamespaceItem {
+    /// Java `toString` (NamespaceItem.java:106-108):
+    /// `"<kindStr> <raw name>"`, with a null kind
+    /// string rendered as `null` upstream.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} {}",
+            kind_to_str(self.kind).unwrap_or("null"),
+            self.name
+        )
+    }
+}
+
+/// Namespace id lookup by kind + raw name over an
+/// in-tree pool (Java
+/// `AVM2ConstantPool.getNamespaceId(kind, nameIndex, 0)`,
+/// AVM2ConstantPool.java:807-818; `-1` when absent).
+fn lookup_namespace_id(abc: &Abc, kind: i32, raw_name: &str) -> i32 {
+    let name_id = abc
+        .pool
+        .strings
+        .iter()
+        .position(|entry| entry == raw_name.as_bytes());
+    let Some(name_id) = name_id else {
+        return -1;
+    };
+    abc.pool
+        .namespaces
+        .iter()
+        .position(|(entry_kind, entry_name)| {
+            i32::from(*entry_kind) == kind && *entry_name == u32::try_from(name_id).unwrap_or(0)
+        })
+        .map_or(-1, |pos| i32::try_from(pos).unwrap_or(i32::MAX))
 }
