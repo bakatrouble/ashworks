@@ -9,8 +9,16 @@
 
 pub mod base;
 pub mod end_tag;
+pub mod free_all_tag;
+pub mod free_character_tag;
+pub mod jpeg_tables_tag;
+pub mod paths_are_post_script_tag;
+pub mod protect_tag;
+pub mod remove_object_tag;
 pub mod resolve_tag;
+pub mod set_background_color_tag;
 pub mod show_frame_tag;
+pub mod sync_frame_tag;
 pub mod tag;
 pub mod tag_stub;
 pub mod unknown_tag;

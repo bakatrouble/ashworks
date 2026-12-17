@@ -4,3 +4,7 @@
 //! tag classes land with their tag slices.
 
 pub mod alone_tag;
+pub mod character_id_tag;
+pub mod depth_tag;
+pub mod password_tag;
+pub mod remove_tag;

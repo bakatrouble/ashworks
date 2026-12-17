@@ -266,6 +266,15 @@ impl<'a> SwfInputStream<'a> {
         Ok(Self::int16_bits_to_float(val))
     }
 
+    /// Reads one RGB value (Java `readRGB`).
+    pub fn read_rgb(&mut self) -> Result<crate::flash::types::rgb::Rgb, EndOfStreamException> {
+        Ok(crate::flash::types::rgb::Rgb::new(
+            self.read_ui8()?,
+            self.read_ui8()?,
+            self.read_ui8()?,
+        ))
+    }
+
     /// Converts 16-bit int to FLOAT16 (Java static
     /// `int16BitsToFloat`).
     #[must_use]
