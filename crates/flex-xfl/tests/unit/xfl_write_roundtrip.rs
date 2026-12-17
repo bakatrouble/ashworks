@@ -151,8 +151,7 @@ fn text_element() -> TimelineElement {
     }
 }
 
-#[test]
-fn document_and_symbol_round_trip_through_writer() {
+fn roundtrip_document() -> DomDocument {
     let frame = flex_xfl::Frame {
         index: 0,
         duration: 3,
@@ -167,7 +166,7 @@ fn document_and_symbol_round_trip_through_writer() {
         elements: vec![shape_element(), text_element()],
         raw_attrs: raw(&[("keyMode", "22017")]),
     };
-    let document = DomDocument {
+    DomDocument {
         stage: Stage::default(),
         raw_attrs: BTreeMap::new(),
         folders: vec![LibraryFolder {
@@ -200,12 +199,31 @@ fn document_and_symbol_round_trip_through_writer() {
             }],
             raw_attrs: BTreeMap::new(),
         }],
-    };
-    let xml = document_to_xml(&document);
-    let parsed = flex_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
-    assert_eq!(parsed.folders.len(), 1);
-    assert_eq!(parsed.media.len(), 1);
-    assert_eq!(parsed.fonts.len(), 1);
+    }
+}
+
+fn roundtrip_symbol() -> SymbolItem {
+    SymbolItem {
+        name: Some("Symbol 1".to_string()),
+        symbol_type: SymbolType::MovieClip,
+        linkage_attrs: raw(&[
+            ("linkageClassName", "com.example.Symbol1"),
+            ("linkageExportForAS", "true"),
+        ]),
+        scale_grid_corners: Some((10.0, 90.0, 10.0, 90.0)),
+        component_params: Vec::new(),
+        parameters_xml: Some(
+            "<property id=\"label\"><Inspectable name=\"label\" variable=\"label\" type=\"String\" defaultValue=\"Label\"/></property>"
+                .to_string(),
+        ),
+        class_properties_xml: None,
+        custom_icon: None,
+        timeline: None,
+        raw_attrs: BTreeMap::new(),
+    }
+}
+
+fn assert_parsed_frame(parsed: &DomDocument) {
     let layer = &parsed.timelines[0].layers[0];
     let frame = &layer.frames[0];
     assert_eq!(frame.duration, 3);
@@ -229,26 +247,20 @@ fn document_and_symbol_round_trip_through_writer() {
     let text = text_el.text.as_ref().expect("text data");
     assert_eq!(text.runs[0].characters, "Hello");
     assert_eq!(text.runs[0].face.as_deref(), Some("Arial"));
+}
+
+#[test]
+fn document_and_symbol_round_trip_through_writer() {
+    let document = roundtrip_document();
+    let xml = document_to_xml(&document);
+    let parsed = flex_xfl::parse_document(&xml, "DOMDocument.xml").expect("document parses");
+    assert_eq!(parsed.folders.len(), 1);
+    assert_eq!(parsed.media.len(), 1);
+    assert_eq!(parsed.fonts.len(), 1);
+    assert_parsed_frame(&parsed);
 
     // Symbol with linkage + scale grid + component payload.
-    let symbol = SymbolItem {
-        name: Some("Symbol 1".to_string()),
-        symbol_type: SymbolType::MovieClip,
-        linkage_attrs: raw(&[
-            ("linkageClassName", "com.example.Symbol1"),
-            ("linkageExportForAS", "true"),
-        ]),
-        scale_grid_corners: Some((10.0, 90.0, 10.0, 90.0)),
-        component_params: Vec::new(),
-        parameters_xml: Some(
-            "<property id=\"label\"><Inspectable name=\"label\" variable=\"label\" type=\"String\" defaultValue=\"Label\"/></property>"
-                .to_string(),
-        ),
-        class_properties_xml: None,
-        custom_icon: None,
-        timeline: None,
-        raw_attrs: BTreeMap::new(),
-    };
+    let symbol = roundtrip_symbol();
     assert!(symbol_to_xml(&symbol).contains("linkageClassName"));
     let dir = PathBuf::from("/tmp/opencode/xfl-write-roundtrip");
     let _ = std::fs::remove_dir_all(&dir);

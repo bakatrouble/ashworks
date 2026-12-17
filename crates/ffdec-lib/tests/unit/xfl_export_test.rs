@@ -126,15 +126,14 @@ fn place_object2(character_id: u16) -> Vec<u8> {
 }
 
 fn convert(bytes: &[u8]) -> ffdec_lib::flash::xfl::converter::XflExport {
-    let swf = Swf::from_bytes(bytes).expect("probe SWF parses");
-    let export = convert_swf(
+    let swf = Swf::from_bytes(bytes).unwrap_or_else(|e| panic!("probe SWF parses: {e:?}"));
+    convert_swf(
         &swf,
         XflExportSettings::default(),
         FlaVersion::Mx2004,
         "probe",
     )
-    .expect("Mx2004 conversion succeeds");
-    export
+    .unwrap_or_else(|e| panic!("Mx2004 conversion succeeds: {e:?}"))
 }
 
 #[test]
@@ -233,7 +232,7 @@ fn define_shape_payload(shape_id: i32) -> Vec<u8> {
     };
     ffdec_lib::flash::tags::resolved_tag::ResolvedTag::DefineShape(shape)
         .get_data_bytes(10)
-        .expect("shape payload serializes")
+        .unwrap_or_else(|e| panic!("shape payload serializes: {e:?}"))
 }
 
 #[test]
@@ -323,9 +322,11 @@ fn lossless_bitmap_becomes_png_media_payload() {
         .media
         .iter()
         .find(|item| {
-            item.href
-                .as_deref()
-                .is_some_and(|href| href.ends_with(".png"))
+            item.href.as_deref().is_some_and(|href| {
+                std::path::Path::new(href)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
+            })
         })
         .expect("lossless bitmap converts to PNG media");
     let _ = media;
@@ -333,7 +334,11 @@ fn lossless_bitmap_becomes_png_media_payload() {
         .extra_files
         .iter()
         .find(|(path, bytes)| {
-            path.starts_with("LIBRARY/") && path.ends_with(".png") && !bytes.is_empty()
+            path.starts_with("LIBRARY/")
+                && std::path::Path::new(path)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
+                && !bytes.is_empty()
         })
         .expect("PNG payload is packaged under LIBRARY/");
     assert_eq!(&png_file.1[..8], b"\x89PNG\r\n\x1a\n");

@@ -97,7 +97,7 @@ fn morph_payload() -> Vec<u8> {
     morph.end_edges = edges(400, 400);
     ResolvedTag::DefineMorphShape(morph)
         .get_data_bytes(10)
-        .expect("morph payload serializes")
+        .unwrap_or_else(|e| panic!("morph payload serializes: {e:?}"))
 }
 
 fn morph_swf(placements: &[(i32, i32)]) -> Vec<u8> {
@@ -125,7 +125,7 @@ fn morph_swf(placements: &[(i32, i32)]) -> Vec<u8> {
         place.ratio = *ratio;
         let payload = ResolvedTag::PlaceObject2(place)
             .get_data_bytes(10)
-            .expect("placement serializes");
+            .unwrap_or_else(|e| panic!("placement serializes: {e:?}"));
         push(&mut body, 26, &payload);
         push(&mut body, 1, &[]);
     }
