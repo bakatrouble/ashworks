@@ -263,12 +263,18 @@ fn placement_clip_actions_become_clip_actionscript() {
     sprite_payload.extend(tag(0, &[]));
 
     // One load-event record + clear terminator, in
-    // the port reader's 16-bit flags layout.
+    // the port reader's 16-bit flags layout. The
+    // fixture SWF is v10, so records_data carries
+    // the 2-byte v6+ all-flags tail that
+    // `ClipActions::records` skips (the tag reader
+    // does not consume it from the stream) plus the
+    // per-record v6+ flags tail after each record's
+    // 16-bit flags (`read_record_flags`).
     let actions = trace_actions("clip load");
-    let mut records = vec![0x01, 0x00];
+    let mut records = vec![0x00, 0x00, 0x01, 0x00, 0x00, 0x00];
     records.extend(u32::try_from(actions.len()).unwrap_or(0).to_le_bytes());
     records.extend_from_slice(&actions);
-    records.extend([0x00, 0x00]);
+    records.extend([0x00, 0x00, 0x00, 0x00]);
     let flags = ClipEventFlags {
         clip_event_load: true,
         ..Default::default()
