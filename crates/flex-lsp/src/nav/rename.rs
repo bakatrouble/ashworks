@@ -113,7 +113,11 @@ fn valid_new_name(new_name: &str) -> Option<()> {
 
 /// `Span` of the identifier token covering `position` in
 /// `text` (inclusive-end containment, like the resolver).
-fn token_at(text: &str, position: LspPosition, encoding: PositionEncoding) -> Option<Span> {
+pub(super) fn token_at(
+    text: &str,
+    position: LspPosition,
+    encoding: PositionEncoding,
+) -> Option<Span> {
     let offset = positions::position_to_offset(text, position, encoding)?;
     let is_part = |ch: char| ch.is_alphanumeric() || ch == '_' || ch == '$';
     let mut start = offset;

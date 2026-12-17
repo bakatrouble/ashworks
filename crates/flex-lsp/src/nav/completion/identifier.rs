@@ -63,7 +63,13 @@ fn try_with(doc: &Document, docs: &DocumentStore, primary: &str, seed: usize) ->
 fn kind_offered(context: ScopeContext, kind: &BindingKind) -> bool {
     match context {
         ScopeContext::Value => true,
-        ScopeContext::Type => matches!(kind, BindingKind::Class | BindingKind::Interface),
+        // Import bindings count: an imported type whose target
+        // is not an open document (e.g. an SWC type) still
+        // names a type the user can write here.
+        ScopeContext::Type => matches!(
+            kind,
+            BindingKind::Class | BindingKind::Interface | BindingKind::Import { .. }
+        ),
         ScopeContext::Declaration | ScopeContext::Member | ScopeContext::Other => false,
     }
 }

@@ -88,9 +88,10 @@ use types::{
 /// Placeholder spliced at the cursor; lengthened until absent.
 const DUMMY: &str = "__flexLspCompletionDummy";
 
-/// Receiver shape found before the cursor.
+/// Receiver shape found before the cursor. `pub(super)` so
+/// SWC member hover reuses the same text scan.
 #[derive(Debug, Clone, Copy)]
-enum Receiver {
+pub(super) enum Receiver {
     /// `this` — the enclosing class is the receiver type.
     This,
     /// Byte offset of the chain's last identifier segment.
@@ -105,6 +106,7 @@ enum Receiver {
 pub(crate) fn completion(
     doc: &Document,
     docs: &DocumentStore,
+    swc: &crate::swc::SwcIndex,
     position: LspPosition,
     encoding: PositionEncoding,
     trigger: Option<&str>,
@@ -115,7 +117,7 @@ pub(crate) fn completion(
     let cursor = positions::position_to_offset(&doc.text, position, encoding)?;
     match member_receiver(&doc.text, cursor) {
         Some(receiver) if trigger.is_none_or(|t| t == ".") => {
-            member_completion(doc, docs, cursor, receiver)
+            member_completion(doc, docs, swc, cursor, receiver)
         }
         Some(_) => None,
         None => identifier::completion(doc, docs, cursor),
@@ -126,6 +128,7 @@ pub(crate) fn completion(
 fn member_completion(
     doc: &Document,
     docs: &DocumentStore,
+    swc: &crate::swc::SwcIndex,
     cursor: usize,
     receiver: Receiver,
 ) -> Option<Value> {
@@ -139,15 +142,41 @@ fn member_completion(
         receiver,
         &resolver,
         doc,
+        swc,
         &types,
         &cursor_parsed.program,
         enclosing,
     )?;
-    let mut members = Vec::new();
-    let mut visited = HashSet::new();
-    collect_members(target, &types, doc, &modified, &mut members, &mut visited);
-    let enclosing_key = enclosing.map(|index| type_key(&types[index]));
-    Some(Value::Array(items(members, mode, enclosing_key.as_ref())))
+    match target {
+        Target::Open(index) => {
+            let mut members = Vec::new();
+            let mut visited = HashSet::new();
+            collect_members(index, &types, doc, &modified, &mut members, &mut visited);
+            let enclosing_key = enclosing.map(|at| type_key(&types[at]));
+            Some(Value::Array(items(members, mode, enclosing_key.as_ref())))
+        }
+        Target::Swc(dotted) => {
+            let items: Vec<Value> = swc
+                .members(&dotted, mode == Mode::Static)
+                .iter()
+                .map(|member| {
+                    json!({
+                        "label": member.name,
+                        "kind": member.kind,
+                        "detail": member.detail,
+                    })
+                })
+                .collect();
+            Some(Value::Array(items))
+        }
+    }
+}
+
+/// Where a receiver's members come from: an open-document type
+/// or a configured SWC type (dotted name).
+enum Target {
+    Open(usize),
+    Swc(String),
 }
 
 /// Whether members are listed for an instance or a class name.
@@ -211,7 +240,7 @@ fn is_ident_continue(ch: char) -> bool {
 /// `chain.` plus an optional partial identifier (see module
 /// docs). `None` for descendant `..`, call/`new` receivers
 /// (ending in `)`), and every non-member position.
-fn member_receiver(text: &str, cursor: usize) -> Option<Receiver> {
+pub(super) fn member_receiver(text: &str, cursor: usize) -> Option<Receiver> {
     let before = &text[..cursor];
     let mut at = skip_ws_back(before, before.len());
     // Partial identifier after the dot (may be empty).
@@ -298,17 +327,22 @@ fn enclosing_type(
         .map(|(index, _)| index)
 }
 
-/// The receiver's listing target: `(type index, mode)`.
+/// The receiver's listing target: `(target, mode)`. Open
+/// document types win; a type the index knows only from a
+/// configured SWC resolves to [`Target::Swc`] (typed receivers
+/// via their declared type, class names via imports or their
+/// written name, imported names via the import path).
 fn resolve_receiver(
     receiver: Receiver,
     resolver: &Resolver,
     doc: &Document,
+    swc: &crate::swc::SwcIndex,
     types: &[TypeCand<'_>],
     cursor_program: &Program,
     enclosing: Option<usize>,
-) -> Option<(usize, Mode)> {
+) -> Option<(Target, Mode)> {
     match receiver {
-        Receiver::This => enclosing.map(|index| (index, Mode::Instance)),
+        Receiver::This => enclosing.map(|index| (Target::Open(index), Mode::Instance)),
         Receiver::Segment(offset) => {
             let hit = resolver.symbol_at(&doc.path, offset)?;
             let cursor_package = cursor_program
@@ -317,38 +351,61 @@ fn resolve_receiver(
                 .and_then(|package| package.name.as_deref());
             match &hit.kind {
                 BindingKind::Class | BindingKind::Interface => {
-                    let index = types
+                    let mode = if matches!(hit.kind, BindingKind::Interface) {
+                        Mode::Instance
+                    } else {
+                        Mode::Static
+                    };
+                    let open = types
                         .iter()
                         .position(|cand| {
                             cand.doc.path == hit.file
                                 && cand.name() == hit.name
                                 && cand.name_span() == Some(hit.span)
                         })
-                        .or_else(|| find_by_name(types, &hit.name, None, cursor_package))?;
-                    let mode = if matches!(hit.kind, BindingKind::Interface) {
-                        Mode::Instance
-                    } else {
-                        Mode::Static
-                    };
-                    Some((index, mode))
+                        .or_else(|| find_by_name(types, &hit.name, None, cursor_package));
+                    match open {
+                        Some(index) => Some((Target::Open(index), mode)),
+                        None => swc_target(&hit.name, cursor_program, swc)
+                            .map(|d| (Target::Swc(d), mode)),
+                    }
                 }
                 BindingKind::Var | BindingKind::Const | BindingKind::Param => {
                     let declared = hit.declared_type.as_deref()?;
                     if declared == "*" || declared == "void" {
                         return None;
                     }
-                    let index = find_by_name(
+                    match find_by_name(
                         types,
                         short_name(declared),
                         qualified_package(declared),
                         cursor_package,
-                    )?;
-                    Some((index, Mode::Instance))
+                    ) {
+                        Some(index) => Some((Target::Open(index), Mode::Instance)),
+                        None => swc_target(declared, cursor_program, swc)
+                            .map(|d| (Target::Swc(d), Mode::Instance)),
+                    }
+                }
+                BindingKind::Import { path, .. } => {
+                    let dotted = path.replace(':', ".");
+                    swc.has_type(&dotted)
+                        .then_some((Target::Swc(dotted), Mode::Static))
                 }
                 _ => None,
             }
         }
     }
+}
+
+/// First SWC-known dotted candidate for a written type name.
+fn swc_target(
+    written: &str,
+    cursor_program: &Program,
+    swc: &crate::swc::SwcIndex,
+) -> Option<String> {
+    crate::swc::type_candidates(written, cursor_program)
+        .into_iter()
+        .find(|dotted| swc.has_type(dotted))
 }
 
 /// Filter collected members by mode/access, dedupe by name

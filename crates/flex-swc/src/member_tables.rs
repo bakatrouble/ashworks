@@ -34,6 +34,11 @@ pub struct LibraryMemberTables {
     /// Dotted class -> dotted direct interfaces in declaration
     /// order (absent when the class implements none).
     pub interfaces: HashMap<String, Vec<String>>,
+    /// Dotted names whose ABC instance is flagged interface
+    /// (`inst.is_interface`): lets consumers tell interfaces
+    /// from classes (hover labels, completion receiver modes)
+    /// without re-reading the ABC.
+    pub interface_types: HashSet<String>,
 }
 
 /// Split instance/static member tables from one `library.swf`.
@@ -48,6 +53,9 @@ pub fn member_tables_from_library_swf(swf_bytes: &[u8]) -> LibraryMemberTables {
             };
             if !inst.is_sealed {
                 tables.dynamic.insert(dotted.clone());
+            }
+            if inst.is_interface {
+                tables.interface_types.insert(dotted.clone());
             }
             if let Some(super_name) = dotted_multiname(pool, inst.super_name) {
                 tables.supers.entry(dotted.clone()).or_insert(super_name);
@@ -108,4 +116,5 @@ pub fn merge_member_tables(tables: &mut LibraryMemberTables, other: LibraryMembe
         tables.interfaces.entry(class).or_insert(ifaces);
     }
     tables.dynamic.extend(other.dynamic);
+    tables.interface_types.extend(other.interface_types);
 }

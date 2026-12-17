@@ -24,4 +24,5 @@ mod positions;
 mod references;
 mod rename;
 mod signature_help;
+mod swc_symbols;
 mod workspace_symbol;

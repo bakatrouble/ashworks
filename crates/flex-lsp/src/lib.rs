@@ -22,6 +22,7 @@ pub mod framing;
 pub mod nav;
 pub mod positions;
 pub mod server;
+pub mod swc;
 
 mod diagnostics;
 mod formatting;

@@ -64,6 +64,9 @@ pub struct Server {
     hierarchical_document_symbols: bool,
     /// Negotiated at `initialize`; UTF-16 until then.
     position_encoding: crate::positions::PositionEncoding,
+    /// SWC-backed symbols from `initializationOptions.swcPaths`
+    /// (empty until `initialize` loads them).
+    swc: crate::swc::SwcIndex,
 }
 
 impl Server {
@@ -137,6 +140,7 @@ impl Server {
                 self.hierarchical_document_symbols =
                     crate::documents::hierarchical_document_symbols(params);
                 self.position_encoding = crate::positions::negotiate_position_encoding(params);
+                self.swc = crate::swc::SwcIndex::load(params);
                 send_result(writer, id, &initialize_result(self.position_encoding))
             }
             "shutdown" => {
@@ -165,9 +169,13 @@ impl Server {
                 send_result(writer, id, &result)
             }
             "textDocument/completion" => {
-                let result =
-                    crate::nav::completion(&self.documents, params, self.position_encoding)
-                        .unwrap_or(Value::Null);
+                let result = crate::nav::completion(
+                    &self.documents,
+                    &self.swc,
+                    params,
+                    self.position_encoding,
+                )
+                .unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
             "textDocument/prepareRename" => {
@@ -207,7 +215,13 @@ impl Server {
             return Value::Null;
         };
         let found = if method == "textDocument/hover" {
-            crate::nav::hover(document, &self.documents, position, self.position_encoding)
+            crate::nav::hover(
+                document,
+                &self.documents,
+                &self.swc,
+                position,
+                self.position_encoding,
+            )
         } else {
             crate::nav::definition(document, &self.documents, position, self.position_encoding)
         };

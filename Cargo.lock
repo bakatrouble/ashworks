@@ -1034,6 +1034,7 @@ dependencies = [
  "asformat-cli",
  "flex-compiler-core",
  "flex-mxml",
+ "flex-swc",
  "serde_json",
  "thiserror",
 ]
