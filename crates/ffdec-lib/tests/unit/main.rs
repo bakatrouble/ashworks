@@ -3,6 +3,7 @@
 //! TestNG tests (`libsrc/ffdec_lib/test/...`), one file per Java
 //! test class where ported.
 
+mod avm2_foundations_test;
 mod conditional_tails_test;
 mod final_process_test;
 mod foundations;
