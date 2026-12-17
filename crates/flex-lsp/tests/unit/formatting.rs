@@ -235,6 +235,73 @@ fn unparseable_mxml_malformed_and_range_formatting_answer_null() {
     }
 }
 
+fn range_formatting_request(
+    id: i64,
+    uri: &str,
+    start_line: u32,
+    start_char: u32,
+    end_line: u32,
+    end_char: u32,
+) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": "textDocument/rangeFormatting",
+        "params": {
+            "textDocument": {"uri": uri},
+            "range": {
+                "start": {"line": start_line, "character": start_char},
+                "end": {"line": end_line, "character": end_char},
+            },
+            "options": {"tabSize": 4, "insertSpaces": false},
+        },
+    })
+}
+
+#[test]
+fn range_formatting_emits_only_differing_lines_inside_range() {
+    // MESSY differs from EXPECTED_TABS on lines 1..=6; a range
+    // covering exactly those lines (start of line 7 is its end)
+    // formats the whole document by applying the one edit.
+    let output = session(
+        &[(URI, "actionscript3", MESSY)],
+        &[range_formatting_request(10, URI, 1, 0, 7, 0)],
+    );
+    let edits = edits(&output, 10);
+    assert_eq!(edits.len(), 1, "one lines edit: {edits:?}");
+    assert_eq!(apply_edit(MESSY, &edits[0]), EXPECTED_TABS);
+}
+
+#[test]
+fn range_formatting_outside_or_partial_range_answers_null() {
+    let output = session(
+        &[(URI, "actionscript3", MESSY)],
+        &[
+            // Only lines 3-4: differing lines 1-2 lie before it.
+            range_formatting_request(10, URI, 3, 0, 4, 22),
+            // Mid-line start on a differing line.
+            range_formatting_request(11, URI, 1, 5, 7, 0),
+            // End before the last differing line closes.
+            range_formatting_request(12, URI, 1, 0, 6, 1),
+        ],
+    );
+    for id in [10, 11, 12] {
+        assert!(
+            result_for(&output, id).expect("result present").is_null(),
+            "id {id}: formatter changes reach outside the range"
+        );
+    }
+}
+
+#[test]
+fn range_formatting_already_formatted_answers_empty_array() {
+    let output = session(
+        &[(URI, "actionscript3", EXPECTED_TABS)],
+        &[range_formatting_request(10, URI, 0, 0, 7, 1)],
+    );
+    assert_eq!(edits(&output, 10), Vec::<Value>::new());
+}
+
 #[test]
 fn empty_document_answers_single_empty_edit() {
     let uri = "file:///w/Empty.as";

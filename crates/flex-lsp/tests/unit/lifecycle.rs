@@ -25,6 +25,13 @@ fn happy_path_exits_zero_after_shutdown() {
     let sync = &init["capabilities"]["textDocumentSync"];
     assert_eq!(sync["openClose"], true);
     assert_eq!(sync["change"], 2, "incremental sync advertised");
+    assert_capabilities(init);
+
+    assert!(result_for(&output, 2).expect("shutdown result").is_null());
+}
+
+/// Provider capability flags advertised at `initialize`.
+fn assert_capabilities(init: &serde_json::Value) {
     assert_eq!(init["capabilities"]["referencesProvider"], true);
     assert_eq!(init["capabilities"]["documentSymbolProvider"], true);
     assert_eq!(
@@ -37,6 +44,10 @@ fn happy_path_exits_zero_after_shutdown() {
     );
     assert_eq!(init["capabilities"]["documentFormattingProvider"], true);
     assert_eq!(
+        init["capabilities"]["documentRangeFormattingProvider"],
+        true
+    );
+    assert_eq!(
         init["capabilities"]["signatureHelpProvider"],
         json!({"triggerCharacters": ["(", ","], "retriggerCharacters": [","]})
     );
@@ -44,8 +55,6 @@ fn happy_path_exits_zero_after_shutdown() {
         init["capabilities"]["renameProvider"],
         json!({"prepareProvider": true})
     );
-
-    assert!(result_for(&output, 2).expect("shutdown result").is_null());
 }
 
 #[test]

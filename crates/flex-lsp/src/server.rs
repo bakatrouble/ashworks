@@ -209,6 +209,15 @@ impl Server {
                         .unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
+            "textDocument/rangeFormatting" => {
+                let result = crate::formatting::range_formatting(
+                    &self.documents,
+                    params,
+                    self.position_encoding,
+                )
+                .unwrap_or(Value::Null);
+                send_result(writer, id, &result)
+            }
             // Every other request still gets a null result.
             _ => send_result(writer, id, &Value::Null),
         }
@@ -494,6 +503,7 @@ fn initialize_result(encoding: crate::positions::PositionEncoding) -> Value {
             "signatureHelpProvider": {"triggerCharacters": ["(", ","], "retriggerCharacters": [","]},
             "renameProvider": {"prepareProvider": true},
             "documentFormattingProvider": true,
+            "documentRangeFormattingProvider": true,
         },
         "serverInfo": {
             "name": SERVER_NAME,
