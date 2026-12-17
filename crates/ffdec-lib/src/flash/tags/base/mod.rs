@@ -5,6 +5,8 @@
 
 pub mod alone_tag;
 pub mod character_id_tag;
+pub mod character_modifier;
+pub mod character_tag;
 pub mod depth_tag;
 pub mod password_tag;
 pub mod remove_tag;

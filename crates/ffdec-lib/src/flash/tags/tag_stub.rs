@@ -95,6 +95,24 @@ impl TagStub {
     }
 }
 
+/// Remaining-payload window after a constructor
+/// consumed `consumed` payload bytes (Java
+/// `sis.readByteRangeEx(sis.available(), …)` over
+/// the payload stream; the header length is
+/// derived from the total range length).
+pub(crate) fn remaining_payload_range(
+    data: &ByteArrayRange,
+    consumed: i64,
+    available: i64,
+) -> ByteArrayRange {
+    let payload_total = consumed + available;
+    let header_len = data.get_length() - i32::try_from(payload_total).unwrap_or(i32::MAX);
+    data.get_sub_range(
+        usize::try_from(i64::from(header_len) + consumed).unwrap_or(0),
+        usize::try_from(available).unwrap_or(0),
+    )
+}
+
 /// Reads one unresolved tag (Java
 /// `SWFInputStream.readTag` with `resolve=false`):
 /// header word, optional UI32 long length, length
