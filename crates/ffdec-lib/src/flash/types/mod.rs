@@ -35,6 +35,7 @@ pub mod rect;
 pub mod rgb;
 pub mod rgba;
 pub mod shape;
+pub mod shape_layers;
 pub mod shape_with_style;
 pub mod shaperecords;
 pub mod sound;

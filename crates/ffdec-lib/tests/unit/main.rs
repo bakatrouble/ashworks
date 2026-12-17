@@ -101,6 +101,7 @@ mod profiles_test;
 mod push_registers_cleaner_test;
 mod script_pack_test;
 mod shape_fixer_test;
+mod shape_paints_test;
 mod shapefixer_float_test;
 mod shapefixer_records_test;
 mod source_generator_test;
