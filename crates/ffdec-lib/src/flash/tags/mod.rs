@@ -31,6 +31,7 @@ pub mod define_scaling_grid_tag;
 pub mod define_scene_and_frame_label_data_tag;
 pub mod define_shape2_tag;
 pub mod define_shape3_tag;
+pub mod define_shape4_tag;
 pub mod define_shape_tag;
 pub mod define_sound_tag;
 pub mod define_text_format_tag;

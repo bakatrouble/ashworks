@@ -12,6 +12,7 @@ use super::define_font_info_tag::DefineFontInfoTag;
 use super::define_shape_tag::DefineShapeTag;
 use super::define_shape2_tag::DefineShape2Tag;
 use super::define_shape3_tag::DefineShape3Tag;
+use super::define_shape4_tag::DefineShape4Tag;
 use super::define_text_format_tag::DefineTextFormatTag;
 use super::do_action_tag::DoActionTag;
 use super::enable_debugger2_tag::EnableDebugger2Tag;
@@ -26,7 +27,11 @@ use super::resolve_helpers::{data_range, resolve_with};
 
 /// Late-batch `resolveTag` arms (Java
 /// `SWFInputStream.resolveTag` cases 2, 4, 7, 12,
-/// 13, 17, 22, 23, 26, 32, 34, 42, 51, 64, 70, 94).
+/// 13, 17, 22, 23, 26, 32, 34, 42, 51, 64, 70, 83, 94).
+#[allow(
+    clippy::too_many_lines,
+    reason = "mirrors the upstream resolveTag switch arm-for-arm"
+)]
 pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
     let data = data_range(stub);
     match stub.tag.id {
@@ -125,6 +130,12 @@ pub(crate) fn resolve_tag_match_late(stub: &TagStub) -> Option<ResolvedTag> {
             data,
             |sis, data| Ok(DefineShape3Tag::from_data(sis, data)?),
             ResolvedTag::DefineShape3,
+        )),
+        DefineShape4Tag::ID => Some(resolve_with(
+            stub,
+            data,
+            |sis, data| Ok(DefineShape4Tag::from_data(sis, data)?),
+            ResolvedTag::DefineShape4,
         )),
         _ => None,
     }

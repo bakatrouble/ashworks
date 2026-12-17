@@ -26,6 +26,7 @@ use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTa
 use super::define_shape_tag::DefineShapeTag;
 use super::define_shape2_tag::DefineShape2Tag;
 use super::define_shape3_tag::DefineShape3Tag;
+use super::define_shape4_tag::DefineShape4Tag;
 use super::define_sound_tag::DefineSoundTag;
 use super::define_text_format_tag::DefineTextFormatTag;
 use super::define_video_stream_tag::DefineVideoStreamTag;
@@ -220,6 +221,8 @@ pub enum ResolvedTag {
     DefineShape2(DefineShape2Tag),
     /// DefineShape3 tag (id 32).
     DefineShape3(DefineShape3Tag),
+    /// DefineShape4 tag (id 83).
+    DefineShape4(DefineShape4Tag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -302,6 +305,7 @@ impl ResolvedTag {
             Self::DefineShape(tag) => &tag.tag,
             Self::DefineShape2(tag) => &tag.tag,
             Self::DefineShape3(tag) => &tag.tag,
+            Self::DefineShape4(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -380,6 +384,7 @@ impl ResolvedTag {
             Self::DefineShape(tag) => &mut tag.tag,
             Self::DefineShape2(tag) => &mut tag.tag,
             Self::DefineShape3(tag) => &mut tag.tag,
+            Self::DefineShape4(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }
