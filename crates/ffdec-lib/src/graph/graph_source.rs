@@ -59,93 +59,100 @@ pub trait GraphSource {
     }
 
     /// Visits the code, returning per-position predecessor IPs
-    /// (Java `visitCode`). Alternate entries are queued with
-    /// negative synthetic predecessor ids `-1, -2, ...` after the
-    /// start window's `0`.
+    /// (Java `visitCode`). Delegates to the free [`visit_code`]
+    /// function (trait-object callers use that directly).
     fn visit_code(&self, alternate_entries: &[i32]) -> HashMap<i32, Vec<i32>>
     where
         Self: Sized,
     {
-        #[derive(Debug)]
-        struct Window {
-            ip: i32,
-            last_ip: i32,
-            end_ip: i32,
-        }
+        visit_code(self as &dyn GraphSource, alternate_entries)
+    }
+}
 
-        let mut refs: HashMap<i32, Vec<i32>> = HashMap::new();
-        for i in 0..self.size() {
-            refs.insert(i, Vec::new());
-        }
-        let mut queue: VecDeque<Window> = VecDeque::new();
+/// Visits the code, returning per-position predecessor IPs
+/// (Java `GraphSource.visitCode`). Alternate entries are queued
+/// with negative synthetic predecessor ids `-1, -2, ...` after
+/// the start window's `0`.
+pub fn visit_code(code: &dyn GraphSource, alternate_entries: &[i32]) -> HashMap<i32, Vec<i32>> {
+    #[derive(Debug)]
+    struct Window {
+        ip: i32,
+        last_ip: i32,
+        end_ip: i32,
+    }
+
+    let mut refs: HashMap<i32, Vec<i32>> = HashMap::new();
+    for i in 0..code.size() {
+        refs.insert(i, Vec::new());
+    }
+    let mut queue: VecDeque<Window> = VecDeque::new();
+    queue.push_back(Window {
+        ip: code.start_ip(),
+        last_ip: 0,
+        end_ip: -1,
+    });
+    let mut pos = 0;
+    for entry in alternate_entries {
+        pos += 1;
         queue.push_back(Window {
-            ip: self.start_ip(),
-            last_ip: 0,
+            ip: *entry,
+            last_ip: -pos,
             end_ip: -1,
         });
-        let mut pos = 0;
-        for entry in alternate_entries {
-            pos += 1;
-            queue.push_back(Window {
-                ip: *entry,
-                last_ip: -pos,
-                end_ip: -1,
-            });
-        }
-
-        while let Some(window) = queue.pop_front() {
-            let mut ip = window.ip;
-            let mut last_ip = window.last_ip;
-            let end_ip = window.end_ip;
-            while (end_ip == -1 || ip < end_ip) && ip < self.size() {
-                if ip < 0 {
-                    break;
-                }
-                let entry = refs.entry(ip).or_default();
-                entry.push(last_ip);
-                let revisit = entry.len() > 1;
-                last_ip = ip;
-                if revisit {
-                    break;
-                }
-                let ins = self.get(ip);
-                if ins.is_ignored() {
-                    ip += 1;
-                    continue;
-                }
-                if ins.is_exit() {
-                    break;
-                }
-                if let Some((header, sizes)) = ins.container_window() {
-                    let mut end_addr = ins.get_address() + header;
-                    for size in &sizes {
-                        if *size != 0 {
-                            queue.push_back(Window {
-                                ip: self.adr2pos(end_addr),
-                                last_ip: ip,
-                                end_ip: self.adr2pos(end_addr + size),
-                            });
-                        }
-                        end_addr += size;
-                    }
-                    ip = self.adr2pos(end_addr);
-                    continue;
-                }
-                if ins.is_branch() || ins.is_jump() {
-                    for b in ins.get_branches(self) {
-                        if b >= 0 {
-                            queue.push_back(Window {
-                                ip: b,
-                                last_ip: ip,
-                                end_ip,
-                            });
-                        }
-                    }
-                    break;
-                }
-                ip += 1;
-            }
-        }
-        refs
     }
+
+    while let Some(window) = queue.pop_front() {
+        let mut ip = window.ip;
+        let mut last_ip = window.last_ip;
+        let end_ip = window.end_ip;
+        while (end_ip == -1 || ip < end_ip) && ip < code.size() {
+            if ip < 0 {
+                break;
+            }
+            let entry = refs.entry(ip).or_default();
+            entry.push(last_ip);
+            let revisit = entry.len() > 1;
+            last_ip = ip;
+            if revisit {
+                break;
+            }
+            let ins = code.get(ip);
+            if ins.is_ignored() {
+                ip += 1;
+                continue;
+            }
+            if ins.is_exit() {
+                break;
+            }
+            if let Some((header, sizes)) = ins.container_window() {
+                let mut end_addr = ins.get_address() + header;
+                for size in &sizes {
+                    if *size != 0 {
+                        queue.push_back(Window {
+                            ip: code.adr2pos(end_addr),
+                            last_ip: ip,
+                            end_ip: code.adr2pos(end_addr + size),
+                        });
+                    }
+                    end_addr += size;
+                }
+                ip = code.adr2pos(end_addr);
+                continue;
+            }
+            if ins.is_branch() || ins.is_jump() {
+                for b in ins.get_branches(code) {
+                    if b >= 0 {
+                        queue.push_back(Window {
+                            ip: b,
+                            last_ip: ip,
+                            end_ip,
+                        });
+                    }
+                }
+                break;
+            }
+            ip += 1;
+        }
+    }
+    refs
 }

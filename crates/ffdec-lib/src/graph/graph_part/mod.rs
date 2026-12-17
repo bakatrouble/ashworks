@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port of `com.jpexs.decompiler.graph.GraphPart` (data + identity
-//! helpers; `leadsTo`/`hasPathTo` land with the `Graph` slice, see
-//! the file map).
+//! helpers in `mod`, `leadsTo`/`hasPathTo`/`getReachableParts` in
+//! `reachability`, `VisitedGraphParts` in `visited`).
 //!
 //! Java `GraphPart` is a mutable object shared by reference all over
 //! `Graph`/`LoopDetector`, with equality by `(start, end)` and a
@@ -16,6 +16,9 @@ use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::graph::graph_path::GraphPath;
+
+pub mod reachability;
+pub mod visited;
 
 /// Shared, mutable graph part (Java `GraphPart` reference).
 pub type GraphPartRef = Rc<RefCell<GraphPart>>;

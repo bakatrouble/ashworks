@@ -12,6 +12,11 @@ pub mod block;
 pub mod compilation_exception;
 pub mod dotted_chain;
 pub mod equals_type_item;
+#[allow(
+    clippy::module_inception,
+    reason = "Java Graph -> graph::graph (file map path), as in other nested ports"
+)]
+pub mod graph;
 pub mod graph_exception;
 pub mod graph_part;
 pub mod graph_part_change_exception;

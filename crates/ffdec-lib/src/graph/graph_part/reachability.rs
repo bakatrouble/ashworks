@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `GraphPart.leadsTo` / `hasPathTo` / `getReachableParts`
+//! (split of `GraphPart.java`). Java instance methods become free
+//! functions over [`GraphPartRef`] (the Rust idiom already used
+//! for `sub_parts`), with the `Graph` passed explicitly as in
+//! Java.
+//!
+//! Java `InterruptedException` (cancellable worker) is not
+//! modeled in this crate; the interrupt checks are dropped.
+//! Java `==` identity checks on parts are `Rc::ptr_eq`; loops'
+//! `loopContinue`/`loopPreContinue` identity checks likewise.
+//! A null throw target (Java would NPE) contributes nothing.
+
+use std::rc::Rc;
+
+use crate::flash::base_local_data::BaseLocalData;
+use crate::graph::graph::Graph;
+use crate::graph::graph::reachability_cache::PartBitSet;
+use crate::graph::graph_part::visited::VisitedGraphParts;
+use crate::graph::graph_part::{GraphPartRef, contains_part};
+use crate::graph::graph_source::GraphSource;
+use crate::graph::loop_::LoopRef;
+use crate::graph::throw_state::ThrowState;
+
+fn opt_ptr_eq(a: Option<&GraphPartRef>, b: &GraphPartRef) -> bool {
+    a.is_some_and(|part| Rc::ptr_eq(part, b))
+}
+
+/// Whether a path exists from `from` to `part` (or reachable-set
+/// collection when `part` is `None` and `reachable_parts` is
+/// `Some`) — Java `hasPathTo`.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    reason = "mirrors the 11-argument Java hasPathTo, kept whole"
+)]
+pub fn has_path_to(
+    local_data: &dyn BaseLocalData,
+    gr: &mut Graph,
+    _code: &dyn GraphSource,
+    prev: Option<&GraphPartRef>,
+    from: &GraphPartRef,
+    part: Option<&GraphPartRef>,
+    visited: &mut VisitedGraphParts,
+    reachable_parts: Option<&mut PartBitSet>,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+    first_can_be_loop_continue: bool,
+) -> bool {
+    let mut reachable_parts = reachable_parts;
+    let mut todo: Vec<GraphPartRef> = vec![from.clone()];
+    let mut first = first_can_be_loop_continue; // Java: "big HACK of how to get always-break working"
+
+    'looptodo: while let Some(this_part) = todo.pop() {
+        let Some(tpart) = gr.check_part(local_data, prev, &this_part) else {
+            continue;
+        };
+        if !Rc::ptr_eq(&tpart, &this_part) {
+            todo.push(tpart);
+            continue;
+        }
+        for loop_ref in loops {
+            let borrowed = loop_ref.borrow();
+            if borrowed.phase == 1 {
+                if opt_ptr_eq(borrowed.loop_continue.as_ref(), &this_part) && !first {
+                    continue 'looptodo;
+                }
+                if opt_ptr_eq(borrowed.loop_pre_continue.as_ref(), &this_part) && !first {
+                    continue 'looptodo;
+                }
+                // loopBreak: Java comment only ("return false; //?").
+            }
+        }
+        first = false;
+        if visited.contains(&this_part) {
+            continue;
+        }
+        visited.add(&this_part);
+        let next_parts = this_part.borrow().next_parts.clone();
+        for p in &next_parts {
+            if let Some(bits) = reachable_parts.as_deref_mut() {
+                let index = gr.get_reachability_part_index(p);
+                bits.set(index);
+            } else if part.is_some_and(|target| Rc::ptr_eq(p, target)) {
+                return true;
+            }
+            if visited.contains(p) {
+                continue;
+            }
+            todo.push(p.clone());
+        }
+        for ts in throw_states {
+            if ts.state != 1 && contains_part(&ts.throwing_parts, &this_part) {
+                let Some(p) = &ts.target_part else {
+                    continue;
+                };
+                if let Some(bits) = reachable_parts.as_deref_mut() {
+                    let index = gr.get_reachability_part_index(p);
+                    bits.set(index);
+                } else if part.is_some_and(|target| Rc::ptr_eq(p, target)) {
+                    return true;
+                }
+                if visited.contains(p) {
+                    continue;
+                }
+                todo.push(p.clone());
+            }
+        }
+    }
+    false
+}
+
+/// All parts reachable from `from`, indexed by
+/// `Graph::get_reachability_part_index` (Java
+/// `GraphPart.getReachableParts`; same semantics as `leads_to`).
+pub fn get_reachable_parts(
+    local_data: &dyn BaseLocalData,
+    gr: &mut Graph,
+    code: &dyn GraphSource,
+    from: &GraphPartRef,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+    first_can_be_loop_continue: bool,
+) -> PartBitSet {
+    let mut reachable_parts = PartBitSet::new();
+    let mut visited = VisitedGraphParts::new(code.size());
+    has_path_to(
+        local_data,
+        gr,
+        code,
+        None,
+        from,
+        None,
+        &mut visited,
+        Some(&mut reachable_parts),
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+    );
+    reachable_parts
+}
+
+/// Whether `from` leads to `part` (Java `GraphPart.leadsTo`),
+/// consulting and populating the graph reachability cache.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the 8-argument Java leadsTo"
+)]
+pub fn leads_to(
+    local_data: &dyn BaseLocalData,
+    gr: &mut Graph,
+    code: &dyn GraphSource,
+    from: &GraphPartRef,
+    part: &GraphPartRef,
+    loops: &[LoopRef],
+    throw_states: &[ThrowState],
+    first_can_be_loop_continue: bool,
+) -> bool {
+    for loop_ref in loops {
+        loop_ref.borrow_mut().leads_to_mark = 0;
+    }
+    let cached_result = gr.get_cached_reachability(
+        local_data,
+        from,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+    );
+    let part_index = gr.get_reachability_part_index(part);
+    if let Some(cached) = cached_result {
+        return cached.get(part_index);
+    }
+    if gr.should_cache_reachability(
+        local_data,
+        from,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+    ) {
+        let reachable_parts = get_reachable_parts(
+            local_data,
+            gr,
+            code,
+            from,
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+        );
+        let result = reachable_parts.get(part_index);
+        gr.cache_reachability(
+            local_data,
+            from,
+            loops,
+            throw_states,
+            first_can_be_loop_continue,
+            reachable_parts,
+        );
+        return result;
+    }
+    let mut visited = VisitedGraphParts::new(code.size());
+    has_path_to(
+        local_data,
+        gr,
+        code,
+        None,
+        from,
+        Some(part),
+        &mut visited,
+        None,
+        loops,
+        throw_states,
+        first_can_be_loop_continue,
+    )
+}
