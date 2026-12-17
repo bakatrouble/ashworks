@@ -19,6 +19,7 @@
 )]
 
 use crate::xfl_decompose::{Parts, parts_of, recompose};
+use crate::xfl_timemap::{time_map_progress, time_map_supported};
 use flex_xfl::{ElementKind, Frame, Layer, MotionObject, MotionProperty, TimeMap, TimelineElement};
 
 const COLOR_PCT_IDS: [&str; 4] = [
@@ -61,89 +62,37 @@ fn effective_time_map<'m>(
     }
 }
 
-fn time_map_supported(map: &TimeMap) -> bool {
-    if !(-100..=100).contains(&map.strength) {
+/// Blur filter curves (FFDec FilterTweenDetector
+/// Blur numeric channels Blur_BlurX/Blur_BlurY):
+/// supported only when start/end filter lists match
+/// kind-for-kind with a single Blur entry each, and
+/// present Blur_* curves are the only Blur_ props.
+fn blur_curves_supported(mo: &MotionObject, frame: &Frame, end: &Frame) -> bool {
+    let blur_props: Vec<&str> = mo
+        .properties
+        .iter()
+        .filter(|p| p.enabled && p.id.starts_with("Blur_"))
+        .map(|p| p.id.as_str())
+        .collect();
+    if blur_props.is_empty() {
+        return true;
+    }
+    if !blur_props
+        .iter()
+        .all(|id| matches!(*id, "Blur_BlurX" | "Blur_BlurY"))
+    {
         return false;
     }
-    match map.type_name.as_str() {
-        "Quadratic" | "DualQuadratic" | "Cubic" | "Quartic" | "Quintic" | "DualCubic"
-        | "DualQuartic" | "DualQuintic" => true,
-        // Wave validity (NativeTimeMap ctor).
-        "Spring" => map.strength > 0,
-        "Bounce" | "BounceIn" => map.strength > 0 && map.intervals > 0,
-        _ => false,
-    }
-}
-
-/// `NativeTimeMap.progress` formulas (polynomial branch
-/// for power>=3, strength-blended basis otherwise).
-fn time_map_progress(map: &TimeMap, t: f64) -> f64 {
-    let strength = f64::from(map.strength);
-    // Wave easings (NativeTimeMap.java:70-102).
-    if map.type_name == "Spring" {
-        let first = 0.4 / strength;
-        if t <= first {
-            return (std::f64::consts::PI * t / (2.0 * first)).sin();
-        }
-        let u = 2.0 * strength * (t - first) / (1.0 - first);
-        return 0.7 + 0.3 * (-u / 2.0).exp() * (std::f64::consts::PI * u).cos();
-    }
-    if matches!(map.type_name.as_str(), "Bounce" | "BounceIn") {
-        let bounce_in = map.type_name == "BounceIn";
-        let intervals = map.intervals;
-        let harmonic: f64 = (1..=map.strength).map(|j| 1.0 / f64::from(j)).sum();
-        let frame = t * f64::from(intervals);
-        let mut start = 0i32;
-        for j in 1..=map.strength {
-            #[allow(
-                clippy::cast_possible_truncation,
-                reason = "interval widths are small authored counts"
-            )]
-            let width = (f64::from(intervals) / (f64::from(j) * harmonic)).round() as i32;
-            let width = width.min(intervals - start);
-            if width <= 0 {
-                break;
-            }
-            if frame <= f64::from(start + width) + 1e-9 {
-                let u = ((frame - f64::from(start)) / f64::from(width)).clamp(0.0, 1.0);
-                if bounce_in && j == 1 {
-                    return u * u;
-                }
-                let parabola = (1.0 - f64::from(j)).exp() * 4.0 * u * (1.0 - u);
-                return if bounce_in { 1.0 - parabola } else { parabola };
-            }
-            start += width;
-        }
-        return if bounce_in { 1.0 } else { 0.0 };
-    }
-    let strength = strength / 100.0;
-    let (power, dual) = match map.type_name.as_str() {
-        "Cubic" => (3, false),
-        "Quartic" => (4, false),
-        "Quintic" => (5, false),
-        "DualCubic" => (3, true),
-        "DualQuartic" => (4, true),
-        "DualQuintic" => (5, true),
-        _ => (0, false),
-    };
-    if power >= 3 {
-        let q = if dual {
-            if t <= 0.5 {
-                0.5 * (1.0 - (1.0 - 2.0 * t).powi(power))
-            } else {
-                f64::midpoint(1.0, (2.0 * t - 1.0).powi(power))
-            }
-        } else {
-            1.0 - (1.0 - t).powi(power)
-        };
-        return t + strength * (q - t);
-    }
-    let basis = if map.type_name == "Quadratic" {
-        t * (1.0 - t)
-    } else {
-        (if t < 0.5 { t } else { 1.0 - t }) * (1.0 - 2.0 * t)
-    };
-    t + strength * basis
+    let is_blur = |f: &flex_xfl::FilterEntry| matches!(f.kind, flex_xfl::FilterKind::Blur(_));
+    frame.elements.len() == end.elements.len()
+        && frame.elements.iter().zip(&end.elements).all(|(a, b)| {
+            a.filters.len() == b.filters.len()
+                && a.filters
+                    .iter()
+                    .zip(&b.filters)
+                    .all(|(x, y)| is_blur(x) == is_blur(y))
+                && a.filters.iter().filter(|x| is_blur(x)).count() <= 1
+        })
 }
 
 fn frame_time(mo: &MotionObject, time: f64, fps: f64) -> f64 {
@@ -266,6 +215,7 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
             && !COLOR_PCT_IDS.contains(&prop.id.as_str())
             && !COLOR_OFFSET_IDS.contains(&prop.id.as_str())
             && prop.id != "Alpha_Amount"
+            && !matches!(prop.id.as_str(), "Blur_BlurX" | "Blur_BlurY")
         {
             return None;
         }
@@ -282,6 +232,9 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
     }
     let end_index = frame.index + frame.duration as usize;
     let end = layer.frames.iter().find(|f| f.index == end_index)?;
+    if !blur_curves_supported(mo, frame, end) {
+        return None;
+    }
     if frame.elements.len() != end.elements.len() {
         return None;
     }
@@ -303,6 +256,22 @@ pub(crate) fn validate_motion_object_span(layer: &Layer, frame: &Frame) -> Optio
 fn quantize_percent(v: f64) -> f64 {
     let whole = v.floor().clamp(0.0, 100.0);
     (whole * 256.0 / 100.0).round() / 256.0
+}
+
+fn apply_blur_curves(el: &mut TimelineElement, x: Option<f64>, y: Option<f64>) {
+    if x.is_none() && y.is_none() {
+        return;
+    }
+    for entry in &mut el.filters {
+        if let flex_xfl::FilterKind::Blur(data) = &mut entry.kind {
+            if let Some(v) = x {
+                data.blur_x = Some(v);
+            }
+            if let Some(v) = y {
+                data.blur_y = Some(v);
+            }
+        }
+    }
 }
 
 fn evaluated_color(
@@ -381,7 +350,10 @@ pub(crate) fn motion_object_element<'x>(
     };
     let tx = base.tx + evaluated(mo, "Motion_X", t_frames, span_frames, fps)?.unwrap_or(0.0);
     let ty = base.ty + evaluated(mo, "Motion_Y", t_frames, span_frames, fps)?.unwrap_or(0.0);
+    let blur_x = evaluated(mo, "Blur_BlurX", t_frames, span_frames, fps)?;
+    let blur_y = evaluated(mo, "Blur_BlurY", t_frames, span_frames, fps)?;
     let mut placed = element.clone();
+    apply_blur_curves(&mut placed, blur_x, blur_y);
     let color = evaluated_color(mo, element, t_frames, span_frames, fps);
     if color != flex_xfl::InstanceColor::default() || element.color.is_some() {
         placed.color = Some(color);

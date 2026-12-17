@@ -57,6 +57,7 @@ pub(crate) mod xfl_stream_loop;
 pub(crate) mod xfl_symbol_sprite;
 pub mod xfl_text;
 pub(crate) mod xfl_text_html;
+pub(crate) mod xfl_timemap;
 pub(crate) mod xfl_tween;
 pub mod zlib;
 
