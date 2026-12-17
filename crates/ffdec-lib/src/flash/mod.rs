@@ -17,6 +17,7 @@ pub mod final_process_local_data;
 pub mod harman;
 pub mod helpers;
 pub mod importers;
+pub mod math;
 pub mod parse_exception;
 pub mod source_generator_local_data;
 pub mod swf;

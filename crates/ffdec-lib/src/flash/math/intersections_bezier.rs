@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! `Intersections` Bezier intersection methods
+//! split from `intersections.rs` (Java
+//! `intersectBezier2Bezier2*` /
+//! `intersectBezier2Line*`).
+
+#![allow(
+    clippy::float_cmp,
+    reason = "Java source compares doubles exactly (==/!=) at these sites"
+)]
+#![allow(
+    clippy::many_single_char_names,
+    reason = "Java local variable names preserved in the port"
+)]
+
+use super::intersections::{FLATNESS, Intersections, add, dot, lerp, max_pt, min_pt, multiply};
+use super::point2d::Point2d;
+use super::polynomial::Polynomial;
+
+impl Intersections {
+    /// Bezier/Bezier intersection (Java
+    /// `intersectBezier2Bezier2`, Bezout matrix).
+    #[must_use]
+    pub fn intersect_bezier2_bezier2(
+        a1: &Point2d,
+        a2: &Point2d,
+        a3: &Point2d,
+        b1: &Point2d,
+        b2: &Point2d,
+        b3: &Point2d,
+    ) -> Vec<Point2d> {
+        let mut result: Vec<Point2d> = Vec::new();
+        let pa = multiply(a2, -2.0);
+        let x = add(&pa, a3);
+        let c12 = add(a1, &x);
+        let pa2 = multiply(a1, -2.0);
+        let pb = multiply(a2, 2.0);
+        let c11 = add(&pa2, &pb);
+        let c10 = Point2d::new(a1.x, a1.y);
+        let pa3 = multiply(b2, -2.0);
+        let c22 = add(b1, &add(&pa3, b3));
+        let pa4 = multiply(b1, -2.0);
+        let pb2 = multiply(b2, 2.0);
+        let c21 = add(&pa4, &pb2);
+        let c20 = Point2d::new(b1.x, b1.y);
+        let a = c12.x * c11.y - c11.x * c12.y;
+        let b = c22.x * c11.y - c11.x * c22.y;
+        let c = c21.x * c11.y - c11.x * c21.y;
+        let d = c11.x * (c10.y - c20.y) + c11.y * (-c10.x + c20.x);
+        let e = c22.x * c12.y - c12.x * c22.y;
+        let f = c21.x * c12.y - c12.x * c21.y;
+        let g = c12.x * (c10.y - c20.y) + c12.y * (-c10.x + c20.x);
+        let mut poly = Polynomial::new(&[
+            -e * e,
+            -2.0 * e * f,
+            a * b - f * f - 2.0 * e * g,
+            a * c - 2.0 * f * g,
+            a * d - g * g,
+        ]);
+        let roots = poly.get_roots();
+        for s in roots {
+            if (0.0..=1.0).contains(&s) {
+                let mut xp =
+                    Polynomial::new(&[c12.x, c11.x, c10.x - c20.x - s * c21.x - s * s * c22.x]);
+                xp.simplify_equals();
+                let x_roots = xp.get_roots();
+                let mut yp =
+                    Polynomial::new(&[c12.y, c11.y, c10.y - c20.y - s * c21.y - s * s * c22.y]);
+                yp.simplify_equals();
+                let y_roots = yp.get_roots();
+                if !x_roots.is_empty() && !y_roots.is_empty() {
+                    let tolerance = 1e-4;
+                    'check_roots: for x_root in &x_roots {
+                        if (0.0..=1.0).contains(x_root) {
+                            for y_root in &y_roots {
+                                if (x_root - y_root).abs() < tolerance {
+                                    let res =
+                                        add(&multiply(&c22, s * s), &add(&multiply(&c21, s), &c20));
+                                    if !result.contains(&res) {
+                                        result.push(res);
+                                    }
+                                    break 'check_roots;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if a1 == b1 && !result.contains(a1) {
+            result.insert(0, *a1);
+        }
+        if a3 == b3 && !result.contains(a3) {
+            result.push(*a3);
+        }
+        if a1 == b3 && !result.contains(a1) {
+            result.insert(0, *a1);
+        }
+        if a3 == b1 && !result.contains(a3) {
+            result.insert(0, *a3);
+        }
+        result
+    }
+
+    /// Slow Bezier/line intersection (Java
+    /// `intersectBezier2LineSlow`).
+    #[must_use]
+    pub fn intersect_bezier2_line_slow(
+        p1: &Point2d,
+        p2: &Point2d,
+        p3: &Point2d,
+        a1: &Point2d,
+        a2: &Point2d,
+    ) -> Vec<Point2d> {
+        let p = Self::quadratic_bezier_to_polyline_flat(p1, p2, p3, Some(FLATNESS));
+        Self::intersect_line_polyline(a1, a2, &p)
+    }
+
+    /// Bezier/line intersection (Java
+    /// `intersectBezier2Line`).
+    #[must_use]
+    pub fn intersect_bezier2_line(
+        p1: &Point2d,
+        p2: &Point2d,
+        p3: &Point2d,
+        a1: &Point2d,
+        a2: &Point2d,
+    ) -> Vec<Point2d> {
+        let min = min_pt(a1, a2);
+        let max = max_pt(a1, a2);
+        let mut result: Vec<Point2d> = Vec::new();
+        let a = multiply(p2, -2.0);
+        let c2 = add(p1, &add(&a, p3));
+        let a1m = multiply(p1, -2.0);
+        let b = multiply(p2, 2.0);
+        let c1 = add(&a1m, &b);
+        let c0 = Point2d::new(p1.x, p1.y);
+        let n = Point2d::new(a1.y - a2.y, a2.x - a1.x);
+        let cl = a1.x * a2.y - a2.x * a1.y;
+        let mut poly = Polynomial::new(&[dot(&n, &c2), dot(&n, &c1), dot(&n, &c0) + cl]);
+        let roots = poly.get_roots();
+        for t in roots {
+            if (0.0..=1.0).contains(&t) {
+                let p4 = lerp(p1, p2, t);
+                let p5 = lerp(p2, p3, t);
+                let p6 = lerp(&p4, &p5, t);
+                if a1.x == a2.x {
+                    if min.y <= p6.y && p6.y <= max.y {
+                        result.push(p6);
+                    }
+                } else if a1.y == a2.y {
+                    if min.x <= p6.x && p6.x <= max.x {
+                        result.push(p6);
+                    }
+                } else if min.x <= p6.x && p6.x <= max.x && min.y <= p6.y && p6.y <= max.y {
+                    result.push(p6);
+                }
+            }
+        }
+        if a1 == p1 && !result.contains(a1) {
+            result.insert(0, *a1);
+        }
+        if a2 == p3 && !result.contains(a2) {
+            result.push(*a2);
+        }
+        if a1 == p3 && !result.contains(a1) {
+            result.insert(0, *a1);
+        }
+        if a2 == p1 && !result.contains(a2) {
+            result.insert(0, *a2);
+        }
+        result
+    }
+}
