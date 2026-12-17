@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.IfItem`.
+//! Formatting checks (`spaceBeforeParenthesesIfParentheses`,
+//! `beginBlockOnNewLine`) deferred with `CodeFormatting`: the
+//! else-branch separator below follows the Java else path
+//! (single space) until formatting lands.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::block::{Block, collect_breaks, collect_continues};
+use crate::graph::graph_part::GraphPartRef;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::{
+    GraphTargetItem, NOPRECEDENCE, TargetBase, append_block, to_string_semicoloned,
+};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::break_item::BreakItem;
+use crate::graph::model::continue_item::ContinueItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::not_item::NotItem;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// If statement (Java `IfItem`).
+#[derive(Debug)]
+pub struct IfItem {
+    base: TargetBase,
+    /// Expression (Java `expression`).
+    pub expression: Box<dyn GraphTargetItem>,
+    /// On true (Java `onTrue`).
+    pub on_true: Vec<Box<dyn GraphTargetItem>>,
+    /// On false (Java `onFalse`).
+    pub on_false: Vec<Box<dyn GraphTargetItem>>,
+    /// Decision part (Java `decisionPart`).
+    pub decision_part: Option<GraphPartRef>,
+    /// On true part (Java `onTruePart`).
+    pub on_true_part: Option<GraphPartRef>,
+    /// On false part (Java `onFalsePart`).
+    pub on_false_part: Option<GraphPartRef>,
+}
+
+impl Clone for IfItem {
+    fn clone(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            expression: self.expression.clone_box(),
+            on_true: self.on_true.iter().map(|item| item.clone_box()).collect(),
+            on_false: self.on_false.iter().map(|item| item.clone_box()).collect(),
+            decision_part: self.decision_part.clone(),
+            on_true_part: self.on_true_part.clone(),
+            on_false_part: self.on_false_part.clone(),
+        }
+    }
+}
+
+impl IfItem {
+    /// Constructs an if item (Java constructor).
+    #[must_use]
+    pub fn new(
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        expression: Box<dyn GraphTargetItem>,
+        on_true: Vec<Box<dyn GraphTargetItem>>,
+        on_false: Vec<Box<dyn GraphTargetItem>>,
+    ) -> Self {
+        Self {
+            base: TargetBase::new(dialect, src, line_start_ins, NOPRECEDENCE, None),
+            expression,
+            on_true,
+            on_false,
+            decision_part: None,
+            on_true_part: None,
+            on_false_part: None,
+        }
+    }
+}
+
+impl SimpleValue for IfItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl Block for IfItem {
+    fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
+        vec![
+            self.on_true.iter().map(|c| c.clone_box()).collect(),
+            self.on_false.iter().map(|c| c.clone_box()).collect(),
+        ]
+    }
+
+    fn get_continues(&self) -> Vec<ContinueItem> {
+        let mut ret = collect_continues(&self.on_true);
+        ret.extend(collect_continues(&self.on_false));
+        ret
+    }
+
+    fn get_breaks(&self) -> Vec<BreakItem> {
+        let mut ret = collect_breaks(&self.on_true);
+        ret.extend(collect_breaks(&self.on_false));
+        ret
+    }
+}
+
+impl GraphTargetItem for IfItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.expression.is_compile_time()
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.expression.as_ref());
+        visitor.visit_all(&self.on_true);
+        visitor.visit_all(&self.on_false);
+    }
+
+    fn visit_children_no_block(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        visitor.visit(self.expression.as_ref());
+    }
+
+    #[allow(
+        clippy::type_complexity,
+        reason = "branch-selection tuple mirrors Java expr/ifBranch/elseBranch locals"
+    )]
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        // Java branch selection (ported as written).
+        let inverted = if self.on_true.is_empty() && !self.on_false.is_empty() {
+            Some(self.expression.invert(None))
+        } else {
+            None
+        };
+        let original = if self.on_true.is_empty() && self.on_false.is_empty() {
+            self.expression
+                .as_any()
+                .downcast_ref::<NotItem>()
+                .and_then(NotItem::get_original)
+                .map(super::super::graph_target_item::GraphTargetItem::clone_box)
+        } else {
+            None
+        };
+        let (expr_ref, if_branch, else_branch): (
+            &dyn GraphTargetItem,
+            &[Box<dyn GraphTargetItem>],
+            &[Box<dyn GraphTargetItem>],
+        ) = if let Some(inverted) = &inverted {
+            (inverted.as_ref(), &self.on_false, &self.on_true)
+        } else if let Some(original) = &original {
+            (original.as_ref(), &self.on_true, &self.on_false)
+        } else {
+            (self.expression.as_ref(), &self.on_true, &self.on_false)
+        };
+        writer.append("if");
+        writer.append("(");
+        expr_ref.append_try(writer, local_data);
+        writer.append(")");
+        append_block(Some(expr_ref), writer, local_data, if_branch);
+        if !else_branch.is_empty() {
+            let else_if = else_branch.len() == 1
+                && else_branch[0].as_any().downcast_ref::<IfItem>().is_some();
+            writer.append(" ");
+            writer.append("else");
+            if else_if {
+                writer.append(" ");
+                to_string_semicoloned(else_branch[0].as_ref(), writer, local_data);
+            } else {
+                append_block(Some(expr_ref), writer, local_data, else_branch);
+            }
+        }
+    }
+
+    fn needs_semicolon(&self) -> bool {
+        false
+    }
+
+    fn has_return_value(&self) -> bool {
+        false
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        TypeItem::unbounded_boxed()
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+}

@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! TranslateStack tests with expectations from
+//! `TranslateStack.java` (push/pop/finishBlock/popFromOutput/
+//! allowSwap semantics).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use ffdec_lib::flash::base_local_data::{BaseLocalData, BaseLocalDataBase};
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
+use ffdec_lib::graph::model::pop_item::PopItem;
+use ffdec_lib::graph::model::push_item::PushItem;
+use ffdec_lib::graph::model::set_temporary_item::SetTemporaryItem;
+use ffdec_lib::graph::model::temporary_item::TemporaryItem;
+use ffdec_lib::graph::translate_stack::TranslateStack;
+
+fn int(value: i32) -> Box<dyn GraphTargetItem> {
+    Box::new(IntegerValueItem::new(None, None, None, value))
+}
+
+fn connected_stack(path: Option<&str>) -> (TranslateStack, Rc<RefCell<BaseLocalDataBase>>) {
+    let local = Rc::new(RefCell::new(BaseLocalDataBase::new()));
+    let mut stack = TranslateStack::new(path.map(str::to_string));
+    stack.set_connected_output(
+        0,
+        Vec::new(),
+        Some(local.clone() as Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>>),
+    );
+    (stack, local)
+}
+
+fn kind(item: &dyn GraphTargetItem) -> &'static str {
+    let any = item.as_any();
+    if any.downcast_ref::<PushItem>().is_some() {
+        "push"
+    } else if any.downcast_ref::<IntegerValueItem>().is_some() {
+        "int"
+    } else if any.downcast_ref::<SetTemporaryItem>().is_some() {
+        "settemp"
+    } else if any.downcast_ref::<TemporaryItem>().is_some() {
+        "temp"
+    } else if any.downcast_ref::<PopItem>().is_some() {
+        "pop"
+    } else {
+        "other"
+    }
+}
+
+#[test]
+fn empty_pop_with_path_returns_pop_item_and_counts() {
+    // Java pop(): empty + path != null -> shared PopItem, bump.
+    let mut stack = TranslateStack::new(Some("test".to_string()));
+    let popped = stack.pop().expect("pop item fallback");
+    assert!(popped.as_any().downcast_ref::<PopItem>().is_some());
+    assert_eq!(stack.empty_pop_count, 1);
+    // Without a path, Java throws; Rust returns None.
+    let mut plain = TranslateStack::new(None);
+    assert!(plain.pop().is_none());
+}
+
+#[test]
+fn finish_block_wraps_remaining_stack_as_pushes() {
+    // Java finishBlock: remaining stack items re-enter output as
+    // PushItems at the insertion point (before trailing exits).
+    let (mut stack, _local) = connected_stack(Some("t"));
+    stack.push(int(1));
+    stack.push(int(2));
+    stack.add_to_output(int(3));
+    // add_to_output queued 3 (stack non-empty); finish via pop of
+    // a push flushes queue first. Direct finish_block call:
+    let mut output: Vec<Box<dyn GraphTargetItem>> = Vec::new();
+    stack.set_connected_output(0, Vec::new(), stack.local_data.clone());
+    stack.finish_block(&mut output);
+    // isExit is false (last queued item is not an exit): items 1,2
+    // become pushes at clen=0, then queued 3 appended.
+    assert_eq!(output.len(), 3);
+    assert_eq!(kind(output[0].as_ref()), "push");
+    assert_eq!(kind(output[1].as_ref()), "push");
+    assert_eq!(kind(output[2].as_ref()), "int");
+    assert!(stack.is_empty());
+}
+
+#[test]
+fn pop_from_output_creates_temporary_for_non_simple_push() {
+    // Java pop(): stack empty -> moveToStack (no trailing pushes
+    // here beyond the one push) -> popFromOutput converts the
+    // pushed value to a SetTemporary + Temporary pair.
+    let (mut stack, local) = connected_stack(Some("t"));
+    if let Some(connected) = &mut stack.connected_output {
+        // Non-push tail item: moveToStack finds no trailing push
+        // segment, so Java reaches popFromOutput, which scans
+        // back to the PushItem and temp-ifies its value.
+        connected.push(Box::new(PushItem::new(int(42))));
+        connected.push(int(9));
+    }
+    let popped = stack.pop().expect("temporary from output");
+    // IntegerValueItem is not simple in this port (and not a
+    // temp/dup), so Java allocates temp index 1.
+    assert!(popped.as_any().downcast_ref::<TemporaryItem>().is_some());
+    let temp = popped.as_any().downcast_ref::<TemporaryItem>().unwrap();
+    assert_eq!(temp.temp_index, 1);
+    assert_eq!(local.borrow().max_temp_index().get_val(), 1);
+    let connected = stack.connected_output.as_ref().expect("connected");
+    assert_eq!(kind(connected[0].as_ref()), "settemp");
+    let set_temp = connected[0]
+        .as_any()
+        .downcast_ref::<SetTemporaryItem>()
+        .unwrap();
+    assert_eq!(set_temp.suffix(), "push");
+}
+
+#[test]
+fn allow_swap_swaps_temp_value() {
+    // Java allowSwap: [SetTemporary(swap), Push(x), Push(Temporary)]
+    // with empty stack -> stack gets x then the temp's value.
+    let (mut stack, _local) = connected_stack(Some("t"));
+    let mut output: Vec<Box<dyn GraphTargetItem>> = vec![
+        Box::new(SetTemporaryItem::new(
+            None,
+            None,
+            None,
+            int(1),
+            5,
+            "swap".to_string(),
+            1,
+        )),
+        Box::new(PushItem::new(int(2))),
+        Box::new(PushItem::new(Box::new(TemporaryItem::new(
+            None,
+            None,
+            None,
+            int(3),
+            5,
+        )))),
+    ];
+    stack.allow_swap(&mut output);
+    assert!(output.is_empty(), "three outputs consumed");
+    assert_eq!(stack.size(), 2);
+    assert_eq!(kind(stack.peek().expect("top")), "int");
+}
+
+#[test]
+fn marks_roundtrip() {
+    let mut stack = TranslateStack::new(None);
+    stack.set_mark("m", int(7));
+    let mark = stack.get_mark("m").expect("mark present");
+    assert_eq!(kind(mark), "int");
+    assert!(stack.get_mark("missing").is_none());
+}

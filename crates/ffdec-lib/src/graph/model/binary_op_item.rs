@@ -220,6 +220,22 @@ impl GraphTargetItem for BinaryOpItemBase {
         Box::new(self.clone())
     }
 
+    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+        // Java BinaryOpItem.simplify: clone, simplify sides with
+        // the operand coerces, keep `this` when unchanged, then
+        // simplifySomething. Rust ownership cannot return `self`
+        // by reference; the clone is behavior-equal except object
+        // identity (documented in the file header).
+        let mut cloned = self.clone();
+        cloned.left_side = self
+            .left_side
+            .simplify(self.coerce_left.as_deref().unwrap_or(""));
+        cloned.right_side = self
+            .right_side
+            .simplify(self.coerce_right.as_deref().unwrap_or(""));
+        crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce)
+    }
+
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<BinaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),

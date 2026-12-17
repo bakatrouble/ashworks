@@ -84,6 +84,11 @@ impl GraphTargetItem for TrueItem {
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
+    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        // Java: the LogicalOpItem invert override also serves as
+        // GraphTargetItem.invert for this class.
+        <Self as LogicalOpItem>::invert(self, src)
+    }
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         // Java equals: any instance of the same class.
         other.as_any().downcast_ref::<TrueItem>().is_some()

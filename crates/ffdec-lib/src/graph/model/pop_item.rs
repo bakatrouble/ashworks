@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.PopItem`: pop item
+//! from the stack, with the Java static creation-order counter
+//! (`AtomicLong NEXT_ORDER`) as a process-wide atomic.
+
+use std::any::Any;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use crate::flash::EcmaValue;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_PRIMARY, TargetBase};
+use crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+static NEXT_ORDER: AtomicI64 = AtomicI64::new(0);
+
+/// Pop item (Java `PopItem`).
+pub struct PopItem {
+    base: TargetBase,
+    /// Creation order (Java `order`).
+    pub order: i64,
+    /// The pushed value this pop reads, once resolved (Java
+    /// `resolvedValue`).
+    pub resolved_value: Option<Box<dyn GraphTargetItem>>,
+}
+
+impl std::fmt::Debug for PopItem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PopItem")
+            .field("order", &self.order)
+            .field("has_resolved", &self.resolved_value.is_some())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Clone for PopItem {
+    fn clone(&self) -> Self {
+        Self {
+            base: self.base.clone(),
+            order: self.order,
+            resolved_value: self.resolved_value.as_ref().map(|v| v.clone_box()),
+        }
+    }
+}
+
+impl PopItem {
+    /// Constructs a pop item (Java constructor; assigns the next
+    /// creation order).
+    pub fn new(
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        src: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+    ) -> Self {
+        Self {
+            base: TargetBase::new(dialect, src, line_start_ins, PRECEDENCE_PRIMARY, None),
+            order: NEXT_ORDER.fetch_add(1, Ordering::SeqCst),
+            resolved_value: None,
+        }
+    }
+
+    /// A fresh pop item on the translate stack's fallback (Java
+    /// `TranslateStack.getPop` creates `new PopItem(null,null,null)`;
+    /// used by the stack slice).
+    #[must_use]
+    pub fn fresh_for_stack() -> Self {
+        Self::new(None, None, None)
+    }
+}
+
+impl SimpleValue for PopItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl GraphTargetItem for PopItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        &self.base
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        &mut self.base
+    }
+
+    fn visit_children(&self, visitor: &mut dyn GraphTargetVisitorInterface) {
+        if let Some(resolved) = &self.resolved_value {
+            visitor.visit(resolved.as_ref());
+        }
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        if let Some(resolved) = &self.resolved_value {
+            if resolved.get_precedence() > PRECEDENCE_PRIMARY {
+                writer.append("(");
+                resolved.append_to(writer, local_data);
+                writer.append(")");
+            } else {
+                resolved.append_to(writer, local_data);
+            }
+            return;
+        }
+        writer.append("\u{00a7}\u{00a7}pop()");
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        self.resolved_value
+            .as_ref()
+            .map_or_else(TypeItem::unbounded_boxed, |resolved| resolved.return_type())
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java: resolvedValue?.getResult() else Null.INSTANCE.
+        Some(
+            self.resolved_value
+                .as_ref()
+                .and_then(|resolved| resolved.get_result())
+                .unwrap_or(EcmaValue::Null),
+        )
+    }
+
+    fn has_side_effect(&self) -> bool {
+        self.resolved_value
+            .as_ref()
+            .is_some_and(|resolved| resolved.has_side_effect())
+            || self.resolved_value.is_none()
+    }
+}

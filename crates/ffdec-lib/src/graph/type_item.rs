@@ -200,6 +200,14 @@ impl GraphTargetItem for TypeItem {
     fn clone_box(&self) -> Box<dyn GraphTargetItem> {
         Box::new(self.clone())
     }
+
+    fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
+        // Java equals: same class, namespace + full name.
+        match other.as_any().downcast_ref::<TypeItem>() {
+            Some(other_type) => self.type_eq(other_type),
+            None => false,
+        }
+    }
 }
 
 impl std::fmt::Display for TypeItem {

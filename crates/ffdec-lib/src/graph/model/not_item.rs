@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.graph.model.NotItem`: logical NOT.
+//!
+//! Java `toString(..., implicitCoerce, noParenthesis)` override
+//! (Boolean coerce + nested NotItem elision) needs the
+//! `appendTry` coerce machinery deferred to the AVM2 slice; the
+//! plain `appendTo` (operator + value) is ported via
+//! `UnaryOpItemBase`. `getResultAsBoolean` in Java uses
+//! `value.getResultAsBoolean()` (EcmaScript.toBoolean of the raw
+//! result); here `get_result()` of the value converted with
+//! `EcmaValue::to_boolean`, `None` treated as Java `null` ->
+//! `toBoolean(null)` is false in EcmaScript.as2 semantics used by
+//! FFDec's `EcmaScript.toBoolean(null)`.
+
+use std::any::Any;
+use std::rc::Rc;
+
+use crate::flash::EcmaValue;
+use crate::flash::action::model::operations::inverted::Inverted;
+use crate::flash::helpers::graph_text_writer::GraphTextWriter;
+use crate::graph::graph_source_item::GraphSourceItem;
+use crate::graph::graph_target_dialect::GraphTargetDialect;
+use crate::graph::graph_target_item::{GraphTargetItem, PRECEDENCE_UNARY, TargetBase};
+use crate::graph::model::duplicate_item::DuplicateItem;
+use crate::graph::model::local_data::LocalData;
+use crate::graph::model::logical_op_item::LogicalOpItem;
+use crate::graph::model::unary_op::UnaryOp;
+use crate::graph::model::unary_op_item::UnaryOpItemBase;
+use crate::graph::simple_value::SimpleValue;
+use crate::graph::type_item::TypeItem;
+
+/// Logical NOT (Java `NotItem`).
+#[derive(Debug, Clone)]
+pub struct NotItem {
+    unary: UnaryOpItemBase,
+}
+
+impl NotItem {
+    /// Constructs a NOT item (Java constructor).
+    #[must_use]
+    pub fn new(
+        dialect: Option<Rc<dyn GraphTargetDialect>>,
+        instruction: Option<Rc<dyn GraphSourceItem>>,
+        line_start_ins: Option<Rc<dyn GraphSourceItem>>,
+        value: Box<dyn GraphTargetItem>,
+    ) -> Self {
+        Self {
+            unary: UnaryOpItemBase::new(
+                dialect,
+                instruction,
+                line_start_ins,
+                PRECEDENCE_UNARY,
+                Some(value),
+                "!",
+                Some("Boolean".to_string()),
+            ),
+        }
+    }
+
+    /// Shared unary-operation state.
+    #[must_use]
+    pub fn unary_base(&self) -> &UnaryOpItemBase {
+        &self.unary
+    }
+
+    /// The original value (Java `getOriginal()`).
+    #[must_use]
+    pub fn get_original(&self) -> Option<&dyn GraphTargetItem> {
+        self.unary.value()
+    }
+
+    /// Java static `NotItem.getResult(Object)`: negated ECMAScript
+    /// truthiness of the given value.
+    pub fn result_of(value: Option<&EcmaValue>) -> EcmaValue {
+        EcmaValue::Bool(!value.is_some_and(EcmaValue::to_boolean))
+    }
+}
+
+impl SimpleValue for NotItem {
+    fn is_simple_value(&self) -> bool {
+        false
+    }
+}
+
+impl LogicalOpItem for NotItem {
+    fn invert(&self, _src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        // Java invert(src):
+        // - value is NotItem -> return the inner item (!!x -> !x is
+        //   handled by returning value.value through the inner Not)
+        // - value's return type is not Boolean and value is not a
+        //   DuplicateItem -> !!this (put !! for toBoolean conversion)
+        // - else return value itself.
+        let value = self.unary.value();
+        if let Some(value_item) = value {
+            if value_item.as_any().downcast_ref::<NotItem>().is_some() {
+                // Java: `return value;` — the inner NotItem itself
+                // (!!x inverted is !x).
+                return value_item.clone_box();
+            }
+            let is_duplicate = value_item
+                .as_any()
+                .downcast_ref::<DuplicateItem>()
+                .is_some();
+            if !value_item.return_type().item_equals(&TypeItem::boolean()) && !is_duplicate {
+                return Box::new(NotItem::new(
+                    self.unary.base().dialect.clone(),
+                    None,
+                    None,
+                    self.clone_box(),
+                ));
+            }
+            return value_item.clone_box();
+        }
+        self.clone_box()
+    }
+}
+
+impl Inverted for NotItem {
+    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        <Self as LogicalOpItem>::invert(self, src)
+    }
+}
+
+impl GraphTargetItem for NotItem {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)> {
+        Some(self)
+    }
+
+    fn base(&self) -> &TargetBase {
+        self.unary.base()
+    }
+
+    fn base_mut(&mut self) -> &mut TargetBase {
+        self.unary.base_mut()
+    }
+
+    fn append_to(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        self.unary.append_unary_to(writer, local_data);
+    }
+
+    fn is_compile_time(&self) -> bool {
+        self.unary
+            .value()
+            .is_some_and(super::super::graph_target_item::GraphTargetItem::is_compile_time)
+    }
+
+    fn get_result(&self) -> Option<EcmaValue> {
+        // Java: !value.getResultAsBoolean()
+        let value_bool = self
+            .unary
+            .value()
+            .and_then(super::super::graph_target_item::GraphTargetItem::get_result)
+            .is_some_and(|result| result.to_boolean());
+        Some(EcmaValue::Bool(!value_bool))
+    }
+
+    fn has_return_value(&self) -> bool {
+        true
+    }
+
+    fn return_type(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(TypeItem::boolean())
+    }
+
+    fn clone_box(&self) -> Box<dyn GraphTargetItem> {
+        Box::new(self.clone())
+    }
+
+    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        <Self as LogicalOpItem>::invert(self, src)
+    }
+}
+
+impl UnaryOp for NotItem {
+    fn get_value(&self) -> Option<&dyn GraphTargetItem> {
+        self.unary.value()
+    }
+
+    fn get_precedence(&self) -> i32 {
+        UnaryOp::get_precedence(&self.unary)
+    }
+}

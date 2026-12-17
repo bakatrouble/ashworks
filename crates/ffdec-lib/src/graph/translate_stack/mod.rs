@@ -1,32 +1,54 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Port (core) of `com.jpexs.decompiler.graph.TranslateStack`:
-//! the translation stack plus its output-queue bookkeeping.
+//! Port of `com.jpexs.decompiler.graph.TranslateStack`: the
+//! translation stack plus its output-queue bookkeeping.
+//! Split: stack storage and the `PopItem` empty-stack fallback in
+//! this file; output-block mechanics (`finishBlock`,
+//! `popFromOutput`, `moveToStack`, `allowSwap`, `addToOutput`) in
+//! `translate_stack::output`.
 //!
-//! Implemented now: stack storage (`push`/`pop`/`peek`/`get` with
-//! Java's empty-stack `PopItem` fallback deferred to the model
-//! slice — empty pops return `None` and bump `empty_pop_count`
-//! exactly as Java bumps it before returning the pop item),
-//! marks, `output_queue`, `clear`, the connected-output setters.
-//! `finishBlock`/`popFromOutput`/`moveToStack`/`allowSwap` need
-//! `PushItem`/`PopItem`/`TemporaryItem`/`ScriptEndItem`/`ExitItem`
-//! discrimination and land with the model-items slice; see the
-//! file map (PARTIAL).
-//!
-//! Java `Stack<GraphTargetItem>` indexed access is bottom-based
-//! (`get(0)` is the bottom); `peek_above` mirrors Java
-//! `peek(int)`'s `get(size - index)` indexing as written.
+//! Rust-forced idiom notes:
+//! - Java holds the caller's connected-output list by reference;
+//!   here the stack owns it (`set_connected_output` takes it in,
+//!   `take_connected_output` hands it back) — `Graph` drains it at
+//!   part boundaries.
+//! - Java `localData` is a shared `BaseLocalData` reference; here
+//!   `Rc<RefCell<dyn BaseLocalData>>`.
+//! - The shared `PopItem` fallback instance (Java `getPop()`)
+//!   cannot be shared by reference through `&self` accessors, so
+//!   `get`/`peek` take `&mut self` and return a stack-owned cached
+//!   pop item; `pop()` mints a fresh one per Java's reset
+//!   (`pop = null` after an empty pop).
+//! - `isDupsOnly`/`isAllTemp` Java helpers are only referenced
+//!   from commented-out Java code paths and are not ported.
 
+pub mod output;
+
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
+use crate::flash::base_local_data::BaseLocalData;
 use crate::graph::graph_target_item::GraphTargetItem;
+use crate::graph::model::pop_item::PopItem;
 
 /// Stack for translation (Java `TranslateStack extends Stack`).
 pub struct TranslateStack {
     items: Vec<Box<dyn GraphTargetItem>>,
     /// Path (Java `path`, private).
     path: Option<String>,
+    /// Cached fallback pop item (Java `pop` field, lazily created
+    /// by `getPop()`).
+    pop: Option<Box<PopItem>>,
+    /// Connected output owned by the stack (Java
+    /// `connectedOutput` list reference).
+    pub connected_output: Option<Vec<Box<dyn GraphTargetItem>>>,
+    /// Preceding output for `popFromOutput` recursion (Java
+    /// `precedingOutput` + `precedingOutputStart`).
+    pub preceding_output: Option<(Vec<Box<dyn GraphTargetItem>>, usize)>,
     /// Output queue (Java `outputQueue`).
     pub output_queue: Vec<Box<dyn GraphTargetItem>>,
+    /// Shared local data (Java `localData`).
+    pub local_data: Option<Rc<RefCell<dyn BaseLocalData>>>,
     /// Empty pop count (Java `emptyPopCount`).
     pub empty_pop_count: i32,
     /// Used by deobfuscation (Java `doNoPushItemsToOutput`).
@@ -48,11 +70,20 @@ impl Clone for TranslateStack {
         Self {
             items: self.items.iter().map(|item| item.clone_box()).collect(),
             path: self.path.clone(),
+            pop: None,
+            connected_output: self
+                .connected_output
+                .as_ref()
+                .map(|output| output.iter().map(|item| item.clone_box()).collect()),
+            preceding_output: self.preceding_output.as_ref().map(|(output, start)| {
+                (output.iter().map(|item| item.clone_box()).collect(), *start)
+            }),
             output_queue: self
                 .output_queue
                 .iter()
                 .map(|item| item.clone_box())
                 .collect(),
+            local_data: self.local_data.clone(),
             empty_pop_count: self.empty_pop_count,
             do_no_push_items_to_output: self.do_no_push_items_to_output,
             preserve_stack_on_script_end: self.preserve_stack_on_script_end,
@@ -80,13 +111,17 @@ impl std::fmt::Debug for TranslateStack {
 impl TranslateStack {
     /// Constructs a new translate stack with the specified path
     /// (Java constructor; `None` mirrors Java `null` path, i.e. no
-    /// bounds-check logging/fallback).
+    /// bounds-check fallback).
     #[must_use]
     pub fn new(path: Option<String>) -> Self {
         Self {
             items: Vec::new(),
             path,
+            pop: None,
+            connected_output: None,
+            preceding_output: None,
             output_queue: Vec::new(),
+            local_data: None,
             empty_pop_count: 0,
             do_no_push_items_to_output: false,
             preserve_stack_on_script_end: false,
@@ -119,31 +154,59 @@ impl TranslateStack {
         self.items.is_empty()
     }
 
-    /// Pushes an item (Java `push`; the connected-output
-    /// `finishBlock` call lands with the model slice).
+    /// The shared fallback pop item (Java private `getPop()`),
+    /// created on first use.
+    pub fn get_pop(&mut self) -> &mut PopItem {
+        self.pop
+            .get_or_insert_with(|| Box::new(PopItem::fresh_for_stack()))
+    }
+
+    /// Sets the connected output (Java `setConnectedOutput`):
+    /// takes ownership of the caller's list.
+    pub fn set_connected_output(
+        &mut self,
+        prev_output_size: usize,
+        connected_output: Vec<Box<dyn GraphTargetItem>>,
+        local_data: Option<Rc<RefCell<dyn BaseLocalData>>>,
+    ) {
+        self.prev_output_size = prev_output_size;
+        self.connected_output = Some(connected_output);
+        self.local_data = local_data;
+    }
+
+    /// Takes the connected output back (Rust ownership counterpart
+    /// of Java's shared list; `Graph` drains it per part).
+    pub fn take_connected_output(&mut self) -> Option<Vec<Box<dyn GraphTargetItem>>> {
+        self.connected_output.take()
+    }
+
+    /// Sets the preceding output (Java package-private
+    /// `setPrecedingOutput`), taking the list by value.
+    pub fn set_preceding_output(&mut self, output: Vec<Box<dyn GraphTargetItem>>, start: usize) {
+        self.preceding_output = Some((output, start));
+    }
+
+    /// Pushes an item (Java `push`, full semantics in
+    /// `translate_stack::output`).
     pub fn push(&mut self, item: Box<dyn GraphTargetItem>) {
-        self.items.push(item);
+        self.push_impl(item);
     }
 
-    /// Pops the top item (Java `pop`). On empty stack with a path
-    /// set, Java returns a shared `PopItem` and bumps
-    /// `empty_pop_count`; here that returns `None` (the `PopItem`
-    /// fallback lands with the model slice) after bumping.
+    /// Pops the top item (Java `pop`, full semantics in
+    /// `translate_stack::output`).
     pub fn pop(&mut self) -> Option<Box<dyn GraphTargetItem>> {
-        if let Some(item) = self.items.pop() {
-            Some(item)
-        } else {
-            if self.path.is_some() {
-                self.empty_pop_count += 1;
-            }
-            None
-        }
+        self.pop_impl()
     }
 
-    /// Item at bottom-based index (Java `get(int)`); `None` when
-    /// out of bounds with a path set (Java returns the pop item).
+    /// Item at bottom-based index (Java `get(int)`); with a path
+    /// set, out-of-bounds returns the fallback pop item (Java
+    /// behavior), without a path it returns `None` (Java would
+    /// throw `ArrayIndexOutOfBoundsException`).
     #[must_use]
-    pub fn get(&self, index: usize) -> Option<&dyn GraphTargetItem> {
+    pub fn get(&mut self, index: usize) -> Option<&dyn GraphTargetItem> {
+        if self.path.is_some() && (index >= self.items.len()) {
+            return Some(self.get_pop());
+        }
         self.items.get(index).map(std::convert::AsRef::as_ref)
     }
 
@@ -155,9 +218,13 @@ impl TranslateStack {
         }
     }
 
-    /// Top item (Java `peek()`).
+    /// Top item (Java `peek()`); empty with a path set returns the
+    /// fallback pop item.
     #[must_use]
-    pub fn peek(&self) -> Option<&dyn GraphTargetItem> {
+    pub fn peek(&mut self) -> Option<&dyn GraphTargetItem> {
+        if self.path.is_some() && self.items.is_empty() {
+            return Some(self.get_pop());
+        }
         self.items.last().map(std::convert::AsRef::as_ref)
     }
 
@@ -173,9 +240,9 @@ impl TranslateStack {
     /// `get(size - index)` (kept as written in Java, including its
     /// off-by-one relative to a purely top-relative reading).
     #[must_use]
-    pub fn peek_from_top(&self, index: usize) -> Option<&dyn GraphTargetItem> {
-        if index > self.items.len() {
-            return None;
+    pub fn peek_from_top(&mut self, index: usize) -> Option<&dyn GraphTargetItem> {
+        if self.path.is_some() && index > self.items.len() {
+            return Some(self.get_pop());
         }
         self.get(self.items.len() - index)
     }

@@ -44,9 +44,9 @@ fn true_false_items() {
     assert!(t.item_equals(&TrueItem::new(None, None, None)));
     assert!(!t.item_equals(&f));
     // Java invert: TrueItem -> FalseItem (dialect/src carried).
-    let inverted = t.invert(None);
+    let inverted = LogicalOpItem::invert(&t, None);
     assert_eq!(render(inverted.as_ref()), "false");
-    let inverted_back = f.invert(None);
+    let inverted_back = GraphTargetItem::invert(&f, None);
     assert_eq!(render(inverted_back.as_ref()), "true");
 }
 

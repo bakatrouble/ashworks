@@ -4,3 +4,5 @@
 
 pub mod graph_text_writer;
 pub mod hilight;
+pub mod loop_with_type;
+pub mod nul_writer;

@@ -5,6 +5,7 @@
 //! exporters are out of scope for this crate; in-tree crates (`abc`,
 //! `flex-swf`) already cover reading.
 
+pub mod action;
 pub mod app_resources;
 pub mod base_local_data;
 pub mod ecma;
@@ -58,6 +59,28 @@ impl EcmaValue {
             Self::Number(n) => *n,
             Self::Str(s) => s.trim().parse::<f64>().unwrap_or(f64::NAN),
         }
+    }
+
+    /// ECMAScript ToInt32 (`EcmaScript.toInt32` semantics for the
+    /// primitive cases).
+    #[must_use]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "ToInt32 result is in i32 range by construction (modulo 2^32 signed wrap)"
+    )]
+    pub fn to_int32(&self) -> i32 {
+        let n = self.to_number();
+        if n.is_nan() || n.is_infinite() || n == 0.0 {
+            return 0;
+        }
+        let truncated = n.trunc();
+        let modulo = truncated % 4_294_967_296.0;
+        let signed = if modulo >= 2_147_483_648.0 {
+            modulo - 4_294_967_296.0
+        } else {
+            modulo
+        };
+        signed as i32
     }
 
     /// ECMAScript string conversion (`EcmaPrimitive.toString` semantics

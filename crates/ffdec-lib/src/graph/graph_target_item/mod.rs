@@ -183,7 +183,14 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// First graph part (Java `getFirstPart()`, default the base
     /// `firstPart` field).
     fn get_first_part(&self) -> Option<crate::graph::graph_part::GraphPartRef> {
-        self.base().first_part.clone()
+        // Java: value == null ? firstPart : value.getFirstPart()
+        // (falling back to firstPart when that is null).
+        match &self.base().value {
+            Some(value) => value
+                .get_first_part()
+                .or_else(|| self.base().first_part.clone()),
+            None => self.base().first_part.clone(),
+        }
     }
 
     /// Java `equals` (default: identity, i.e. false for distinct
@@ -297,10 +304,92 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// (Java `getThroughNotCompilable()`, default `this`; required
     /// here because a trait default cannot unsized-cast `self`).
     fn get_through_not_compilable<'a>(&'a self) -> Option<&'a (dyn GraphTargetItem + 'a)>;
+
+    /// Gets the line (Java `getLine()`: source item's line, else 0).
+    fn get_line(&self) -> i32 {
+        self.base().src.as_ref().map_or(0, |src| src.get_line())
+    }
+
+    /// Gets the file (Java `getFile()`: source item's file, else null).
+    fn get_file(&self) -> Option<String> {
+        self.base().src.as_ref().map(|src| src.get_file())
+    }
+
+    /// Visits child items (Java `visit(GraphTargetVisitorInterface)`,
+    /// default: no children).
+    fn visit_children(
+        &self,
+        _visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    ) {
+    }
+
+    /// Visits child items excluding blocks (Java `visitNoBlock`,
+    /// default: same as `visit_children`).
+    fn visit_children_no_block(
+        &self,
+        visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,
+    ) {
+        self.visit_children(visitor);
+    }
+
+    /// Gets the item not coerced (Java `getNotCoerced()`, default
+    /// this; wrapper items delegate to their value).
+    fn get_not_coerced(&self) -> Box<dyn GraphTargetItem> {
+        self.clone_box()
+    }
+
+    /// Gets the item not coerced, no dup (Java
+    /// `getNotCoercedNoDup()`, default this).
+    fn get_not_coerced_no_dup(&self) -> Box<dyn GraphTargetItem> {
+        self.clone_box()
+    }
+
+    /// Gets through register (Java `getThroughRegister()`,
+    /// default this).
+    fn get_through_register(&self) -> Box<dyn GraphTargetItem> {
+        self.clone_box()
+    }
+
+    /// Gets through duplicate (Java `getThroughDuplicate()`,
+    /// default this).
+    fn get_through_duplicate(&self) -> Box<dyn GraphTargetItem> {
+        self.clone_box()
+    }
+
+    /// Appends ignoring parenthesis (Java `appendNoParenthesis`,
+    /// default `appendTo`).
+    fn append_no_parenthesis(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        self.append_to(writer, local_data);
+    }
+
+    /// Appends with implicit-coerce handling (Java `appendTry`).
+    /// The implicit-coerce `ConvertAVM2Item` insertion and the
+    /// `simplifyExpressions` configuration branch land with the
+    /// AVM2 model slice; until then this is `appendTo`.
+    fn append_try(&self, writer: &mut GraphTextWriter, local_data: &LocalData) {
+        self.append_to(writer, local_data);
+    }
+
+    /// Inverts the item (Java `invert(GraphSourceItem)`, default:
+    /// wrap in `NotItem`).
+    fn invert(&self, src: Option<Rc<dyn GraphSourceItem>>) -> Box<dyn GraphTargetItem> {
+        Box::new(crate::graph::model::not_item::NotItem::new(
+            self.base().dialect.clone(),
+            src,
+            self.base().line_start_item.clone(),
+            self.clone_box(),
+        ))
+    }
+
+    /// Simplifies this item (Java `simplify(String)`, default
+    /// `simplify_something`).
+    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+        simplify_something(&*self.clone_box(), implicit_coerce)
+    }
 }
 
-/// Java `GraphTargetItem.objectsValueEquals` for two items
-/// (null handling at call sites via `Option`).
-pub fn objects_value_equals(a: &dyn GraphTargetItem, b: &dyn GraphTargetItem) -> bool {
-    a.value_equals(b)
-}
+pub mod helpers;
+
+pub use helpers::{
+    append_block, append_commands, objects_value_equals, simplify_something, to_string_semicoloned,
+};

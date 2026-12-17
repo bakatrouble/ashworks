@@ -8,6 +8,7 @@
 pub mod abstract_graph_target_recursive_visitor;
 pub mod abstract_graph_target_visitor;
 pub mod basic_prev_next_walker;
+pub mod block;
 pub mod compilation_exception;
 pub mod dotted_chain;
 pub mod equals_type_item;

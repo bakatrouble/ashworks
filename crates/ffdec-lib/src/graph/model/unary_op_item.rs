@@ -175,6 +175,15 @@ impl GraphTargetItem for UnaryOpItemBase {
         Box::new(self.clone())
     }
 
+    fn simplify(&self, implicit_coerce: &str) -> Box<dyn GraphTargetItem> {
+        // Java UnaryOpItem.simplify (see BinaryOpItemBase note).
+        let mut cloned = self.clone();
+        if let Some(value) = &self.base.value {
+            cloned.base.value = Some(value.simplify(self.coerce.as_deref().unwrap_or("")));
+        }
+        crate::graph::graph_target_item::simplify_something(&cloned, implicit_coerce)
+    }
+
     fn item_equals(&self, other: &dyn GraphTargetItem) -> bool {
         match other.as_any().downcast_ref::<UnaryOpItemBase>() {
             Some(other_base) => self.base_equals(other_base),
