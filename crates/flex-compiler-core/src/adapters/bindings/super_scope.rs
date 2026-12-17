@@ -163,6 +163,7 @@ fn inline_root_qname(text: &str, region_start: usize, element: &str) -> Option<S
                     namespace: uri,
                     line: 0,
                     col: 0,
+                    end_line: 0,
                 },
                 None,
             )
