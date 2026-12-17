@@ -17,6 +17,7 @@ use super::define_button_cxform_tag::DefineButtonCxformTag;
 use super::define_button_sound_tag::DefineButtonSoundTag;
 use super::define_button_tag::DefineButtonTag;
 use super::define_button2_tag::DefineButton2Tag;
+use super::define_edit_text_tag::DefineEditTextTag;
 use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
 use super::define_font_info_tag::DefineFontInfoTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
@@ -230,6 +231,8 @@ pub enum ResolvedTag {
     DefineText(DefineTextTag),
     /// DefineText2 tag (id 33).
     DefineText2(DefineText2Tag),
+    /// DefineEditText tag (id 37).
+    DefineEditText(DefineEditTextTag),
     /// DefineMorphShape tag (id 46).
     DefineMorphShape(DefineMorphShapeTag),
     /// DefineMorphShape2 tag (id 84).

@@ -86,6 +86,7 @@ impl ResolvedTag {
             Self::DefineMorphShape2(tag) => &tag.tag,
             Self::DefineText(tag) => &tag.tag,
             Self::DefineText2(tag) => &tag.tag,
+            Self::DefineEditText(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -169,6 +170,7 @@ impl ResolvedTag {
             Self::DefineMorphShape(tag) => &mut tag.tag,
             Self::DefineText(tag) => &mut tag.tag,
             Self::DefineText2(tag) => &mut tag.tag,
+            Self::DefineEditText(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }

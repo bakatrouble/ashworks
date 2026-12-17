@@ -60,6 +60,7 @@ mod swf_button_tags_test;
 mod swf_decompress_test;
 mod swf_define_button2_test;
 mod swf_define_button_test;
+mod swf_define_edit_text_test;
 mod swf_define_shape23_test;
 mod swf_define_shape4_test;
 mod swf_define_shape_test;
