@@ -91,7 +91,7 @@ if [ "$MODE" != "confirm" ] && [ "$MODE" != "skip-fab" ]; then
             *crates/flex-config-derive/*|*crates/flex-css/*|*crates/flex-media/*|\
             *crates/flex-xfl/*|*crates/flex-localization/*|\
             *crates/genco-as2/*|*crates/genco-as3/*|*crates/genco-xml/*|\
-            *crates/mxmlc-cli/*|*crates/compc-cli/*|*crates/flex-cli/*|\
+            *cli/mxmlc-cli/*|*cli/compc-cli/*|*cli/flex-cli/*|\
             *crates/golden-harness/*|*tests/fabricated/*|*Cargo.toml*|*Cargo.lock*|\
             *scripts/gate.sh*|*scripts/filter-areas.sh*|*scripts/check-parity.py*)
                 ;;
