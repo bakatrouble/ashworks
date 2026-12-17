@@ -16,13 +16,10 @@ pub(crate) enum UseKind {
     Base,
     /// `ns::` / `@ns::` qualifier (warning when unresolved).
     Qualifier,
-    /// Namespace qualifier on an expression (`ns::name`): unresolved
-    /// user namespace is `kError_UndefinedNamespace` (1043,
-    /// `FlowAnalyzer.java:225-370`), distinct from [`UseKind::Qualifier`].
+    /// Namespace qualifier (`ns::name`): unresolved user namespace is
+    /// `kError_UndefinedNamespace` (1043, `FlowAnalyzer.java:225-370`).
     NamespaceQualifier,
-    /// `use namespace N;` directive (error when unresolved:
-    /// `kError_UndefinedNamespace`, "Namespace was not found or is not a
-    /// compile-time constant.").
+    /// `use namespace N;` directive (unresolved: `kError_UndefinedNamespace`).
     UseDirective,
     /// Bare-identifier call callee (`f(args)`): unresolvable is
     /// `kError_Strict_PlainUndefinedMethod` (1180); unbound UpperCamel
@@ -80,8 +77,7 @@ pub(crate) enum ReceiverLink {
     Class(String),
     /// A `var`/`param`/`const` with a class type: check the type's chain.
     Type(String),
-    /// Dynamic (untyped, builtin, function value, unbound, broken import):
-    /// silent, mirroring the `isDynamic` guard.
+    /// Dynamic (untyped, builtin, unbound): silent (`isDynamic` guard).
     Dynamic,
 }
 
@@ -89,13 +85,11 @@ pub(crate) enum ReceiverLink {
 #[derive(Clone, Debug)]
 pub(crate) struct ChainLink {
     pub(crate) members: Vec<String>,
-    /// A class's `extends` base, or an interface's `extends` list
-    /// (printed type forms, dotted when qualified).
+    /// `extends` base / interface `extends` list (printed type forms).
     pub(crate) parents: Vec<String>,
 }
 
-/// Head of a printed type: strips `.<…>` apply-type args
-/// (`Vector.<int>` → `Vector`).
+/// Head of a printed type: strips `.<…>` apply-type args.
 pub(crate) fn type_head(ty: &str) -> &str {
     ty.split_once(".<").map_or(ty, |(head, _)| head)
 }
@@ -239,12 +233,12 @@ pub struct Resolver {
     /// so type uses stay open-world warnings.
     pub(crate) closed_world: bool,
     /// Generated-unit mode (MXML-generated classes, loaders, styles):
-    /// the port's generated sources reference framework types by
-    /// dotted name (`mx.core.IVisualElement` field types) where the
-    /// reference templates import them instead, so catalog-known
-    /// external dotted chains are in scope here — and only here
-    /// (hand-written sources keep the strict per-file import rule).
+    /// catalog-known external dotted chains are in scope here — and
+    /// only here (hand-written sources keep the per-file import rule).
     pub(crate) generated: bool,
+    /// Generated-source mode: catalog-known dotted chains are in scope
+    /// without imports (builder-resolved names in companion units).
+    pub(crate) dotted_catalog: bool,
     /// Spans of bare identifiers used as a member-expression base (`(file,
     /// offset)`); Java folds those heads into qualified identifiers
     /// (`NodeFactory.java:1328-1387`), never standalone package values.
@@ -363,6 +357,7 @@ impl Resolver {
             wildcard_strict: false,
             closed_world: false,
             generated: false,
+            dotted_catalog: false,
             member_bases: HashSet::new(),
             programs: Vec::new(),
             class_vars: Vec::new(),
@@ -388,6 +383,12 @@ impl Resolver {
     /// in scope without imports (see `generated`).
     pub fn set_generated(&mut self, generated: bool) {
         self.generated = generated;
+    }
+
+    /// Generated-source mode: both generated flags (see fields).
+    pub fn set_generated_source(&mut self, generated: bool) {
+        self.generated = generated;
+        self.dotted_catalog = generated;
     }
 }
 

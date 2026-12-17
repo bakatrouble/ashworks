@@ -80,12 +80,11 @@ impl AscAdapter {
         let mut resolver = asc_frontend::semantics::Resolver::new();
         resolver.set_strict(self.strict);
         resolver.set_config_defines(&self.defines);
-        resolver.set_generated(source.is_generated());
+        resolver.set_generated_source(source.is_generated());
         let scoped = super::super::asc_lower::host_scope_program(program);
         resolver.add_source(&source.name, &scoped);
         // Per-use refresh with the full table (SWC seeds + every unit's
-        // definitions via `resolveInheritance`): staged siblings resolve
-        // here even though analysis stays per-unit.
+        // definitions via `resolveInheritance`): staged siblings resolve here.
         let catalog =
             crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
         for dep in resolver.referenced_definitions(Some(&catalog)) {
@@ -96,10 +95,8 @@ impl AscAdapter {
             }
         }
         // Unresolved MultiNames for the driver resolve phases, at the
-        // Java transfer points: analyze1 namespaces
-        // (`As3Compiler.java:544`), analyze2 types + namespaces +
-        // runtime expressions (`:606-611`) and, under strict only, the
-        // import statements (`:611-616`).
+        // Java transfer points: analyze1 namespaces (`As3Compiler.java:544`),
+        // analyze2 types/namespaces/expressions (`:606-611`, imports `:611-616`).
         {
             use asc_frontend::semantics::DepKind;
             match pass {

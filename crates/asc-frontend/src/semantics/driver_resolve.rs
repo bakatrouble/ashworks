@@ -79,8 +79,10 @@ impl Resolver {
             let prefix = segments[..end].join(".");
             let (pkg, item) = split_dotted(&prefix)?;
             let in_program = self.packages.get(pkg).is_some_and(|p| package_has(p, item));
+            let catalog_known =
+                catalog.is_some_and(|c| c.has_definition(&normalize_qname(&prefix)));
             let known = in_program
-                || catalog.is_some_and(|c| c.has_definition(&normalize_qname(&prefix)))
+                || catalog_known
                 || (catalog.is_none() && is_external(&prefix))
                 || (self.generated && is_external(&prefix));
             if !known {
@@ -91,6 +93,13 @@ impl Resolver {
                 || pkg == current_pkg
                 || (catalog.is_none() && is_external(&prefix))
                 || (self.generated && is_external(&prefix))
+                // Generated-source units only: dotted names the
+                // generator emitted were resolved by the builder
+                // through the type table (`CompilerAPI.findDefinition`
+                // staging), so catalog knowledge puts them in scope —
+                // hand-written and script-body dotted chains keep the
+                // strict per-file import rule above.
+                || (self.dotted_catalog && catalog_known)
             {
                 return Some(prefix);
             }

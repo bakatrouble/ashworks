@@ -183,3 +183,53 @@ fn dotted_chain_in_scope_via_wildcard_same_package_and_import() {
     assert_eq!(errors.len(), 1, "errors: {errors:?}");
     assert_eq!(errors[0].message, "Access of undefined property mx.");
 }
+
+#[test]
+fn generated_source_dotted_catalog_chains_resolve() {
+    // Generated-source units (MXML companion classes): dotted names
+    // the generator emitted were resolved by the builder through
+    // the type table, so catalog knowledge puts them in scope
+    // without imports (`set_generated_source`, generated sources only).
+    struct PkgCatalog(HashSet<String>);
+    impl DefinitionCatalog for PkgCatalog {
+        fn has_definition(&self, qname: &str) -> bool {
+            self.0.contains(qname)
+        }
+    }
+    let program = parse(
+        r"
+            package {
+                public class T {
+                    public function run():void {
+                        var c:Class = graphite.skins.ButtonBarFirstButtonSkin;
+                    }
+                }
+            }
+        ",
+    )
+    .expect("fixture parses");
+    let catalog = PkgCatalog(HashSet::from([
+        "graphite.skins.ButtonBarFirstButtonSkin".to_string()
+    ]));
+    let mut resolver = Resolver::new();
+    resolver.set_strict(true);
+    resolver.set_generated_source(true);
+    resolver.add_source("Inner-generated.as", &program);
+    let deps = resolver.referenced_definitions(Some(&catalog));
+    assert!(
+        deps.iter()
+            .any(|d| d.qname == "graphite.skins.ButtonBarFirstButtonSkin"),
+        "deps: {deps:?}"
+    );
+    let mut resolver = Resolver::new();
+    resolver.set_strict(true);
+    resolver.add_source("Main.as", &program);
+    let resolution = resolver.finish_with_catalog(Some(&catalog), None);
+    assert!(
+        resolution
+            .errors()
+            .any(|d| d.message == "Access of undefined property graphite."),
+        "strict hand-written dotted chain must still error: {:?}",
+        resolution.diagnostics
+    );
+}
