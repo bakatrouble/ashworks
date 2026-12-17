@@ -20,7 +20,7 @@ use crate::flash::swf::Swf;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::types::has_character_id::HasCharacterId;
 
-use super::base::packed_binary_data::{PackedBinaryData, is_swf_signature_data};
+use super::base::packed_binary_data::{BinaryDataRoot, PackedBinaryData, is_swf_signature_data};
 
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
@@ -157,12 +157,26 @@ impl DefineBinaryDataTag {
         else {
             return false;
         };
-        self.sub = Some(Box::new(PackedBinaryData::new(ByteArrayRange::new(
-            Rc::from(decrypted),
-        ))));
+        let mut sub = PackedBinaryData::new(ByteArrayRange::new(Rc::from(decrypted)));
+        // Seed the parent-chain naming context
+        // (Java: the sub's `parent` is this tag).
+        sub.seed_parent_chain(self.binary_data_root(), vec![packer]);
+        self.sub = Some(Box::new(sub));
         self.used_packer = Some(packer);
         self.packer_key = key;
         true
+    }
+
+    /// Top-level naming snapshot for packed
+    /// sub levels (Java: this tag as the end of
+    /// the `parent` chain).
+    fn binary_data_root(&self) -> BinaryDataRoot {
+        BinaryDataRoot {
+            character_id: self.character_id,
+            export_file_name: self.get_export_file_name(),
+            character_export_file_name: self.get_character_export_file_name(),
+            name: self.get_name(),
+        }
     }
 
     /// Whether the payload is an SWF (Java
@@ -177,6 +191,18 @@ impl DefineBinaryDataTag {
     #[must_use]
     pub fn is_modified(&self) -> bool {
         if self.tag.is_modified() {
+            return true;
+        }
+        // Java upward propagation: a modified
+        // packed sub level marks this tag via
+        // `parent.setModified(true)`
+        // (PackedBinaryData.java:104); the owned
+        // chain approximates it recursively.
+        if self
+            .sub
+            .as_deref()
+            .is_some_and(PackedBinaryData::modified_in_chain)
+        {
             return true;
         }
         match &self.inner_swf {

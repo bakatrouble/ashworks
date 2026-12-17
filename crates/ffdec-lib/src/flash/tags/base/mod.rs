@@ -4,6 +4,7 @@
 //! tag classes land with their tag slices.
 
 pub mod alone_tag;
+pub mod binary_data_interface;
 pub mod character_id_tag;
 pub mod character_modifier;
 pub mod character_tag;
