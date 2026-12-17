@@ -16,6 +16,7 @@ pub mod glyph_entry;
 pub mod grad_record;
 pub mod gradient;
 pub mod has_character_id;
+pub mod kerning_record;
 pub mod lang_code;
 pub mod line_style;
 pub mod line_style2;

@@ -22,6 +22,8 @@ use super::define_font_align_zones_tag::DefineFontAlignZonesTag;
 use super::define_font_info_tag::DefineFontInfoTag;
 use super::define_font_info2_tag::DefineFontInfo2Tag;
 use super::define_font_name_tag::DefineFontNameTag;
+use super::define_font_tag::DefineFontTag;
+use super::define_font2_tag::DefineFont2Tag;
 use super::define_morph_shape_tag::DefineMorphShapeTag;
 use super::define_morph_shape2_tag::DefineMorphShape2Tag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
@@ -231,6 +233,10 @@ pub enum ResolvedTag {
     DefineText(DefineTextTag),
     /// DefineText2 tag (id 33).
     DefineText2(DefineText2Tag),
+    /// DefineFont tag (id 10).
+    DefineFont(DefineFontTag),
+    /// DefineFont2 tag (id 48).
+    DefineFont2(DefineFont2Tag),
     /// DefineEditText tag (id 37).
     DefineEditText(DefineEditTextTag),
     /// DefineMorphShape tag (id 46).

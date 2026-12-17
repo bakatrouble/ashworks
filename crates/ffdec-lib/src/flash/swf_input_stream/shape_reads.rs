@@ -12,6 +12,7 @@ use crate::flash::types::fill_style_array::FillStyleArray;
 use crate::flash::types::focal_gradient::FocalGradient;
 use crate::flash::types::grad_record::GradRecord;
 use crate::flash::types::gradient::Gradient;
+use crate::flash::types::kerning_record::KerningRecord;
 use crate::flash::types::line_style::LineStyle;
 use crate::flash::types::line_style_array::LineStyleArray;
 use crate::flash::types::line_style2::LineStyle2;
@@ -354,6 +355,24 @@ impl SwfInputStream<'_> {
             num_fill_bits,
             num_line_bits,
             shape_records,
+        })
+    }
+
+    /// Reads one KERNINGRECORD (Java
+    /// `readKERNINGRECORD`).
+    pub fn read_kerning_record(
+        &mut self,
+        wide_codes: bool,
+    ) -> Result<KerningRecord, EndOfStreamException> {
+        let (font_kerning_code1, font_kerning_code2) = if wide_codes {
+            (self.read_ui16()?, self.read_ui16()?)
+        } else {
+            (self.read_ui8()?, self.read_ui8()?)
+        };
+        Ok(KerningRecord {
+            font_kerning_code1,
+            font_kerning_code2,
+            font_kerning_adjustment: self.read_si16()?,
         })
     }
 
