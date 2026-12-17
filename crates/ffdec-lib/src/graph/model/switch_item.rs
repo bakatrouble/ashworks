@@ -158,6 +158,10 @@ impl Block for SwitchItem {
             .collect()
     }
 
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+        self.case_commands.iter_mut().collect()
+    }
+
     fn get_continues(&self) -> Vec<ContinueItem> {
         let mut ret = Vec::new();
         for commands in &self.case_commands {
@@ -176,6 +180,10 @@ impl Block for SwitchItem {
 }
 
 impl GraphTargetItem for SwitchItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -12,6 +12,7 @@ mod loop_detector_switch_test;
 mod loop_detector_test;
 mod model_items;
 mod precontinues_test;
+mod process_test;
 mod source_generator_test;
 mod structural_items;
 mod translate_stack_test;

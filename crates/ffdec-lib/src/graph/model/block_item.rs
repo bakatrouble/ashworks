@@ -60,6 +60,10 @@ impl SimpleValue for BlockItem {
 }
 
 impl GraphTargetItem for BlockItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

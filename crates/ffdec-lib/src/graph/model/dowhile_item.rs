@@ -108,6 +108,17 @@ impl Block for DoWhileItem {
         ret
     }
 
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+        let mut ret: Vec<&mut Vec<Box<dyn GraphTargetItem>>> = Vec::new();
+        if let Some(expression) = &mut self.expression {
+            ret.push(expression);
+        }
+        if let Some(commands) = &mut self.commands {
+            ret.push(commands);
+        }
+        ret
+    }
+
     fn get_continues(&self) -> Vec<ContinueItem> {
         self.commands
             .as_ref()
@@ -122,6 +133,10 @@ impl Block for DoWhileItem {
 }
 
 impl GraphTargetItem for DoWhileItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

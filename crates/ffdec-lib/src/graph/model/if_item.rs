@@ -93,6 +93,10 @@ impl Block for IfItem {
         ]
     }
 
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+        vec![&mut self.on_true, &mut self.on_false]
+    }
+
     fn get_continues(&self) -> Vec<ContinueItem> {
         let mut ret = collect_continues(&self.on_true);
         ret.extend(collect_continues(&self.on_false));
@@ -107,6 +111,10 @@ impl Block for IfItem {
 }
 
 impl GraphTargetItem for IfItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

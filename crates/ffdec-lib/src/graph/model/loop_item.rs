@@ -61,3 +61,49 @@ impl LoopItemBase {
         self.loop_.borrow().id
     }
 }
+
+/// Views an item as a loop item (Java `instanceof LoopItem`),
+/// dispatching over the concrete loop item types.
+#[must_use]
+pub fn as_loop_item(item: &dyn GraphTargetItem) -> Option<&dyn LoopItem> {
+    use std::any::TypeId;
+
+    use crate::graph::model::dowhile_item::DoWhileItem;
+    use crate::graph::model::for_item::ForItem;
+    use crate::graph::model::switch_item::SwitchItem;
+    use crate::graph::model::universal_loop_item::UniversalLoopItem;
+    use crate::graph::model::while_item::WhileItem;
+
+    let type_id = item.as_any().type_id();
+    if type_id == TypeId::of::<WhileItem>() {
+        return item
+            .as_any()
+            .downcast_ref::<WhileItem>()
+            .map(|v| v as &dyn LoopItem);
+    }
+    if type_id == TypeId::of::<DoWhileItem>() {
+        return item
+            .as_any()
+            .downcast_ref::<DoWhileItem>()
+            .map(|v| v as &dyn LoopItem);
+    }
+    if type_id == TypeId::of::<ForItem>() {
+        return item
+            .as_any()
+            .downcast_ref::<ForItem>()
+            .map(|v| v as &dyn LoopItem);
+    }
+    if type_id == TypeId::of::<SwitchItem>() {
+        return item
+            .as_any()
+            .downcast_ref::<SwitchItem>()
+            .map(|v| v as &dyn LoopItem);
+    }
+    if type_id == TypeId::of::<UniversalLoopItem>() {
+        return item
+            .as_any()
+            .downcast_ref::<UniversalLoopItem>()
+            .map(|v| v as &dyn LoopItem);
+    }
+    None
+}

@@ -6,15 +6,12 @@
 //! `toSource`, ...), subclassed by every `*Item`.
 //!
 //! Rust idiom: this module defines the [`GraphTargetItem`] trait
-//! and [`TargetBase`] (in `target_base.rs`; shared state embedded
-//! as first field via Java `super(...)` arguments). Implemented
-//! (Java defaults verified against source): precedence constants
-//! and accessors, `isEmpty`/`isCompileTime(Set)` false defaults,
-//! `getMoreSrc`/`getNeededSources`, `visit` base semantics (see
-//! `visit_children`), `visitRecursively[NoBlock]` and
-//! `getAllSubItems[Recursively]` (in `helpers.rs`), and the
-//! `toSource` family (default empty). Still deferred: `appendTry`
-//! implicit-coerce insertion (needs `ConvertAVM2Item`).
+//! and [`TargetBase`] (in `target_base.rs`). Implemented (Java
+//! defaults verified): precedence/accessors, `isEmpty`/
+//! `isCompileTime(Set)` false, `getMoreSrc`/`getNeededSources`,
+//! `visit` base semantics, recursive-visit/sub-item helpers, and
+//! the `toSource` family. Deferred: `appendTry` coerce insertion
+//! (needs `ConvertAVM2Item`).
 
 use std::rc::Rc;
 
@@ -74,6 +71,10 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
     /// Concrete type as `Any` (supports Java `getClass()` checks in
     /// `equals`/`valueEquals` and downcasts to shared base structs).
     fn as_any(&self) -> &dyn std::any::Any;
+
+    /// Concrete type as mutable `Any` (required: trait defaults
+    /// cannot unsized-cast `self`, as with `clone_box`).
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any;
 
     /// Whether this item has side effects (Java `hasSideEffect()`
     /// default: no child reports one; container items override by
@@ -244,13 +245,9 @@ pub trait GraphTargetItem: SimpleValue + std::fmt::Debug {
         self.base().src.as_ref().map(|src| src.get_file())
     }
 
-    /// Visits child items (Java `visit(GraphTargetVisitorInterface)`).
-    /// Default is the Java base-class body: visit the wrapped
-    /// `value` when present. Subclasses whose Java `visit)`
-    /// overrides enumerate other fields override this (e.g.
-    /// `BlockItem`); subclasses with an empty Java `visit`
-    /// (`DuplicateItem`, `TemporaryItem`) override with an empty
-    /// body.
+    /// Visits child items (Java `visit`): default is the Java
+    /// base body (visit wrapped `value`); subclasses override
+    /// (empty for `DuplicateItem`/`TemporaryItem`).
     fn visit_children(
         &self,
         visitor: &mut dyn crate::graph::graph_target_visitor_interface::GraphTargetVisitorInterface,

@@ -86,9 +86,20 @@ impl Block for GotoItem {
             None => Vec::new(),
         }
     }
+
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+        match &mut self.target_commands {
+            Some(commands) => vec![commands],
+            None => Vec::new(),
+        }
+    }
 }
 
 impl GraphTargetItem for GotoItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

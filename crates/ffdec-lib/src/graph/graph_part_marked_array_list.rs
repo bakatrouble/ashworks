@@ -122,6 +122,13 @@ impl<E> GraphPartMarkedArrayList<E> {
         self.items.remove(index)
     }
 
+    /// Takes all items out (leaves the list empty; used when
+    /// moving a checked-out command list into an item field).
+    pub fn take_all(&mut self) -> Vec<E> {
+        self.list_parts.clear();
+        std::mem::take(&mut self.items)
+    }
+
     /// Clears items and their parts (Java `clear()`); the current
     /// parts list object is kept (Java only clears `listParts`).
     pub fn clear(&mut self) {

@@ -65,6 +65,10 @@ impl SimpleValue for TemporaryItem {
 }
 
 impl GraphTargetItem for TemporaryItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Slice-5d tests: `processIfs` continue hoisting,
+//! `checkContinueAtTheEnd`, `processSwitches`
+//! continue-to-break conversion, `fixSwitchEnd`, and
+//! `processSubBlk` push replacement.
+
+use ffdec_lib::graph::graph::Graph;
+use ffdec_lib::graph::graph_target_item::GraphTargetItem;
+use ffdec_lib::graph::loop_::Loop;
+use ffdec_lib::graph::model::break_item::BreakItem;
+use ffdec_lib::graph::model::continue_item::ContinueItem;
+use ffdec_lib::graph::model::if_item::IfItem;
+use ffdec_lib::graph::model::integer_value_item::IntegerValueItem;
+use ffdec_lib::graph::model::push_item::PushItem;
+use ffdec_lib::graph::model::switch_item::SwitchItem;
+use ffdec_lib::graph::model::true_item::TrueItem;
+
+fn boxed(item: impl GraphTargetItem + 'static) -> Box<dyn GraphTargetItem> {
+    Box::new(item)
+}
+
+fn cont(loop_id: i64) -> Box<dyn GraphTargetItem> {
+    boxed(ContinueItem::new(None, None, None, loop_id))
+}
+
+fn brk(loop_id: i64) -> Box<dyn GraphTargetItem> {
+    boxed(BreakItem::new(None, None, None, loop_id))
+}
+
+fn if_item(
+    on_true: Vec<Box<dyn GraphTargetItem>>,
+    on_false: Vec<Box<dyn GraphTargetItem>>,
+) -> Box<dyn GraphTargetItem> {
+    boxed(IfItem::new(
+        None,
+        None,
+        None,
+        boxed(TrueItem::new(None, None, None)),
+        on_true,
+        on_false,
+    ))
+}
+
+fn as_if(item: &dyn GraphTargetItem) -> &IfItem {
+    item.as_any()
+        .downcast_ref::<IfItem>()
+        .unwrap_or_else(|| panic!("expected IfItem"))
+}
+
+#[test]
+fn process_ifs_hoists_shared_continue() {
+    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let mut list = vec![if_item(vec![cont(7)], vec![cont(7)]), cont(99)];
+    graph.process_ifs(&mut list);
+    assert_eq!(list.len(), 3);
+    let ifi = as_if(list[0].as_ref());
+    // Java phase A moves onTrue's continue out and re-inserts
+    // onFalse's after the if; the hoisted duplicate-continue
+    // phase then drops onFalse's in-branch continue too via
+    // the shared-continue hoist — net: both branches empty.
+    assert_eq!(ifi.on_true.len(), 0);
+    assert_eq!(ifi.on_false.len(), 0);
+    // Hoisted continue sits right after the if.
+    assert!(list[1].as_any().downcast_ref::<ContinueItem>().is_some());
+    assert!(list[2].as_any().downcast_ref::<ContinueItem>().is_some());
+}
+
+#[test]
+fn check_continue_at_the_end_removes_trailing_match() {
+    let graph = Graph::new(None, None, Vec::new(), 0);
+    let loop_ref = Loop::new(5, None, None);
+
+    let mut commands = vec![boxed(TrueItem::new(None, None, None)), cont(5), cont(5)];
+    graph.check_continue_at_the_end(&mut commands, &loop_ref);
+    assert_eq!(commands.len(), 1);
+    assert!(commands[0].as_any().downcast_ref::<TrueItem>().is_some());
+
+    // All-continues list: Java's scan + removal loop + final
+    // pop removes both (traced against Graph.java).
+    let mut commands = vec![cont(5), cont(5)];
+    graph.check_continue_at_the_end(&mut commands, &loop_ref);
+    assert_eq!(commands.len(), 0);
+
+    // Different loop id: untouched.
+    let mut commands = vec![cont(9)];
+    graph.check_continue_at_the_end(&mut commands, &loop_ref);
+    assert_eq!(commands.len(), 1);
+}
+
+#[test]
+fn process_switches_turns_case_continue_into_break() {
+    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let switch_loop = Loop::new(3, None, None);
+    let switch = SwitchItem::new(
+        None,
+        None,
+        None,
+        switch_loop.clone(),
+        boxed(IntegerValueItem::new(None, None, None, 0)),
+        vec![boxed(IntegerValueItem::new(None, None, None, 1))],
+        vec![vec![cont(42)]],
+        vec![0],
+    );
+    let mut list = vec![boxed(switch)];
+    graph.process_switches_with_loop(&mut list, 42);
+    let swi = list[0]
+        .as_any()
+        .downcast_ref::<SwitchItem>()
+        .expect("SwitchItem");
+    // Continue(42) became Break(switch loop 3), then
+    // fixSwitchEnd dropped the trailing case break.
+    assert!(swi.case_commands[0].is_empty());
+}
+
+#[test]
+fn fix_switch_end_drops_trailing_break() {
+    let mut graph = Graph::new(None, None, Vec::new(), 0);
+    let switch_loop = Loop::new(3, None, None);
+    let mut switch = SwitchItem::new(
+        None,
+        None,
+        None,
+        switch_loop,
+        boxed(IntegerValueItem::new(None, None, None, 0)),
+        vec![boxed(IntegerValueItem::new(None, None, None, 1))],
+        vec![vec![boxed(TrueItem::new(None, None, None)), brk(3)]],
+        vec![0],
+    );
+    graph.fix_switch_end(&mut switch);
+    assert_eq!(switch.case_commands[0].len(), 1);
+    assert!(
+        switch.case_commands[0][0]
+            .as_any()
+            .downcast_ref::<TrueItem>()
+            .is_some()
+    );
+}
+
+#[test]
+fn process_sub_blk_replaces_push_value() {
+    let _graph = Graph::new(None, None, Vec::new(), 0);
+    let push = PushItem::new(boxed(IntegerValueItem::new(None, None, None, 41)));
+    let mut if_item_box = if_item(vec![boxed(push)], vec![]);
+    let replacement = IntegerValueItem::new(None, None, None, 7);
+    let replaced = Graph::process_sub_blk(&mut if_item_box, Some(&replacement));
+    assert!(replaced);
+    let ifi = as_if(if_item_box.as_ref());
+    let top = &ifi.on_true[0];
+    // Replacement (IntegerValue 7) now wraps the pushed value
+    // as its base value.
+    assert!(top.as_any().downcast_ref::<IntegerValueItem>().is_some());
+    let inner = ifi.on_true[0].base().value.as_ref().expect("wrapped value");
+    assert!(inner.as_any().downcast_ref::<IntegerValueItem>().is_some());
+}

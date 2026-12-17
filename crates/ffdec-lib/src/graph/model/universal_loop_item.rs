@@ -96,9 +96,17 @@ impl Block for UniversalLoopItem {
     fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>> {
         self.while_item.get_subs()
     }
+
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>> {
+        self.while_item.get_subs_mut()
+    }
 }
 
 impl GraphTargetItem for UniversalLoopItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

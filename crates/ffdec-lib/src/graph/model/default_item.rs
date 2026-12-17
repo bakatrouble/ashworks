@@ -35,6 +35,10 @@ impl SimpleValue for DefaultItem {
 }
 
 impl GraphTargetItem for DefaultItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

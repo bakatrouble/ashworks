@@ -19,6 +19,10 @@ pub trait Block {
     fn get_breaks(&self) -> Vec<BreakItem>;
     /// All sub blocks (Java `getSubs()`): each sub list cloned.
     fn get_subs(&self) -> Vec<Vec<Box<dyn GraphTargetItem>>>;
+
+    /// Mutable sub lists (Java `getSubs()` live lists, needed by
+    /// the restructuring passes that edit sub-blocks in place).
+    fn get_subs_mut(&mut self) -> Vec<&mut Vec<Box<dyn GraphTargetItem>>>;
 }
 
 /// Collects continues from a command list the Java way: direct
@@ -136,4 +140,68 @@ pub fn block_breaks_via_dyn(item: &dyn GraphTargetItem) -> Vec<BreakItem> {
         return block.get_breaks();
     }
     Vec::new()
+}
+
+/// Mutable subs of a boxed block item (Java `instanceof Block`
+/// plus `getSubs()`), dispatching over the concrete block types
+/// (same enumeration as `is_block_item`). Dispatches on
+/// `TypeId` first so each arm performs a single mutable
+/// downcast borrow (sequential if-let downcasts trip NLL).
+pub fn block_subs_mut(
+    item: &mut Box<dyn GraphTargetItem>,
+) -> Option<Vec<&mut Vec<Box<dyn GraphTargetItem>>>> {
+    use std::any::TypeId;
+
+    use crate::graph::model::dowhile_item::DoWhileItem;
+    use crate::graph::model::for_item::ForItem;
+    use crate::graph::model::goto_item::GotoItem;
+    use crate::graph::model::if_item::IfItem;
+    use crate::graph::model::switch_item::SwitchItem;
+    use crate::graph::model::universal_loop_item::UniversalLoopItem;
+    use crate::graph::model::while_item::WhileItem;
+
+    let type_id = item.as_any().type_id();
+    if type_id == TypeId::of::<WhileItem>() {
+        return item
+            .as_any_mut()
+            .downcast_mut::<WhileItem>()
+            .map(Block::get_subs_mut);
+    }
+    if type_id == TypeId::of::<DoWhileItem>() {
+        return item
+            .as_any_mut()
+            .downcast_mut::<DoWhileItem>()
+            .map(Block::get_subs_mut);
+    }
+    if type_id == TypeId::of::<ForItem>() {
+        return item
+            .as_any_mut()
+            .downcast_mut::<ForItem>()
+            .map(Block::get_subs_mut);
+    }
+    if type_id == TypeId::of::<IfItem>() {
+        return item
+            .as_any_mut()
+            .downcast_mut::<IfItem>()
+            .map(Block::get_subs_mut);
+    }
+    if type_id == TypeId::of::<SwitchItem>() {
+        return item
+            .as_any_mut()
+            .downcast_mut::<SwitchItem>()
+            .map(Block::get_subs_mut);
+    }
+    if type_id == TypeId::of::<GotoItem>() {
+        return item
+            .as_any_mut()
+            .downcast_mut::<GotoItem>()
+            .map(Block::get_subs_mut);
+    }
+    if type_id == TypeId::of::<UniversalLoopItem>() {
+        return item
+            .as_any_mut()
+            .downcast_mut::<UniversalLoopItem>()
+            .map(Block::get_subs_mut);
+    }
+    None
 }

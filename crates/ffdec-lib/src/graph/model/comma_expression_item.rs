@@ -53,6 +53,10 @@ impl SimpleValue for CommaExpressionItem {
 }
 
 impl GraphTargetItem for CommaExpressionItem {
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
