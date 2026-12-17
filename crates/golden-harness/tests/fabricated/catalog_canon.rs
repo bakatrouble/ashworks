@@ -147,9 +147,7 @@ fn sortable_block<'a>(lines: &[&'a str], i: usize) -> Option<(&'a str, usize, us
     {
         return None;
     }
-    let kind = trimmed[1..]
-        .split(|c| c == ' ' || c == '>' || c == '/')
-        .next()?;
+    let kind = trimmed[1..].split([' ', '>', '/']).next()?;
     if !SORTABLE_KINDS.contains(&kind) {
         return None;
     }

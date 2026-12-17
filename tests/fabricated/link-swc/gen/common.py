@@ -480,6 +480,22 @@ def _mask_dc_date(payload: bytes) -> bytes:
     return _mask_rdf_alt_li_order(bytes(out))
 
 
+def _sort_symbol_class_entries(payload: bytes) -> bytes:
+    # Mirror of Rust `swf::sort_symbol_class_entries`.
+    entries = []
+    pos = 0
+    while pos < len(payload):
+        if pos + 2 > len(payload):
+            return payload
+        nul = payload.find(b"\x00", pos + 2)
+        if nul < 0:
+            return payload
+        entries.append(payload[pos:nul + 1])
+        pos = nul + 1
+    entries.sort()
+    return b"".join(entries)
+
+
 def masked_swf_digest(data: bytes) -> str | None:
     """Masked decompressed-content digest of one SWF (SWC-MASKED-BODY).
 
@@ -490,7 +506,9 @@ def masked_swf_digest(data: bytes) -> str | None:
     SHA-256 where normalized is: DoABC (82) -> canonical ABC hash bytes,
     ProductInfo (41) -> compilation-date last 8 bytes zeroed,
     EnableDebugger2 (64) -> reserved first 2 bytes zeroed
-    (TagEncoder.java:1950; non-behavioral, any value accepted), else
+    (TagEncoder.java:1950; non-behavioral, any value accepted),
+    SymbolClass (76) -> entries sorted (order not observable,
+    section 5.2; malformed payloads verbatim), else
     the dc-masked payload verbatim. Consecutive DoABC entries within
     one frame segment are sorted by hash (cross-ShowFrame moves still
     diverge). None when unparseable."""
@@ -547,6 +565,8 @@ def masked_swf_digest(data: bytes) -> str | None:
             if len(b) >= 2:
                 b[:2] = b"\x00\x00"
             norm = bytes(b)
+        elif code == 76:
+            norm = _sort_symbol_class_entries(masked)
         else:
             norm = masked
         if code == 82:

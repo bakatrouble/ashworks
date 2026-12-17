@@ -36,7 +36,6 @@ mod emit_par;
 mod finalize;
 mod flex_movie;
 mod inner;
-mod java_hash;
 mod prepare;
 mod prepare_par;
 mod prepare_partition;
@@ -59,14 +58,13 @@ pub use finalize::{
     symbol_class_emit_order, symbol_class_emit_walk, symbol_class_order,
 };
 pub use flex_movie::{FlexBootstrap, link_flex_movie};
-pub use java_hash::JavaHashSet;
 pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets, prepare_assets_with_jobs};
 pub use rsl::{
     RslLink, append_pool_strings, render_rsls_xml, rsl_abc_bytes, rsl_links_for,
     splice_rsls_into_report,
 };
 pub use topo::{link, unresolved_symbols, unresolved_symbols_with_framework};
-pub use traverse::{EmitNode, emission_order, java_bucket_emission_order};
+pub use traverse::{EmitNode, emission_order};
 pub use types::{
     AssetError, AssetKind, DEFAULT_BACKGROUND, DEFAULT_FRAME_RATE, DEFAULT_STAGE_HEIGHT,
     DEFAULT_STAGE_WIDTH, EmbedAsset, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink,

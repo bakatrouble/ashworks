@@ -159,6 +159,37 @@ fn masked_digest_sorts_doabc_within_a_frame_only() {
     assert_ne!(masked_swf_digest(&aa), masked_swf_digest(&ab));
 }
 
+fn symbol_payload(entries: &[(u16, &str)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for &(id, name) in entries {
+        out.extend_from_slice(&id.to_le_bytes());
+        out.extend_from_slice(name.as_bytes());
+        out.push(0);
+    }
+    out
+}
+
+#[test]
+fn masked_digest_sorts_symbol_class_entries() {
+    // Entry order is producer order, not observable (ids bind by
+    // name): permutations mask equal, content changes diverge.
+    let ab = symbol_payload(&[(2, "b/B"), (1, "a/A")]);
+    let ba = symbol_payload(&[(1, "a/A"), (2, "b/B")]);
+    assert_eq!(
+        masked_swf_digest(&build_fws(&[(76, &ab)])),
+        masked_swf_digest(&build_fws(&[(76, &ba)]))
+    );
+    let changed = symbol_payload(&[(1, "a/A"), (2, "b/z")]);
+    assert_ne!(
+        masked_swf_digest(&build_fws(&[(76, &changed)])),
+        masked_swf_digest(&build_fws(&[(76, &ba)]))
+    );
+    // Malformed entry (no NUL terminator) passes through verbatim
+    // and still digests.
+    let bad = vec![2, 0, b'b'];
+    assert!(masked_swf_digest(&build_fws(&[(76, &bad)])).is_some());
+}
+
 #[test]
 fn masked_digest_still_diverges_on_real_content_changes() {
     let base = unhex(SWF_A);

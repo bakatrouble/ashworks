@@ -25,28 +25,18 @@
 //! (the emitter drops packages on some bases; the report path pairs
 //! these through imports — frame order only needs the node).
 //!
-//! [`java_bucket_emission_order`] runs the same walk consuming
-//! prerequisite/dependency edges in Java `HashSet<String>` bucket
-//! order (the sets `CULinkable` builds, `CULinkable.java:42-47,122-124`):
-//! this is the order the reference exports units — and therefore
-//! assets, via `SimpleMovie.exportUnitOnFrame`
-//! (`SimpleMovie.java:258-284`) and `Frame.addExport`
-//! (`Frame.java:115-123`) — on each frame. The movie asset staging
-//! orders staged assets by it; the recorded-order walk above stays
-//! the ABC-merge order. Verified against `spark-hello-world`: the
-//! bucket walk reproduces the reference `ExportAssets` order exactly
-//! (cursor embed units enqueued from the `_HelloWorld_Styles` deps
-//! set, 51 names → capacity 128), where recorded order does not.
-//! Bin treeification is modelled (`link/java_hash`): a bin
-//! treeifies on the 9th insertion at capacity >= 64 (below
-//! that, `treeifyBin` resizes instead), tree bins iterate in
-//! linked order with root splices rather than sorted order,
-//! splits untreeify at <= 6 nodes — no tolerance remains for
-//! >= 8-entry bins.
+//! The same recorded-order walk also orders movie asset staging
+//! (`Frame.addExport` define order, `Frame.java:115-123`): the
+//! reference consumed Java `HashSet` bucket order there
+//! (`CULinkable.java:42-47,122-124`), but define/export order is
+//! not runtime-observable — membership and prereq-first topology
+//! are, and both are preserved. The bucket walk (and the
+//! `link/java_hash` simulation behind it) was deleted in the
+//! parity phase-out (R3); the tag-stream/`SymbolClass`
+//! comparator masks cover the order change.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use super::java_hash::java_hashset_order;
 use super::types::LinkUnit;
 use crate::FrameworkScript;
 use crate::framework::is_version_stamp;
@@ -96,8 +86,6 @@ fn recorded_order(ids: &[String]) -> Vec<String> {
 }
 
 struct Graph {
-    /// Unified node count (locals, then framework scripts).
-    count: usize,
     /// `pi`/`di` edges per node, in recorded (deterministic) order.
     pres: Vec<Vec<String>>,
     deps: Vec<Vec<String>>,
@@ -177,7 +165,6 @@ impl Graph {
             register(units.len() + j, &script.defs);
         }
         Self {
-            count,
             pres,
             deps,
             by_def,
@@ -202,40 +189,11 @@ impl Graph {
 /// One `DependencyWalker.traverse` pass: FIFO queue of seeds, DFS over
 /// prerequisites (post-order visit), dependencies enqueued on visit.
 /// `visited` carries across frames (Java `LinkState.vmap`); nodes are
-/// appended to `order` in visit order. With `bucket`, prerequisite
-/// and dependency edges are consumed in Java `HashSet` bucket order
-/// ([`java_hashset_order`]) instead of recorded order.
-fn traverse(
-    graph: &Graph,
-    seeds: &[String],
-    visited: &mut HashSet<usize>,
-    order: &mut Vec<usize>,
-    bucket: bool,
-) {
-    let pres_bucket: Vec<Vec<String>> = if bucket {
-        graph.pres.iter().map(|l| java_hashset_order(l)).collect()
-    } else {
-        Vec::new()
-    };
-    let deps_bucket: Vec<Vec<String>> = if bucket {
-        graph.deps.iter().map(|l| java_hashset_order(l)).collect()
-    } else {
-        Vec::new()
-    };
-    let pres_of = |c: usize| -> &[String] {
-        if bucket {
-            &pres_bucket[c]
-        } else {
-            &graph.pres[c]
-        }
-    };
-    let deps_of = |c: usize| -> &[String] {
-        if bucket {
-            &deps_bucket[c]
-        } else {
-            &graph.deps[c]
-        }
-    };
+/// appended to `order` in visit order. Edges are consumed in
+/// recorded order.
+fn traverse(graph: &Graph, seeds: &[String], visited: &mut HashSet<usize>, order: &mut Vec<usize>) {
+    let pres_of = |c: usize| -> &[String] { &graph.pres[c] };
+    let deps_of = |c: usize| -> &[String] { &graph.deps[c] };
     let mut queue: VecDeque<usize> = VecDeque::new();
     for seed in seeds {
         if let Some(n) = graph.resolve(seed)
@@ -323,32 +281,12 @@ fn to_node(units_len: usize, n: usize) -> EmitNode {
     }
 }
 
-fn emission_order_mode(
-    units: &[LinkUnit],
-    framework: &[FrameworkScript],
-    loader_seeds: &[String],
-    app_seeds: &[String],
-    bucket: bool,
-) -> (Vec<EmitNode>, Vec<EmitNode>) {
-    let graph = Graph::build(units, framework);
-    let _ = graph.count;
-    let mut visited: HashSet<usize> = HashSet::new();
-    let mut loader: Vec<usize> = Vec::new();
-    if !loader_seeds.is_empty() {
-        traverse(&graph, loader_seeds, &mut visited, &mut loader, bucket);
-    }
-    let mut app: Vec<usize> = Vec::new();
-    traverse(&graph, app_seeds, &mut visited, &mut app, bucket);
-    (
-        loader.iter().map(|&n| to_node(units.len(), n)).collect(),
-        app.iter().map(|&n| to_node(units.len(), n)).collect(),
-    )
-}
-
 /// Frame emission orders: loader frame first (when `loader_seeds` is
 /// non-empty), then the app frame, sharing visited state exactly like
 /// `FlexMovie`'s per-frame `traverse` calls. Returns
-/// `(loader_order, app_order)` in visit order.
+/// `(loader_order, app_order)` in visit order. This recorded-order
+/// walk is both the ABC-merge order and the movie asset-staging
+/// order (owning-unit position, `Frame.addExport` define order).
 #[must_use]
 pub fn emission_order(
     units: &[LinkUnit],
@@ -356,24 +294,16 @@ pub fn emission_order(
     loader_seeds: &[String],
     app_seeds: &[String],
 ) -> (Vec<EmitNode>, Vec<EmitNode>) {
-    emission_order_mode(units, framework, loader_seeds, app_seeds, false)
-}
-
-/// Frame emission orders with prerequisite/dependency edges consumed
-/// in Java `HashSet<String>` bucket order (the `CULinkable` sets,
-/// `CULinkable.java:42-47,122-124`) — the reference visit order the
-/// `FlexMovie` frame exports follow (`FlexMovie.java:219-229`,
-/// `DependencyWalker.java:187-244`). The movie asset staging orders
-/// staged assets by owning-unit position in this walk (the
-/// `Frame.addExport` / define order, `Frame.java:115-123`,
-/// `MovieEncoder.java:139-143`); [`emission_order`] (recorded order)
-/// stays the ABC-merge order.
-#[must_use]
-pub fn java_bucket_emission_order(
-    units: &[LinkUnit],
-    framework: &[FrameworkScript],
-    loader_seeds: &[String],
-    app_seeds: &[String],
-) -> (Vec<EmitNode>, Vec<EmitNode>) {
-    emission_order_mode(units, framework, loader_seeds, app_seeds, true)
+    let graph = Graph::build(units, framework);
+    let mut visited: HashSet<usize> = HashSet::new();
+    let mut loader: Vec<usize> = Vec::new();
+    if !loader_seeds.is_empty() {
+        traverse(&graph, loader_seeds, &mut visited, &mut loader);
+    }
+    let mut app: Vec<usize> = Vec::new();
+    traverse(&graph, app_seeds, &mut visited, &mut app);
+    (
+        loader.iter().map(|&n| to_node(units.len(), n)).collect(),
+        app.iter().map(|&n| to_node(units.len(), n)).collect(),
+    )
 }

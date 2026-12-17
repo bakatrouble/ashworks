@@ -120,7 +120,7 @@ fn render_library(lib: &OrderedLibrary) -> Result<Tokens, String> {
         // Definitions: sorted, deduplicated (sorted order is the
         // contract; the comparator alphabet is not).
         let mut defs: Vec<&str> = script.defs.iter().map(String::as_str).collect();
-        defs.sort();
+        defs.sort_unstable();
         defs.dedup();
         let mut script_children: Vec<Tokens> = defs.iter().map(|def| shared::def(def)).collect();
         script_children.extend(render_deps(script));

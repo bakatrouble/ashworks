@@ -117,38 +117,74 @@ fn debug_path_dirs_hash_equal_basenames_stay_sensitive() {
     assert_eq!(hash(PLAIN_ABS), hash(PATH_A), "plain abs path must mask");
 }
 
+fn first_hash(s: &str) -> String {
+    doabc_sha256(&with_first_string(s)).expect("vector parses")
+}
+
 #[test]
-fn plain_debug_path_mask_scoping() {
-    // Plain-form scoping (mirrored in the Python self-check): directory
-    // masks, basename stays exact; a `;rel;` reconstruction keeps its
-    // relative segment, so it still diverges from the plain form of
-    // the same file.
-    let first = |s: &str| doabc_sha256(&with_first_string(s)).expect("vector parses");
-    assert_eq!(first("/tmp/aaa/Widget.as"), first("/tmp/bbb-x/Widget.as"));
+fn plain_debug_path_mask_positives() {
+    // Plain-form positives (mirrored in the Python self-check):
+    // directory masks, basename stays exact.
+    assert_eq!(
+        first_hash("/tmp/aaa/Widget.as"),
+        first_hash("/tmp/bbb-x/Widget.as")
+    );
     // Cwd-relative plain form (port FLEX-8 DebugFile) masks like the
-    // absolute form; non-source suffixes stay exact.
-    assert_eq!(first("./pkg/Widget.as"), first("/tmp/bbb/Widget.as"));
-    assert_eq!(first("./Widget.as"), first("/tmp/bbb/Widget.as"));
-    assert_ne!(first("./pkg/App.txt"), first("/tmp/bbb/App.txt"));
-    assert_eq!(first("/tmp/aaa/Widget.AS"), first("/tmp/bbb/Widget.AS"));
-    assert_eq!(first(r"C:\work\Widget.as"), first("/tmp/bbb/Widget.as"));
-    assert_ne!(first("/tmp/aaa/Widget.AS"), first("/tmp/aaa/Widget.as"));
-    assert_ne!(first("/tmp/aaa/Widget.as"), first("/tmp/aaa/Other.as"));
+    // absolute form.
+    assert_eq!(
+        first_hash("./pkg/Widget.as"),
+        first_hash("/tmp/bbb/Widget.as")
+    );
+    assert_eq!(first_hash("./Widget.as"), first_hash("/tmp/bbb/Widget.as"));
+    assert_eq!(
+        first_hash("/tmp/aaa/Widget.AS"),
+        first_hash("/tmp/bbb/Widget.AS")
+    );
+    assert_eq!(
+        first_hash(r"C:\work\Widget.as"),
+        first_hash("/tmp/bbb/Widget.as")
+    );
+}
+
+#[test]
+fn plain_debug_path_mask_scoping_negatives() {
+    // Exact: basename/case/suffix stay exact, a `;rel;`
+    // reconstruction keeps its relative segment, and relative or
+    // malformed paths never match.
     assert_ne!(
-        first("/tmp/aaa;pkg;Widget.as"),
-        first("/tmp/aaa/pkg/Widget.as"),
+        first_hash("/tmp/aaa/Widget.AS"),
+        first_hash("/tmp/aaa/Widget.as")
+    );
+    assert_ne!(
+        first_hash("/tmp/aaa/Widget.as"),
+        first_hash("/tmp/aaa/Other.as")
+    );
+    assert_ne!(
+        first_hash("/tmp/aaa;pkg;Widget.as"),
+        first_hash("/tmp/aaa/pkg/Widget.as"),
         "relative reconstruction keeps its segment exact"
     );
-    // Exact: non-source suffix, bare basename, plain relative path,
-    // one-separator absolute path, and whitespace-bearing paths.
-    assert_ne!(first("/tmp/aaa/App.txt"), first("/tmp/bbb/App.txt"));
-    assert_ne!(first("App.mxml"), first("/tmp/aaa/App.mxml"));
-    assert_ne!(first("pkg/App.mxml"), first("/tmp/aaa/App.mxml"));
-    assert_ne!(first("pkg/App.mxml"), first("other/App.mxml"));
-    assert_ne!(first("/App.mxml"), first("/tmp/aaa/App.mxml"));
-    assert_ne!(first("/tmp/a a/App.mxml"), first("/tmp/aaa/App.mxml"));
-    assert_ne!(first("/tmp//aaa/App.mxml"), first("/tmp/aaa/App.mxml"));
-    assert_ne!(first("/tmp/aaa/.App.mxml"), first("/tmp/aaa/App.mxml"));
+    assert_ne!(first_hash("./pkg/App.txt"), first_hash("/tmp/bbb/App.txt"));
+    assert_ne!(
+        first_hash("/tmp/aaa/App.txt"),
+        first_hash("/tmp/bbb/App.txt")
+    );
+    assert_ne!(first_hash("App.mxml"), first_hash("/tmp/aaa/App.mxml"));
+    assert_ne!(first_hash("pkg/App.mxml"), first_hash("/tmp/aaa/App.mxml"));
+    assert_ne!(first_hash("pkg/App.mxml"), first_hash("other/App.mxml"));
+    assert_ne!(first_hash("/App.mxml"), first_hash("/tmp/aaa/App.mxml"));
+    assert_ne!(
+        first_hash("/tmp/a a/App.mxml"),
+        first_hash("/tmp/aaa/App.mxml")
+    );
+    assert_ne!(
+        first_hash("/tmp//aaa/App.mxml"),
+        first_hash("/tmp/aaa/App.mxml")
+    );
+    assert_ne!(
+        first_hash("/tmp/aaa/.App.mxml"),
+        first_hash("/tmp/aaa/App.mxml")
+    );
 }
 
 #[test]

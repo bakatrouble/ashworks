@@ -1,6 +1,5 @@
-//! Staged-asset define/export order follows the reference
-//! `DependencyWalker` visit order with Java `HashSet` bucket edges
-//! (`FlexMovie.java:219-229`, `CULinkable.java:42-47,122-124`,
+//! Staged-asset define/export order follows the recorded-order
+//! `DependencyWalker` visit order (`FlexMovie.java:219-229`,
 //! `SimpleMovie.java:258-284`, `Frame.java:115-123`): derived
 //! `Assets.swf` symbols (CSS cursor embeds owned by their generated
 //! embed-class units, the mxml `__brokenImage` carrier owned by its
@@ -59,7 +58,7 @@ fn flexlib_with_assets() -> std::path::PathBuf {
 }
 
 #[test]
-fn staged_assets_export_in_java_bucket_walker_order() {
+fn staged_assets_export_in_recorded_walker_order() {
     let dir = flexlib_with_assets();
     // The production staging resolves the loose Assets.swf (the
     // fixture SWC carries no Assets.swf entry), so the generated
@@ -136,13 +135,13 @@ fn staged_assets_export_in_java_bucket_walker_order() {
     ))
     .expect("link");
 
-    // Expected: owning-unit visit order in the Java-bucket walk
+    // Expected: owning-unit visit order in the recorded-order walk
     // (loader seed resolves nowhere; app seeds are the root def plus
     // its extra classes, mirroring `frame_seeds`).
     let loader_seeds = vec!["_Test_mx_managers_SystemManager".to_string()];
     let app_seeds = vec!["Test".to_string(), "_Test_Styles".to_string()];
     let (loader_order, app_order) =
-        flex_linker::java_bucket_emission_order(&units, &framework, &loader_seeds, &app_seeds);
+        flex_linker::emission_order(&units, &framework, &loader_seeds, &app_seeds);
     assert!(loader_order.is_empty(), "loader seed resolves nowhere");
     let mut expected: Vec<String> = Vec::new();
     for node in &app_order {

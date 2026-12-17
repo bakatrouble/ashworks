@@ -6,11 +6,13 @@
 //! `MovieEncoder` then defines (`MovieEncoder.java:139-143`).
 //! [`super::assets::stage_movie_assets`] therefore stable-sorts the
 //! staged assets by owning frame, then by owning-unit position in
-//! the Java-bucket walk ([`flex_linker::java_bucket_emission_order`]:
-//! the `CULinkable` prerequisite/dependency `HashSet`s bucketed,
-//! `CULinkable.java:42-47,122-124`). Assets whose owning unit the
-//! walk never reaches (or that no unit/script defines) keep their
-//! staged slot at the tail — membership never depends on the walk.
+//! the recorded-order walk ([`flex_linker::emission_order`]).
+//! Define/export order is not runtime-observable (ids bind, the
+//! comparator masks define runs and `SymbolClass` entries), so
+//! the recorded walk replaces the reference's Java-bucket order.
+//! Assets whose owning unit the walk never reaches (or that no
+//! unit/script defines) keep their staged slot at the tail —
+//! membership never depends on the walk.
 
 use std::collections::HashMap;
 
@@ -39,9 +41,9 @@ fn def_owner(
     None
 }
 
-/// Stable-sort `assets` by (owning frame slot, Java-bucket walker
-/// position of the owning unit). Frame slots come first so the
-/// per-frame partitioning (`AssetFrame`) is preserved exactly;
+/// Stable-sort `assets` by (owning frame slot, recorded-order
+/// walker position of the owning unit). Frame slots come first so
+/// the per-frame partitioning (`AssetFrame`) is preserved exactly;
 /// unknown owners sort last, keeping staged order among themselves.
 pub(crate) fn sort_staged_assets_by_walker(
     assets: &mut [(flex_linker::EmbedAsset, AssetFrame)],
@@ -59,7 +61,7 @@ pub(crate) fn sort_staged_assets_by_walker(
         loader_units,
     );
     let (loader_order, app_order) =
-        flex_linker::java_bucket_emission_order(units, framework, &loader_seeds, &app_seeds);
+        flex_linker::emission_order(units, framework, &loader_seeds, &app_seeds);
     let mut positions: HashMap<flex_linker::EmitNode, usize> = HashMap::new();
     for (at, node) in loader_order.iter().chain(&app_order).enumerate() {
         positions.entry(*node).or_insert(at);

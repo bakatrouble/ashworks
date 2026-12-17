@@ -221,7 +221,7 @@ pub fn usage(keywords: &[String]) -> String {
         return format!("{NO_KEYWORDS_MATCHED}\n");
     }
     let mut ordered: Vec<&String> = print_set.iter().collect();
-    ordered.sort();
+    ordered.sort_unstable();
     let mut out = String::new();
     for avar in ordered {
         render_entry(&mut out, avar, &flags, print_set.len());

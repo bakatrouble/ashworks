@@ -5,9 +5,7 @@
 //! shared across frames. Measured against `DependencyWalker.java`
 //! (queue `add` at visit, `removeFirst` per pop).
 
-use flex_linker::{
-    EmitNode, FrameworkScript, LinkUnit, emission_order, java_bucket_emission_order,
-};
+use flex_linker::{EmitNode, FrameworkScript, LinkUnit, emission_order};
 
 fn unit(name: &str, defs: &[&str]) -> LinkUnit {
     LinkUnit::new(name, defs, Vec::new(), false)
@@ -87,16 +85,13 @@ fn prerequisites_and_deps_follow_recorded_order() {
     );
 }
 
-/// Java-bucket walk: a `_Styles`-shaped unit whose dependency set
-/// holds 51 names (46 fillers + the five `spark-hello-world` cursor
-/// embed classes) enqueues those embed units in Java
-/// `HashSet<String>` bucket order (`CULinkable.java:42-47,122-124`;
-/// 51 entries grow the default table 16→32→64→128, and the embed
-/// class buckets at capacity 128 order as DragLink, DragReject,
-/// DragMove, BusyCursor, DragCopy — the reference `ExportAssets`
-/// order for the case). The recorded walk keeps harvest order.
+/// Recorded walk over a `_Styles`-shaped unit whose dependency
+/// set holds 51 names (46 fillers + the five `spark-hello-world`
+/// cursor embed classes): embed units enqueue in harvest order
+/// (the order the reference's bucket walk incidentally permuted
+/// is not reproduced — define order is not observable).
 #[test]
-fn java_bucket_walk_enqueues_styles_deps_in_hashset_order() {
+fn styles_deps_enqueue_embed_units_in_recorded_order() {
     const EMBEDS: [(&str, &str); 5] = [
         (
             "BusyCursor",
@@ -151,11 +146,25 @@ fn java_bucket_walk_enqueues_styles_deps_in_hashset_order() {
         .collect();
 
     let embed_units: [usize; 5] = [2, 3, 4, 5, 6];
-    let (loader, app) = java_bucket_emission_order(&units, &framework, &[], &seeds);
+    let (loader, app) = emission_order(&units, &framework, &[], &seeds);
     assert!(loader.is_empty());
-    // Java bucket order (capacity 128): DragLink, DragReject,
-    // DragMove, BusyCursor, DragCopy.
-    let java_order: Vec<usize> = app
+    // Recorded harvest order: App, Styles, then the embed units
+    // in EMBEDS order (BusyCursor, DragCopy, DragLink, DragMove,
+    // DragReject); the SpriteAsset prerequisite visits first.
+    assert_eq!(
+        app,
+        [
+            EmitNode::Unit(0),
+            EmitNode::Unit(1),
+            EmitNode::Framework(0),
+            EmitNode::Unit(2),
+            EmitNode::Unit(3),
+            EmitNode::Unit(4),
+            EmitNode::Unit(5),
+            EmitNode::Unit(6),
+        ]
+    );
+    let recorded_order: Vec<usize> = app
         .iter()
         .filter_map(|node| match node {
             EmitNode::Unit(i) if embed_units.contains(i) => Some(*i),
@@ -163,9 +172,9 @@ fn java_bucket_walk_enqueues_styles_deps_in_hashset_order() {
         })
         .collect();
     assert_eq!(
-        java_order,
-        [4, 6, 5, 2, 3],
-        "embed units visited in Java HashSet bucket order"
+        recorded_order,
+        [2, 3, 4, 5, 6],
+        "embed units visited in recorded harvest order"
     );
     // The SpriteAsset prerequisite script is visited before the
     // first embed unit (post-order DFS).
