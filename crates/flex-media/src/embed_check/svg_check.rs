@@ -46,7 +46,7 @@ pub(crate) fn svg_fault_message(
             ),
         );
     }
-    for (pos, id, tag, kind) in crate::svg::clip_mask_refs(decompressed) {
+    for (pos, id, tag, kind) in crate::svg::svg_refs(decompressed) {
         if !ids.contains(&id) {
             consider(
                 pos,
@@ -54,7 +54,7 @@ pub(crate) fn svg_fault_message(
                     "exception during transcoding: null\nEnclosed Exception:\nfile:{abs}:-1\nCannot find the referenced element:\n\"file:{abs}#{id}\"\nspecified on the element <{tag}> - may be a problem of 'id'"
                 ),
             );
-        } else if kind == crate::svg::ClipMaskKind::Mask
+        } else if kind == crate::svg::RefKind::Mask
             && crate::svg::mask_definition_nonempty(decompressed, &id)
         {
             // Batik's mask renderer (MaskRable8Bit offscreen image)

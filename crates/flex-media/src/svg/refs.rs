@@ -1,9 +1,10 @@
-//! Source-level SVG reference checks (clip/mask `url(#id)` resolution,
-//! empty-mask stripping) shared by the emission paths and the
-//! embed-check diagnostics. Byte-scan only (no XML parser).
+//! Source-level SVG reference checks (paint/clip/mask/filter
+//! `url(#id)` resolution, WebP/mask/filter gates, empty-mask
+//! stripping) shared by the emission paths and the embed-check
+//! diagnostics. Byte-scan only (no XML parser).
 
 use super::refscan::{
-    attr_span, attr_value, clip_mask_refs, defined_ids, mask_definition_nonempty, style_value_span,
+    attr_span, attr_value, defined_ids, mask_definition_nonempty, style_value_span, svg_refs,
     url_fragment,
 };
 use std::borrow::Cow;
@@ -230,14 +231,15 @@ fn style_mask_span(
 
 /// Pre-emission transcode failures mirroring Java bridge/renderer
 /// errors, in Java's order (tree-build reference resolution before
-/// paint-time rendering): unresolved clip/mask `url(#id)` references
-/// first (Batik `Cannot find the referenced element`), then WebP
+/// paint-time rendering): unresolved paint/clip/mask/filter
+/// `url(#id)` references first (Batik `Cannot find the referenced
+/// element`, probed for fill and filter this lane), then WebP
 /// images (bridge image load, `imgDocument is null`), then rendered
 /// masks (`Invalid image layout`), then the fe* filter loud gate
 /// ([`FILTER_RASTER_UNSUPPORTED`]).
 pub(crate) fn check_transcode_refs(xml: &[u8], tree: &Tree) -> Result<(), String> {
     let ids = defined_ids(xml);
-    for (_, id, tag, _) in clip_mask_refs(xml) {
+    for (_, id, tag, _) in svg_refs(xml) {
         if !ids.contains(&id) {
             return Err(format!(
                 "Cannot find the referenced element: \"#{id}\" specified on the element <{tag}> - may be a problem of 'id'"

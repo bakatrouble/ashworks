@@ -1,17 +1,22 @@
-//! Byte-scan of same-document `url(#id)` clip/mask references and
-//! `id` definitions in SVG source (no XML parser).
+//! Byte-scan of same-document `url(#id)` paint/clip/mask/filter
+//! references and `id` definitions in SVG source (no XML parser).
+//! `<style>` element content is not scanned (same residual as the
+//! clip/mask scan since the clip/mask lane).
 
 /// Which referencing attribute a `url(#id)` came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ClipMaskKind {
+pub(crate) enum RefKind {
     ClipPath,
     Mask,
+    Fill,
+    Stroke,
+    Filter,
 }
 
-/// One same-document `url(#id)` clip/mask reference found in the source:
+/// One same-document `url(#id)` reference found in the source:
 /// byte position of the carrying tag, referenced id, carrying element
 /// name (original case), and attribute kind.
-pub(crate) type ClipMaskRef = (usize, String, String, ClipMaskKind);
+pub(crate) type SvgRef = (usize, String, String, RefKind);
 
 /// Extract a quoted attribute value from a tag span (bytes), searching
 /// the ASCII-lowercased copy for `name` so positions line up.
@@ -49,12 +54,16 @@ pub(crate) fn attr_value<'a>(tag: &'a [u8], lower: &[u8], name: &[u8]) -> Option
 }
 
 /// Fragment id inside a CSS `url(...)` (same-document references only).
+/// A fallback paint after the closing paren (`url(#x) red`) still
+/// resolves through the referenced paint server in Batik, so only
+/// the `url(...)` head is read. Values without the `url(` wrapper
+/// (`#ff0000` colors, `none`) are not references.
 pub(crate) fn url_fragment(value: &[u8]) -> Option<String> {
     let text = String::from_utf8_lossy(value).trim().to_string();
     let inner = text
         .strip_prefix("url(")
-        .and_then(|rest| rest.strip_suffix(')'))
-        .map_or(text.as_str(), |s| s.trim());
+        .and_then(|rest| rest.split(')').next())?
+        .trim();
     let inner = inner
         .strip_prefix('"')
         .and_then(|s| s.strip_suffix('"'))
@@ -65,10 +74,11 @@ pub(crate) fn url_fragment(value: &[u8]) -> Option<String> {
     inner.strip_prefix('#').map(str::to_string)
 }
 
-/// Collect same-document `url(#id)` references from `clip-path`/`mask`
-/// presentation attributes and the corresponding `style` properties.
-/// Byte-scan only (no XML parser): tag spans are `<name ...>` slices.
-pub(crate) fn clip_mask_refs(xml: &[u8]) -> Vec<ClipMaskRef> {
+/// Collect same-document `url(#id)` references from `clip-path` /
+/// `mask` / `fill` / `stroke` / `filter` presentation attributes and
+/// the corresponding `style` properties. Byte-scan only (no XML
+/// parser): tag spans are `<name ...>` slices.
+pub(crate) fn svg_refs(xml: &[u8]) -> Vec<SvgRef> {
     let lower = xml.to_ascii_lowercase();
     let mut refs = Vec::new();
     let mut i = 0;
@@ -101,8 +111,11 @@ pub(crate) fn clip_mask_refs(xml: &[u8]) -> Vec<ClipMaskRef> {
             .unwrap_or(tag_lower.len());
         let tag_name = String::from_utf8_lossy(&tag[1..name_end.max(1)]).into_owned();
         for (attr, kind) in [
-            (&b"clip-path"[..], ClipMaskKind::ClipPath),
-            (&b"mask"[..], ClipMaskKind::Mask),
+            (&b"clip-path"[..], RefKind::ClipPath),
+            (&b"mask"[..], RefKind::Mask),
+            (&b"fill"[..], RefKind::Fill),
+            (&b"stroke"[..], RefKind::Stroke),
+            (&b"filter"[..], RefKind::Filter),
         ] {
             if let Some(value) = attr_value(tag, tag_lower, attr)
                 && let Some(id) = url_fragment(value)
