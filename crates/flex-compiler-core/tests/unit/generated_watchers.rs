@@ -29,8 +29,9 @@ fn watcher_extended_segments_emit() {
     );
     assert!(
         watcher.contains(
-            "watchers[3] = new mx.binding.FunctionReturnWatcher(\"getStyle\", target, function():Array { return [ \"locale\" ]; }, null, [bindings[3]], propertyGetter, true);"
-        ),
+            "watchers[3] = new mx.binding.FunctionReturnWatcher(\"getStyle\", target, function():Array"
+        ) && watcher.contains("return [\"locale\"];")
+            && watcher.contains("}, null, [bindings[3]], propertyGetter, true);"),
         "style FR construction:\n{watcher}"
     );
     assert!(
@@ -204,8 +205,9 @@ fn watcher_classed_fr_and_classpw_emit() {
     assert!(parses(&watcher), "{watcher}");
     assert!(
         watcher.contains(
-            "watchers[0] = new mx.binding.FunctionReturnWatcher(\"trim\", target, function():Array { return [ target.untrimmed ]; }, null, [bindings[0]], null);"
-        ),
+            "watchers[0] = new mx.binding.FunctionReturnWatcher(\"trim\", target, function():Array"
+        ) && watcher.contains("return [target.untrimmed];")
+            && watcher.contains("}, null, [bindings[0]], null);"),
         "classed FR passes null getter:\n{watcher}"
     );
     assert!(
@@ -255,7 +257,7 @@ fn watcher_ae_dotted_index_expr_roots_once() {
     });
     assert!(parses(&watcher), "{watcher}");
     assert!(
-        watcher.contains("function():* { return target.aStr.length; }"),
+        watcher.contains("function():*") && watcher.contains("return target.aStr.length;"),
         "dotted AE expr roots once:\n{watcher}"
     );
     assert!(

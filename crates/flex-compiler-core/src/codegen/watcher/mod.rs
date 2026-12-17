@@ -1,11 +1,17 @@
-//! The `_<Main>WatcherSetupUtil` class (`WatcherSetupUtil.vm` port).
+//! The `_<Main>WatcherSetupUtil` class (`WatcherSetupUtil.vm` port),
+//! built as genco-as3 tokens (FLEX-231).
 
-use std::fmt::Write as _;
+use genco::quote;
+use genco_as3::helpers::{
+    ClassItem, ExpressionStatementItem, FunctionItem, IfItem, ImportDirectiveItem, MetadataItem,
+    NewItem, PackageItem, Parameter, ReturnItem, SuperCallItem, VariableItem,
+};
 
 mod chains;
 mod segments;
 
-use chains::emit_property_chains;
+use super::genco_render::{Tokens, blank_line, line, quoted, render, seq};
+use chains::property_chains_tokens;
 
 /// Inputs to [`emit_watcher_setup_util`].
 #[derive(Debug, Clone)]
@@ -30,60 +36,138 @@ pub struct WatcherData {
 /// databinding pass).
 #[must_use]
 pub fn emit_watcher_setup_util(data: &WatcherData) -> String {
-    let mut out = String::new();
-    out.push_str("package\n{\n");
-    out.push_str("import mx.core.IFlexModuleFactory;\n");
-    if data.chains.is_some() {
-        // `WatcherSetupUtil.vm` header imports, in template order.
-        out.push_str("import mx.binding.ArrayElementWatcher;\n");
-        out.push_str("import mx.binding.FunctionReturnWatcher;\n");
-    }
-    out.push_str("import mx.binding.IWatcherSetupUtil2;\n");
-    if data.chains.is_some() {
-        out.push_str("import mx.binding.PropertyWatcher;\n");
-        out.push_str("import mx.binding.RepeaterComponentWatcher;\n");
-        out.push_str("import mx.binding.RepeaterItemWatcher;\n");
-        out.push_str("import mx.binding.StaticPropertyWatcher;\n");
-        out.push_str("import mx.binding.XMLWatcher;\n");
-    }
-    out.push_str("import mx.binding.Watcher;\n");
-    out.push_str("\n[ExcludeClass]\n");
-    let _ = writeln!(out, "public class {}", data.class_name);
-    out.push_str("    implements mx.binding.IWatcherSetupUtil2\n");
-    out.push_str("{\n");
-    let _ = writeln!(out, "    public function {}()", data.class_name);
-    out.push_str("    {\n");
-    out.push_str("        super();\n");
-    out.push_str("    }\n\n");
-    out.push_str("    public static function init(fbs:IFlexModuleFactory):void\n");
-    out.push_str("    {\n");
-    let _ = writeln!(out, "        import {};", data.main_class);
-    let _ = write!(
-        out,
-        "        ({}).watcherSetupUtil = new {}();",
-        data.main_class, data.class_name
+    let imports = watcher_imports(data.chains.is_some());
+
+    let main_class = data.main_class.as_str();
+    let class_name = data.class_name.as_str();
+    let mut members = Tokens::new();
+    line(
+        &mut members,
+        FunctionItem::tokens(
+            "public",
+            class_name,
+            &[],
+            None,
+            &ExpressionStatementItem::tokens(&SuperCallItem::tokens(&[])),
+        ),
     );
-    out.push_str("    }\n\n");
-    out.push_str("    public function setup(target:Object,\n");
-    out.push_str("                          propertyGetter:Function,\n");
-    out.push_str("                          staticPropertyGetter:Function,\n");
-    out.push_str("                          bindings:Array,\n");
-    out.push_str("                          watchers:Array):void\n");
-    out.push_str("    {\n");
-    if let Some(chains) = data.chains.as_deref() {
-        emit_property_chains(&mut out, chains, &data.main_class);
-    } else {
-        out.push_str("        import mx.binding.PropertyWatcher;\n");
-        out.push_str("        if (target == null || watchers == null) {\n");
-        out.push_str("            return;\n");
-        out.push_str("        }\n");
-        out.push_str("        var watcher:PropertyWatcher = new PropertyWatcher(\"\", null);\n");
-        out.push_str("        watchers.push(watcher);\n");
-        out.push_str("        if (bindings == null || propertyGetter == null) {\n");
-        out.push_str("            return;\n");
-        out.push_str("        }\n");
+    blank_line(
+        &mut members,
+        FunctionItem::tokens(
+            "public static",
+            "init",
+            &[Parameter {
+                name: "fbs",
+                ty: Some("IFlexModuleFactory"),
+                default: None,
+            }],
+            Some("void"),
+            &seq(&[
+                ImportDirectiveItem::tokens(main_class),
+                quote!(($main_class).watcherSetupUtil = new $class_name();),
+            ]),
+        ),
+    );
+    let setup_body = setup_body_tokens(data, main_class);
+    blank_line(
+        &mut members,
+        FunctionItem::tokens(
+            "public",
+            "setup",
+            &[
+                Parameter {
+                    name: "target",
+                    ty: Some("Object"),
+                    default: None,
+                },
+                Parameter {
+                    name: "propertyGetter",
+                    ty: Some("Function"),
+                    default: None,
+                },
+                Parameter {
+                    name: "staticPropertyGetter",
+                    ty: Some("Function"),
+                    default: None,
+                },
+                Parameter {
+                    name: "bindings",
+                    ty: Some("Array"),
+                    default: None,
+                },
+                Parameter {
+                    name: "watchers",
+                    ty: Some("Array"),
+                    default: None,
+                },
+            ],
+            Some("void"),
+            &setup_body,
+        ),
+    );
+    let class = ClassItem::tokens(
+        "public",
+        class_name,
+        None,
+        &["mx.binding.IWatcherSetupUtil2"],
+        &members,
+    );
+    let body = MetadataItem::tokens("ExcludeClass", &[], &class);
+    render(&PackageItem::tokens_with_directives("", &imports, &body))
+}
+
+/// `WatcherSetupUtil.vm` header imports, in template order (the
+/// extended watcher imports appear only with chains).
+fn watcher_imports(has_chains: bool) -> Vec<ImportDirectiveItem> {
+    let mut imports = vec![ImportDirectiveItem::new("mx.core.IFlexModuleFactory")];
+    if has_chains {
+        imports.push(ImportDirectiveItem::new("mx.binding.ArrayElementWatcher"));
+        imports.push(ImportDirectiveItem::new("mx.binding.FunctionReturnWatcher"));
     }
-    out.push_str("    }\n");
-    out.push_str("}\n\n}\n");
-    out
+    imports.push(ImportDirectiveItem::new("mx.binding.IWatcherSetupUtil2"));
+    if has_chains {
+        for name in [
+            "mx.binding.PropertyWatcher",
+            "mx.binding.RepeaterComponentWatcher",
+            "mx.binding.RepeaterItemWatcher",
+            "mx.binding.StaticPropertyWatcher",
+            "mx.binding.XMLWatcher",
+        ] {
+            imports.push(ImportDirectiveItem::new(name));
+        }
+    }
+    imports.push(ImportDirectiveItem::new("mx.binding.Watcher"));
+    imports
+}
+
+/// `setup()` body: template chain emission with chains, the
+/// skeleton guard sequence without.
+fn setup_body_tokens(data: &WatcherData, main_class: &str) -> Tokens {
+    if let Some(chains) = data.chains.as_deref() {
+        return property_chains_tokens(chains, main_class);
+    }
+    seq(&[
+        ImportDirectiveItem::tokens("mx.binding.PropertyWatcher"),
+        IfItem::tokens(
+            &quote!(target == null || watchers == null),
+            &ReturnItem::tokens(None),
+            None,
+        ),
+        VariableItem::tokens(
+            "",
+            false,
+            "watcher",
+            Some("PropertyWatcher"),
+            Some(&NewItem::tokens(
+                "PropertyWatcher",
+                &[quoted(""), quote!(null)],
+            )),
+        ),
+        ExpressionStatementItem::tokens(&quote!(watchers.push(watcher))),
+        IfItem::tokens(
+            &quote!(bindings == null || propertyGetter == null),
+            &ReturnItem::tokens(None),
+            None,
+        ),
+    ])
 }

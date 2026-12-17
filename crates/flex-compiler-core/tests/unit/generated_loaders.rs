@@ -18,7 +18,8 @@ fn watcher_array_chain_emitter_parses() {
     });
     assert!(parses(&watcher), "{watcher}");
     assert!(
-        watcher.contains("new mx.binding.ArrayElementWatcher(target, function():* { return 0; }")
+        watcher.contains("new mx.binding.ArrayElementWatcher(target, function():*")
+            && watcher.contains("return 0;")
     );
     assert!(watcher.contains("watchers[1].arrayWatcher = watchers[0];"));
 }
