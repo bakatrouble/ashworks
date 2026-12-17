@@ -6,12 +6,14 @@
 //! `AVM2Code.removeTraps` (GroupParts is
 //! test-only upstream).
 
+pub mod collision_fixer;
 pub mod deobfuscation_level;
 pub mod deobfuscation_scope;
 pub mod get_set;
 pub mod group_parts;
 pub mod jumps;
 pub mod push_false_if_false;
+pub mod registers;
 pub mod registers_old;
 pub mod simple;
 pub mod simple_old;

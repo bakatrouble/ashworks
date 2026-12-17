@@ -62,7 +62,7 @@ fn get_repeatedly_assigned_registers(code: &Avm2Code, body: &MethodBody) -> Hash
     repeated
 }
 
-fn branch_targets(code: &Avm2Code, ins: &Avm2Instruction) -> Vec<i32> {
+pub(crate) fn branch_targets(code: &Avm2Code, ins: &Avm2Instruction) -> Vec<i32> {
     let mut ret = Vec::new();
     let push_target = |address: i64, ret: &mut Vec<i32>| {
         if let Ok(pos) = code.adr2pos_nearest(address, true) {
