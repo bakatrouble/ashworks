@@ -1,0 +1,20 @@
+[package]
+name = "ffdec-lib"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# LGPL-3.0-or-later on purpose: this crate is a faithful file-by-file
+# port of JPEXS FFDec `ffdec_lib` (LGPL-3.0-or-later), decompiler part
+# only. It must never be linked into compiler crates (which stay
+# Apache-2.0); see docs/workflow/ffdec-lib-port.md for the file map.
+license = "LGPL-3.0-or-later"
+
+[lib]
+name = "ffdec_lib"
+path = "src/lib.rs"
+
+[dependencies]
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

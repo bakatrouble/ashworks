@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Unit tests for `ffdec-lib`, including ports of FFDec's own
+//! TestNG tests (`libsrc/ffdec_lib/test/...`), one file per Java
+//! test class where ported.
+
+mod foundations;
+mod graph_part_marked_array_list_test;

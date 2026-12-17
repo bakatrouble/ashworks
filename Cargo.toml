@@ -12,6 +12,7 @@ members = [
     "crates/flex-compiler-core",
     "crates/flex-config",
     "crates/flex-css",
+    "crates/ffdec-lib",
     "crates/flex-decompiler",
     "crates/flex-linker",
     "crates/flex-localization",

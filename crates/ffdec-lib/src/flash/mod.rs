@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! Port of `com.jpexs.decompiler.flash` — only the decompiler pipeline
+//! classes needed for ABC->source (see the file map in
+//! `docs/workflow/ffdec-lib-port.md`). SWF parsing/writing and the
+//! exporters are out of scope for this crate; in-tree crates (`abc`,
+//! `flex-swf`) already cover reading.
+
+pub mod base_local_data;
+pub mod ecma;
+pub mod helpers;
+
+use std::collections::HashSet;
+
+use crate::graph::simple_value::SimpleValue;
+
+/// ECMA/script value used by graph simplification
+/// (`GraphTargetDialect.valToItem`, `GraphTargetItem.getResult`).
+///
+/// Java models this as `com.jpexs.decompiler.flash.ecma.EcmaPrimitive`
+/// (+ `Object`/`Array` subclasses). This stand-in enum records the
+/// primitive cases the graph layer distinguishes; the `ecma` module
+/// port replaces it file-by-file (see `flash/ecma/mod.rs`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum EcmaValue {
+    /// JavaScript `undefined`.
+    Undefined,
+    /// JavaScript `null`.
+    Null,
+    /// Boolean value.
+    Bool(bool),
+    /// Number value (ECMAScript double).
+    Number(f64),
+    /// String value.
+    Str(String),
+}
+
+impl EcmaValue {
+    /// ECMAScript truthiness (`EcmaPrimitive.toBoolean` semantics).
+    #[must_use]
+    pub fn to_boolean(&self) -> bool {
+        match self {
+            Self::Undefined | Self::Null => false,
+            Self::Bool(b) => *b,
+            Self::Number(n) => *n != 0.0 && !n.is_nan(),
+            Self::Str(s) => !s.is_empty(),
+        }
+    }
+
+    /// ECMAScript number conversion (`EcmaPrimitive.toNumber` semantics
+    /// for the primitive cases).
+    #[must_use]
+    pub fn to_number(&self) -> f64 {
+        match self {
+            Self::Undefined => f64::NAN,
+            Self::Bool(true) => 1.0,
+            Self::Null | Self::Bool(false) => 0.0,
+            Self::Number(n) => *n,
+            Self::Str(s) => s.trim().parse::<f64>().unwrap_or(f64::NAN),
+        }
+    }
+
+    /// ECMAScript string conversion (`EcmaPrimitive.toString` semantics
+    /// for the primitive cases).
+    #[must_use]
+    pub fn to_string_value(&self) -> String {
+        match self {
+            Self::Undefined => "undefined".to_string(),
+            Self::Null => "null".to_string(),
+            Self::Bool(true) => "true".to_string(),
+            Self::Bool(false) => "false".to_string(),
+            Self::Number(n) => crate::flash::ecma::number_to_string(*n),
+            Self::Str(s) => s.clone(),
+        }
+    }
+}
+
+impl SimpleValue for EcmaValue {
+    fn is_simple_value(&self) -> bool {
+        true
+    }
+}
+
+/// The set of used deobfuscations (`Set<String> usedDeobfuscations`).
+pub type UsedDeobfuscations = HashSet<String>;
