@@ -123,6 +123,7 @@ mod shape_paints_test;
 mod shapefixer_float_test;
 mod shapefixer_records_test;
 mod sloppy_warnings_test;
+mod sound_format_test;
 mod source_generator_test;
 mod store_type_action_test;
 mod structural_items;

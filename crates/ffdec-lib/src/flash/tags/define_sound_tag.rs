@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.DefineSoundTag`
-//! (deferrals as `DefineBinaryDataTag` for the
-//! `CharacterTag` export machinery and `SoundTag`
-//! export-format accessors).
+//! (`SoundTag` export accessors landed FLEX-218
+//! tags2 slice 10; the MP3 bitrate probe stays
+//! deferred with MP3 frame parsing).
 
 use std::collections::HashSet;
 
@@ -108,6 +108,105 @@ impl DefineSoundTag {
     /// default via `getCharacterId`).
     pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {
         needed.insert(self.sound_id);
+    }
+
+    /// Sound format descriptor (Java
+    /// `getSoundFormat`, DefineSoundTag.java:206-209:
+    /// rateMap[soundRate], stereo = soundType,
+    /// 16-bit = soundSize).
+    #[must_use]
+    pub fn get_sound_format(&self) -> crate::flash::types::sound::sound_format::SoundFormat {
+        crate::flash::types::sound::sound_format::SoundFormat::with_params_16bit(
+            self.sound_format,
+            crate::flash::exporters::sound_exporter::sound_rate_hz(self.sound_rate),
+            self.sound_type,
+            self.sound_size,
+        )
+    }
+
+    /// Initial latency (Java `getInitialLatency`
+    /// :257-269: MP3 seek samples from the first
+    /// two data bytes, else 0; short data reads 0
+    /// like the Java catch).
+    #[must_use]
+    pub fn get_initial_latency(&self) -> i32 {
+        use crate::flash::types::sound::sound_format::format;
+        if self.sound_format != format::MP3 {
+            return 0;
+        }
+        let data = self.sound_data.get_range_data();
+        if data.len() < 2 {
+            return 0;
+        }
+        SwfInputStream::new(&data[..2]).read_si16().unwrap_or(0)
+    }
+
+    /// MP3 bitrate probe (Java
+    /// `isMp3HigherThan160Kbps` :270+ reads the
+    /// first MP3 frame; MP3 frame parsing is
+    /// deferred — false like the empty-frames
+    /// path).
+    #[must_use]
+    pub const fn is_mp3_higher_than_160_kbps(&self) -> bool {
+        false
+    }
+
+    /// Export format (Java `getExportFormat`
+    /// :141-162).
+    #[must_use]
+    pub fn get_export_format(&self) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
+        use crate::flash::exporters::sound_exporter::SoundExportFormat;
+        use crate::flash::types::sound::sound_format::format;
+        match self.sound_format {
+            format::MP3 => {
+                if self.get_initial_latency() > 0 || self.is_mp3_higher_than_160_kbps() {
+                    SoundExportFormat::Wav
+                } else {
+                    SoundExportFormat::Mp3
+                }
+            }
+            format::ADPCM
+            | format::UNCOMPRESSED_LITTLE_ENDIAN
+            | format::UNCOMPRESSED_NATIVE_ENDIAN
+            | format::NELLYMOSER
+            | format::NELLYMOSER16KHZ
+            | format::NELLYMOSER8KHZ => SoundExportFormat::Wav,
+            _ => SoundExportFormat::Flv,
+        }
+    }
+
+    /// Raw sound data ranges (Java
+    /// `getRawSoundData` :179-188: MP3 strips the
+    /// 2-byte seek header).
+    #[must_use]
+    pub fn get_raw_sound_data(&self) -> Vec<ByteArrayRange> {
+        use crate::flash::types::sound::sound_format::format;
+        if self.sound_format == format::MP3 {
+            let len = self.sound_data.get_length();
+            vec![
+                self.sound_data
+                    .get_sub_range(2, usize::try_from((len - 2).max(0)).unwrap_or(0)),
+            ]
+        } else {
+            vec![self.sound_data.clone()]
+        }
+    }
+
+    /// Import supported (Java `importSupported`
+    /// :164-166).
+    #[must_use]
+    pub const fn import_supported(&self) -> bool {
+        true
+    }
+
+    /// FLA export name (Java `getFlaExportName`
+    /// :249-254: first class name, else sound<id>).
+    #[must_use]
+    pub fn get_fla_export_name(&self) -> String {
+        match self.class_names.first() {
+            Some(class_name) => format!("sound_{class_name}"),
+            None => format!("sound{}", self.sound_id),
+        }
     }
 }
 

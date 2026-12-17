@@ -51,6 +51,60 @@ pub struct SoundStreamHeadFields {
     pub latency_seek: i32,
 }
 
+impl SoundStreamHeadFields {
+    /// Sound format descriptor (Java
+    /// `SoundStreamHeadTag.getSoundFormat`:
+    /// rateMap[streamSoundRate], stereo =
+    /// streamSoundType, 16-bit = streamSoundSize;
+    /// rate via the exporter-side `sound_rate_hz`).
+    #[must_use]
+    pub fn sound_format(&self) -> crate::flash::types::sound::sound_format::SoundFormat {
+        crate::flash::types::sound::sound_format::SoundFormat::with_params_16bit(
+            self.stream_sound_compression,
+            crate::flash::exporters::sound_exporter::sound_rate_hz(self.stream_sound_rate),
+            self.stream_sound_type,
+            self.stream_sound_size,
+        )
+    }
+
+    /// Export format (Java `getExportFormat`,
+    /// SoundStreamHeadTag.java:156-177;
+    /// `mp3_higher_than_160kbps` is the tag's
+    /// `isMp3HigherThan160Kbps` probe, ported as
+    /// false (MP3 frame parsing deferred)).
+    #[must_use]
+    pub fn export_format(
+        &self,
+        mp3_higher_than_160kbps: bool,
+    ) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
+        use crate::flash::exporters::sound_exporter::SoundExportFormat;
+        use crate::flash::types::sound::sound_format::format;
+        match self.stream_sound_compression {
+            format::MP3 => {
+                if self.latency_seek > 0 || mp3_higher_than_160kbps {
+                    SoundExportFormat::Wav
+                } else {
+                    SoundExportFormat::Mp3
+                }
+            }
+            format::ADPCM
+            | format::UNCOMPRESSED_LITTLE_ENDIAN
+            | format::UNCOMPRESSED_NATIVE_ENDIAN
+            | format::NELLYMOSER
+            | format::NELLYMOSER16KHZ
+            | format::NELLYMOSER8KHZ => SoundExportFormat::Wav,
+            _ => SoundExportFormat::Flv,
+        }
+    }
+
+    /// Initial latency (Java `getInitialLatency`
+    /// returns `latencySeek`).
+    #[must_use]
+    pub const fn initial_latency(&self) -> i32 {
+        self.latency_seek
+    }
+}
+
 /// Reads the shared head fields (Java `readData`
 /// body common to Head/Head2, incl. the MP3
 /// latencySeek availability guard).
@@ -145,6 +199,42 @@ impl SoundStreamHeadTag {
             fields,
             virtual_character_id: -1,
         })
+    }
+
+    /// Export format (Java `getExportFormat`,
+    /// SoundStreamHeadTag.java:156-177).
+    #[must_use]
+    pub fn get_export_format(&self) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
+        self.fields
+            .export_format(self.is_mp3_higher_than_160_kbps())
+    }
+
+    /// Sound format (Java `getSoundFormat`,
+    /// SoundStreamHeadTag.java:254-257).
+    #[must_use]
+    pub fn get_sound_format(&self) -> crate::flash::types::sound::sound_format::SoundFormat {
+        self.fields.sound_format()
+    }
+
+    /// Initial latency (Java `getInitialLatency`
+    /// :321-323).
+    #[must_use]
+    pub const fn get_initial_latency(&self) -> i32 {
+        self.fields.initial_latency()
+    }
+
+    /// FLA export name (Java `getFlaExportName`
+    /// :316-318).
+    #[must_use]
+    pub fn get_fla_export_name(&self) -> String {
+        format!("sound{}", self.virtual_character_id)
+    }
+
+    /// Import supported (Java `importSupported`
+    /// :221-223).
+    #[must_use]
+    pub const fn import_supported(&self) -> bool {
+        true
     }
 
     /// Name properties (Java `getNameProperties`:

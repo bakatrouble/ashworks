@@ -57,6 +57,42 @@ impl SoundStreamHead2Tag {
         })
     }
 
+    /// Export format (Java `getExportFormat`,
+    /// SoundStreamHead2Tag.java:157-177).
+    #[must_use]
+    pub fn get_export_format(&self) -> crate::flash::exporters::sound_exporter::SoundExportFormat {
+        self.fields
+            .export_format(self.is_mp3_higher_than_160_kbps())
+    }
+
+    /// Sound format (Java `getSoundFormat`,
+    /// SoundStreamHead2Tag.java:246-249).
+    #[must_use]
+    pub fn get_sound_format(&self) -> crate::flash::types::sound::sound_format::SoundFormat {
+        self.fields.sound_format()
+    }
+
+    /// Initial latency (Java `getInitialLatency`
+    /// :313-315).
+    #[must_use]
+    pub const fn get_initial_latency(&self) -> i32 {
+        self.fields.initial_latency()
+    }
+
+    /// FLA export name (Java `getFlaExportName`
+    /// :308-310).
+    #[must_use]
+    pub fn get_fla_export_name(&self) -> String {
+        format!("sound{}", self.virtual_character_id)
+    }
+
+    /// Import supported (Java `importSupported`
+    /// :213-215).
+    #[must_use]
+    pub const fn import_supported(&self) -> bool {
+        true
+    }
+
     /// Name properties (Java `getNameProperties`:
     /// `cid`).
     #[must_use]
