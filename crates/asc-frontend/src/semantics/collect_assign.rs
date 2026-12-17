@@ -39,19 +39,26 @@ impl Resolver {
             // the trait tables. Locals shadowing members bind in
             // function scopes and never take this path.
             let class_member_fn = self.is_class_member_fn(scope, name);
+            let target_use = Use {
+                path: name.clone(),
+                span: target.span,
+                scope,
+                kind: if compound {
+                    UseKind::AssignTargetCompound
+                } else {
+                    UseKind::AssignTarget
+                },
+                receiver: None,
+                file,
+            };
             if !resolved || class_member_fn {
-                self.uses.push(Use {
-                    path: name.clone(),
-                    span: target.span,
-                    scope,
-                    kind: if compound {
-                        UseKind::AssignTargetCompound
-                    } else {
-                        UseKind::AssignTarget
-                    },
-                    receiver: None,
-                    file,
-                });
+                self.uses.push(target_use);
+            } else {
+                // Resolved store: the finish check early-returns
+                // on these and deps must not gain an edge, but
+                // editor lookup (`symbol_at`) still resolves the
+                // name here — record lookup-only.
+                self.lookup_uses.push(target_use);
             }
             if !resolved {
                 self.bind(global, name, BindingKind::Var, target.span);

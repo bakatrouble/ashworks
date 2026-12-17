@@ -190,6 +190,13 @@ pub struct Resolver {
     pub(crate) files: Vec<String>,
     pub(crate) imports: Vec<ImportUse>,
     pub(crate) uses: Vec<Use>,
+    /// Editor-lookup-only uses: resolved bare assignment targets
+    /// (see `collect_assign`). The finish-time checks and the
+    /// dependency harvest iterate `uses` only — a resolved
+    /// target needs no diagnostic and must not gain a dependency
+    /// edge — but `symbol_at` must still resolve the name at a
+    /// store site, so those targets are recorded here instead.
+    pub(crate) lookup_uses: Vec<Use>,
     pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) enclosing: Vec<ClassCtx>,
     /// Enclosing function return types, innermost last (`None` untyped):
@@ -349,6 +356,7 @@ impl Resolver {
             files: Vec::new(),
             imports: Vec::new(),
             uses: Vec::new(),
+            lookup_uses: Vec::new(),
             diagnostics: Vec::new(),
             enclosing: Vec::new(),
             fn_returns: Vec::new(),

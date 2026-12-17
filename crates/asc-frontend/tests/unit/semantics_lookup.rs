@@ -142,6 +142,29 @@ fn same_package_top_level_function_resolves_cross_file() {
 }
 
 #[test]
+fn assign_target_resolves_to_declaration() {
+    // Resolved bare stores are recorded lookup-only (the finish
+    // check needs no use for them), but `symbol_at` must still
+    // resolve the name at the store site — plain and compound.
+    let src = "function f():void {\n    var count: int = 0;\n    count = count + 1;\n    count += 2;\n}\n";
+    let resolver = resolver(&[("test.as", src)]);
+    let decl = nth_offset(src, "count", 0);
+    let hit = hit_at(&resolver, "test.as", decl);
+    assert_eq!(
+        hit_at(&resolver, "test.as", nth_offset(src, "count", 1)),
+        hit
+    );
+    assert_eq!(
+        hit_at(&resolver, "test.as", nth_offset(src, "count", 2)),
+        hit
+    );
+    assert_eq!(
+        hit_at(&resolver, "test.as", nth_offset(src, "count", 3)),
+        hit
+    );
+}
+
+#[test]
 fn builtin_resolves_to_builtin_kind() {
     let src = "function f():void { trace(1); }\n";
     let resolver = resolver(&[("test.as", src)]);

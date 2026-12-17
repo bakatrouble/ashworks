@@ -170,6 +170,17 @@ impl Server {
                         .unwrap_or(Value::Null);
                 send_result(writer, id, &result)
             }
+            "textDocument/prepareRename" => {
+                let result =
+                    crate::nav::prepare_rename(&self.documents, params, self.position_encoding)
+                        .unwrap_or(Value::Null);
+                send_result(writer, id, &result)
+            }
+            "textDocument/rename" => {
+                let result = crate::nav::rename(&self.documents, params, self.position_encoding)
+                    .unwrap_or(Value::Null);
+                send_result(writer, id, &result)
+            }
             "textDocument/signatureHelp" => {
                 let result =
                     crate::nav::signature_help(&self.documents, params, self.position_encoding)
@@ -359,6 +370,7 @@ fn initialize_result(encoding: crate::positions::PositionEncoding) -> Value {
             "workspaceSymbolProvider": {"resolveProvider": false},
             "completionProvider": {"triggerCharacters": ["."], "resolveProvider": false},
             "signatureHelpProvider": {"triggerCharacters": ["(", ","], "retriggerCharacters": [","]},
+            "renameProvider": {"prepareProvider": true},
             "documentFormattingProvider": true,
         },
         "serverInfo": {

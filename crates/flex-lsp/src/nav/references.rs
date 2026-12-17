@@ -36,13 +36,18 @@
 //! tokens resolving to that binding.
 
 use asc_frontend::ast::{Import, PackageItem};
-use asc_frontend::semantics::Resolver;
+use asc_frontend::lexer::Span;
+use asc_frontend::semantics::{Resolver, SymbolHit};
 use serde_json::{Value, json};
 
 use crate::documents::{Document, DocumentStore};
 use crate::positions::{LspPosition, PositionEncoding};
 
 use super::{Parsed, lookup_with_resolver, target};
+
+/// `(seed hit, parsed documents, (document index, token span)
+/// occurrences)` — see [`occurrences`].
+pub(super) type Occurrences<'a> = (SymbolHit, Vec<Parsed<'a>>, Vec<(usize, Span)>);
 
 /// `textDocument/references` result: `Location[]` for a resolved
 /// symbol, `null` when the position does not resolve.
@@ -53,11 +58,36 @@ pub(crate) fn references(
     include_declaration: bool,
     encoding: PositionEncoding,
 ) -> Option<Value> {
+    let (_, parsed, found) = occurrences(doc, docs, position, include_declaration, encoding)?;
+    let locations = found
+        .into_iter()
+        .map(|(index, span)| {
+            let parsed_doc = &parsed[index];
+            json!({
+                "uri": parsed_doc.doc.uri,
+                "range": super::span_range(&parsed_doc.doc.text, span, encoding),
+            })
+        })
+        .collect();
+    Some(Value::Array(locations))
+}
+
+/// Every verified occurrence of the symbol at `position`: the
+/// seed hit, the parsed open documents (URI order), and
+/// `(document index, token span)` occurrences in URI-then-offset
+/// order, deduplicated. Shared with rename, which edits exactly
+/// these tokens. `include_declaration` drops the declaration
+/// token (references' `context.includeDeclaration`).
+pub(super) fn occurrences<'a>(
+    doc: &Document,
+    docs: &'a DocumentStore,
+    position: LspPosition,
+    include_declaration: bool,
+    encoding: PositionEncoding,
+) -> Option<Occurrences<'a>> {
     let (resolver, hit, parsed) = lookup_with_resolver(doc, docs, position, encoding)?;
     target(&parsed, &hit)?;
-    // `(document index, byte offset, location)`; the index keeps
-    // URI order (the parsed vec follows the URI-ordered store).
-    let mut found: Vec<(usize, usize, Value)> = Vec::new();
+    let mut found: Vec<(usize, Span)> = Vec::new();
     for (index, parsed_doc) in parsed.iter().enumerate() {
         collect_occurrences(
             index,
@@ -65,15 +95,13 @@ pub(crate) fn references(
             &resolver,
             &hit,
             include_declaration,
-            encoding,
             &mut found,
         );
-        collect_import_occurrences(index, parsed_doc, &resolver, &hit, encoding, &mut found);
+        collect_import_occurrences(index, parsed_doc, &resolver, &hit, &mut found);
     }
-    found.sort_by_key(|(index, offset, _)| (*index, *offset));
-    found.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
-    let locations = found.into_iter().map(|(_, _, location)| location).collect();
-    Some(Value::Array(locations))
+    found.sort_by_key(|(index, span)| (*index, span.offset));
+    found.dedup_by(|a, b| a.0 == b.0 && a.1.offset == b.1.offset);
+    Some((hit, parsed, found))
 }
 
 /// Whether `candidate` is the same declaration as `hit`.
@@ -95,8 +123,7 @@ fn collect_occurrences(
     resolver: &Resolver,
     hit: &asc_frontend::semantics::SymbolHit,
     include_declaration: bool,
-    encoding: PositionEncoding,
-    found: &mut Vec<(usize, usize, Value)>,
+    found: &mut Vec<(usize, Span)>,
 ) {
     for token in identifier_spans(&parsed.doc.text, &hit.name) {
         let Some(candidate) = resolver.symbol_at(&parsed.doc.path, token.offset) else {
@@ -112,14 +139,7 @@ fn collect_occurrences(
         if is_declaration && !include_declaration {
             continue;
         }
-        found.push((
-            index,
-            token.offset,
-            json!({
-                "uri": parsed.doc.uri,
-                "range": super::span_range(&parsed.doc.text, token, encoding),
-            }),
-        ));
+        found.push((index, token));
     }
 }
 
@@ -132,8 +152,7 @@ fn collect_import_occurrences(
     parsed: &Parsed<'_>,
     resolver: &Resolver,
     hit: &asc_frontend::semantics::SymbolHit,
-    encoding: PositionEncoding,
-    found: &mut Vec<(usize, usize, Value)>,
+    found: &mut Vec<(usize, Span)>,
 ) {
     for package in &parsed.program.packages {
         for item in &package.items {
@@ -152,14 +171,7 @@ fn collect_import_occurrences(
             let Some(token) = import_name_token(&parsed.doc.text, import, &hit.name) else {
                 continue;
             };
-            found.push((
-                index,
-                token.offset,
-                json!({
-                    "uri": parsed.doc.uri,
-                    "range": super::span_range(&parsed.doc.text, token, encoding),
-                }),
-            ));
+            found.push((index, token));
         }
     }
 }

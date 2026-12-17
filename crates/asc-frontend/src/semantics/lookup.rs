@@ -166,6 +166,7 @@ impl Resolver {
             let use_ = self
                 .uses
                 .iter()
+                .chain(self.lookup_uses.iter())
                 .filter(|u| u.file == file && contains(u.span, offset))
                 .min_by_key(|u| u.span.len)?;
             (use_.scope, context_of(use_.kind))
@@ -275,13 +276,16 @@ impl Resolver {
         }
     }
 
-    /// Use-site lookup: the recorded use covering `offset` in `file`,
-    /// resolved through receivers, scope bindings, imports, the
-    /// same-package tables, then wildcard imports.
+    /// Use-site lookup: the recorded use covering `offset` in `file`
+    /// (lookup-only assign-target uses included, see
+    /// `collect_assign`), resolved through receivers, scope
+    /// bindings, imports, the same-package tables, then wildcard
+    /// imports.
     pub(super) fn use_at(&self, file: usize, offset: usize) -> Option<SymbolHit> {
         let found = self
             .uses
             .iter()
+            .chain(self.lookup_uses.iter())
             .filter(|u| u.file == file && contains(u.span, offset))
             .min_by_key(|u| u.span.len)?;
         if found.receiver.is_some() {

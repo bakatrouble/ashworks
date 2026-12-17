@@ -40,6 +40,10 @@ fn happy_path_exits_zero_after_shutdown() {
         init["capabilities"]["signatureHelpProvider"],
         json!({"triggerCharacters": ["(", ","], "retriggerCharacters": [","]})
     );
+    assert_eq!(
+        init["capabilities"]["renameProvider"],
+        json!({"prepareProvider": true})
+    );
 
     assert!(result_for(&output, 2).expect("shutdown result").is_null());
 }

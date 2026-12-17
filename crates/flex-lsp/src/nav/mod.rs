@@ -34,6 +34,7 @@ mod completion;
 mod document_symbols;
 mod format;
 mod references;
+mod rename;
 mod signature;
 
 use format::{
@@ -189,6 +190,34 @@ pub(crate) fn workspace_symbols(
     Some(Value::Array(document_symbols::workspace_symbols(
         docs, query, encoding,
     )))
+}
+
+/// `textDocument/prepareRename` (see [`rename::prepare_rename`]);
+/// `None` (answered `null`) when nothing renamable resolves
+/// at the position.
+pub(crate) fn prepare_rename(
+    docs: &DocumentStore,
+    params: &Value,
+    encoding: PositionEncoding,
+) -> Option<Value> {
+    let (uri, position) = crate::documents::text_position(params)?;
+    let doc = docs.get(&uri)?;
+    rename::prepare_rename(doc, docs, position, encoding)
+}
+
+/// `textDocument/rename` (see [`rename::rename`]); `None`
+/// (answered `null`) when `newName` is missing/not a string,
+/// when it is not a single identifier, or when nothing
+/// renamable resolves at the position.
+pub(crate) fn rename(
+    docs: &DocumentStore,
+    params: &Value,
+    encoding: PositionEncoding,
+) -> Option<Value> {
+    let new_name = params.get("newName").and_then(Value::as_str)?;
+    let (uri, position) = crate::documents::text_position(params)?;
+    let doc = docs.get(&uri)?;
+    rename::rename(doc, docs, position, new_name, encoding)
 }
 
 /// `textDocument/signatureHelp` (see [`signature::signature_help`]);
