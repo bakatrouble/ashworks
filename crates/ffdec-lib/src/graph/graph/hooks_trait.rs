@@ -54,27 +54,30 @@ pub trait GraphHooks: GraphHooksCheck {
         graph.base_can_be_break_candidate(local_data, part, throw_states)
     }
 
-    /// Java `beforeGetLoops`.
+    /// Java `beforeGetLoops`. The local-data cell is
+    /// passed (not a shared borrow) because the AVM2
+    /// override mutates `AVM2LocalData` fields through
+    /// it, as Java does through the aliased reference.
     fn before_get_loops(
         &self,
-        graph: &Graph,
-        local_data: &dyn BaseLocalData,
+        graph: &mut Graph,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
         path: Option<&str>,
         all_parts: &[GraphPartRef],
-        throw_states: &[ThrowState],
+        throw_states: &mut [ThrowState],
     ) {
-        graph.base_before_get_loops(local_data, path, all_parts, throw_states);
+        graph.base_before_get_loops(&*local_data.borrow(), path, all_parts, throw_states);
     }
 
     /// Java `afterGetLoops`.
     fn after_get_loops(
         &self,
         graph: &Graph,
-        local_data: &dyn BaseLocalData,
+        local_data: &Rc<RefCell<dyn BaseLocalData>>,
         path: Option<&str>,
         all_parts: &[GraphPartRef],
     ) {
-        graph.base_after_get_loops(local_data, path, all_parts);
+        graph.base_after_get_loops(&*local_data.borrow(), path, all_parts);
     }
 
     /// Java `canHandleVisited`.

@@ -90,8 +90,9 @@ pub struct Avm2LocalData {
     pub finally_target_parts: HashMap<i32, GraphPartRef>,
     /// Finally body parts (Java `finallyBodyParts`).
     pub finally_body_parts: HashMap<i32, GraphPartRef>,
-    /// Default ways by part (Java `defaultWays`).
-    pub default_ways: Vec<(GraphPartRef, i32)>,
+    /// Default ways by part (Java `defaultWays`;
+    /// values are nullable switch bytes upstream).
+    pub default_ways: Vec<(GraphPartRef, Option<i32>)>,
     /// Current script index (Java `scriptIndex`).
     pub script_index: i32,
     /// Local register assignment ips (Java

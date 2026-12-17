@@ -8,7 +8,13 @@
 //! `Set<GraphPart>` parameters port as slices in
 //! the ported `Graph` hook signatures.
 
+pub mod before_loops;
+pub mod finally_apply;
+pub mod finally_switch_helpers;
+pub mod ignored_switches;
+pub mod local_regs_usage;
 pub mod simple_hooks;
+pub mod stack_switch_scan;
 
 use std::any::Any;
 use std::cell::RefCell;

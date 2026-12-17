@@ -54,7 +54,7 @@ impl Graph {
         self.after_populate_all_parts(&all_parts);
         let mut stack = self.create_translate_stack(path);
         let mut throw_states = self.get_throw_states(&*local_data.borrow(), &all_parts);
-        self.before_get_loops(&*local_data.borrow(), path, &all_parts, &throw_states);
+        self.before_get_loops(local_data, path, &all_parts, &mut throw_states);
         let code_size = self.code.as_ref().map_or(0, |code| code.size());
         let detector = LoopDetector::with_code_size(code_size);
         let mut loops: Vec<LoopRef> = Vec::new();
@@ -74,7 +74,7 @@ impl Graph {
             &switch_breaks,
             second_pass_present,
         );
-        self.after_get_loops(&*local_data.borrow(), path, &all_parts);
+        self.after_get_loops(local_data, path, &all_parts);
         self.do_not_process_ifs = !second_pass_present;
 
         // First pass print.
@@ -214,7 +214,7 @@ impl Graph {
         _local_data: &dyn BaseLocalData,
         _path: Option<&str>,
         _all_parts: &[GraphPartRef],
-        _throw_states: &[ThrowState],
+        _throw_states: &mut [ThrowState],
     ) {
     }
 

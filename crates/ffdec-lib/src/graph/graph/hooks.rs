@@ -6,6 +6,8 @@
 //! `base_*` bodies run. The big `check`-family
 //! dispatchers live in `hooks_dispatch`.
 
+use std::rc::Rc;
+
 use crate::flash::base_local_data::BaseLocalData;
 use crate::flash::final_process_local_data::FinalProcessLocalData;
 use crate::graph::graph::Graph;
@@ -86,17 +88,16 @@ impl Graph {
     /// Hook run before the loop walk (Java
     /// `beforeGetLoops`; base no-op).
     pub fn before_get_loops(
-        &self,
-        local_data: &dyn BaseLocalData,
+        &mut self,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         path: Option<&str>,
         all_parts: &[GraphPartRef],
-        throw_states: &[ThrowState],
+        throw_states: &mut [ThrowState],
     ) {
-        match &self.hooks {
-            Some(hooks) => {
-                hooks.before_get_loops(self, local_data, path, all_parts, throw_states);
-            }
-            None => self.base_before_get_loops(local_data, path, all_parts, throw_states),
+        if let Some(hooks) = self.hooks.clone() {
+            hooks.before_get_loops(self, local_data, path, all_parts, throw_states);
+        } else {
+            self.base_before_get_loops(&*local_data.borrow(), path, all_parts, throw_states);
         }
     }
 
@@ -104,13 +105,13 @@ impl Graph {
     /// `afterGetLoops`; base no-op).
     pub fn after_get_loops(
         &self,
-        local_data: &dyn BaseLocalData,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
         path: Option<&str>,
         all_parts: &[GraphPartRef],
     ) {
         match &self.hooks {
             Some(hooks) => hooks.after_get_loops(self, local_data, path, all_parts),
-            None => self.base_after_get_loops(local_data, path, all_parts),
+            None => self.base_after_get_loops(&*local_data.borrow(), path, all_parts),
         }
     }
 

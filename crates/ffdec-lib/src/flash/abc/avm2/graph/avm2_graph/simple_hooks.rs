@@ -3,6 +3,8 @@
 //! `canResolvePopsAfterExitIfs`,
 //! `getShortCircuitRightSide`, `canBeBreakCandidate`.
 
+use std::rc::Rc;
+
 use crate::flash::EcmaValue;
 use crate::flash::abc::avm2::avm2_code::declarations::is_unbounded_type;
 use crate::flash::abc::avm2::model::coerce_avm2_item::CoerceAvm2Item;
@@ -73,6 +75,35 @@ impl GraphHooks for Avm2Graph {
             }
         }
         graph.base_get_short_circuit_right_side(commands)
+    }
+
+    /// Java `beforeGetLoops`.
+    fn before_get_loops(
+        &self,
+        graph: &mut Graph,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        path: Option<&str>,
+        all_parts: &[GraphPartRef],
+        throw_states: &mut [ThrowState],
+    ) {
+        self.before_get_loops_impl(graph, local_data, path, all_parts, throw_states);
+    }
+
+    /// Java `afterGetLoops`.
+    fn after_get_loops(
+        &self,
+        _graph: &Graph,
+        local_data: &Rc<std::cell::RefCell<dyn BaseLocalData>>,
+        _path: Option<&str>,
+        _all_parts: &[GraphPartRef],
+    ) {
+        let mut borrowed = local_data.borrow_mut();
+        if let Some(avm2_data) = borrowed
+            .as_any_mut()
+            .downcast_mut::<crate::flash::abc::avm2_local_data::Avm2LocalData>(
+        ) {
+            avm2_data.in_get_loops = false;
+        }
     }
 
     /// Java `canBeBreakCandidate`: parts targeted by

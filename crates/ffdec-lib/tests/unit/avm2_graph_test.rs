@@ -81,6 +81,71 @@ fn simple_hooks_via_graph_dispatch() {
 }
 
 #[test]
+fn before_get_loops_calculates_local_usages() {
+    use ffdec_lib::flash::abc::avm2_local_data::Avm2LocalData;
+    use ffdec_lib::graph::graph_part::GraphPart;
+
+    // pushbyte 1; setlocal 1; getlocal 1; pop; returnvoid
+    let mut code = Avm2Code::new();
+    code.code.push(ins(avm2_instructions::PushByte, vec![1]));
+    code.code
+        .push(ins(avm2_instructions::SetLocal1, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::GetLocal1, Vec::new()));
+    code.code.push(ins(avm2_instructions::Pop, Vec::new()));
+    code.code
+        .push(ins(avm2_instructions::ReturnVoid, Vec::new()));
+    code.mark_offsets();
+
+    let hooks = Rc::new(Avm2Graph {
+        code: Rc::new(RefCell::new(code)),
+        abc: Rc::new(make_abc()),
+        body: Some(Rc::new(abc::structured::MethodBody {
+            method: 0,
+            max_stack: 1,
+            max_locals: 2,
+            init_scope_depth: 0,
+            max_scope_depth: 0,
+            code: Vec::new(),
+            exceptions: Vec::new(),
+            traits: Vec::new(),
+        })),
+        swf_version: 10,
+        abc_index: None,
+    });
+    let mut graph = Graph::new_with_hooks(None, None, Vec::new(), 0, hooks);
+    let part = GraphPart::new(0, 4);
+    let all_parts = vec![part.clone()];
+    let cell: Rc<RefCell<dyn ffdec_lib::flash::base_local_data::BaseLocalData>> =
+        Rc::new(RefCell::new(Avm2LocalData::new()));
+    let mut throw_states: Vec<ThrowState> = Vec::new();
+    graph.before_get_loops(&cell, None, &all_parts, &mut throw_states);
+    {
+        let borrowed = cell.borrow();
+        let data = borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .expect("avm2 local data");
+        assert!(data.in_get_loops);
+        let usages = data.set_local_pos_to_get_local_pos.borrow();
+        assert_eq!(usages.get(&1).map(std::collections::HashSet::len), Some(1));
+        assert!(
+            usages[&1].contains(&2),
+            "getlocal at ip 2 uses setlocal at ip 1"
+        );
+    }
+    graph.after_get_loops(&cell, None, &all_parts);
+    let borrowed = cell.borrow();
+    assert!(
+        !borrowed
+            .as_any()
+            .downcast_ref::<Avm2LocalData>()
+            .expect("avm2 local data")
+            .in_get_loops
+    );
+}
+
+#[test]
 fn translate_via_graph_straight_line() {
     let abc = Rc::new(make_abc());
     let mut code = Avm2Code::new();
