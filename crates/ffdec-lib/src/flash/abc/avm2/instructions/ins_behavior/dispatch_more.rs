@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Jumps + construction dispatch split from
-//! `ins_behavior` (same table as [`super::behavior_for`]).
+//! Jumps + construction + executing dispatch split
+//! from `ins_behavior` (same table as
+//! [`super::behavior_for`]).
 
 use super::InsBehavior;
 use super::avm2_instructions;
 use crate::flash::abc::avm2::instructions::construction;
+use crate::flash::abc::avm2::instructions::executing;
 use crate::flash::abc::avm2::instructions::jumps;
 
-/// Jumps + construction dispatch (split of
+/// Jumps + construction + executing dispatch (split of
 /// [`super::behavior_for`] for the line gate).
 #[must_use]
 pub fn behavior_for_jumps_construction(code: i32) -> Option<&'static dyn InsBehavior> {
@@ -43,6 +45,14 @@ pub fn behavior_for_jumps_construction(code: i32) -> Option<&'static dyn InsBeha
         avm2_instructions::NewClass => Some(&construction::new_class_ins::NewClassIns),
         avm2_instructions::NewFunction => Some(&construction::new_function_ins::NewFunctionIns),
         avm2_instructions::NewObject => Some(&construction::new_object_ins::NewObjectIns),
+        avm2_instructions::Call => Some(&executing::call_ins::CallIns),
+        avm2_instructions::CallMethod => Some(&executing::call_method_ins::CallMethodIns),
+        avm2_instructions::CallStatic => Some(&executing::call_static_ins::CallStaticIns),
+        avm2_instructions::CallSuper => Some(&executing::call_super_ins::CallSuperIns),
+        avm2_instructions::CallProperty => Some(&executing::call_property_ins::CallPropertyIns),
+        avm2_instructions::CallPropLex => Some(&executing::call_prop_lex_ins::CallPropLexIns),
+        avm2_instructions::CallSuperVoid => Some(&executing::call_super_void_ins::CallSuperVoidIns),
+        avm2_instructions::CallPropVoid => Some(&executing::call_prop_void_ins::CallPropVoidIns),
         _ => None,
     }
 }

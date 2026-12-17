@@ -16,6 +16,7 @@
 //! that slice).
 
 pub mod dispatch_more;
+pub mod executing_helpers;
 pub mod multiname_to_type;
 
 pub use multiname_to_type::{default_verify, multiname_to_type};
