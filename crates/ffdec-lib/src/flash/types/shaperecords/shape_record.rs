@@ -214,21 +214,4 @@ impl ShapeRecord {
         Rect::new(min_x, max_x, min_y, max_y)
     }
 
-    /// Converts a straight edge to a curved edge
-    /// through its midpoint (Java static
-    /// `straightToCurve`).
-    #[must_use]
-    pub fn straight_to_curve(straight: &StraightEdgeRecord) -> CurvedEdgeRecord {
-        let control_delta_x = straight.delta_x / 2;
-        let control_delta_y = straight.delta_y / 2;
-        let mut curved = CurvedEdgeRecord {
-            num_bits: 0,
-            control_delta_x,
-            control_delta_y,
-            anchor_delta_x: straight.delta_x - control_delta_x,
-            anchor_delta_y: straight.delta_y - control_delta_y,
-        };
-        curved.calculate_bits();
-        curved
-    }
 }
