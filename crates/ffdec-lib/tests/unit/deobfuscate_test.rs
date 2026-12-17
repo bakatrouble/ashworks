@@ -7,6 +7,7 @@ use ffdec_lib::flash::abc::avm2::avm2_code::Avm2Code;
 use ffdec_lib::flash::abc::avm2::deobfuscation::get_set;
 use ffdec_lib::flash::abc::avm2::deobfuscation::jumps;
 use ffdec_lib::flash::abc::avm2::deobfuscation::push_false_if_false;
+use ffdec_lib::flash::abc::avm2::deobfuscation::registers_old;
 use ffdec_lib::flash::abc::avm2::deobfuscation::simple_old;
 use ffdec_lib::flash::abc::avm2::deobfuscation::zero_jumps_null_pushes;
 
@@ -153,6 +154,53 @@ fn simple_old_folds_constant_branch() {
     assert!(
         code.code.iter().all(|ins| ins.definition.name != "iftrue"),
         "constant branch folded: {:?}",
+        code.code
+            .iter()
+            .map(|ins| ins.definition.name)
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn registers_old_substitutes_register_value() {
+    // pushbyte 5; setlocal1; getlocal1; pop;
+    // returnvoid -> register substitution
+    // removes the setlocal/getlocal pair.
+    let mut method_body = body(vec![0x24, 0x05, 0xD5, 0xD1, 0x29, 0x47]);
+    let mut code = Avm2Code::from_code_bytes(&method_body.code, Some(&method_body));
+    let abc = std::rc::Rc::new(abc::structured::Abc {
+        minor: 16,
+        major: 46,
+        pool: abc::constant_pool::ConstantPool {
+            ints: vec![0],
+            uints: vec![0],
+            doubles: vec![0],
+            decimals: None,
+            strings: vec![Vec::new()],
+            namespaces: vec![(0, 0)],
+            ns_sets: vec![vec![0]],
+            multinames: vec![abc::constant_pool::Multiname::QName { ns: 0, name: 0 }],
+        },
+        methods: vec![abc::structured::Method {
+            return_type: 0,
+            params: vec![],
+            name: 0,
+            flags: 0,
+            optional: vec![],
+            param_names: vec![],
+        }],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        bodies: vec![],
+    });
+    registers_old::avm2_code_remove_traps(&mut code, &mut method_body, &abc, -1, -1, false);
+    assert!(
+        code.code
+            .iter()
+            .all(|ins| ins.definition.name != "setlocal1" && ins.definition.name != "getlocal1"),
+        "register substituted: {:?}",
         code.code
             .iter()
             .map(|ins| ins.definition.name)
