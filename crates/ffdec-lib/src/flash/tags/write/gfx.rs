@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! `getData` writers: GFX tag family (Java
-//! per-tag writers; citations inline).
-//! DefineCompactedFont writes the retained raw
-//! font blob and FontTextureInfo falls back to
-//! the original payload until the GFxOutputStream
-//! slice lands their field writers (FontType /
-//! TEXGLYPH `write` via GFxOutputStream).
+//! per-tag writers; citations inline). Font
+//! bodies go through `GfxOutputStream` field
+//! writers (Java `ft.write(new
+//! GFxOutputStream(sos))`).
 
 use crate::flash::swf_output_stream::{SwfOutputResult, SwfOutputStream};
 use crate::flash::tags::gfx::define_compacted_font::DefineCompactedFont;
@@ -18,6 +16,7 @@ use crate::flash::tags::gfx::define_gradient_map::DefineGradientMap;
 use crate::flash::tags::gfx::define_sub_image::DefineSubImage;
 use crate::flash::tags::gfx::exporter_info::ExporterInfo;
 use crate::flash::tags::gfx::font_texture_info::FontTextureInfo;
+use crate::flash::types::gfx::gfx_output_stream::GfxOutputStream;
 
 /// DefineExternalGradient.getData (:60).
 pub fn write_define_external_gradient(
@@ -146,27 +145,41 @@ pub fn write_define_external_stream_sound(
 }
 
 /// DefineCompactedFont.getData (:71): font id +
-/// retained raw blob (field writers for the
-/// parsed `fonts` land with GFxOutputStream).
+/// each FontType written via GFxOutputStream.
 pub fn write_define_compacted_font(
     tag: &DefineCompactedFont,
     sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {
     sos.write_ui16(tag.font_id)?;
-    sos.write_range(&tag.font_data);
+    let mut gsos = GfxOutputStream::new(sos);
+    for font in &tag.fonts {
+        font.write(&mut gsos)?;
+    }
     Ok(())
 }
 
-/// FontTextureInfo.getData (:73): interim
-/// original-payload fallback (header-only field
-/// write would corrupt tex-glyph/font bodies);
-/// replaced by GFxOutputStream field writers.
+/// FontTextureInfo.getData (:73): header fields,
+/// tex glyphs and fonts via GFxOutputStream.
 pub fn write_font_texture_info(
     tag: &FontTextureInfo,
     sos: &mut SwfOutputStream,
 ) -> SwfOutputResult<()> {
-    if let Some(original) = tag.tag.get_original_data() {
-        sos.write_bytes(&original);
+    sos.write_ui16(tag.texture_id)?;
+    sos.write_ui16(tag.id_type)?;
+    sos.write_ui16(tag.texture_format)?;
+    sos.write_net_string(&tag.file_name)?;
+    sos.write_ui16(tag.texture_width)?;
+    sos.write_ui16(tag.texture_height)?;
+    sos.write_ui8(tag.pad_pixels)?;
+    sos.write_ui16(tag.nominal_glyph_sz)?;
+    let mut gsos = GfxOutputStream::new(sos);
+    gsos.write_ui16(i32::try_from(tag.tex_glyphs.len()).unwrap_or(i32::MAX));
+    for glyph in &tag.tex_glyphs {
+        glyph.write(&mut gsos)?;
+    }
+    gsos.write_ui16(i32::try_from(tag.fonts.len()).unwrap_or(i32::MAX));
+    for font in &tag.fonts {
+        font.write(&mut gsos);
     }
     Ok(())
 }
