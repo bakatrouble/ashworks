@@ -21,8 +21,10 @@ pub trait PlaceObjectTypeTag: CharacterIdTag + DepthTag {
     /// `getPlaceObjectNum`).
     fn get_place_object_num(&self) -> i32;
 
-    /// Transform matrix (Java `getMatrix`).
-    fn get_matrix(&self) -> &Matrix;
+    /// Transform matrix (Java `getMatrix`; Java
+    /// `null` when the variant has no matrix ports
+    /// as `None`).
+    fn get_matrix(&self) -> Option<&Matrix>;
 
     /// Sets the transform matrix (Java
     /// `setMatrix`).

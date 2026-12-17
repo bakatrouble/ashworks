@@ -21,6 +21,7 @@ use super::define_font_name_tag::DefineFontNameTag;
 use super::define_scaling_grid_tag::DefineScalingGridTag;
 use super::define_scene_and_frame_label_data_tag::DefineSceneAndFrameLabelDataTag;
 use super::define_sound_tag::DefineSoundTag;
+use super::define_text_format_tag::DefineTextFormatTag;
 use super::define_video_stream_tag::DefineVideoStreamTag;
 use super::define_video_tag::DefineVideoTag;
 use super::do_abc_tag::DoAbcTag;
@@ -46,6 +47,7 @@ use super::name_character_tag::NameCharacterTag;
 use super::paths_are_post_script_tag::PathsArePostScriptTag;
 use super::place_image_private_tag::PlaceImagePrivateTag;
 use super::place_object_tag::PlaceObjectTag;
+use super::place_object2_tag::PlaceObject2Tag;
 use super::product_info_tag::ProductInfoTag;
 use super::protect_tag::ProtectTag;
 use super::remove_object_tag::RemoveObjectTag;
@@ -190,6 +192,10 @@ pub enum ResolvedTag {
     PlaceObject(PlaceObjectTag),
     /// EnableDebugger2 tag (id 64).
     EnableDebugger2(EnableDebugger2Tag),
+    /// PlaceObject2 tag (id 26).
+    PlaceObject2(PlaceObject2Tag),
+    /// DefineTextFormat tag (id 42).
+    DefineTextFormat(DefineTextFormatTag),
     /// Constructor failed; stub preserved (Java
     /// `TagStub("Error")` fallback).
     Error(TagStub),
@@ -262,6 +268,8 @@ impl ResolvedTag {
             Self::CharacterSet(tag) => &tag.tag,
             Self::PlaceObject(tag) => &tag.tag,
             Self::EnableDebugger2(tag) => &tag.tag,
+            Self::PlaceObject2(tag) => &tag.tag,
+            Self::DefineTextFormat(tag) => &tag.tag,
             Self::Error(stub) => &stub.tag,
             Self::Unknown(tag) => &tag.tag,
         }
@@ -330,6 +338,8 @@ impl ResolvedTag {
             Self::CharacterSet(tag) => &mut tag.tag,
             Self::PlaceObject(tag) => &mut tag.tag,
             Self::EnableDebugger2(tag) => &mut tag.tag,
+            Self::PlaceObject2(tag) => &mut tag.tag,
+            Self::DefineTextFormat(tag) => &mut tag.tag,
             Self::Error(stub) => &mut stub.tag,
             Self::Unknown(tag) => &mut tag.tag,
         }

@@ -60,7 +60,7 @@ impl Rgb {
 
 /// Java `Integer.toHexString` channel with the
 /// two-digit zero pad from `toHexRGB`.
-fn hex_channel(value: i32) -> String {
+pub(crate) fn hex_channel(value: i32) -> String {
     if value < 0 {
         // Java prints the two's-complement form.
         return format!("{:08x}", value.cast_unsigned());

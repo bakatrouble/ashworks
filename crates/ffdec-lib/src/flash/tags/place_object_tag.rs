@@ -161,8 +161,8 @@ impl PlaceObjectTypeTag for PlaceObjectTag {
         1
     }
 
-    fn get_matrix(&self) -> &Matrix {
-        &self.matrix
+    fn get_matrix(&self) -> Option<&Matrix> {
+        Some(&self.matrix)
     }
 
     fn set_matrix(&mut self, matrix: Matrix) {

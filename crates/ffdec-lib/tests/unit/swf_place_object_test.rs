@@ -43,7 +43,7 @@ fn place_object_translate_only_matrix() {
             assert_eq!(tag.character_id, 9);
             assert_eq!(tag.get_depth(), 3);
             assert!(tag.color_transform.is_none());
-            assert_translate_matrix(tag.get_matrix());
+            assert_translate_matrix(tag.get_matrix().unwrap());
             assert_eq!(tag.get_place_object_num(), 1);
             assert_eq!(tag.get_clip_depth(), -1);
             assert_eq!(tag.get_blend_mode(), 0);
@@ -69,7 +69,7 @@ fn place_object_scale_rotate_and_cxform_tail() {
     ];
     match resolve_tag(&stub_for(4, &payload)) {
         ResolvedTag::PlaceObject(tag) => {
-            let m = tag.get_matrix();
+            let m = tag.get_matrix().unwrap();
             assert!(m.has_scale);
             assert_eq!(m.n_scale_bits, 2);
             assert_eq!(m.get_scale_x_float(), 1.0 / 65536.0);
