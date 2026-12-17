@@ -38,6 +38,7 @@ mod cache_ops;
 mod cache_parse;
 mod cache_peek;
 mod cache_store;
+mod cache_swc_digest;
 mod cache_ticket_memo;
 mod catalog_defs;
 mod component_info;
