@@ -310,9 +310,22 @@ fn convert_script_layer(
     sprite_id: i32,
     is_main: bool,
 ) -> Option<Layer> {
-    // Collect script text per frame from the
-    // integration points (empty on this base).
+    // Collect script text per frame: sprite
+    // `#initclip` initialization scripts first
+    // (Java convertActionScriptLayer seeds its
+    // accumulator with the wrapped initclip text,
+    // XFLConverter.java:4208-4212, sourced from
+    // DoInitAction tags at :4954-4957), then
+    // per-frame DoAction scripts (:4225).
     let mut per_frame: BTreeMap<usize, String> = BTreeMap::new();
+    let version = converter.swf.version;
+    let init_clip = crate::flash::xfl::converter::script::initclip_script(converter.swf, sprite_id);
+    if !init_clip.is_empty() {
+        per_frame
+            .entry(scene_start)
+            .or_default()
+            .push_str(&init_clip);
+    }
     for (offset, frame) in timeline
         .frames
         .iter()
@@ -321,7 +334,9 @@ fn convert_script_layer(
         .take(scene_end + 1 - scene_start)
     {
         if !frame.actions.is_empty()
-            && let Some(script) = crate::flash::xfl::converter::script::action_script12(&[])
+            && let Some(script) =
+                crate::flash::xfl::converter::script::action_script12(&frame.actions, version)
+            && !script.is_empty()
         {
             per_frame.entry(offset).or_default().push_str(&script);
         }
