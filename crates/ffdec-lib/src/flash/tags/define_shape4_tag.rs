@@ -12,6 +12,7 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::types::has_character_id::HasCharacterId;
+use crate::flash::types::line_style_array::LineStyleArray;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::shape_with_style::ShapeWithStyle;
 use crate::flash::types::shaperecords::shape_record::ShapeRecord;
@@ -114,6 +115,41 @@ impl DefineShape4Tag {
     #[must_use]
     pub const fn get_winding_rule(&self) -> i32 {
         if self.uses_fill_winding_rule { 1 } else { 0 }
+    }
+
+    /// Shape number (Java `getShapeNum` returns
+    /// 4, DefineShape4Tag.java:113-115).
+    #[must_use]
+    pub const fn get_shape_num(&self) -> i32 {
+        4
+    }
+
+    /// Recomputes edge bounds (Java
+    /// `DefineShape4Tag.updateEdgeBounds`
+    /// :123-125; null line styles port as an
+    /// empty array — the bounds walk skips
+    /// stroke expansion for edge bounds).
+    pub fn update_edge_bounds(&mut self) {
+        self.edge_bounds = ShapeRecord::get_bounds(
+            &self.shapes.shape_records,
+            &LineStyleArray::V1(Vec::new()),
+            4,
+            true,
+        );
+    }
+
+    /// Recomputes shape + edge bounds (Java
+    /// `DefineShape4Tag.updateBounds` :118-121
+    /// over `ShapeTag.updateBounds`
+    /// ShapeTag.java:342-345).
+    pub fn update_bounds(&mut self) {
+        self.shape_bounds = ShapeRecord::get_bounds(
+            &self.shapes.shape_records,
+            &self.shapes.line_styles,
+            4,
+            false,
+        );
+        self.update_edge_bounds();
     }
 
     /// Needed characters (Java `ShapeTag` ->

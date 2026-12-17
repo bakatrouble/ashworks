@@ -12,11 +12,13 @@ use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::types::has_character_id::HasCharacterId;
+use crate::flash::types::line_style_array::LineStyleArray;
 use crate::flash::types::morph_fill_style::MorphFillStyle;
 use crate::flash::types::morph_fill_style_array::MorphFillStyleArray;
 use crate::flash::types::morph_line_style_array::MorphLineStyleArray;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::shape::Shape;
+use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
@@ -150,6 +152,89 @@ impl DefineMorphShape2Tag {
             &self.end_edges,
             ratio,
         )
+    }
+
+    /// Shape tag at a ratio (Java
+    /// `DefineMorphShape2Tag.getShapeTagAtRatio`
+    /// :160-168: a fresh DefineShape4Tag carrying
+    /// the stroke flags, bounds updated; the
+    /// Java `setTimelined(swf)` back-ref is not
+    /// modeled).
+    #[must_use]
+    pub fn get_shape_tag_at_ratio(&self, ratio: i32) -> super::define_shape4_tag::DefineShape4Tag {
+        let mut ret = super::define_shape4_tag::DefineShape4Tag::new();
+        ret.uses_non_scaling_strokes = self.uses_non_scaling_strokes;
+        ret.uses_scaling_strokes = self.uses_scaling_strokes;
+        ret.shapes = self.get_shape_at_ratio(ratio);
+        ret.update_bounds();
+        ret
+    }
+
+    /// Start shape tag (Java
+    /// `MorphShapeTag.getStartShapeTag`,
+    /// MorphShapeTag.java:267-269).
+    #[must_use]
+    pub fn get_start_shape_tag(&self) -> super::define_shape4_tag::DefineShape4Tag {
+        self.get_shape_tag_at_ratio(0)
+    }
+
+    /// End shape tag (Java
+    /// `MorphShapeTag.getEndShapeTag`,
+    /// MorphShapeTag.java:275-277).
+    #[must_use]
+    pub fn get_end_shape_tag(&self) -> super::define_shape4_tag::DefineShape4Tag {
+        self.get_shape_tag_at_ratio(super::base::morph_shape_tag::MAX_RATIO)
+    }
+
+    /// Shape number (Java `getShapeNum` returns
+    /// 2, DefineMorphShape2Tag.java:143-145).
+    #[must_use]
+    pub const fn get_shape_num(&self) -> i32 {
+        2
+    }
+
+    /// Recomputes start bounds + edge bounds
+    /// (Java `MorphShapeTag.updateStartBounds`
+    /// MorphShapeTag.java:476-478 via
+    /// `DefineMorphShape2Tag.updateStartBounds`
+    /// :148-151: bounds shape 4, edge bounds with
+    /// null line styles — port passes an empty
+    /// array, which the bounds walk only reads
+    /// when expanding stroke width, skipped for
+    /// edge bounds).
+    pub fn update_start_bounds(&mut self) {
+        let line_styles = self.morph_line_styles.get_start_line_styles(2);
+        self.start_bounds =
+            ShapeRecord::get_bounds(&self.start_edges.shape_records, &line_styles, 4, false);
+        self.start_edge_bounds = ShapeRecord::get_bounds(
+            &self.start_edges.shape_records,
+            &LineStyleArray::V1(Vec::new()),
+            4,
+            true,
+        );
+    }
+
+    /// Recomputes end bounds + edge bounds
+    /// (Java `DefineMorphShape2Tag.updateEndBounds`
+    /// :154-157).
+    pub fn update_end_bounds(&mut self) {
+        let line_styles = self.morph_line_styles.get_end_line_styles(2);
+        self.end_bounds =
+            ShapeRecord::get_bounds(&self.end_edges.shape_records, &line_styles, 4, false);
+        self.end_edge_bounds = ShapeRecord::get_bounds(
+            &self.end_edges.shape_records,
+            &LineStyleArray::V1(Vec::new()),
+            4,
+            true,
+        );
+    }
+
+    /// Recomputes both bounds (Java
+    /// `MorphShapeTag.updateBounds` via the v2
+    /// overrides above).
+    pub fn update_bounds(&mut self) {
+        self.update_start_bounds();
+        self.update_end_bounds();
     }
 
     /// Needed characters (Java `MorphShapeTag`:

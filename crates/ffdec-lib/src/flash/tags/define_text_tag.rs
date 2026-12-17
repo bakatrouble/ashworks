@@ -94,6 +94,13 @@ impl DefineTextTag {
         })
     }
 
+    /// Text number (Java `getTextNum` returns
+    /// 1, DefineTextTag.java:81-83).
+    #[must_use]
+    pub const fn get_text_num(&self) -> i32 {
+        1
+    }
+
     /// Needed characters (Java `TextTag`: own id
     /// plus record font ids — documented core).
     pub fn get_needed_characters(&self, needed: &mut HashSet<i32>) {

@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Port (core) of
 //! `com.jpexs.decompiler.flash.tags.StartSound2Tag`.
-//! Documented deferral: `getNeededCharacters`
-//! resolves the class name through the SWF
-//! container (pending) and is not ported.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::flash::end_of_stream_exception::EndOfStreamException;
 use crate::flash::helpers::byte_array_range::ByteArrayRange;
+use crate::flash::swf::Swf;
 use crate::flash::swf_input_stream::SwfInputStream;
 use crate::flash::types::sound_info::SoundInfo;
 
@@ -57,6 +55,18 @@ impl StartSound2Tag {
             sound_class_name,
             sound_info,
         })
+    }
+
+    /// Needed characters (Java
+    /// `getNeededCharacters`, StartSound2Tag.java:97-100:
+    /// resolves `soundClassName` through the SWF
+    /// container; an unresolved class inserts -1,
+    /// matching `SWF.getCharacterId`).
+    pub fn get_needed_characters(&self, needed: &mut HashSet<i32>, swf: &Swf) {
+        let character_id = swf
+            .get_character_id_by_class(&self.sound_class_name)
+            .unwrap_or(-1);
+        needed.insert(character_id);
     }
 
     /// Name properties (Java `getNameProperties`:

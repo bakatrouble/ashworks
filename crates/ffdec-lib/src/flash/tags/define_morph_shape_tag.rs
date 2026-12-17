@@ -15,6 +15,7 @@ use crate::flash::types::morph_fill_style_array::MorphFillStyleArray;
 use crate::flash::types::morph_line_style_array::MorphLineStyleArray;
 use crate::flash::types::rect::Rect;
 use crate::flash::types::shape::Shape;
+use crate::flash::types::shaperecords::shape_record::ShapeRecord;
 
 use super::base::character_id_tag::CharacterIdTag;
 use super::base::character_tag::CharacterTag;
@@ -117,6 +118,70 @@ impl DefineMorphShapeTag {
             &self.end_edges,
             ratio,
         )
+    }
+
+    /// Shape tag at a ratio (Java
+    /// `DefineMorphShapeTag.getShapeTagAtRatio`
+    /// :119-125: a fresh DefineShape3Tag with the
+    /// interpolated shapes, bounds updated; the
+    /// Java `setTimelined(swf)` back-ref is not
+    /// modeled).
+    #[must_use]
+    pub fn get_shape_tag_at_ratio(&self, ratio: i32) -> super::define_shape3_tag::DefineShape3Tag {
+        let mut ret = super::define_shape3_tag::DefineShape3Tag::new();
+        ret.shapes = self.get_shape_at_ratio(ratio);
+        ret.update_bounds();
+        ret
+    }
+
+    /// Start shape tag (Java
+    /// `MorphShapeTag.getStartShapeTag`,
+    /// MorphShapeTag.java:267-269).
+    #[must_use]
+    pub fn get_start_shape_tag(&self) -> super::define_shape3_tag::DefineShape3Tag {
+        self.get_shape_tag_at_ratio(0)
+    }
+
+    /// End shape tag (Java
+    /// `MorphShapeTag.getEndShapeTag`,
+    /// MorphShapeTag.java:275-277).
+    #[must_use]
+    pub fn get_end_shape_tag(&self) -> super::define_shape3_tag::DefineShape3Tag {
+        self.get_shape_tag_at_ratio(super::base::morph_shape_tag::MAX_RATIO)
+    }
+
+    /// Shape number (Java `getShapeNum` returns
+    /// 1, DefineMorphShapeTag.java:114-116).
+    #[must_use]
+    pub const fn get_shape_num(&self) -> i32 {
+        1
+    }
+
+    /// Recomputes start bounds from the start
+    /// edges (Java `MorphShapeTag.updateStartBounds`,
+    /// MorphShapeTag.java:476-478; shapeNum 1 uses
+    /// bounds shape 3).
+    pub fn update_start_bounds(&mut self) {
+        let line_styles = self.morph_line_styles.get_start_line_styles(1);
+        self.start_bounds =
+            ShapeRecord::get_bounds(&self.start_edges.shape_records, &line_styles, 3, false);
+    }
+
+    /// Recomputes end bounds from the end edges
+    /// (Java `MorphShapeTag.updateEndBounds`,
+    /// MorphShapeTag.java:483-485).
+    pub fn update_end_bounds(&mut self) {
+        let line_styles = self.morph_line_styles.get_end_line_styles(1);
+        self.end_bounds =
+            ShapeRecord::get_bounds(&self.end_edges.shape_records, &line_styles, 3, false);
+    }
+
+    /// Recomputes both bounds (Java
+    /// `MorphShapeTag.updateBounds`,
+    /// MorphShapeTag.java:490-493).
+    pub fn update_bounds(&mut self) {
+        self.update_start_bounds();
+        self.update_end_bounds();
     }
 
     /// Needed characters (Java `MorphShapeTag`:

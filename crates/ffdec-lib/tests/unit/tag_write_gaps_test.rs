@@ -13,9 +13,14 @@
 
 use std::rc::Rc;
 
+use std::collections::HashSet;
+
+use ffdec_lib::flash::swf::Swf;
 use ffdec_lib::flash::swf_input_stream::SwfInputStream;
 use ffdec_lib::flash::tags::resolve_tag::{ResolvedTag, resolve_tag_with_version};
+use ffdec_lib::flash::tags::start_sound2_tag::StartSound2Tag;
 use ffdec_lib::flash::tags::tag_stub::{TagStub, read_tag_stub};
+use ffdec_lib::flash::types::shaperecords::shape_record::ShapeRecord;
 
 #[allow(clippy::unwrap_used, reason = "masked header bytes always fit u8")]
 #[allow(clippy::expect_used, reason = "test helper builds in-memory tag bytes")]
@@ -248,5 +253,116 @@ fn button_sound_conditional_round_trip() {
     match tag {
         ResolvedTag::DefineButtonSound(t) => assert_eq!(t.button_id, 5),
         other => panic!("expected DefineButtonSound, got {other:?}"),
+    }
+}
+
+/// Minimal FWS with a SymbolClass mapping
+/// "MySound" -> 42 (FLEX-218 tags2 slice 7).
+#[allow(clippy::expect_used, reason = "fixture SWF by construction")]
+fn swf_with_sound_class() -> Swf {
+    fn tag_bytes(id: u16, payload: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        if payload.len() < 63 {
+            let word = (id << 6) | u16::try_from(payload.len()).unwrap_or(63);
+            out.extend(word.to_le_bytes());
+        } else {
+            out.extend(((id << 6) | 63).to_le_bytes());
+            out.extend(u32::try_from(payload.len()).unwrap_or(0).to_le_bytes());
+        }
+        out.extend(payload);
+        out
+    }
+    let mut body: Vec<u8> = Vec::new();
+    body.extend(tag_bytes(9, &[0xff, 0x00, 0x00]));
+    let mut symbol: Vec<u8> = vec![1, 0, 42, 0];
+    symbol.extend_from_slice(b"MySound\0");
+    body.extend(tag_bytes(76, &symbol));
+    body.extend(tag_bytes(1, &[]));
+    body.extend(tag_bytes(0, &[]));
+    let mut out: Vec<u8> = Vec::new();
+    out.extend(b"FWS");
+    out.push(10);
+    out.extend(
+        u32::try_from(8 + 2 + 2 + 2 + body.len())
+            .unwrap_or(0)
+            .to_le_bytes(),
+    );
+    out.extend([0x08, 0x00]);
+    out.extend(0x1800_u16.to_le_bytes());
+    out.extend(1_u16.to_le_bytes());
+    out.extend(body);
+    Swf::from_bytes(&out).expect("fixture SWF parses")
+}
+
+#[test]
+#[allow(clippy::expect_used, reason = "fixture SWF by construction")]
+fn start_sound2_needed_characters_resolves_class() {
+    let swf = swf_with_sound_class();
+    let mut tag = StartSound2Tag::new();
+    tag.sound_class_name = "MySound".to_string();
+    let mut needed: HashSet<i32> = HashSet::new();
+    tag.get_needed_characters(&mut needed, &swf);
+    assert_eq!(needed, HashSet::from([42]));
+
+    // Unresolved class inserts -1 (Java
+    // SWF.getCharacterId(null-tag) == -1).
+    tag.sound_class_name = "NoSuchSound".to_string();
+    let mut needed: HashSet<i32> = HashSet::new();
+    tag.get_needed_characters(&mut needed, &swf);
+    assert_eq!(needed, HashSet::from([-1]));
+}
+
+#[test]
+fn shape_and_text_numbers() {
+    use ffdec_lib::flash::tags::define_shape_tag::DefineShapeTag;
+    use ffdec_lib::flash::tags::define_shape2_tag::DefineShape2Tag;
+    use ffdec_lib::flash::tags::define_shape3_tag::DefineShape3Tag;
+    use ffdec_lib::flash::tags::define_shape4_tag::DefineShape4Tag;
+    use ffdec_lib::flash::tags::define_text_tag::DefineTextTag;
+    use ffdec_lib::flash::tags::define_text2_tag::DefineText2Tag;
+    assert_eq!(DefineShapeTag::new().get_shape_num(), 1);
+    assert_eq!(DefineShape2Tag::new().get_shape_num(), 2);
+    assert_eq!(DefineShape3Tag::new().get_shape_num(), 3);
+    assert_eq!(DefineShape4Tag::new().get_shape_num(), 4);
+    assert_eq!(DefineTextTag::new().get_text_num(), 1);
+    assert_eq!(DefineText2Tag::new().get_text_num(), 2);
+}
+
+#[test]
+fn morph2_update_bounds_wiring() {
+    let mut payload: Vec<u8> = vec![0x10, 0x00];
+    for _ in 0..4 {
+        payload.extend_from_slice(&[0x28, 0x45, 0xf1, 0x80]);
+    }
+    payload.push(0x03);
+    payload.extend_from_slice(&30u32.to_le_bytes());
+    payload.extend_from_slice(&[0x01, 0x00, 10, 20, 30, 40, 50, 60, 70, 80]);
+    payload.extend_from_slice(&[0x01, 0x14, 0x00, 0x1e, 0x00, 0xaa, 0x06]);
+    payload.extend_from_slice(&0x0280u16.to_le_bytes());
+    payload.extend_from_slice(&[0x00, 1, 1, 1, 1, 2, 2, 2, 2]);
+    payload.extend_from_slice(&[0x11, 0x00]);
+    payload.extend_from_slice(&[0x11, 0x00]);
+    match resolve(84, &payload, 10) {
+        ResolvedTag::DefineMorphShape2(mut tag) => {
+            assert_eq!(tag.get_shape_num(), 2);
+            let line_styles = tag.morph_line_styles.get_start_line_styles(2);
+            let expected =
+                ShapeRecord::get_bounds(&tag.start_edges.shape_records, &line_styles, 4, false);
+            tag.start_bounds = ffdec_lib::flash::types::rect::Rect::default();
+            tag.update_start_bounds();
+            assert_eq!(tag.start_bounds, expected);
+            tag.update_bounds();
+            assert_eq!(tag.start_bounds, expected);
+
+            // Ratio shape tags (Java
+            // getShapeTagAtRatio :160-168).
+            let at_start = tag.get_start_shape_tag();
+            assert_eq!(at_start.get_shape_num(), 4);
+            assert_eq!(at_start.shapes.shape_records.len(), 1);
+            assert!(at_start.shapes.shape_records[0].is_end());
+            let at_end = tag.get_end_shape_tag();
+            assert_eq!(at_end.shapes.shape_records.len(), 1);
+        }
+        other => panic!("expected DefineMorphShape2, got {other:?}"),
     }
 }

@@ -76,6 +76,13 @@ impl DefineShapeTag {
         })
     }
 
+    /// Shape number (Java `getShapeNum` returns
+    /// 1, DefineShapeTag.java:84-86).
+    #[must_use]
+    pub const fn get_shape_num(&self) -> i32 {
+        1
+    }
+
     /// Needed characters (Java `ShapeTag` ->
     /// `SHAPEWITHSTYLE`: fill/line bitmap ids;
     /// style-change new-array bitmaps are not
@@ -106,6 +113,19 @@ impl DefineShapeTag {
                 }
             }
         }
+    }
+
+    /// Recomputes shape bounds from the records
+    /// (Java `ShapeTag.updateBounds`,
+    /// ShapeTag.java:342-345; the Java
+    /// `clearCachedOutline` has no port cache).
+    pub fn update_bounds(&mut self) {
+        self.shape_bounds = ShapeRecord::get_bounds(
+            &self.shapes.shape_records,
+            &self.shapes.line_styles,
+            1,
+            false,
+        );
     }
 
     /// Shape records (Java `ShapeTag.shapes`
