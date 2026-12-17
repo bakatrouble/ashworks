@@ -35,6 +35,7 @@ members = [
     "crates/swf-inspect",
     "crates/digest-cli",
     "crates/fdb-cli",
+    "crates/fontswf-cli",
     "crates/bench-suite",
 ]
 
