@@ -12,7 +12,11 @@
 
 pub mod commands;
 pub mod help;
+pub mod ids;
+pub mod protocol;
+pub(crate) mod reader;
 pub mod repl;
+pub mod session;
 pub mod state;
 
 use std::io::BufRead as _;

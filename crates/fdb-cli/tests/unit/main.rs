@@ -8,4 +8,6 @@
 
 mod commands;
 mod help;
+mod protocol;
 mod repl;
+mod session;
